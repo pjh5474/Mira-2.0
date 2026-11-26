@@ -16,3 +16,13 @@ Old repo `cra-docs-agent` archived as baseline (not migrated). Agent owns reason
 ## Blockers found (2026-11-26)
 - No Docker, no WSL on this machine -> candidate A cannot run locally.
 - No Anthropic credential: the old AI Gateway token returns HTTP 402 "Insufficient unified billing credits" for Anthropic models (no stored Anthropic key).
+
+## Evidence log (2026-11-26)
+**Credential:** owner supplied an Anthropic API key (`.dev.vars`, git-ignored). Gateway route stays blocked (402 unified billing).
+**B feasibility (synthetic, `scripts/feasibility-b.mjs`):** `claude-sonnet-5-5`, docx Skill, 19.5 s, 39k input / 1.9k output tokens. Korean DOCX (title + 2-col table) created and downloaded through the Files API to the host (8,206 bytes). The container HAS LibreOffice and pdftoppm and a CJK font (WenQuanYi Zen Hei, no Malgun Gothic), so render checks are possible inside the managed container. (Not yet opened in real Word.)
+**B on S01** (`scripts/run-b.mjs`; 14 files uploaded via Files API, 3 Anthropic Skills + custom task Skill uploaded via the Skills API, `claude-sonnet-5-5`, one streaming call, no pause_turn):
+- Run 2: 361 s, 1.52M input / 38.7k output tokens, 21 code-execution calls. The model inspected D11's XML, edited a copy, rendered it to PDF/JPEG, validated with the skill's `validate.py`, and wrote a Korean answer (applicable protocol version v1.0 by activation date, site awareness date from D17, plan vs completion of C-R01/C-P01, deadline 2032-06-22 17:00 with an explicit alternative, NOT READY FOR SUBMISSION).
+- **Artifacts NOT retrieved (3 runs).** The model wrote its files to `/tmp/outputs`; the Files API captures only files left in `$OUTPUT_DIR`. The runs therefore produced no downloadable DOCX; the only evidence is the transcript text. Fixed in `run-b.mjs` (the runner now tells the model to write to `$OUTPUT_DIR`), but the verifying re-run could not start: **Anthropic API returned "credit balance is too low"** after the three S01 runs (~1.0-1.5M input tokens each; no prompt caching was used).
+- Lesson: the task Skill must stay runtime-neutral; the output location belongs to the execution boundary (runner note), and the run must be verified by retrieving the file, not by the model's statement.
+**A (ContainerHarness):** not evaluated. Docker/WSL absent; owner approved one private authenticated Cloudflare deploy but it needs an Anthropic credential routed through the Worker secret, and credits are exhausted. Do not report A as evaluated.
+**Open:** previous Claude S01 baseline sits in `samples/` (git-ignored, not opened).
