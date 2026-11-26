@@ -168,10 +168,11 @@ export async function probeToolchain(c: Container): Promise<string> {
 }
 
 const USAGE_PY = [
-  "import json,glob",
+  "import json,glob,os",
   "best={}",
   "n=0",
-  "for f in glob.glob('/home/agent/**/.claude/projects/**/*.jsonl', recursive=True):",
+  "fs=set(f for h in ('/home/agent','/root',os.path.expanduser('~')) for f in glob.glob(h+'/**/.claude/projects/**/*.jsonl', recursive=True))",
+  "for f in fs:",
   "  n+=1",
   "  for line in open(f, encoding='utf8', errors='replace'):",
   "    try: o=json.loads(line)",

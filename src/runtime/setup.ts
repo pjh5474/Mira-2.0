@@ -35,7 +35,7 @@ export const DOCUMENT_SETUP: readonly SetupStep[] = [
   },
   {
     name: "npm: docx (used by the docx Skill)",
-    command: ["sh", "-c", "npm install -g docx@9.16.1 || echo 'WARN: npm docx install failed'"]
+    command: ["sh", "-c", "npm install -g docx@9.16.1 && npm ls -g docx"]
   },
   {
     name: "install pinned document Skills into the agent home",

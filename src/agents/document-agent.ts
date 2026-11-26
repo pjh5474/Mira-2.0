@@ -94,7 +94,7 @@ export class DocumentAgent extends DurableObject<Env> {
   /** Current record. Also nudges the run forward, so polling keeps staging and collection alive. */
   async status(): Promise<RunRecord | null> {
     const rec = await this.ctx.storage.get<RunRecord>("run");
-    if (rec && (rec.status === "staging" || rec.status === "running" || (rec.status === "settled" && !rec.timings.collectedAt))) {
+    if (rec && (rec.status === "staging" || rec.status === "running" || (rec.status === "settled" && !rec.timings.collectedAt && !rec.collectError && !rec.stageError))) {
       this.ctx.waitUntil(this.#drive());
     }
     return rec ?? null;
@@ -182,7 +182,7 @@ export class DocumentAgent extends DurableObject<Env> {
       else stageError = "operation settled before inputs were staged";
     }
     rec = await this.#save({
-      ...rec, status: "settled", toolCalls, ...(stageError ? { stageError } : {}),
+      ...rec, status: stageError && !rec.timings.stagedAt && !stageError.startsWith("operation settled") ? "failed" : "settled", toolCalls, ...(stageError ? { stageError } : {}),
       execution: { status: result.status, ...(result.reason ? { reason: result.reason } : {}) },
       usage: { ...rec.usage, live: live.events ? live : null },
       timings: { ...rec.timings, settledAt: rec.timings.settledAt ?? Date.now() }
