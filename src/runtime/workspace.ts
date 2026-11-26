@@ -146,3 +146,58 @@ export async function collect(c: Container, runId: string, bucket: R2Bucket): Pr
   }
   return { artifacts };
 }
+
+const PROBE = [
+  "echo '--- user/node'; id; node -v; npm -v",
+  "echo '--- soffice'; soffice --version 2>&1 | head -1",
+  "echo '--- pdftoppm'; pdftoppm -v 2>&1 | head -1",
+  "echo '--- python libs'; python3 -c 'import docx, fitz, openpyxl, lxml, PIL, pdfplumber; print(\"ok\")' 2>&1 | tail -1",
+  "echo '--- docx npm'; npm ls -g docx 2>&1 | tail -2",
+  "echo '--- ko fonts'; fc-list :lang=ko 2>&1 | head -3",
+  "echo '--- skills'; ls ~/.claude/skills 2>&1"
+].join("; ");
+
+/** Facts about the container's document toolchain, recorded verbatim (truncated). Never fails the run. */
+export async function probeToolchain(c: Container): Promise<string> {
+  try {
+    const r = await run(c, ["sh", "-c", PROBE], "agent");
+    return (r.out + (r.err ? `\n[stderr] ${r.err}` : "")).slice(0, 3000);
+  } catch (e) {
+    return `probe failed: ${(e as Error).message}`;
+  }
+}
+
+const USAGE_PY = [
+  "import json,glob",
+  "best={}",
+  "n=0",
+  "for f in glob.glob('/home/agent/**/.claude/projects/**/*.jsonl', recursive=True):",
+  "  n+=1",
+  "  for line in open(f, encoding='utf8', errors='replace'):",
+  "    try: o=json.loads(line)",
+  "    except Exception: continue",
+  "    m=o.get('message') or {}",
+  "    if isinstance(m,dict) and m.get('usage') and m.get('id'): best[m['id']]=m['usage']",
+  "g=lambda u,k: int(u.get(k) or 0)",
+  "print(json.dumps({'files':n,'messages':len(best),'inputTokens':sum(g(u,'input_tokens') for u in best.values()),'outputTokens':sum(g(u,'output_tokens') for u in best.values()),'cacheReadTokens':sum(g(u,'cache_read_input_tokens') for u in best.values()),'cacheCreationTokens':sum(g(u,'cache_creation_input_tokens') for u in best.values())}))"
+].join("\n");
+
+type SessionUsage =
+  | { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheCreationTokens: number; messages: number }
+  | { error: string };
+
+/** Sum per-message usage (incl. cache tokens) from Claude Code's session JSONL. UNVERIFIED format/location: Gate 1 confirms. */
+export async function readSessionUsage(c: Container): Promise<SessionUsage> {
+  try {
+    const r = await run(c, ["python3", "-c", USAGE_PY]);
+    if (r.code !== 0) return { error: r.err.slice(0, 200) };
+    const j = JSON.parse(r.out) as Record<string, number>;
+    if (!j.messages) return { error: `no usage found in ${j.files} session file(s)` };
+    return {
+      inputTokens: j.inputTokens!, outputTokens: j.outputTokens!,
+      cacheReadTokens: j.cacheReadTokens!, cacheCreationTokens: j.cacheCreationTokens!, messages: j.messages
+    };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}

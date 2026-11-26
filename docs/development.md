@@ -17,7 +17,7 @@ Routes (all need `Authorization: Bearer $MIRA_API_TOKEN`; the Worker refuses eve
 The caller polls `GET /api/tasks/<id>`; polling also nudges staging/collection forward. Long tasks never depend on one HTTP request.
 
 ## Run with real containers (needs Linux/WSL+Docker, **or** a private deploy)
-Echo path (no model, free): `MIRA_RUNTIME=echo` (default) and `POST /api/tasks` with `simulateOutput:true` exercises container start, staging (binary in), an in-container copy, collection (binary out), R2 re-read and hash check. Expect the first start to take minutes (apt + pip + Claude Code install + snapshot).
+Echo path (no model, free of model spend): `MIRA_RUNTIME=echo` (default) and `POST /api/tasks` with `simulateOutput:true`. The echo adapter is run **with the document toolchain setup** (`DOCUMENT_SETUP`), so it exercises container start, apt/pip/npm/fonts/skills install and snapshot time, staging (binary in), an in-container copy, collection (binary out), R2 re-read and hash check, and records a toolchain probe (`toolchainProbe` in the run record: soffice, pdftoppm, python libs, Korean fonts, skills, node/npm, agent user). Because echo settles almost instantly, staging happens after settle in this mode. Setup is per Durable Object, so every new run re-installs the toolchain (see decisions ADR-4; unmeasured, estimated 10-20 min).
 
 ## Private development deploy (owner authorization required)
 Prereqs: Cloudflare account on **Workers Paid ($5/mo; Containers need it)**, `wrangler login`, R2 enabled.
@@ -41,7 +41,8 @@ Secrets required: `MIRA_API_TOKEN` (always), `ANTHROPIC_API_KEY` (paid only). Va
 | DocumentAgent construction | locally exercised | fails as designed without a container (`GET /api/tasks/<id>` returns 500 locally) |
 | Container start, setup snapshot, staging, binary in/out, artifact collection | implemented | **not exercised** (blocked: no Linux/WSL, no deploy approval) |
 | Skill discovery, Korean fonts, LibreOffice render, image inspection, DOCX in Word | implemented/unknown | **not verified** (Gate 1) |
-| Usage/duration reporting | implemented | **not verified**: usage events are live-only; cached tokens not exposed by the harness |
+| Usage/duration reporting | implemented | **not verified**: harness usage events are live-only without cache fields; durable usage incl. cache tokens is read from Claude Code's session JSONL (assumed path/format) |
+| Echo smoke (container + toolchain probe + binary round trip) | implemented | **not exercised** (needs Linux/WSL or deploy) |
 | Claude Code / document agent works | — | **Paid model verified: no** |
 
 ## Known blockers and unverified assumptions
@@ -50,4 +51,5 @@ Secrets required: `MIRA_API_TOKEN` (always), `ANTHROPIC_API_KEY` (paid only). Va
 ## Proposed first paid smoke test (Gate 1) — needs owner approval
 Synthetic Korean DOCX (title + 2-col table, same as the Candidate B feasibility fixture) uploaded via `PUT /api/files`; task: "copy to work/, change the title text, add one table row, render to PDF, inspect the page image, write the DOCX to output/". Settings: `claude-sonnet-5-5`, `MIRA_MAX_TURNS=25`, one private deploy, one run (plus at most one retry if infrastructure, not the model, failed).
 Acceptance: deliverable retrieved via `GET .../artifacts/<name>` with matching sha256, opens in Word, Korean renders; recorded: first-start duration, run duration, tool-call count, usage events.
+Run it after the echo deploy test has shown the toolchain installs. Timing caveat: the toolchain install is per Durable Object, so this first run includes it (and every later run would too, unless the per-run-DO design is changed).
 Budget estimate (**assumption, pricing not verified**): Candidate B's equivalent run was ~39k input / 1.9k output tokens; Claude Code adds a system prompt and several turns, so plan **~$0.50–2 of model spend; set a hard $5 cap** via an Anthropic spend limit on the key. Cloudflare: $5/mo Workers Paid if not already subscribed; container time for the first-start install (~10–20 min on standard-3) plus the run should be cents and within included allotments (verify on the dashboard afterwards).

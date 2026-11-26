@@ -41,7 +41,17 @@ export interface RunRecord {
   artifacts: ArtifactRecord[];
   collectError?: string;
   stageError?: string;
-  usage: { inputTokens: number; outputTokens: number; costUsd: number; reported: boolean };
+  usage: {
+    /** Harness "usage" events, seen live only (no cache fields, not replayed after an eviction). */
+    live: { inputTokens: number; outputTokens: number; costUsd: number; events: number } | null;
+    /** Summed from Claude Code's own session log in the container, after the run. null until collected. */
+    sessionLog:
+      | { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheCreationTokens: number; messages: number }
+      | { error: string }
+      | null;
+  };
+  /** Output of a toolchain probe run in the container after staging (soffice, pdftoppm, python libs, Korean fonts, skills). */
+  toolchainProbe?: string;
   toolCalls: number;
   timings: { createdAt: number; stagedAt?: number; settledAt?: number; collectedAt?: number };
   /** Extension point for the independent Judge (separate session, original sources only). */

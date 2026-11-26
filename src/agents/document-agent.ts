@@ -3,7 +3,7 @@ import { ContainerHarness, claudeCode, echoAgent, type ContainerAgent } from "ag
 import { Lifecycle } from "agents/lifecycle";
 import { checkGate } from "../runtime/gate";
 import { DOCUMENT_SETUP, RUN_CONVENTIONS } from "../runtime/setup";
-import { collect, dirs, readFile, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
+import { collect, dirs, probeToolchain, readFile, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
 import type { RunRecord, TaskRequest } from "../tasks/types";
 
@@ -34,7 +34,10 @@ export class DocumentAgent extends DurableObject<Env> {
   #inflight: Promise<void> | null = null;
 
   #agent(): ContainerAgent {
-    if (this.env.MIRA_RUNTIME !== "claude") return echoAgent();
+    if (this.env.MIRA_RUNTIME !== "claude") {
+      // Echo adapter (no model) but WITH the document toolchain setup, so the free test exercises apt/pip/fonts/skills.
+      return { ...echoAgent(), image: { kind: "managed", setup: DOCUMENT_SETUP } };
+    }
     const maxTurns = Number(this.env.MIRA_MAX_TURNS) || 60;
     return claudeCode({
       // A placeholder when unset: start() refuses a paid run without a real key, so it is never sent.
@@ -60,7 +63,7 @@ export class DocumentAgent extends DurableObject<Env> {
       model: this.env.MIRA_RUNTIME === "claude" ? this.env.MIRA_MODEL || "claude-sonnet-5-5" : null,
       status: "staging", execution: { status: "pending" }, artifactsAvailable: false,
       draftQuality: "not_assessed", submissionReadiness: "not_assessed", inputs: [], artifacts: [],
-      usage: { inputTokens: 0, outputTokens: 0, costUsd: 0, reported: false }, toolCalls: 0,
+      usage: { live: null, sessionLog: null }, toolCalls: 0,
       timings: { createdAt: Date.now() }, judge: null
     };
     if (!gate.ok) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: gate.reason } });
@@ -91,7 +94,7 @@ export class DocumentAgent extends DurableObject<Env> {
   /** Current record. Also nudges the run forward, so polling keeps staging and collection alive. */
   async status(): Promise<RunRecord | null> {
     const rec = await this.ctx.storage.get<RunRecord>("run");
-    if (rec && (rec.status === "staging" || rec.status === "running" || (rec.status === "settled" && !rec.artifactsAvailable))) {
+    if (rec && (rec.status === "staging" || rec.status === "running" || (rec.status === "settled" && !rec.timings.collectedAt))) {
       this.ctx.waitUntil(this.#drive());
     }
     return rec ?? null;
@@ -113,35 +116,52 @@ export class DocumentAgent extends DurableObject<Env> {
     if (!rec || rec.status === "collected" || rec.status === "failed" || rec.status === "refused") return;
     const runId = rec.runId;
     const session = this.harness.session();
+    type Stage = { files: { name: string; key: string }[]; brief: string; simulate: boolean };
+    const st = (await this.ctx.storage.get<Stage>("stage"))!;
+
+    const stage = async (): Promise<string | null> => {
+      try {
+        const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
+        await stageRun(this.ctx.container!, runId, files, { [rec!.task]: TASK_SKILLS[rec!.task]! }, st.brief);
+        rec = await this.#save({ ...rec!, status: "running", timings: { ...rec!.timings, stagedAt: Date.now() } });
+        return null;
+      } catch (e) {
+        return `staging failed: ${(e as Error).message}`;
+      }
+    };
 
     if (rec.status === "staging") {
-      // Stage only once the prompt has reached the daemon ("running"): the container is then final (setup and snapshot done).
+      // Stage once the prompt has reached the daemon ("running"): the container is then final (setup and snapshot done).
+      // A very fast adapter (echo) may settle first; that case is handled after the wait.
       const deadline = Date.now() + STAGE_DEADLINE_MS;
+      let open = true;
       for (;;) {
         const pending = (await this.harness.pending()).find((p) => p.operationId === runId);
-        if (pending?.status === "running") break;
-        if (!pending) break; // already settled (e.g. failed to start): handled below
+        open = !!pending;
+        if (!pending || pending.status === "running") break;
         if (Date.now() > deadline) return void (await this.#fail("container did not start in time"));
         await new Promise((r) => setTimeout(r, POLL_MS));
       }
-      const stillPending = (await this.harness.pending()).some((p) => p.operationId === runId);
-      if (stillPending) {
-        try {
-          const st = (await this.ctx.storage.get<{ files: { name: string; key: string }[]; brief: string; simulate: boolean }>("stage"))!;
-          const files = await this.#getInputs(st.files.map((f) => f.name), rec.inputs, new Map(st.files.map((f) => [f.name, f.key])));
-          await stageRun(this.ctx.container!, runId, files, { [rec.task]: TASK_SKILLS[rec.task]! }, st.brief);
-          rec = await this.#save({ ...rec, status: "running", timings: { ...rec.timings, stagedAt: Date.now() } });
-        } catch (e) {
+      if (open) {
+        const err = await stage();
+        if (err) {
           await this.harness.abort({ operationId: runId });
-          return void (await this.#fail(`staging failed: ${(e as Error).message}`, false));
+          return void (await this.#fail(err, err));
         }
       }
     }
 
-    // Usage events are live-only; record what we see while the operation runs (best-effort).
+    // Live usage events (not replayed after an eviction): kept in memory, folded into the single save below.
+    const live = { inputTokens: 0, outputTokens: 0, costUsd: 0, events: 0 };
     const stream = await session.events();
     stream.start((events) => {
-      void this.#recordUsage(events as readonly { type: string; inputTokens?: number; outputTokens?: number; costUsd?: number }[]);
+      for (const e of events as readonly { type: string; inputTokens?: number; outputTokens?: number; costUsd?: number }[]) {
+        if (e.type !== "usage") continue;
+        live.inputTokens += e.inputTokens ?? 0;
+        live.outputTokens += e.outputTokens ?? 0;
+        live.costUsd += e.costUsd ?? 0;
+        live.events++;
+      }
     });
     let result;
     try {
@@ -152,55 +172,55 @@ export class DocumentAgent extends DurableObject<Env> {
     const msgs = await session.messages();
     const toolCalls = msgs.reduce((n, m) => n + m.parts.filter((p) => p.type === "tool").length, 0);
     rec = (await this.ctx.storage.get<RunRecord>("run"))!;
+    const c = this.ctx.container;
+    const containerUp = !!c?.running;
+
+    // An operation that settled before staging (echo): stage now, if the container is still up. Otherwise record why not.
+    let stageError = rec.stageError;
+    if (!rec.timings.stagedAt) {
+      if (st.simulate && containerUp) stageError = (await stage()) ?? undefined;
+      else stageError = "operation settled before inputs were staged";
+    }
     rec = await this.#save({
-      ...rec, status: "settled", toolCalls,
+      ...rec, status: "settled", toolCalls, ...(stageError ? { stageError } : {}),
       execution: { status: result.status, ...(result.reason ? { reason: result.reason } : {}) },
+      usage: { ...rec.usage, live: live.events ? live : null },
       timings: { ...rec.timings, settledAt: rec.timings.settledAt ?? Date.now() }
     });
+    if (!containerUp || !c) return void (await this.#save({ ...rec, collectError: "container stopped before artifacts were collected" }));
+    if (!rec.timings.stagedAt) return; // nothing was staged: do not pretend to collect
 
-    // Simulated agent output (echo runtime only): copy an input inside the container so the binary round trip is exercised.
-    const st = await this.ctx.storage.get<{ files: { name: string }[]; simulate: boolean }>("stage");
-    const first = st?.files[0]?.name;
-    if (st?.simulate && this.ctx.container?.running && first) {
+    // Evidence for the free echo test and for Gate 1: is the document toolchain really there?
+    const toolchainProbe = await probeToolchain(c);
+    const sessionLog = await readSessionUsage(c); // durable, includes cache tokens when the CLI logged them
+
+    // Simulated agent output (echo runtime only): copy an input inside the container to exercise the binary round trip.
+    let collectError: string | undefined;
+    const first = st.files[0]?.name;
+    if (st.simulate && first && this.env.MIRA_RUNTIME !== "claude") {
       const d = dirs(runId);
-      const p = await this.ctx.container.exec(["cp", `${d.input}/${first}`, `${d.output}/SIMULATED-${first}`], { user: "agent", stdout: "ignore", stderr: "ignore" });
-      await p.exitCode;
+      const p = await c.exec(["cp", `${d.input}/${first}`, `${d.output}/SIMULATED-${first}`], { user: "agent", stdout: "ignore", stderr: "pipe" });
+      const [code, err] = await Promise.all([p.exitCode, new Response(p.stderr).text()]);
+      if (code !== 0) collectError = `simulated output copy failed: ${err.slice(0, 200)}`;
     }
 
     // Collect from the real filesystem, before the idle snapshot/stop.
-    if (!this.ctx.container?.running) {
-      await this.#save({ ...rec, collectError: "container stopped before artifacts were collected" });
-      return;
-    }
-    const got = await collect(this.ctx.container, runId, this.env.MIRA_FILES);
+    const got = await collect(c, runId, this.env.MIRA_FILES);
     const deliverables = got.artifacts.filter((a) => a.kind === "deliverable");
-    const ok = !got.error && deliverables.length > 0 && deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false);
+    const ok = !got.error && !collectError && deliverables.length > 0 && deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false);
+    collectError = collectError ?? got.error ?? (deliverables.length === 0 ? "no deliverable files in output/" : undefined);
     await this.#save({
-      ...rec, artifacts: got.artifacts, artifactsAvailable: ok,
-      ...(got.error ? { collectError: got.error } : deliverables.length === 0 ? { collectError: "no deliverable files in output/" } : {}),
+      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe,
+      usage: { ...rec.usage, sessionLog },
+      ...(collectError ? { collectError } : {}),
       status: ok ? "collected" : "settled",
       timings: { ...rec.timings, collectedAt: Date.now() }
     });
   }
 
-  async #recordUsage(events: readonly { type: string; inputTokens?: number; outputTokens?: number; costUsd?: number }[]) {
-    const u = events.filter((e) => e.type === "usage");
-    if (u.length === 0) return;
+  async #fail(reason: string, stageError?: string | null) {
     const rec = await this.ctx.storage.get<RunRecord>("run");
-    if (!rec) return;
-    const usage = { ...rec.usage, reported: true };
-    for (const e of u) {
-      usage.inputTokens += e.inputTokens ?? 0;
-      usage.outputTokens += e.outputTokens ?? 0;
-      usage.costUsd += e.costUsd ?? 0;
-    }
-    await this.#save({ ...rec, usage });
-  }
-
-  async #fail(reason: string, save = true) {
-    const rec = await this.ctx.storage.get<RunRecord>("run");
-    if (rec && save) await this.#save({ ...rec, status: "failed", execution: { status: "unanswered", reason } });
-    else if (rec) await this.#save({ ...rec, status: "failed", stageError: reason, execution: { status: "unanswered", reason } });
+    if (rec) await this.#save({ ...rec, status: "failed", ...(stageError ? { stageError } : {}), execution: { status: "unanswered", reason } });
   }
 
   async #save(rec: RunRecord): Promise<RunRecord> {
