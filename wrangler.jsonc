@@ -1,0 +1,52 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "mira",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-06",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Two agents in one Worker:
+  //  - ProjectAgent  (Cloudflare Think, no container)
+  //  - DocumentAgent (Durable Object + ContainerHarness running Claude Code)
+  "durable_objects": {
+    "bindings": [
+      { "name": "ProjectAgent", "class_name": "ProjectAgent" },
+      { "name": "DocumentAgent", "class_name": "DocumentAgent" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }
+  ],
+
+  // One container per DocumentAgent object (= one per run). No image or Dockerfile:
+  // the harness builds from cloudflare/debian-trixie and snapshots the setup.
+  "containers": [
+    { "class_name": "DocumentAgent", "scheduling_policy": "durable_object" }
+  ],
+
+  // Project Agent model access is NOT bound by default: an "ai" binding always opens a remote (logged-in, billable)
+  // session even in `wrangler dev`. To enable the Project Agent, add  "ai": { "binding": "AI" }  here,
+  // or use an "<provider>/<model>" slug via AI Gateway, and set MIRA_PAID_EXECUTION=true.
+
+  // Durable artifact + input storage. Never mounted or credentialed inside the container.
+  "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files" }],
+
+  // Bundle task Skills (markdown) into the Worker as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+
+  "vars": {
+    // "echo" = harness smoke adapter, no model, no credentials (default).
+    // "claude" = real Claude Code. Also requires MIRA_PAID_EXECUTION=true and ANTHROPIC_API_KEY.
+    "MIRA_RUNTIME": "echo",
+    "MIRA_PAID_EXECUTION": "false",
+    "MIRA_MODEL": "claude-sonnet-5-5",
+    "MIRA_MAX_TURNS": "60",
+    // Optional AI Gateway base, e.g. https://gateway.ai.cloudflare.com/v1/<account>/<gateway> ("" = direct to Anthropic)
+    "AI_GATEWAY_URL": ""
+  },
+
+  // Required secrets (never committed): MIRA_API_TOKEN. Optional: ANTHROPIC_API_KEY (paid runs only).
+  "secrets": { "required": ["MIRA_API_TOKEN"] },
+
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

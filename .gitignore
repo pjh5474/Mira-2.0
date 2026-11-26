@@ -3,5 +3,6 @@ node_modules/
 runs/*
 !runs/.gitkeep
 *.log
-.dev.vars
 samples/
+.wrangler/
+.claude/

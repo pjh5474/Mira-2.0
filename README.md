@@ -1,12 +1,10 @@
-# Mira 2.0 (greenfield)
+# Mira 2.0
 
-Clinical research Agent platform: project context + task reference requirements + task Skill + authorized files + user instructions -> Agent invocation -> real document artifacts and review results.
-The previous implementation (`../cra-docs-agent`) is archived as a historical baseline. Nothing is migrated from it.
+Cloudflare-native clinical-research Agent platform: Think Project Agent + Claude Code Document Agent (ContainerHarness) + Skills/context. Setup milestone: deployment-ready, **not yet run in a container or with a paid model**.
 
-- `docs/architecture-decisions.md` - decisions, candidates, evidence
-- `docs/run-contract.md` - minimal run request and result
-- `skills/document/` - Anthropic document Skills (docx, pdf, xlsx), Apache-2.0, pinned (`PINNED_COMMIT.txt`)
-- `skills/tasks/` - CRA task Skills (no clinical facts, no study-specific answers)
-- `prompts/` - verbatim task prompts
-- `scripts/stage-run.mjs` - builds a fresh, isolated run directory from the source ZIP
-- `runs/` - per-run directories and artifacts (git-ignored)
+- `docs/architecture.md` - what exists and how the parts fit
+- `docs/decisions.md` - ADRs and evidence log
+- `docs/development.md` - versions, local run, private deploy, verification matrix, blockers, first paid smoke test
+- `src/` - Worker (`index.ts`), `agents/` (Project, Document), `runtime/` (gate, setup, container file boundary), `tasks/`
+- `skills/tasks/` - CRA task Skills; `skills/document/` - vendored pinned Anthropic document Skills (reference/licence; the container installs the same commit)
+- `experiments/managed-skills/` - Candidate B (Anthropic managed Skills), reference only

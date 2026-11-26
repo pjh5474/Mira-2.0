@@ -1,0 +1,53 @@
+# Development
+
+## Environment (inspected 2026-11-27)
+Node 24.20, npm 12.1, wrangler 4.168.0 (project dep). Windows 11. Docker Desktop 26.1.4 installed, **daemon stopped**. WSL: only the `docker-desktop` distro (no user distro). `cf` CLI not installed (we use wrangler). **`wrangler dev` refuses containers on native Windows** ("use WSL instead"), so a local container run needs a WSL distro (install = owner approval) or a private deploy.
+
+## Pinned versions (`package-lock.json` committed)
+agents 0.34.1 · @cloudflare/think 0.24.0 · @cloudflare/computer 0.10.0 (must be 0.10.x for Think's peer) · ai 7.0.183 · @ai-sdk/provider 4.0.39 · zod 4.6.7 · just-bash 3.6.1 (agents optional peer, needed to bundle) · wrangler 4.168.0 · typescript 6.0.3 · @cloudflare/workers-types 5.20261125.1. Claude Code CLI: the harness default (2.1.289), installed in the container at first start; Python libs pinned in `src/runtime/setup.ts`. Native Windows install note: npm blocked the `esbuild`/`workerd` postinstall scripts; wrangler still runs (binaries arrive as platform packages).
+
+## Run locally (no container, no cost)
+```
+npm install
+cp .dev.vars.example .dev.vars          # MIRA_API_TOKEN only
+npm run dev -- --enable-containers=false # Worker, R2 (local), ProjectAgent (Think) work; DocumentAgent cannot (needs a container)
+```
+Routes (all need `Authorization: Bearer $MIRA_API_TOKEN`; the Worker refuses everything when no token is set):
+`PUT /api/files/<name>` (binary -> R2, returns key) · `POST /api/tasks` `{task, instructions, inputs:[{name,key}], asOf?}` -> 202 + record · `GET /api/tasks/<runId>` · `GET /api/tasks/<runId>/artifacts/<name>` (binary download, `x-mira-sha256`) · `POST /api/tasks/<runId>/abort` · `POST /api/project/ask`.
+The caller polls `GET /api/tasks/<id>`; polling also nudges staging/collection forward. Long tasks never depend on one HTTP request.
+
+## Run with real containers (needs Linux/WSL+Docker, **or** a private deploy)
+Echo path (no model, free): `MIRA_RUNTIME=echo` (default) and `POST /api/tasks` with `simulateOutput:true` exercises container start, staging (binary in), an in-container copy, collection (binary out), R2 re-read and hash check. Expect the first start to take minutes (apt + pip + Claude Code install + snapshot).
+
+## Private development deploy (owner authorization required)
+Prereqs: Cloudflare account on **Workers Paid ($5/mo; Containers need it)**, `wrangler login`, R2 enabled.
+```
+npx wrangler r2 bucket create mira-files
+npx wrangler secret put MIRA_API_TOKEN        # long random value
+npx wrangler deploy                           # runtime stays "echo"; no model key exists
+```
+The workers.dev URL is public but every route needs the bearer token. To disable the URL: `"workers_dev": false` and use a route behind Access.
+Paid enablement (separate, explicit step): `npx wrangler secret put ANTHROPIC_API_KEY` (use a key with an Anthropic-side spend limit), then set `MIRA_RUNTIME="claude"`, `MIRA_PAID_EXECUTION="true"` in wrangler.jsonc vars and redeploy. Optional AI Gateway: set `AI_GATEWAY_URL` (stored-key/BYOK header support needs a small change to `claudeCode({ headers })`).
+Secrets required: `MIRA_API_TOKEN` (always), `ANTHROPIC_API_KEY` (paid only). Values are never in the repo.
+
+## Verification matrix (this milestone)
+| Check | Level | Result |
+|---|---|---|
+| `npm install`, lockfile | statically verified | OK |
+| `tsc --noEmit` | statically verified | passes |
+| `wrangler types` / `wrangler deploy --dry-run` (bindings: 2 DOs, container policy `durable_object`, R2, vars) | statically verified | OK; bundle 6.9 MiB / 1.36 MiB gzip with Think + ContainerHarness together |
+| Both harnesses in one Worker | statically verified + locally exercised | bundles; Think DO runs under `wrangler dev` |
+| Worker auth (401), R2 binary upload, unknown-task refusal, Project Agent paid-gate refusal | locally exercised (`--enable-containers=false`) | OK |
+| DocumentAgent construction | locally exercised | fails as designed without a container (`GET /api/tasks/<id>` returns 500 locally) |
+| Container start, setup snapshot, staging, binary in/out, artifact collection | implemented | **not exercised** (blocked: no Linux/WSL, no deploy approval) |
+| Skill discovery, Korean fonts, LibreOffice render, image inspection, DOCX in Word | implemented/unknown | **not verified** (Gate 1) |
+| Usage/duration reporting | implemented | **not verified**: usage events are live-only; cached tokens not exposed by the harness |
+| Claude Code / document agent works | — | **Paid model verified: no** |
+
+## Known blockers and unverified assumptions
+1. No local container path on this machine (WSL distro needed). 2. Debian package names and the pip/npm setup in `src/runtime/setup.ts` are unverified (apt-get on trixie, `pymupdf` wheel, LibreOffice headless in a container). 3. `ctx.waitUntil` may not keep a long drive loop alive; the poll-driven `status()` re-enters, but a run with no client polling may settle uncollected until the next poll (the container stays up 30 min). 4. Visual inspection: Claude Code can read PNGs, but whether the daemon/CLI passes image content through is unverified; the task Skill asks for render-and-inspect, Gate 1 must confirm. 5. Whether `exec(..., {stdin:"pipe"})` with `user:"agent"` behaves as typed (documented in `workers-types`, never run). 6. Staging waits for the operation to be `running`; if the agent's first tool call beats staging, it waits on `.staged` by instruction. 7. Judge, Project Agent delegation, Study/Site context, versioned-document store: not built (by scope).
+
+## Proposed first paid smoke test (Gate 1) — needs owner approval
+Synthetic Korean DOCX (title + 2-col table, same as the Candidate B feasibility fixture) uploaded via `PUT /api/files`; task: "copy to work/, change the title text, add one table row, render to PDF, inspect the page image, write the DOCX to output/". Settings: `claude-sonnet-5-5`, `MIRA_MAX_TURNS=25`, one private deploy, one run (plus at most one retry if infrastructure, not the model, failed).
+Acceptance: deliverable retrieved via `GET .../artifacts/<name>` with matching sha256, opens in Word, Korean renders; recorded: first-start duration, run duration, tool-call count, usage events.
+Budget estimate (**assumption, pricing not verified**): Candidate B's equivalent run was ~39k input / 1.9k output tokens; Claude Code adds a system prompt and several turns, so plan **~$0.50–2 of model spend; set a hard $5 cap** via an Anthropic spend limit on the key. Cloudflare: $5/mo Workers Paid if not already subscribed; container time for the first-start install (~10–20 min on standard-3) plus the run should be cents and within included allotments (verify on the dashboard afterwards).

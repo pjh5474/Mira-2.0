@@ -1,0 +1,7 @@
+{
+  "name": "mira-experiment-managed-skills",
+  "private": true,
+  "type": "module",
+  "description": "Candidate B (Anthropic managed Skills + code execution). Reference only; not the production runtime. Run scripts from the repo root: node experiments/managed-skills/scripts/<name>.mjs",
+  "dependencies": { "@anthropic-ai/sdk": "1.14.0" }
+}
