@@ -73,3 +73,29 @@ Template notes (after the 2026-11-27 fixes): `POST /api/admin/template/state` sh
 **Tests (no model, no cost):** `npm run test:studio-auth`, `npm run test:studio-e2e` (needs `MIRA_BASE`, `IN_DIR` with synthetic DOCX files), `POST /api/admin/selftest` (simulated-usage ledger/guard tests).
 **Blind Judge case:** `npm run blind-case:prepare` creates a protected case from the 14 original E1 files and the preserved Gate 2 run after verifying its three artifacts against `runs/gate2-baseline.sha256`. After a Judge run: `npm run judge:contamination -- judge-<uuid>` (reads the run's session log and fails if the Judge used or read any writer task Skill).
 **Operator-only deletion (never from the Studio):** `POST /api/admin/case-purge` with the admin token and `{"caseId":"case-...","confirm":"case-..."}` erases the case's ledger, its runs' durable records, `runs/<id>/` objects (artifacts, previews, traces), `studio/<case>/` uploads and the index entry. It refuses protected evaluation baselines. For an accidentally uploaded sensitive file, purge the whole case, then confirm with `wrangler r2 object list mira-files-dev --prefix studio/<case>/`. This is a development policy, not a production retention design.
+
+## Foundation remediation (2026-11-27 review): tests, operations, recovery
+**Non-LLM tests (no deploy, no network, no cost):**
+- `npm run test:unit`: 28 tests of the pure decision modules the Worker and the Durable Objects execute (`src/runtime/lifecycle.ts`, `src/runtime/budget-config.ts`, `src/studio/ledger-core.ts`, `src/studio/findings.ts`, `src/studio/verification.ts`) plus `verify-docx.py` on real fixture DOCX files.
+- `npm run test:shim`: runs the REAL `DocumentAgent`, `CaseLedger` and Studio API TypeScript under Node against stubs (fake storage, fake harness, fake R2; `scripts/shim/`). `VARIANT=fixed` (default) checks the current tree. To reproduce the review's defects on the baseline: `git archive --format=tar f6cad10 src skills | tar -x -C <dir>` then `MIRA_SRC_ROOT=<dir> VARIANT=baseline node --import ./scripts/shim/register.mjs scripts/test-agent-shim.mjs`. Not a Cloudflare runtime: containers, the real harness, R2 and routing are not exercised.
+- Deployed echo tests (need a deploy of mira-dev, which was NOT authorized for the remediation): `npm run test:studio-auth` (now includes `/api/admin/reconcile` and `/api/admin/ledger/<case>`), `npm run test:studio-e2e`, `POST /api/admin/selftest`.
+
+**Run outcome.** `RunRecord.outcome` is the single terminal marker: succeeded | partial | aborted | deadline | failed | lost | not_started | refused. Only `succeeded` runs have usable artifacts (`artifactsAvailable`); any other run that collected deliverables keeps them labelled `partialArtifacts` and downloadable, but Judge and Revision refuse it. `lost` means the container disappeared and the real execution and spend are unknown.
+
+**Wall-clock deadline.** `MIRA_RUN_DEADLINE_MIN` (default 30, in `wrangler.jsonc`) is enforced by the durable guard job from the moment inputs are staged, independent of any browser and of whether usage is readable. At the deadline the guard requests an abort and records `deadline_exceeded` with the request time. An abort is a request, not a guarantee: if the run is still not terminal 5 minutes later the guard stops the container once (`forcedStopAt`); artifacts after the last snapshot may then be lost and the run ends as `lost`. Live behaviour of both steps is unverified.
+
+**Paid execution is always accounted.** `/api/tasks` refuses paid execution (the agent refuses too); only Studio runs, which reserve against a case budget, can run live. `MIRA_BUDGET_*` set to `0` means no spending (an invalid value also fails closed to 0), never a fallback to the default.
+
+**Judge finding ids** are namespaced `JF-nn` in the Studio and in `selected-findings.json`; the CRA follow-up list in the documents keeps `F-nn`. The Judge's own `findings.json` is never rewritten.
+
+**Verification levels** (Studio): `failed`, `limited` (something could not be checked: no content controls, nested tables, a soft check failed, a DOCX without results), `structural_ok` (DOCX structure only, never meaning), `not_performed`. Non-DOCX deliverables are always listed as not checked.
+
+**Operator reconciliation (accounting recovery).** When a case shows "정산 보류" (a run whose real spend is unknown: lost container, unreadable usage, an uncertain start) paid starts in that case are blocked until it is resolved.
+1. Read the case accounting: `GET /api/admin/ledger/<caseId>` with the admin token (runs, `uncertain`/`unreconciled`, previous reconciliations).
+2. Make sure the run is finished: `GET /api/tasks/<runId>` (admin). Reconciliation is refused while the run may be active or cannot be read.
+3. Find the real spend OUTSIDE Mira (Anthropic billing console and/or AI Gateway logs for the run window). Keep a reference to that evidence.
+4. `POST /api/admin/reconcile` (admin token) with `{"caseId","runId","costUsd","reason","evidence"}`; reason and evidence are mandatory (at least 10 characters each). The response is the audit record: who (operator), when, reason, evidence, previous and resulting accounting state; it is also stored with the run in the case ledger.
+5. Repeating the same amount is a no-op; a different amount for an already reconciled run, a run with nothing unresolved, and imported baselines are refused. Late usage reports can never lower a recorded spend; only an operator reconciliation can.
+Use the least invasive option: do not delete runs or edit storage.
+
+**Backlog (recorded, not implemented):** the Studio case list reads at most 200 R2 index objects without a cursor; before a deployment can exceed about 100 cases, page with the cursor or keep the index in one Durable Object.
