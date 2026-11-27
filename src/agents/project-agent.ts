@@ -2,7 +2,9 @@ import { Think, action, skills } from "@cloudflare/think";
 import type { UIMessage } from "ai";
 import { tool } from "ai";
 import { z } from "zod";
-import { hasThinkPrice, thinkCostUsd } from "../runtime/pricing";
+import { parseBudget } from "../runtime/budget-config";
+import { thinkCostUsd } from "../runtime/pricing";
+import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { limitsOf } from "../studio/limits";
 import { UTILITIES } from "../utilities/contracts";
 import { startUtility } from "../utilities/service";
@@ -10,6 +12,8 @@ import { clinicalSkillEntries } from "../utilities/skill-files";
 import { TASK_SKILLS } from "../tasks/skills";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
+type ThinkCur = { runId: string; expName: string; model: string; inputTokens: number; outputTokens: number; steps: number; at: number };
+const STALE_REQUEST_MS = 10 * 60_000;
 const REQUEST_STEPS = 5; // hard cap on model steps per request
 
 /**
@@ -20,6 +24,12 @@ const REQUEST_STEPS = 5; // hard cap on model steps per request
  * Direct invocation (Studio utility button / API) does not involve this class at all.
  */
 export class ProjectAgent extends Think<Env> {
+  /**
+   * NO automatic retries: Think's durable recovery would otherwise re-run an interrupted turn up to 10 times. A turn that is interrupted stays
+   * interrupted (accounted at whatever usage was measured; unknown usage keeps its reservation flagged). Must be a class field, not onStart().
+   */
+  chatRecovery = { maxAttempts: 1, maxInterruptedAttempts: 1, shouldKeepRecovering: () => false, terminalMessage: "The request was interrupted and was not retried." };
+
   getModel() {
     // A "@cf/..." id uses Workers AI through Think's built-in provider (needs the AI binding). Independent of Writer/Judge/Revision models.
     return this.env.MIRA_THINK_MODEL || DEFAULT_THINK_MODEL;
@@ -87,14 +97,13 @@ export class ProjectAgent extends Think<Env> {
     return { maxSteps: REQUEST_STEPS };
   }
 
-  /** Why Think cannot run now, or null. Workers AI is billed, so it sits behind the paid gate AND its own flag AND a priced model AND the binding. */
+  /**
+   * Why Think cannot run now, or null. Workers AI is billed, so Think runs only (1) when explicitly enabled, (2) inside a declared experiment
+   * envelope with a cumulative cap that applies across ALL cases, (3) with Claude paid execution OFF (the two paths are kept apart on purpose:
+   * enabling Think can never enable, or coexist with, paid Claude Code execution), (4) with a priced model, (5) with the AI binding.
+   */
   unavailableReason(): string | null {
-    if (this.env.MIRA_THINK_ENABLED !== "true") return "Think is disabled (MIRA_THINK_ENABLED != true)";
-    if (this.env.MIRA_PAID_EXECUTION !== "true") return "paid execution is disabled (MIRA_PAID_EXECUTION != true)";
-    if (!hasThinkPrice(this.getModel() as string)) return `no price known for the Think model ${String(this.getModel())}: refused (no unaccounted model)`;
-    if (!(this.env as { AI?: unknown }).AI) return "the Workers AI binding (AI) is not configured";
-    if (!/^case-[0-9a-f-]{36}$/.test(this.name)) return "Think works on one case: the agent name must be a case id";
-    return null;
+    return thinkUnavailableReason(this.env as ThinkGateEnv, String(this.getModel()), this.name);
   }
 
   /**
@@ -104,13 +113,31 @@ export class ProjectAgent extends Think<Env> {
   async ask(text: string, idempotencyKey: string) {
     const why = this.unavailableReason();
     if (why) return { accepted: false as const, reason: why };
+    // One request in flight per case: usage tracking is per request, so a second request must wait for the first to settle. A request left
+    // unsettled for 10 minutes is settled as UNKNOWN spend (reservation counted, flagged) before a new one is admitted.
+    const inflight = await this.ctx.storage.get<ThinkCur>("think:cur");
+    if (inflight) {
+      if (Date.now() - inflight.at < STALE_REQUEST_MS) return { accepted: false as const, reason: "a request is already in progress for this case" };
+      await this.#settle(false);
+      if (await this.ctx.storage.get("think:cur")) return { accepted: false as const, reason: "the previous request could not be settled; an operator must reconcile it" };
+    }
     const requestUsd = Number(this.env.MIRA_THINK_REQUEST_USD) > 0 ? Number(this.env.MIRA_THINK_REQUEST_USD) : 0.03;
     const capUsd = this.env.MIRA_BUDGET_THINK_USD !== undefined && this.env.MIRA_BUDGET_THINK_USD !== "" && Number(this.env.MIRA_BUDGET_THINK_USD) >= 0 ? Number(this.env.MIRA_BUDGET_THINK_USD) : 0.1;
+    const expName = `experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`;
+    const expCap = parseBudget(this.env.MIRA_THINK_EXPERIMENT_CAP_USD, 0);
     const runId = `think-${crypto.randomUUID()}`;
+    const label = `request:${idempotencyKey.slice(0, 60)}`;
+    // 1) the experiment-wide envelope (ALL cases): outstanding reservations, failed and uncertain requests all count; the next reservation is
+    //    refused when it would exceed the cap, and an unreconciled (uncertain) request blocks further admission.
+    const X = this.env.CaseLedger.getByName(expName);
+    await X.create(expName, `Think experiment ${this.env.MIRA_THINK_EXPERIMENT_ID}`).catch(() => undefined); // exists after the first request
+    const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd }, { perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
+    if (!xr.ok) return { accepted: false as const, reason: `experiment budget: ${xr.reason}` };
+    // 2) this case ($0.10 cumulative for Think by default, inside the case budget)
     const L = this.env.CaseLedger.getByName(this.name);
-    const res = await L.reserve({ runId, role: "think", label: `request:${idempotencyKey.slice(0, 60)}`, fixedLimitUsd: requestUsd, roleCapUsd: capUsd }, limitsOf(this.env));
-    if (!res.ok) return { accepted: false as const, reason: `budget: ${res.reason}` };
-    await this.ctx.storage.put("think:cur", { runId, model: this.getModel(), inputTokens: 0, outputTokens: 0, steps: 0 });
+    const res = await L.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, roleCapUsd: capUsd }, limitsOf(this.env));
+    if (!res.ok) { await X.release(runId).catch(() => undefined); return { accepted: false as const, reason: `budget: ${res.reason}` }; }
+    await this.ctx.storage.put("think:cur", { runId, expName, model: this.getModel(), inputTokens: 0, outputTokens: 0, steps: 0, at: Date.now() });
     const message: UIMessage = { id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text: text.slice(0, 4000) }] };
     try {
       return { accepted: true as const, thinkRunId: runId, submission: await this.submitMessages([message], { idempotencyKey }) };
@@ -123,24 +150,36 @@ export class ProjectAgent extends Think<Env> {
   onStepFinish(ctx: Parameters<Think<Env>["onStepFinish"]>[0]) {
     return this.#addUsage(ctx.usage?.inputTokens ?? 0, ctx.usage?.outputTokens ?? 0);
   }
-  async onChatResponse() { await this.#settle(true); }
+  async onChatResponse(result?: { status?: string }) { await this.#settle(result?.status !== "error" && result?.status !== "aborted"); }
   onChatError(error: unknown) { void this.#settle(false); return error; }
 
   async #addUsage(inT: number, outT: number) {
-    const cur = await this.ctx.storage.get<{ runId: string; model: string; inputTokens: number; outputTokens: number; steps: number }>("think:cur");
+    const cur = await this.ctx.storage.get<ThinkCur>("think:cur");
     if (cur) await this.ctx.storage.put("think:cur", { ...cur, inputTokens: cur.inputTokens + inT, outputTokens: cur.outputTokens + outT, steps: cur.steps + 1 });
   }
 
-  /** Settle the request's reservation at the measured cost. No measured usage after a model call = unknown spend (reservation counted, flagged). Idempotent at the ledger. */
+  /**
+   * Settle the request in BOTH ledgers (the experiment envelope and the case) at the measured cost. No measured usage after a model call =
+   * unknown spend: the reservation is counted and flagged in both, which also blocks further admission in the experiment. Idempotent at the
+   * ledger. The measured usage is kept (`think:last`) for the evaluation report.
+   */
   async #settle(ok: boolean) {
-    const cur = await this.ctx.storage.get<{ runId: string; model: string; inputTokens: number; outputTokens: number; steps: number }>("think:cur");
+    const cur = await this.ctx.storage.get<ThinkCur>("think:cur");
     if (!cur) return;
-    const cost = cur.steps > 0 ? thinkCostUsd(cur.model, cur) : ok ? 0 : null;
+    // Steps ran but the provider reported no tokens = usage unavailable = UNKNOWN spend (never silently $0).
+    const measured = cur.steps > 0 && cur.inputTokens + cur.outputTokens > 0;
+    const cost = measured ? thinkCostUsd(cur.model, cur) : cur.steps === 0 && ok ? 0 : null;
+    await this.ctx.storage.put("think:last", { runId: cur.runId, model: cur.model, ok, inputTokens: cur.inputTokens, outputTokens: cur.outputTokens, steps: cur.steps, costUsd: cost });
     try {
-      await this.env.CaseLedger.getByName(this.name).settle(cur.runId, { costUsd: cost, started: true, outcome: ok ? "answered" : "error" });
+      const s = { costUsd: cost, started: true, outcome: ok ? "answered" : "error" };
+      await this.env.CaseLedger.getByName(cur.expName).settle(cur.runId, s);
+      await this.env.CaseLedger.getByName(this.name).settle(cur.runId, s);
       await this.ctx.storage.delete("think:cur");
     } catch { /* kept in storage; the next settle attempt (or an operator reconciliation) resolves it */ }
   }
+
+  /** Usage and cost of the most recent request (read-only; for the evaluation report). */
+  async lastUsage() { return (await this.ctx.storage.get("think:last")) ?? null; }
 
   // ---- human approval of delegated runs (Studio buttons call these) ----------------------------------------------------
 
@@ -158,7 +197,12 @@ export class ProjectAgent extends Think<Env> {
   }
 
   /** Free, local status of a submission. */
-  async submission(id: string) { return this.inspectSubmission(id); }
+  async submission(id: string) {
+    const s = await this.inspectSubmission(id);
+    // A turn that pauses at a durable approval may not reach onChatResponse; a terminal submission settles its request here (idempotent).
+    if (s && ["completed", "aborted", "skipped", "error"].includes(String(s.status))) await this.#settle(s.status === "completed" || s.status === "skipped");
+    return s;
+  }
 
   /** Task Skills the Document Agent can run (read-only; no model call). */
   taskSkills() { return Object.keys(TASK_SKILLS); }

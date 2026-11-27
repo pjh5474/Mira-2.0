@@ -48,3 +48,19 @@ The exporter (`src/export/xlsx.ts`) is one reusable capability: sheet specs in, 
 
 ## 4. Think capabilities reused instead of built
 `getSkills()` (Agent Skills sources: the same `SKILL.md` files), `getActions()` with idempotency keys and durable human approval, `pendingApprovals()`/`approveExecution()`, per-turn `maxSteps`, `onStepFinish` usage, durable `submitMessages()`. Not used: Workspace tools, Codemode, messengers, sub-agents (delegation targets the existing start function, not a Think child agent).
+
+## 5. Future model candidates: TypeSafe Jev and Cloudflare Clef (recorded only; owner 2026-11-27)
+Status: **not integrated, not invoked, no dependency installed, no credential requested.** The owner has an existing TypeSafe Jev API key and has registered it in the existing Cloudflare AI Gateway; this is recorded as an available provider for future decision-model experiments. Provider credentials stay server-side and are never exposed to agents, containers or the Studio. E1 (Think routing, gpt-oss-120b) is unchanged.
+
+Documentation read 2026-11-27 (Jev pages, Jev 1.14.0 page, Clef changelog 2026-10-01; pricing pages for Clef not read):
+| Item | Finding |
+|---|---|
+| Jev | `typesafe/jev` (version 1.13) and `typesafe/jev-1.14.0` (adds a Box question type; image and Box inputs are beta); a structured evaluation / decision model, not a text generator: one `state` plus typed questions (`noul` yes/no probability, `choice` with probabilities and confidence, `score` with confidence); returns `answers` and token `usage`; 32,000-token context; third-party; zero data retention stated |
+| Access | Workers AI binding `env.AI.run("typesafe/jev", {state, questions})`, AI Gateway REST, Unified API; provider name, BYOK/stored-key requirement and gateway billing/usage-accounting behaviour are NOT stated |
+| Price | $0.042 per million input tokens (output $0.00, cached $0.00); no per-request or neuron figure; free allocation not stated |
+| Korean | not stated; abstention option not stated (a "none of the above" choice could be modelled as a criterion; calibration is exactly what the comparison must measure) |
+| Clef / Clef-flash | `@cf/cloudflare/clef` (27B, 64K context) and `@cf/cloudflare/clef-flash` (9B, 64K); decision models following the same "System One" API (up to 64 questions, up to four images, `noul`/`choice`/`score`); latency medians 209 ms / 39 ms (Jev 524 ms); open weights (Apache 2.0); described as a drop-in for Jev by changing endpoint and model; pricing and Korean support not stated |
+
+Potential uses to evaluate (bounded classification and routing, never evidence): clinical document classification, Skill routing, source relevance reranking, date-role classification, evidence-support assessment, communication intent and action-item classification, low-cost preliminary quality checks.
+Rules for any future use: a decision model's confidence never replaces source evidence, deterministic validation (for example the quote check in `timeline/extract.ts`), authorization or a human clinical judgement; every call participates in Mira's spending controls (a priced model in the pricing table, reservation and settlement in the case and experiment ledgers, no unaccounted fallback).
+Planned comparison (after E1, separately authorized): GPT-OSS-120B vs Jev vs Clef (and Clef-flash) on identical bounded classification/routing inputs; measure Korean accuracy, abstention behaviour, confidence calibration, latency and actual cost. Before any execution verify: provider routing through the existing AI Gateway integration, authentication path, billing and usage accounting (including whether gateway-side or provider-side spend is visible to the ledger), and where the key is held.

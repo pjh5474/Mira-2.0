@@ -1,0 +1,27 @@
+{
+ "experiment": "e1",
+ "model": "@cf/openai/gpt-oss-120b",
+ "frozenAt": "2026-11-27T08:19:19.966Z",
+ "baseCommit": "315e2e20625cf30b5c693b1bd92f7f01a26c9a4a",
+ "files": {
+  "evals/think-routing/utterances.dev.json": "bd1883d0b32ea7c835af94d328da92038e8ac4ecf11e3989d21aed5b28b79d93",
+  "scripts/lib/routing-score.mjs": "aa3d415501575d4afb08c90ca540023950f136502a29f596b87b31c6f8c99e6c",
+  "scripts/lib/e1-report.mjs": "7a2eb17984a7a13607e9b7fc19d8ab131a07720b5f69082c79dc695734b4e182",
+  "scripts/think-feasibility.mjs": "789af53a861bc42d4d43fa55f3877d3407a34b80bead549f481b20da53fe64ca",
+  "scripts/lib/mode-vars.mjs": "92855080322f673abe30f81c9d0fdfcae4194b1807d7f8e69c36a63d3c0d2951",
+  "skills/clinical/core/SKILL.md": "ab87e17f49b6ae27aa1caeb5163ac32e9c875a850f9fb8ff16ce11f3d7e4a8b5",
+  "skills/clinical/utilities/document-timeline/SKILL.md": "c9dfb0bd00f41eeb9a0760679a00ae8aa7a4f240443256a83cdbcc37efc6635a",
+  "skills/clinical/utilities/document-timeline/references/extraction-schema.md": "2f06bd24ddf3adab9b9e00fbf358baaf02948c65ba043a297fbbcfc38ed2ba4d",
+  "src/agents/project-agent.ts": "02bbd6c2c404c2c6ae0a381b7a42e8e1d00f9a1a2c0ace7359f3510c6efd20af",
+  "src/runtime/think-gate.ts": "af53229c2f4461352aac50109faf729bbe862821372274ef95f65aa28311c8cc",
+  "src/runtime/pricing.ts": "86bf09b97cfe54424328ec9bcefa7b0126f0eb31c02e30a2961051b487c272c9",
+  "src/runtime/budget-config.ts": "eaa291083cbc35a6f1f729ab5286564ece5ec4ed4a7dde48b89e47b05010d014",
+  "src/utilities/contracts.ts": "55298e4e80ea8c8aae2bdd8c7f52f6f1eecae3f11ad9ac7857a420b96e683d3d",
+  "src/utilities/service.ts": "a1e4a2bf64c18c8ba9fbc9c18aefb81d098fdc21b40bae134406014d8c1806da",
+  "src/utilities/skill-files.ts": "1bc8bd2141da5ed1f38fff9e4ece4d0ed3de5ec9910ba4462bbd768237db95b9",
+  "src/studio/ledger-core.ts": "20f87f96e763e5d14f1e749b2c71bddb635ce9269e451978a545c458bb7678b7",
+  "src/studio/limits.ts": "83b6678dcd4760fa5df77b1a7afef1c704f7b316594217ab5d521e0362d9f817",
+  "docs/experiments/e1-frozen.md": "0bf30f1bb82291234089231559da895070a6ce992382ef18c8d5be1c2fab9454",
+  "wrangler.jsonc": "9afa06a27a419658ec515dab4c8779d253a9c1347d541b1bcc4d5441a5fe0ec9"
+ }
+}

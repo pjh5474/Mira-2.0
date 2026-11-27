@@ -16,11 +16,13 @@ interface Env {
   MIRA_ENV?: string;
   /** Optional. Think model for the Project Agent ("@cf/..." = Workers AI, "<provider>/<model>" = AI Gateway). */
   MIRA_PROJECT_MODEL?: string;
-  /** Think Project Agent (Workers AI). Disabled unless exactly "true" AND MIRA_PAID_EXECUTION is "true" AND the AI binding exists. */
-  MIRA_THINK_ENABLED?: string;
+  // MIRA_THINK_ENABLED is declared by wrangler.jsonc (default "false"): Think runs only when exactly "true", inside a declared experiment envelope, with Claude paid execution OFF and the AI binding present.
   /** Think model, independent of Writer/Judge/Revision. Default "@cf/openai/gpt-oss-120b". A model without a known price is refused (no unaccounted fallback). */
   MIRA_THINK_MODEL?: string;
   /** Cumulative Think routing budget per case in USD (default 0.10, inside the case budget) and the reservation per request (default 0.03). */
   MIRA_BUDGET_THINK_USD?: string;
   MIRA_THINK_REQUEST_USD?: string;
+  /** Experiment envelope shared by ALL cases: id (a-z, 0-9, "-") and the cumulative cap in USD. Think refuses to run without both. */
+  MIRA_THINK_EXPERIMENT_ID?: string;
+  MIRA_THINK_EXPERIMENT_CAP_USD?: string;
 }

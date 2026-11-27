@@ -33,7 +33,8 @@ export const studioConfig = (env: Env) => ({
   toolProfile: env.MIRA_TOOL_PROFILE === "lean" ? "lean" : "full",
   snapshotSeeding: env.MIRA_SEED_SETUP === "true",
   // Think Project Agent (Workers AI): reported, never changeable from the browser
-  thinkEnabled: env.MIRA_THINK_ENABLED === "true" && env.MIRA_PAID_EXECUTION === "true" && !!(env as { AI?: unknown }).AI,
+  thinkEnabled: env.MIRA_THINK_ENABLED === "true" && env.MIRA_PAID_EXECUTION !== "true" && env.MIRA_RUNTIME !== "claude" && !!(env as { AI?: unknown }).AI && /^[a-z0-9-]{1,30}$/.test(env.MIRA_THINK_EXPERIMENT_ID ?? ""),
+  thinkExperiment: env.MIRA_THINK_EXPERIMENT_ID ? { id: env.MIRA_THINK_EXPERIMENT_ID, capUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0) } : null,
   thinkModel: env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b",
   thinkBudgetUsd: parseBudget(env.MIRA_BUDGET_THINK_USD, 0.1),
   budget: limitsOf(env),
@@ -187,6 +188,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       return r.accepted ? json({ accepted: true, thinkRunId: r.thinkRunId, submission: r.submission }, 202) : json({ error: "think_unavailable", reason: r.reason }, 403);
     }
     if (m === "GET" && !subId) return json({ approvals: await think.approvals() });
+    if (m === "GET" && subId === "usage") return json({ usage: await think.lastUsage() });
     if (m === "GET" && subId === "transcript") return json({ transcript: await think.transcript(Number(url.searchParams.get("last")) || 10) });
     if (m === "GET" && subId && subId !== "approve" && subId !== "reject") return json(await think.submission(subId));
     if (m === "POST" && (subId === "approve" || subId === "reject")) {

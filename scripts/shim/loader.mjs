@@ -5,7 +5,7 @@
 // Test infrastructure only: it executes the production TypeScript, with fake storage and a fake harness.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-const STUBS = { "cloudflare:workers": "stub-workers.mjs", "agents/harness/container": "stub-container.mjs", "agents/lifecycle": "stub-lifecycle.mjs" };
+const STUBS = { "cloudflare:workers": "stub-workers.mjs", "agents/harness/container": "stub-container.mjs", "agents/lifecycle": "stub-lifecycle.mjs", "@cloudflare/think": "stub-think.mjs" };
 
 export async function resolve(spec, ctx, next) {
   if (STUBS[spec]) return { url: new URL(STUBS[spec], import.meta.url).href, shortCircuit: true };

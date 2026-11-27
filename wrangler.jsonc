@@ -33,6 +33,10 @@
   // Durable artifact + input storage. Never mounted or credentialed inside the container.
   "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files" }],
 
+  // Workers AI (Think Project Agent, E1 experiment). A binding to an existing platform service, not a new resource; it is remote and billed per token,
+  // and nothing calls it unless MIRA_THINK_ENABLED=true inside a declared experiment envelope (see ProjectAgent.unavailableReason).
+  "ai": { "binding": "AI" },
+
   // Bundle task Skills (markdown) into the Worker as text.
   "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
 
@@ -48,7 +52,8 @@
     "MIRA_BUDGET_RUN_USD": "1.00",
     "MIRA_BUDGET_TASK_USD": "2.00",
     "MIRA_BUDGET_MIN_START_USD": "0.25",
-    "MIRA_RUN_DEADLINE_MIN": "30"
+    "MIRA_RUN_DEADLINE_MIN": "30",
+    "MIRA_THINK_ENABLED": "false"
   },
 
   // Required secrets (never committed): MIRA_API_TOKEN. Optional: ANTHROPIC_API_KEY (paid runs only).
@@ -71,6 +76,7 @@
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }, { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] }],
       "containers": [{ "class_name": "DocumentAgent", "scheduling_policy": "durable_object" }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-dev" }],
+      "ai": { "binding": "AI" },
       "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
       "vars": {
         "MIRA_RUNTIME": "echo",
@@ -82,7 +88,8 @@
         "MIRA_BUDGET_RUN_USD": "1.00",
         "MIRA_BUDGET_TASK_USD": "2.00",
         "MIRA_BUDGET_MIN_START_USD": "0.25",
-        "MIRA_RUN_DEADLINE_MIN": "30"
+        "MIRA_RUN_DEADLINE_MIN": "30",
+        "MIRA_THINK_ENABLED": "false"
       },
       "secrets": { "required": ["MIRA_API_TOKEN", "MIRA_STUDIO_TOKEN"] },
       "observability": { "enabled": true, "traces": { "enabled": true } }
