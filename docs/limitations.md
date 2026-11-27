@@ -20,3 +20,9 @@ Other carried items (from the review and ADRs, unchanged): Studio case list capp
 - **Think agent state is not purged by the case-purge route** (the E1 cases' Think transcripts remain in the dev environment).
 - **A new deployment can take up to about a minute to serve every request;** status read immediately after a deploy may show the previous configuration (the mode scripts now re-check for up to two minutes).
 
+
+## Added by Phase 2 remediation (2026-11-27)
+- **Approval execution is disabled** (P2-05 open): approvals are not yet bound to immutable source versions, actor, expiry and execution identity. Required before any execution-capable Think test.
+- **Think behaviour is verified only against a fake provider** (real tool-call formatting, reasoning-token accounting, `max_tokens`/`reasoning_effort` acceptance and retry behaviour under retryable errors are unverified). The deployment-assurance scripts are unit-tested but were not run against a deployment.
+- **Shared Studio trust domain and Think state retention** (P2-09): no per-actor access; purge does not clear Think messages/approvals; the case list now hides internal ledgers.
+- **Timeline:** study separation is a guard (flag + refuse), not per-study timelines; quote grounding is syntactic; document-level metadata is ungrounded; no span/hash source references; XLSX publication lacks download re-hash and staged verify/settle.

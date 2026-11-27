@@ -124,7 +124,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (m === "GET") {
       const listed = await env.MIRA_FILES.list({ prefix: "studio/index/", limit: 200 });
       const items = await Promise.all(listed.objects.map(async (o) => { try { return JSON.parse(await (await env.MIRA_FILES.get(o.key))!.text()); } catch { return null; } }));
-      return json({ cases: items.filter(Boolean).sort((a, b) => b.createdAt - a.createdAt) });
+      // Only real cases are listed: internal ledgers (experiment envelopes, including entries indexed by earlier versions) are never shown or readable here.
+      return json({ cases: items.filter((x) => x && CASE_ID.test(String(x.id))).sort((a, b) => b.createdAt - a.createdAt) });
     }
     if (m === "POST") {
       const body = (await req.json().catch(() => null)) as { title?: string } | null;

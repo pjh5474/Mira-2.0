@@ -9,7 +9,7 @@ Within the owner's provisional envelopes (D6). Report actual cost including fail
 
 **Changes the experiment needs (all reversible).**
 1. `wrangler.jsonc`: add the Workers AI binding `"ai": {"binding": "AI"}` (an existing platform service, no new resource; remote even in dev). I propose keeping it permanently; with `MIRA_THINK_ENABLED` unset nothing can call it.
-2. One deploy of `mira-dev` via `npm run mode:think -- --confirm` (sets `MIRA_THINK_ENABLED=true`, `MIRA_PAID_EXECUTION=true`; **`MIRA_RUNTIME` stays echo**, so no Claude Code run can start; the Studio still reports paid Claude execution as disabled).
+2. One deploy of `mira-dev` via `npm run mode:think -- --confirm` (sets `MIRA_THINK_ENABLED=true`, `MIRA_PAID_EXECUTION=false`; **`MIRA_RUNTIME` stays echo**, so no Claude Code run can start; the Studio still reports paid Claude execution as disabled).
 3. After the experiment: `npm run mode:echo` restores everything (Think disabled, paid false).
 
 **Method.** One fresh synthetic case per utterance (the Think budget is per case), tiny placeholder files with fixture names; the harness submits the utterance, reads the transcript and pending approvals, **never approves anything**, reads the ledger. Automatic scoring from tool calls (proposed utility, files, date parameters; started-without-approval is a failure); a human reads every non-starting reply to judge ask versus refusal. Korean request understanding, Skill selection, tool-calling validity, missing-input detection and delegation correctness are reported separately. gpt-oss-20b is not tested in E1 (D1: consider later).

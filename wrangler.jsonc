@@ -26,9 +26,8 @@
     { "class_name": "DocumentAgent", "scheduling_policy": "durable_object" }
   ],
 
-  // Project Agent model access is NOT bound by default: an "ai" binding always opens a remote (logged-in, billable)
-  // session even in `wrangler dev`. To enable the Project Agent, add  "ai": { "binding": "AI" }  here,
-  // or use an "<provider>/<model>" slug via AI Gateway, and set MIRA_PAID_EXECUTION=true.
+  // Project Agent model access: the Workers AI binding below is remote and billed per token. Every call goes through ProjectAgent's metered binding
+  // (booked request, mode re-check, estimated-cost admission); nothing calls it unless MIRA_THINK_ENABLED=true inside a declared experiment envelope.
 
   // Durable artifact + input storage. Never mounted or credentialed inside the container.
   "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files" }],
