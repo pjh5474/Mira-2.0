@@ -17,3 +17,14 @@ Cloudflare-native clinical-research Agent platform. Read `docs/architecture.md` 
 
 ## Commands
 `npm run typecheck` | `npm run types` (after editing wrangler.jsonc) | `npm run check` (dry-run build) | `npm run dev` (containers need WSL/Linux; use `-- --enable-containers=false` on Windows) — see `docs/development.md`.
+
+
+## Cloudflare Development Guidelines
+
+- Use the installed official Cloudflare Skills when implementing or reviewing Cloudflare-related functionality.
+- Consult the Cloudflare Documentation MCP for current API references and recommended implementation patterns.
+- Verify compatibility against the project's pinned SDK versions and installed package source.
+- Prefer native Cloudflare platform capabilities over custom infrastructure.
+- Do not introduce new dependencies, upgrade SDKs, provision resources or change the architecture without demonstrated benefit.
+- Keep development Skills and MCP tools separate from Mira's runtime Document and Judge Agents.
+- Never expose credentials or confidential clinical data through MCP tools.
