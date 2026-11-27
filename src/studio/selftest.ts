@@ -98,6 +98,36 @@ export async function selfTest(env: Env) {
   check("an explicitly zero budget refuses every start", !zero.ok && zero.reason === "budget_zero", zero);
   await env.MIRA_FILES.delete(`studio/index/${id4}.json`);
 
+  // Real-runtime concurrency (each call below is a separate RPC to the case Durable Object, issued at once): reservation and settlement
+  // must stay atomic. Correct because every ledger method is load -> pure logic -> save with NO external I/O between (input gates); the only
+  // external call, the R2 index write, happens after the state is persisted.
+  const id5 = `case-${crypto.randomUUID()}`;
+  const S = env.CaseLedger.getByName(id5);
+  await S.create(id5, "concurrency");
+  const many = await Promise.all(Array.from({ length: 12 }, (_, i) => S.reserve({ runId: `c-${i}`, role: "writer", label: `l${i}` }, limits)));
+  check("12 concurrent reservations on a $2.00 case with $1.00 runs: exactly 2 succeed, the rest are budget_exhausted", many.filter((r) => r.ok).length === 2 && many.filter((r) => !r.ok && r.reason === "budget_exhausted").length === 10, many.map((r) => (r.ok ? "ok" : r.reason)));
+  const okIds = many.map((r, i) => [r, `c-${i}`] as const).filter(([r]) => r.ok).map(([, n]) => n);
+  const settles = await Promise.all(Array.from({ length: 8 }, () => S.settle(okIds[0]!, { costUsd: 0.3, started: true, outcome: "collected" })));
+  check("8 concurrent identical settlements: exactly one is applied, none double counts", settles.filter((r) => r.applied === "first").length === 1 && settles.filter((r) => r.applied === "noop").length === 7, settles.map((r) => r.applied));
+  const mixed = await Promise.all([S.settle(okIds[1]!, { costUsd: 0.4, started: true, outcome: "collected" }), ...Array.from({ length: 6 }, (_, i) => S.reserve({ runId: `m-${i}`, role: "judge", label: `m${i}` }, limits))]);
+  const view = await S.view();
+  const total = view.runs.reduce((n, r) => n + (r.settled ? (r.spentUsd ?? 0) : r.reservedUsd), 0);
+  check("settlement interleaved with 6 concurrent reservations: committed spend plus reservations never exceed the case budget", total <= 2 + 1e-9 && mixed.slice(1).filter((r) => (r as { ok: boolean }).ok).length >= 0, { total, runs: view.runs.length });
+  const same = await Promise.all(Array.from({ length: 6 }, (_, i) => env.CaseLedger.getByName(id5).reserve({ runId: `d-${i}`, role: "revision", label: "same", parentRunId: "p" }, { ...limits, perCaseUsd: 50 })));
+  check("6 concurrent identical starts: exactly one is admitted", same.filter((r) => r.ok).length === 1 && same.filter((r) => !r.ok && r.reason === "duplicate_active").length === 5, same.map((r) => (r.ok ? "ok" : r.reason)));
+  const id6 = `case-${crypto.randomUUID()}`;
+  const U = env.CaseLedger.getByName(id6);
+  await U.create(id6, "concurrent-reconcile");
+  await U.reserve({ runId: "q-1", role: "writer", label: "q" }, limits);
+  await U.markUncertain("q-1", "selftest");
+  const recs = await Promise.all(Array.from({ length: 5 }, () => U.reconcile({ runId: "q-1", costUsd: 0.4, reason: "selftest: concurrent reconcile", evidence: "selftest: concurrent evidence", runActive: false })));
+  const after = (await U.view()).runs[0];
+  check("5 concurrent identical reconciliations: exactly one is applied, one audit record, spend recorded once", recs.filter((r) => r.ok && r.applied).length === 1 && recs.filter((r) => r.ok && !r.applied).length === 4 && after?.reconciliations?.length === 1 && after.spentUsd === 0.4, recs.map((r) => (r.ok ? `ok:${r.applied}` : r.reason)));
+  await env.MIRA_FILES.delete(`studio/index/${id6}.json`);
+  const uc = await S.markUncertain("c-extra", "x");
+  await env.MIRA_FILES.delete(`studio/index/${id5}.json`);
+  check("markUncertain on an unknown run is a no-op", uc === false);
+
   await env.MIRA_FILES.delete(`studio/index/${id}.json`);
   return { passed: checks.filter((c) => c.pass).length, total: checks.length, checks };
 }

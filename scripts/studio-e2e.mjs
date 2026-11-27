@@ -44,7 +44,8 @@ const other = (await api("POST", "/cases", { title: "other case" })).data.id;
 const start = await api("POST", `/cases/${cid}/runs`, { task: "custom-document-task", instructions: "echo e2e: edit the template copy (synthetic)", files: names });
 check("writer run accepted", start.status === 202, `(${start.status} ${JSON.stringify(start.data).slice(0, 80)})`);
 const rid = start.data.runId;
-const fault = await api("POST", `/cases/${cid}/runs`, { task: "custom-document-task", instructions: "x", files: names, seedBogus: true, simulateOutput: true });
+// a different task label: an identical active run (same role, label, parent) is now refused as duplicate_active
+const fault = await api("POST", `/cases/${cid}/runs`, { task: "document-edit-smoke", instructions: "x", files: names, seedBogus: true, simulateOutput: true });
 check("fault-injection fields in a Studio request are ignored (server decides)", fault.status === 202);
 const run = await waitRun(cid, rid);
 check("writer run collected", run.status === "collected" && run.artifacts.length > 0, `status=${run.status}`);

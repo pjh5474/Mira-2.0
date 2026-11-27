@@ -358,8 +358,12 @@ export class DocumentAgent extends DurableObject<Env> {
       await this.ctx.storage.put("guard", { ...g, forcedStopAt: now });
       await this.harness.stop().catch(() => undefined); // escalation; the container may still be in the middle of a provider request
     }
-    if (plan.retryLedger && (await this.#deliverLedger()) && terminal) return undefined; // delivered: nothing left for the guard to do
-    return plan.next;
+    let next = plan.next;
+    if (plan.retryLedger && (await this.#deliverLedger()) && terminal) next = undefined; // delivered: nothing left for the guard to do
+    // Observable for the deployed echo tests: proof that the job really stops ticking once the run is terminal and accounted.
+    const meta = (await this.ctx.storage.get<{ ticks: number }>("guard:meta")) ?? { ticks: 0 };
+    await this.ctx.storage.put("guard:meta", { ticks: meta.ticks + 1, lastTickAt: now, ...(next === undefined ? { endedAt: now } : {}) });
+    return next;
   }
 
   async #guardAbort(runId: string, g: NonNullable<RunRecord["guard"]>, reason: string, cost: number | null) {
@@ -720,7 +724,12 @@ export class DocumentAgent extends DurableObject<Env> {
     this.#echoOnly();
     const c = this.ctx.container;
     const rec = await this.ctx.storage.get<RunRecord>("run");
-    return { containerRunning: !!c?.running, harness: await this.harness.container(), pending: await this.harness.pending(), status: rec?.status ?? null };
+    return {
+      containerRunning: !!c?.running, harness: await this.harness.container(), pending: await this.harness.pending(), status: rec?.status ?? null,
+      outcome: rec?.outcome ?? null, artifactsAvailable: rec?.artifactsAvailable ?? null, partialArtifacts: rec?.partialArtifacts ?? null,
+      ledgerPending: !!(await this.ctx.storage.get("ledger:pending")), ledgerFailed: !!(await this.ctx.storage.get("ledger:failed")),
+      guardMeta: (await this.ctx.storage.get("guard:meta")) ?? null
+    };
   }
 
   /** Native lifecycle stop: workspace snapshot, then destroy. Sessions survive. */
