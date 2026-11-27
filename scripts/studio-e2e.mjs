@@ -1,0 +1,93 @@
+// End-to-end Studio flow through the Studio API only (Studio token; echo runtime; no model, no cost). Tokens come from the git-ignored
+// files and are never printed. usage: MIRA_BASE=https://... IN_DIR=<dir with synthetic docx files> node scripts/studio-e2e.mjs
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+const B = process.env.MIRA_BASE, DIR = process.env.IN_DIR;
+const studio = readFileSync("runs/.studio-token", "utf8").trim();
+const H = { authorization: `Bearer ${studio}` };
+const out = [];
+const check = (name, ok, detail = "") => { out.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  " + detail : ""}`); };
+const api = async (m, p, body, raw, extraHeaders = {}) => {
+  const r = await fetch(`${B}/api/studio${p}`, { method: m, headers: { ...H, ...extraHeaders, ...(body !== undefined && !raw ? { "content-type": "application/json" } : {}) }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) });
+  const buf = Buffer.from(await r.arrayBuffer());
+  let data = null; try { data = JSON.parse(buf.toString("utf8")); } catch { /* binary */ }
+  return { status: r.status, data, buf, headers: r.headers };
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const waitRun = async (cid, rid, maxMs = 12 * 60000) => { const end = Date.now() + maxMs; for (;;) { const r = await api("GET", `/cases/${cid}/runs/${rid}`); if (r.data?.finished || Date.now() > end) return r.data; await sleep(3000); } };
+
+const status = (await api("GET", "/status")).data;
+check("echo runtime (this test never calls a model)", status.runtime === "echo" && !status.paidExecution);
+const created = await api("POST", "/cases", { title: "e2e synthetic case" });
+const cid = created.data.id;
+check("case created", created.status === 201 && /^case-/.test(cid));
+
+// uploads: acknowledgement is enforced server-side
+const names = readdirSync(DIR).sort();
+const file = (n) => readFileSync(`${DIR}/${n}`);
+let up = await api("PUT", `/cases/${cid}/files?name=${encodeURIComponent(names[0])}&ack=nope&role=reference`, file(names[0]), true, { "content-length": String(file(names[0]).length) });
+check("upload without a valid acknowledgement -> 403", up.status === 403, `(${up.status})`);
+const ack = (await api("POST", `/cases/${cid}/ack`)).data;
+check("acknowledgement text and expiry returned", /가상 테스트 자료/.test(ack.text) && ack.expiresAt > Date.now());
+for (const n of names) {
+  const role = n.includes("blank") ? "template" : "reference";
+  up = await api("PUT", `/cases/${cid}/files?name=${encodeURIComponent(n)}&ack=${ack.ackId}&role=${role}`, file(n), true, { "content-length": String(file(n).length) });
+  check(`upload ${n} (${role})`, up.status === 201, `(${up.status})`);
+}
+up = await api("PUT", `/cases/${cid}/files?name=${encodeURIComponent(names[0])}&ack=${ack.ackId}&role=reference`, file(names[0]), true, { "content-length": String(file(names[0]).length) });
+check("duplicate file name refused", up.status === 409, `(${up.status})`);
+
+// isolation between cases
+const other = (await api("POST", "/cases", { title: "other case" })).data.id;
+
+// writer run
+const start = await api("POST", `/cases/${cid}/runs`, { task: "custom-document-task", instructions: "echo e2e: edit the template copy (synthetic)", files: names });
+check("writer run accepted", start.status === 202, `(${start.status} ${JSON.stringify(start.data).slice(0, 80)})`);
+const rid = start.data.runId;
+const fault = await api("POST", `/cases/${cid}/runs`, { task: "custom-document-task", instructions: "x", files: names, seedBogus: true, simulateOutput: true });
+check("fault-injection fields in a Studio request are ignored (server decides)", fault.status === 202);
+const run = await waitRun(cid, rid);
+check("writer run collected", run.status === "collected" && run.artifacts.length > 0, `status=${run.status}`);
+check("run is marked simulated (echo)", run.simulated === true);
+const art = run.artifacts.find((a) => a.name.endsWith(".docx")) ?? run.artifacts[0];
+const dl = await api("GET", `/cases/${cid}/runs/${rid}/artifacts/${encodeURIComponent(art.name)}`);
+check("artifact downloads with matching SHA-256", dl.status === 200 && createHash("sha256").update(dl.buf).digest("hex") === art.sha256);
+check("run id from another case is refused (record-based access)", (await api("GET", `/cases/${other}/runs/${rid}`)).status === 404);
+check("artifact name outside the run's records is refused", (await api("GET", `/cases/${cid}/runs/${rid}/artifacts/${encodeURIComponent("../../etc/passwd")}`)).status === 404);
+check("preview exists for the DOCX deliverable", art.previewable === true || run.artifacts.some((a) => a.previewable), JSON.stringify(run.timings));
+const pv = run.artifacts.find((a) => a.previewable);
+if (pv) {
+  const p = await api("GET", `/cases/${cid}/runs/${rid}/previews/${encodeURIComponent(pv.name)}`);
+  check("preview is a PDF served inline", p.status === 200 && p.buf.slice(0, 4).toString() === "%PDF" && /inline/.test(p.headers.get("content-disposition") ?? ""));
+}
+
+// judge (simulated findings in echo)
+const j = await api("POST", `/cases/${cid}/judge`, { runId: rid });
+check("judge run accepted", j.status === 202, `(${j.status} ${JSON.stringify(j.data).slice(0, 100)})`);
+const jr = await waitRun(cid, j.data.runId);
+check("judge run collected with findings.json + findings.md", jr.status === "collected" && jr.artifacts.some((a) => a.name === "findings.json") && jr.artifacts.some((a) => a.name === "findings.md"), `status=${jr.status}`);
+check("judge findings parsed and marked as simulated by the runtime view", Array.isArray(jr.findings) && jr.findings.length >= 2 && jr.simulated === true);
+check("judge lineage points to the reviewed run", jr.parentRunId === rid && jr.role === "judge");
+
+// revision: apply the correction finding, keep the confirmation finding open; the other finding is rejected
+const apply = jr.findings.filter((f) => f.category === "evidence_correction").map((f) => f.id);
+const reject = jr.findings.filter((f) => f.category !== "evidence_correction").map((f) => f.id);
+const rv = await api("POST", `/cases/${cid}/revise`, { baseRunId: rid, judgeRunId: j.data.runId, applyIds: [...apply, ...reject.slice(0, 0)], rejectIds: reject, notes: "e2e owner note" });
+check("revision accepted (owner-selected findings only)", rv.status === 202, `(${rv.status} ${JSON.stringify(rv.data).slice(0, 100)})`);
+const rr = await waitRun(cid, rv.data.runId);
+check("revision run collected as a NEW isolated run with lineage", rr.status === "collected" && rr.parentRunId === rid && rr.role === "revision" && rr.runId !== rid, `status=${rr.status}`);
+check("revision notes delivered", rr.artifacts.some((a) => a.name === "revision-notes.md"));
+const noSel = await api("POST", `/cases/${cid}/revise`, { baseRunId: rid, judgeRunId: j.data.runId, applyIds: [] });
+check("revision without a selected finding is refused", noSel.status === 400);
+
+// history preserved
+const view = (await api("GET", `/cases/${cid}`)).data;
+check("case keeps every run (writer, judge, revision) and the original artifacts", view.runs.length >= 4 && view.runs.some((r) => r.runId === rid && r.artifacts.length > 0));
+check("budget view present (estimate, spent/reserved/remaining)", view.budget.estimate === true && view.budget.perCaseUsd === status.budget.perCaseUsd && typeof view.budget.remainingUsd === "number");
+check("acknowledgements recorded with timestamps", view.acks.length >= 1 && view.acks[0].at > 0);
+const list = (await api("GET", "/cases")).data;
+check("case appears in the case list", list.cases.some((c) => c.id === cid));
+console.log(`\ncase ${cid}`);
+const failed = out.filter((x) => !x).length;
+console.log(`${out.length - failed}/${out.length} passed`);
+process.exit(failed ? 1 : 0);

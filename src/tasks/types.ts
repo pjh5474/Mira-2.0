@@ -65,7 +65,7 @@ export interface RunRecord {
   sessionTrace?: string;
   traceKeys?: string[];
   /** Result of the deterministic post-run document verification (revision runs and runs with a template). */
-  verification?: { ok: boolean; at: number; scope: string; checks: { artifact: string; name: string; pass: boolean; detail?: string }[] };
+  verification?: { ok: boolean; at: number; scope: string; checks: { artifact: string; name: string; pass: boolean; hard: boolean; detail?: string }[] };
   /** Studio fields (absent on admin-API runs). */
   role?: "writer" | "judge" | "revision";
   caseId?: string;

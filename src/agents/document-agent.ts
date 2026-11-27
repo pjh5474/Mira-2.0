@@ -13,7 +13,8 @@ import DIAG_SKILLS_PY from "../runtime/diag-skills.py";
 import DIAG_CAPTURE_PY from "../runtime/diag-capture.py";
 import DIAG_RENDER_PY from "../runtime/diag-render.py";
 import DIAG_ISOLATION_PY from "../runtime/diag-isolation.py";
-import type { RunRecord, TaskRequest } from "../tasks/types";
+import VERIFY_DOCX_PY from "../runtime/verify-docx.py";
+import type { ArtifactRecord, RunRecord, TaskRequest } from "../tasks/types";
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
 
@@ -473,6 +474,10 @@ export class DocumentAgent extends DurableObject<Env> {
     const tc = Date.now();
     // Collect from the real filesystem, before the idle snapshot/stop.
     const got = await collect(c, runId, this.env.MIRA_FILES);
+    // Originals are collected and verified in R2 at this point. Previews and verification are optional extras: they run AFTER
+    // collection, are timed separately, and can never turn a collected run into a failed one.
+    const post = await this.#postprocess(c, runId, got.artifacts, st.roles ?? {}, st.files.map((f) => f.name), rec.parentRunId);
+    got.artifacts = post.artifacts;
     const deliverables = got.artifacts.filter((a) => a.kind === "deliverable");
     const ok = !got.error && !collectError && deliverables.length > 0 && deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false);
     collectError = collectError ?? got.error ?? (deliverables.length === 0 ? "no deliverable files in output/" : undefined);
@@ -483,9 +488,64 @@ export class DocumentAgent extends DurableObject<Env> {
       usage: { ...rec.usage, sessionLog },
       ...(collectError ? { collectError } : {}),
       status: ok ? "collected" : "settled",
-      timings: { ...rec.timings, collectedAt: Date.now(), probeMs, ...(scriptMs !== undefined ? { scriptMs } : {}), collectMs: Date.now() - tc }
+      timings: { ...rec.timings, collectedAt: Date.now(), probeMs, previewMs: post.previewMs, ...(scriptMs !== undefined ? { scriptMs } : {}), collectMs: Date.now() - tc - post.previewMs - post.verifyMs },
+      ...(post.verification ? { verification: post.verification } : {})
     });
     await this.#settleLedger(done, guardState?.abortReason ? `aborted:${guardState.abortReason}` : ok ? "collected" : `uncollected:${result.status}`);
+  }
+
+  /** Deterministic previews and (when a template is present) document verification. Never throws. */
+  async #postprocess(c: Container, runId: string, arts: ArtifactRecord[], roles: Record<string, string>, names: string[], parentRunId?: string): Promise<{ artifacts: ArtifactRecord[]; previewMs: number; verifyMs: number; verification?: RunRecord["verification"] }> {
+    const d = dirs(runId);
+    const out = [...arts];
+    const t0 = Date.now();
+    for (const [i, art] of out.entries()) {
+      if (art.kind !== "deliverable") continue;
+      try {
+        const ext = art.name.split(".").pop()?.toLowerCase() ?? "";
+        if (ext === "pdf") { out[i] = { ...art, previewKey: art.r2Key, previewOfSha256: art.sha256 }; continue; }
+        if (!["docx", "xlsx", "pptx"].includes(ext) || art.size > 20 * 1024 * 1024) continue;
+        const reused = await this.#reusePreview(parentRunId, art);
+        if (reused) { out[i] = { ...art, ...reused }; continue; }
+        const dir = `/tmp/mira-preview/${i}`;
+        // Render only if the file in the container still has the SHA-256 that was collected (provenance), with a timeout.
+        const r = await readText(c, ["sh", "-c", 'mkdir -p "$2" && h=$(sha256sum -- "$1" | cut -d" " -f1) && echo "$h" && timeout 120 soffice -env:UserInstallation=file:///tmp/mira-preview-profile --headless --convert-to pdf --outdir "$2" "$1" >/dev/null 2>&1; ls "$2"/*.pdf 2>/dev/null | head -1', "sh", `${d.output}/${art.name}`, dir], "agent");
+        const [h, pdfPath] = r.trim().split("\n");
+        if (h !== art.sha256 || !pdfPath) continue;
+        const bytes = await readFile(c, pdfPath);
+        if (bytes.length < 5 || bytes.length > 30 * 1024 * 1024 || String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") continue;
+        const key = `runs/${runId}/previews/${art.name}.pdf`;
+        await this.env.MIRA_FILES.put(key, bytes, { customMetadata: { sourceSha256: art.sha256 } });
+        out[i] = { ...art, previewKey: key, previewOfSha256: art.sha256 };
+      } catch { /* a failed preview is simply absent */ }
+    }
+    const previewMs = Date.now() - t0;
+
+    const t1 = Date.now();
+    let verification: RunRecord["verification"];
+    try {
+      const tpl = names.find((n) => /template/.test(roles[n] ?? "") && n.toLowerCase().endsWith(".docx"));
+      if (tpl) {
+        await writeFile(c, "/tmp/mira-verify/verify.py", new TextEncoder().encode(VERIFY_DOCX_PY));
+        const checks: NonNullable<RunRecord["verification"]>["checks"] = [];
+        for (const art of out.filter((x) => x.kind === "deliverable" && x.name.toLowerCase().endsWith(".docx"))) {
+          const raw = await readText(c, ["python3", "-I", "/tmp/mira-verify/verify.py", `${d.input}/${tpl}`, `${d.output}/${art.name}`, "/home/agent/.claude/skills/docx/scripts/office/validate.py"], "agent");
+          for (const k of JSON.parse(raw) as { name: string; pass: boolean; hard: boolean; detail?: string }[]) checks.push({ artifact: art.name, name: k.name, pass: k.pass, hard: k.hard, ...(k.detail ? { detail: k.detail } : {}) });
+        }
+        if (checks.length) verification = { ok: checks.filter((k) => k.hard).every((k) => k.pass), at: Date.now(), scope: `DOCX deliverables vs template ${tpl}; structural and validator checks only, not semantic correctness`, checks };
+      }
+    } catch { /* verification unavailable: reported as absent, never as passed */ }
+    return { artifacts: out, previewMs, verifyMs: Date.now() - t1, ...(verification ? { verification } : {}) };
+  }
+
+  /** A preview already stored for the SAME artifact content (same name and SHA-256) in the parent run: reuse it instead of rendering. */
+  async #reusePreview(parentRunId: string | undefined, art: ArtifactRecord): Promise<Pick<ArtifactRecord, "previewKey" | "previewOfSha256"> | null> {
+    if (!parentRunId) return null;
+    const parent = await this.env.DocumentAgent.getByName(parentRunId).status().catch(() => null);
+    const prev = parent?.artifacts.find((x) => x.name === art.name && x.sha256 === art.sha256 && x.previewKey && x.previewOfSha256 === art.sha256);
+    if (!prev?.previewKey) return null;
+    const head = await this.env.MIRA_FILES.head(prev.previewKey);
+    return head?.customMetadata?.sourceSha256 === art.sha256 || prev.previewKey === prev.r2Key ? { previewKey: prev.previewKey, previewOfSha256: art.sha256 } : null;
   }
 
   /** max(estimate from the session log, CLI-reported cost); 0 for echo; null when a started paid run has no readable usage. */
