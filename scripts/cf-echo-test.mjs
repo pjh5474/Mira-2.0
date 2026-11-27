@@ -15,7 +15,9 @@ if (cmd === "submit") { // submit <docx>
   const name = a[0].split(/[\/]/).pop();
   const up = await fetch(`${B}/api/files/${encodeURIComponent(name)}`, { method: "PUT", headers: { ...H, "content-length": String(bytes.length) }, body: bytes });
   const f = await up.json();
-  const t = await j("POST", "/api/tasks", { task: "protocol-deviation-report", instructions: "echo feasibility test, synthetic", inputs: [{ name, key: f.key }], simulateOutput: true });
+  // submit <docx> [task] [instructionsFile]: with a task it is a real (paid-runtime) run; without, the echo round trip.
+  const task = a[1], instr = a[2] ? readFileSync(a[2], "utf8") : "echo feasibility test, synthetic";
+  const t = await j("POST", "/api/tasks", { task: task ?? "protocol-deviation-report", instructions: instr, inputs: [{ name, key: f.key }], ...(task ? {} : { simulateOutput: true }) });
   console.log(now(), "submitted", t.status, t.ms + "ms", t.data.runId);
 } else if (cmd === "poll") { // poll <runId> <intervalSec> <maxMin>
   const [id, iv = "15", max = "30"] = a;
