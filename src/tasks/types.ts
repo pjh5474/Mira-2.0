@@ -56,7 +56,7 @@ export interface RunRecord {
   timings: {
     createdAt: number; stagedAt?: number; settledAt?: number; collectedAt?: number;
     /** Measurement fields (echo feasibility test). Poll granularity of runningObservedAt is ~2 s. */
-    submittedAt?: number; runningObservedAt?: number; stageMs?: number; scriptMs?: number; probeMs?: number; collectMs?: number;
+    submittedAt?: number; seeded?: string; runningObservedAt?: number; stageMs?: number; scriptMs?: number; probeMs?: number; collectMs?: number;
   };
   /** Compact summary of Claude Code's own session log (tool calls, Skill use, image reads, per-message usage), and the R2 keys of the raw logs. */
   sessionTrace?: string;

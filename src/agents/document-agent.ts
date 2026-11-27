@@ -3,10 +3,13 @@ import { ContainerHarness, claudeCode, echoAgent, type ContainerAgent } from "ag
 import { Lifecycle } from "agents/lifecycle";
 import { checkGate } from "../runtime/gate";
 import { gatewayConfigured, gatewayConnection } from "../runtime/gateway";
-import { DOCUMENT_SETUP, RUN_CONVENTIONS } from "../runtime/setup";
+import { DOCUMENT_SETUP, LEAN_DISALLOWED_TOOLS, RUN_CONVENTIONS } from "../runtime/setup";
 import { collect, dirs, probeToolchain, readFile, readSessionTrace, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
 import ROUNDTRIP_PY from "../runtime/roundtrip.py";
+import DIAG_SKILLS_PY from "../runtime/diag-skills.py";
+import DIAG_CAPTURE_PY from "../runtime/diag-capture.py";
+import DIAG_RENDER_PY from "../runtime/diag-render.py";
 import type { RunRecord, TaskRequest } from "../tasks/types";
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
@@ -15,6 +18,16 @@ const MAX_INPUT_BYTES = 100 * 1024 * 1024;
 const MAX_INPUT_FILES = 40;
 const POLL_MS = 500; // staging wait: short so the running-state timestamp is close to the truth
 const STAGE_DEADLINE_MS = 20 * 60 * 1000;
+
+// EXPERIMENT (agents@0.34.1, relies on harness internals): a run DO may start from the setup snapshot of a "template" DO
+// instead of re-running setup. The harness keeps the snapshot record in the object's own storage under this key; the record is
+// only honoured when its key (hash of image, setup steps and daemon) matches, so a stale template silently falls back to full
+// setup. Only this record is ever copied: never the workspace snapshot, and the template DO is never staged with run data.
+const SNAPSHOT_KEY = "container-harness:snapshot";
+const WORKSPACE_KEY = "container-harness:workspace";
+const TEMPLATE_NAME = "template-setup";
+type SnapshotRecord = { key: string; snapshot: { id: string }; usedAt?: number };
+const TEMPLATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // platform snapshots expire 30 days after their last restore; rebuild weekly
 
 /**
  * Document Agent: one Durable Object (and so one container) per run. The native Claude Code loop runs in the
@@ -36,9 +49,11 @@ export class DocumentAgent extends DurableObject<Env> {
   #inflight: Promise<void> | null = null;
 
   #agent(): ContainerAgent {
-    if (this.env.MIRA_RUNTIME !== "claude") {
-      // Echo adapter (no model) but WITH the document toolchain setup, so the free test exercises apt/pip/fonts/skills.
-      return { ...echoAgent(), image: { kind: "managed", setup: DOCUMENT_SETUP } };
+    if (this.env.MIRA_RUNTIME !== "claude" || this.ctx.id.name === TEMPLATE_NAME) {
+      // Echo adapter (no model, no egress, no credentials) on the SAME image/setup steps as the Claude path (incl. the Claude Code
+      // install step), so a free test exercises the real environment and shares its setup-snapshot key (the key covers image, steps
+      // and daemon, not the adapter). The dummy key is never used: only `.image` is taken from this preset.
+      return { ...echoAgent(), image: claudeCode({ apiKey: "unused-echo", setup: DOCUMENT_SETUP }).image };
     }
     const maxTurns = Number(this.env.MIRA_MAX_TURNS) || 60;
     const gw = gatewayConfigured(this.env) ? gatewayConnection(this.env, { role: "document", runId: this.ctx.id.name }) : null;
@@ -49,7 +64,8 @@ export class DocumentAgent extends DurableObject<Env> {
       model: this.env.MIRA_MODEL || "claude-sonnet-5-5",
       maxTurns, // enforced by the CLI per run
       appendSystemPrompt: RUN_CONVENTIONS,
-      disallowedTools: ["WebFetch", "WebSearch"],
+      // Lean profile (opt-in): also drop orchestration tools a document run never uses (measured -19.9k fixed-context tokens).
+      disallowedTools: ["WebFetch", "WebSearch", ...(this.env.MIRA_TOOL_PROFILE === "lean" ? LEAN_DISALLOWED_TOOLS : [])],
       setup: DOCUMENT_SETUP
     });
     // No client-side retry storms: Claude Code's own API retries off (checked: CLAUDE_CODE_MAX_RETRIES in 2.1.289).
@@ -59,7 +75,7 @@ export class DocumentAgent extends DurableObject<Env> {
   // ---- RPC (called from the authenticated Worker) -------------------------------------------------
 
   /** Accept a direct task. Returns quickly; staging, execution and collection continue asynchronously. */
-  async start(runId: string, req: TaskRequest, opts: { simulateOutput?: boolean } = {}): Promise<RunRecord> {
+  async start(runId: string, req: TaskRequest, opts: { simulateOutput?: boolean; seedBogus?: boolean } = {}): Promise<RunRecord> {
     const existing = await this.ctx.storage.get<RunRecord>("run");
     if (existing) return existing; // idempotent per run id
     const gate = checkGate(this.env);
@@ -92,6 +108,8 @@ export class DocumentAgent extends DurableObject<Env> {
     await this.ctx.storage.put("stage", { files: req.inputs.map((i) => ({ name: i.name, key: i.key })), brief: brief(runId, req, rec.inputs), simulate: !!opts.simulateOutput });
     rec.timings.submittedAt = Date.now();
     await this.#save(rec);
+    const seeded = await this.#seedFromTemplate(!!opts.seedBogus);
+    await this.#save({ ...rec, timings: { ...rec.timings, seeded } });
     await this.harness.submit(prompt(runId, req.task), { operationId: runId });
     this.ctx.waitUntil(this.#drive());
     return rec;
@@ -104,6 +122,65 @@ export class DocumentAgent extends DurableObject<Env> {
       this.ctx.waitUntil(this.#drive());
     }
     return rec ?? null;
+  }
+
+  // ---- setup-snapshot template (experimental, see SNAPSHOT_KEY) -------------------------------------
+
+  /** Template DO only: the setup snapshot record, if built. */
+  async setupSnapshot(): Promise<SnapshotRecord | null> {
+    if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
+    return (await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY)) ?? null;
+  }
+
+  /** Template DO only: run setup once (echo adapter: no model, no credentials, no run data) and stop. Idempotent. */
+  async templateBuild(): Promise<{ built: boolean; ms: number; record: SnapshotRecord | null }> {
+    if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
+    const t0 = Date.now();
+    const had = await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY);
+    if (had && Date.now() - (had.usedAt ?? 0) < TEMPLATE_MAX_AGE_MS) return { built: false, ms: 0, record: had };
+    if (had) await this.ctx.storage.delete(SNAPSHOT_KEY); // too old to trust: rebuild
+    await this.harness.submit("template build (echo, no model)", { operationId: `template-build-${t0}` });
+    await this.harness.session().wait(`template-build-${t0}`);
+    await this.harness.stop(); // saves its own (empty) workspace snapshot; that record is never copied
+    return { built: true, ms: Date.now() - t0, record: (await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY)) ?? null };
+  }
+
+  /** Template DO only: drop the record (a seeded start failed with it), so new runs fall back to full setup until it is rebuilt. */
+  async templateInvalidate(): Promise<void> {
+    if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
+    await this.ctx.storage.delete(SNAPSHOT_KEY);
+  }
+
+  /** Echo-only TEST helper (template DO): make the record point at a snapshot that does not exist, to exercise the invalidation path. */
+  async templateCorrupt(): Promise<void> {
+    this.#echoOnly();
+    if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
+    const rec = await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY);
+    if (rec) await this.ctx.storage.put(SNAPSHOT_KEY, { ...rec, snapshot: { id: "corrupted-for-test" } });
+  }
+
+  /** Template DO only: forget the snapshot record so the next build re-runs setup (after changing setup steps or Skills). */
+  async templateReset(): Promise<void> {
+    if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
+    await this.harness.stop().catch(() => undefined);
+    await this.ctx.storage.delete(SNAPSHOT_KEY);
+    await this.ctx.storage.delete(WORKSPACE_KEY);
+  }
+
+  /** Copy the template's setup-snapshot record into this (fresh) run DO before its first prompt. Never throws; returns what happened. */
+  async #seedFromTemplate(bogus: boolean): Promise<string> {
+    if (this.env.MIRA_SEED_SETUP !== "true") return "off";
+    if (this.ctx.id.name === TEMPLATE_NAME) return "template";
+    if ((await this.ctx.storage.get(SNAPSHOT_KEY)) || (await this.ctx.storage.get(WORKSPACE_KEY))) return "own";
+    try {
+      const rec = await this.env.DocumentAgent.getByName(TEMPLATE_NAME).setupSnapshot();
+      if (!rec) return "no-template";
+      if (Date.now() - (rec.usedAt ?? 0) > TEMPLATE_MAX_AGE_MS) return "stale-template";
+      await this.ctx.storage.put(SNAPSHOT_KEY, { key: rec.key, snapshot: { id: bogus ? "bogus-snapshot-id" : rec.snapshot.id }, usedAt: Date.now() });
+      return bogus ? "bogus" : "template";
+    } catch (e) {
+      return `error: ${(e as Error).message.slice(0, 100)}`;
+    }
   }
 
   /** Read-only: token usage so far, from Claude Code's session log in the running container (budget watchdog input). */
@@ -136,7 +213,7 @@ export class DocumentAgent extends DurableObject<Env> {
       try {
         const t0 = Date.now();
         const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
-        await stageRun(this.ctx.container!, runId, files, { [rec!.task]: TASK_SKILLS[rec!.task]! }, st.brief);
+        await stageRun(this.ctx.container!, runId, files, {}, st.brief); // task Skills are baked into the snapshot (setup.ts)
         rec = await this.#save({ ...rec!, status: "running", timings: { ...rec!.timings, stagedAt: Date.now(), stageMs: Date.now() - t0 } });
         return null;
       } catch (e) {
@@ -183,6 +260,10 @@ export class DocumentAgent extends DurableObject<Env> {
       result = await session.wait(runId);
     } finally {
       await stream.stop();
+    }
+    if (result.status === "unanswered" && result.reason === "container_unavailable" && (await this.ctx.storage.get<RunRecord>("run"))?.timings.seeded === "template") {
+      // The seeded setup snapshot did not start: stop handing it to new runs (they fall back to full setup). No automatic retry.
+      await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateInvalidate().catch(() => undefined);
     }
     const msgs = await session.messages();
     const toolCalls = msgs.reduce((n, m) => n + m.parts.filter((p) => p.type === "tool").length, 0);
@@ -292,6 +373,34 @@ export class DocumentAgent extends DurableObject<Env> {
     return { wasRunning, nowRunning: !!c.running, waitMs, result: result.status, listing };
   }
 
+  /** Echo-only diagnostics, fixed scripts only (no model, no credentials): skills environment, request-capture stub, render comparison. */
+  async echoDiag(kind: "skills" | "capture" | "render", arg?: string, disallow?: string) {
+    this.#echoOnly();
+    const c = this.ctx.container;
+    if (!c?.running) throw new Error("container not running");
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (!rec) throw new Error("unknown run");
+    const d = dirs(rec.runId);
+    const enc = new TextEncoder();
+    const scripts = { skills: DIAG_SKILLS_PY, capture: DIAG_CAPTURE_PY, render: DIAG_RENDER_PY };
+    const script = `/tmp/mira-diag/${kind}.py`;
+    await writeFile(c, script, enc.encode(scripts[kind]));
+    let args: string[];
+    if (kind === "skills") args = [`${d.input}/${rec.inputs[0]!.name}`, `${d.output}/edited.docx`];
+    else if (kind === "capture") {
+      await writeFile(c, "/tmp/mira-diag/append.txt", enc.encode(RUN_CONVENTIONS));
+      args = ["/tmp/mira-diag/append.txt", ...(disallow && /^[A-Za-z,]+$/.test(disallow) ? [disallow] : [])];
+    } else {
+      const name = rec.inputs.find((i) => i.name === arg)?.name;
+      if (!name) throw new Error("unknown input name");
+      args = [`${d.input}/${name}`, `/tmp/mira-diag/render-${name.replace(/[^A-Za-z0-9]/g, "_")}`];
+    }
+    const t0 = Date.now();
+    const p = await c.exec(["python3", "-I", script, ...args], { user: "agent", stdout: "pipe", stderr: "pipe", env: { HOME: "/home/agent" } });
+    const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exitCode]);
+    return { code, ms: Date.now() - t0, out: out.slice(0, 600000), err: err.slice(0, 500) };
+  }
+
   /** Echo-only, no model: install the pinned Claude Code CLI as claudeCode() would, then run `claude --version`. Fixed commands. */
   async echoCliCheck() {
     this.#echoOnly();
@@ -359,7 +468,7 @@ function prompt(runId: string, task: string): string {
   return [
     `Run ${runId}. Task Skill: ${task}.`,
     `1. The run directory is being staged by the system. Before anything else, wait until ${d.root}/.staged exists (poll every 3 seconds, at most 20 minutes).`,
-    `2. Read ${d.root}/BRIEF.md, then follow the "${task}" Skill. For any Word template or DOCX you read or edit, first consult the installed docx Skill (read its SKILL.md and follow it); consult the installed pdf Skill when reading or producing PDFs. Use other Skills only if needed.`,
+    `2. Read ${d.root}/BRIEF.md, then follow the "${task}" Skill. For any Word template or DOCX you read or edit, first invoke the docx Skill with the Skill tool and follow it; invoke the pdf Skill when reading or producing PDFs. Use other Skills only if needed.`,
     `3. Write deliverables only into ${d.output}/. The system verifies the files on disk; in your final reply list only files you actually wrote.`
   ].join("\n");
 }

@@ -8,6 +8,10 @@ interface Env {
   AI_GATEWAY_TOKEN?: string;
   /** Gateway stored-key alias (default "default"). A missing alias fails; it never falls back to Unified Billing. */
   MIRA_BYOK_ALIAS?: string;
+  /** "true" = EXPERIMENT: fresh runs start from the template DO's setup snapshot (see document-agent.ts). Default off. */
+  MIRA_SEED_SETUP?: string;
+  /** "lean" = also disallow orchestration tools a document run never uses. Default: the full tool set (Gate 1/2 behaviour). */
+  MIRA_TOOL_PROFILE?: string;
   /** Free-form environment label recorded in gateway request metadata. */
   MIRA_ENV?: string;
   /** Optional. Think model for the Project Agent ("@cf/..." = Workers AI, "<provider>/<model>" = AI Gateway). */

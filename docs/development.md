@@ -56,3 +56,8 @@ Budget estimate (**assumption, pricing not verified**): Candidate B's equivalent
 
 ## Dev deploy (done 2026-11-27, owner-authorized, echo only)
 `npx wrangler deploy --env dev` -> worker `mira-dev` (https://mira-dev.warwarsn.workers.dev, every route bearer-authed), R2 `mira-files-dev`, secret `MIRA_API_TOKEN` (env dev). No Docker needed: the managed image is built by the platform. Echo-only test routes: `POST /api/echo/<runId>/{state,stop,wake,rerun}` (refused when `MIRA_RUNTIME=claude`). Client: `scripts/cf-echo-test.mjs`. In Git Bash set `MSYS_NO_PATHCONV=1` when passing `/api/...` paths.
+
+## Template snapshot (experiment, default off) and diagnostics
+`MIRA_SEED_SETUP=true` (set with `wrangler deploy --var MIRA_SEED_SETUP:true`; not in wrangler.jsonc): fresh runs start from the template DO's setup snapshot (measured 2-14 s instead of 66-172 s). Admin routes (bearer auth): `POST /api/admin/template/build` (runs setup once via the echo adapter, ~90 s, idempotent, rebuilds when older than 7 days), `/state`, `/reset`; `/corrupt` is a test helper refused when `MIRA_RUNTIME=claude`. After changing `src/runtime/setup.ts` steps, task Skills or the Claude Code version, call `/reset` then `/build` (otherwise seeded starts find a mismatched key and fall back to full setup). Before a paid run: do a free seeded echo run; a failed seeded start invalidates the template and loses that run.
+`MIRA_TOOL_PROFILE=lean`: also disallow 16 orchestration tools (-19.9k fixed tokens). Default: full tool set.
+Echo-only diagnostics (bearer auth, fixed scripts): `POST /api/echo/<runId>/diag/skills`, `/diag/capture[?disallow=A,B]` (real CLI against a localhost stub: no model, no credentials), `/diag/render?name=<staged input>`. Git Bash needs `MSYS_NO_PATHCONV=1`.

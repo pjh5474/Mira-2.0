@@ -155,14 +155,16 @@ const PROBE = [
   "echo '--- python libs'; python3 -c 'import docx, fitz, openpyxl, lxml, PIL, pdfplumber; print(\"ok\")' 2>&1 | tail -1",
   "echo '--- docx npm'; npm ls -g docx 2>&1 | tail -2",
   "echo '--- ko fonts'; fc-list :lang=ko 2>&1 | head -3",
-  "echo '--- skills'; ls ~/.claude/skills 2>&1"
+  "echo '--- skills'; ls ~/.claude/skills 2>&1",
+  "echo '--- init'; cat /proc/uptime; echo \"log_mtime=$(stat -c %Y /var/log/mira-setup-times.log 2>/dev/null) now=$(date +%s)\"; cat /var/log/mira-setup-times.log 2>&1",
+  "echo '--- extra bins'; for b in pandoc qpdf pdfinfo; do printf '%s=' $b; command -v $b || echo MISSING; done"
 ].join("; ");
 
 /** Facts about the container's document toolchain, recorded verbatim (truncated). Never fails the run. */
 export async function probeToolchain(c: Container): Promise<string> {
   try {
     const r = await run(c, ["sh", "-c", PROBE], "agent");
-    return (r.out + (r.err ? `\n[stderr] ${r.err}` : "")).slice(0, 3000);
+    return (r.out + (r.err ? `\n[stderr] ${r.err}` : "")).slice(0, 6000);
   } catch (e) {
     return `probe failed: ${(e as Error).message}`;
   }

@@ -64,7 +64,7 @@ export default {
       if (!TASK_SKILLS[body.task]) return json({ status: "refused", reason: `unknown task ${body.task}` }, 400);
       const runId = crypto.randomUUID();
       const { simulateOutput, ...task } = body;
-      const rec = await env.DocumentAgent.getByName(runId).start(runId, task, { simulateOutput: !!simulateOutput });
+      const rec = await env.DocumentAgent.getByName(runId).start(runId, task, { simulateOutput: !!simulateOutput, seedBogus: !!(body as { seedBogus?: boolean }).seedBogus });
       return json(rec, rec.status === "refused" ? 403 : 202);
     }
 
@@ -96,6 +96,15 @@ export default {
       }
     }
 
+    // Template snapshot admin (bearer-authed above). The template DO always runs the echo adapter: no model, no credentials.
+    if (parts[1] === "admin" && parts[2] === "template" && req.method === "POST") {
+      const tpl = env.DocumentAgent.getByName("template-setup");
+      if (parts[3] === "build") return json(await tpl.templateBuild());
+      if (parts[3] === "reset") return json({ reset: await tpl.templateReset().then(() => true) });
+      if (parts[3] === "state") return json({ record: await tpl.setupSnapshot() });
+      if (parts[3] === "corrupt" && env.MIRA_RUNTIME !== "claude") return json({ corrupted: await tpl.templateCorrupt().then(() => true) });
+    }
+
     // Echo-only measurement routes (bearer-authed above; refused unless MIRA_RUNTIME is echo). Fixed actions, no exec passthrough.
     if (parts[1] === "echo" && parts[2] && UUID.test(parts[2]) && parts[3] && req.method === "POST") {
       if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);
@@ -104,6 +113,7 @@ export default {
         case "state": return json(await stub.echoState());
         case "stop": return json(await stub.echoStop());
         case "wake": return json(await stub.echoWake(crypto.randomUUID()));
+        case "diag": return json(await stub.echoDiag(parts[4] as "skills" | "capture" | "render", url.searchParams.get("name") ?? undefined, url.searchParams.get("disallow") ?? undefined));
         case "clicheck": return json(await stub.echoCliCheck());
         case "rerun": return json(await stub.echoRerun());
       }
