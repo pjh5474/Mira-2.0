@@ -1,8 +1,19 @@
-// Studio API: reachable only with the Studio token (see auth.ts). Server-side authorization, no options that change runtime
-// configuration, the paid gate or budgets: the browser can only read status and drive cases through the routes below.
+// Studio API: reachable only with the Studio token (see auth.ts). Authorization is server-side and record-based: a browser reaches
+// a file only through a case's records (never by an arbitrary storage key). Nothing here can change the runtime configuration,
+// the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
+import { checkGate } from "../runtime/gate";
+import { safeName, sha256Hex } from "../runtime/workspace";
+import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
+import type { RunRecord } from "../tasks/types";
+import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, type Role } from "./case";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
+const RUN_ID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
+const CASE_ID = /^case-[0-9a-f-]{36}$/;
+const MAX_UPLOAD = 50 * 1024 * 1024;
+const MAX_FILES_PER_CASE = 40;
+const MAX_TEXT = 20000;
 
 export const studioConfig = (env: Env) => ({
   runtime: env.MIRA_RUNTIME === "claude" ? ("claude" as const) : ("echo" as const),
@@ -13,17 +24,240 @@ export const studioConfig = (env: Env) => ({
   maxTurns: Number(env.MIRA_MAX_TURNS) || 60,
   toolProfile: env.MIRA_TOOL_PROFILE === "lean" ? "lean" : "full",
   snapshotSeeding: env.MIRA_SEED_SETUP === "true",
-  budget: {
-    perRunUsd: Number(env.MIRA_BUDGET_RUN_USD) || 1,
-    perCaseUsd: Number(env.MIRA_BUDGET_TASK_USD) || 2,
-    minStartUsd: Number(env.MIRA_BUDGET_MIN_START_USD) || 0.25
-  },
+  budget: limitsOf(env),
+  writerTasks: WRITER_TASKS,
   modelCredentialsConfigured: gatewayConfigured(env) || !!env.ANTHROPIC_API_KEY // a boolean only, never a value
 });
 
+export function limitsOf(env: Env): Limits & { perRunUsd: number } {
+  return { perRunUsd: Number(env.MIRA_BUDGET_RUN_USD) || 1, perCaseUsd: Number(env.MIRA_BUDGET_TASK_USD) || 2, minStartUsd: Number(env.MIRA_BUDGET_MIN_START_USD) || 0.25 };
+}
+
+const ledger = (env: Env, caseId: string) => env.CaseLedger.getByName(caseId);
+const agent = (env: Env, runId: string) => env.DocumentAgent.getByName(runId);
+
+/** The public view of a run. Only fields the owner needs: no storage keys, no container paths, no secrets. */
+function runView(rec: RunRecord, entry: CaseRun | undefined) {
+  const t = rec.timings, now = Date.now();
+  const end = t.collectedAt ?? t.settledAt ?? now;
+  const log = rec.usage.sessionLog && !("error" in rec.usage.sessionLog) ? rec.usage.sessionLog : null;
+  return {
+    runId: rec.runId, role: rec.role ?? "writer", task: rec.task, parentRunId: rec.parentRunId ?? null, simulated: rec.runtime === "echo",
+    status: rec.status, execution: rec.execution, restoration: rec.restoration ?? null, stageError: rec.stageError ?? null, collectError: rec.collectError ?? null,
+    elapsedMs: t.submittedAt ? end - t.submittedAt : 0, finished: !!t.collectedAt || ["failed", "refused"].includes(rec.status),
+    timings: { initMs: t.stagedAt && t.submittedAt ? t.stagedAt - t.submittedAt : null, agentMs: t.settledAt && t.stagedAt ? t.settledAt - t.stagedAt : null, collectMs: t.collectMs ?? null, previewMs: t.previewMs ?? null },
+    usage: { cliCostUsd: rec.usage.live?.costUsd ?? null, estimatedCostUsd: rec.costUsd ?? rec.guard?.lastCostUsd ?? null, tokens: log, note: "estimate, not provider billing" },
+    guard: { limitUsd: rec.limitUsd ?? null, lastCostUsd: rec.guard?.lastCostUsd ?? null, abortReason: rec.guard?.abortReason ?? null },
+    ledger: entry ? { reservedUsd: entry.reservedUsd, spentUsd: entry.spentUsd, settled: entry.settled, unreconciled: entry.unreconciled, outcome: entry.outcome ?? null } : null,
+    artifacts: rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: a.name, size: a.size, sha256: a.sha256, previewable: !!a.previewKey, kind: previewKind(a.name) })),
+    verification: rec.verification ?? null
+  };
+}
+
+function previewKind(name: string): "pdf" | "image" | "text" | "office" | "other" {
+  const e = name.split(".").pop()?.toLowerCase() ?? "";
+  if (e === "pdf") return "pdf";
+  if (["png", "jpg", "jpeg", "gif", "webp"].includes(e)) return "image";
+  if (["md", "txt", "json", "csv"].includes(e)) return "text";
+  if (["docx", "xlsx", "pptx"].includes(e)) return "office";
+  return "other";
+}
+
+const TYPES: Record<string, string> = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", md: "text/plain; charset=utf-8", txt: "text/plain; charset=utf-8", json: "text/plain; charset=utf-8", csv: "text/plain; charset=utf-8"
+};
+
 export async function handleStudio(req: Request, env: Env, url: URL): Promise<Response> {
   const parts = url.pathname.split("/").filter(Boolean); // ["api","studio",...]
-  const route = parts[2];
-  if (req.method === "GET" && route === "status" && parts.length === 3) return json(studioConfig(env));
+  const [, , route, caseId, sub, subId, sub2, sub3] = parts;
+  const m = req.method;
+
+  if (m === "GET" && route === "status" && parts.length === 3) return json(studioConfig(env));
+
+  if (route !== "cases") return json({ error: "not found" }, 404);
+
+  // ---- list / create ------------------------------------------------------------------------------------
+  if (!caseId) {
+    if (m === "GET") {
+      const listed = await env.MIRA_FILES.list({ prefix: "studio/index/", limit: 200 });
+      const items = await Promise.all(listed.objects.map(async (o) => { try { return JSON.parse(await (await env.MIRA_FILES.get(o.key))!.text()); } catch { return null; } }));
+      return json({ cases: items.filter(Boolean).sort((a, b) => b.createdAt - a.createdAt) });
+    }
+    if (m === "POST") {
+      const body = (await req.json().catch(() => null)) as { title?: string } | null;
+      const title = (body?.title ?? "").trim().slice(0, 120) || "새 케이스";
+      const id = `case-${crypto.randomUUID()}`;
+      await ledger(env, id).create(id, title);
+      return json({ id, title }, 201);
+    }
+    return json({ error: "method not allowed" }, 405);
+  }
+
+  if (!CASE_ID.test(caseId)) return json({ error: "not found" }, 404);
+  const L = ledger(env, caseId);
+  let c: CaseState;
+  try { c = await L.view(); } catch { return json({ error: "unknown case" }, 404); }
+  const limits = limitsOf(env);
+
+  // ---- case view ----------------------------------------------------------------------------------------
+  if (m === "GET" && !sub) {
+    const runs = await Promise.all(c.runs.map(async (r) => { const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r }; }));
+    c = await L.view();
+    return json({ id: c.id, title: c.title, createdAt: c.createdAt, files: c.files.map((f) => ({ name: f.name, size: f.size, sha256: f.sha256, role: f.role, at: f.at, ackId: f.ackId })), acks: c.acks.map((a) => ({ at: a.at, expiresAt: a.expiresAt, remaining: a.remaining })), budget: budgetOf(c, limits.perCaseUsd), runs });
+  }
+
+  // ---- acknowledgement + uploads ----------------------------------------------------------------------------
+  if (m === "POST" && sub === "ack") return json(await L.ack());
+
+  if (m === "PUT" && sub === "files") {
+    if (c.files.length >= MAX_FILES_PER_CASE) return json({ error: "too many files in this case" }, 400);
+    const name = url.searchParams.get("name") ?? "";
+    const ack = url.searchParams.get("ack") ?? "";
+    const role = (["template", "reference", "evidence"] as const).find((r) => r === url.searchParams.get("role")) ?? "reference";
+    try { safeName(name); } catch { return json({ error: "bad file name" }, 400); }
+    const len = Number(req.headers.get("content-length") ?? "0");
+    if (!len || len > MAX_UPLOAD) return json({ error: "content-length required and <= 50 MiB" }, 400);
+    if (!ack) return json({ error: "ack_required" }, 403);
+    const bytes = new Uint8Array(await req.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > MAX_UPLOAD) return json({ error: "empty or too large" }, 400);
+    const key = `studio/${caseId}/inputs/${crypto.randomUUID()}/${name}`;
+    const verdict = await L.addFile(ack, { name, key, size: bytes.length, sha256: await sha256Hex(bytes), role });
+    if (!verdict.ok) return json({ error: verdict.reason }, verdict.reason === "duplicate_name" ? 409 : 403);
+    await env.MIRA_FILES.put(key, bytes);
+    return json({ name, size: bytes.length, role }, 201);
+  }
+
+  // ---- start a writer run -----------------------------------------------------------------------------------
+  if (m === "POST" && sub === "runs" && !subId) {
+    const body = (await req.json().catch(() => null)) as { task?: string; instructions?: string; files?: string[]; confirmPaid?: boolean } | null;
+    if (!body?.task || !(WRITER_TASKS as readonly string[]).includes(body.task)) return json({ error: "unknown task" }, 400);
+    const instructions = String(body.instructions ?? "").trim();
+    if (!instructions || instructions.length > MAX_TEXT) return json({ error: "instructions required (max 20000 chars)" }, 400);
+    const names = Array.isArray(body.files) ? body.files.map(String) : [];
+    const files = names.map((n) => c.files.find((f) => f.name === n));
+    if (files.length === 0 || files.some((f) => !f)) return json({ error: "choose uploaded files of this case" }, 400);
+    const inputs = (files as CaseFile[]).map((f) => ({ name: f.name, key: f.key, ...(f.role === "template" ? { role: "template to complete (blank institutional form)" } : {}) }));
+    return startRun(env, L, c, limits, { role: "writer", task: body.task, instructions, inputs, label: body.task, confirmPaid: body.confirmPaid === true });
+  }
+
+  // ---- start a Judge review ---------------------------------------------------------------------------------
+  if (m === "POST" && sub === "judge") {
+    if (env.MIRA_JUDGE_ENABLED === "false") return json({ error: "judge review is disabled" }, 403);
+    const body = (await req.json().catch(() => null)) as { runId?: string; confirmPaid?: boolean } | null;
+    const target = c.runs.find((r) => r.runId === body?.runId);
+    if (!target) return json({ error: "unknown run in this case" }, 404);
+    const rec = await agent(env, target.runId).status();
+    if (!rec?.artifactsAvailable) return json({ error: "the run has no collected artifacts to review" }, 409);
+    const sourceNames = (target.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
+    const taken = new Set(sourceNames);
+    const artifacts = rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key }));
+    const inputs = [
+      ...sourceNames.map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, ...(f.role === "template" ? { role: "template (blank institutional form)" } : { role: "source document" }) }; }),
+      ...artifacts.map((a) => ({ name: a.name, key: a.key, role: "artifact under review" }))
+    ];
+    const instructions = ["The original task instructions given to the writer, verbatim:", "", target.instructions ?? "(not recorded)", "", "Review the files listed as \"artifact under review\" against these instructions, the source documents and the template, following the document-review Skill."].join("\n");
+    return startRun(env, L, c, limits, { role: "judge", task: "document-review", instructions, inputs, label: `judge of ${target.runId.slice(0, 8)}`, parentRunId: target.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name) });
+  }
+
+  // ---- start a revision --------------------------------------------------------------------------------------
+  if (m === "POST" && sub === "revise") {
+    const body = (await req.json().catch(() => null)) as { baseRunId?: string; judgeRunId?: string; applyIds?: string[]; rejectIds?: string[]; notes?: string; evidence?: string[]; confirmPaid?: boolean } | null;
+    const base = c.runs.find((r) => r.runId === body?.baseRunId);
+    const judge = c.runs.find((r) => r.runId === body?.judgeRunId && r.role === "judge");
+    if (!base || !judge) return json({ error: "unknown base or judge run in this case" }, 404);
+    const baseRec = await agent(env, base.runId).status();
+    if (!baseRec?.artifactsAvailable) return json({ error: "the base run has no collected artifacts" }, 409);
+    const findings = await readFindings(env, judge.runId);
+    if (!findings) return json({ error: "the judge run has no readable findings" }, 409);
+    const apply = new Set((body?.applyIds ?? []).map(String)), reject = new Set((body?.rejectIds ?? []).map(String));
+    const selected = findings.filter((f) => apply.has(String(f.id))).map((f) => ({ ...f, applyMode: f.category === "evidence_correction" ? "apply_if_source_supports" : "keep_open_for_human_confirmation" }));
+    if (selected.length === 0) return json({ error: "select at least one finding" }, 400);
+    const notes = String(body?.notes ?? "").slice(0, MAX_TEXT);
+    const sel = { selectedFindings: selected, ownerRejectedFindingIds: [...reject], ownerNotes: notes };
+    const selKey = `studio/${caseId}/work/${crypto.randomUUID()}/selected-findings.json`;
+    await env.MIRA_FILES.put(selKey, JSON.stringify(sel, null, 1));
+    const sourceNames = (base.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
+    const evidence = (body?.evidence ?? []).map(String).filter((n) => c.files.some((f) => f.name === n && f.role === "evidence"));
+    const taken = new Set([...sourceNames, ...evidence]);
+    const inputs = [
+      ...[...new Set([...sourceNames, ...evidence])].map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, ...(f.role === "template" ? { role: "template (blank institutional form)" } : f.role === "evidence" ? { role: "additional evidence from the owner" } : { role: "source document" }) }; }),
+      ...baseRec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: taken.has(a.name) ? `previous__${a.name}` : a.name, key: a.r2Key, role: "previous version" })),
+      { name: "selected-findings.json", key: selKey, role: "owner-selected findings to apply" }
+    ];
+    const instructions = ["The original task instructions given to the writer, verbatim:", "", base.instructions ?? "(not recorded)", "", "Revise the files listed as \"previous version\" following the document-revision Skill, applying only the findings in selected-findings.json."].join("\n");
+    return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of ${base.runId.slice(0, 8)}`, parentRunId: base.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), originalInstructions: base.instructions });
+  }
+
+  // ---- one run: view, abort, download ----------------------------------------------------------------------------
+  if (sub === "runs" && subId && RUN_ID.test(subId)) {
+    const entry = c.runs.find((r) => r.runId === subId);
+    if (!entry) return json({ error: "unknown run in this case" }, 404); // record-based: a run id from another case is refused
+    const stub = agent(env, subId);
+    if (m === "GET" && !sub2) {
+      const rec = await stub.status();
+      if (!rec) return json({ error: "unknown run" }, 404);
+      const view = runView(rec, (await L.view()).runs.find((r) => r.runId === subId));
+      const findings = entry.role === "judge" && rec.artifactsAvailable ? await readFindings(env, subId) : null;
+      return json({ ...view, findings, caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
+    }
+    if (m === "POST" && sub2 === "abort") return json({ aborted: await stub.abort() });
+    if (m === "GET" && (sub2 === "artifacts" || sub2 === "previews") && sub3) {
+      const name = decodeURIComponent(sub3);
+      const rec = await stub.status();
+      const art = rec?.artifacts.find((a) => a.name === name && a.kind === "deliverable");
+      if (!art) return json({ error: "no such artifact" }, 404);
+      const key = sub2 === "previews" ? art.previewKey : art.r2Key;
+      if (!key) return json({ error: "no preview for this artifact" }, 404);
+      const obj = await env.MIRA_FILES.get(key);
+      if (!obj) return json({ error: "stored object missing" }, 410);
+      const ext = (sub2 === "previews" ? "pdf" : name.split(".").pop() ?? "").toLowerCase();
+      return new Response(obj.body, { headers: {
+        "content-type": TYPES[ext] ?? "application/octet-stream", "content-length": String(obj.size), "x-content-type-options": "nosniff", "cache-control": "no-store",
+        "x-mira-sha256": art.sha256,
+        "content-disposition": `${sub2 === "previews" ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(sub2 === "previews" ? `${name}.pdf` : name)}`
+      } });
+    }
+  }
   return json({ error: "not found" }, 404);
+}
+
+interface Finding { id?: unknown; category?: unknown; severity?: unknown; [k: string]: unknown }
+
+/** Findings the Judge wrote, read from the run's collected artifact. Malformed or oversize files yield null. */
+async function readFindings(env: Env, judgeRunId: string): Promise<Finding[] | null> {
+  const rec = await agent(env, judgeRunId).status();
+  const art = rec?.artifacts.find((a) => a.name === "findings.json" && a.kind === "deliverable");
+  if (!art || art.size > 500_000) return null;
+  try {
+    const j = JSON.parse(await (await env.MIRA_FILES.get(art.r2Key))!.text()) as { findings?: Finding[] };
+    return Array.isArray(j.findings) ? j.findings.map((f, i) => ({ ...f, id: String(f.id ?? `F-${i + 1}`) })) : null;
+  } catch { return null; }
+}
+
+interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string }
+
+async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, limits: Limits & { perRunUsd: number }, a: StartArgs): Promise<Response> {
+  if (!TASK_SKILLS[a.task]) return json({ error: "unknown task" }, 400);
+  const live = env.MIRA_RUNTIME === "claude";
+  if (live) {
+    const gate = checkGate(env);
+    if (!gate.ok) return json({ status: "refused", reason: gate.reason }, 403);
+    if (!a.confirmPaid) {
+      const b = budgetOf(c, limits.perCaseUsd);
+      return json({ needsConfirmation: true, kind: "paid", role: a.role, model: a.role === "judge" ? studioConfig(env).judgeModel : studioConfig(env).writerModel, perRunLimitUsd: Math.min(limits.perRunUsd, b.remainingUsd), remainingUsd: b.remainingUsd, note: "추정 한도이며 실제 청구 금액을 보장하지 않습니다." }, 409);
+    }
+  }
+  const runId = a.role === "judge" ? `judge-${crypto.randomUUID()}` : a.role === "revision" ? `rev-${crypto.randomUUID()}` : crypto.randomUUID();
+  const reservation = await L.reserve({ runId, role: a.role, label: a.label, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name) }, limits);
+  if (!reservation.ok) return json({ error: "budget", reason: reservation.reason, remainingUsd: reservation.remainingUsd }, 402);
+  try {
+    const rec = await agent(env, runId).startStudio(runId, { task: a.task, instructions: a.instructions, inputs: a.inputs }, { caseId: c.id, limitUsd: reservation.limitUsd, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}) });
+    if (rec.status === "refused") { await L.release(runId); return json({ status: "refused", reason: rec.execution.reason }, 403); }
+    return json({ runId, role: a.role, status: rec.status, limitUsd: reservation.limitUsd }, 202);
+  } catch (e) {
+    await L.release(runId);
+    return json({ error: "start failed", detail: (e as Error).message.slice(0, 200) }, 500);
+  }
 }

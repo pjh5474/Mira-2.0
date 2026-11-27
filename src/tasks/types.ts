@@ -24,6 +24,9 @@ export interface ArtifactRecord {
   signatureOk: boolean | null;
   /** Re-read from R2 after upload; size and hash matched. */
   verifiedInR2: boolean;
+  /** Deterministic PDF preview of this exact artifact (LibreOffice; layout may differ in Word/Excel). Bound to previewOfSha256. */
+  previewKey?: string;
+  previewOfSha256?: string;
 }
 
 /** Execution, artifacts, quality and readiness are separate facts; never merge them. */
@@ -56,11 +59,23 @@ export interface RunRecord {
   timings: {
     createdAt: number; stagedAt?: number; settledAt?: number; collectedAt?: number;
     /** Measurement fields (echo feasibility test). Poll granularity of runningObservedAt is ~2 s. */
-    submittedAt?: number; seeded?: string; runningObservedAt?: number; stageMs?: number; scriptMs?: number; probeMs?: number; collectMs?: number;
+    submittedAt?: number; seeded?: string; runningObservedAt?: number; stageMs?: number; scriptMs?: number; probeMs?: number; collectMs?: number; previewMs?: number;
   };
   /** Compact summary of Claude Code's own session log (tool calls, Skill use, image reads, per-message usage), and the R2 keys of the raw logs. */
   sessionTrace?: string;
   traceKeys?: string[];
+  /** Result of the deterministic post-run document verification (revision runs and runs with a template). */
+  verification?: { ok: boolean; at: number; scope: string; checks: { artifact: string; name: string; pass: boolean; detail?: string }[] };
+  /** Studio fields (absent on admin-API runs). */
+  role?: "writer" | "judge" | "revision";
+  caseId?: string;
+  parentRunId?: string;
+  /** Per-run estimated-spend limit applied by the server-side guard (USD). */
+  limitUsd?: number;
+  /** Guard-owned state merged into the record on read: last cost estimate and why the guard aborted the run, if it did. */
+  guard?: { lastCostUsd: number | null; lastAt: number | null; abortReason?: string };
+  /** Cost used for the case ledger: max(estimate from the session log, CLI-reported cost). An ESTIMATE, not provider billing. */
+  costUsd?: number | null;
   /** Whether a seeded setup snapshot was really restored, from a marker inside the container: restored-from-template | cold-setup | not-seeded | unknown. */
   restoration?: string;
   /** Echo-only: output of the fixed in-container document round-trip script. */

@@ -1,9 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import { ContainerHarness, claudeCode, echoAgent, type ContainerAgent } from "agents/harness/container";
-import { Lifecycle } from "agents/lifecycle";
+import { Lifecycle, LifecycleCapability, type LifecycleJobContext, type LifecycleJobOutcome } from "agents/lifecycle";
 import { checkGate } from "../runtime/gate";
 import { gatewayConfigured, gatewayConnection } from "../runtime/gateway";
-import { DOCUMENT_SETUP, LEAN_DISALLOWED_TOOLS, RUN_CONVENTIONS } from "../runtime/setup";
+import { DOCUMENT_SETUP, JUDGE_CONVENTIONS, LEAN_DISALLOWED_TOOLS, RUN_CONVENTIONS } from "../runtime/setup";
+import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
+import type { Role } from "../studio/case";
 import { collect, dirs, probeToolchain, readFile, readSessionTrace, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
 import ROUNDTRIP_PY from "../runtime/roundtrip.py";
@@ -27,6 +29,27 @@ const STAGE_DEADLINE_MS = 20 * 60 * 1000;
 const SNAPSHOT_KEY = "container-harness:snapshot";
 const WORKSPACE_KEY = "container-harness:workspace";
 const TEMPLATE_NAME = "template-setup";
+const GUARD_TICK_MS = 15_000;
+const GUARD_GRACE_MS = 90_000; // no readable usage this long after staging = fail closed (a paid run without cost protection stops)
+const roleOf = (name: string | undefined): Role => (name?.startsWith("judge-") ? "judge" : name?.startsWith("rev-") ? "revision" : "writer");
+
+/**
+ * Durable server-side spending guard. A Lifecycle capability with its own job: it is independent of browser polling, survives
+ * object eviction (the alarm wakes the object), and also re-enters staging/collection. It never touches the harness's own alarm jobs.
+ */
+class BudgetGuard extends LifecycleCapability {
+  constructor(private readonly tick: () => Promise<number | undefined>) {
+    super("mira-budget-guard");
+  }
+  async arm(at: number): Promise<void> {
+    await this.lifecycle.jobs.push({ id: "budget-guard", fn: "tick", time: at, singleflight: true, hungTimeoutSeconds: 60 });
+  }
+  async onJob(_ctx: LifecycleJobContext): Promise<LifecycleJobOutcome | void> {
+    const next = await this.tick();
+    return next ? { rescheduleAt: next } : undefined;
+  }
+}
+
 type SnapshotRecord = { key: string; snapshot: { id: string }; usedAt?: number };
 const MARKER_PATH = "/opt/mira-setup-id"; // written by the last setup step with a fresh uuid: proves WHICH setup a container came from
 const TEMPLATE_FAILURES_TO_INVALIDATE = 2; // one transient start failure must not drop a good template
@@ -49,7 +72,8 @@ export class DocumentAgent extends DurableObject<Env> {
     startTimeoutMs: 20 * 60 * 1000, // first start installs the toolchain
     onContainerLost: "fail" // never silently re-run a paid turn
   });
-  readonly lifecycle = Lifecycle.install(this).use(this.harness);
+  readonly guard = new BudgetGuard(() => this.#guardTick());
+  readonly lifecycle = Lifecycle.install(this).use(this.harness).use(this.guard);
   #inflight: Promise<void> | null = null;
   #building: Promise<Omit<TemplateBuild, "joined">> | null = null;
 
@@ -61,16 +85,18 @@ export class DocumentAgent extends DurableObject<Env> {
       return { ...echoAgent(), image: claudeCode({ apiKey: "unused-echo", setup: DOCUMENT_SETUP }).image };
     }
     const maxTurns = Number(this.env.MIRA_MAX_TURNS) || 60;
-    const gw = gatewayConfigured(this.env) ? gatewayConnection(this.env, { role: "document", runId: this.ctx.id.name }) : null;
+    const role = roleOf(this.ctx.id.name);
+    const model = role === "judge" ? this.env.MIRA_JUDGE_MODEL || this.env.MIRA_MODEL || "claude-sonnet-5-5" : this.env.MIRA_MODEL || "claude-sonnet-5-5";
+    const gw = gatewayConfigured(this.env) ? gatewayConnection(this.env, { role: role === "writer" ? "document" : role, runId: this.ctx.id.name }) : null;
     const agent = claudeCode({
       // Gateway BYOK: no apiKey (the stored provider key is used; the CLI's placeholder is stripped at egress).
       // Direct key only when no gateway is configured. start() refuses a paid run without credentials.
       ...(gw ? { baseUrl: gw.baseUrl, headers: gw.headers } : { apiKey: this.env.ANTHROPIC_API_KEY ?? "unset" }),
-      model: this.env.MIRA_MODEL || "claude-sonnet-5-5",
+      model,
       maxTurns, // enforced by the CLI per run
-      appendSystemPrompt: RUN_CONVENTIONS,
+      appendSystemPrompt: role === "judge" ? JUDGE_CONVENTIONS : RUN_CONVENTIONS,
       // Lean profile (opt-in): also drop orchestration tools a document run never uses (measured -19.9k fixed-context tokens).
-      disallowedTools: ["WebFetch", "WebSearch", ...(this.env.MIRA_TOOL_PROFILE === "lean" ? LEAN_DISALLOWED_TOOLS : [])],
+      disallowedTools: ["WebFetch", "WebSearch", ...(this.env.MIRA_TOOL_PROFILE === "lean" || role === "judge" ? LEAN_DISALLOWED_TOOLS : [])],
       setup: DOCUMENT_SETUP
     });
     // No client-side retry storms: Claude Code's own API retries off (checked: CLAUDE_CODE_MAX_RETRIES in 2.1.289).
@@ -80,7 +106,15 @@ export class DocumentAgent extends DurableObject<Env> {
   // ---- RPC (called from the authenticated Worker) -------------------------------------------------
 
   /** Accept a direct task. Returns quickly; staging, execution and collection continue asynchronously. */
-  async start(runId: string, req: TaskRequest, opts: { simulateOutput?: boolean; seedBogus?: boolean } = {}): Promise<RunRecord> {
+  /**
+   * Studio entry point (called only by the Studio API, never with browser-supplied options): role comes from the object name, echo
+   * runs are simulated server-side, and the run carries its case, parent and the spend limit reserved in the case ledger.
+   */
+  async startStudio(runId: string, req: TaskRequest, s: { caseId: string; limitUsd: number; parentRunId?: string }): Promise<RunRecord> {
+    return this.start(runId, req, { simulateOutput: this.env.MIRA_RUNTIME !== "claude", studio: s });
+  }
+
+  async start(runId: string, req: TaskRequest, opts: { simulateOutput?: boolean; seedBogus?: boolean; studio?: { caseId: string; limitUsd: number; parentRunId?: string } } = {}): Promise<RunRecord> {
     const existing = await this.ctx.storage.get<RunRecord>("run");
     if (existing) return existing; // idempotent per run id
     const gate = checkGate(this.env);
@@ -90,8 +124,14 @@ export class DocumentAgent extends DurableObject<Env> {
       status: "staging", execution: { status: "pending" }, artifactsAvailable: false,
       draftQuality: "not_assessed", submissionReadiness: "not_assessed", inputs: [], artifacts: [],
       usage: { live: null, sessionLog: null }, toolCalls: 0,
-      timings: { createdAt: Date.now() }, judge: null
+      timings: { createdAt: Date.now() }, judge: null,
+      ...(opts.studio ? { role: roleOf(this.ctx.id.name), caseId: opts.studio.caseId, limitUsd: opts.studio.limitUsd, ...(opts.studio.parentRunId ? { parentRunId: opts.studio.parentRunId } : {}) } : {})
     };
+    if (rec.runtime === "claude") {
+      const m = roleOf(this.ctx.id.name) === "judge" ? this.env.MIRA_JUDGE_MODEL || this.env.MIRA_MODEL || "claude-sonnet-5-5" : this.env.MIRA_MODEL || "claude-sonnet-5-5";
+      rec.model = m;
+      if (!hasPrice(m)) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: `no price known for model ${m}: paid execution refused (no cost protection possible)` } });
+    }
     if (!gate.ok) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: gate.reason } });
     if (opts.simulateOutput && gate.runtime !== "echo") throw new Error("simulateOutput is only allowed with the echo runtime");
     if (opts.seedBogus && gate.runtime !== "echo") throw new Error("seedBogus is only allowed with the echo runtime");
@@ -111,19 +151,21 @@ export class DocumentAgent extends DurableObject<Env> {
       if (total > MAX_INPUT_BYTES) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: "inputs too large" } });
       rec.inputs.push({ name: i.name, size: bytes.length, sha256: await sha256Hex(bytes) });
     }
-    await this.ctx.storage.put("stage", { files: req.inputs.map((i) => ({ name: i.name, key: i.key })), brief: brief(runId, req, rec.inputs), simulate: !!opts.simulateOutput });
+    await this.ctx.storage.put("stage", { files: req.inputs.map((i) => ({ name: i.name, key: i.key })), brief: brief(runId, req, rec.inputs), simulate: !!opts.simulateOutput, roles: Object.fromEntries(req.inputs.map((i) => [i.name, i.role ?? ""])) });
     rec.timings.submittedAt = Date.now();
     await this.#save(rec);
     const seeded = await this.#seedFromTemplate(!!opts.seedBogus);
     await this.#save({ ...rec, timings: { ...rec.timings, seeded } });
-    await this.harness.submit(prompt(runId, req.task), { operationId: runId });
+    await this.harness.submit(prompt(runId, req.task, roleOf(this.ctx.id.name)), { operationId: runId });
+    await this.guard.arm(Date.now() + GUARD_TICK_MS);
     this.ctx.waitUntil(this.#drive());
     return rec;
   }
 
   /** Current record. Also nudges the run forward, so polling keeps staging and collection alive. */
   async status(): Promise<RunRecord | null> {
-    const rec = await this.ctx.storage.get<RunRecord>("run");
+    let rec = await this.ctx.storage.get<RunRecord>("run");
+    if (rec) rec = { ...rec, guard: (await this.ctx.storage.get<RunRecord["guard"]>("guard")) ?? { lastCostUsd: null, lastAt: null } };
     if (rec && (rec.status === "staging" || rec.status === "running" || (rec.status === "settled" && !rec.timings.collectedAt && !rec.collectError && !rec.stageError))) {
       this.ctx.waitUntil(this.#drive());
     }
@@ -264,6 +306,40 @@ export class DocumentAgent extends DurableObject<Env> {
     }
   }
 
+  /** One guard pass. Returns the next due time, or undefined when the run is finished (the job then completes). */
+  async #guardTick(): Promise<number | undefined> {
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (!rec || rec.timings.collectedAt || ["collected", "failed", "refused"].includes(rec.status)) return undefined;
+    // Re-enter staging / execution / collection after an eviction (single-flight, detached from this bounded job).
+    if (rec.status === "staging" || rec.status === "running" || (rec.status === "settled" && !rec.collectError && !rec.stageError)) this.ctx.waitUntil(this.#drive());
+    const g = (await this.ctx.storage.get<NonNullable<RunRecord["guard"]>>("guard")) ?? { lastCostUsd: null, lastAt: null };
+    if (rec.runtime === "claude" && rec.limitUsd && rec.status === "running" && rec.timings.stagedAt && !g.abortReason) {
+      let cost: number | null = null;
+      const c = this.ctx.container;
+      if (c?.running) {
+        const u = await readSessionUsage(c);
+        if (!("error" in u)) cost = estimateCostUsd(rec.model ?? "", { inputTokens: u.inputTokens, outputTokens: u.outputTokens, cacheReadTokens: u.cacheReadTokens, cacheCreationTokens: u.cacheCreationTokens });
+      }
+      const now = Date.now();
+      if (cost !== null) await this.ctx.storage.put("guard", { ...g, lastCostUsd: cost, lastAt: now });
+      const decision = guardDecision(cost, rec.limitUsd, now - rec.timings.stagedAt, GUARD_GRACE_MS);
+      if (decision) await this.#guardAbort(rec.runId, g, decision, cost); // usage_unavailable: stop paid execution rather than continue unprotected
+    }
+    return Date.now() + GUARD_TICK_MS;
+  }
+
+  async #guardAbort(runId: string, g: NonNullable<RunRecord["guard"]>, reason: string, cost: number | null) {
+    await this.ctx.storage.put("guard", { ...g, lastCostUsd: cost ?? g.lastCostUsd, lastAt: Date.now(), abortReason: reason });
+    await this.harness.abort({ operationId: runId }).catch(() => undefined);
+  }
+
+  /** Test seam (echo only): run one guard evaluation with simulated usage, without a container. Same threshold logic as #guardTick. */
+  async guardSimulate(model: string, usage: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheCreationTokens: number } | null, msSinceStaged: number, limitUsd: number) {
+    this.#echoOnly();
+    const cost = usage ? estimateCostUsd(model, usage) : null;
+    return { abort: guardDecision(cost, limitUsd, msSinceStaged, GUARD_GRACE_MS), cost };
+  }
+
   /** Read-only: token usage so far, from Claude Code's session log in the running container (budget watchdog input). */
   async usageNow() {
     const c = this.ctx.container;
@@ -287,7 +363,7 @@ export class DocumentAgent extends DurableObject<Env> {
     if (!rec || rec.status === "collected" || rec.status === "failed" || rec.status === "refused") return;
     const runId = rec.runId;
     const session = this.harness.session();
-    type Stage = { files: { name: string; key: string }[]; brief: string; simulate: boolean };
+    type Stage = { files: { name: string; key: string }[]; brief: string; simulate: boolean; roles?: Record<string, string> };
     const st = (await this.ctx.storage.get<Stage>("stage"))!;
 
     const stage = async (): Promise<string | null> => {
@@ -364,8 +440,15 @@ export class DocumentAgent extends DurableObject<Env> {
       usage: { ...rec.usage, live: live.events ? live : null },
       timings: { ...rec.timings, settledAt: rec.timings.settledAt ?? Date.now() }
     });
-    if (!containerUp || !c) return void (await this.#save({ ...rec, restoration: "unknown", collectError: "container stopped before artifacts were collected" }));
-    if (!rec.timings.stagedAt) return; // nothing was staged: do not pretend to collect
+    if (!containerUp || !c) {
+      const lost = await this.#save({ ...rec, restoration: "unknown", collectError: "container stopped before artifacts were collected" });
+      await this.#settleLedger(lost, "container_lost");
+      return;
+    }
+    if (!rec.timings.stagedAt) { // nothing was staged: do not pretend to collect
+      await this.#settleLedger(rec, "not_started");
+      return;
+    }
 
     // Evidence for the free echo test and for Gate 1: is the document toolchain really there?
     const tp = Date.now();
@@ -381,11 +464,10 @@ export class DocumentAgent extends DurableObject<Env> {
     let collectError: string | undefined;
     let echoScript: string | undefined;
     let scriptMs: number | undefined;
-    const first = st.files[0]?.name;
-    if (st.simulate && first && this.env.MIRA_RUNTIME !== "claude") {
-      const r = await this.#runRoundtrip(runId, first);
+    if (st.simulate && this.env.MIRA_RUNTIME !== "claude") {
+      const r = await this.#simulate(roleOf(this.ctx.id.name), runId, st.files.map((f) => f.name), st.roles ?? {});
       echoScript = r.out; scriptMs = r.ms;
-      if (r.code !== 0) collectError = `roundtrip script failed (${r.code}): ${r.err.slice(0, 300)}`;
+      if (r.error) collectError = r.error;
     }
 
     const tc = Date.now();
@@ -394,13 +476,73 @@ export class DocumentAgent extends DurableObject<Env> {
     const deliverables = got.artifacts.filter((a) => a.kind === "deliverable");
     const ok = !got.error && !collectError && deliverables.length > 0 && deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false);
     collectError = collectError ?? got.error ?? (deliverables.length === 0 ? "no deliverable files in output/" : undefined);
-    await this.#save({
-      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe, restoration, ...(trace ? { sessionTrace: trace.summary, traceKeys: trace.keys } : {}), ...(echoScript ? { echoScript } : {}),
+    const guardState = await this.ctx.storage.get<NonNullable<RunRecord["guard"]>>("guard");
+    const costUsd = this.#costOf(rec, sessionLog);
+    const done = await this.#save({
+      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe, restoration, costUsd, ...(trace ? { sessionTrace: trace.summary, traceKeys: trace.keys } : {}), ...(echoScript ? { echoScript } : {}),
       usage: { ...rec.usage, sessionLog },
       ...(collectError ? { collectError } : {}),
       status: ok ? "collected" : "settled",
       timings: { ...rec.timings, collectedAt: Date.now(), probeMs, ...(scriptMs !== undefined ? { scriptMs } : {}), collectMs: Date.now() - tc }
     });
+    await this.#settleLedger(done, guardState?.abortReason ? `aborted:${guardState.abortReason}` : ok ? "collected" : `uncollected:${result.status}`);
+  }
+
+  /** max(estimate from the session log, CLI-reported cost); 0 for echo; null when a started paid run has no readable usage. */
+  #costOf(rec: RunRecord, sessionLog: RunRecord["usage"]["sessionLog"]): number | null {
+    if (rec.runtime === "echo") return 0;
+    const est = sessionLog && !("error" in sessionLog) ? estimateCostUsd(rec.model ?? "", { inputTokens: sessionLog.inputTokens, outputTokens: sessionLog.outputTokens, cacheReadTokens: sessionLog.cacheReadTokens, cacheCreationTokens: sessionLog.cacheCreationTokens }) : null;
+    const cli = rec.usage.live?.costUsd ?? null;
+    if (est === null && cli === null) return rec.timings.stagedAt ? null : 0;
+    return Math.max(est ?? 0, cli ?? 0);
+  }
+
+  /** Report the final spend to the case ledger. Failed and aborted runs count; unreadable usage leaves the case unreconciled. */
+  async #settleLedger(rec: RunRecord, outcome: string): Promise<void> {
+    if (!rec.caseId) return;
+    const cost = rec.costUsd !== undefined ? rec.costUsd : this.#costOf(rec, rec.usage.sessionLog);
+    const started = rec.runtime === "claude" && !!rec.timings.stagedAt;
+    const g = await this.ctx.storage.get<NonNullable<RunRecord["guard"]>>("guard");
+    await this.env.CaseLedger.getByName(rec.caseId).settle(rec.runId, { costUsd: cost, started, outcome, ...(g?.abortReason ? { note: g.abortReason } : {}) }).catch(() => undefined);
+  }
+
+  /**
+   * ECHO ONLY: fixed, deterministic stand-ins for what a model run would write, chosen by role (the browser sends no options).
+   * writer: real python-docx edit + LibreOffice + Poppler round trip on the template (or first DOCX); judge: a clearly marked
+   * simulated findings file; revision: copies the previous artifacts and writes simulated notes.
+   */
+  async #simulate(role: Role, runId: string, names: string[], roles: Record<string, string>): Promise<{ out?: string; ms?: number; error?: string }> {
+    const c = this.ctx.container!;
+    const d = dirs(runId);
+    const enc = new TextEncoder();
+    const t0 = Date.now();
+    if (role === "judge") {
+      const reviewed = names.filter((n) => /artifact under review/.test(roles[n] ?? ""));
+      const findings = { simulated: true, note: "ECHO SIMULATION: no model ran; these are fixed placeholder findings that exercise the Studio plumbing.", reviewedArtifacts: reviewed,
+        findings: [
+          { id: "F-01", category: "human_confirmation", severity: "major", confidence: "high", artifact: reviewed[0] ?? "", location: "(simulated)", claim: "(simulated claim)", problem: "(simulated) a person must confirm an item", evidence: [{ file: names[0] ?? "", location: "(simulated)", quote: "(simulated)" }], recommendation: "(simulated) confirm with the responsible person" },
+          { id: "F-02", category: "evidence_correction", severity: "minor", confidence: "medium", artifact: reviewed[0] ?? "", location: "(simulated)", claim: "(simulated claim)", problem: "(simulated) a value differs from its source", evidence: [{ file: names[0] ?? "", location: "(simulated)", quote: "(simulated)" }], recommendation: "(simulated) replace with the source value" }
+        ], verifiedOk: ["(simulated)"], notChecked: ["Word pagination (not observable in the container)"] };
+      await writeFile(c, `${d.output}/findings.json`, enc.encode(JSON.stringify(findings, null, 1)));
+      await writeFile(c, `${d.output}/findings.md`, enc.encode("# Findings (ECHO SIMULATION)\n\nNo model ran. See findings.json.\n"));
+      return { out: "simulated judge", ms: Date.now() - t0 };
+    }
+    if (role === "revision") {
+      const prev = names.filter((n) => /artifact under review|previous version/.test(roles[n] ?? ""));
+      for (const n of prev) {
+        const p = await c.exec(["cp", `${d.input}/${n}`, `${d.output}/${n}`], { user: "agent", stdout: "ignore", stderr: "pipe" });
+        if ((await p.exitCode) !== 0) return { error: `simulated revision copy failed: ${n}` };
+      }
+      await writeFile(c, `${d.output}/revision-notes.md`, enc.encode("# Revision notes (ECHO SIMULATION)\n\nNo model ran; previous artifacts were copied unchanged.\n"));
+      return { out: "simulated revision", ms: Date.now() - t0 };
+    }
+    const docx = names.find((n) => /template/.test(roles[n] ?? "") && n.toLowerCase().endsWith(".docx")) ?? names.find((n) => n.toLowerCase().endsWith(".docx"));
+    if (!docx) {
+      await writeFile(c, `${d.output}/notes.md`, enc.encode("# Notes (ECHO SIMULATION)\n\nNo DOCX input to edit; no model ran.\n"));
+      return { out: "simulated notes", ms: Date.now() - t0 };
+    }
+    const r = await this.#runRoundtrip(runId, docx);
+    return { out: r.out, ms: r.ms, ...(r.code !== 0 ? { error: `roundtrip script failed (${r.code}): ${r.err.slice(0, 300)}` } : {}) };
   }
 
   async #mark(t: Partial<RunRecord["timings"]>) {
@@ -515,7 +657,10 @@ export class DocumentAgent extends DurableObject<Env> {
 
   async #fail(reason: string, stageError?: string | null) {
     const rec = await this.ctx.storage.get<RunRecord>("run");
-    if (rec) await this.#save({ ...rec, status: "failed", ...(stageError ? { stageError } : {}), execution: { status: "unanswered", reason } });
+    if (rec) {
+      const failed = await this.#save({ ...rec, status: "failed", ...(stageError ? { stageError } : {}), execution: { status: "unanswered", reason } });
+      await this.#settleLedger(failed, "failed");
+    }
   }
 
   async #save(rec: RunRecord): Promise<RunRecord> {
@@ -548,8 +693,16 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 }
 
-function prompt(runId: string, task: string): string {
+function prompt(runId: string, task: string, role: Role = "writer"): string {
   const d = dirs(runId);
+  if (role === "judge") {
+    return [
+      `Review run ${runId}. Task Skill: ${task}.`,
+      `1. The run directory is being staged by the system. Before anything else, wait until ${d.root}/.staged exists (poll every 3 seconds, at most 20 minutes).`,
+      `2. Read ${d.root}/BRIEF.md, then follow the "${task}" Skill. Use only that Skill and the document Skills (invoke docx / pdf / xlsx with the Skill tool when you read or inspect those formats). Do not use any other task Skill.`,
+      `3. Write findings.json and findings.md only into ${d.output}/. Never modify input/. List only files you actually wrote.`
+    ].join("\n");
+  }
   return [
     `Run ${runId}. Task Skill: ${task}.`,
     `1. The run directory is being staged by the system. Before anything else, wait until ${d.root}/.staged exists (poll every 3 seconds, at most 20 minutes).`,

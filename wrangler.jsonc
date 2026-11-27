@@ -11,11 +11,13 @@
   "durable_objects": {
     "bindings": [
       { "name": "ProjectAgent", "class_name": "ProjectAgent" },
-      { "name": "DocumentAgent", "class_name": "DocumentAgent" }
+      { "name": "DocumentAgent", "class_name": "DocumentAgent" },
+      { "name": "CaseLedger", "class_name": "CaseLedger" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }
+    { "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] },
+    { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] }
   ],
 
   // One container per DocumentAgent object (= one per run). No image or Dockerfile:
@@ -61,10 +63,11 @@
       "durable_objects": {
         "bindings": [
           { "name": "ProjectAgent", "class_name": "ProjectAgent" },
-          { "name": "DocumentAgent", "class_name": "DocumentAgent" }
+          { "name": "DocumentAgent", "class_name": "DocumentAgent" },
+          { "name": "CaseLedger", "class_name": "CaseLedger" }
         ]
       },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }],
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }, { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] }],
       "containers": [{ "class_name": "DocumentAgent", "scheduling_policy": "durable_object" }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-dev" }],
       "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],

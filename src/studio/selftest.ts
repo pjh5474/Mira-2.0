@@ -1,0 +1,74 @@
+// Echo-only self-test with SIMULATED usage (no container, no model): case ledger reservations under concurrency, reconciliation,
+// failed/aborted accounting, the guard's decision function and the price table. Run through the admin route; the temporary case
+// and its index entry are removed afterwards.
+import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
+import type { Limits } from "./case";
+
+export async function selfTest(env: Env) {
+  const checks: { name: string; pass: boolean; detail?: unknown }[] = [];
+  const check = (name: string, pass: boolean, detail?: unknown) => checks.push({ name, pass, ...(detail !== undefined ? { detail } : {}) });
+  const limits: Limits = { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.25 };
+  const id = `case-${crypto.randomUUID()}`;
+  const L = env.CaseLedger.getByName(id);
+  await L.create(id, "self-test");
+  const run = (n: string, role: "writer" | "judge" | "revision" = "writer") => ({ runId: `r-${n}`, role, label: n });
+
+  // 1. three concurrent starts compete for $2.00 with $1.00 per run: exactly two succeed (serialized reservations)
+  const three = await Promise.all([L.reserve(run("a"), limits), L.reserve(run("b"), limits), L.reserve(run("c"), limits)]);
+  check("concurrent reservations never over-commit the case budget", three.filter((r) => r.ok).length === 2 && three.filter((r) => !r.ok && r.reason === "budget_exhausted").length === 1, three.map((r) => (r.ok ? r.limitUsd : r.reason)));
+  const winners = three.map((r, i) => [r, ["r-a", "r-b", "r-c"][i]] as const).filter(([r]) => r.ok).map(([, n]) => n);
+
+  // 2. settle one run at a simulated $0.30 (reserved $1.00 returns, $0.30 is spent): the next run gets min($1.00, remaining)
+  await L.settle(winners[0]!, { costUsd: 0.3, started: true, outcome: "collected" });
+  const d = await L.reserve(run("d"), limits);
+  check("remaining budget caps the next run", d.ok && Math.abs(d.limitUsd - 0.7) < 1e-6, d);
+
+  // 3. a started run whose usage cannot be read counts its whole reservation and blocks paid starts until reconciled
+  await L.settle(winners[1]!, { costUsd: null, started: true, outcome: "container_lost" });
+  const e = await L.reserve(run("e"), limits);
+  check("unreadable usage blocks further paid starts", !e.ok && e.reason === "unreconciled_usage", e);
+  await L.reconcile(winners[1]!, 0.4);
+  await L.settle("r-d", { costUsd: 0.2, started: true, outcome: "aborted:budget_limit_reached" });
+  const v = await L.view();
+  const spent = v.runs.reduce((n, r) => n + (r.settled ? r.spentUsd ?? 0 : 0), 0);
+  check("failed/aborted runs count in cumulative spending", Math.abs(spent - 0.9) < 1e-6, { spent });
+
+  // 4. minimum start amount: spend the case down to $0.20 remaining and a new start is refused
+  const f = await L.reserve(run("f"), limits);
+  check("a start with enough budget succeeds", f.ok, f);
+  if (f.ok) await L.settle("r-f", { costUsd: 0.9, started: true, outcome: "collected" });
+  const g = await L.reserve(run("g"), limits);
+  check("below the minimum start amount a paid run is refused", !g.ok && g.reason === "budget_exhausted", g);
+
+  // 5. a start that failed before anything ran returns its reservation
+  await L.release("r-g").catch(() => undefined);
+  const id2 = `case-${crypto.randomUUID()}`;
+  const other = await env.CaseLedger.getByName(id2).create(id2, "other").then((c2) => c2.runs.length === 0).catch(() => false);
+  check("ledger objects are per case (a fresh case starts with no runs or spending)", other === true);
+  await env.MIRA_FILES.delete(`studio/index/${id2}.json`);
+
+  // 6. acknowledgement is enforced by the server
+  const noAck = await L.addFile("not-an-ack", { name: "a.txt", key: "k", size: 1, sha256: "0", role: "reference" });
+  check("upload without a valid acknowledgement is refused", !noAck.ok && noAck.reason === "ack_required", noAck);
+  const ack = await L.ack();
+  const ok1 = await L.addFile(ack.ackId, { name: "a.txt", key: "k", size: 1, sha256: "0", role: "reference" });
+  const dup = await L.addFile(ack.ackId, { name: "a.txt", key: "k2", size: 1, sha256: "0", role: "reference" });
+  check("valid acknowledgement allows one upload; duplicate names are refused", ok1.ok && !dup.ok && dup.reason === "duplicate_name", { ok1, dup });
+
+  // 7. guard decision function (the same one the live guard uses) and the price table
+  const grace = 90_000;
+  check("guard: below limit continues", guardDecision(0.4, 1, 10_000, grace) === null);
+  check("guard: at/over limit aborts", guardDecision(1.0, 1, 10_000, grace) === "budget_limit_reached" && guardDecision(1.2, 1, 10_000, grace) === "budget_limit_reached");
+  check("guard: unreadable usage within grace continues, after grace fails closed", guardDecision(null, 1, 30_000, grace) === null && guardDecision(null, 1, 120_000, grace) === "usage_unavailable");
+  const baseline = estimateCostUsd("claude-sonnet-5-5", { inputTokens: 24, outputTokens: 11216, cacheReadTokens: 530144, cacheCreationTokens: 63420 });
+  check("price table reproduces the Gate 2 upper estimate ($0.419 at 1h writes)", baseline !== null && Math.abs(baseline - 0.4187) < 0.002, baseline);
+  check("unknown model has no price (paid start refused)", !hasPrice("claude-unknown-9") && estimateCostUsd("claude-unknown-9", { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheCreationTokens: 0 }) === null);
+  // the live agent's decision seam, with simulated usage
+  const seam = env.DocumentAgent.getByName(`selftest-${crypto.randomUUID()}`);
+  const s1 = await seam.guardSimulate("claude-sonnet-5-5", { inputTokens: 0, outputTokens: 100_000, cacheReadTokens: 0, cacheCreationTokens: 0 }, 5_000, 0.9);
+  const s2 = await seam.guardSimulate("claude-sonnet-5-5", null, 200_000, 0.9);
+  check("DocumentAgent guard seam aborts at the limit and fails closed without usage", s1.abort === "budget_limit_reached" && s2.abort === "usage_unavailable", { s1, s2 });
+
+  await env.MIRA_FILES.delete(`studio/index/${id}.json`);
+  return { passed: checks.filter((c) => c.pass).length, total: checks.length, checks };
+}

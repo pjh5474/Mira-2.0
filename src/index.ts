@@ -3,13 +3,15 @@ import { ProjectAgent } from "./agents/project-agent";
 import { checkGate } from "./runtime/gate";
 import { adminAuthorized, studioAuthorized } from "./studio/auth";
 import { handleStudio } from "./studio/api";
+import { selfTest } from "./studio/selftest";
 import { serveStatic } from "./studio/static";
 import { TASK_SKILLS } from "./tasks/skills";
 import type { TaskRequest } from "./tasks/types";
 
 // ContainerEgress adds credentials to model requests outside the container; it must be exported from the main module.
 export { ContainerEgress } from "agents/harness/container";
-export { DocumentAgent, ProjectAgent };
+import { CaseLedger } from "./studio/case";
+export { CaseLedger, DocumentAgent, ProjectAgent };
 
 const UUID = /^[0-9a-f-]{36}$/;
 const MAX_UPLOAD = 50 * 1024 * 1024;
@@ -95,6 +97,12 @@ export default {
           }
         });
       }
+    }
+
+    // Simulated-usage self-test of the case ledger and spending guard (admin token, echo runtime only; no model, no container).
+    if (parts[1] === "admin" && parts[2] === "selftest" && req.method === "POST") {
+      if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);
+      return json(await selfTest(env));
     }
 
     // Template snapshot admin (bearer-authed above). The template DO always runs the echo adapter: no model, no credentials.
