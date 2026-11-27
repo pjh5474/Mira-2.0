@@ -68,6 +68,8 @@ const jr = await waitRun(cid, j.data.runId);
 check("judge run collected with findings.json + findings.md", jr.status === "collected" && jr.artifacts.some((a) => a.name === "findings.json") && jr.artifacts.some((a) => a.name === "findings.md"), `status=${jr.status}`);
 check("judge findings parsed and marked as simulated by the runtime view", Array.isArray(jr.findings) && jr.findings.length >= 2 && jr.simulated === true);
 check("judge lineage points to the reviewed run", jr.parentRunId === rid && jr.role === "judge");
+check("explicit outcome: succeeded runs expose outcome=succeeded and usable artifacts", jr.outcome === "succeeded" && jr.artifactsUsable === true && jr.partial === false);
+check("Judge finding ids are namespaced JF-nn (never confused with CRA follow-up F-nn)", jr.findings.every((f) => /^JF-/.test(f.id)));
 { // blind isolation: the judge container must not contain the writer's task Skills (echo runs use the same image/setup per role)
   const { readFileSync } = await import("node:fs");
   const adm = readFileSync("runs/.admin-token", "utf8").trim();
@@ -87,6 +89,10 @@ check("revision accepted (owner-selected findings only)", rv.status === 202, `($
 const rr = await waitRun(cid, rv.data.runId);
 check("revision run collected as a NEW isolated run with lineage", rr.status === "collected" && rr.parentRunId === rid && rr.role === "revision" && rr.runId !== rid, `status=${rr.status}`);
 check("revision notes delivered", rr.artifacts.some((a) => a.name === "revision-notes.md"));
+const badLineage = await api("POST", `/cases/${cid}/revise`, { baseRunId: j.data.runId, judgeRunId: j.data.runId, applyIds: [apply[0]] });
+check("server refuses a revision whose base is a Judge run (lineage validated server-side)", badLineage.status === 409, `(${badLineage.status})`);
+const badIds = await api("POST", `/cases/${cid}/revise`, { baseRunId: rid, judgeRunId: j.data.runId, applyIds: ["F-01"] });
+check("server refuses finding ids the owner was never shown (Judge ids are JF-nn)", badIds.status === 400, `(${badIds.status})`);
 const noSel = await api("POST", `/cases/${cid}/revise`, { baseRunId: rid, judgeRunId: j.data.runId, applyIds: [] });
 check("revision without a selected finding is refused", noSel.status === 400);
 

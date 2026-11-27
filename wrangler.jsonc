@@ -47,7 +47,8 @@
     "MIRA_JUDGE_ENABLED": "true",
     "MIRA_BUDGET_RUN_USD": "1.00",
     "MIRA_BUDGET_TASK_USD": "2.00",
-    "MIRA_BUDGET_MIN_START_USD": "0.25"
+    "MIRA_BUDGET_MIN_START_USD": "0.25",
+    "MIRA_RUN_DEADLINE_MIN": "30"
   },
 
   // Required secrets (never committed): MIRA_API_TOKEN. Optional: ANTHROPIC_API_KEY (paid runs only).
@@ -80,7 +81,8 @@
         "MIRA_JUDGE_ENABLED": "true",
         "MIRA_BUDGET_RUN_USD": "1.00",
         "MIRA_BUDGET_TASK_USD": "2.00",
-        "MIRA_BUDGET_MIN_START_USD": "0.25"
+        "MIRA_BUDGET_MIN_START_USD": "0.25",
+        "MIRA_RUN_DEADLINE_MIN": "30"
       },
       "secrets": { "required": ["MIRA_API_TOKEN", "MIRA_STUDIO_TOKEN"] },
       "observability": { "enabled": true, "traces": { "enabled": true } }

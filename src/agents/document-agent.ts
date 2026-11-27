@@ -5,6 +5,8 @@ import { checkGate } from "../runtime/gate";
 import { gatewayConfigured, gatewayConnection } from "../runtime/gateway";
 import { DOCUMENT_SETUP, setupFor, JUDGE_CONVENTIONS, LEAN_DISALLOWED_TOOLS, RUN_CONVENTIONS } from "../runtime/setup";
 import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
+import { classifyOutcome, guardPlan, isTerminal, paidStartRefusal, settlementFor, type RunOutcome } from "../runtime/lifecycle";
+import { parseDeadlineMs } from "../runtime/budget-config";
 import type { Role } from "../studio/case";
 import { collect, dirs, probeToolchain, readFile, readSessionTrace, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
@@ -31,6 +33,8 @@ const SNAPSHOT_KEY = "container-harness:snapshot";
 const WORKSPACE_KEY = "container-harness:workspace";
 const TEMPLATE_NAME = "template-setup";
 const GUARD_TICK_MS = 15_000;
+const FORCE_STOP_GRACE_MS = 5 * 60_000; // abort requested this long ago and the run is still not terminal: stop the container (cancellation is a request, not a guarantee)
+const LEDGER_MAX_ATTEMPTS = 240; // ~1 h of 15 s retries, then the undelivered settlement is reported as failed instead of re-arming forever
 const GUARD_GRACE_MS = 90_000; // no readable usage this long after staging = fail closed (a paid run without cost protection stops)
 const roleOf = (name: string | undefined): Role => (name?.startsWith("judge-") ? "judge" : name?.startsWith("rev-") ? "revision" : "writer");
 
@@ -54,6 +58,7 @@ class BudgetGuard extends LifecycleCapability {
   }
 }
 
+type LedgerIntent = { label: string; costUsd: number | null; started: boolean; uncertain: boolean; note?: string; attempts: number };
 type SnapshotRecord = { key: string; snapshot: { id: string }; usedAt?: number };
 const MARKER_PATH = "/opt/mira-setup-id"; // written by the last setup step with a fresh uuid: proves WHICH setup a container came from
 const TEMPLATE_FAILURES_TO_INVALIDATE = 2; // one transient start failure must not drop a good template
@@ -134,14 +139,17 @@ export class DocumentAgent extends DurableObject<Env> {
     if (rec.runtime === "claude") {
       const m = roleOf(this.ctx.id.name) === "judge" ? this.env.MIRA_JUDGE_MODEL || this.env.MIRA_MODEL || "claude-sonnet-5-5" : this.env.MIRA_MODEL || "claude-sonnet-5-5";
       rec.model = m;
-      if (!hasPrice(m)) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: `no price known for model ${m}: paid execution refused (no cost protection possible)` } });
+      if (!hasPrice(m)) return this.#refuse(rec, `no price known for model ${m}: paid execution refused (no cost protection possible)`);
     }
-    if (!gate.ok) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: gate.reason } });
+    if (!gate.ok) return this.#refuse(rec, gate.reason);
+    // Every paid execution is accounted: it needs a case budget reservation (Studio runs). Administrative routes get no implicit bypass.
+    const unaccounted = paidStartRefusal(rec.runtime, opts.studio);
+    if (unaccounted) return this.#refuse(rec, unaccounted);
     if (opts.simulateOutput && gate.runtime !== "echo") throw new Error("simulateOutput is only allowed with the echo runtime");
     if (opts.seedBogus && gate.runtime !== "echo") throw new Error("seedBogus is only allowed with the echo runtime");
-    if (!TASK_SKILLS[req.task]) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: `unknown task ${req.task}` } });
+    if (!TASK_SKILLS[req.task]) return this.#refuse(rec, `unknown task ${req.task}`);
     if (req.inputs.length === 0 || req.inputs.length > MAX_INPUT_FILES) {
-      return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: "input file count out of range" } });
+      return this.#refuse(rec, "input file count out of range");
     }
 
     // Load originals from R2 now (Worker side) so the hashes are of the preserved originals.
@@ -149,28 +157,35 @@ export class DocumentAgent extends DurableObject<Env> {
     for (const i of req.inputs) {
       safeName(i.name);
       const obj = await this.env.MIRA_FILES.get(i.key);
-      if (!obj) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: `input not found: ${i.key}` } });
+      if (!obj) return this.#refuse(rec, `input not found: ${i.key}`);
       const bytes = new Uint8Array(await obj.arrayBuffer());
       total += bytes.length;
-      if (total > MAX_INPUT_BYTES) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: "inputs too large" } });
+      if (total > MAX_INPUT_BYTES) return this.#refuse(rec, "inputs too large");
       rec.inputs.push({ name: i.name, size: bytes.length, sha256: await sha256Hex(bytes) });
     }
     await this.ctx.storage.put("stage", { files: req.inputs.map((i) => ({ name: i.name, key: i.key })), brief: brief(runId, req, rec.inputs), simulate: !!opts.simulateOutput, roles: Object.fromEntries(req.inputs.map((i) => [i.name, i.role ?? ""])) });
     rec.timings.submittedAt = Date.now();
     await this.#save(rec);
     const seeded = await this.#seedFromTemplate(!!opts.seedBogus);
-    await this.#save({ ...rec, timings: { ...rec.timings, seeded } });
-    await this.harness.submit(prompt(runId, req.task, roleOf(this.ctx.id.name)), { operationId: runId });
-    await this.guard.arm(Date.now() + GUARD_TICK_MS);
+    const armed = await this.#save({ ...rec, timings: { ...rec.timings, seeded, harnessSubmitAt: Date.now() } });
+    try {
+      await this.harness.submit(prompt(runId, req.task, roleOf(this.ctx.id.name)), { operationId: runId });
+      await this.guard.arm(Date.now() + GUARD_TICK_MS);
+    } catch (e) {
+      // After this point a model process may exist and the guard may not be armed: stop it, and account for it as UNCERTAIN spend.
+      await this.harness.abort({ operationId: runId }).catch(() => undefined);
+      await this.#finish((await this.ctx.storage.get<RunRecord>("run")) ?? armed, { outcome: "failed", label: "start_failed_after_submit", patch: { status: "failed", execution: { status: "unanswered", reason: `start failed after submission: ${(e as Error).message.slice(0, 160)}` } } });
+      throw e;
+    }
     this.ctx.waitUntil(this.#drive());
-    return rec;
+    return armed;
   }
 
   /** Current record. Also nudges the run forward, so polling keeps staging and collection alive. */
   async status(): Promise<RunRecord | null> {
     let rec = await this.ctx.storage.get<RunRecord>("run");
     if (rec) rec = { ...rec, guard: (await this.ctx.storage.get<RunRecord["guard"]>("guard")) ?? { lastCostUsd: null, lastAt: null } };
-    if (rec && (rec.status === "staging" || rec.status === "running" || (rec.status === "settled" && !rec.timings.collectedAt && !rec.collectError && !rec.stageError))) {
+    if (rec && !isTerminal(rec) && (rec.status === "staging" || rec.status === "running" || rec.status === "settled")) {
       this.ctx.waitUntil(this.#drive());
     }
     return rec ?? null;
@@ -310,30 +325,46 @@ export class DocumentAgent extends DurableObject<Env> {
     }
   }
 
-  /** One guard pass. Returns the next due time, or undefined when the run is finished (the job then completes). */
+  /**
+   * One guard pass: a pure plan (runtime/lifecycle.ts guardPlan) executed here. The job ends only when the run is terminal AND its accounting
+   * was delivered to the case ledger, so a finished run cannot leave the guard re-arming, and a failed ledger delivery is retried.
+   */
   async #guardTick(): Promise<number | undefined> {
     const rec = await this.ctx.storage.get<RunRecord>("run");
-    if (!rec || rec.timings.collectedAt || ["collected", "failed", "refused"].includes(rec.status)) return undefined;
-    // Re-enter staging / execution / collection after an eviction (single-flight, detached from this bounded job).
-    if (rec.status === "staging" || rec.status === "running" || (rec.status === "settled" && !rec.collectError && !rec.stageError)) this.ctx.waitUntil(this.#drive());
+    if (!rec) return undefined;
+    const pending = await this.ctx.storage.get<LedgerIntent>("ledger:pending");
+    const terminal = isTerminal(rec);
     const g = (await this.ctx.storage.get<NonNullable<RunRecord["guard"]>>("guard")) ?? { lastCostUsd: null, lastAt: null };
-    if (rec.runtime === "claude" && rec.limitUsd && rec.status === "running" && rec.timings.stagedAt && !g.abortReason) {
-      let cost: number | null = null;
+    let cost: number | null = null;
+    if (!terminal && rec.runtime === "claude" && rec.limitUsd && rec.status === "running" && rec.timings.stagedAt && !g.abortReason) {
       const c = this.ctx.container;
       if (c?.running) {
         const u = await readSessionUsage(c);
         if (!("error" in u)) cost = estimateCostUsd(rec.model ?? "", { inputTokens: u.inputTokens, outputTokens: u.outputTokens, cacheReadTokens: u.cacheReadTokens, cacheCreationTokens: u.cacheCreationTokens });
       }
-      const now = Date.now();
-      if (cost !== null) await this.ctx.storage.put("guard", { ...g, lastCostUsd: cost, lastAt: now });
-      const decision = guardDecision(cost, rec.limitUsd, now - rec.timings.stagedAt, GUARD_GRACE_MS);
-      if (decision) await this.#guardAbort(rec.runId, g, decision, cost); // usage_unavailable: stop paid execution rather than continue unprotected
     }
-    return Date.now() + GUARD_TICK_MS;
+    const now = Date.now();
+    const plan = guardPlan({
+      now, terminal, ledgerPending: !!pending, status: rec.status, runtime: rec.runtime, costUsd: cost, tickMs: GUARD_TICK_MS, graceMs: GUARD_GRACE_MS,
+      deadlineMs: parseDeadlineMs(this.env.MIRA_RUN_DEADLINE_MIN), forceGraceMs: FORCE_STOP_GRACE_MS,
+      ...(rec.limitUsd ? { limitUsd: rec.limitUsd } : {}), ...(rec.timings.stagedAt ? { stagedAt: rec.timings.stagedAt } : {}),
+      ...(g.abortReason ? { abortReason: g.abortReason } : {}), ...(g.abortRequestedAt ? { abortRequestedAt: g.abortRequestedAt } : {}), ...(g.forcedStopAt ? { forcedStopAt: g.forcedStopAt } : {})
+    });
+    // Re-enter staging / execution / collection after an eviction (single-flight, detached from this bounded job).
+    if (plan.redrive) this.ctx.waitUntil(this.#drive());
+    if (cost !== null) await this.ctx.storage.put("guard", { ...g, lastCostUsd: cost, lastAt: now });
+    if (plan.abort) await this.#guardAbort(rec.runId, { ...g, ...(cost !== null ? { lastCostUsd: cost } : {}) }, plan.abort, cost); // usage_unavailable / deadline: stop rather than continue unprotected
+    if (plan.forceStop) {
+      await this.ctx.storage.put("guard", { ...g, forcedStopAt: now });
+      await this.harness.stop().catch(() => undefined); // escalation; the container may still be in the middle of a provider request
+    }
+    if (plan.retryLedger && (await this.#deliverLedger()) && terminal) return undefined; // delivered: nothing left for the guard to do
+    return plan.next;
   }
 
   async #guardAbort(runId: string, g: NonNullable<RunRecord["guard"]>, reason: string, cost: number | null) {
-    await this.ctx.storage.put("guard", { ...g, lastCostUsd: cost ?? g.lastCostUsd, lastAt: Date.now(), abortReason: reason });
+    const now = Date.now();
+    await this.ctx.storage.put("guard", { ...g, lastCostUsd: cost ?? g.lastCostUsd, lastAt: now, abortReason: reason, abortRequestedAt: now });
     await this.harness.abort({ operationId: runId }).catch(() => undefined);
   }
 
@@ -359,6 +390,8 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 
   async abort(): Promise<boolean> {
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (rec && !isTerminal(rec)) await this.ctx.storage.put("abortRequested", { at: Date.now() }); // lets the end path tell an owner abort from a completed run
     return this.harness.abort({ operationId: undefined });
   }
 
@@ -371,7 +404,7 @@ export class DocumentAgent extends DurableObject<Env> {
 
   async #step(): Promise<void> {
     let rec = await this.ctx.storage.get<RunRecord>("run");
-    if (!rec || rec.status === "collected" || rec.status === "failed" || rec.status === "refused") return;
+    if (!rec || isTerminal(rec)) return;
     const runId = rec.runId;
     const session = this.harness.session();
     type Stage = { files: { name: string; key: string }[]; brief: string; simulate: boolean; roles?: Record<string, string> };
@@ -399,14 +432,14 @@ export class DocumentAgent extends DurableObject<Env> {
         open = !!pending;
         if (pending?.status === "running") await this.#mark({ runningObservedAt: Date.now() });
         if (!pending || pending.status === "running") break;
-        if (Date.now() > deadline) return void (await this.#fail("container did not start in time"));
+        if (Date.now() > deadline) return void (await this.#fail("container did not start in time", null, { outcome: "not_started", neverRan: true }));
         await new Promise((r) => setTimeout(r, POLL_MS));
       }
       if (open) {
         const err = await stage();
         if (err) {
           await this.harness.abort({ operationId: runId });
-          return void (await this.#fail(err, err));
+          return void (await this.#fail(err, err, { outcome: "failed", neverRan: false }));
         }
       }
     }
@@ -451,13 +484,16 @@ export class DocumentAgent extends DurableObject<Env> {
       usage: { ...rec.usage, live: live.events ? live : null },
       timings: { ...rec.timings, settledAt: rec.timings.settledAt ?? Date.now() }
     });
+    const ownerAbort = !!(await this.ctx.storage.get("abortRequested"));
+    const neverRan = result.reason === "container_unavailable";
     if (!containerUp || !c) {
-      const lost = await this.#save({ ...rec, restoration: "unknown", collectError: "container stopped before artifacts were collected" });
-      await this.#settleLedger(lost, "container_lost");
+      // The container is gone: what the agent did and spent is UNKNOWN. Never represented as completed.
+      await this.#finish(rec, { outcome: "lost", label: "container_lost", neverRan, patch: { restoration: "unknown", collectError: "container stopped before artifacts were collected" } });
       return;
     }
     if (!rec.timings.stagedAt) { // nothing was staged: do not pretend to collect
-      await this.#settleLedger(rec, "not_started");
+      const log = rec.runtime === "claude" && !neverRan ? await readSessionUsage(c).catch(() => null) : null;
+      await this.#finish(rec, { outcome: "not_started", label: "not_started", neverRan, ...(log ? { sessionLog: log } : {}) });
       return;
     }
 
@@ -489,19 +525,26 @@ export class DocumentAgent extends DurableObject<Env> {
     const post = await this.#postprocess(c, runId, got.artifacts, st.roles ?? {}, st.files.map((f) => f.name), rec.parentRunId);
     got.artifacts = post.artifacts;
     const deliverables = got.artifacts.filter((a) => a.kind === "deliverable");
-    const ok = !got.error && !collectError && deliverables.length > 0 && deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false);
     collectError = collectError ?? got.error ?? (deliverables.length === 0 ? "no deliverable files in output/" : undefined);
     const guardState = await this.ctx.storage.get<NonNullable<RunRecord["guard"]>>("guard");
-    const costUsd = this.#costOf(rec, sessionLog);
-    const done = await this.#save({
-      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe, restoration, costUsd, ...(trace ? { sessionTrace: trace.summary, traceKeys: trace.keys } : {}), ...(echoScript ? { echoScript } : {}),
-      usage: { ...rec.usage, sessionLog },
-      ...(collectError ? { collectError } : {}),
-      status: ok ? "collected" : "settled",
-      timings: { ...rec.timings, collectedAt: Date.now(), probeMs, previewMs: post.previewMs, ...(scriptMs !== undefined ? { scriptMs } : {}), collectMs: Date.now() - tc - post.previewMs - post.verifyMs },
-      ...(post.verification ? { verification: post.verification } : {})
+    // Execution outcome and artifact availability are separate facts: only a run that ENDED successfully has usable artifacts.
+    const outcome = classifyOutcome({
+      exec: result.status, ...(result.reason ? { reason: result.reason } : {}), ...(guardState?.abortReason ? { guardAbort: guardState.abortReason } : {}), ownerAbort,
+      staged: true, containerUp: true, deliverables: deliverables.length, allVerified: deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false), ...(collectError ? { collectError } : {})
     });
-    await this.#settleLedger(done, guardState?.abortReason ? `aborted:${guardState.abortReason}` : ok ? "collected" : `uncollected:${result.status}`);
+    const ok = outcome === "succeeded";
+    const costUsd = this.#costOf(rec, sessionLog);
+    await this.#finish(rec, {
+      outcome, label: guardState?.abortReason ? `aborted:${guardState.abortReason}` : ok ? "collected" : outcome, neverRan,
+      patch: {
+        artifacts: got.artifacts, artifactsAvailable: ok, partialArtifacts: !ok && deliverables.length > 0, toolchainProbe, restoration, costUsd, ...(trace ? { sessionTrace: trace.summary, traceKeys: trace.keys } : {}), ...(echoScript ? { echoScript } : {}),
+        usage: { ...rec.usage, sessionLog },
+        ...(collectError ? { collectError } : {}),
+        status: ok ? "collected" : "settled",
+        timings: { ...rec.timings, collectedAt: Date.now(), probeMs, previewMs: post.previewMs, ...(scriptMs !== undefined ? { scriptMs } : {}), collectMs: Date.now() - tc - post.previewMs - post.verifyMs },
+        ...(post.verification ? { verification: post.verification } : {})
+      }
+    });
   }
 
   /** Deterministic previews and (when a template is present) document verification. Never throws. */
@@ -567,13 +610,50 @@ export class DocumentAgent extends DurableObject<Env> {
     return Math.max(est ?? 0, cli ?? 0);
   }
 
-  /** Report the final spend to the case ledger. Failed and aborted runs count; unreadable usage leaves the case unreconciled. */
-  async #settleLedger(rec: RunRecord, outcome: string): Promise<void> {
-    if (!rec.caseId) return;
-    const cost = rec.costUsd !== undefined ? rec.costUsd : this.#costOf(rec, rec.usage.sessionLog);
-    const started = rec.runtime === "claude" && !!rec.timings.stagedAt;
-    const g = await this.ctx.storage.get<NonNullable<RunRecord["guard"]>>("guard");
-    await this.env.CaseLedger.getByName(rec.caseId).settle(rec.runId, { costUsd: cost, started, outcome, ...(g?.abortReason ? { note: g.abortReason } : {}) }).catch(() => undefined);
+  /** Estimated cost from readable usage (max of the session-log estimate and the CLI-reported cost), or null when neither is readable. */
+  #measured(rec: RunRecord, sessionLog: RunRecord["usage"]["sessionLog"]): number | null {
+    const est = sessionLog && !("error" in sessionLog) ? estimateCostUsd(rec.model ?? "", { inputTokens: sessionLog.inputTokens, outputTokens: sessionLog.outputTokens, cacheReadTokens: sessionLog.cacheReadTokens, cacheCreationTokens: sessionLog.cacheCreationTokens }) : null;
+    const cli = rec.usage.live?.costUsd ?? null;
+    return est === null && cli === null ? null : Math.max(est ?? 0, cli ?? 0);
+  }
+
+  /**
+   * The single way a run ends. Order matters for recovery: (1) persist the ledger intent, (2) persist the terminal outcome with the record,
+   * (3) deliver the intent. If the object is evicted between steps, the guard job re-delivers; delivery is idempotent at the ledger.
+   */
+  async #finish(rec: RunRecord, o: { outcome: RunOutcome; label: string; neverRan?: boolean; sessionLog?: RunRecord["usage"]["sessionLog"]; patch?: Partial<RunRecord> }): Promise<RunRecord> {
+    const next: RunRecord = { ...rec, ...(o.patch ?? {}), outcome: o.outcome };
+    if (rec.caseId) {
+      const g = await this.ctx.storage.get<NonNullable<RunRecord["guard"]>>("guard");
+      const measured = next.costUsd !== undefined ? next.costUsd : this.#measured(next, o.sessionLog ?? next.usage.sessionLog);
+      const st = settlementFor({ runtime: next.runtime, submitted: !!next.timings.harnessSubmitAt, neverRan: !!o.neverRan, measuredUsd: measured, outcome: o.outcome });
+      const intent: LedgerIntent = { label: o.label, costUsd: st.costUsd, started: st.started, uncertain: st.uncertain, ...(g?.abortReason ? { note: g.abortReason } : {}), attempts: 0 };
+      await this.ctx.storage.put("ledger:pending", intent);
+    }
+    const saved = await this.#save(next);
+    if (rec.caseId) await this.#deliverLedger();
+    return saved;
+  }
+
+  /** Deliver the pending ledger intent. Never throws; a failure leaves it pending so the guard job retries (bounded). */
+  async #deliverLedger(): Promise<boolean> {
+    const intent = await this.ctx.storage.get<LedgerIntent>("ledger:pending");
+    if (!intent) return true;
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (!rec?.caseId) { await this.ctx.storage.delete("ledger:pending"); return true; }
+    try {
+      await this.env.CaseLedger.getByName(rec.caseId).settle(rec.runId, { costUsd: intent.costUsd, started: intent.started, uncertain: intent.uncertain, outcome: intent.label, ...(intent.note ? { note: intent.note } : {}) });
+      await this.ctx.storage.delete("ledger:pending");
+      return true;
+    } catch {
+      if (intent.attempts + 1 >= LEDGER_MAX_ATTEMPTS) { await this.ctx.storage.put("ledger:failed", { ...intent, at: Date.now() }); await this.ctx.storage.delete("ledger:pending"); return false; }
+      await this.ctx.storage.put("ledger:pending", { ...intent, attempts: intent.attempts + 1 });
+      return false;
+    }
+  }
+
+  async #refuse(rec: RunRecord, reason: string): Promise<RunRecord> {
+    return this.#save({ ...rec, status: "refused", outcome: "refused", execution: { status: "unanswered", reason } });
   }
 
   /**
@@ -725,12 +805,12 @@ export class DocumentAgent extends DurableObject<Env> {
     return { code: r.code, ms: r.ms, out: r.out, err: r.err.slice(0, 300) };
   }
 
-  async #fail(reason: string, stageError?: string | null) {
+  async #fail(reason: string, stageError: string | null | undefined, o: { outcome: RunOutcome; neverRan: boolean }) {
     const rec = await this.ctx.storage.get<RunRecord>("run");
-    if (rec) {
-      const failed = await this.#save({ ...rec, status: "failed", ...(stageError ? { stageError } : {}), execution: { status: "unanswered", reason } });
-      await this.#settleLedger(failed, "failed");
-    }
+    if (!rec) return;
+    const c = this.ctx.container;
+    const log = rec.runtime === "claude" && !o.neverRan && c?.running ? await readSessionUsage(c).catch(() => null) : null;
+    await this.#finish(rec, { outcome: o.outcome, label: "failed", neverRan: o.neverRan, ...(log ? { sessionLog: log } : {}), patch: { status: "failed", ...(stageError ? { stageError } : {}), execution: { status: "unanswered", reason } } });
   }
 
   async #save(rec: RunRecord): Promise<RunRecord> {

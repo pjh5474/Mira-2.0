@@ -1,0 +1,137 @@
+// Case budget accounting as pure state transitions over CaseState (no Cloudflare imports). CaseLedger (case.ts) applies exactly these
+// functions inside its single-writer Durable Object, and scripts/test-unit.mjs exercises the same code under plain Node.
+// Amounts are ESTIMATES (token usage priced from the session log), never provider billing.
+
+export type Role = "writer" | "judge" | "revision";
+export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number }
+export interface Reconciliation {
+  at: number; by: "operator"; reason: string; evidence: string; costUsd: number;
+  previous: { spentUsd: number | null; reservedUsd: number; settled: boolean; unreconciled: boolean; uncertain: boolean; outcome?: string };
+  next: { spentUsd: number; settled: true; unreconciled: false; uncertain: false };
+}
+export interface CaseRun {
+  runId: string; role: Role; label: string; parentRunId?: string; startedAt: number;
+  reservedUsd: number;            // held while the run is active
+  spentUsd: number | null;        // set at settlement (estimate, max with CLI-reported cost)
+  settled: boolean; unreconciled: boolean; outcome?: string; note?: string;
+  /** The execution outcome is unknown (start response lost, container lost): the reservation stays counted until reconciled. */
+  uncertain?: boolean;
+  reconciliations?: Reconciliation[];
+  /** What the run was given (for lineage and for the Judge/revision to receive the ORIGINAL instructions verbatim). */
+  task?: string; instructions?: string; inputNames?: string[];
+}
+export interface CaseState {
+  id: string; title: string; createdAt: number;
+  acks: { id: string; at: number; expiresAt: number; remaining: number; text: string }[];
+  files: CaseFile[]; runs: CaseRun[];
+  /** An evaluation baseline: the purge route refuses it (set when a preserved run is imported). */
+  protectedCase?: boolean; // purge needs this to be EXACTLY false (create sets it); missing = legacy/unknown = refused
+}
+export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number }
+export interface BudgetView { perCaseUsd: number; spentUsd: number; reservedUsd: number; remainingUsd: number; unreconciled: boolean; estimate: true }
+
+export const round = (n: number) => Math.round(n * 10000) / 10000;
+
+export function budgetOf(c: CaseState, perCaseUsd: number): BudgetView {
+  const spent = c.runs.reduce((n, r) => n + (r.settled ? (r.spentUsd ?? 0) : 0), 0);
+  const reserved = c.runs.reduce((n, r) => n + (r.settled ? 0 : r.reservedUsd), 0);
+  return {
+    perCaseUsd, spentUsd: round(spent), reservedUsd: round(reserved), remainingUsd: round(Math.max(0, perCaseUsd - spent - reserved)),
+    unreconciled: c.runs.some((r) => (r.settled && r.unreconciled) || (!r.settled && r.uncertain)), estimate: true
+  };
+}
+
+export type ReserveInput = { runId: string; role: Role; label: string; parentRunId?: string; task?: string; instructions?: string; inputNames?: string[] };
+export type ReserveResult = { ok: true; limitUsd: number } | { ok: false; reason: string; remainingUsd: number };
+
+/**
+ * Reserve budget for one run. Refused when the budget is configured to zero, usage accounting is unreconciled, less than the minimum
+ * start amount remains, the run id is already known, or an identical run (same role, parent and label) is still active.
+ */
+export function reserveRun(c: CaseState, run: ReserveInput, limits: Limits, now: number): ReserveResult {
+  const b = budgetOf(c, limits.perCaseUsd);
+  if (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0) return { ok: false, reason: "budget_zero", remainingUsd: 0 };
+  if (c.runs.some((r) => r.runId === run.runId)) return { ok: false, reason: "duplicate_run_id", remainingUsd: b.remainingUsd };
+  if (b.unreconciled) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
+  if (c.runs.some((r) => !r.settled && r.role === run.role && r.label === run.label && (r.parentRunId ?? "") === (run.parentRunId ?? ""))) return { ok: false, reason: "duplicate_active", remainingUsd: b.remainingUsd };
+  if (b.remainingUsd < limits.minStartUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
+  const limitUsd = round(Math.min(limits.perRunUsd, b.remainingUsd));
+  c.runs.push({ ...run, startedAt: now, reservedUsd: limitUsd, spentUsd: null, settled: false, unreconciled: false });
+  return { ok: true, limitUsd };
+}
+
+/**
+ * Return a reservation at zero cost. ONLY for a CONFIRMED failure before any execution was accepted (the run's durable record does not
+ * exist, or says refused). Never for an accepted or uncertain run: those keep their reservation until settled or reconciled.
+ */
+export function releaseRun(c: CaseState, runId: string): "released" | "unknown_run" | "already_settled" | "refused_uncertain" {
+  const r = c.runs.find((x) => x.runId === runId);
+  if (!r) return "unknown_run";
+  if (r.settled) return "already_settled";
+  if (r.uncertain) return "refused_uncertain";
+  r.settled = true; r.spentUsd = 0; r.outcome = "not_started";
+  return "released";
+}
+
+/** The start response was lost or the run state cannot be read: keep the reservation, flag it, block further paid starts. */
+export function markUncertain(c: CaseState, runId: string, note: string): boolean {
+  const r = c.runs.find((x) => x.runId === runId);
+  if (!r || r.settled) return false;
+  r.uncertain = true; r.note = note.slice(0, 200);
+  return true;
+}
+
+export interface Settle { costUsd: number | null; started: boolean; outcome: string; note?: string; uncertain?: boolean }
+export type SettleResult = { applied: "first" | "raised" | "noop" | "unknown_run" };
+
+/**
+ * Settle a run. Failed, aborted and lost runs count. Unreadable usage on a started run, or an uncertain execution, counts the WHOLE
+ * reservation and flags the run unreconciled. Idempotent: the first settlement wins; a later report can only RAISE the recorded spend
+ * (never lower it, never settle twice); lowering needs an operator reconciliation.
+ */
+export function settleRun(c: CaseState, runId: string, s: Settle): SettleResult {
+  const r = c.runs.find((x) => x.runId === runId);
+  if (!r) return { applied: "unknown_run" };
+  if (r.settled) {
+    if (s.costUsd !== null && r.spentUsd !== null && s.costUsd > r.spentUsd && !r.reconciliations?.length) {
+      r.spentUsd = round(s.costUsd); r.note = `${r.note ? r.note + "; " : ""}raised by a late usage report`.slice(0, 200);
+      return { applied: "raised" };
+    }
+    return { applied: "noop" };
+  }
+  r.settled = true; r.outcome = s.outcome; if (s.note) r.note = s.note;
+  const unknown = s.started && (s.costUsd === null || s.uncertain === true);
+  if (unknown) { r.spentUsd = round(Math.max(r.reservedUsd, s.costUsd ?? 0)); r.unreconciled = true; r.uncertain = true; }
+  else { r.spentUsd = round(s.costUsd ?? 0); r.uncertain = false; }
+  return { applied: "first" };
+}
+
+export interface ReconcileInput { runId: string; costUsd: number; reason: string; evidence: string; runActive: boolean }
+export type ReconcileResult = { ok: true; applied: boolean; record: Reconciliation | null } | { ok: false; reason: string };
+
+/**
+ * Operator-only. Replaces an UNKNOWN spend with a known amount, with a mandatory reason and evidence, recording the previous and
+ * resulting state. Refused when the run may still be active, is an imported baseline, or has nothing unresolved. Idempotent for the
+ * same amount; a different amount for an already reconciled run is refused.
+ */
+export function reconcileRun(c: CaseState, a: ReconcileInput, now: number): ReconcileResult {
+  const r = c.runs.find((x) => x.runId === a.runId);
+  if (!r) return { ok: false, reason: "unknown_run" };
+  const reason = a.reason?.trim() ?? "", evidence = a.evidence?.trim() ?? "";
+  if (reason.length < 10 || evidence.length < 10) return { ok: false, reason: "reason_and_evidence_required" };
+  if (!Number.isFinite(a.costUsd) || a.costUsd < 0 || a.costUsd > 1000) return { ok: false, reason: "invalid_cost" };
+  if (r.outcome === "imported") return { ok: false, reason: "imported_baseline" };
+  const done = r.reconciliations?.[r.reconciliations.length - 1];
+  if (done && !r.uncertain && !r.unreconciled) return Math.abs(done.costUsd - a.costUsd) < 1e-9 ? { ok: true, applied: false, record: done } : { ok: false, reason: "already_reconciled" };
+  const unresolved = (r.settled && r.unreconciled) || (!r.settled && r.uncertain);
+  if (!unresolved) return { ok: false, reason: "nothing_to_reconcile" };
+  if (a.runActive) return { ok: false, reason: "run_may_be_active" };
+  const rec: Reconciliation = {
+    at: now, by: "operator", reason, evidence, costUsd: round(a.costUsd),
+    previous: { spentUsd: r.spentUsd, reservedUsd: r.reservedUsd, settled: r.settled, unreconciled: r.unreconciled, uncertain: !!r.uncertain, ...(r.outcome ? { outcome: r.outcome } : {}) },
+    next: { spentUsd: round(a.costUsd), settled: true, unreconciled: false, uncertain: false }
+  };
+  r.spentUsd = round(a.costUsd); r.settled = true; r.unreconciled = false; r.uncertain = false;
+  r.reconciliations = [...(r.reconciliations ?? []), rec];
+  return { ok: true, applied: true, record: rec };
+}

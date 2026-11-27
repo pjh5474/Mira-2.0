@@ -4,8 +4,12 @@
 import { gatewayConfigured } from "../runtime/gateway";
 import { checkGate } from "../runtime/gate";
 import { safeName } from "../runtime/workspace";
+import { parseBudget } from "../runtime/budget-config";
+import { isTerminal, outcomeOf, startFailureAction } from "../runtime/lifecycle";
 import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
 import type { RunRecord } from "../tasks/types";
+import { checkJudgeTarget, checkRevisionLineage, unknownIds, validateFindings, type FindingsResult } from "./findings";
+import { summarizeVerification } from "./verification";
 import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, type Role } from "./case";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -30,7 +34,8 @@ export const studioConfig = (env: Env) => ({
 });
 
 export function limitsOf(env: Env): Limits & { perRunUsd: number } {
-  return { perRunUsd: Number(env.MIRA_BUDGET_RUN_USD) || 1, perCaseUsd: Number(env.MIRA_BUDGET_TASK_USD) || 2, minStartUsd: Number(env.MIRA_BUDGET_MIN_START_USD) || 0.25 };
+  // An explicit 0 means "no spending" (never a fallback to the default); an invalid value fails closed to 0.
+  return { perRunUsd: parseBudget(env.MIRA_BUDGET_RUN_USD, 1), perCaseUsd: parseBudget(env.MIRA_BUDGET_TASK_USD, 2), minStartUsd: parseBudget(env.MIRA_BUDGET_MIN_START_USD, 0.25) };
 }
 
 const ledger = (env: Env, caseId: string) => env.CaseLedger.getByName(caseId);
@@ -41,16 +46,22 @@ function runView(rec: RunRecord, entry: CaseRun | undefined) {
   const t = rec.timings, now = Date.now();
   const end = t.collectedAt ?? t.settledAt ?? now;
   const log = rec.usage.sessionLog && !("error" in rec.usage.sessionLog) ? rec.usage.sessionLog : null;
+  const outcome = outcomeOf(rec) ?? null;
+  const deliverables = rec.artifacts.filter((a) => a.kind === "deliverable");
+  const terminal = isTerminal(rec);
   return {
     runId: rec.runId, role: rec.role ?? "writer", task: rec.task, parentRunId: rec.parentRunId ?? null, simulated: rec.runtime === "echo",
     status: rec.status, execution: rec.execution, restoration: rec.restoration ?? null, stageError: rec.stageError ?? null, collectError: rec.collectError ?? null,
-    elapsedMs: t.submittedAt ? end - t.submittedAt : 0, finished: !!t.collectedAt || ["failed", "refused"].includes(rec.status),
+    elapsedMs: t.submittedAt ? end - t.submittedAt : 0, finished: terminal,
+    // Execution outcome and artifact availability are separate: only a succeeded run's artifacts are usable by the normal Judge/Revision workflow.
+    outcome, artifactsUsable: !!rec.artifactsAvailable && outcome === "succeeded", partial: terminal && outcome !== "succeeded" && deliverables.length > 0,
     timings: { initMs: t.stagedAt && t.submittedAt ? t.stagedAt - t.submittedAt : null, agentMs: t.settledAt && t.stagedAt ? t.settledAt - t.stagedAt : null, collectMs: t.collectMs ?? null, previewMs: t.previewMs ?? null },
     usage: { cliCostUsd: rec.usage.live?.costUsd ?? null, estimatedCostUsd: rec.costUsd ?? rec.guard?.lastCostUsd ?? null, tokens: log, note: "estimate, not provider billing" },
     guard: { limitUsd: rec.limitUsd ?? null, lastCostUsd: rec.guard?.lastCostUsd ?? null, abortReason: rec.guard?.abortReason ?? null },
-    ledger: entry ? { reservedUsd: entry.reservedUsd, spentUsd: entry.spentUsd, settled: entry.settled, unreconciled: entry.unreconciled, outcome: entry.outcome ?? null } : null,
+    ledger: entry ? { reservedUsd: entry.reservedUsd, spentUsd: entry.spentUsd, settled: entry.settled, unreconciled: entry.unreconciled, uncertain: !!entry.uncertain, reconciled: (entry.reconciliations?.length ?? 0) > 0, outcome: entry.outcome ?? null } : null,
     artifacts: rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: a.name, size: a.size, sha256: a.sha256, previewable: !!a.previewKey, kind: previewKind(a.name) })),
-    verification: rec.verification ?? null
+    // Structural checks only. level: failed | limited | structural_ok | not_performed (see studio/verification.ts); never "the document is correct".
+    verification: rec.verification || (terminal && deliverables.length && rec.role !== "judge") ? { ok: rec.verification?.ok ?? false, at: rec.verification?.at ?? null, checks: rec.verification?.checks ?? [], ...summarizeVerification(rec.verification, deliverables.map((a) => a.name)) } : null
   };
 }
 
@@ -156,9 +167,10 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (env.MIRA_JUDGE_ENABLED === "false") return json({ error: "judge review is disabled" }, 403);
     const body = (await req.json().catch(() => null)) as { runId?: string; confirmPaid?: boolean } | null;
     const target = c.runs.find((r) => r.runId === body?.runId);
-    if (!target) return json({ error: "unknown run in this case" }, 404);
-    const rec = await agent(env, target.runId).status();
-    if (!rec?.artifactsAvailable) return json({ error: "the run has no collected artifacts to review" }, 409);
+    const rec = target ? await agent(env, target.runId).status() : null;
+    const ok = checkJudgeTarget(target, rec ? { outcome: outcomeOf(rec), artifactsAvailable: rec.artifactsAvailable } : null);
+    if (!ok.ok) return json({ error: ok.error }, ok.status);
+    if (!target || !rec) return json({ error: "unknown run in this case" }, 404);
     const sourceNames = (target.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
     const taken = new Set(sourceNames);
     const artifacts = rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key }));
@@ -174,14 +186,26 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   if (m === "POST" && sub === "revise") {
     const body = (await req.json().catch(() => null)) as { baseRunId?: string; judgeRunId?: string; applyIds?: string[]; rejectIds?: string[]; notes?: string; evidence?: string[]; confirmPaid?: boolean } | null;
     const base = c.runs.find((r) => r.runId === body?.baseRunId);
-    const judge = c.runs.find((r) => r.runId === body?.judgeRunId && r.role === "judge");
+    const judge = c.runs.find((r) => r.runId === body?.judgeRunId);
     if (!base || !judge) return json({ error: "unknown base or judge run in this case" }, 404);
     const baseRec = await agent(env, base.runId).status();
-    if (!baseRec?.artifactsAvailable) return json({ error: "the base run has no collected artifacts" }, 409);
-    const findings = await readFindings(env, judge.runId);
-    if (!findings) return json({ error: "the judge run has no readable findings" }, 409);
-    const apply = new Set((body?.applyIds ?? []).map(String)), reject = new Set((body?.rejectIds ?? []).map(String));
-    const selected = findings.filter((f) => apply.has(String(f.id))).map((f) => ({ ...f, applyMode: f.category === "evidence_correction" || f.category === "format_defect" ? "apply_if_source_supports" : "keep_open_for_human_confirmation" }));
+    const judgeRec = await agent(env, judge.runId).status();
+    // The server, not the Studio page, decides that this Judge run reviewed exactly this base, and that both finished successfully.
+    const lineage = checkRevisionLineage(c.runs.map((r) => ({ runId: r.runId, role: r.role, ...(r.parentRunId ? { parentRunId: r.parentRunId } : {}) })),
+      baseRec ? { runId: base.runId, outcome: outcomeOf(baseRec), artifactsAvailable: baseRec.artifactsAvailable } : null,
+      judgeRec ? { runId: judge.runId, outcome: outcomeOf(judgeRec), artifactsAvailable: judgeRec.artifactsAvailable } : null);
+    if (!lineage.ok) return json({ error: lineage.error }, lineage.status);
+    if (!baseRec) return json({ error: "the base run has no record" }, 409);
+    const fr = await readFindings(env, judge.runId);
+    if (!fr?.ok) return json({ error: "the judge findings are missing or invalid", detail: fr && !fr.ok ? fr.errors : ["findings.json not readable"] }, 409);
+    const findings = fr.findings;
+    const applyList = (body?.applyIds ?? []).map(String), rejectList = (body?.rejectIds ?? []).map(String);
+    const unknown = unknownIds([...applyList, ...rejectList], findings);
+    if (unknown.length) return json({ error: "unknown finding ids (Judge findings are JF-nn)", ids: unknown.slice(0, 10) }, 400);
+    if (applyList.some((x) => rejectList.includes(x))) return json({ error: "a finding cannot be both applied and rejected" }, 400);
+    const apply = new Set(applyList), reject = new Set(rejectList);
+    // evidence_correction and owner-selected format_defect are applied (when the sources support them); everything else stays open for a person.
+    const selected = findings.filter((f) => apply.has(f.id)).map((f) => ({ ...f, applyMode: f.category === "evidence_correction" || f.category === "format_defect" ? "apply_if_source_supports" : "keep_open_for_human_confirmation" }));
     if (selected.length === 0) return json({ error: "select at least one finding" }, 400);
     const notes = String(body?.notes ?? "").slice(0, MAX_TEXT);
     const sel = { selectedFindings: selected, ownerRejectedFindingIds: [...reject], ownerNotes: notes };
@@ -195,7 +219,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       ...baseRec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: taken.has(a.name) ? `previous__${a.name}` : a.name, key: a.r2Key, role: "previous version" })),
       { name: "selected-findings.json", key: selKey, role: "owner-selected findings to apply" }
     ];
-    const instructions = ["The original task instructions given to the writer, verbatim:", "", base.instructions ?? "(not recorded)", "", "Revise the files listed as \"previous version\" following the document-revision Skill, applying only the findings in selected-findings.json."].join("\n");
+    const instructions = ["The original task instructions given to the writer, verbatim:", "", base.instructions ?? "(not recorded)", "", "Revise the files listed as \"previous version\" following the document-revision Skill, applying only the findings in selected-findings.json.", "", "Finding ids in selected-findings.json (JF-nn) are Judge finding ids. They are unrelated to the F-nn ids used in the CRA follow-up list of the documents."].join("\n");
     return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of ${base.runId.slice(0, 8)}`, parentRunId: base.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), originalInstructions: base.instructions });
   }
 
@@ -208,8 +232,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       const rec = await stub.status();
       if (!rec) return json({ error: "unknown run" }, 404);
       const view = runView(rec, (await L.view()).runs.find((r) => r.runId === subId));
-      const findings = entry.role === "judge" && rec.artifactsAvailable ? await readFindings(env, subId) : null;
-      return json({ ...view, findings, caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
+      const fr = entry.role === "judge" && rec.artifactsAvailable ? await readFindings(env, subId) : null;
+      return json({ ...view, findings: fr?.ok ? fr.findings : null, findingsError: fr && !fr.ok ? fr.errors : null, caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
     }
     if (m === "POST" && sub2 === "abort") return json({ aborted: await stub.abort() });
     if (m === "GET" && (sub2 === "artifacts" || sub2 === "previews") && sub3) {
@@ -232,17 +256,15 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   return json({ error: "not found" }, 404);
 }
 
-interface Finding { id?: unknown; category?: unknown; severity?: unknown; [k: string]: unknown }
-
-/** Findings the Judge wrote, read from the run's collected artifact. Malformed or oversize files yield null. */
-async function readFindings(env: Env, judgeRunId: string): Promise<Finding[] | null> {
+/** Findings the Judge wrote, schema-validated. Missing, oversize, malformed, duplicate-id or unknown-category files are reported, never partially accepted. */
+async function readFindings(env: Env, judgeRunId: string): Promise<FindingsResult> {
   const rec = await agent(env, judgeRunId).status();
   const art = rec?.artifacts.find((a) => a.name === "findings.json" && a.kind === "deliverable");
-  if (!art || art.size > 500_000) return null;
+  if (!art) return { ok: false, errors: ["findings.json was not collected"] };
+  if (art.size > 500_000) return { ok: false, errors: ["findings.json is too large"] };
   try {
-    const j = JSON.parse(await (await env.MIRA_FILES.get(art.r2Key))!.text()) as { findings?: Finding[] };
-    return Array.isArray(j.findings) ? j.findings.map((f, i) => ({ ...f, id: String(f.id ?? `F-${i + 1}`) })) : null;
-  } catch { return null; }
+    return validateFindings(JSON.parse(await (await env.MIRA_FILES.get(art.r2Key))!.text()));
+  } catch { return { ok: false, errors: ["findings.json is not readable JSON"] }; }
 }
 
 interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string }
@@ -260,13 +282,18 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
   }
   const runId = a.role === "judge" ? `judge-${crypto.randomUUID()}` : a.role === "revision" ? `rev-${crypto.randomUUID()}` : crypto.randomUUID();
   const reservation = await L.reserve({ runId, role: a.role, label: a.label, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name) }, limits);
-  if (!reservation.ok) return json({ error: "budget", reason: reservation.reason, remainingUsd: reservation.remainingUsd }, 402);
+  if (!reservation.ok) return json({ error: "budget", reason: reservation.reason, remainingUsd: reservation.remainingUsd }, reservation.reason === "budget_zero" ? 403 : reservation.reason === "duplicate_active" || reservation.reason === "duplicate_run_id" ? 409 : 402);
   try {
     const rec = await agent(env, runId).startStudio(runId, { task: a.task, instructions: a.instructions, inputs: a.inputs }, { caseId: c.id, limitUsd: reservation.limitUsd, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}) });
     if (rec.status === "refused") { await L.release(runId); return json({ status: "refused", reason: rec.execution.reason }, 403); }
     return json({ runId, role: a.role, status: rec.status, limitUsd: reservation.limitUsd }, 202);
   } catch (e) {
-    await L.release(runId);
-    return json({ error: "start failed", detail: (e as Error).message.slice(0, 200) }, 500);
+    // Never release merely because the request failed: ask the run what it recorded.
+    let probe: { reachable: boolean; rec: { status: string } | null };
+    try { probe = { reachable: true, rec: await agent(env, runId).status() }; } catch { probe = { reachable: false, rec: null }; }
+    const action = startFailureAction(probe);
+    if (action === "release") await L.release(runId).catch(() => undefined);
+    else if (action === "keep_uncertain") await L.markUncertain(runId, "start response lost; the execution state is unknown").catch(() => undefined);
+    return json({ error: "start failed", reservation: action === "release" ? "released" : "kept", ...(action === "release" ? {} : { runId }), detail: (e as Error).message.slice(0, 200) }, 500);
   }
 }

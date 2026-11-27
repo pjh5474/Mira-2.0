@@ -1,0 +1,374 @@
+// Non-LLM regression tests for the remediation of the 2026-11-27 foundation review (findings 1-8 and the additional corrections).
+// Runs under plain Node (no deploy, no network, no cost): it imports the SAME pure modules the Worker and the Durable Objects execute.
+//   node scripts/test-unit.mjs      (npm run test:unit)
+// What this does NOT cover: Durable Object wiring, the container harness, R2 and routing. Those need a deployed echo run (see the
+// remediation report); nothing here claims live provider cancellation or gateway-side limits.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  artifactsUsable, classifyOutcome, guardPlan, isTerminal, outcomeOf, paidStartRefusal, settlementFor, startFailureAction
+} from "../src/runtime/lifecycle.ts";
+import { parseBudget, parseDeadlineMs } from "../src/runtime/budget-config.ts";
+import { budgetOf, markUncertain, reconcileRun, releaseRun, reserveRun, settleRun } from "../src/studio/ledger-core.ts";
+import { canonicalId, checkJudgeTarget, checkRevisionLineage, unknownIds, validateFindings } from "../src/studio/findings.ts";
+import { summarizeVerification } from "../src/studio/verification.ts";
+import { adminAuthorized, studioAuthorized } from "../src/studio/auth.ts";
+
+const LIMITS = { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.25 };
+const newCase = () => ({ id: "case-x", title: "t", createdAt: 0, acks: [], files: [], runs: [], protectedCase: false });
+const run = (n, extra = {}) => ({ runId: `r-${n}`, role: "writer", label: n, ...extra });
+const GUARD = { tickMs: 15_000, graceMs: 90_000, deadlineMs: 30 * 60_000, forceGraceMs: 300_000 };
+const NOW = 1_000_000_000;
+
+// ------------------------------------------------------------------------------------------------ finding 1: guard lifecycle
+test("F1: a terminal run with delivered accounting ends the guard (it cannot re-arm forever)", () => {
+  for (const outcome of ["lost", "not_started", "failed", "aborted", "deadline", "partial", "succeeded", "refused"]) {
+    const rec = { status: "settled", outcome, timings: {} };
+    assert.equal(isTerminal(rec), true, outcome);
+    const p = guardPlan({ now: NOW, terminal: true, ledgerPending: false, status: "settled", runtime: "claude", costUsd: null, ...GUARD });
+    assert.equal(p.next, undefined, `${outcome}: guard must end`);
+    assert.equal(p.redrive, false);
+  }
+});
+test("F1: legacy 'container lost' records (status settled + collectError, no outcome) count as terminal; a live settled-without-error record does not", () => {
+  assert.equal(isTerminal({ status: "settled", timings: {}, collectError: "container stopped before artifacts were collected" }), true);
+  assert.equal(isTerminal({ status: "settled", timings: {} }), false);
+  assert.equal(isTerminal({ status: "running", timings: {} }), false);
+  assert.equal(outcomeOf({ status: "settled", timings: {}, collectError: "x" }), "lost");
+  assert.equal(outcomeOf({ status: "collected", timings: { collectedAt: 1 } }), "succeeded");
+});
+test("F1: a terminal run whose ledger delivery failed keeps the guard alive to retry; a non-terminal run keeps ticking and re-drives", () => {
+  const retry = guardPlan({ now: NOW, terminal: true, ledgerPending: true, status: "settled", runtime: "claude", costUsd: null, ...GUARD });
+  assert.equal(retry.retryLedger, true);
+  assert.equal(retry.next, NOW + GUARD.tickMs);
+  const live = guardPlan({ now: NOW, terminal: false, ledgerPending: false, status: "running", runtime: "claude", limitUsd: 1, stagedAt: NOW - 10_000, costUsd: 0.1, ...GUARD });
+  assert.equal(live.redrive, true);
+  assert.equal(live.abort, undefined);
+  assert.equal(live.next, NOW + GUARD.tickMs);
+});
+test("F1: container loss is never represented as completion (outcome lost, spend uncertain)", () => {
+  const o = classifyOutcome({ exec: "unanswered", reason: "container_lost", staged: true, containerUp: false, deliverables: 0, allVerified: false });
+  assert.equal(o, "lost");
+  assert.equal(artifactsUsable(o), false);
+  const s = settlementFor({ runtime: "claude", submitted: true, neverRan: false, measuredUsd: 0.12, outcome: "lost" });
+  assert.equal(s.uncertain, true);
+  assert.equal(s.started, true);
+});
+
+// ------------------------------------------------------------------------------------------------ finding 2: admin paid execution
+test("F2: paid execution without a case budget reservation is refused (administrative routes included); echo is unaffected", () => {
+  assert.match(paidStartRefusal("claude", undefined), /case budget reservation/);
+  assert.match(paidStartRefusal("claude", { limitUsd: 0 }), /case budget reservation/);
+  assert.equal(paidStartRefusal("claude", { limitUsd: 0.5 }), null);
+  assert.equal(paidStartRefusal("echo", undefined), null);
+});
+
+// ------------------------------------------------------------------------------------------------ finding 3: premature release
+test("F3: only a confirmed pre-execution failure may release a reservation", () => {
+  assert.equal(startFailureAction({ reachable: true, rec: null }), "release");
+  assert.equal(startFailureAction({ reachable: true, rec: { status: "refused" } }), "release");
+  assert.equal(startFailureAction({ reachable: true, rec: { status: "running" } }), "keep_accepted");
+  assert.equal(startFailureAction({ reachable: true, rec: { status: "staging" } }), "keep_accepted");
+  assert.equal(startFailureAction({ reachable: false, rec: null }), "keep_uncertain");
+});
+test("F3: an uncertain or settled run cannot be released; an accepted run's late settlement is still recorded", () => {
+  const c = newCase();
+  assert.equal(reserveRun(c, run("a"), LIMITS, 1).ok, true);
+  markUncertain(c, "r-a", "start response lost");
+  assert.equal(releaseRun(c, "r-a"), "refused_uncertain");
+  assert.equal(budgetOf(c, 2).reservedUsd, 1, "reservation stays counted");
+  assert.equal(budgetOf(c, 2).unreconciled, true, "uncertain start blocks further paid starts");
+  assert.equal(reserveRun(c, run("b"), LIMITS, 2).ok, false);
+  // the run really did run and settles itself later
+  assert.deepEqual(settleRun(c, "r-a", { costUsd: 0.2, started: true, outcome: "collected" }), { applied: "first" });
+  assert.equal(budgetOf(c, 2).spentUsd, 0.2);
+  assert.equal(releaseRun(c, "r-a"), "already_settled");
+  assert.equal(budgetOf(c, 2).spentUsd, 0.2, "release after settlement changes nothing");
+});
+test("F3: a start that failed AFTER submission is accounted as uncertain spend, not zero; before submission it is zero", () => {
+  const after = settlementFor({ runtime: "claude", submitted: true, neverRan: false, measuredUsd: null, outcome: "failed" });
+  assert.deepEqual(after, { costUsd: null, started: true, uncertain: true });
+  const before = settlementFor({ runtime: "claude", submitted: false, neverRan: false, measuredUsd: null, outcome: "failed" });
+  assert.deepEqual(before, { costUsd: 0, started: false, uncertain: false });
+  const never = settlementFor({ runtime: "claude", submitted: true, neverRan: true, measuredUsd: null, outcome: "not_started" });
+  assert.equal(never.costUsd, 0, "positive evidence that no model ran (container never started)");
+  assert.equal(settlementFor({ runtime: "echo", submitted: true, neverRan: false, measuredUsd: null, outcome: "lost" }).costUsd, 0);
+});
+test("F3: unreadable usage counts the whole reservation and blocks further starts until reconciled", () => {
+  const c = newCase();
+  reserveRun(c, run("a"), LIMITS, 1);
+  settleRun(c, "r-a", { costUsd: null, started: true, outcome: "container_lost" });
+  assert.equal(c.runs[0].spentUsd, 1);
+  assert.equal(c.runs[0].unreconciled, true);
+  assert.equal(reserveRun(c, run("b"), LIMITS, 2).reason, "unreconciled_usage");
+});
+
+// ------------------------------------------------------------------------------------------------ duplicates, concurrency, repeated settlement
+test("duplicate and concurrent starts: serialized reservations never over-commit; duplicate id and identical active runs are refused", () => {
+  const c = newCase();
+  const r = [reserveRun(c, run("a"), LIMITS, 1), reserveRun(c, run("b"), LIMITS, 1), reserveRun(c, run("c"), LIMITS, 1)];
+  assert.deepEqual(r.map((x) => x.ok), [true, true, false]);
+  assert.equal(r[2].reason, "budget_exhausted");
+  assert.equal(reserveRun(c, run("a"), LIMITS, 2).reason, "duplicate_run_id");
+  const d = newCase();
+  reserveRun(d, run("x", { label: "same", parentRunId: "p" }), LIMITS, 1);
+  assert.equal(reserveRun(d, run("y", { label: "same", parentRunId: "p" }), LIMITS, 1).reason, "duplicate_active");
+  assert.equal(reserveRun(d, run("z", { label: "same", parentRunId: "q" }), LIMITS, 1).ok, true, "a different parent is a different request");
+});
+test("repeated and late settlement: first report wins, repeats do not double count, a late report can only raise", () => {
+  const c = newCase();
+  reserveRun(c, run("a"), LIMITS, 1);
+  assert.equal(settleRun(c, "r-a", { costUsd: 0.3, started: true, outcome: "collected" }).applied, "first");
+  assert.equal(settleRun(c, "r-a", { costUsd: 0.3, started: true, outcome: "collected" }).applied, "noop");
+  assert.equal(settleRun(c, "r-a", { costUsd: 0.1, started: true, outcome: "collected" }).applied, "noop", "a lower late report never lowers the spend");
+  assert.equal(budgetOf(c, 2).spentUsd, 0.3);
+  assert.equal(settleRun(c, "r-a", { costUsd: 0.45, started: true, outcome: "collected" }).applied, "raised");
+  assert.equal(budgetOf(c, 2).spentUsd, 0.45);
+  assert.equal(settleRun(c, "r-unknown", { costUsd: 1, started: true, outcome: "x" }).applied, "unknown_run");
+});
+test("delayed usage: a null report settles conservatively, and a later measured report cannot silently lower it", () => {
+  const c = newCase();
+  reserveRun(c, run("a"), LIMITS, 1);
+  settleRun(c, "r-a", { costUsd: null, started: true, outcome: "usage_unreadable" });
+  assert.equal(c.runs[0].spentUsd, 1);
+  assert.equal(settleRun(c, "r-a", { costUsd: 0.2, started: true, outcome: "late" }).applied, "noop");
+  assert.equal(c.runs[0].spentUsd, 1, "only an operator reconciliation may lower it");
+  assert.equal(c.runs[0].unreconciled, true);
+});
+
+// ------------------------------------------------------------------------------------------------ finding 7: reconciliation
+const REASON = "Provider billing console checked on 2026-11-27", EVID = "Screenshot of the usage page, request ids a1 b2";
+test("F7: reconciliation requires reason and evidence, records previous and resulting state, and is idempotent", () => {
+  const c = newCase();
+  reserveRun(c, run("a"), LIMITS, 1);
+  settleRun(c, "r-a", { costUsd: null, started: true, outcome: "container_lost" });
+  assert.equal(reconcileRun(c, { runId: "r-a", costUsd: 0.4, reason: "", evidence: EVID, runActive: false }, 5).reason, "reason_and_evidence_required");
+  assert.equal(reconcileRun(c, { runId: "r-a", costUsd: 0.4, reason: REASON, evidence: "short", runActive: false }, 5).reason, "reason_and_evidence_required");
+  assert.equal(reconcileRun(c, { runId: "r-a", costUsd: -1, reason: REASON, evidence: EVID, runActive: false }, 5).reason, "invalid_cost");
+  const ok = reconcileRun(c, { runId: "r-a", costUsd: 0.4, reason: REASON, evidence: EVID, runActive: false }, 5);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.applied, true);
+  assert.equal(ok.record.previous.spentUsd, 1);
+  assert.equal(ok.record.previous.unreconciled, true);
+  assert.equal(ok.record.next.spentUsd, 0.4);
+  assert.equal(ok.record.by, "operator");
+  assert.equal(c.runs[0].unreconciled, false);
+  assert.equal(budgetOf(c, 2).unreconciled, false);
+  assert.equal(c.runs[0].reconciliations.length, 1);
+  const again = reconcileRun(c, { runId: "r-a", costUsd: 0.4, reason: REASON, evidence: EVID, runActive: false }, 6);
+  assert.equal(again.ok && again.applied, false, "same amount is a no-op");
+  assert.equal(c.runs[0].reconciliations.length, 1, "no duplicate audit record");
+  assert.equal(reconcileRun(c, { runId: "r-a", costUsd: 0.9, reason: REASON, evidence: EVID, runActive: false }, 7).reason, "already_reconciled");
+  assert.equal(settleRun(c, "r-a", { costUsd: 2, started: true, outcome: "late" }).applied, "noop", "a reconciled run is not raised by late reports");
+});
+test("F7: reconciliation cannot erase unresolved spend of a possibly active run, a clean run, or an imported baseline", () => {
+  const c = newCase();
+  reserveRun(c, run("a"), LIMITS, 1);
+  markUncertain(c, "r-a", "start lost");
+  assert.equal(reconcileRun(c, { runId: "r-a", costUsd: 0, reason: REASON, evidence: EVID, runActive: true }, 5).reason, "run_may_be_active");
+  assert.equal(budgetOf(c, 2).reservedUsd, 1, "refusal changes nothing");
+  assert.equal(reconcileRun(c, { runId: "r-a", costUsd: 0.1, reason: REASON, evidence: EVID, runActive: false }, 5).ok, true, "terminal uncertain run may be closed with evidence");
+  const d = newCase();
+  reserveRun(d, run("b"), LIMITS, 1);
+  settleRun(d, "r-b", { costUsd: 0.3, started: true, outcome: "collected" });
+  assert.equal(reconcileRun(d, { runId: "r-b", costUsd: 0, reason: REASON, evidence: EVID, runActive: false }, 5).reason, "nothing_to_reconcile");
+  d.runs.push({ runId: "r-imp", role: "writer", label: "i", startedAt: 0, reservedUsd: 0, spentUsd: 0.3768, settled: true, unreconciled: true, outcome: "imported" });
+  assert.equal(reconcileRun(d, { runId: "r-imp", costUsd: 0, reason: REASON, evidence: EVID, runActive: false }, 5).reason, "imported_baseline");
+  assert.equal(reconcileRun(d, { runId: "nope", costUsd: 0, reason: REASON, evidence: EVID, runActive: false }, 5).reason, "unknown_run");
+});
+test("F7: reconciliation is operator-only: the Studio token cannot authorize an admin route", async () => {
+  const env = { MIRA_API_TOKEN: "admin-secret-value", MIRA_STUDIO_TOKEN: "studio-secret-value" };
+  const asStudio = new Request("https://x/api/admin/reconcile", { method: "POST", headers: { authorization: "Bearer studio-secret-value" } });
+  const asAdmin = new Request("https://x/api/admin/reconcile", { method: "POST", headers: { authorization: "Bearer admin-secret-value" } });
+  const none = new Request("https://x/api/admin/reconcile", { method: "POST" });
+  assert.equal(await adminAuthorized(asStudio, env), false);
+  assert.equal(await adminAuthorized(none, env), false);
+  assert.equal(await adminAuthorized(asAdmin, env), true);
+  assert.equal(await studioAuthorized(asAdmin, env), false);
+  // Route-level: index.ts sends /api/admin/* to adminAuthorized only (checked end to end by scripts/studio-auth-test.mjs, which needs a deployed Worker).
+});
+
+// ------------------------------------------------------------------------------------------------ finding 4: partial artifacts
+test("F4: outcome and artifact availability are separate; only a successful run's artifacts are usable", () => {
+  const base = { exec: "done", staged: true, containerUp: true, deliverables: 2, allVerified: true };
+  assert.equal(classifyOutcome(base), "succeeded");
+  assert.equal(classifyOutcome({ ...base, exec: "unanswered", reason: "aborted" }), "aborted");
+  assert.equal(classifyOutcome({ ...base, ownerAbort: true }), "aborted");
+  assert.equal(classifyOutcome({ ...base, guardAbort: "budget_limit_reached" }), "aborted");
+  assert.equal(classifyOutcome({ ...base, guardAbort: "usage_unavailable" }), "aborted");
+  assert.equal(classifyOutcome({ ...base, guardAbort: "deadline_exceeded" }), "deadline");
+  assert.equal(classifyOutcome({ ...base, exec: "unanswered", reason: "agent error" }), "failed");
+  assert.equal(classifyOutcome({ ...base, allVerified: false }), "partial");
+  assert.equal(classifyOutcome({ ...base, collectError: "r2 mismatch" }), "partial");
+  assert.equal(classifyOutcome({ ...base, deliverables: 0 }), "failed");
+  assert.equal(classifyOutcome({ ...base, staged: false }), "not_started");
+  for (const o of ["partial", "aborted", "deadline", "failed", "lost", "not_started", "refused"]) assert.equal(artifactsUsable(o), false, o);
+  assert.equal(artifactsUsable("succeeded"), true);
+});
+test("F4: Judge and Revision refuse partial, aborted, failed or lost runs", () => {
+  const partial = { outcome: "aborted", artifactsAvailable: false };
+  assert.equal(checkJudgeTarget({ role: "writer" }, partial).ok, false);
+  assert.equal(checkJudgeTarget({ role: "writer" }, { outcome: "partial", artifactsAvailable: true }).ok, false, "artifactsAvailable alone is not enough");
+  assert.equal(checkJudgeTarget({ role: "writer" }, { outcome: "succeeded", artifactsAvailable: true }).ok, true);
+  assert.equal(checkJudgeTarget({ role: "judge" }, { outcome: "succeeded", artifactsAvailable: true }).ok, false, "a Judge run is not reviewed");
+  assert.equal(checkJudgeTarget(undefined, null).status, 404);
+});
+
+// ------------------------------------------------------------------------------------------------ finding 5: lineage and findings
+const OK = { outcome: "succeeded", artifactsAvailable: true };
+const RUNS = [{ runId: "W", role: "writer" }, { runId: "W2", role: "writer" }, { runId: "J", role: "judge", parentRunId: "W" }, { runId: "JX", role: "judge", parentRunId: "W2" }, { runId: "R", role: "revision", parentRunId: "W" }];
+test("F5: revision lineage is validated on the server", () => {
+  assert.equal(checkRevisionLineage(RUNS, { runId: "W", ...OK }, { runId: "J", ...OK }).ok, true);
+  const mismatch = checkRevisionLineage(RUNS, { runId: "W", ...OK }, { runId: "JX", ...OK });
+  assert.equal(mismatch.ok, false); assert.equal(mismatch.status, 409); assert.match(mismatch.error, /lineage mismatch/);
+  assert.match(checkRevisionLineage(RUNS, { runId: "J", ...OK }, { runId: "J", ...OK }).error, /not a Judge run|must be a writer or revision/);
+  assert.match(checkRevisionLineage(RUNS, { runId: "W", ...OK }, { runId: "R", ...OK }).error, /not a Judge run/);
+  assert.equal(checkRevisionLineage(RUNS, { runId: "W", ...OK }, { runId: "nope", ...OK }).status, 404);
+  assert.equal(checkRevisionLineage(RUNS, { runId: "W", outcome: "aborted", artifactsAvailable: true }, { runId: "J", ...OK }).ok, false, "partial base");
+  assert.equal(checkRevisionLineage(RUNS, { runId: "W", ...OK }, { runId: "J", outcome: "failed", artifactsAvailable: false }).ok, false, "unsuccessful Judge");
+});
+const F = (id, extra = {}) => ({ id, category: "format_defect", severity: "minor", confidence: "high", problem: "p", evidence: [{ file: "a", location: "b", quote: "c" }], ...extra });
+test("F5: findings.json is schema-validated: duplicate ids (including F-1 vs F-01), invalid categories, missing problems and malformed files are rejected", () => {
+  assert.equal(validateFindings({ findings: [F("F-01"), F("F-02")] }).ok, true);
+  const dup = validateFindings({ findings: [F("F-03"), F("F-03")] });
+  assert.equal(dup.ok, false); assert.match(dup.errors.join(), /duplicate id/);
+  assert.equal(validateFindings({ findings: [F("F-1"), F("F-01")] }).ok, false, "ids that normalize to the same Judge id collide");
+  assert.equal(validateFindings({ findings: [F("F-01", { category: "made_up" })] }).ok, false);
+  assert.equal(validateFindings({ findings: [F("F-01", { severity: "critical" })] }).ok, false);
+  assert.equal(validateFindings({ findings: [F("F-01", { problem: "" })] }).ok, false);
+  assert.equal(validateFindings({ findings: [F("")] }).ok, false);
+  assert.equal(validateFindings({ findings: [F("../../etc")] }).ok, false);
+  assert.equal(validateFindings({ findings: [null] }).ok, false);
+  assert.equal(validateFindings({ findings: [F("F-01", { evidence: "not an array" })] }).ok, false);
+  assert.equal(validateFindings({ nope: true }).ok, false);
+  assert.equal(validateFindings(null).ok, false);
+  assert.equal(validateFindings({ findings: Array.from({ length: 201 }, (_, i) => F(`F-${i + 1}`)) }).ok, false);
+});
+test("F5: Judge ids are namespaced JF-nn so they cannot be confused with CRA follow-up F-nn ids; the original id is kept", () => {
+  assert.equal(canonicalId("F-03"), "JF-03");
+  assert.equal(canonicalId("F-3"), "JF-03");
+  assert.equal(canonicalId("X.9"), "JF-X.9");
+  const r = validateFindings({ findings: [F("F-03")] });
+  assert.equal(r.findings[0].id, "JF-03");
+  assert.equal(r.findings[0].originalId, "F-03");
+  assert.deepEqual(unknownIds(["JF-03", "F-03", "JF-99"], r.findings), ["F-03", "JF-99"], "ids not shown to the owner are rejected, not dropped");
+});
+test("F5: the preserved real Judge findings (frozen evidence) still validate", () => {
+  let raw; try { raw = JSON.parse(readFileSync("runs/judge-eval/findings.json", "utf8")); } catch { return; } // evidence is git-ignored: skip when absent
+  const r = validateFindings(raw);
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.equal(r.findings.length, 7);
+  assert.deepEqual(r.findings.map((f) => f.id).slice(0, 4), ["JF-01", "JF-02", "JF-03", "JF-04"]);
+});
+
+// ------------------------------------------------------------------------------------------------ finding 8: deadline
+test("F8: the deadline aborts a running run on the server clock (no browser involved) and records that it is only a request", () => {
+  const base = { now: NOW, terminal: false, ledgerPending: false, status: "running", runtime: "claude", limitUsd: 1, costUsd: 0.1, ...GUARD };
+  assert.equal(guardPlan({ ...base, stagedAt: NOW - GUARD.deadlineMs + 1000 }).abort, undefined);
+  assert.equal(guardPlan({ ...base, stagedAt: NOW - GUARD.deadlineMs - 1000 }).abort, "deadline_exceeded");
+  assert.equal(guardPlan({ ...base, stagedAt: NOW - GUARD.deadlineMs - 1000, costUsd: null }).abort, "deadline_exceeded", "deadline does not depend on readable usage");
+  assert.equal(guardPlan({ ...base, stagedAt: NOW - 10_000, costUsd: 1.5 }).abort, "budget_limit_reached");
+  assert.equal(guardPlan({ ...base, stagedAt: NOW - 200_000, costUsd: null }).abort, "usage_unavailable");
+  assert.equal(guardPlan({ ...base, runtime: "echo", stagedAt: NOW - GUARD.deadlineMs - 1000 }).abort, undefined, "echo has no model to stop");
+});
+test("F8: cancellation is not assumed to terminate: after the grace period the plan escalates once, never repeatedly", () => {
+  const base = { now: NOW, terminal: false, ledgerPending: false, status: "running", runtime: "claude", limitUsd: 1, costUsd: 0.1, stagedAt: NOW - 3_600_000, abortReason: "deadline_exceeded", ...GUARD };
+  assert.equal(guardPlan({ ...base, abortRequestedAt: NOW - 10_000 }).forceStop, false);
+  assert.equal(guardPlan({ ...base, abortRequestedAt: NOW - GUARD.forceGraceMs - 1 }).forceStop, true);
+  assert.equal(guardPlan({ ...base, abortRequestedAt: NOW - GUARD.forceGraceMs - 1, forcedStopAt: NOW - 1000 }).forceStop, false);
+  assert.equal(guardPlan({ ...base, abortRequestedAt: NOW - 10_000 }).abort, undefined, "an abort is requested once");
+});
+test("F8: deadline configuration: default 30 minutes, configurable, invalid falls back to the default", () => {
+  assert.equal(parseDeadlineMs(undefined), 30 * 60_000);
+  assert.equal(parseDeadlineMs("45"), 45 * 60_000);
+  assert.equal(parseDeadlineMs("0"), 30 * 60_000);
+  assert.equal(parseDeadlineMs("abc"), 30 * 60_000);
+  assert.equal(classifyOutcome({ exec: "unanswered", reason: "aborted", guardAbort: "deadline_exceeded", staged: true, containerUp: true, deliverables: 1, allVerified: true }), "deadline", "artifacts and usage are still collected: the outcome is deadline, not lost");
+});
+
+// ------------------------------------------------------------------------------------------------ zero budget
+test("zero budget: an explicit 0 disables spending instead of falling back to a positive default", () => {
+  assert.equal(parseBudget("0", 1), 0);
+  assert.equal(parseBudget("0.00", 2), 0);
+  assert.equal(parseBudget(undefined, 1), 1);
+  assert.equal(parseBudget("", 2), 2);
+  assert.equal(parseBudget("1.50", 1), 1.5);
+  assert.equal(parseBudget("abc", 1), 0, "invalid fails closed");
+  assert.equal(parseBudget("-3", 1), 0);
+  const c = newCase();
+  assert.equal(reserveRun(c, run("a"), { perRunUsd: 0, perCaseUsd: 2, minStartUsd: 0.25 }, 1).reason, "budget_zero");
+  assert.equal(reserveRun(c, run("b"), { perRunUsd: 1, perCaseUsd: 0, minStartUsd: 0 }, 1).reason, "budget_zero");
+  assert.equal(c.runs.length, 0);
+});
+
+// ------------------------------------------------------------------------------------------------ finding 6: verification display
+test("F6: verification levels distinguish failed, limited, structural-only success and not performed", () => {
+  const pass = (n, extra = {}) => ({ artifact: "a.docx", name: n, pass: true, hard: true, ...extra });
+  assert.equal(summarizeVerification(null, ["a.docx"]).level, "not_performed");
+  assert.equal(summarizeVerification({ checks: [] }, ["a.docx"]).level, "not_performed");
+  assert.equal(summarizeVerification({ checks: [pass("x")] }, ["a.docx"]).level, "structural_ok");
+  assert.equal(summarizeVerification({ checks: [pass("x"), { ...pass("y"), pass: false }] }, ["a.docx"]).level, "failed");
+  const na = summarizeVerification({ checks: [pass("x"), pass("protected fields cannot be identified", { hard: false, na: true })] }, ["a.docx"]);
+  assert.equal(na.level, "limited");
+  assert.equal(summarizeVerification({ checks: [pass("template has no content controls: structure skeleton compared instead", { hard: false })] }, ["a.docx"]).level, "limited", "legacy records without na flags");
+  assert.equal(summarizeVerification({ checks: [pass("x"), { ...pass("soft"), hard: false, pass: false }] }, ["a.docx"]).level, "limited");
+  const mixed = summarizeVerification({ checks: [pass("x")] }, ["a.docx", "b.docx", "review.xlsx", "notes.md"]);
+  assert.equal(mixed.level, "limited", "a DOCX deliverable without results is not fully verified");
+  assert.deepEqual(mixed.notPerformedFor, ["b.docx", "review.xlsx", "notes.md"]);
+  assert.equal(summarizeVerification({ checks: [pass("x")] }, ["a.docx", "review.xlsx"]).level, "structural_ok", "non-DOCX files are listed as not checked but do not change the DOCX level");
+});
+
+// docx verifier: real fixtures run through src/runtime/verify-docx.py
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const cell = (inner) => `<w:tc><w:p>${inner}</w:p></w:tc>`;
+const txt = (s) => `<w:r><w:t>${s}</w:t></w:r>`;
+const sdt = (s) => `<w:sdt><w:sdtPr/><w:sdtContent>${s ? txt(s) : ""}</w:sdtContent></w:sdt>`;
+const doc = (rows, banner = "") => `<?xml version="1.0"?><w:document ${W}><w:body><w:p>${txt("Title")}</w:p>${banner ? `<w:p>${txt(banner)}</w:p>` : ""}<w:tbl>${rows}</w:tbl></w:body></w:document>`;
+const row = (...cells) => `<w:tr>${cells.join("")}</w:tr>`;
+function writeDocx(dir, name, documentXml, header = "<w:hdr/>") {
+  const py = `import zipfile,sys\nz=zipfile.ZipFile(sys.argv[1],"w")\nz.writestr("[Content_Types].xml","<Types/>")\nz.writestr("word/document.xml",open(sys.argv[2],encoding="utf8").read())\nz.writestr("word/header1.xml",sys.argv[3])\nz.close()\n`;
+  writeFileSync(join(dir, name + ".xml"), documentXml, "utf8");
+  writeFileSync(join(dir, "mk.py"), py, "utf8");
+  const r = spawnSync("python", [join(dir, "mk.py"), join(dir, name), join(dir, name + ".xml"), header], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  return join(dir, name);
+}
+function verify(dir, tpl, gen) {
+  writeFileSync(join(dir, "validate.py"), 'print("All validations PASSED!")\n');
+  const r = spawnSync("python", [join(process.cwd(), "src/runtime/verify-docx.py"), tpl, gen, join(dir, "validate.py")], { encoding: "utf8", env: { ...process.env, MIRA_VERIFY_CWD: dir } });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+}
+const hardFails = (c) => c.filter((k) => k.hard && !k.pass && !k.na).map((k) => k.name);
+test("F6: verify-docx.py with content controls: a filled signature cell, a changed header or an added paragraph is a HARD failure", () => {
+  const dir = mkdtempSync(join(tmpdir(), "vd-"));
+  const form = (sig = "", fill = "") => doc(row(cell(txt("Study ID")), cell(sdt(fill))) + row(cell(txt("Signature")), cell(sig ? txt(sig) : "")));
+  const tpl = writeDocx(dir, "tpl.docx", form());
+  const good = verify(dir, tpl, writeDocx(dir, "good.docx", form("", "SYNTH-1")));
+  assert.deepEqual(hardFails(good), [], JSON.stringify(good.filter((k) => !k.pass)));
+  assert.equal(summarizeVerification({ checks: good.map((k) => ({ artifact: "good.docx", ...k })) }, ["good.docx"]).level, "structural_ok");
+  const signed = verify(dir, tpl, writeDocx(dir, "signed.docx", form("PI Name", "SYNTH-1")));
+  assert.ok(hardFails(signed).some((n) => /signature|institution-only/.test(n)), JSON.stringify(hardFails(signed)));
+  const hdr = verify(dir, tpl, writeDocx(dir, "hdr.docx", form("", "SYNTH-1"), "<w:hdr>CHANGED</w:hdr>"));
+  assert.ok(hardFails(hdr).some((n) => /headers and footers/.test(n)), JSON.stringify(hardFails(hdr)));
+  const banner = verify(dir, tpl, writeDocx(dir, "banner.docx", doc(row(cell(txt("Study ID")), cell(sdt("S"))) + row(cell(txt("Signature")), cell(""))  , "REVIEW DRAFT")));
+  assert.ok(hardFails(banner).some((n) => /text outside content controls/.test(n)), "an added banner is caught");
+  // the SAME count of empty cells but a different cell filled: the old count-based check would have passed this
+  const swapped = verify(dir, tpl, writeDocx(dir, "swapped.docx", doc(row(cell(txt("Study ID")), cell(sdt("S"))) + row(cell(txt("Signature")), cell(txt("X"))))));
+  assert.ok(hardFails(swapped).length > 0);
+});
+test("F6: verify-docx.py without content controls reports protected-field verification as NOT APPLICABLE (limited), never as passed", () => {
+  const dir = mkdtempSync(join(tmpdir(), "vd-"));
+  const plain = (a = "", b = "") => doc(row(cell(txt("Name")), cell(a ? txt(a) : "")) + row(cell(txt("Signature")), cell(b ? txt(b) : "")));
+  const tpl = writeDocx(dir, "tpl.docx", plain());
+  const gen = verify(dir, tpl, writeDocx(dir, "gen.docx", plain("A", "forged")));
+  assert.equal(gen.some((k) => k.na), true, JSON.stringify(gen));
+  assert.deepEqual(hardFails(gen), []);
+  const s = summarizeVerification({ checks: gen.map((k) => ({ artifact: "gen.docx", ...k })) }, ["gen.docx"]);
+  assert.equal(s.level, "limited");
+  assert.match(s.limitedBecause.join(" "), /cannot be identified|no content controls/);
+});

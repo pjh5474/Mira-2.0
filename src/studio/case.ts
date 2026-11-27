@@ -2,36 +2,16 @@
 // records acknowledgements, uploaded reference files and the lineage of runs (writer -> judge -> revision). Bytes stay in R2.
 import { DurableObject } from "cloudflare:workers";
 
-export type Role = "writer" | "judge" | "revision";
-export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number }
-export interface CaseRun {
-  runId: string; role: Role; label: string; parentRunId?: string; startedAt: number;
-  reservedUsd: number;            // held while the run is active
-  spentUsd: number | null;        // set at settlement (estimate, max with CLI-reported cost)
-  settled: boolean; unreconciled: boolean; outcome?: string; note?: string;
-  /** What the run was given (for lineage and for the Judge/revision to receive the ORIGINAL instructions verbatim). */
-  task?: string; instructions?: string; inputNames?: string[];
-}
-export interface CaseState {
-  id: string; title: string; createdAt: number;
-  acks: { id: string; at: number; expiresAt: number; remaining: number; text: string }[];
-  files: CaseFile[]; runs: CaseRun[];
-  /** An evaluation baseline: the purge route refuses it (set when a preserved run is imported). */
-  protectedCase?: boolean; // purge needs this to be EXACTLY false (create sets it); missing = legacy/unknown = refused
-}
-export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number }
-export interface BudgetView { perCaseUsd: number; spentUsd: number; reservedUsd: number; remainingUsd: number; unreconciled: boolean; estimate: true }
+import {
+  budgetOf, markUncertain, reconcileRun, releaseRun, reserveRun, settleRun,
+  type CaseFile, type CaseRun, type CaseState, type Limits, type ReconcileInput, type ReconcileResult, type ReserveInput, type ReserveResult, type Role, type Settle, type SettleResult
+} from "./ledger-core";
+export { budgetOf };
+export type { BudgetView, CaseFile, CaseRun, CaseState, Limits, Role } from "./ledger-core";
 
 const ACK_TTL_MS = 30 * 60 * 1000;
 const ACK_MAX_FILES = 20;
 export const ACK_TEXT = "업로드하는 모든 파일이 실제 임상시험 정보 및 개인정보를 포함하지 않는 가상 테스트 자료임을 확인합니다.";
-
-export function budgetOf(c: CaseState, perCaseUsd: number): BudgetView {
-  const spent = c.runs.reduce((n, r) => n + (r.settled ? (r.spentUsd ?? 0) : 0), 0);
-  const reserved = c.runs.reduce((n, r) => n + (r.settled ? 0 : r.reservedUsd), 0);
-  return { perCaseUsd, spentUsd: round(spent), reservedUsd: round(reserved), remainingUsd: round(Math.max(0, perCaseUsd - spent - reserved)), unreconciled: c.runs.some((r) => r.settled && r.unreconciled), estimate: true };
-}
-const round = (n: number) => Math.round(n * 10000) / 10000;
 
 export class CaseLedger extends DurableObject<Env> {
   async #load(): Promise<CaseState> {
@@ -92,41 +72,36 @@ export class CaseLedger extends DurableObject<Env> {
     return { ok: true };
   }
 
-  /**
-   * Reserve budget for one run. Serialized by this object, so concurrent starts cannot both claim the same remaining budget.
-   * Refused when usage accounting is unreconciled or less than the minimum start amount remains.
-   */
-  async reserve(run: { runId: string; role: Role; label: string; parentRunId?: string; task?: string; instructions?: string; inputNames?: string[] }, limits: Limits): Promise<{ ok: true; limitUsd: number } | { ok: false; reason: string; remainingUsd: number }> {
+  /** Serialized by this object (single writer), so concurrent starts cannot both claim the same remaining budget. Logic: ledger-core.ts. */
+  async reserve(run: ReserveInput, limits: Limits): Promise<ReserveResult> {
     const c = await this.#load();
-    const b = budgetOf(c, limits.perCaseUsd);
-    if (b.unreconciled) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
-    if (b.remainingUsd < limits.minStartUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
-    const limitUsd = round(Math.min(limits.perRunUsd, b.remainingUsd));
-    c.runs.push({ ...run, startedAt: Date.now(), reservedUsd: limitUsd, spentUsd: null, settled: false, unreconciled: false });
-    await this.#save(c);
-    return { ok: true, limitUsd };
+    const r = reserveRun(c, run, limits, Date.now());
+    if (r.ok) await this.#save(c);
+    return r;
   }
 
-  /** The start itself failed: the reservation is returned (nothing ran). */
-  async release(runId: string): Promise<void> {
+  /** Confirmed failure before any execution was accepted: the reservation is returned. Refused for uncertain or settled runs. */
+  async release(runId: string): Promise<string> {
     const c = await this.#load();
-    const r = c.runs.find((x) => x.runId === runId);
-    if (!r || r.settled) return;
-    r.settled = true; r.spentUsd = 0; r.outcome = "not_started";
-    await this.#save(c);
+    const r = releaseRun(c, runId);
+    if (r === "released") await this.#save(c);
+    return r;
   }
 
-  /**
-   * Settle a run. Failed, aborted and cancelled runs count. `costUsd` null with `started` true means usage could not be read: the
-   * whole reservation is counted as spent and the case is marked unreconciled, which blocks further paid starts.
-   */
-  async settle(runId: string, s: { costUsd: number | null; started: boolean; outcome: string; note?: string }): Promise<void> {
+  /** The start outcome is unknown: keep the reservation and flag it (blocks further paid starts until settled or reconciled). */
+  async markUncertain(runId: string, note: string): Promise<boolean> {
     const c = await this.#load();
-    const r = c.runs.find((x) => x.runId === runId);
-    if (!r || r.settled) return;
-    r.settled = true; r.outcome = s.outcome; if (s.note) r.note = s.note;
-    if (s.costUsd === null && s.started) { r.spentUsd = r.reservedUsd; r.unreconciled = true; } else r.spentUsd = s.costUsd ?? 0;
-    await this.#save(c);
+    const ok = markUncertain(c, runId, note);
+    if (ok) await this.#save(c);
+    return ok;
+  }
+
+  /** Idempotent settlement (first report wins; a later report can only raise the spend). */
+  async settle(runId: string, s: Settle): Promise<SettleResult> {
+    const c = await this.#load();
+    const r = settleRun(c, runId, s);
+    if (r.applied === "first" || r.applied === "raised") await this.#save(c);
+    return r;
   }
 
   /** Admin-only: register a run that already finished elsewhere (e.g. the preserved Gate 2 baseline) as a settled run of this case. */
@@ -147,12 +122,11 @@ export class CaseLedger extends DurableObject<Env> {
     return out;
   }
 
-  /** Operator action: mark a run's usage as reconciled with a known amount (e.g. after reading provider billing). */
-  async reconcile(runId: string, costUsd: number): Promise<void> {
+  /** Operator-only (admin route). Rules and the audit record: ledger-core.ts reconcileRun. */
+  async reconcile(a: ReconcileInput): Promise<ReconcileResult> {
     const c = await this.#load();
-    const r = c.runs.find((x) => x.runId === runId);
-    if (!r) throw new Error("unknown run");
-    r.spentUsd = costUsd; r.unreconciled = false;
-    await this.#save(c);
+    const r = reconcileRun(c, a, Date.now());
+    if (r.ok && r.applied) await this.#save(c);
+    return r;
   }
 }

@@ -12,6 +12,9 @@ export interface TaskRequest {
   review?: "none" | "judge";
 }
 
+import type { RunOutcome } from "../runtime/lifecycle.ts";
+export type { RunOutcome };
+
 export type RunStatus = "staging" | "running" | "settled" | "collected" | "failed" | "refused";
 
 export interface ArtifactRecord {
@@ -59,7 +62,7 @@ export interface RunRecord {
   timings: {
     createdAt: number; stagedAt?: number; settledAt?: number; collectedAt?: number;
     /** Measurement fields (echo feasibility test). Poll granularity of runningObservedAt is ~2 s. */
-    submittedAt?: number; seeded?: string; runningObservedAt?: number; stageMs?: number; scriptMs?: number; probeMs?: number; collectMs?: number; previewMs?: number;
+    submittedAt?: number; /** harness.submit() was reached: a model process may have run */ harnessSubmitAt?: number; seeded?: string; runningObservedAt?: number; stageMs?: number; scriptMs?: number; probeMs?: number; collectMs?: number; previewMs?: number;
   };
   /** Compact summary of Claude Code's own session log (tool calls, Skill use, image reads, per-message usage), and the R2 keys of the raw logs. */
   sessionTrace?: string;
@@ -73,7 +76,11 @@ export interface RunRecord {
   /** Per-run estimated-spend limit applied by the server-side guard (USD). */
   limitUsd?: number;
   /** Guard-owned state merged into the record on read: last cost estimate and why the guard aborted the run, if it did. */
-  guard?: { lastCostUsd: number | null; lastAt: number | null; abortReason?: string };
+  guard?: { lastCostUsd: number | null; lastAt: number | null; abortReason?: string; abortRequestedAt?: number; forcedStopAt?: number };
+  /** The ONE explicit terminal marker (see runtime/lifecycle.ts). A run is terminal exactly when this is set (legacy records are derived). */
+  outcome?: RunOutcome;
+  /** Deliverables were collected but the run did not end as succeeded: preserved and labelled, never fed to the normal Judge/Revision workflows. */
+  partialArtifacts?: boolean;
   /** Cost used for the case ledger: max(estimate from the session log, CLI-reported cost). An ESTIMATE, not provider billing. */
   costUsd?: number | null;
   /** Whether a seeded setup snapshot was really restored, from a marker inside the container: restored-from-template | cold-setup | not-seeded | unknown. */

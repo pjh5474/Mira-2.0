@@ -1,6 +1,7 @@
 import { DocumentAgent } from "./agents/document-agent";
 import { ProjectAgent } from "./agents/project-agent";
 import { checkGate } from "./runtime/gate";
+import { isTerminal, paidStartRefusal } from "./runtime/lifecycle";
 import { adminAuthorized, studioAuthorized } from "./studio/auth";
 import { handleStudio } from "./studio/api";
 import { selfTest } from "./studio/selftest";
@@ -61,6 +62,10 @@ export default {
         const extra = Object.keys(body).filter((k) => !["task", "instructions", "inputs", "asOf", "review"].includes(k));
         if (extra.length) return json({ error: "options not accepted on paid execution", options: extra }, 400);
       }
+      // Paid execution is accounted only through the Studio (case budget ledger + spend guard). An administrative token is not a budget
+      // bypass: refuse here, before waking the agent (which refuses too).
+      const unaccounted = paidStartRefusal(env.MIRA_RUNTIME === "claude" ? "claude" : "echo", undefined);
+      if (unaccounted) return json({ status: "refused", reason: unaccounted }, 403);
       // Refuse before waking the Document Agent (the agent re-checks; this is defense in depth).
       const gate = checkGate(env);
       if (!gate.ok) return json({ status: "refused", reason: gate.reason }, 403);
@@ -103,6 +108,28 @@ export default {
     if (parts[1] === "admin" && parts[2] === "selftest" && req.method === "POST") {
       if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);
       return json(await selfTest(env));
+    }
+
+    // Operator-only: replace an UNKNOWN spend (lost execution, unreadable usage, uncertain start) with a known amount, with a mandatory reason and
+    // evidence. Refused while the run may still be active. Idempotent for the same amount. See docs/development.md "Operator reconciliation".
+    if (parts[1] === "admin" && parts[2] === "reconcile" && req.method === "POST") {
+      const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; costUsd?: number; reason?: string; evidence?: string } | null;
+      if (!b?.caseId || !/^case-[0-9a-f-]{36}$/.test(b.caseId) || !b.runId || !UUID.test(b.runId) || typeof b.costUsd !== "number") return json({ error: "caseId, runId, costUsd (number), reason and evidence required" }, 400);
+      // An unreadable run is treated as possibly active.
+      const rec = await env.DocumentAgent.getByName(b.runId).status().catch(() => undefined);
+      const runActive = rec === undefined ? true : rec !== null && !isTerminal(rec);
+      try {
+        const r = await env.CaseLedger.getByName(b.caseId).reconcile({ runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? ""), runActive });
+        return json(r, r.ok ? 200 : 409);
+      } catch { return json({ error: "unknown case" }, 404); }
+    }
+
+    // Operator-only read of a case's accounting (runs, spend, uncertain flags, the reconciliation audit records). Admin token only.
+    if (parts[1] === "admin" && parts[2] === "ledger" && parts[3] && /^case-[0-9a-f-]{36}$/.test(parts[3]) && req.method === "GET") {
+      try {
+        const c = await env.CaseLedger.getByName(parts[3]).view();
+        return json({ id: c.id, protectedCase: c.protectedCase ?? null, runs: c.runs.map(({ instructions: _i, ...r }) => r) });
+      } catch { return json({ error: "unknown case" }, 404); }
     }
 
     // Operator-only destructive route: erase one test case (records, uploads, run artifacts, previews, traces). Never reachable with the

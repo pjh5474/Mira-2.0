@@ -27,7 +27,7 @@ export async function selfTest(env: Env) {
   await L.settle(winners[1]!, { costUsd: null, started: true, outcome: "container_lost" });
   const e = await L.reserve(run("e"), limits);
   check("unreadable usage blocks further paid starts", !e.ok && e.reason === "unreconciled_usage", e);
-  await L.reconcile(winners[1]!, 0.4);
+  await L.reconcile({ runId: winners[1]!, costUsd: 0.4, reason: "selftest: simulated provider billing lookup", evidence: "selftest: simulated billing record", runActive: false });
   await L.settle("r-d", { costUsd: 0.2, started: true, outcome: "aborted:budget_limit_reached" });
   const v = await L.view();
   const spent = v.runs.reduce((n, r) => n + (r.settled ? r.spentUsd ?? 0 : 0), 0);

@@ -24,19 +24,27 @@ const STR = {
   paidConfirmBtn: "확인하고 유료 실행", cancel: "취소",
   budgetTitle: "케이스 예산(추정)", spent: "사용", reserved: "예약", remaining: "남음", unreconciled: "사용량 미확정 실행이 있어 유료 실행이 차단되었습니다.",
   runs: "실행 이력", roleNames: { writer: "작성", judge: "Judge 검토", revision: "수정" },
+  outcomeNames: { succeeded: "정상 완료", partial: "부분 결과", aborted: "중단됨", deadline: "시간 제한으로 중단", failed: "실패", lost: "실행 상태 불명 (컨테이너 유실)", not_started: "시작되지 않음", refused: "거부됨" },
+  partialNote: "부분 산출물입니다. 정상 완료된 실행이 아니므로 Judge 검토와 수정 요청에 사용할 수 없습니다. 다운로드하여 직접 확인하세요.",
+  lostNote: "컨테이너를 잃어 실제 실행·비용 상태를 알 수 없습니다. 예산은 운영자가 확인할 때까지 보류됩니다.",
+  abortDeadline: "실행 시간 제한에 도달하여 중단을 요청했습니다. 요청이 즉시 종료를 보장하지는 않습니다.",
+  ledgerUncertain: "정산 보류: 실제 사용량을 확인할 수 없습니다 (운영자 확인 필요).",
+  verifLevel: { failed: "실패", limited: "제한적 검증 — 보호 필드 검증이 완전하지 않습니다", structural_ok: "구조 검사 통과 (DOCX 한정, 내용 정확성 아님)", not_performed: "검증이 수행되지 않았습니다" },
+  notChecked: "자동 검증이 적용되지 않은 산출물", limitedBecause: "제한 사유", failedChecks: "실패한 필수 검사",
+  findingsInvalid: "Judge 검토 결과 파일이 형식 검사를 통과하지 못했습니다. 수정 요청에 사용할 수 없습니다.",
   statusNames: { staging: "준비 중", running: "실행 중", settled: "정리 중", collected: "완료", failed: "실패", refused: "거부됨", unknown: "알 수 없음" },
   simulated: "모의 실행(Echo)", elapsed: "경과", cost: "추정 비용", cliCost: "CLI 보고", costNote: "추정치이며 실제 청구 금액과 다를 수 있습니다.", unavailable: "확인 불가",
   init: "초기화", agent: "실행", preview: "미리보기 생성", restoration: "환경 복원",
   abortBudget: "예산 한도에 도달하여 중단되었습니다.", abortUsage: "사용량을 확인할 수 없어 안전을 위해 중단되었습니다.", abort: "실행 중단",
   artifacts: "산출물", download: "다운로드", previewBtn: "미리보기", previewLabel: "LibreOffice 미리보기 — Microsoft Word/Excel에서는 레이아웃이 다를 수 있습니다",
   noPreview: "미리보기를 만들 수 없습니다. 원본 파일을 다운로드하세요.", askJudge: "Judge 검토 요청", verification: "자동 문서 검증 (의미적 정확성은 확인하지 않음)",
-  verifOk: "통과", verifFail: "실패", hard: "필수", soft: "참고",
+  verifOk: "통과", verifFail: "실패", limited: "제한", hard: "필수", soft: "참고",
   findings: "Judge 검토 결과", simulatedFindings: "모의 결과입니다. 실제 모델이 실행되지 않았습니다.", noFindings: "검토 결과를 읽을 수 없습니다.",
   craConfirm: "CRA 확인 필요 사항", sev: { blocker: "차단", major: "중대", minor: "경미" },
   cat: { evidence_correction: "근거 기반 수정", human_confirmation: "사람 확인 필요", missing_evidence: "근거 부족", unresolved_contradiction: "해소되지 않은 모순", format_defect: "서식/형식 결함", submission_blocker: "제출 차단 사항" },
   apply: "적용", rejectF: "거부", claim: "내용", problem: "문제", evidence: "근거 위치", recommendation: "권고", location: "위치", confidence: "확신도",
   revisionTitle: "수정 요청", revisionNotes: "추가 지시 또는 메모 (선택)", revisionEvidence: "추가 근거 문서 (선택)", revise: "선택한 항목으로 수정 요청", selectFinding: "적용할 항목을 하나 이상 선택하세요.",
-  lineage: "상위 실행", started: "요청이 접수되었습니다.", errorPrefix: "오류", budgetRefused: "예산 규칙에 따라 시작할 수 없습니다", reasons: { budget_exhausted: "남은 예산이 최소 시작 금액보다 적습니다.", unreconciled_usage: "사용량이 확정되지 않은 실행이 있습니다.", ack_required: "업로드 확인이 필요합니다.", ack_expired: "업로드 확인이 만료되었습니다. 다시 확인하세요.", ack_exhausted: "이 확인으로 업로드할 수 있는 파일 수를 초과했습니다.", duplicate_name: "같은 이름의 파일이 이미 있습니다." }
+  lineage: "상위 실행", started: "요청이 접수되었습니다.", errorPrefix: "오류", budgetRefused: "예산 규칙에 따라 시작할 수 없습니다", reasons: { budget_exhausted: "남은 예산이 최소 시작 금액보다 적습니다.", unreconciled_usage: "사용량이 확정되지 않은 실행이 있습니다.", budget_zero: "예산이 0으로 설정되어 있어 실행할 수 없습니다.", duplicate_active: "같은 요청이 이미 진행 중입니다. 끝난 뒤 다시 시도하세요.", duplicate_run_id: "이미 접수된 실행입니다.", ack_required: "업로드 확인이 필요합니다.", ack_expired: "업로드 확인이 만료되었습니다. 다시 확인하세요.", ack_exhausted: "이 확인으로 업로드할 수 있는 파일 수를 초과했습니다.", duplicate_name: "같은 이름의 파일이 이미 있습니다." }
 };
 
 const app = document.getElementById("app");
@@ -264,7 +272,7 @@ function runCard(caseId, run, byId) {
   const live = !run.finished;
   const parent = run.parentRunId && byId[run.parentRunId];
   const head = h("div", { class: "row" }, h("b", null, STR.roleNames[run.role] || run.role), h("span", { class: "muted" }, run.runId.slice(-8)),
-    h("span", { class: "pill" }, STR.statusNames[run.status] || run.status), run.simulated ? h("span", { class: "pill" }, STR.simulated) : null,
+    h("span", { class: "pill" }, (run.finished && run.outcome && STR.outcomeNames[run.outcome]) || STR.statusNames[run.status] || run.status), run.simulated ? h("span", { class: "pill" }, STR.simulated) : null,
     h("span", { class: "muted" }, `${STR.elapsed} ${mmss(run.elapsedMs)}`),
     parent ? h("span", { class: "muted" }, `${STR.lineage}: ${STR.roleNames[parent.role]} ${parent.runId.slice(-8)}`) : null,
     live && run.status !== "unknown" ? h("button", { class: "secondary", onclick: async () => { await apiJson("POST", `/cases/${caseId}/runs/${run.runId}/abort`); refreshCase(caseId, false); } }, STR.abort) : null);
@@ -272,15 +280,17 @@ function runCard(caseId, run, byId) {
   if (run.usage) {
     const u = run.usage;
     body.append(h("div", { class: "kv" }, `${STR.cost}: `, h("b", null, usd(u.estimatedCostUsd)), `  (${STR.cliCost}: ${usd(u.cliCostUsd)})  — ${STR.costNote}`));
-    if (run.guard && run.guard.abortReason) body.append(h("div", { class: "err" }, run.guard.abortReason === "budget_limit_reached" ? STR.abortBudget : STR.abortUsage));
+    if (run.guard && run.guard.abortReason) body.append(h("div", { class: "err" }, run.guard.abortReason === "budget_limit_reached" ? STR.abortBudget : run.guard.abortReason === "deadline_exceeded" ? STR.abortDeadline : STR.abortUsage));
     const t = run.timings || {};
     body.append(h("div", { class: "kv" }, `${STR.init} ${secs(t.initMs)} · ${STR.agent} ${secs(t.agentMs)} · ${STR.preview} ${secs(t.previewMs)}${run.restoration ? ` · ${STR.restoration}: ${run.restoration}` : ""}`));
   }
+  if (run.partial) body.append(h("div", { class: "err" }, STR.partialNote));
+  if (run.outcome === "lost" || (run.ledger && run.ledger.uncertain && !run.ledger.reconciled)) body.append(h("div", { class: "err" }, run.outcome === "lost" ? STR.lostNote : STR.ledgerUncertain));
   if (run.stageError || run.collectError) body.append(h("div", { class: "err" }, [run.stageError, run.collectError].filter(Boolean).join(" / ")));
   if (run.artifacts && run.artifacts.length) body.append(artifactTable(caseId, run));
   const pv = h("div"); body.append(pv); run._pv = pv;
   if (run.verification) body.append(verificationBlock(run.verification));
-  if (run.finished && run.artifacts && run.artifacts.length && run.role !== "judge" && STATUS.judgeEnabled)
+  if (run.artifactsUsable && run.role !== "judge" && STATUS.judgeEnabled)
     body.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: () => startJudge(caseId, run.runId, body) }, STR.askJudge)));
   if (run.role === "judge" && run.finished) body.append(findingsPanel(caseId, run, byId));
   return h("div", { class: "card" }, body);
@@ -312,8 +322,15 @@ async function showPreview(caseId, run, a) {
 }
 
 function verificationBlock(v) {
-  return h("details", null, h("summary", null, `${STR.verification}: `, h("b", { class: v.ok ? "" : "err" }, v.ok ? STR.verifOk : STR.verifFail)),
-    h("table", null, h("tbody", null, v.checks.map((k) => h("tr", null, h("td", { class: k.pass ? "" : "err" }, k.pass ? STR.verifOk : STR.verifFail), h("td", { class: "muted" }, k.hard ? STR.hard : STR.soft), h("td", null, k.artifact), h("td", null, k.name, k.detail ? h("div", { class: "muted" }, k.detail) : null))))),
+  const level = v.level || (v.ok ? "structural_ok" : "failed");
+  const cls = level === "structural_ok" ? "" : "err";
+  const extra = [];
+  if (v.failed && v.failed.length) extra.push(h("div", { class: "err" }, `${STR.failedChecks}:`, h("ul", null, v.failed.map((x) => h("li", null, x)))));
+  if (v.limitedBecause && v.limitedBecause.length) extra.push(h("div", { class: "muted" }, `${STR.limitedBecause}:`, h("ul", null, v.limitedBecause.map((x) => h("li", null, x)))));
+  if (v.notPerformedFor && v.notPerformedFor.length) extra.push(h("div", { class: "muted" }, `${STR.notChecked}: ${v.notPerformedFor.join(", ")}`));
+  return h("details", { open: level !== "structural_ok" }, h("summary", null, `${STR.verification}: `, h("b", { class: cls }, STR.verifLevel[level] || level)),
+    ...extra,
+    h("table", null, h("tbody", null, (v.checks || []).map((k) => h("tr", null, h("td", { class: k.pass && !k.na ? "" : "err" }, k.na ? STR.limited : k.pass ? STR.verifOk : STR.verifFail), h("td", { class: "muted" }, k.hard ? STR.hard : STR.soft), h("td", null, k.artifact), h("td", null, k.name, k.detail ? h("div", { class: "muted" }, k.detail) : null))))),
     h("div", { class: "muted" }, v.scope));
 }
 
@@ -330,7 +347,11 @@ const NEEDS_HUMAN = ["human_confirmation", "missing_evidence", "unresolved_contr
 function findingsPanel(caseId, run, byId) {
   const f = run.findings;
   const box = h("div", null, h("h3", null, STR.findings), run.simulated ? h("div", { class: "pill" }, STR.simulatedFindings) : null);
-  if (!Array.isArray(f)) { box.append(h("div", { class: "muted" }, STR.noFindings)); return box; }
+  if (!Array.isArray(f)) {
+    box.append(h("div", { class: run.findingsError ? "err" : "muted" }, run.findingsError ? STR.findingsInvalid : STR.noFindings));
+    if (run.findingsError) box.append(h("ul", null, run.findingsError.map((x) => h("li", { class: "muted" }, x))));
+    return box;
+  }
   const sel = (SEL[run.runId] ||= { apply: new Set(), reject: new Set(), notes: "", evidence: new Set() });
   const row = (x) => {
     const cbA = h("input", { type: "checkbox", checked: sel.apply.has(x.id), onchange: (e) => { if (e.target.checked) { sel.apply.add(x.id); sel.reject.delete(x.id); } else sel.apply.delete(x.id); } });
