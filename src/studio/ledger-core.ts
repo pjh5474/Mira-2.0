@@ -32,7 +32,7 @@ export interface CaseState {
 export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number }
 export interface BudgetView { perCaseUsd: number; spentUsd: number; reservedUsd: number; remainingUsd: number; unreconciled: boolean; estimate: true }
 
-export const round = (n: number) => Math.round(n * 10000) / 10000;
+export const round = (n: number) => Math.round(n * 1e6) / 1e6; // micro-dollar precision: sub-cent Think requests must not round to zero
 
 export function budgetOf(c: CaseState, perCaseUsd: number): BudgetView {
   const spent = c.runs.reduce((n, r) => n + (r.settled ? (r.spentUsd ?? 0) : 0), 0);

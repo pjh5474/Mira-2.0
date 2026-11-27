@@ -3,9 +3,16 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { ProjectAgent } from "../../src/agents/project-agent";
 import { CaseLedger } from "../../src/studio/case";
-export { ProjectAgent, CaseLedger };
+export { CaseLedger };
+/** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
+export class ThinkTestAgent extends ProjectAgent {
+  unsafeApprove(id: string) { return this.approveExecution(id); }
+  testResetAcks(runId: string) { this.ctx.storage.sql.exec("UPDATE think_req SET exp_ack = 0, case_ack = 0 WHERE run_id = ?", runId); }
+  testAge(runId: string, ms: number) { this.ctx.storage.sql.exec("UPDATE think_req SET created_at = created_at - ? WHERE run_id = ?", ms, runId); }
+}
+export { ThinkTestAgent as ProjectAgent };
 
-type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null } | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null } | { kind: "error"; message: string } | { kind: "hang" };
+type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null; delayMs?: number } | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null } | { kind: "error"; message: string } | { kind: "hang" };
 
 /** Records every inference call (the single source of truth for "how many times was the provider invoked") and serves scripted steps. */
 export class FakeAiLog extends DurableObject<Env> {
@@ -34,6 +41,7 @@ export class FakeAI extends WorkerEntrypoint<Env & { FAKE_LOG: DurableObjectName
     const step = await this.env.FAKE_LOG.getByName("log").record(model, inputs);
     if (step.kind === "error") throw new Error(step.message);
     if (step.kind === "hang") await new Promise(() => undefined);
+    if (step.kind === "text" && step.delayMs) await new Promise((r) => setTimeout(r, step.delayMs));
     const usage = "usage" in step && step.usage === null ? undefined : { prompt_tokens: (("usage" in step && step.usage?.p) || 100), completion_tokens: (("usage" in step && step.usage?.c) || 10) };
     const chunks: unknown[] = [];
     if (step.kind === "text") chunks.push({ response: step.text });
@@ -58,6 +66,7 @@ export default {
       case "calls": return j(await log.calls());
       case "case": { const c = env.CaseLedger.getByName(id); if (body.create) await c.create(id, "t"); return j(await c.view()); }
       case "ledger": return j(await env.CaseLedger.getByName(id).view());
+      case "file": { const c = env.CaseLedger.getByName(id); const a = await c.ack(); const f = body.file as { name: string; sha256: string }; return j(await c.addFile(a.ackId, { name: f.name, key: `inputs/${f.name}`, size: 100, sha256: f.sha256, role: "evidence" })); }
       case "agent": {
         const a = env.ProjectAgent.getByName(id) as unknown as Record<string, (...x: unknown[]) => Promise<unknown>>;
         const m = u.searchParams.get("m")!;

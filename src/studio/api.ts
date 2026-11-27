@@ -194,7 +194,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (m === "POST" && (subId === "approve" || subId === "reject")) {
       const body = (await req.json().catch(() => null)) as { executionId?: string } | null;
       if (!body?.executionId) return json({ error: "executionId required" }, 400);
-      return json(subId === "approve" ? await think.approve(body.executionId) : await think.reject(body.executionId));
+      if (subId === "approve") { const r = await think.approve(body.executionId); return json(r, r.ok ? 200 : 409); }
+      return json(await think.reject(body.executionId));
     }
     return json({ error: "not found" }, 404);
   }

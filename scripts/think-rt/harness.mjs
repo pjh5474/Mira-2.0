@@ -19,6 +19,7 @@ export async function start(vars = {}) {
     reset: () => post("/t/reset"),
     calls: () => get("/t/calls"),
     newCase: async () => { const id = `case-${crypto.randomUUID()}`; await post(`/t/case/${id}`, { create: true }); return id; },
+    addFile: (id, name) => post(`/t/file/${id}`, { file: { name, sha256: [...name].map((c) => c.charCodeAt(0).toString(16)).join('').padEnd(64, '0').slice(0, 64) } }),
     ledger: (id) => get(`/t/ledger/${id}`),
     agent: (id, m, ...args) => post(`/t/agent/${id}?m=${m}`, { args }),
     until: async (f, ms = 20000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error("timeout"); await sleep(250); } },

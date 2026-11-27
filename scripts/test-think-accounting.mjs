@@ -1,0 +1,109 @@
+// Pure rules: per-invocation admission, final cost classification (proven zero vs measured vs unknown), SSE usage parsing, and the shared utility request contract.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
+const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE } = await imp("src/runtime/think-accounting.ts");
+const { normalizeRequest, normalizeThinkInput, caseFileIds } = await imp("src/utilities/request.ts");
+
+const M = "@cf/openai/gpt-oss-120b";
+const call = (state, i = 100, o = 10, n = 1) => ({ n, state, inTok: i, outTok: o });
+
+test("admission: a booked request admits one more call only inside the reservation, the call cap and the input ceiling", () => {
+  const base = { model: M, rowModel: M, requestUsd: 0.03, calls: [], maxCalls: 5, inputs: { messages: ["x".repeat(2000)] } };
+  assert.equal(admitInvocation(base).ok, true);
+  assert.match(admitInvocation({ ...base, model: "other" }).reason, /model/);
+  assert.match(admitInvocation({ ...base, calls: [1, 2, 3, 4, 5].map((n) => call("usage", 10, 10, n)) }).reason, /at most 5/);
+  assert.match(admitInvocation({ ...base, calls: [call("dispatched")] }).reason, /not established/);
+  assert.match(admitInvocation({ ...base, calls: [call("nousage")] }).reason, /not established/);
+  assert.match(admitInvocation({ ...base, inputs: { m: "x".repeat(40000) } }).reason, /input too large/);
+  assert.match(admitInvocation({ ...base, requestUsd: 0.0001 }).reason, /exceed the request reservation/);
+  assert.match(admitInvocation({ ...base, rowModel: "x", model: "x" }).reason, /not priced/);
+});
+
+test("admission: measured prior usage counts toward the projection", () => {
+  const calls = [call("usage", 40000, 700)]; // already close to the cap
+  const r = admitInvocation({ model: M, rowModel: M, requestUsd: 0.03, calls, maxCalls: 5, inputs: { a: "b" } });
+  assert.equal(r.ok, true);
+  const r2 = admitInvocation({ model: M, rowModel: M, requestUsd: 0.03, calls: [call("usage", 80000, 3000)], maxCalls: 5, inputs: { a: "b" } });
+  assert.equal(r2.ok, false);
+});
+
+test("final cost: no dispatch = proven zero (release); full usage = measured; anything else = unknown, never 0", () => {
+  assert.deepEqual(finalCost(M, []), { kind: "release", costUsd: 0, why: "no invocation was dispatched" });
+  const m = finalCost(M, [call("usage", 1000, 100, 1), call("usage", 2000, 200, 2)]);
+  assert.equal(m.known, true);
+  assert.ok(Math.abs(m.costUsd - (3000 * 0.35 + 300 * 0.75) / 1e6) < 1e-12);
+  for (const bad of ["dispatched", "nousage", "error"]) {
+    const u = finalCost(M, [call("usage", 1000, 100, 1), call(bad, 0, 0, 2)]);
+    assert.equal(u.known, false);
+    assert.equal(u.costUsd, null);
+  }
+  assert.equal(finalCost("unpriced", [call("usage")]).known, false);
+});
+
+test("SSE usage parser: last usage and finish reason, split chunks, no content kept", () => {
+  const p = new SseUsage();
+  const enc = new TextEncoder();
+  const s = 'data: {"response":"hi"}\n\ndata: {"finish_reason":"stop","usage":{"prompt_tokens":7,"completion_tokens":3}}\n\ndata: [DONE]\n\n';
+  for (let i = 0; i < s.length; i += 7) p.push(enc.encode(s.slice(i, i + 7)));
+  p.end();
+  assert.deepEqual(p.usage, { inTok: 7, outTok: 3 });
+  assert.equal(p.finish, "stop");
+  const q = new SseUsage(); q.push(enc.encode('data: {"response":"x"}\n\ndata: [DONE]\n\n')); q.end();
+  assert.equal(q.usage, null);
+  assert.deepEqual(resultUsage({ usage: { prompt_tokens: 1, completion_tokens: 2 } }), { inTok: 1, outTok: 2 });
+  assert.equal(resultUsage({ response: "x" }), null);
+});
+
+test("the profile constants are the reviewed candidate profile", () => {
+  assert.deepEqual({ ...THINK_PROFILE }, { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0 });
+  assert.ok(estimateInputTokens({ a: "x".repeat(100) }) > 50);
+});
+
+const files = [{ name: "Protocol_v1.pdf", sha256: "a".repeat(64) }, { name: "Register.xlsx", sha256: "b".repeat(64) }, { name: "notes.exe", sha256: "c".repeat(64) }];
+const Q1 = { family: "protocol", siteId: "SIM-ALPHA", eventDate: "2032-06-14" };
+
+test("request contract: inventory vs lookup are distinct and never silently converted", () => {
+  assert.equal(normalizeRequest({ utilityId: "document-timeline", files: ["Protocol_v1.pdf"] }, files).ok, true);
+  const inv = normalizeRequest({ utilityId: "document-timeline", files: ["Protocol_v1.pdf"], intent: "inventory", queries: [Q1] }, files);
+  assert.equal(inv.ok, false);
+  const lk = normalizeRequest({ utilityId: "document-timeline", files: ["Protocol_v1.pdf"], intent: "lookup" }, files);
+  assert.equal(lk.ok, false);
+  assert.match(lk.errors[0], /needs at least one query/);
+  const ok = normalizeRequest({ utilityId: "document-timeline", files: ["Protocol_v1.pdf"], intent: "lookup", queries: [Q1] }, files);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.request.params.queries, "protocol | SIM-ALPHA | 2032-06-14");
+  // the Studio text form goes through the same checks; a malformed line is an error, not a dropped line
+  assert.equal(normalizeRequest({ utilityId: "document-timeline", files: ["Protocol_v1.pdf"], queries: "protocol | SIM-ALPHA | 2032-06-14" }, files).request.intent, "lookup");
+  assert.equal(normalizeRequest({ utilityId: "document-timeline", files: ["Protocol_v1.pdf"], queries: "protocol | SIM-ALPHA | 2032-06-14\nbroken" }, files).ok, false);
+});
+
+test("request contract: dates, duplicates, delimiters, file membership, extensions, counts", () => {
+  const r = (queries, fs = ["Protocol_v1.pdf"]) => normalizeRequest({ utilityId: "document-timeline", files: fs, intent: "lookup", queries }, files);
+  assert.equal(r([{ ...Q1, eventDate: "2032-13-45" }]).ok, false);
+  assert.equal(r([{ ...Q1, eventDate: "tomorrow" }]).ok, false);
+  assert.equal(r([Q1, Q1]).ok, false);
+  assert.equal(r([{ ...Q1, family: "pro|tocol" }]).ok, false);
+  assert.equal(r([Q1], ["missing.pdf"]).ok, false);
+  assert.equal(r([Q1], ["notes.exe"]).ok, false);
+  assert.equal(r([Q1], ["Protocol_v1.pdf", "Protocol_v1.pdf"]).ok, false);
+  assert.equal(r([Q1], []).ok, false);
+  assert.equal(normalizeRequest({ utilityId: "nope", files: ["Protocol_v1.pdf"] }, files).ok, false);
+});
+
+test("Think form: opaque file ids only; unknown ids and extra keys are refused; names are never selectors", () => {
+  const ids = caseFileIds(files);
+  const good = { utilityId: "document-timeline", intent: "lookup", fileIds: [ids[0].id], queries: [Q1] };
+  const ok = normalizeThinkInput(good, files);
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.request.files, ["Protocol_v1.pdf"]);
+  assert.equal(normalizeThinkInput({ ...good, fileIds: ["Protocol_v1.pdf"] }, files).ok, false, "a file NAME is not an id");
+  assert.equal(normalizeThinkInput({ ...good, fileIds: ["f9-deadbeef"] }, files).ok, false);
+  assert.equal(normalizeThinkInput({ ...good, params: { queries: "x" } }, files).ok, false, "closed schema");
+  assert.equal(normalizeThinkInput({ ...good, intent: "guess" }, files).ok, false);
+  assert.equal(normalizeThinkInput({ ...good, queries: [{ ...Q1, extra: 1 }] }, files).ok, false);
+  assert.equal(normalizeThinkInput({ ...good, intent: "inventory", queries: undefined }, files).ok, true);
+});

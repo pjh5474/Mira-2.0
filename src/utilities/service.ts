@@ -3,7 +3,8 @@
 // settles the ledger, and leaves a record the Studio reads. Worker-side only (needs Env); the pure parts are tested in Node.
 import { buildXlsx, XLSX_MIME } from "../export/xlsx";
 import type { CaseState, Limits } from "../studio/ledger-core";
-import { DOCUMENT_TIMELINE, UTILITIES, parseQueries, unavailableReason, type UtilityContract } from "./contracts";
+import { DOCUMENT_TIMELINE, UTILITIES, unavailableReason, type UtilityContract } from "./contracts";
+import { normalizeRequest, type NormalizedRequest } from "./request";
 import { buildTimeline, lookupApplicable, type ExtractedDocument } from "./timeline/model";
 import { echoFixture } from "./timeline/extract";
 import { timelineSheets } from "./timeline/workbook";
@@ -26,7 +27,7 @@ export const utilityKey = (caseId: string, runId: string, name: string) => `stud
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 export type StartResult =
-  | { ok: true; runId: string; record: UtilityRecord }
+  | { ok: true; runId: string; record: UtilityRecord; accountingPending?: boolean }
   | { ok: false; status: number; error: string; reason?: string; remainingUsd?: number };
 
 export interface StartArgs { env: Env; caseState: CaseState; limits: Limits; utilityId: string; files: string[]; params: Record<string, string>; locale?: "ko" | "en" }
@@ -38,30 +39,33 @@ export async function startUtility(a: StartArgs): Promise<StartResult> {
   const runtime = a.env.MIRA_RUNTIME === "claude" ? "claude" : "echo";
   const why = unavailableReason(contract, runtime);
   if (why) return { ok: false, status: 403, error: "utility_unavailable", reason: why };
-  const files = a.files.map((n) => a.caseState.files.find((f) => f.name === n));
-  if (files.length < contract.inputs.min || files.length > contract.inputs.max || files.some((f) => !f)) return { ok: false, status: 400, error: `choose ${contract.inputs.min}-${contract.inputs.max} uploaded files of this case` };
+  // ONE validation for every entry (Studio form/API and the Think action): closed arguments, a lookup is never downgraded to an inventory.
+  const unknownParams = Object.keys(a.params).filter((k) => !contract.params.some((p) => p.key === k));
+  if (unknownParams.length) return { ok: false, status: 400, error: "invalid_request", reason: `unknown parameter: ${unknownParams.slice(0, 3).join(", ")}` };
+  const norm = normalizeRequest({ utilityId: a.utilityId, files: a.files, queries: a.params.queries }, a.caseState.files);
+  if (!norm.ok) return { ok: false, status: 400, error: "invalid_request", reason: norm.errors.join("; ") };
   const ledger = a.env.CaseLedger.getByName(a.caseState.id);
   const runId = crypto.randomUUID();
   const reservation = await ledger.reserve({ runId, role: "utility", label: contract.id, task: contract.id, inputNames: a.files, fixedLimitUsd: runtime === "echo" ? 0 : contract.maxCostUsd.live }, a.limits);
   if (!reservation.ok) return { ok: false, status: reservation.reason === "duplicate_active" ? 409 : reservation.reason === "budget_zero" ? 403 : 402, error: "budget", reason: reservation.reason, remainingUsd: reservation.remainingUsd };
   const startedAt = Date.now();
+  let record: UtilityRecord;
   try {
-    const record = await execute(a, contract, runId, runtime, startedAt);
-    await ledger.settle(runId, { costUsd: record.costUsd, started: false, outcome: record.outcome === "succeeded" ? "collected" : "failed" });
-    return { ok: true, runId, record };
+    record = await execute(a, norm.request, contract, runId, runtime, startedAt);
   } catch (e) {
-    // The executor failed before any model could have run (echo/deterministic only in this increment): settle at $0 and say why.
-    const record: UtilityRecord = { runId, caseId: a.caseState.id, utilityId: contract.id, role: "utility", simulated: runtime === "echo", status: "failed", outcome: "failed", error: (e as Error).message.slice(0, 300), startedAt, finishedAt: Date.now(), inputFiles: a.files, queryErrors: [], summary: { documents: 0, rows: 0, conflicts: 0, missing: 0, other: 0 }, lookups: [], unresolved: [], artifacts: [], costUsd: 0, executors: [] };
+    // The executor failed before any model could have run (echo/deterministic only in this increment): record why.
+    record = { runId, caseId: a.caseState.id, utilityId: contract.id, role: "utility", simulated: runtime === "echo", status: "failed", outcome: "failed", error: (e as Error).message.slice(0, 300), startedAt, finishedAt: Date.now(), inputFiles: a.files, queryErrors: [], summary: { documents: 0, rows: 0, conflicts: 0, missing: 0, other: 0 }, lookups: [], unresolved: [], artifacts: [], costUsd: 0, executors: [] };
     await a.env.MIRA_FILES.put(utilityKey(a.caseState.id, runId, "record.json"), JSON.stringify(record)).catch(() => undefined);
-    await ledger.settle(runId, { costUsd: 0, started: false, outcome: "failed" }).catch(() => undefined);
-    return { ok: true, runId, record };
   }
+  // Accounting is separate from publication: a settlement error never rewrites a successfully published record (it is reported as pending).
+  const settled = await ledger.settle(runId, { costUsd: record.costUsd, started: false, outcome: record.outcome === "succeeded" ? "collected" : "failed" }).then(() => true, () => false);
+  return { ok: true, runId, record, ...(settled ? {} : { accountingPending: true }) };
 }
 
-async function execute(a: StartArgs, contract: UtilityContract, runId: string, runtime: "echo" | "claude", startedAt: number): Promise<UtilityRecord> {
+async function execute(a: StartArgs, req: NormalizedRequest, contract: UtilityContract, runId: string, runtime: "echo" | "claude", startedAt: number): Promise<UtilityRecord> {
   if (contract.id !== DOCUMENT_TIMELINE.id) throw new Error("no executor for this utility");
   if (runtime !== "echo") throw new Error("live extraction is not enabled"); // unreachable: unavailableReason refuses first
-  const { queries, errors: queryErrors } = parseQueries(a.params.queries);
+  const queries = req.queries, queryErrors: string[] = []; // malformed queries are refused before this point
   // ECHO SIMULATION: a fixed synthetic extraction; no uploaded document is read and no model runs.
   const docs: ExtractedDocument[] = echoFixture();
   const sites = [...new Set(docs.flatMap((d) => d.facts.map((f) => f.siteId).filter((s): s is string => !!s)))];

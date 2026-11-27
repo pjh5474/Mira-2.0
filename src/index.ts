@@ -124,6 +124,24 @@ export default {
       } catch { return json({ error: "unknown case" }, 404); }
     }
 
+    // Operator-only: Think request accounting (case id + think run id). Reconcile applies one audited amount to BOTH ledgers; flush re-delivers any
+    // settlement that was not acknowledged; requests lists the structured request records (identities, config, invocations, usage; no prose).
+    if (parts[1] === "admin" && parts[2] === "think" && parts[3] && /^case-[0-9a-f-]{36}$/.test(parts[3])) {
+      // RPC result types of the request record are deep; the admin routes treat them as JSON.
+      const agent = env.ProjectAgent.getByName(parts[3]) as unknown as { requests(): Promise<string[]>; requestRecord(id: string): Promise<unknown>; flushSettlements(): Promise<unknown>; reconcileRequest(a: { runId: string; costUsd: number; reason: string; evidence: string }): Promise<{ ok: boolean }> };
+      if (req.method === "GET" && parts[4] === "requests") {
+        const ids = await agent.requests();
+        return json({ requests: await Promise.all(ids.map((id) => agent.requestRecord(id))) });
+      }
+      if (req.method === "POST" && parts[4] === "flush") return json(await agent.flushSettlements());
+      if (req.method === "POST" && parts[4] === "reconcile") {
+        const b = (await req.json().catch(() => null)) as { runId?: string; costUsd?: number; reason?: string; evidence?: string } | null;
+        if (!b?.runId || !/^think-[0-9a-f-]{36}$/.test(b.runId) || typeof b.costUsd !== "number") return json({ error: "runId (think-...), costUsd (number), reason and evidence required" }, 400);
+        const r = await agent.reconcileRequest({ runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? "") });
+        return json(r, r.ok ? 200 : 409);
+      }
+    }
+
     // Operator-only read of a case's accounting (runs, spend, uncertain flags, the reconciliation audit records). Admin token only.
     if (parts[1] === "admin" && parts[2] === "ledger" && parts[3] && /^(case-[0-9a-f-]{36}|experiment-[a-z0-9-]{1,30})$/.test(parts[3]) && req.method === "GET") {
       try {

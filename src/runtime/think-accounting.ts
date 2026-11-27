@@ -1,0 +1,83 @@
+// Pure rules for metering Think/Workers AI inference at the model boundary (no Cloudflare imports; unit-tested under plain Node).
+import { thinkCostUsd } from "./pricing";
+
+/** The generation profile of the routing experiment (also asserted against the effective outbound request in tests). */
+export const THINK_PROFILE = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0 } as const;
+/** Hard ceiling for the estimated input of ONE invocation (tokens). Estimated conservatively from characters. */
+export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
+
+/** Conservative input estimate: 1 token per 2 characters of the serialized request (Korean and JSON tokenize worse than English prose). */
+export const estimateInputTokens = (inputs: unknown): number => Math.ceil(JSON.stringify(inputs ?? {}).length / 2);
+
+export type CallState = "dispatched" | "usage" | "nousage" | "error";
+export interface CallRow { n: number; state: CallState; inTok: number; outTok: number }
+
+export type Admission = { ok: true; estInput: number } | { ok: false; reason: string };
+
+/**
+ * May ONE more model invocation be dispatched for this request? Called before every invocation (including the 2nd..5th step of a request and any
+ * continuation), so a reservation bounds invocations, not just admission. All numbers are estimates at list price.
+ */
+export function admitInvocation(a: { model: string; rowModel: string; requestUsd: number; calls: CallRow[]; maxCalls: number; inputs: unknown }): Admission {
+  if (a.model !== a.rowModel) return { ok: false, reason: "the model of this request is fixed" };
+  if (a.calls.length >= a.maxCalls) return { ok: false, reason: `at most ${a.maxCalls} model invocations per request` };
+  if (a.calls.some((c) => c.state !== "usage")) return { ok: false, reason: "usage of an earlier invocation is not established; no further invocation" };
+  const estInput = estimateInputTokens(a.inputs);
+  if (estInput > MAX_INPUT_TOKENS_PER_CALL) return { ok: false, reason: `input too large (about ${estInput} tokens; limit ${MAX_INPUT_TOKENS_PER_CALL})` };
+  const inTok = a.calls.reduce((n, c) => n + c.inTok, 0), outTok = a.calls.reduce((n, c) => n + c.outTok, 0);
+  const projected = thinkCostUsd(a.model, { inputTokens: inTok + estInput, outputTokens: outTok + THINK_PROFILE.maxOutputTokens });
+  if (projected === null) return { ok: false, reason: "model is not priced" };
+  if (projected > a.requestUsd) return { ok: false, reason: `would exceed the request reservation ($${projected.toFixed(4)} > $${a.requestUsd})` };
+  return { ok: true, estInput };
+}
+
+export type Final =
+  | { kind: "release"; costUsd: 0; why: "no invocation was dispatched" }
+  | { kind: "settle"; costUsd: number; known: true; inTok: number; outTok: number }
+  | { kind: "settle"; costUsd: null; known: false; inTok: number; outTok: number; why: string };
+
+/**
+ * What a finished request cost. No dispatched invocation = a PROVEN zero (the reservation is released). Every dispatched invocation with
+ * established usage = a measured cost. Anything else (provider error after dispatch, stream without usage, cancelled stream) = UNKNOWN: the
+ * reservation stays counted and flagged until an operator reconciles it. Never silently $0.
+ */
+export function finalCost(model: string, calls: CallRow[]): Final {
+  if (!calls.length) return { kind: "release", costUsd: 0, why: "no invocation was dispatched" };
+  const inTok = calls.reduce((n, c) => n + c.inTok, 0), outTok = calls.reduce((n, c) => n + c.outTok, 0);
+  const bad = calls.filter((c) => c.state !== "usage");
+  if (bad.length) return { kind: "settle", costUsd: null, known: false, inTok, outTok, why: `${bad.length} invocation(s) without established usage (${[...new Set(bad.map((c) => c.state))].join(", ")})` };
+  const cost = thinkCostUsd(model, { inputTokens: inTok, outputTokens: outTok });
+  if (cost === null) return { kind: "settle", costUsd: null, known: false, inTok, outTok, why: "model is not priced" };
+  return { kind: "settle", costUsd: cost, known: true, inTok, outTok };
+}
+
+/** Parses Workers AI server-sent events incrementally: remembers the LAST usage object and the last finish reason. Never keeps reasoning or content text. */
+export class SseUsage {
+  usage: { inTok: number; outTok: number } | null = null;
+  finish: string | null = null;
+  #buf = "";
+  #dec = new TextDecoder();
+  push(bytes: Uint8Array) {
+    this.#buf += this.#dec.decode(bytes, { stream: true });
+    let i: number;
+    while ((i = this.#buf.indexOf("\n")) >= 0) { this.#line(this.#buf.slice(0, i)); this.#buf = this.#buf.slice(i + 1); }
+  }
+  end() { if (this.#buf) this.#line(this.#buf); this.#buf = ""; }
+  #line(l: string) {
+    if (!l.startsWith("data:")) return;
+    const d = l.slice(5).trim();
+    if (!d || d === "[DONE]") return;
+    try {
+      const c = JSON.parse(d) as { usage?: { prompt_tokens?: number; completion_tokens?: number }; finish_reason?: string; choices?: { finish_reason?: string }[] };
+      if (c.usage && (typeof c.usage.prompt_tokens === "number" || typeof c.usage.completion_tokens === "number")) this.usage = { inTok: c.usage.prompt_tokens ?? 0, outTok: c.usage.completion_tokens ?? 0 };
+      const f = c.choices?.[0]?.finish_reason ?? c.finish_reason;
+      if (f) this.finish = f;
+    } catch { /* not JSON: ignore */ }
+  }
+}
+
+/** Usage of a non-streamed result, or null when absent (unmeasured). */
+export function resultUsage(out: unknown): { inTok: number; outTok: number } | null {
+  const u = (out as { usage?: { prompt_tokens?: number; completion_tokens?: number } } | null)?.usage;
+  return u && (typeof u.prompt_tokens === "number" || typeof u.completion_tokens === "number") ? { inTok: u.prompt_tokens ?? 0, outTok: u.completion_tokens ?? 0 } : null;
+}

@@ -33,7 +33,8 @@ async function newCase(env, n = 2) {
   for (let i = 0; i < n; i++) await L.addFile(ack.ackId, { name: `doc${i}.pdf`, key: `k${i}`, size: 1, sha256: "0", role: "reference" });
   return { id, L };
 }
-const Q = "protocol | SIM-ALPHA | 2032-06-14\nprotocol | SIM-BETA | 2032-06-25\nbroken line";
+const Q = "protocol | SIM-ALPHA | 2032-06-14\nprotocol | SIM-BETA | 2032-06-25";
+const QBAD = Q + "\nbroken line";
 
 test("utility catalog is served from the contracts and says why a utility is unavailable", async () => {
   const { env } = mkEnv();
@@ -48,6 +49,13 @@ test("utility catalog is served from the contracts and says why a utility is una
 test("direct invocation: runs without Think or a container, settles the ledger at $0, and produces a real editable XLSX", async () => {
   const { env, r2 } = mkEnv();
   const { id, L } = await newCase(env);
+  // a malformed lookup line is REFUSED (never silently dropped or downgraded to an inventory) and reserves nothing
+  const bad = await call(env, "POST", `/api/studio/cases/${id}/utilities/document-timeline/runs`, { files: ["doc0.pdf", "doc1.pdf"], params: { queries: QBAD } });
+  assert.equal(bad.status, 400);
+  assert.match((await bad.json()).reason, /Line 3/);
+  assert.equal((await L.view()).runs.length, 0);
+  const unk = await call(env, "POST", `/api/studio/cases/${id}/utilities/document-timeline/runs`, { files: ["doc0.pdf", "doc1.pdf"], params: { queries: Q, extra: "x" } });
+  assert.equal(unk.status, 400, "unknown parameter keys are refused (closed contract)");
   const res = await call(env, "POST", `/api/studio/cases/${id}/utilities/document-timeline/runs`, { files: ["doc0.pdf", "doc1.pdf"], params: { queries: Q } });
   assert.equal(res.status, 202);
   const { runId, outcome } = await res.json();
@@ -55,7 +63,7 @@ test("direct invocation: runs without Think or a container, settles the ledger a
   const view = await (await call(env, "GET", `/api/studio/cases/${id}/runs/${runId}`)).json();
   assert.equal(view.role, "utility"); assert.equal(view.simulated, true); assert.equal(view.finished, true); assert.equal(view.artifactsUsable, true);
   assert.equal(view.ledger.settled, true); assert.equal(view.ledger.spentUsd, 0); assert.equal(view.ledger.outcome, "collected");
-  assert.equal(view.utility.queryErrors.length, 1, "the malformed query line is reported, not guessed");
+  assert.equal(view.utility.queryErrors.length, 0);
   assert.deepEqual(view.utility.lookups.map((l) => [l.status, l.version ?? null]), [["determined", "1.0"], ["cannot_determine", null]]);
   assert.ok(view.utility.unresolved.length > 0 && view.utility.unresolved.every((u) => u.question.length > 5), "open questions are exposed");
   const dl = await call(env, "GET", `/api/studio/cases/${id}/runs/${runId}/artifacts/document-timeline.xlsx`);
