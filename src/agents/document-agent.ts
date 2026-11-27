@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { ContainerHarness, claudeCode, echoAgent, type ContainerAgent } from "agents/harness/container";
 import { Lifecycle } from "agents/lifecycle";
 import { checkGate } from "../runtime/gate";
+import { gatewayConfigured, gatewayConnection } from "../runtime/gateway";
 import { DOCUMENT_SETUP, RUN_CONVENTIONS } from "../runtime/setup";
 import { collect, dirs, probeToolchain, readFile, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
@@ -40,16 +41,19 @@ export class DocumentAgent extends DurableObject<Env> {
       return { ...echoAgent(), image: { kind: "managed", setup: DOCUMENT_SETUP } };
     }
     const maxTurns = Number(this.env.MIRA_MAX_TURNS) || 60;
-    return claudeCode({
-      // A placeholder when unset: start() refuses a paid run without a real key, so it is never sent.
-      apiKey: this.env.ANTHROPIC_API_KEY ?? "unset",
-      ...(this.env.AI_GATEWAY_URL ? { baseUrl: `${this.env.AI_GATEWAY_URL}/anthropic` } : {}),
+    const gw = gatewayConfigured(this.env) ? gatewayConnection(this.env, { role: "document", runId: this.ctx.id.name }) : null;
+    const agent = claudeCode({
+      // Gateway BYOK: no apiKey (the stored provider key is used; the CLI's placeholder is stripped at egress).
+      // Direct key only when no gateway is configured. start() refuses a paid run without credentials.
+      ...(gw ? { baseUrl: gw.baseUrl, headers: gw.headers } : { apiKey: this.env.ANTHROPIC_API_KEY ?? "unset" }),
       model: this.env.MIRA_MODEL || "claude-sonnet-5-5",
       maxTurns, // enforced by the CLI per run
       appendSystemPrompt: RUN_CONVENTIONS,
       disallowedTools: ["WebFetch", "WebSearch"],
       setup: DOCUMENT_SETUP
     });
+    // No client-side retry storms: Claude Code's own API retries off (checked: CLAUDE_CODE_MAX_RETRIES in 2.1.289).
+    return { ...agent, env: { ...agent.env, CLAUDE_CODE_MAX_RETRIES: "0" } };
   }
 
   // ---- RPC (called from the authenticated Worker) -------------------------------------------------
