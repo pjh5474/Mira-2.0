@@ -46,6 +46,15 @@ export async function selfTest(env: Env) {
   const other = await env.CaseLedger.getByName(id2).create(id2, "other").then((c2) => c2.runs.length === 0).catch(() => false);
   check("ledger objects are per case (a fresh case starts with no runs or spending)", other === true);
   await env.MIRA_FILES.delete(`studio/index/${id2}.json`);
+  // purge fails closed: unknown case refused, created case (flag explicitly false) allowed, protected/imported baseline refused
+  const ghost = `case-${crypto.randomUUID()}`;
+  const ghostRefused = await env.CaseLedger.getByName(ghost).purge().then(() => false).catch(() => true);
+  const id3 = `case-${crypto.randomUUID()}`;
+  await env.CaseLedger.getByName(id3).create(id3, "purgeable");
+  const created = (await env.CaseLedger.getByName(id3).view().catch(() => null))?.protectedCase === false;
+  const purged = await env.CaseLedger.getByName(id3).purge().then(() => true).catch(() => false);
+  check("purge: unknown/uninitialized case is refused; a created case is explicitly unprotected and purgeable", ghostRefused && created && purged, { ghostRefused, created, purged });
+  await env.MIRA_FILES.delete(`studio/index/${id3}.json`);
 
   // 6. acknowledgement is enforced by the server
   const noAck = await L.addFile("not-an-ack", { name: "a.txt", key: "k", size: 1, sha256: "0", role: "reference" });

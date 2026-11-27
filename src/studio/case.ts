@@ -17,7 +17,7 @@ export interface CaseState {
   acks: { id: string; at: number; expiresAt: number; remaining: number; text: string }[];
   files: CaseFile[]; runs: CaseRun[];
   /** An evaluation baseline: the purge route refuses it (set when a preserved run is imported). */
-  protectedCase?: boolean;
+  protectedCase?: boolean; // purge needs this to be EXACTLY false (create sets it); missing = legacy/unknown = refused
 }
 export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number }
 export interface BudgetView { perCaseUsd: number; spentUsd: number; reservedUsd: number; remainingUsd: number; unreconciled: boolean; estimate: true }
@@ -50,7 +50,7 @@ export class CaseLedger extends DurableObject<Env> {
 
   async create(id: string, title: string): Promise<CaseState> {
     if (await this.ctx.storage.get("case")) throw new Error("case exists");
-    const c: CaseState = { id, title: title.slice(0, 120), createdAt: Date.now(), acks: [], files: [], runs: [] };
+    const c: CaseState = { id, title: title.slice(0, 120), createdAt: Date.now(), acks: [], files: [], runs: [], protectedCase: false };
     await this.#save(c);
     return c;
   }
@@ -141,7 +141,7 @@ export class CaseLedger extends DurableObject<Env> {
   /** Operator-only (admin route): forget this case entirely. Refused for protected evaluation baselines. */
   async purge(): Promise<{ runIds: string[]; inputKeys: string[] }> {
     const c = await this.#load();
-    if (c.protectedCase) throw new Error("protected_case");
+    if (c.protectedCase !== false || c.runs.some((r) => r.outcome === "imported")) throw new Error("protected_case"); // fail closed: missing metadata never authorizes a purge
     const out = { runIds: c.runs.filter((r) => r.outcome !== "imported").map((r) => r.runId), inputKeys: c.files.map((f) => f.key) };
     await this.ctx.storage.deleteAll();
     return out;

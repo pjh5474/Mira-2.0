@@ -3,7 +3,7 @@ import { ContainerHarness, claudeCode, echoAgent, type ContainerAgent } from "ag
 import { Lifecycle, LifecycleCapability, type LifecycleJobContext, type LifecycleJobOutcome } from "agents/lifecycle";
 import { checkGate } from "../runtime/gate";
 import { gatewayConfigured, gatewayConnection } from "../runtime/gateway";
-import { DOCUMENT_SETUP, JUDGE_CONVENTIONS, LEAN_DISALLOWED_TOOLS, RUN_CONVENTIONS } from "../runtime/setup";
+import { DOCUMENT_SETUP, setupFor, JUDGE_CONVENTIONS, LEAN_DISALLOWED_TOOLS, RUN_CONVENTIONS } from "../runtime/setup";
 import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
 import type { Role } from "../studio/case";
 import { collect, dirs, probeToolchain, readFile, readSessionTrace, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
@@ -86,7 +86,7 @@ export class DocumentAgent extends DurableObject<Env> {
       // Echo adapter (no model, no egress, no credentials) on the SAME image/setup steps as the Claude path (incl. the Claude Code
       // install step), so a free test exercises the real environment and shares its setup-snapshot key (the key covers image, steps
       // and daemon, not the adapter). The dummy key is never used: only `.image` is taken from this preset.
-      return { ...echoAgent(), image: claudeCode({ apiKey: "unused-echo", setup: DOCUMENT_SETUP }).image };
+      return { ...echoAgent(), image: claudeCode({ apiKey: "unused-echo", setup: setupFor(roleOf(this.ctx.id.name)) }).image };
     }
     const maxTurns = Number(this.env.MIRA_MAX_TURNS) || 60;
     const role = roleOf(this.ctx.id.name);
@@ -101,7 +101,7 @@ export class DocumentAgent extends DurableObject<Env> {
       appendSystemPrompt: role === "judge" ? JUDGE_CONVENTIONS : RUN_CONVENTIONS,
       // Lean profile (opt-in): also drop orchestration tools a document run never uses (measured -19.9k fixed-context tokens).
       disallowedTools: ["WebFetch", "WebSearch", ...(this.env.MIRA_TOOL_PROFILE === "lean" || role === "judge" ? LEAN_DISALLOWED_TOOLS : [])],
-      setup: DOCUMENT_SETUP
+      setup: setupFor(role)
     });
     // No client-side retry storms: Claude Code's own API retries off (checked: CLAUDE_CODE_MAX_RETRIES in 2.1.289).
     return { ...agent, env: { ...agent.env, CLAUDE_CODE_MAX_RETRIES: "0" } };

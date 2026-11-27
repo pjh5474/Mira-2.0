@@ -68,6 +68,16 @@ const jr = await waitRun(cid, j.data.runId);
 check("judge run collected with findings.json + findings.md", jr.status === "collected" && jr.artifacts.some((a) => a.name === "findings.json") && jr.artifacts.some((a) => a.name === "findings.md"), `status=${jr.status}`);
 check("judge findings parsed and marked as simulated by the runtime view", Array.isArray(jr.findings) && jr.findings.length >= 2 && jr.simulated === true);
 check("judge lineage points to the reviewed run", jr.parentRunId === rid && jr.role === "judge");
+{ // blind isolation: the judge container must not contain the writer's task Skills (echo runs use the same image/setup per role)
+  const { readFileSync } = await import("node:fs");
+  const adm = readFileSync("runs/.admin-token", "utf8").trim();
+  const diag = async (id) => { const r = await fetch(`${B}/api/echo/${id}/diag/skills`, { method: "POST", headers: { authorization: `Bearer ${adm}`, "content-type": "application/json" }, body: "{}" }); return { s: r.status, t: await r.text() }; };
+  const jd = await diag(j.data.runId), wd = await diag(rid);
+  const W = ["protocol-deviation-report", "document-revision", "custom-document-task", "document-edit-smoke"];
+  console.log("diag status judge/writer", jd.s, wd.s, "len", jd.t.length, wd.t.length);
+  check("judge container: document-review + document Skills present, no writer task Skill", jd.s === 200 && /document-review/.test(jd.t) && /docx/.test(jd.t) && !W.some((w) => jd.t.includes(w)));
+  check("writer container still has its task Skills (control)", wd.s === 200 && W.some((w) => wd.t.includes(w)));
+}
 
 // revision: apply the correction finding, keep the confirmation finding open; the other finding is rejected
 const apply = jr.findings.filter((f) => f.category === "evidence_correction").map((f) => f.id);

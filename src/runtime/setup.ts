@@ -25,6 +25,15 @@ const timed = (label: string, cmd: string) =>
   `s=$(date +%s); ( ${cmd} ); rc=$?; echo "${label} $(( $(date +%s) - s ))s rc=$rc" >> "$MIRA_TIMES"; exit $rc`;
 const TIMES = "MIRA_TIMES=/var/log/mira-setup-times.log";
 
+/** Task Skills a blind Judge may have: nothing the writer was tuned with. Everything else is never installed in a judge container. */
+export const JUDGE_TASK_SKILLS: readonly string[] = ["document-review"];
+
+/** Setup for a run role. A judge container simply never contains the writer's task Skills (stronger than an instruction not to read them). */
+export function setupFor(role: "writer" | "judge" | "revision"): readonly SetupStep[] {
+  if (role !== "judge") return DOCUMENT_SETUP;
+  return DOCUMENT_SETUP.filter((s) => { const m = /^install task Skill (.+)$/.exec(s.name); return !m || JUDGE_TASK_SKILLS.includes(m[1]!); });
+}
+
 export const DOCUMENT_SETUP: readonly SetupStep[] = [
   {
     name: "apt: python, LibreOffice, poppler, pandoc, qpdf, Korean fonts",
