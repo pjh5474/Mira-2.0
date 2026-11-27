@@ -100,3 +100,9 @@ Template notes (after the 2026-11-27 fixes): `POST /api/admin/template/state` sh
 Use the least invasive option: do not delete runs or edit storage.
 
 **Backlog (recorded, not implemented):** the Studio case list reads at most 200 R2 index objects without a cursor; before a deployment can exceed about 100 cases, page with the cursor or keep the index in one Durable Object.
+
+## Phase 2 first increment: commands
+- `npm run test:utilities` (Document Timeline core, XLSX exporter, extraction validation, workbook mapping, ledger roles, contracts, routing scorer) and `npm run test:utility-shim` (Studio API + shared start function + real CaseLedger under stubs). No model, no network.
+- Deployed echo: `npm run test:integration-utility` (needs `MIRA_BASE`, `IN_DIR`). The utility card in the Studio lists utilities from `/api/studio/utilities`; a run is recorded in the case ledger with role `utility`.
+- Think v0 (billed Workers AI) is OFF by default: `npm run mode:think -- --confirm` enables only Think (needs the AI binding and an approved plan, `docs/phase2-experiment-plan.md`); `npm run mode:echo` restores. `node scripts/think-feasibility.mjs --dry` validates the 40-utterance development set without any call.
+

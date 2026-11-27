@@ -48,7 +48,7 @@ check("workbook downloads; SHA-256 matches the record and the header", dl.status
 const dir = mkdtempSync(join(tmpdir(), "ut-")); writeFileSync(join(dir, "o.xlsx"), dl.buf);
 writeFileSync(join(dir, "c.py"), `import zipfile,re,sys\nz=zipfile.ZipFile(sys.argv[1]);w=z.read("xl/workbook.xml").decode();ss=z.read("xl/sharedStrings.xml").decode()\nprint("|".join(re.findall(r'<sheet [^>]*name="([^"]+)"',w)));print("모의 실행" in ss, "충돌" in ss, "cannot" in ss or "판단 불가" in ss)\n`);
 const py = spawnSync("python", [join(dir, "c.py"), join(dir, "o.xlsx")], { encoding: "utf8" });
-check("workbook has the six sheets and labels the simulation, the conflict vocabulary and the cannot-determine answer", py.status === 0 && py.stdout.split("\n")[0] === "개요|타임라인|적용 버전|충돌·누락|문서 목록|근거" && /True True True/.test(py.stdout.split("\n")[1] ?? ""), py.stdout.trim() || py.stderr.slice(0, 200));
+check("workbook has the six sheets and labels the simulation, the conflict vocabulary and the cannot-determine answer", py.status === 0 && py.stdout.split(/\r?\n/)[0] === "개요|타임라인|적용 버전|충돌·누락|문서 목록|근거" && /True True True/.test(py.stdout.split(/\r?\n/)[1] ?? ""), py.stdout.trim() || py.stderr.slice(0, 200));
 
 const lg = (await adm("GET", `/api/admin/ledger/${cid}`)).data;
 check("admin ledger shows utility runs settled at $0", lg.runs.length >= 1 && lg.runs.every((r) => r.role === "utility" && r.settled && r.spentUsd === 0), lg.runs.map((r) => ({ role: r.role, settled: r.settled, spent: r.spentUsd, outcome: r.outcome })));
