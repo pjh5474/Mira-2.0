@@ -5,6 +5,7 @@ import { checkGate } from "../runtime/gate";
 import { DOCUMENT_SETUP, RUN_CONVENTIONS } from "../runtime/setup";
 import { collect, dirs, probeToolchain, readFile, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
+import ROUNDTRIP_PY from "../runtime/roundtrip.py";
 import type { RunRecord, TaskRequest } from "../tasks/types";
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
@@ -85,6 +86,7 @@ export class DocumentAgent extends DurableObject<Env> {
       rec.inputs.push({ name: i.name, size: bytes.length, sha256: await sha256Hex(bytes) });
     }
     await this.ctx.storage.put("stage", { files: req.inputs.map((i) => ({ name: i.name, key: i.key })), brief: brief(runId, req, rec.inputs), simulate: !!opts.simulateOutput });
+    rec.timings.submittedAt = Date.now();
     await this.#save(rec);
     await this.harness.submit(prompt(runId, req.task), { operationId: runId });
     this.ctx.waitUntil(this.#drive());
@@ -121,9 +123,10 @@ export class DocumentAgent extends DurableObject<Env> {
 
     const stage = async (): Promise<string | null> => {
       try {
+        const t0 = Date.now();
         const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
         await stageRun(this.ctx.container!, runId, files, { [rec!.task]: TASK_SKILLS[rec!.task]! }, st.brief);
-        rec = await this.#save({ ...rec!, status: "running", timings: { ...rec!.timings, stagedAt: Date.now() } });
+        rec = await this.#save({ ...rec!, status: "running", timings: { ...rec!.timings, stagedAt: Date.now(), stageMs: Date.now() - t0 } });
         return null;
       } catch (e) {
         return `staging failed: ${(e as Error).message}`;
@@ -138,6 +141,7 @@ export class DocumentAgent extends DurableObject<Env> {
       for (;;) {
         const pending = (await this.harness.pending()).find((p) => p.operationId === runId);
         open = !!pending;
+        if (pending?.status === "running") await this.#mark({ runningObservedAt: Date.now() });
         if (!pending || pending.status === "running") break;
         if (Date.now() > deadline) return void (await this.#fail("container did not start in time"));
         await new Promise((r) => setTimeout(r, POLL_MS));
@@ -191,31 +195,116 @@ export class DocumentAgent extends DurableObject<Env> {
     if (!rec.timings.stagedAt) return; // nothing was staged: do not pretend to collect
 
     // Evidence for the free echo test and for Gate 1: is the document toolchain really there?
+    const tp = Date.now();
     const toolchainProbe = await probeToolchain(c);
+    const probeMs = Date.now() - tp;
     const sessionLog = await readSessionUsage(c); // durable, includes cache tokens when the CLI logged them
 
-    // Simulated agent output (echo runtime only): copy an input inside the container to exercise the binary round trip.
+    // Simulated agent output (echo runtime only): a FIXED script does a real python-docx edit, LibreOffice PDF render and
+    // Poppler PNG render inside the container (no model). Not arbitrary exec: the command is constant.
     let collectError: string | undefined;
+    let echoScript: string | undefined;
+    let scriptMs: number | undefined;
     const first = st.files[0]?.name;
     if (st.simulate && first && this.env.MIRA_RUNTIME !== "claude") {
-      const d = dirs(runId);
-      const p = await c.exec(["cp", `${d.input}/${first}`, `${d.output}/SIMULATED-${first}`], { user: "agent", stdout: "ignore", stderr: "pipe" });
-      const [code, err] = await Promise.all([p.exitCode, new Response(p.stderr).text()]);
-      if (code !== 0) collectError = `simulated output copy failed: ${err.slice(0, 200)}`;
+      const r = await this.#runRoundtrip(runId, first);
+      echoScript = r.out; scriptMs = r.ms;
+      if (r.code !== 0) collectError = `roundtrip script failed (${r.code}): ${r.err.slice(0, 300)}`;
     }
 
+    const tc = Date.now();
     // Collect from the real filesystem, before the idle snapshot/stop.
     const got = await collect(c, runId, this.env.MIRA_FILES);
     const deliverables = got.artifacts.filter((a) => a.kind === "deliverable");
     const ok = !got.error && !collectError && deliverables.length > 0 && deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false);
     collectError = collectError ?? got.error ?? (deliverables.length === 0 ? "no deliverable files in output/" : undefined);
     await this.#save({
-      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe,
+      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe, ...(echoScript ? { echoScript } : {}),
       usage: { ...rec.usage, sessionLog },
       ...(collectError ? { collectError } : {}),
       status: ok ? "collected" : "settled",
-      timings: { ...rec.timings, collectedAt: Date.now() }
+      timings: { ...rec.timings, collectedAt: Date.now(), probeMs, ...(scriptMs !== undefined ? { scriptMs } : {}), collectMs: Date.now() - tc }
     });
+  }
+
+  async #mark(t: Partial<RunRecord["timings"]>) {
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (rec && !rec.timings.runningObservedAt) await this.#save({ ...rec, timings: { ...rec.timings, ...t } });
+  }
+
+  /** Echo-only. Runs the checked-in round-trip script as the unprivileged agent user. */
+  async #runRoundtrip(runId: string, name: string): Promise<{ code: number; out: string; err: string; ms: number }> {
+    const c = this.ctx.container!;
+    const d = dirs(runId);
+    const script = `${d.work}/roundtrip.py`;
+    await writeFile(c, script, new TextEncoder().encode(ROUNDTRIP_PY));
+    const t0 = Date.now();
+    const p = await c.exec(["python3", "-I", script, `${d.input}/${name}`, d.work, d.output], { user: "agent", stdout: "pipe", stderr: "pipe", env: { HOME: "/home/agent" } });
+    const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exitCode]);
+    return { code, out: out.slice(0, 4000), err, ms: Date.now() - t0 };
+  }
+
+  // ---- echo-only measurement RPC (every caller is bearer-authed and echo-gated in the Worker) ---------
+
+  #echoOnly() { if (this.env.MIRA_RUNTIME === "claude") throw new Error("echo-only"); }
+
+  async echoState() {
+    this.#echoOnly();
+    const c = this.ctx.container;
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    return { containerRunning: !!c?.running, harness: await this.harness.container(), pending: await this.harness.pending(), status: rec?.status ?? null };
+  }
+
+  /** Native lifecycle stop: workspace snapshot, then destroy. Sessions survive. */
+  async echoStop() {
+    this.#echoOnly();
+    const t0 = Date.now();
+    await this.harness.stop();
+    return { ms: Date.now() - t0, containerRunning: !!this.ctx.container?.running };
+  }
+
+  /** Deliver one more echo operation to the same DO (starts or restores the container if needed), then report timings. */
+  async echoWake(opId: string) {
+    this.#echoOnly();
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (!rec) throw new Error("unknown run");
+    const wasRunning = !!this.ctx.container?.running;
+    const t0 = Date.now();
+    await this.harness.submit(`echo ${opId}`, { operationId: opId });
+    const result = await this.harness.session().wait(opId);
+    const waitMs = Date.now() - t0;
+    const c = this.ctx.container!;
+    const d = dirs(rec.runId);
+    const ls = await c.exec(["sh", "-c", `ls -l ${d.input} ${d.output} 2>&1 | head -30; echo ---; cat /var/log/mira-setup-times.log 2>&1`], { stdout: "pipe", stderr: "pipe" });
+    const listing = await new Response(ls.stdout).text();
+    return { wasRunning, nowRunning: !!c.running, waitMs, result: result.status, listing };
+  }
+
+  /** Echo-only, no model: install the pinned Claude Code CLI as claudeCode() would, then run `claude --version`. Fixed commands. */
+  async echoCliCheck() {
+    this.#echoOnly();
+    const c = this.ctx.container;
+    if (!c?.running) throw new Error("container not running");
+    const sh = async (cmd: string, user?: string) => {
+      const t0 = Date.now();
+      const p = await c.exec(["sh", "-c", cmd], { stdout: "pipe", stderr: "combined", ...(user ? { user } : {}), env: { HOME: user ? "/home/agent" : "/root" } });
+      const [out, code] = await Promise.all([new Response(p.stdout).text(), p.exitCode]);
+      return { code, ms: Date.now() - t0, out: out.slice(-600) };
+    };
+    return {
+      install: await sh("npm install -g @anthropic-ai/claude-code@2.1.289 2>&1 | tail -3"),
+      version: await sh("command -v claude; claude --version", "agent")
+    };
+  }
+
+  /** Re-run the fixed round-trip script on the already-staged input (warm exec, no container start). */
+  async echoRerun() {
+    this.#echoOnly();
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (!rec?.inputs[0]) throw new Error("unknown run");
+    if (!this.ctx.container?.running) throw new Error("container not running");
+    const r = await this.#runRoundtrip(rec.runId, rec.inputs[0].name);
+    return { code: r.code, ms: r.ms, out: r.out, err: r.err.slice(0, 300) };
   }
 
   async #fail(reason: string, stageError?: string | null) {

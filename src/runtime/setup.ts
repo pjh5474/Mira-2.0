@@ -18,24 +18,30 @@ const PIP = [
   "defusedxml==0.7.1"
 ];
 
+/** Wrap a shell command so its wall time is appended to a log that persists in the setup snapshot (measurement only). */
+const timed = (label: string, cmd: string) =>
+  `s=$(date +%s); ( ${cmd} ); rc=$?; echo "${label} $(( $(date +%s) - s ))s rc=$rc" >> "$MIRA_TIMES"; exit $rc`;
+const TIMES = "MIRA_TIMES=/var/log/mira-setup-times.log";
+
 export const DOCUMENT_SETUP: readonly SetupStep[] = [
   {
     name: "apt: python, LibreOffice, poppler, Korean fonts",
     command: [
       "sh",
       "-c",
-      "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends " +
+      `${TIMES}; ` + timed("apt",
+        "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends " +
         "python3 python3-pip git ca-certificates libreoffice-writer libreoffice-calc poppler-utils " +
-        "fonts-nanum fonts-noto-cjk fontconfig && fc-cache -f"
+        "fonts-nanum fonts-noto-cjk fontconfig && fc-cache -f")
     ]
   },
   {
     name: "pip: document libraries (pinned)",
-    command: ["sh", "-c", `pip3 install --break-system-packages --no-cache-dir ${PIP.join(" ")}`]
+    command: ["sh", "-c", `${TIMES}; ` + timed("pip", `pip3 install --break-system-packages --no-cache-dir ${PIP.join(" ")}`)]
   },
   {
     name: "npm: docx (used by the docx Skill)",
-    command: ["sh", "-c", "npm install -g docx@9.16.1 && npm ls -g docx"]
+    command: ["sh", "-c", `${TIMES}; ` + timed("npm-docx", "npm install -g docx@9.16.1 && npm ls -g docx")]
   },
   {
     name: "install pinned document Skills into the agent home",

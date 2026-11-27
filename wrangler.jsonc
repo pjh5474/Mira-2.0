@@ -32,7 +32,7 @@
   "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files" }],
 
   // Bundle task Skills (markdown) into the Worker as text.
-  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py"], "fallthrough": true }],
 
   "vars": {
     // "echo" = harness smoke adapter, no model, no credentials (default).
@@ -48,5 +48,32 @@
   // Required secrets (never committed): MIRA_API_TOKEN. Optional: ANTHROPIC_API_KEY (paid runs only).
   "secrets": { "required": ["MIRA_API_TOKEN"] },
 
-  "observability": { "enabled": true, "traces": { "enabled": true } }
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+
+  // Dedicated private development environment (owner-authorized echo feasibility test): worker "mira-dev",
+  // its own R2 bucket and Durable Object namespaces. Always echo, never paid. Deploy with --env dev.
+  "env": {
+    "dev": {
+      "name": "mira-dev",
+      "durable_objects": {
+        "bindings": [
+          { "name": "ProjectAgent", "class_name": "ProjectAgent" },
+          { "name": "DocumentAgent", "class_name": "DocumentAgent" }
+        ]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }],
+      "containers": [{ "class_name": "DocumentAgent", "scheduling_policy": "durable_object" }],
+      "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-dev" }],
+      "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py"], "fallthrough": true }],
+      "vars": {
+        "MIRA_RUNTIME": "echo",
+        "MIRA_PAID_EXECUTION": "false",
+        "MIRA_MODEL": "claude-sonnet-5-5",
+        "MIRA_MAX_TURNS": "60",
+        "AI_GATEWAY_URL": ""
+      },
+      "secrets": { "required": ["MIRA_API_TOKEN"] },
+      "observability": { "enabled": true, "traces": { "enabled": true } }
+    }
+  }
 }

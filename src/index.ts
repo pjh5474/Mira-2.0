@@ -95,6 +95,19 @@ export default {
       }
     }
 
+    // Echo-only measurement routes (bearer-authed above; refused unless MIRA_RUNTIME is echo). Fixed actions, no exec passthrough.
+    if (parts[1] === "echo" && parts[2] && UUID.test(parts[2]) && parts[3] && req.method === "POST") {
+      if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);
+      const stub = env.DocumentAgent.getByName(parts[2]);
+      switch (parts[3]) {
+        case "state": return json(await stub.echoState());
+        case "stop": return json(await stub.echoStop());
+        case "wake": return json(await stub.echoWake(crypto.randomUUID()));
+        case "clicheck": return json(await stub.echoCliCheck());
+        case "rerun": return json(await stub.echoRerun());
+      }
+    }
+
     // POST /api/project/ask  -> Project Agent path (open-ended requests)
     if (req.method === "POST" && parts[1] === "project" && parts[2] === "ask") {
       const body = (await req.json().catch(() => null)) as { study?: string; text?: string; idempotencyKey?: string } | null;

@@ -53,7 +53,13 @@ export interface RunRecord {
   /** Output of a toolchain probe run in the container after staging (soffice, pdftoppm, python libs, Korean fonts, skills). */
   toolchainProbe?: string;
   toolCalls: number;
-  timings: { createdAt: number; stagedAt?: number; settledAt?: number; collectedAt?: number };
+  timings: {
+    createdAt: number; stagedAt?: number; settledAt?: number; collectedAt?: number;
+    /** Measurement fields (echo feasibility test). Poll granularity of runningObservedAt is ~2 s. */
+    submittedAt?: number; runningObservedAt?: number; stageMs?: number; scriptMs?: number; probeMs?: number; collectMs?: number;
+  };
+  /** Echo-only: output of the fixed in-container document round-trip script. */
+  echoScript?: string;
   /** Extension point for the independent Judge (separate session, original sources only). */
   judge: null;
 }

@@ -17,7 +17,7 @@ Routes (all need `Authorization: Bearer $MIRA_API_TOKEN`; the Worker refuses eve
 The caller polls `GET /api/tasks/<id>`; polling also nudges staging/collection forward. Long tasks never depend on one HTTP request.
 
 ## Run with real containers (needs Linux/WSL+Docker, **or** a private deploy)
-Echo path (no model, free of model spend): `MIRA_RUNTIME=echo` (default) and `POST /api/tasks` with `simulateOutput:true`. The echo adapter is run **with the document toolchain setup** (`DOCUMENT_SETUP`), so it exercises container start, apt/pip/npm/fonts/skills install and snapshot time, staging (binary in), an in-container copy, collection (binary out), R2 re-read and hash check, and records a toolchain probe (`toolchainProbe` in the run record: soffice, pdftoppm, python libs, Korean fonts, skills, node/npm, agent user). Because echo settles almost instantly, staging happens after settle in this mode. Setup is per Durable Object, so every new run re-installs the toolchain (see decisions ADR-4; unmeasured, estimated 10-20 min).
+Echo path (no model, free of model spend): `MIRA_RUNTIME=echo` (default) and `POST /api/tasks` with `simulateOutput:true`. The echo adapter is run **with the document toolchain setup** (`DOCUMENT_SETUP`), so it exercises container start, apt/pip/npm/fonts/skills install and snapshot time, staging (binary in), an in-container copy, collection (binary out), R2 re-read and hash check, and records a toolchain probe (`toolchainProbe` in the run record: soffice, pdftoppm, python libs, Korean fonts, skills, node/npm, agent user). Because echo settles almost instantly, staging happens after settle in this mode. Setup is per Durable Object, so every new run re-installs the toolchain (see decisions ADR-4; MEASURED 2026-11-27: ~66-70 s on standard-3, not 10-20 min).
 
 ## Private development deploy (owner authorization required)
 Prereqs: Cloudflare account on **Workers Paid ($5/mo; Containers need it)**, `wrangler login`, R2 enabled.
@@ -39,10 +39,10 @@ Secrets required: `MIRA_API_TOKEN` (always), `ANTHROPIC_API_KEY` (paid only). Va
 | Both harnesses in one Worker | statically verified + locally exercised | bundles; Think DO runs under `wrangler dev` |
 | Worker auth (401), R2 binary upload, unknown-task refusal, Project Agent paid-gate refusal | locally exercised (`--enable-containers=false`) | OK |
 | DocumentAgent construction | locally exercised | fails as designed without a container (`GET /api/tasks/<id>` returns 500 locally) |
-| Container start, setup snapshot, staging, binary in/out, artifact collection | implemented | **not exercised** (blocked: no Linux/WSL, no deploy approval) |
-| Skill discovery, Korean fonts, LibreOffice render, image inspection, DOCX in Word | implemented/unknown | **not verified** (Gate 1) |
+| Container start, setup snapshot, staging, binary in/out, artifact collection | **Cloudflare runtime verified (echo, private `mira-dev` deploy, 2 runs)** | OK; see decisions "Echo runtime evidence 2026-11-27" |
+| Skill discovery paths, Korean fonts, LibreOffice render, DOCX in Word | Cloudflare runtime verified (echo) | skills dirs present (docx/pdf/xlsx); Claude Code *discovering* them is not verified. Image inspection by the model: not verified (Gate 1) |
 | Usage/duration reporting | implemented | **not verified**: harness usage events are live-only without cache fields; durable usage incl. cache tokens is read from Claude Code's session JSONL (assumed path/format) |
-| Echo smoke (container + toolchain probe + binary round trip) | implemented | **not exercised** (needs Linux/WSL or deploy) |
+| Echo smoke (container + toolchain probe + real DOCX edit/PDF/PNG round trip) | **Cloudflare runtime verified** | OK; DOCX opened in desktop Word via COM; Korean renders in PDF/PNG |
 | Claude Code / document agent works | — | **Paid model verified: no** |
 
 ## Known blockers and unverified assumptions
@@ -53,3 +53,6 @@ Synthetic Korean DOCX (title + 2-col table, same as the Candidate B feasibility 
 Acceptance: deliverable retrieved via `GET .../artifacts/<name>` with matching sha256, opens in Word, Korean renders; recorded: first-start duration, run duration, tool-call count, usage events.
 Run it after the echo deploy test has shown the toolchain installs. Timing caveat: the toolchain install is per Durable Object, so this first run includes it (and every later run would too, unless the per-run-DO design is changed).
 Budget estimate (**assumption, pricing not verified**): Candidate B's equivalent run was ~39k input / 1.9k output tokens; Claude Code adds a system prompt and several turns, so plan **~$0.50–2 of model spend; set a hard $5 cap** via an Anthropic spend limit on the key. Cloudflare: $5/mo Workers Paid if not already subscribed; container time for the first-start install (~10–20 min on standard-3) plus the run should be cents and within included allotments (verify on the dashboard afterwards).
+
+## Dev deploy (done 2026-11-27, owner-authorized, echo only)
+`npx wrangler deploy --env dev` -> worker `mira-dev` (https://mira-dev.warwarsn.workers.dev, every route bearer-authed), R2 `mira-files-dev`, secret `MIRA_API_TOKEN` (env dev). No Docker needed: the managed image is built by the platform. Echo-only test routes: `POST /api/echo/<runId>/{state,stop,wake,rerun}` (refused when `MIRA_RUNTIME=claude`). Client: `scripts/cf-echo-test.mjs`. In Git Bash set `MSYS_NO_PATHCONV=1` when passing `/api/...` paths.
