@@ -58,6 +58,11 @@ export default {
     if (req.method === "POST" && parts[1] === "tasks" && !parts[2]) {
       const body = (await req.json().catch(() => null)) as (TaskRequest & { simulateOutput?: boolean }) | null;
       if (!body?.task || !body.instructions || !Array.isArray(body.inputs)) return json({ error: "task, instructions, inputs required" }, 400);
+      // Paid execution accepts only the task contract: fault-injection / test options (seedBogus, simulateOutput, anything unknown) are refused.
+      if (env.MIRA_RUNTIME === "claude") {
+        const extra = Object.keys(body).filter((k) => !["task", "instructions", "inputs", "asOf", "review"].includes(k));
+        if (extra.length) return json({ error: "options not accepted on paid execution", options: extra }, 400);
+      }
       // Refuse before waking the Document Agent (the agent re-checks; this is defense in depth).
       const gate = checkGate(env);
       if (!gate.ok) return json({ status: "refused", reason: gate.reason }, 403);
@@ -101,8 +106,11 @@ export default {
       const tpl = env.DocumentAgent.getByName("template-setup");
       if (parts[3] === "build") return json(await tpl.templateBuild());
       if (parts[3] === "reset") return json({ reset: await tpl.templateReset().then(() => true) });
-      if (parts[3] === "state") return json({ record: await tpl.setupSnapshot() });
-      if (parts[3] === "corrupt" && env.MIRA_RUNTIME !== "claude") return json({ corrupted: await tpl.templateCorrupt().then(() => true) });
+      if (parts[3] === "state") return json(await tpl.templateState());
+      if (parts[3] === "corrupt" && env.MIRA_RUNTIME !== "claude") {
+        const mode = url.searchParams.get("mode") === "age" ? "age" : "id";
+        return json({ corrupted: mode, ok: await tpl.templateCorrupt(mode).then(() => true) });
+      }
     }
 
     // Echo-only measurement routes (bearer-authed above; refused unless MIRA_RUNTIME is echo). Fixed actions, no exec passthrough.
@@ -113,7 +121,8 @@ export default {
         case "state": return json(await stub.echoState());
         case "stop": return json(await stub.echoStop());
         case "wake": return json(await stub.echoWake(crypto.randomUUID()));
-        case "diag": return json(await stub.echoDiag(parts[4] as "skills" | "capture" | "render", url.searchParams.get("name") ?? undefined, url.searchParams.get("disallow") ?? undefined));
+        case "diag": if (!["skills", "capture", "render", "isolation"].includes(parts[4] ?? "")) return json({ error: "unknown diagnostic kind" }, 400);
+          return json(await stub.echoDiag(parts[4] as "skills" | "capture" | "render" | "isolation", url.searchParams.get("name") ?? undefined, url.searchParams.get("disallow") ?? undefined));
         case "clicheck": return json(await stub.echoCliCheck());
         case "rerun": return json(await stub.echoRerun());
       }

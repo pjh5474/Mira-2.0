@@ -10,6 +10,7 @@ import ROUNDTRIP_PY from "../runtime/roundtrip.py";
 import DIAG_SKILLS_PY from "../runtime/diag-skills.py";
 import DIAG_CAPTURE_PY from "../runtime/diag-capture.py";
 import DIAG_RENDER_PY from "../runtime/diag-render.py";
+import DIAG_ISOLATION_PY from "../runtime/diag-isolation.py";
 import type { RunRecord, TaskRequest } from "../tasks/types";
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
@@ -27,6 +28,9 @@ const SNAPSHOT_KEY = "container-harness:snapshot";
 const WORKSPACE_KEY = "container-harness:workspace";
 const TEMPLATE_NAME = "template-setup";
 type SnapshotRecord = { key: string; snapshot: { id: string }; usedAt?: number };
+const MARKER_PATH = "/opt/mira-setup-id"; // written by the last setup step with a fresh uuid: proves WHICH setup a container came from
+const TEMPLATE_FAILURES_TO_INVALIDATE = 2; // one transient start failure must not drop a good template
+type TemplateBuild = { built: boolean; joined: boolean; ms: number; record: SnapshotRecord | null; marker: string | null };
 const TEMPLATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // platform snapshots expire 30 days after their last restore; rebuild weekly
 
 /**
@@ -47,6 +51,7 @@ export class DocumentAgent extends DurableObject<Env> {
   });
   readonly lifecycle = Lifecycle.install(this).use(this.harness);
   #inflight: Promise<void> | null = null;
+  #building: Promise<Omit<TemplateBuild, "joined">> | null = null;
 
   #agent(): ContainerAgent {
     if (this.env.MIRA_RUNTIME !== "claude" || this.ctx.id.name === TEMPLATE_NAME) {
@@ -89,6 +94,7 @@ export class DocumentAgent extends DurableObject<Env> {
     };
     if (!gate.ok) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: gate.reason } });
     if (opts.simulateOutput && gate.runtime !== "echo") throw new Error("simulateOutput is only allowed with the echo runtime");
+    if (opts.seedBogus && gate.runtime !== "echo") throw new Error("seedBogus is only allowed with the echo runtime");
     if (!TASK_SKILLS[req.task]) return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: `unknown task ${req.task}` } });
     if (req.inputs.length === 0 || req.inputs.length > MAX_INPUT_FILES) {
       return this.#save({ ...rec, status: "refused", execution: { status: "unanswered", reason: "input file count out of range" } });
@@ -126,60 +132,135 @@ export class DocumentAgent extends DurableObject<Env> {
 
   // ---- setup-snapshot template (experimental, see SNAPSHOT_KEY) -------------------------------------
 
-  /** Template DO only: the setup snapshot record, if built. */
-  async setupSnapshot(): Promise<SnapshotRecord | null> {
+  /** Template DO only: the setup snapshot record and the setup marker of the container it came from, if built. */
+  async templateSeed(): Promise<{ record: SnapshotRecord; marker: string | null } | null> {
     if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
-    return (await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY)) ?? null;
+    const record = await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY);
+    if (!record) return null;
+    return { record, marker: (await this.ctx.storage.get<string>("template:marker")) ?? null };
   }
 
-  /** Template DO only: run setup once (echo adapter: no model, no credentials, no run data) and stop. Idempotent. */
-  async templateBuild(): Promise<{ built: boolean; ms: number; record: SnapshotRecord | null }> {
+  /** Template DO only: everything an operator needs to judge the template (no secrets). */
+  async templateState() {
     if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
+    return {
+      record: (await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY)) ?? null,
+      workspaceRecord: !!(await this.ctx.storage.get(WORKSPACE_KEY)),
+      marker: (await this.ctx.storage.get<string>("template:marker")) ?? null,
+      failures: (await this.ctx.storage.get<number>("template:failures")) ?? 0,
+      building: !!this.#building,
+      isolation: (await this.ctx.storage.get<string>("template:isolation")) ?? null
+    };
+  }
+
+  /**
+   * Template DO only: run setup once (echo adapter: no model, no credentials, no run data) and stop. A fresh, valid template is
+   * returned as is. A missing, stale or invalidated one is rebuilt FROM SCRATCH: both the setup record and the workspace record are
+   * dropped first, because the harness prefers a workspace snapshot on start and would otherwise skip setup. Concurrent calls
+   * share one build.
+   */
+  async templateBuild(): Promise<TemplateBuild> {
+    if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
+    const joined = !!this.#building;
+    this.#building ??= this.#doTemplateBuild().finally(() => {
+      this.#building = null;
+    });
+    return { ...(await this.#building), joined };
+  }
+
+  async #doTemplateBuild(): Promise<Omit<TemplateBuild, "joined">> {
     const t0 = Date.now();
     const had = await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY);
-    if (had && Date.now() - (had.usedAt ?? 0) < TEMPLATE_MAX_AGE_MS) return { built: false, ms: 0, record: had };
-    if (had) await this.ctx.storage.delete(SNAPSHOT_KEY); // too old to trust: rebuild
-    await this.harness.submit("template build (echo, no model)", { operationId: `template-build-${t0}` });
-    await this.harness.session().wait(`template-build-${t0}`);
+    if (had && Date.now() - (had.usedAt ?? 0) < TEMPLATE_MAX_AGE_MS) {
+      return { built: false, ms: 0, record: had, marker: (await this.ctx.storage.get<string>("template:marker")) ?? null };
+    }
+    await this.harness.stop().catch(() => undefined);
+    for (const k of [SNAPSHOT_KEY, WORKSPACE_KEY, "template:marker", "template:failures", "template:isolation"]) await this.ctx.storage.delete(k);
+    const op = `template-build-${t0}`;
+    await this.harness.submit("template build (echo, no model)", { operationId: op });
+    await this.harness.session().wait(op);
+    const c = this.ctx.container;
+    let marker: string | null = null;
+    if (c?.running) {
+      marker = (await readText(c, ["cat", MARKER_PATH])).trim() || null;
+      await this.ctx.storage.put("template:isolation", (await readText(c, ["python3", "-I", "-c", DIAG_ISOLATION_PY, "-"], "agent")).slice(0, 20000));
+    }
     await this.harness.stop(); // saves its own (empty) workspace snapshot; that record is never copied
-    return { built: true, ms: Date.now() - t0, record: (await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY)) ?? null };
+    const record = (await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY)) ?? null;
+    if (!record || !marker) throw new Error(`template build did not produce a usable snapshot (record=${!!record}, marker=${!!marker})`);
+    await this.ctx.storage.put("template:marker", marker);
+    return { built: true, ms: Date.now() - t0, record, marker };
   }
 
-  /** Template DO only: drop the record (a seeded start failed with it), so new runs fall back to full setup until it is rebuilt. */
-  async templateInvalidate(): Promise<void> {
+  /** Template DO only: a run reports that a seeded start failed. Invalidate only after repeated failures. Returns whether it did. */
+  async templateReportFailure(): Promise<boolean> {
     if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
-    await this.ctx.storage.delete(SNAPSHOT_KEY);
+    const n = ((await this.ctx.storage.get<number>("template:failures")) ?? 0) + 1;
+    await this.ctx.storage.put("template:failures", n);
+    if (n < TEMPLATE_FAILURES_TO_INVALIDATE) return false;
+    await this.#dropTemplate();
+    return true;
   }
 
-  /** Echo-only TEST helper (template DO): make the record point at a snapshot that does not exist, to exercise the invalidation path. */
-  async templateCorrupt(): Promise<void> {
+  /** Template DO only: a run verified it restored from the template. */
+  async templateReportOk(): Promise<void> {
+    if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
+    if (((await this.ctx.storage.get<number>("template:failures")) ?? 0) > 0) await this.ctx.storage.put("template:failures", 0);
+  }
+
+  /** Both records go together: a surviving workspace record would make a rebuild skip setup (the harness prefers it). */
+  async #dropTemplate() {
+    for (const k of [SNAPSHOT_KEY, WORKSPACE_KEY, "template:marker"]) await this.ctx.storage.delete(k);
+  }
+
+  /** Echo-only TEST helper (template DO): "id" points the record at a snapshot that does not exist; "age" makes it look 8 days old. */
+  async templateCorrupt(mode: "id" | "age"): Promise<void> {
     this.#echoOnly();
     if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
     const rec = await this.ctx.storage.get<SnapshotRecord>(SNAPSHOT_KEY);
-    if (rec) await this.ctx.storage.put(SNAPSHOT_KEY, { ...rec, snapshot: { id: "corrupted-for-test" } });
+    if (!rec) return;
+    if (mode === "id") await this.ctx.storage.put(SNAPSHOT_KEY, { ...rec, snapshot: { id: "corrupted-for-test" } });
+    else await this.ctx.storage.put(SNAPSHOT_KEY, { ...rec, usedAt: Date.now() - 8 * 24 * 60 * 60 * 1000 });
   }
 
-  /** Template DO only: forget the snapshot record so the next build re-runs setup (after changing setup steps or Skills). */
+  /** Template DO only: forget the template entirely so the next build re-runs setup (after changing setup steps or Skills). */
   async templateReset(): Promise<void> {
     if (this.ctx.id.name !== TEMPLATE_NAME) throw new Error("not the template object");
     await this.harness.stop().catch(() => undefined);
-    await this.ctx.storage.delete(SNAPSHOT_KEY);
-    await this.ctx.storage.delete(WORKSPACE_KEY);
+    await this.#dropTemplate();
+    await this.ctx.storage.delete("template:failures");
   }
 
-  /** Copy the template's setup-snapshot record into this (fresh) run DO before its first prompt. Never throws; returns what happened. */
+  /**
+   * Copy the template's setup-snapshot record into this (fresh) run DO before its first prompt. Never throws. The return value says
+   * what was ATTEMPTED; whether the harness really restored it is verified later from the setup marker (see #restoration).
+   */
   async #seedFromTemplate(bogus: boolean): Promise<string> {
     if (this.env.MIRA_SEED_SETUP !== "true") return "off";
     if (this.ctx.id.name === TEMPLATE_NAME) return "template";
     if ((await this.ctx.storage.get(SNAPSHOT_KEY)) || (await this.ctx.storage.get(WORKSPACE_KEY))) return "own";
     try {
-      const rec = await this.env.DocumentAgent.getByName(TEMPLATE_NAME).setupSnapshot();
-      if (!rec) return "no-template";
-      if (Date.now() - (rec.usedAt ?? 0) > TEMPLATE_MAX_AGE_MS) return "stale-template";
-      await this.ctx.storage.put(SNAPSHOT_KEY, { key: rec.key, snapshot: { id: bogus ? "bogus-snapshot-id" : rec.snapshot.id }, usedAt: Date.now() });
-      return bogus ? "bogus" : "template";
+      const seed = await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateSeed();
+      if (!seed) return "no-template";
+      if (Date.now() - (seed.record.usedAt ?? 0) > TEMPLATE_MAX_AGE_MS) return "stale-template";
+      await this.ctx.storage.put(SNAPSHOT_KEY, { key: seed.record.key, snapshot: { id: bogus ? "bogus-snapshot-id" : seed.record.snapshot.id }, usedAt: Date.now() });
+      if (seed.marker) await this.ctx.storage.put("seedMarker", seed.marker);
+      return bogus ? "bogus-attempted" : "attempted";
     } catch (e) {
       return `error: ${(e as Error).message.slice(0, 100)}`;
+    }
+  }
+
+  /** What really happened at container start, from the setup marker inside the container. Unknown unless it can be read. */
+  async #restoration(c: Container): Promise<string> {
+    try {
+      const want = await this.ctx.storage.get<string>("seedMarker");
+      const got = (await readText(c, ["cat", MARKER_PATH])).trim();
+      if (!got) return "unknown";
+      if (!want) return "not-seeded";
+      return got === want ? "restored-from-template" : "cold-setup";
+    } catch {
+      return "unknown";
     }
   }
 
@@ -261,9 +342,9 @@ export class DocumentAgent extends DurableObject<Env> {
     } finally {
       await stream.stop();
     }
-    if (result.status === "unanswered" && result.reason === "container_unavailable" && (await this.ctx.storage.get<RunRecord>("run"))?.timings.seeded === "template") {
-      // The seeded setup snapshot did not start: stop handing it to new runs (they fall back to full setup). No automatic retry.
-      await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateInvalidate().catch(() => undefined);
+    if (result.status === "unanswered" && result.reason === "container_unavailable" && (await this.ctx.storage.get<RunRecord>("run"))?.timings.seeded === "attempted") {
+      // A seeded start failed. Count it; the template is dropped only after repeated failures. No automatic retry of this run.
+      await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateReportFailure().catch(() => undefined);
     }
     const msgs = await session.messages();
     const toolCalls = msgs.reduce((n, m) => n + m.parts.filter((p) => p.type === "tool").length, 0);
@@ -283,13 +364,15 @@ export class DocumentAgent extends DurableObject<Env> {
       usage: { ...rec.usage, live: live.events ? live : null },
       timings: { ...rec.timings, settledAt: rec.timings.settledAt ?? Date.now() }
     });
-    if (!containerUp || !c) return void (await this.#save({ ...rec, collectError: "container stopped before artifacts were collected" }));
+    if (!containerUp || !c) return void (await this.#save({ ...rec, restoration: "unknown", collectError: "container stopped before artifacts were collected" }));
     if (!rec.timings.stagedAt) return; // nothing was staged: do not pretend to collect
 
     // Evidence for the free echo test and for Gate 1: is the document toolchain really there?
     const tp = Date.now();
     const toolchainProbe = await probeToolchain(c);
     const probeMs = Date.now() - tp;
+    const restoration = await this.#restoration(c);
+    if (restoration === "restored-from-template") await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateReportOk().catch(() => undefined);
     const sessionLog = await readSessionUsage(c); // durable, includes cache tokens when the CLI logged them
     const trace = this.env.MIRA_RUNTIME === "claude" ? await readSessionTrace(c, this.env.MIRA_FILES, runId) : null;
 
@@ -312,7 +395,7 @@ export class DocumentAgent extends DurableObject<Env> {
     const ok = !got.error && !collectError && deliverables.length > 0 && deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false);
     collectError = collectError ?? got.error ?? (deliverables.length === 0 ? "no deliverable files in output/" : undefined);
     await this.#save({
-      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe, ...(trace ? { sessionTrace: trace.summary, traceKeys: trace.keys } : {}), ...(echoScript ? { echoScript } : {}),
+      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe, restoration, ...(trace ? { sessionTrace: trace.summary, traceKeys: trace.keys } : {}), ...(echoScript ? { echoScript } : {}),
       usage: { ...rec.usage, sessionLog },
       ...(collectError ? { collectError } : {}),
       status: ok ? "collected" : "settled",
@@ -374,19 +457,21 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 
   /** Echo-only diagnostics, fixed scripts only (no model, no credentials): skills environment, request-capture stub, render comparison. */
-  async echoDiag(kind: "skills" | "capture" | "render", arg?: string, disallow?: string) {
+  async echoDiag(kind: "skills" | "capture" | "render" | "isolation", arg?: string, disallow?: string) {
     this.#echoOnly();
+    if (!["skills", "capture", "render", "isolation"].includes(kind)) throw new Error("unknown diagnostic kind");
     const c = this.ctx.container;
     if (!c?.running) throw new Error("container not running");
     const rec = await this.ctx.storage.get<RunRecord>("run");
     if (!rec) throw new Error("unknown run");
     const d = dirs(rec.runId);
     const enc = new TextEncoder();
-    const scripts = { skills: DIAG_SKILLS_PY, capture: DIAG_CAPTURE_PY, render: DIAG_RENDER_PY };
+    const scripts = { skills: DIAG_SKILLS_PY, capture: DIAG_CAPTURE_PY, render: DIAG_RENDER_PY, isolation: DIAG_ISOLATION_PY };
     const script = `/tmp/mira-diag/${kind}.py`;
     await writeFile(c, script, enc.encode(scripts[kind]));
     let args: string[];
-    if (kind === "skills") args = [`${d.input}/${rec.inputs[0]!.name}`, `${d.output}/edited.docx`];
+    if (kind === "isolation") args = [rec.runId];
+    else if (kind === "skills") args = [`${d.input}/${rec.inputs[0]!.name}`, `${d.output}/edited.docx`];
     else if (kind === "capture") {
       await writeFile(c, "/tmp/mira-diag/append.txt", enc.encode(RUN_CONVENTIONS));
       args = ["/tmp/mira-diag/append.txt", ...(disallow && /^[A-Za-z,]+$/.test(disallow) ? [disallow] : [])];
@@ -491,4 +576,12 @@ function brief(runId: string, req: TaskRequest, inputs: RunRecord["inputs"]): st
 function containerOf(ctx: DurableObjectState): Container {
   if (!ctx.container) throw new Error("DocumentAgent needs a container: see wrangler.jsonc");
   return ctx.container;
+}
+
+/** Run a fixed command in the container and return stdout (never throws on a non-zero exit). */
+async function readText(c: Container, cmd: string[], user?: string): Promise<string> {
+  const p = await c.exec(cmd, { stdout: "pipe", stderr: "ignore", ...(user ? { user } : {}), env: { HOME: user ? "/home/agent" : "/root" } });
+  const out = await new Response(p.stdout).text();
+  await p.exitCode;
+  return out;
 }

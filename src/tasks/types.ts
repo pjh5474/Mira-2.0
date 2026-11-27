@@ -61,6 +61,8 @@ export interface RunRecord {
   /** Compact summary of Claude Code's own session log (tool calls, Skill use, image reads, per-message usage), and the R2 keys of the raw logs. */
   sessionTrace?: string;
   traceKeys?: string[];
+  /** Whether a seeded setup snapshot was really restored, from a marker inside the container: restored-from-template | cold-setup | not-seeded | unknown. */
+  restoration?: string;
   /** Echo-only: output of the fixed in-container document round-trip script. */
   echoScript?: string;
   /** Extension point for the independent Judge (separate session, original sources only). */

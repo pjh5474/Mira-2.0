@@ -63,7 +63,9 @@ export const DOCUMENT_SETUP: readonly SetupStep[] = [
     name: `install task Skill ${id}`,
     user: "agent",
     command: ["sh", "-c", `set -e; mkdir -p ~/.claude/skills/${id}; printf %s '${b64(text)}' | base64 -d > ~/.claude/skills/${id}/SKILL.md`]
-  }))
+  })),
+  // A fresh uuid per setup run, kept in the snapshot: lets a run prove whether its container came from the template's setup or its own.
+  { name: "write setup marker", command: ["sh", "-c", "cat /proc/sys/kernel/random/uuid > /opt/mira-setup-id && chmod 644 /opt/mira-setup-id"] }
 ];
 
 function b64(text: string): string {

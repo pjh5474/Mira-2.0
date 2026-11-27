@@ -29,7 +29,7 @@ if (cmd === "submit") { // submit <docx>
     inputs.push({ name, key: f.key, ...(name.startsWith("D11_") ? { role: "template to complete (blank institutional form)" } : {}) });
   }
   const echo = a[1] === "echo";
-  const t = await j("POST", "/api/tasks", { task: echo ? "protocol-deviation-report" : a[1], instructions: readFileSync(a[2], "utf8"), inputs, ...(echo ? { simulateOutput: true } : {}), ...(process.env.SEED_BOGUS ? { seedBogus: true } : {}) });
+  const t = await j("POST", "/api/tasks", { task: echo ? "protocol-deviation-report" : a[1], instructions: readFileSync(a[2], "utf8"), inputs, ...(echo ? { simulateOutput: true } : {}), ...(echo && a.includes("--seed-bogus") ? { seedBogus: true } : {}) });
   console.log(now(), "submitted", t.status, t.ms + "ms", t.data.runId, "inputs", inputs.length);
 } else if (cmd === "watch") { // watch <runId> <maxUsd> <maxMin> <outPrefix>: poll status; abort if estimated cost passes maxUsd
   const [id, maxUsd = "1", maxMin = "40", outp = "run"] = a;
