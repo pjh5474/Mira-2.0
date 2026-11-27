@@ -202,3 +202,44 @@ export async function readSessionUsage(c: Container): Promise<SessionUsage> {
     return { error: (e as Error).message };
   }
 }
+
+const TRACE_PY = [
+  "import json,glob,sys",
+  "for f in sys.argv[1:]:",
+  "  seen=set()",
+  "  for line in open(f, encoding='utf8', errors='replace'):",
+  "    try: o=json.loads(line)",
+  "    except Exception: continue",
+  "    ts=o.get('timestamp','')[11:23]; m=o.get('message') or {}; c=m.get('content')",
+  "    if not isinstance(c,list): continue",
+  "    for b in c:",
+  "      if not isinstance(b,dict): continue",
+  "      t=b.get('type')",
+  "      if t=='tool_use': print(ts,'TOOL',b.get('name'),json.dumps(b.get('input'),ensure_ascii=False)[:220])",
+  "      elif t=='tool_result':",
+  "        inner=b.get('content'); img=isinstance(inner,list) and any(isinstance(x,dict) and x.get('type')=='image' for x in inner)",
+  "        print(ts,'RESULT','IMAGE' if img else '', 'error' if b.get('is_error') else '', (json.dumps(inner,ensure_ascii=False)[:120] if not img else ''))",
+  "      elif t=='text' and m.get('role')=='assistant': print(ts,'SAY',b.get('text','')[:200].replace(chr(10),' '))",
+  "    u=m.get('usage'); mid=m.get('id')",
+  "    if u and mid and mid not in seen:",
+  "      seen.add(mid); print(ts,'USAGE',m.get('model'),'in',u.get('input_tokens'),'out',u.get('output_tokens'),'cache_read',u.get('cache_read_input_tokens'),'cache_create',u.get('cache_creation_input_tokens'))"
+].join("\n");
+
+/** Claude Code's own session logs: copy the raw JSONL to R2 (evidence) and return a compact readable summary. Never throws. */
+export async function readSessionTrace(c: Container, bucket: R2Bucket, runId: string): Promise<{ summary: string; keys: string[] }> {
+  try {
+    const l = await run(c, ["find", "/home", "/root", "-path", "*/.claude/projects/*", "-name", "*.jsonl", "-size", "-20M"]);
+    const files = l.out.split("\n").filter(Boolean).slice(0, 6);
+    const keys: string[] = [];
+    for (const [i, f] of files.entries()) {
+      const key = `runs/${runId}/trace/session-${i}.jsonl`;
+      await bucket.put(key, await readFile(c, f));
+      keys.push(key);
+    }
+    if (files.length === 0) return { summary: "no session log found", keys };
+    const r = await run(c, ["python3", "-c", TRACE_PY, ...files]);
+    return { summary: (r.out + (r.err ? `\n[stderr] ${r.err}` : "")).slice(0, 30000), keys };
+  } catch (e) {
+    return { summary: `trace failed: ${(e as Error).message}`, keys: [] };
+  }
+}

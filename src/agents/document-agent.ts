@@ -4,7 +4,7 @@ import { Lifecycle } from "agents/lifecycle";
 import { checkGate } from "../runtime/gate";
 import { gatewayConfigured, gatewayConnection } from "../runtime/gateway";
 import { DOCUMENT_SETUP, RUN_CONVENTIONS } from "../runtime/setup";
-import { collect, dirs, probeToolchain, readFile, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
+import { collect, dirs, probeToolchain, readFile, readSessionTrace, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
 import ROUNDTRIP_PY from "../runtime/roundtrip.py";
 import type { RunRecord, TaskRequest } from "../tasks/types";
@@ -203,6 +203,7 @@ export class DocumentAgent extends DurableObject<Env> {
     const toolchainProbe = await probeToolchain(c);
     const probeMs = Date.now() - tp;
     const sessionLog = await readSessionUsage(c); // durable, includes cache tokens when the CLI logged them
+    const trace = this.env.MIRA_RUNTIME === "claude" ? await readSessionTrace(c, this.env.MIRA_FILES, runId) : null;
 
     // Simulated agent output (echo runtime only): a FIXED script does a real python-docx edit, LibreOffice PDF render and
     // Poppler PNG render inside the container (no model). Not arbitrary exec: the command is constant.
@@ -223,7 +224,7 @@ export class DocumentAgent extends DurableObject<Env> {
     const ok = !got.error && !collectError && deliverables.length > 0 && deliverables.every((a) => a.verifiedInR2 && a.signatureOk !== false);
     collectError = collectError ?? got.error ?? (deliverables.length === 0 ? "no deliverable files in output/" : undefined);
     await this.#save({
-      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe, ...(echoScript ? { echoScript } : {}),
+      ...rec, artifacts: got.artifacts, artifactsAvailable: ok, toolchainProbe, ...(trace ? { sessionTrace: trace.summary, traceKeys: trace.keys } : {}), ...(echoScript ? { echoScript } : {}),
       usage: { ...rec.usage, sessionLog },
       ...(collectError ? { collectError } : {}),
       status: ok ? "collected" : "settled",
