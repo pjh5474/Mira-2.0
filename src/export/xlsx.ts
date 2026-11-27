@@ -32,6 +32,8 @@ export interface SheetSpec {
 }
 
 const MAX_SHEETS = 20, MAX_ROWS = 20000, MAX_CELL_CHARS = 32000;
+/** Aggregate ceilings checked BEFORE anything is allocated (Workers memory is 128 MB; the workbook is materialized, compressed and read back). */
+const MAX_COLUMNS = 60, MAX_TOTAL_CELLS = 200_000, MAX_TOTAL_CHARS = 4_000_000;
 const HEADER_FILL = "#E8EEF4";
 const DATE_FORMAT = "yyyy-mm-dd";
 
@@ -70,6 +72,13 @@ function cell(v: CellValue): unknown {
 /** Build a workbook. Throws on structural misuse (too many sheets/rows, ragged rows are padded, never silently dropped). */
 export async function buildXlsx(sheets: SheetSpec[]): Promise<Uint8Array<ArrayBuffer>> {
   if (sheets.length === 0 || sheets.length > MAX_SHEETS) throw new Error(`workbook needs 1-${MAX_SHEETS} sheets`);
+  let cells = 0, chars = 0;
+  for (const s of sheets) {
+    if (s.columns.length > MAX_COLUMNS) throw new Error(`sheet "${s.name}" exceeds ${MAX_COLUMNS} columns`);
+    cells += Math.max(s.columns.length, 1) * (s.rows.length + 4);
+    for (const r of s.rows) for (const v of r) { const x = typeof v === "object" && v !== null && !(v instanceof Date) ? v.value : v; if (typeof x === "string") chars += Math.min(x.length, MAX_CELL_CHARS); }
+    if (cells > MAX_TOTAL_CELLS || chars > MAX_TOTAL_CHARS) throw new Error(`workbook exceeds the aggregate limit (${MAX_TOTAL_CELLS} cells, ${MAX_TOTAL_CHARS} characters)`);
+  }
   const used = new Set<string>();
   const out = sheets.map((s) => {
     if (s.rows.length > MAX_ROWS) throw new Error(`sheet "${s.name}" exceeds ${MAX_ROWS} rows`);

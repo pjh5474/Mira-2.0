@@ -25,7 +25,8 @@ export interface ExtractedDocument {
 
 // ------------------------------------------------------------------------------------------------ time handling
 export interface Interval { start: number; end: number; precision: "day" | "minute"; naive: boolean }
-const RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2})?)?\s*(Z|[+-]\d{2}:?\d{2})?$/;
+// Seconds are NOT supported: a value with seconds is refused rather than silently collapsed to its minute.
+const RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?\s*(Z|[+-]\d{2}:?\d{2})?$/;
 
 /** Parse an ISO-8601 date or date-time. Date-only values cover the whole day. Values without an offset use `defaultOffsetMin` (study documents are KST: +540). */
 export function parseWhen(s: string, defaultOffsetMin = 540): Interval | null {
@@ -34,6 +35,9 @@ export function parseWhen(s: string, defaultOffsetMin = 540): Interval | null {
   const [, y, mo, d, hh, mi, off] = m;
   const Y = +y!, M = +mo!, D = +d!;
   if (M < 1 || M > 12 || D < 1 || D > 31) return null;
+  if (hh !== undefined && (+hh > 23 || +mi! > 59)) return null;
+  if (off && off !== "Z" && (+off.slice(1, 3) > 14 || +off.slice(-2) > 59)) return null;
+  if (hh === undefined && off) return null; // an offset on a date-only value has no meaning
   const check = new Date(Date.UTC(Y, M - 1, D));
   if (check.getUTCMonth() !== M - 1 || check.getUTCDate() !== D) return null;
   let offMin = defaultOffsetMin, naive = true;
@@ -62,7 +66,15 @@ export function compareVersions(a?: string, b?: string): number | null {
   for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d; }
   return 0;
 }
-const normVersion = (v?: string) => (versionParts(v)?.join(".") ?? v?.trim().toLowerCase() ?? "");
+/** Canonical version: numeric parts with trailing zeros trimmed to at least major.minor, so "1", "1.0" and "v1.0.0" are ONE version (never two rows that compare equal). */
+const normVersion = (v?: string) => {
+  const p = versionParts(v);
+  if (!p) return v?.trim().toLowerCase() ?? "";
+  const q = [...p];
+  while (q.length > 2 && q[q.length - 1] === 0) q.pop();
+  while (q.length < 2) q.push(0);
+  return q.join(".");
+};
 const normFamily = (f: string) => f.trim().toLowerCase().replace(/\s+/g, "-");
 
 // ------------------------------------------------------------------------------------------------ findings
@@ -97,7 +109,7 @@ const ROLE_ORDER: [DateRole, DateRole, string][] = [
 const emptyCell = (role: DateRole): RoleCell => ({ role, state: "missing", alternatives: [], corroboratedBy: 0 });
 const refOf = (f: Fact) => f.source;
 
-export interface Timeline { rows: TimelineRow[]; findings: Finding[]; inventory: ExtractedDocument[] }
+export interface Timeline { rows: TimelineRow[]; findings: Finding[]; inventory: ExtractedDocument[]; mixedStudies?: boolean }
 
 /** Merge facts into rows (family x version x site), detect conflicts, missing required roles, order problems and clue-only statuses. */
 export function buildTimeline(docs: ExtractedDocument[], opts: BuildOptions = {}): Timeline {
@@ -110,6 +122,11 @@ export function buildTimeline(docs: ExtractedDocument[], opts: BuildOptions = {}
     if (!r) { r = { key, family, version, siteId, cells: Object.fromEntries(DATE_ROLES.map((x) => [x, emptyCell(x)])) as Record<DateRole, RoleCell>, files: [] }; rowMap.set(key, r); }
     return r;
   };
+  // Study identity: facts of different studies must never be merged into one row. When more than one study is present the timeline says so
+  // (high finding) and applicable-version lookups refuse to answer (see lookupApplicable).
+  const studies = [...new Set(docs.filter((d) => d.facts.length).map((d) => d.studyId ?? ""))];
+  const mixedStudies = studies.length > 1;
+  if (mixedStudies) findings.push({ kind: "conflict", severity: "high", subject: "study identity", detail: `Documents with facts belong to ${studies.length} different or unstated studies (${studies.map((s) => s || "(not stated)").join(", ")}); they were not separated into study-specific timelines.`, question: "Provide documents of ONE study per timeline, or state the study of each document.", refs: [] });
   for (const d of docs) {
     const fam = normFamily(d.family ?? d.docType);
     for (const f of d.facts) {
@@ -214,7 +231,7 @@ export function buildTimeline(docs: ExtractedDocument[], opts: BuildOptions = {}
   for (const [k, ref] of referenced) findings.push({ kind: "unprovided_reference", severity: "low", subject: k.replace("|", " "), detail: "A source states dates for this version, but no document of this version was provided.", question: "Provide the document (or confirm it is not needed).", refs: [ref] });
 
   findings.sort((a, b) => ({ high: 0, medium: 1, low: 2 })[a.severity] - ({ high: 0, medium: 1, low: 2 })[b.severity]);
-  return { rows, findings, inventory: docs };
+  return { rows, findings, inventory: docs, ...(mixedStudies ? { mixedStudies: true } : {}) };
 }
 
 // ------------------------------------------------------------------------------------------------ applicable-version lookup
@@ -235,6 +252,8 @@ export function lookupApplicable(tl: Timeline, q: LookupQuery, defaultOffsetMin 
   const out: LookupResult = { query: q, status: "cannot_determine", basis: [], reasons: [], questions: [] };
   if (!ev) { out.reasons.push(`Event date "${q.eventDate}" is not a readable ISO date.`); out.questions.push("Provide the event date as YYYY-MM-DD (optionally with time)."); return out; }
   const versions = [...new Set(tl.rows.filter((r) => r.family === fam).map((r) => r.version))];
+  if (tl.mixedStudies) { out.reasons.push("The documents belong to more than one study; the applicable version cannot be determined across studies."); out.questions.push("Provide documents of one study only."); return out; }
+  if (versions.includes("")) { out.reasons.push("A document of this family has no version identifier; the applicable version cannot be determined."); out.questions.push("State the version of every document of this family."); return out; }
   if (versions.length === 0) { out.reasons.push(`No facts about "${q.family}" are available.`); out.questions.push("Provide the document family and its version history."); return out; }
   type Status = { version: string; state: "applied" | "not_yet" | "unknown"; reason: string; refs: SourceRef[] };
   const st: Status[] = versions.map((version) => {
@@ -242,6 +261,11 @@ export function lookupApplicable(tl: Timeline, q: LookupQuery, defaultOffsetMin 
     const study = tl.rows.find((r) => r.family === fam && r.version === version && r.siteId === "*");
     const si = site?.cells.site_implemented;
     if (si?.state === "conflict") return { version, state: "unknown" as const, reason: `v${version}: site implementation date has conflicting sources`, refs: si.alternatives.map(refOf) };
+    // A site implementation is decisive only when it is CONFIRMED by a source, not contradicted by the study-level effective date, and not an interpretation.
+    const efc = study?.cells.effective;
+    if (si?.value && si.state === "interpretation") return { version, state: "unknown" as const, reason: `v${version}: the site implementation date (${si.value}) is an interpretation, not stated by a source`, refs: si.alternatives.map(refOf) };
+    if (si?.value && efc?.state === "conflict") return { version, state: "unknown" as const, reason: `v${version}: the effective date has conflicting sources`, refs: [...si.alternatives, ...efc.alternatives].map(refOf) };
+    if (si?.value && efc?.value && compare(parseWhen(si.value, defaultOffsetMin)!, parseWhen(efc.value, defaultOffsetMin)!) === "before") return { version, state: "unknown" as const, reason: `v${version}: site implementation (${si.value}) precedes the effective date (${efc.value}); the records contradict each other`, refs: [...si.alternatives, ...efc.alternatives].map(refOf) };
     if (si?.value) {
       const iv = parseWhen(si.value, defaultOffsetMin)!;
       const o = compare(iv, ev);

@@ -1,6 +1,8 @@
 // Extraction boundary for Document Timeline. A model (E2) proposes facts; THIS module decides what is accepted. Converted text is a derived
 // representation, never authoritative evidence: every fact must carry a quote that really occurs in the text it was read from, and that
-// quote must contain the date. Rejected facts are reported (never silently dropped, never repaired).
+// quote must contain the date. This is SYNTACTIC grounding only: it proves the characters exist, NOT that the quote supports the stated role, version,
+// site or time (negation, other dates, tables). Document-level metadata (family, version, study, site) is not grounded at all. Consequential
+// facts need CRA confirmation. Rejected and truncated facts are reported (never silently dropped, never repaired).
 import { DATE_ROLES, parseWhen, type Clue, type DateRole, type ExtractedDocument, type Fact } from "./model.ts";
 
 export interface RawFact { family?: unknown; version?: unknown; siteId?: unknown; role?: unknown; value?: unknown; status?: unknown; quote?: unknown; location?: unknown }
@@ -9,6 +11,17 @@ export interface Rejected { fact: RawFact; reason: string }
 
 const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 const str = (v: unknown, max = 300): string | undefined => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+
+/** A date form occurs only as a whole date: not glued to a neighbouring digit ("2032.6.2" must not match inside "2032.6.21" or "12032.6.2"). */
+export function containsDate(quote: string, forms: string[]): boolean {
+  for (const f of forms) {
+    for (let i = quote.indexOf(f); i >= 0; i = quote.indexOf(f, i + 1)) {
+      const before = quote[i - 1], after = quote[i + f.length];
+      if (!(before && /\d/.test(before)) && !(after && /\d/.test(after))) return true;
+    }
+  }
+  return false;
+}
 
 /** Ways a date commonly appears in Korean and English documents. */
 export function dateForms(iso: string): string[] {
@@ -24,7 +37,7 @@ const ROLE_WORDS: Record<DateRole, RegExp> = {
   received: /접수|received|receipt/i,
   approved: /승인|approved|approval|통과/i,
   effective: /시행|발효|효력|effective|in force/i,
-  site_implemented: /적용|시행|implement|activat|개시|도입/i
+  site_implemented: /적용|implement|activat|개시|도입/i // 시행 is the STUDY-level effective word; it does not confirm a site implementation
 };
 
 /** Validate a model's raw extraction against the text it was read from. */
@@ -38,7 +51,9 @@ export function validateExtraction(file: string, raw: unknown, sourceText: strin
     facts: [], clues: cluesFromFileName(file)
   };
   const rejected: Rejected[] = [];
-  const list = Array.isArray(r.facts) ? (r.facts as RawFact[]).slice(0, 200) : [];
+  const all = Array.isArray(r.facts) ? (r.facts as RawFact[]) : [];
+  const list = all.slice(0, 200);
+  if (all.length > 200) rejected.push({ fact: {}, reason: `${all.length - 200} facts beyond the first 200 were not read (truncated)` });
   for (const f of list) {
     const reject = (reason: string) => rejected.push({ fact: f ?? {}, reason });
     if (!f || typeof f !== "object") { reject("not an object"); continue; }
@@ -47,7 +62,7 @@ export function validateExtraction(file: string, raw: unknown, sourceText: strin
     if (!value || !parseWhen(value)) { reject(`"${String(f.value)}" is not an ISO date`); continue; }
     if (!quote) { reject("no supporting quote"); continue; }
     if (!text.includes(norm(quote))) { reject("the quote does not occur in the source text"); continue; }
-    if (!dateForms(value).some((form) => norm(quote).includes(form))) { reject("the quote does not contain the date"); continue; }
+    if (!containsDate(norm(quote), dateForms(value))) { reject("the quote does not contain the date"); continue; }
     const wordOk = ROLE_WORDS[role as DateRole].test(quote);
     const asked = str(f.status);
     const fact: Fact = {
