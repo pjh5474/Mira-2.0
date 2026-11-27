@@ -19,6 +19,8 @@ interface Env {
   // MIRA_THINK_ENABLED is declared by wrangler.jsonc (default "false"): Think runs only when exactly "true", inside a declared experiment envelope, with Claude paid execution OFF and the AI binding present.
   /** Think model, independent of Writer/Judge/Revision. Default "@cf/openai/gpt-oss-120b". A model without a known price is refused (no unaccounted fallback). */
   MIRA_THINK_MODEL?: string;
+  /** BYOK alias of the OpenAI key stored in the AI Gateway (required for `openai/gpt-6-luna`; never defaults, never the Anthropic alias by assumption). A name, not a secret. */
+  MIRA_THINK_BYOK_ALIAS?: string;
   /** Cumulative Think routing budget per case in USD (default 0.10, inside the case budget) and the reservation per request (default 0.03). */
   MIRA_BUDGET_THINK_USD?: string;
   MIRA_THINK_REQUEST_USD?: string;

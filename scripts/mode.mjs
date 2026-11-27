@@ -1,7 +1,7 @@
 // Owner-operated runtime mode control for the private dev deployment (mira-dev). The Studio itself can NEVER change the mode.
 //   npm run mode:status            show what is deployed (no secrets)
 //   npm run mode:live -- --confirm enable the real model runtime (paid) for a controlled experiment
-//   npm run mode:think -- --confirm --experiment <id> --cap-usd <n>   enable ONLY the Think Project Agent (Workers AI, billed) inside a declared experiment envelope;
+//   npm run mode:think -- --confirm --experiment <id> --cap-usd <n> [--model openai/gpt-6-luna --byok-alias <name>]   enable ONLY the Think Project Agent (Workers AI, billed) inside a declared experiment envelope;
 //                                  the runtime is set to echo and paid Claude execution to false EXPLICITLY, then verified
 //   npm run mode:echo              restore echo mode and disable paid execution (refuses while a run is active unless --force)
 // The deployment is `wrangler deploy --env dev` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
@@ -24,7 +24,7 @@ async function status() {
   console.log(`turn cap: ${s.maxTurns}   tools: ${s.toolProfile}   snapshot seeding (experimental): ${s.snapshotSeeding}`);
   console.log(`budget (estimates, not hard caps): per run $${s.budget.perRunUsd}, per case $${s.budget.perCaseUsd}, min start $${s.budget.minStartUsd}`);
   console.log(`model credentials configured: ${s.modelCredentialsConfigured}`);
-  console.log(`think agent: ${s.thinkEnabled ? "ENABLED (Workers AI, billed)" : "disabled"}   model: ${s.thinkModel}   budget per case: $${s.thinkBudgetUsd}   experiment: ${s.thinkExperiment ? s.thinkExperiment.id + " cap $" + s.thinkExperiment.capUsd : "none"}`);
+  console.log(`think agent: ${s.thinkEnabled ? "ENABLED (Workers AI, billed)" : "disabled"}   model: ${s.thinkModel}${s.thinkRoute ? " (" + s.thinkRoute + ")" : ""}   budget per case: $${s.thinkBudgetUsd}   experiment: ${s.thinkExperiment ? s.thinkExperiment.id + " cap $" + s.thinkExperiment.capUsd : "none"}`);
   return s;
 }
 
@@ -84,9 +84,9 @@ else if (cmd === "live") {
   if (!flags.includes("--confirm")) { console.log("This enables the Think Project Agent (Workers AI model calls, BILLED per token) on mira-dev. The runtime stays echo: no Claude Code run can start.\nIt needs the AI binding in wrangler.jsonc and an approved experiment plan. It starts nothing by itself. Re-run with --confirm. Restore with: npm run mode:echo"); process.exit(1); }
   const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] : undefined; };
   let vars;
-  try { vars = modeVars("think", { experimentId: opt("--experiment"), capUsd: opt("--cap-usd") }); } catch (e) { console.error(e.message); process.exit(1); }
+  try { vars = modeVars("think", { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias") }); } catch (e) { console.error(e.message); process.exit(1); }
   const version = deploy(vars);
-  await verify("think", await status(), { version, experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD });
+  await verify("think", await status(), { version, experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL });
   console.log("\nTHINK mode is on (runtime echo). Restore the safe configuration when the experiment ends: npm run mode:echo");
 } else if (cmd === "echo") {
   const current = await get("/api/studio/status").catch(() => null);

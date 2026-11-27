@@ -1,0 +1,175 @@
+// Pure rules of the OpenAI Responses route: provider usage field meaning, Luna pricing, terminal-event parsing, and the outbound request check. No network, no model.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
+const { thinkCostUsd, hasThinkPrice, thinkRoute, thinkVendorModel } = await imp("src/runtime/pricing.ts");
+const { parseResponsesUsage, parseResponsesBody, ResponsesSse, checkResponsesRequest, responsesUrl, numericOnly } = await imp("src/runtime/think-responses.ts");
+const { admitInvocation, finalCost } = await imp("src/runtime/think-accounting.ts");
+const { thinkUnavailableReason } = await imp("src/runtime/think-gate.ts");
+
+const L = "openai/gpt-6-luna";
+const near = (a, b) => Math.abs(a - b) < 1e-12;
+const U = { input_tokens: 1000, input_tokens_details: { cached_tokens: 600 }, output_tokens: 300, output_tokens_details: { reasoning_tokens: 200 }, total_tokens: 1300 };
+
+test("price table: Luna is priced and routed; Workers AI models unchanged; lookup is exact (no prototype keys)", () => {
+  assert.equal(hasThinkPrice(L), true);
+  assert.equal(thinkRoute(L), "openai-responses");
+  assert.equal(thinkVendorModel(L), "gpt-6-luna");
+  assert.equal(thinkRoute("@cf/openai/gpt-oss-120b"), "workers-ai");
+  assert.equal(thinkVendorModel("@cf/openai/gpt-oss-120b"), null);
+  for (const m of ["gpt-6-luna", "openai/gpt-6-luna-pro", "toString", "__proto__", "constructor"]) assert.equal(hasThinkPrice(m), false, m);
+  assert.ok(near(thinkCostUsd("@cf/openai/gpt-oss-120b", { inputTokens: 3000, outputTokens: 500 }), 0.001425));
+});
+
+test("Luna cost: cached input at the cached rate, cache-write at its rate, reasoning inside output (never added twice)", () => {
+  // cache-write NOT reported: every non-cached input token is priced at the cache-write rate (upper bound)
+  assert.ok(near(thinkCostUsd(L, { inputTokens: 1000, cachedInputTokens: 600, outputTokens: 300 }), (400 * 0.125 + 600 * 0.01 + 300 * 0.5) / 1e6));
+  // cache-write reported (zero): the plain input rate applies to the rest
+  assert.ok(near(thinkCostUsd(L, { inputTokens: 1000, cachedInputTokens: 600, cacheWriteTokens: 0, outputTokens: 300 }), (400 * 0.10 + 600 * 0.01 + 300 * 0.5) / 1e6));
+  assert.ok(near(thinkCostUsd(L, { inputTokens: 1000, cachedInputTokens: 500, cacheWriteTokens: 200, outputTokens: 0 }), (300 * 0.10 + 500 * 0.01 + 200 * 0.125) / 1e6));
+  // the upper bound is never below the plain-rate figure and exceeds it by at most 25% of the uncached input cost
+  const hi = thinkCostUsd(L, { inputTokens: 10000, outputTokens: 0 }), lo = thinkCostUsd(L, { inputTokens: 10000, cacheWriteTokens: 0, outputTokens: 0 });
+  assert.ok(hi >= lo && near(hi / lo, 1.25));
+});
+
+test("Luna cost refuses what it cannot price: malformed counts, subsets larger than the total, input beyond the priced 272K tier", () => {
+  const bad = [{ inputTokens: -1, outputTokens: 0 }, { inputTokens: 1.5, outputTokens: 0 }, { inputTokens: NaN, outputTokens: 0 }, { inputTokens: 100, cachedInputTokens: 101, outputTokens: 0 },
+    { inputTokens: 100, cachedInputTokens: 60, cacheWriteTokens: 50, outputTokens: 0 }, { inputTokens: 272_001, outputTokens: 1 }];
+  for (const u of bad) assert.equal(thinkCostUsd(L, u), null, JSON.stringify(u));
+  assert.notEqual(thinkCostUsd(L, { inputTokens: 272_000, outputTokens: 1 }), null);
+});
+
+test("usage field meaning: input includes cached, output includes reasoning, total = input + output; violations are NOT interpreted", () => {
+  assert.deepEqual(parseResponsesUsage(U), { inTok: 1000, outTok: 300, cachedTok: 600, writeTok: null, reasoningTok: 200 });
+  assert.deepEqual(parseResponsesUsage({ input_tokens: 5, output_tokens: 1 }), { inTok: 5, outTok: 1, cachedTok: 0, writeTok: null, reasoningTok: null });
+  assert.equal(parseResponsesUsage({ ...U, input_tokens_details: { cached_tokens: 1200 } }), null, "cached larger than input");
+  assert.equal(parseResponsesUsage({ ...U, output_tokens_details: { reasoning_tokens: 301 } }), null, "reasoning larger than output");
+  assert.equal(parseResponsesUsage({ ...U, total_tokens: 1500 }), null, "total that is not input + output (would indicate a different field meaning)");
+  assert.equal(parseResponsesUsage({ ...U, input_tokens: "1000" }), null);
+  assert.equal(parseResponsesUsage({ ...U, output_tokens: -3 }), null);
+  assert.equal(parseResponsesUsage({ input_tokens: 10 }), null, "missing output");
+  assert.equal(parseResponsesUsage(null), null);
+  assert.equal(parseResponsesUsage({ ...U, input_tokens_details: { cached_tokens: 100, cache_write_tokens: 950 } }), null, "cached + written larger than input");
+  assert.equal(parseResponsesUsage({ ...U, input_tokens_details: { cached_tokens: 100, cache_write_tokens: 50 } }).writeTok, 50);
+  // end to end: the parsed usage prices to the same figure as the arithmetic above (600 cached once, 400 non-cached once, 300 output once)
+  const u = parseResponsesUsage(U);
+  assert.ok(near(thinkCostUsd(L, { inputTokens: u.inTok, cachedInputTokens: u.cachedTok, outputTokens: u.outTok }), 206e-6));
+});
+
+test("numericOnly keeps counts and drops everything else (no text can be stored)", () => {
+  assert.deepEqual(numericOnly({ input_tokens: 5, note: "secret text", d: { cached_tokens: 2, s: "x" } }), { input_tokens: 5, d: { cached_tokens: 2 } });
+});
+
+const ev = (e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`;
+const feed = (chunks, sep) => { const p = new ResponsesSse(); const enc = new TextEncoder(); const text = chunks.join(""); if (sep) for (let i = 0; i < text.length; i += sep) p.push(enc.encode(text.slice(i, i + sep))); else p.push(enc.encode(text)); p.end(); return p; };
+const delta = ev({ type: "response.output_text.delta", delta: "hello" });
+const done = (u = U, type = "response.completed", extra = {}) => ev({ type, response: { ...(u ? { usage: u } : {}), ...extra } });
+
+test("stream: completed with usage; byte-by-byte chunking gives the same result; text is never retained", () => {
+  for (const sep of [0, 1, 7]) {
+    const p = feed([delta, done()], sep);
+    assert.equal(p.result.terminal, "completed");
+    assert.equal(p.result.usage.outTok, 300);
+    assert.equal(p.result.finish, "completed");
+    assert.ok(!JSON.stringify(p.result).includes("hello"));
+  }
+});
+
+test("stream: incomplete (token cap) still carries billable usage and says why; failed with usage is measured; failed without usage is unknown", () => {
+  const inc = feed([delta, done(U, "response.incomplete", { incomplete_details: { reason: "max_output_tokens" } })]);
+  assert.equal(inc.result.terminal, "incomplete"); assert.equal(inc.result.finish, "incomplete:max_output_tokens"); assert.ok(inc.result.usage);
+  assert.ok(feed([done(U, "response.failed", { error: { message: "x" } })]).result.usage);
+  const f = feed([done(null, "response.failed", { error: { message: "x" } })]);
+  assert.equal(f.result.terminal, "failed"); assert.equal(f.result.usage, null);
+});
+
+test("stream: interrupted (no terminal event), terminal without usage, and malformed usage are all 'no usage'", () => {
+  assert.equal(feed([delta]).result.terminal, null);
+  assert.equal(feed([delta]).result.usage, null);
+  assert.equal(feed([delta, done(null)]).result.usage, null);
+  assert.equal(feed([delta, done({ ...U, total_tokens: 1 })]).result.usage, null);
+  assert.equal(feed([delta, ev({ type: "error", message: "boom" })]).result.terminal, "error");
+  assert.equal(feed(["data: not json\n\n", "data: [DONE]\n\n"]).result.terminal, null);
+});
+
+test("stream: duplicate terminal events are counted ONCE (the first wins); a later, larger usage is ignored", () => {
+  const p = feed([delta, done(U), done({ ...U, output_tokens: 9999, total_tokens: 10999 })]);
+  assert.equal(p.result.usage.outTok, 300);
+  assert.equal(p.duplicateTerminals, 1);
+});
+
+test("non-streamed body: usage, incomplete status, and unparsable bodies", () => {
+  assert.equal(parseResponsesBody(JSON.stringify({ status: "completed", usage: U })).usage.inTok, 1000);
+  assert.equal(parseResponsesBody(JSON.stringify({ status: "incomplete", incomplete_details: { reason: "max_output_tokens" }, usage: U })).finish, "incomplete:max_output_tokens");
+  assert.equal(parseResponsesBody(JSON.stringify({ status: "completed" })).usage, null);
+  assert.equal(parseResponsesBody("<html>").terminal, null);
+});
+
+// ---- the outbound request check ----------------------------------------------------------------------------------------
+const CFG = { gatewayId: "gw-1", byokAlias: "openai-main" };
+const goodHeaders = () => ({ "content-type": "application/json", "cf-aig-byok-alias": "openai-main", "cf-aig-skip-cache": "true", "cf-aig-max-attempts": "1", "cf-aig-collect-log-payload": "false", "cf-aig-metadata": "{}" });
+const goodBody = () => ({ model: "gpt-6-luna", input: [{ role: "user", content: [{ type: "input_text", text: "hi" }] }], max_output_tokens: 768, store: false, include: ["reasoning.encrypted_content"], reasoning: { effort: "low" },
+  tools: [{ type: "function", name: "listCaseFiles", parameters: {}, strict: false }, { type: "function", name: "startUtility", parameters: {}, strict: false }], tool_choice: "auto", stream: true });
+const chk = (mut = {}, o = {}) => {
+  const body = { ...goodBody(), ...mut };
+  for (const k of Object.keys(mut)) if (mut[k] === undefined) delete body[k];
+  return checkResponsesRequest(L, o.url ?? responsesUrl("gw-1"), { method: o.method ?? "POST", headers: o.headers ?? goodHeaders(), body: o.rawBody ?? JSON.stringify(body) }, o.cfg ?? CFG);
+};
+
+test("outbound check: exactly the declared profile passes and reports its shape", () => {
+  const r = chk();
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.shape, { max_tokens: 768, reasoning_effort: "low", tools: ["listCaseFiles", "startUtility"], messages: 1, route: "openai-responses", store: false, summary: false });
+  assert.equal(chk({ include: undefined }).ok, true);
+  assert.equal(chk({ reasoning: { effort: "low", summary: null } }).ok, true);
+});
+
+test("outbound check: every deviation from the profile is refused BEFORE anything is sent", () => {
+  const cases = {
+    "store not false": chk({ store: true }), "store absent": chk({ store: undefined }), "effort high": chk({ reasoning: { effort: "high" } }), "effort none": chk({ reasoning: { effort: "none" } }),
+    "no reasoning": chk({ reasoning: undefined }), "summary requested": chk({ reasoning: { effort: "low", summary: "detailed" } }), "no token cap": chk({ max_output_tokens: undefined }),
+    "cap too high": chk({ max_output_tokens: 769 }), "cap zero": chk({ max_output_tokens: 0 }), "other model": chk({ model: "gpt-6-luna-pro" }), "service tier": chk({ service_tier: "priority" }),
+    "previous response": chk({ previous_response_id: "resp_1" }), "conversation": chk({ conversation: "c" }), "background": chk({ background: true }), "include other": chk({ include: ["web_search_call.results"] }),
+    "built-in tool": chk({ tools: [{ type: "web_search" }] }), "tool off the allowlist": chk({ tools: [{ type: "function", name: "write", parameters: {} }] }), "tools not a list": chk({ tools: "x" }),
+    "other gateway": chk({}, { url: responsesUrl("gw-2") }), "other provider": chk({}, { url: "https://workers-binding.ai/ai-gateway/gateways/gw-1/anthropic/v1/messages" }),
+    "chat endpoint": chk({}, { url: "https://workers-binding.ai/ai-gateway/gateways/gw-1/openai/v1/chat/completions" }), "direct host": chk({}, { url: "https://api.openai.com/v1/responses" }),
+    "GET (resume)": chk({}, { method: "GET" }), "binary body": checkResponsesRequest(L, responsesUrl("gw-1"), { method: "POST", headers: goodHeaders(), body: new Uint8Array(3) }, CFG), "bad json": chk({}, { rawBody: "{" }), "array body": chk({}, { rawBody: "[]" }),
+    "no alias header": chk({}, { headers: { ...goodHeaders(), "cf-aig-byok-alias": undefined } }), "other alias": chk({}, { headers: { ...goodHeaders(), "cf-aig-byok-alias": "default" } }),
+    "cache allowed": chk({}, { headers: { ...goodHeaders(), "cf-aig-skip-cache": "false" } }), "retries": chk({}, { headers: { ...goodHeaders(), "cf-aig-max-attempts": "3" } }),
+    "payload logging on": chk({}, { headers: { ...goodHeaders(), "cf-aig-collect-log-payload": "true" } }), "payload logging unset": chk({}, { headers: { ...goodHeaders(), "cf-aig-collect-log-payload": undefined } }),
+    "authorization": chk({}, { headers: { ...goodHeaders(), authorization: "Bearer x" } }), "api key": chk({}, { headers: { ...goodHeaders(), "x-api-key": "k" } }), "gateway token": chk({}, { headers: { ...goodHeaders(), "cf-aig-authorization": "Bearer t" } }),
+    "no gateway configured": chk({}, { cfg: { gatewayId: "", byokAlias: "a" } }), "no alias configured": chk({}, { cfg: { gatewayId: "gw-1", byokAlias: "" } })
+  };
+  for (const [name, r] of Object.entries(cases)) assert.equal(r.ok, false, name);
+  assert.equal(checkResponsesRequest("@cf/openai/gpt-oss-120b", responsesUrl("gw-1"), { method: "POST", headers: goodHeaders(), body: JSON.stringify(goodBody()) }, CFG).ok, false, "a Workers AI model has no Responses route");
+});
+
+test("admission and settlement with Responses calls: cached input counts once; unknown or unpriceable usage is never zero", () => {
+  const call = (state, o = {}) => ({ n: 1, state, inTok: 1000, outTok: 300, cachedTok: 600, writeTok: null, ...o });
+  const f = finalCost(L, [call("usage")]);
+  assert.equal(f.known, true); assert.ok(near(f.costUsd, 206e-6));
+  assert.equal(finalCost(L, [call("usage"), call("usage", { n: 2 })]).costUsd, 2 * f.costUsd);
+  for (const s of ["dispatched", "nousage", "error"]) assert.equal(finalCost(L, [call("usage"), call(s, { n: 2 })]).known, false, s);
+  assert.equal(finalCost(L, [call("usage", { inTok: 300_000 })]).known, false, "input beyond the priced tier is unknown, not cheap");
+  assert.equal(finalCost(L, []).kind, "release");
+  const base = { model: L, rowModel: L, requestUsd: 0.03, maxCalls: 5, inputs: { a: "x".repeat(2000) } };
+  assert.equal(admitInvocation({ ...base, calls: [] }).ok, true);
+  assert.match(admitInvocation({ ...base, calls: [call("nousage")] }).reason, /not established/);
+  assert.match(admitInvocation({ ...base, model: "openai/other", rowModel: L, calls: [] }).reason, /fixed/);
+  assert.match(admitInvocation({ ...base, requestUsd: 0.0001, calls: [] }).reason, /exceed/);
+});
+
+test("gate: the Luna route needs the gateway id AND an explicit BYOK alias, besides everything every route needs", () => {
+  const env = { MIRA_THINK_ENABLED: "true", MIRA_THINK_EXPERIMENT_ID: "x1", MIRA_THINK_EXPERIMENT_CAP_USD: "0.3", AI: {} };
+  const name = "case-00000000-0000-0000-0000-000000000000";
+  assert.match(thinkUnavailableReason(env, L, name), /AI_GATEWAY_ID/);
+  assert.match(thinkUnavailableReason({ ...env, AI_GATEWAY_ID: "gw-1" }, L, name), /MIRA_THINK_BYOK_ALIAS/);
+  assert.match(thinkUnavailableReason({ ...env, AI_GATEWAY_ID: "gw-1", MIRA_THINK_BYOK_ALIAS: "bad alias!" }, L, name), /MIRA_THINK_BYOK_ALIAS/);
+  assert.equal(thinkUnavailableReason({ ...env, AI_GATEWAY_ID: "gw-1", MIRA_THINK_BYOK_ALIAS: "openai-main" }, L, name), null);
+  assert.match(thinkUnavailableReason({ ...env, AI_GATEWAY_ID: "gw-1", MIRA_THINK_BYOK_ALIAS: "a", MIRA_PAID_EXECUTION: "true" }, L, name), /Claude paid execution/);
+  assert.equal(thinkUnavailableReason(env, "@cf/openai/gpt-oss-120b", name), null, "the Workers AI route needs neither");
+  assert.match(thinkUnavailableReason({ ...env, AI_GATEWAY_ID: "gw-1", MIRA_THINK_BYOK_ALIAS: "a" }, "openai/gpt-6-luna-pro", name), /no price known/);
+});

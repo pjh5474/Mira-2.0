@@ -11,14 +11,22 @@ export function modeVars(mode, opts = {}) {
   if (mode === "live") return { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean" };
   if (mode === "think") {
     const { experimentId, capUsd } = opts;
+    const model = opts.model ?? THINK_MODEL;
+    if (!THINK_MODELS.includes(model)) throw new Error(`think mode --model must be one of: ${THINK_MODELS.join(", ")}`);
+    const luna = model === LUNA_MODEL;
+    if (luna && !/^[A-Za-z0-9._-]{1,64}$/.test(opts.byokAlias ?? "")) throw new Error("the Luna model needs --byok-alias <name of the OpenAI key alias stored in the AI Gateway> (a name, never a key)");
+    if (!luna && opts.byokAlias) throw new Error("--byok-alias applies only to the openai/gpt-6-luna model");
     if (!EXPERIMENT_ID.test(experimentId ?? "")) throw new Error("think mode needs --experiment <id> (a-z, 0-9, '-', up to 30 characters)");
     if (!(Number(capUsd) > 0) || Number(capUsd) > 5) throw new Error("think mode needs --cap-usd greater than 0 and at most 5 (the experiment-wide cap)");
-    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)) };
+    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, ...(luna ? { MIRA_THINK_BYOK_ALIAS: opts.byokAlias } : {}) };
   }
   throw new Error(`unknown mode ${mode}`);
 }
 
 export const THINK_MODEL = "@cf/openai/gpt-oss-120b";
+export const LUNA_MODEL = "openai/gpt-6-luna";
+export const THINK_MODELS = [THINK_MODEL, LUNA_MODEL];
+const ROUTE = { [THINK_MODEL]: "workers-ai", [LUNA_MODEL]: "openai-responses" };
 export const THINK_PROFILE = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0 };
 export const THINK_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"];
 
@@ -38,7 +46,11 @@ export function violations(mode, s, expect = {}) {
   if (mode === "think") {
     if (expect.experimentId !== undefined && s.thinkExperiment?.id !== expect.experimentId) out.push(`experiment is ${s.thinkExperiment?.id ?? "none"}, expected ${expect.experimentId}`);
     if (expect.capUsd !== undefined && Number(s.thinkExperiment?.capUsd) !== Number(expect.capUsd)) out.push(`experiment cap is ${s.thinkExperiment?.capUsd}, expected ${expect.capUsd}`);
-    if (s.thinkModel !== (expect.model ?? THINK_MODEL)) out.push(`Think model is ${s.thinkModel}, expected ${expect.model ?? THINK_MODEL}`);
+    const wantModel = expect.model ?? THINK_MODEL;
+    if (s.thinkModel !== wantModel) out.push(`Think model is ${s.thinkModel}, expected ${wantModel}`);
+    // Only reported when the status carries it (versions before the Responses route do not): then it must match the model, and the OpenAI route needs its gateway id and alias.
+    if (s.thinkRoute !== undefined && s.thinkRoute !== ROUTE[wantModel]) out.push(`Think route is ${s.thinkRoute}, expected ${ROUTE[wantModel]}`);
+    if (wantModel === LUNA_MODEL && s.thinkOpenAiRouteConfigured !== true) out.push("the OpenAI route is not configured on the deployment (AI Gateway id and BYOK alias)");
     const p = s.thinkProfile;
     if (!p) out.push("status does not report the Think profile (old version?)");
     else {

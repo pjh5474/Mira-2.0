@@ -33,14 +33,46 @@ export function guardDecision(costUsd: number | null, limitUsd: number, msSinceS
   return msSinceStaged > graceMs ? "usage_unavailable" : null;
 }
 
-// Workers AI (Think routing) prices, USD per million tokens, from the Workers AI pricing page read 2026-11-27 (neurons converted at the page's
-// per-model USD figures). Workers AI reports no cache tokens. An unlisted model has no price: Think refuses to run it (no unaccounted fallback).
-const WORKERS_AI_PRICES: Record<string, { input: number; output: number }> = {
-  "@cf/openai/gpt-oss-120b": { input: 0.35, output: 0.75 },
-  "@cf/openai/gpt-oss-20b": { input: 0.2, output: 0.3 }
+// Think routing prices, USD per million tokens. An unlisted model has no price: Think refuses to run it (no unaccounted fallback).
+// - Workers AI rows: from the Workers AI pricing page read 2026-11-27 (neurons converted at the page's per-model USD figures). No cache tokens are reported.
+// - openai/gpt-6-luna: OpenAI model page read 2026-11-28 (Standard processing): input 0.10, cached input 0.01, cache writes 0.125, output 0.50. Prompts above 272K
+//   input tokens are billed at 2x input / 1.5x output: that tier is NOT priced here (Mira caps input far below it), so a larger reported input is UNKNOWN spend.
+//   Batch/Flex (50%) and Fast (2x) are never requested; the boundary refuses a request that names a service tier.
+export type ThinkRoute = "workers-ai" | "openai-responses";
+interface ThinkPrice { route: ThinkRoute; input: number; output: number; cachedInput?: number; cacheWrite?: number; maxPricedInput?: number; vendorModel?: string }
+const THINK_PRICES: Record<string, ThinkPrice> = {
+  "@cf/openai/gpt-oss-120b": { route: "workers-ai", input: 0.35, output: 0.75 },
+  "@cf/openai/gpt-oss-20b": { route: "workers-ai", input: 0.2, output: 0.3 },
+  "openai/gpt-6-luna": { route: "openai-responses", vendorModel: "gpt-6-luna", input: 0.1, output: 0.5, cachedInput: 0.01, cacheWrite: 0.125, maxPricedInput: 272_000 }
 };
-export const hasThinkPrice = (model: string) => model in WORKERS_AI_PRICES;
-export function thinkCostUsd(model: string, u: { inputTokens: number; outputTokens: number }): number | null {
-  const p = WORKERS_AI_PRICES[model];
-  return p ? (u.inputTokens * p.input + u.outputTokens * p.output) / 1e6 : null;
+export const hasThinkPrice = (model: string) => Object.hasOwn(THINK_PRICES, model);
+export const thinkRoute = (model: string): ThinkRoute | null => (hasThinkPrice(model) ? THINK_PRICES[model]!.route : null);
+/** The provider's own model id for a gateway route (what the request body must name), or null. */
+export const thinkVendorModel = (model: string): string | null => (hasThinkPrice(model) ? THINK_PRICES[model]!.vendorModel ?? null : null);
+
+export interface ThinkUsage {
+  /** Total input tokens as the provider reports them. For the Responses API this INCLUDES the cached tokens (cached is a subset, not an addition). */
+  inputTokens: number;
+  /** Total output tokens. For the Responses API this INCLUDES reasoning tokens (reasoning is a subset, never added again). */
+  outputTokens: number;
+  cachedInputTokens?: number;
+  /** Tokens written to the cache, only when the provider reports them; undefined = not reported. */
+  cacheWriteTokens?: number;
+}
+
+/**
+ * Estimated cost in USD at list price, or null when it cannot be established (unpriced model, malformed counts, input beyond the priced tier).
+ * Input is split cached / cache-written / other. When the provider does not report cache-write tokens, ALL non-cached input is priced at the cache-write
+ * rate: an upper bound (at most 25% above the plain input rate for Luna), chosen so an estimate can only err high.
+ */
+export function thinkCostUsd(model: string, u: ThinkUsage): number | null {
+  if (!hasThinkPrice(model)) return null;
+  const p = THINK_PRICES[model]!;
+  const cached = u.cachedInputTokens ?? 0, written = u.cacheWriteTokens ?? 0;
+  if (![u.inputTokens, u.outputTokens, cached, written].every((n) => Number.isInteger(n) && n >= 0) || cached + written > u.inputTokens) return null;
+  if (p.maxPricedInput !== undefined && u.inputTokens > p.maxPricedInput) return null;
+  const plain = u.inputTokens - cached - written;
+  const plainRate = u.cacheWriteTokens === undefined && p.cacheWrite !== undefined ? p.cacheWrite : p.input;
+  const usd = plain * plainRate + cached * (p.cachedInput ?? p.input) + written * (p.cacheWrite ?? p.input) + u.outputTokens * p.output;
+  return usd / 1e6;
 }

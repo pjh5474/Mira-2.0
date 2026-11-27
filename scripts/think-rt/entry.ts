@@ -9,10 +9,21 @@ export class ThinkTestAgent extends ProjectAgent {
   unsafeApprove(id: string) { return this.approveExecution(id); }
   testResetAcks(runId: string) { this.ctx.storage.sql.exec("UPDATE think_req SET exp_ack = 0, case_ack = 0 WHERE run_id = ?", runId); }
   testAge(runId: string, ms: number) { this.ctx.storage.sql.exec("UPDATE think_req SET created_at = created_at - ? WHERE run_id = ?", ms, runId); }
+  /** Calls the metered binding directly, OUTSIDE any turn (what a stray code path or an SDK-scheduled continuation would do). Returns the refusal text or "reached". */
+  async testRawBinding(kind: "run" | "fetch", url: string, body: unknown) {
+    const ai = this.getAIBinding() as unknown as { run: (m: string, i: unknown) => Promise<unknown>; fetch: (u: string, i: RequestInit) => Promise<Response>; gateway?: unknown };
+    try { if (kind === "run") await ai.run(String(url), body); else await ai.fetch(url, { method: "POST", body: JSON.stringify(body), headers: {} }); return "reached"; } catch (e) { return (e as Error).message; }
+  }
+  testBindingKeys() { return Object.keys(this.getAIBinding() as object).sort(); }
+  /** The model the SDK would use, as seen from outside: a string id (Workers AI) or a LanguageModel descriptor (Responses route). */
+  testModelKind() { const m = this.getModel(); return typeof m === "string" ? m : `${(m as { provider?: string }).provider}:${(m as { modelId?: string }).modelId}`; }
 }
 export { ThinkTestAgent as ProjectAgent };
 
-type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null; delayMs?: number } | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null } | { kind: "error"; message: string } | { kind: "hang" };
+/** Responses-route options on text/tool steps: `cached` input tokens, `terminal` (completed|incomplete|failed|none = the stream just ends|dup = the terminal event twice), `reasoning` tokens, `total` (override), `usageRaw` (replace the usage object). `http` = the gateway answers with that status. */
+type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null; delayMs?: number; cached?: number; terminal?: string; reasoning?: number; total?: number; usageRaw?: unknown }
+  | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null; cached?: number; terminal?: string }
+  | { kind: "error"; message: string } | { kind: "hang" } | { kind: "http"; status: number };
 
 /** Records every inference call (the single source of truth for "how many times was the provider invoked") and serves scripted steps. */
 export class FakeAiLog extends DurableObject<Env> {
@@ -37,6 +48,8 @@ const sse = (chunks: unknown[]) => new ReadableStream<Uint8Array>({ start(c) { c
 
 /** Fake Workers AI binding (same `run(model, inputs, options)` shape the provider calls). */
 export class FakeAI extends WorkerEntrypoint<Env & { FAKE_LOG: DurableObjectNamespace<FakeAiLog> }> {
+  /** The gateway path (`binding.fetch`): a service binding delivers it here as a Request. */
+  async fetch(req: Request) { return fakeGateway(this.env, req); }
   async run(model: string, inputs: { stream?: boolean }) {
     const step = await this.env.FAKE_LOG.getByName("log").record(model, inputs);
     if (step.kind === "error") throw new Error(step.message);
@@ -50,6 +63,37 @@ export class FakeAI extends WorkerEntrypoint<Env & { FAKE_LOG: DurableObjectName
     if (inputs.stream) return sse(chunks);
     return { response: step.kind === "text" ? step.text : "", tool_calls: step.kind === "tool" ? [{ name: step.name, arguments: step.args }] : [], ...(usage ? { usage } : {}) };
   }
+}
+
+const ev = (e: unknown) => `event: ${(e as { type: string }).type}
+data: ${JSON.stringify(e)}
+
+`;
+/** Fake AI Gateway (what `binding.fetch` reaches for the OpenAI Responses route). Records the exact URL, headers and body, then serves a scripted Responses stream. */
+async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiLog> }, req: Request): Promise<Response> {
+  const body = JSON.parse(await req.text()) as { model: string; stream?: boolean };
+  const step = await env.FAKE_LOG.getByName("log").record(`openai/${body.model}`, { url: req.url, method: req.method, headers: Object.fromEntries(req.headers), body });
+  if (step.kind === "error") throw new Error(step.message);
+  if (step.kind === "hang") await new Promise(() => undefined);
+  if (step.kind === "http") return new Response(JSON.stringify({ error: { message: "provider error", type: "server_error" } }), { status: step.status, headers: { "content-type": "application/json" } });
+  const s = step as Extract<Step, { kind: "text" | "tool" }>;
+  const p = s.usage === null ? null : (s.usage?.p ?? 100), c = s.usage === null ? 0 : (s.usage?.c ?? 10);
+  const reasoning = "reasoning" in s ? s.reasoning : undefined;
+  const usage = p === null ? undefined : (s as { usageRaw?: unknown }).usageRaw ?? { input_tokens: p, input_tokens_details: { cached_tokens: s.cached ?? 0 }, output_tokens: c, ...(reasoning !== undefined ? { output_tokens_details: { reasoning_tokens: reasoning } } : {}), total_tokens: (s as { total?: number }).total ?? p + c };
+  const terminal = s.terminal ?? "completed";
+  const events: unknown[] = [{ type: "response.created", response: { id: "resp_1", created_at: 1, model: body.model } }];
+  if (s.kind === "text") events.push({ type: "response.output_item.added", output_index: 0, item: { type: "message", id: "m1" } }, { type: "response.output_text.delta", item_id: "m1", output_index: 0, content_index: 0, delta: s.text },
+    { type: "response.output_item.done", output_index: 0, item: { type: "message", id: "m1", status: "completed", content: [{ type: "output_text", text: s.text, annotations: [] }] } });
+  else { const args = JSON.stringify(s.args); events.push({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "fc1", call_id: "call_1", name: s.name, arguments: "" } },
+    { type: "response.function_call_arguments.delta", item_id: "fc1", output_index: 0, delta: args }, { type: "response.function_call_arguments.done", item_id: "fc1", output_index: 0, arguments: args },
+    { type: "response.output_item.done", output_index: 0, item: { type: "function_call", id: "fc1", call_id: "call_1", name: s.name, arguments: args, status: "completed" } }); }
+  const fin = (type: string) => ({ type, response: { ...(usage ? { usage } : {}), ...(type === "response.incomplete" ? { incomplete_details: { reason: "max_output_tokens" } } : {}) } });
+  if (terminal === "completed") events.push(fin("response.completed"));
+  else if (terminal === "incomplete") events.push(fin("response.incomplete"));
+  else if (terminal === "failed") events.push({ type: "response.failed", sequence_number: 9, response: { ...(usage ? { usage } : {}), error: { code: "server_error", message: "failed" } } });
+  else if (terminal === "dup") events.push(fin("response.completed"), fin("response.completed"));
+  // terminal === "none": the stream just ends (an interrupted connection)
+  return new Response(events.map(ev).join(""), { status: 200, headers: { "content-type": "text/event-stream" } });
 }
 
 /** Test routes: direct stubs only (no Studio auth involved; the real Studio routes are exercised by the separate studio tests). */

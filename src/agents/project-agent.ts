@@ -1,9 +1,13 @@
 import { Think, action, skills } from "@cloudflare/think";
+import { createOpenAI } from "@ai-sdk/openai";
+import { createAI } from "agents/models/ai-sdk";
 import type { UIMessage } from "ai";
 import { tool } from "ai";
 import { z } from "zod";
 import { parseBudget } from "../runtime/budget-config";
 import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, admitInvocation, finalCost, resultUsage, type CallRow, type Final } from "../runtime/think-accounting";
+import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
+import { ResponsesSse, checkResponsesRequest, parseResponsesBody, type Finished } from "../runtime/think-responses";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { limitsOf } from "../studio/limits";
 import { UTILITIES, unavailableReason as utilityUnavailable } from "../utilities/contracts";
@@ -21,6 +25,7 @@ type Row = {
   settle_kind: "release" | "settle" | null; outcome: string | null; cost_usd: number | null; cost_known: number | null; in_tok: number; out_tok: number; why: string | null;
   terminal_at: number | null; exp_ack: number; case_ack: number; config: string;
 };
+type Raw = { run: (m: string, i: unknown, o?: unknown) => Promise<unknown>; fetch?: (u: string, init?: RequestInit) => Promise<Response> };
 type TurnCtx = Parameters<Think<Env>["beforeTurn"]>[0];
 export type RequestState = "pending_approval" | "answered" | "empty" | "refused" | "failed" | "in_progress" | "uncertain_usage";
 
@@ -50,7 +55,24 @@ export class ProjectAgent extends Think<Env> {
   /** NO automatic retries: an interrupted turn stays interrupted (accounted at measured usage; unknown usage keeps its reservation flagged). Must be a class field. */
   chatRecovery = { maxAttempts: 1, maxInterruptedAttempts: 1, shouldKeepRecovering: () => false, terminalMessage: "The request was interrupted and was not retried." };
 
-  getModel() { return this.env.MIRA_THINK_MODEL || DEFAULT_THINK_MODEL; }
+  /** The configured model id (a key of the price table). `getModel()` turns it into what the SDK needs; every other use reads this string. */
+  #modelId(): string { return String(this.env.MIRA_THINK_MODEL || DEFAULT_THINK_MODEL); }
+
+  /**
+   * Workers AI ids are passed as strings: Think builds its provider on `getAIBinding()` (metered `run`). The Luna route is a vendor Responses model sent through
+   * AI Gateway by `createAI`; it can only reach the provider through the SAME metered binding (`fetch`), never the raw one. No other model is ever returned.
+   */
+  getModel() {
+    const id = this.#modelId();
+    const vendor = thinkVendorModel(id);
+    if (thinkRoute(id) !== "openai-responses" || !vendor) return id;
+    const ai = createAI({
+      binding: this.getAIBinding(), id: this.env.AI_GATEWAY_ID || "unconfigured", skipCache: true, byokAlias: this.env.MIRA_THINK_BYOK_ALIAS || "unconfigured",
+      retries: { maxAttempts: 1 }, metadata: { agent_role: "think", env: this.env.MIRA_ENV || "dev" }
+    });
+    // apiKey is a placeholder the gateway path strips; payload logging is disabled with the documented -payload header (createAI's collectLog maps to a different header).
+    return ai(createOpenAI({ apiKey: "unused", headers: { "cf-aig-collect-log-payload": "false" } }).responses(vendor));
+  }
 
   getSystemPrompt() { return INSTRUCTIONS; }
 
@@ -116,7 +138,9 @@ export class ProjectAgent extends Think<Env> {
       maxSteps: THINK_PROFILE.maxSteps,
       maxOutputTokens: THINK_PROFILE.maxOutputTokens,
       maxRetries: THINK_PROFILE.maxRetries,
-      providerOptions: { "workers-ai": { reasoning_effort: THINK_PROFILE.reasoningEffort } },
+      providerOptions: thinkRoute(this.#modelId()) === "openai-responses"
+        ? { openai: { reasoningEffort: THINK_PROFILE.reasoningEffort, reasoningSummary: null, store: false, include: ["reasoning.encrypted_content"] } }
+        : { "workers-ai": { reasoning_effort: THINK_PROFILE.reasoningEffort } },
       sendReasoning: false,
       activeTools: [...ACTIVE_TOOLS],
       instructions: ctx.system.replace(/^- You can inspect and edit the agent workspace using the available file tools\.\n?/m, "")
@@ -124,7 +148,7 @@ export class ProjectAgent extends Think<Env> {
   }
 
   /** Why Think cannot run now, or null (see think-gate.ts). */
-  unavailableReason(): string | null { return thinkUnavailableReason(this.env as ThinkGateEnv, String(this.getModel()), this.name); }
+  unavailableReason(): string | null { return thinkUnavailableReason(this.env as ThinkGateEnv, this.#modelId(), this.name); }
 
   // ---- durable request records -----------------------------------------------------------------------------------------
 
@@ -136,14 +160,18 @@ export class ProjectAgent extends Think<Env> {
         submission_id TEXT, request_id TEXT, created_at INTEGER NOT NULL, exp_reserved INTEGER NOT NULL DEFAULT 0, case_reserved INTEGER NOT NULL DEFAULT 0, settle_kind TEXT, outcome TEXT, cost_usd REAL, cost_known INTEGER,
         in_tok INTEGER NOT NULL DEFAULT 0, out_tok INTEGER NOT NULL DEFAULT 0, why TEXT, terminal_at INTEGER, exp_ack INTEGER NOT NULL DEFAULT 0, case_ack INTEGER NOT NULL DEFAULT 0, config TEXT NOT NULL DEFAULT '{}')`);
       s.exec(`CREATE TABLE IF NOT EXISTS think_call (run_id TEXT NOT NULL, n INTEGER NOT NULL, state TEXT NOT NULL, est_in INTEGER NOT NULL, in_tok INTEGER NOT NULL DEFAULT 0, out_tok INTEGER NOT NULL DEFAULT 0, finish TEXT, req TEXT, at INTEGER NOT NULL, PRIMARY KEY (run_id, n))`);
+      // Columns added for the Responses route; tables created by earlier versions are migrated in place (new columns default to "not reported").
+      const have = s.exec<{ name: string }>("PRAGMA table_info(think_call)").toArray().map((c) => c.name);
+      for (const [col, def] of [["cached_tok", "INTEGER NOT NULL DEFAULT 0"], ["write_tok", "INTEGER"], ["usage_raw", "TEXT"]] as const) if (!have.includes(col)) s.exec(`ALTER TABLE think_call ADD COLUMN ${col} ${def}`);
       this.#ready = true;
     }
     return s;
   }
   #row(where: string, ...args: (string | number)[]): Row | undefined { return this.#sql().exec<Row>(`SELECT * FROM think_req WHERE ${where} LIMIT 1`, ...args).toArray()[0]; }
-  #calls(runId: string): (CallRow & { finish: string | null; est_in: number; req: string | null })[] {
-    return this.#sql().exec<{ n: number; state: CallRow["state"]; in_tok: number; out_tok: number; finish: string | null; est_in: number; req: string | null }>("SELECT n, state, in_tok, out_tok, finish, est_in, req FROM think_call WHERE run_id = ? ORDER BY n", runId)
-      .toArray().map((r) => ({ n: r.n, state: r.state, inTok: r.in_tok, outTok: r.out_tok, finish: r.finish, est_in: r.est_in, req: r.req }));
+  #calls(runId: string): (CallRow & { finish: string | null; est_in: number; req: string | null; usageRaw: string | null })[] {
+    return this.#sql().exec<{ n: number; state: CallRow["state"]; in_tok: number; out_tok: number; cached_tok: number; write_tok: number | null; finish: string | null; est_in: number; req: string | null; usage_raw: string | null }>(
+      "SELECT n, state, in_tok, out_tok, cached_tok, write_tok, finish, est_in, req, usage_raw FROM think_call WHERE run_id = ? ORDER BY n", runId)
+      .toArray().map((r) => ({ n: r.n, state: r.state, inTok: r.in_tok, outTok: r.out_tok, cachedTok: r.cached_tok, writeTok: r.write_tok, finish: r.finish, est_in: r.est_in, req: r.req, usageRaw: r.usage_raw }));
   }
 
   /** The request this turn belongs to: booked, submitted, not yet terminal, and bound to the turn's request id. */
@@ -154,27 +182,43 @@ export class ProjectAgent extends Think<Env> {
 
   // ---- the model boundary ------------------------------------------------------------------------------------------------
 
+  /**
+   * The ONLY binding the SDK ever sees. It exposes exactly two methods and both go through the same admission: `run` (Workers AI route) and `fetch` (OpenAI Responses
+   * route through AI Gateway). The raw `env.AI` is never handed out; a method that does not belong to the configured model's route is refused, so there is no
+   * fallback model or route. Anything else on the binding (for example `gateway()`) does not exist here and therefore cannot be used.
+   */
   getAIBinding() {
-    const real = super.getAIBinding() as unknown as { run: (m: string, i: unknown, o?: unknown) => Promise<unknown> };
-    return { run: (model: string, inputs: unknown, options?: unknown) => this.#invoke(real, model, inputs, options) } as unknown as Ai;
+    const real = super.getAIBinding() as unknown as Raw;
+    return { run: (m: string, i: unknown, o?: unknown) => this.#invokeRun(real, m, i, o), fetch: (u: unknown, init?: RequestInit) => this.#invokeFetch(real, u, init) } as unknown as Ai;
   }
 
-  async #invoke(real: { run: (m: string, i: unknown, o?: unknown) => Promise<unknown> }, model: string, inputs: unknown, options: unknown): Promise<unknown> {
+  /** Steps shared by both routes: mode re-check, then the booked request bound to THIS turn. */
+  #bound(): Row {
     const refuse = (why: string): never => { throw new Error(`inference refused: ${why}`); };
     const mode = this.unavailableReason();
     if (mode) refuse(mode);
     const row = this.#activeFor(this.activeTurn?.requestId);
-    if (!row) return refuse("no booked request is bound to this turn");
+    return row ?? refuse("no booked request is bound to this turn");
+  }
+
+  /** Admission, then a durable dispatch row written BEFORE the provider is called. Returns the call's settle function. */
+  #dispatch(row: Row, model: string, inputs: unknown, shape: Record<string, unknown>) {
     const calls = this.#calls(row.run_id);
     const adm = admitInvocation({ model, rowModel: row.model, requestUsd: row.request_usd, calls, maxCalls: THINK_PROFILE.maxSteps, inputs });
-    if (!adm.ok) return refuse(adm.reason);
-    const i = inputs as { max_tokens?: number; reasoning_effort?: unknown; tools?: { function?: { name?: string }; name?: string }[]; messages?: unknown[] };
+    if (!adm.ok) throw new Error(`inference refused: ${adm.reason}`);
     const n = calls.length + 1;
-    // The dispatch is recorded durably BEFORE the provider is called: an interrupted dispatch can never look like "no call".
-    this.#sql().exec("INSERT INTO think_call (run_id, n, state, est_in, req, at) VALUES (?,?,?,?,?,?)", row.run_id, n, "dispatched", adm.estInput,
-      JSON.stringify({ max_tokens: i.max_tokens ?? null, reasoning_effort: i.reasoning_effort ?? null, tools: (i.tools ?? []).map((t) => t.function?.name ?? t.name ?? "?"), messages: i.messages?.length ?? 0 }), Date.now());
-    const setCall = (state: CallRow["state"], u: { inTok: number; outTok: number } | null, finish: string | null) =>
-      this.#sql().exec("UPDATE think_call SET state = ?, in_tok = ?, out_tok = ?, finish = COALESCE(?, finish) WHERE run_id = ? AND n = ?", state, u?.inTok ?? 0, u?.outTok ?? 0, finish, row.run_id, n);
+    this.#sql().exec("INSERT INTO think_call (run_id, n, state, est_in, req, at) VALUES (?,?,?,?,?,?)", row.run_id, n, "dispatched", adm.estInput, JSON.stringify(shape), Date.now());
+    // Only a call still in "dispatched" can be settled: a second terminal report for the same call changes nothing.
+    return (state: CallRow["state"], u: { inTok: number; outTok: number; cachedTok?: number; writeTok?: number | null } | null, finish: string | null, usageRaw?: string | null) =>
+      this.#sql().exec("UPDATE think_call SET state = ?, in_tok = ?, out_tok = ?, cached_tok = ?, write_tok = ?, usage_raw = ?, finish = COALESCE(?, finish) WHERE run_id = ? AND n = ? AND state = 'dispatched'",
+        state, u?.inTok ?? 0, u?.outTok ?? 0, u?.cachedTok ?? 0, u?.writeTok ?? null, usageRaw ?? null, finish, row.run_id, n);
+  }
+
+  async #invokeRun(real: Raw, model: string, inputs: unknown, options: unknown): Promise<unknown> {
+    const row = this.#bound();
+    if (thinkRoute(row.model) !== "workers-ai") throw new Error("inference refused: this model has no Workers AI route");
+    const i = inputs as { max_tokens?: number; reasoning_effort?: unknown; tools?: { function?: { name?: string }; name?: string }[]; messages?: unknown[] };
+    const setCall = this.#dispatch(row, model, inputs, { max_tokens: i.max_tokens ?? null, reasoning_effort: i.reasoning_effort ?? null, tools: (i.tools ?? []).map((t) => t.function?.name ?? t.name ?? "?"), messages: i.messages?.length ?? 0, route: "workers-ai" });
     let out: unknown;
     try { out = await real.run(model, inputs, options); } catch (e) { setCall("error", null, null); throw e; }
     if (out instanceof ReadableStream) {
@@ -191,12 +235,37 @@ export class ProjectAgent extends Think<Env> {
     return out;
   }
 
+  /** The Responses route. The outbound request is checked as it is about to be sent (see think-responses.ts); usage comes from the provider's terminal event, never from the SDK's summary. */
+  async #invokeFetch(real: Raw, url: unknown, init: RequestInit | undefined): Promise<Response> {
+    const row = this.#bound();
+    if (thinkRoute(row.model) !== "openai-responses") throw new Error("inference refused: this model has no Responses route");
+    if (typeof real.fetch !== "function") throw new Error("inference refused: the AI binding has no fetch");
+    const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "" });
+    if (!chk.ok) throw new Error(`inference refused: ${chk.reason}`);
+    const setCall = this.#dispatch(row, row.model, chk.body, chk.shape as unknown as Record<string, unknown>);
+    const settle = (f: Finished) => setCall(f.usage ? "usage" : "nousage", f.usage ? { inTok: f.usage.inTok, outTok: f.usage.outTok, cachedTok: f.usage.cachedTok, writeTok: f.usage.writeTok } : null, f.finish, f.usageRaw);
+    let res: Response;
+    try { res = await real.fetch(String(url), init); } catch (e) { setCall("error", null, null); throw e; }
+    if (!res.ok) { setCall("error", null, `http:${res.status}`); return res; } // an unsuccessful provider answer: spend is not established
+    if (res.body && (res.headers.get("content-type") ?? "").includes("text/event-stream")) {
+      const parser = new ResponsesSse();
+      let recorded = false;
+      const record = () => { if (!recorded && parser.result.terminal) { recorded = true; settle(parser.result); } };
+      return new Response(res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) { parser.push(chunk); record(); controller.enqueue(chunk); },
+        flush() { parser.end(); record(); if (!recorded) { recorded = true; setCall("nousage", null, "no_terminal_event"); } }
+      })), { status: res.status, statusText: res.statusText, headers: res.headers });
+    }
+    settle(parseResponsesBody(await res.clone().text()));
+    return res;
+  }
+
   // ---- admission, settlement, recovery ----------------------------------------------------------------------------------
 
   #finalize(runId: string, outcome: string, note?: string): boolean {
     const row = this.#row("run_id = ?", runId);
     if (!row || row.settle_kind) return false;
-    const f: Final = finalCost(row.model, this.#calls(runId).map(({ n, state, inTok, outTok }) => ({ n, state, inTok, outTok })));
+    const f: Final = finalCost(row.model, this.#calls(runId).map(({ n, state, inTok, outTok, cachedTok, writeTok }) => ({ n, state, inTok, outTok, cachedTok, writeTok })));
     const why = f.kind === "release" ? note ?? f.why : f.known ? note ?? null : [note, f.why].filter(Boolean).join("; ");
     this.#sql().exec("UPDATE think_req SET settle_kind = ?, outcome = ?, cost_usd = ?, cost_known = ?, in_tok = ?, out_tok = ?, why = ?, terminal_at = ? WHERE run_id = ?",
       f.kind, outcome, f.costUsd, f.kind === "release" || f.known ? 1 : 0, f.kind === "release" ? 0 : f.inTok, f.kind === "release" ? 0 : f.outTok, why, Date.now(), runId);
@@ -256,8 +325,8 @@ export class ProjectAgent extends Think<Env> {
     const expName = `experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`;
     const expCap = parseBudget(this.env.MIRA_THINK_EXPERIMENT_CAP_USD, 0);
     const runId = `think-${crypto.randomUUID()}`;
-    const model = String(this.getModel());
-    const config = JSON.stringify({ ...THINK_PROFILE, activeTools: ACTIVE_TOOLS, maxInputTokensPerCall: MAX_INPUT_TOKENS_PER_CALL, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID });
+    const model = this.#modelId();
+    const config = JSON.stringify({ ...THINK_PROFILE, route: thinkRoute(model), activeTools: ACTIVE_TOOLS, maxInputTokensPerCall: MAX_INPUT_TOKENS_PER_CALL, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID });
     // exp_reserved / case_reserved are written as INTENT before the remote reservation; a known refusal clears them.
     s.exec("INSERT INTO think_req (run_id, idem_key, payload_hash, state, exp_name, model, request_usd, created_at, exp_reserved, case_reserved, config) VALUES (?,?,?,?,?,?,?,?,1,1,?)", runId, key, hash, "claimed", expName, model, requestUsd, Date.now(), config);
     const label = `request:${runId}`;
@@ -345,7 +414,7 @@ export class ProjectAgent extends Think<Env> {
   async requestRecord(runId: string) {
     const r = this.#row("run_id = ?", runId);
     if (!r) return null;
-    return { ...r, config: JSON.parse(r.config), calls: this.#calls(runId).map((c) => ({ n: c.n, state: c.state, inputTokens: c.inTok, outputTokens: c.outTok, finishReason: c.finish, estInput: c.est_in, request: c.req ? JSON.parse(c.req) : null })) };
+    return { ...r, config: JSON.parse(r.config), calls: this.#calls(runId).map((c) => ({ n: c.n, state: c.state, inputTokens: c.inTok, outputTokens: c.outTok, cachedInputTokens: c.cachedTok ?? 0, cacheWriteTokens: c.writeTok ?? null, usageRaw: c.usageRaw ? JSON.parse(c.usageRaw) : null, finishReason: c.finish, estInput: c.est_in, request: c.req ? JSON.parse(c.req) : null })) };
   }
   async requests() { return this.#sql().exec<{ run_id: string }>("SELECT run_id FROM think_req ORDER BY created_at").toArray().map((x) => x.run_id); }
 

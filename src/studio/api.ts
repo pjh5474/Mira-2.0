@@ -3,6 +3,7 @@
 // the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
 import { ACTIVE_TOOLS, THINK_PROFILE } from "../runtime/think-accounting";
+import { thinkRoute } from "../runtime/pricing";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { checkGate } from "../runtime/gate";
 import { safeName } from "../runtime/workspace";
@@ -42,6 +43,9 @@ export const studioConfig = (env: Env) => ({
   version: (env as { CF_VERSION_METADATA?: { id?: string } }).CF_VERSION_METADATA?.id ?? null,
   thinkExperiment: env.MIRA_THINK_EXPERIMENT_ID ? { id: env.MIRA_THINK_EXPERIMENT_ID, capUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0) } : null,
   thinkModel: env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b",
+  thinkRoute: thinkRoute(env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b"),
+  // Booleans only: whether the OpenAI route has its gateway id and BYOK alias configured (the key itself lives in the gateway and is never visible here).
+  thinkOpenAiRouteConfigured: !!env.AI_GATEWAY_ID && !!env.MIRA_THINK_BYOK_ALIAS,
   thinkBudgetUsd: parseBudget(env.MIRA_BUDGET_THINK_USD, 0.1),
   budget: limitsOf(env),
   writerTasks: WRITER_TASKS,

@@ -3,6 +3,7 @@
 // Refuses to run unless the deployment is echo with paid execution disabled. Purges its own synthetic case at the end.
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { runPython } from "./lib/python.mjs";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -47,7 +48,7 @@ const dl = await api("GET", `/cases/${cid}/runs/${ok.runId}/artifacts/document-t
 check("workbook downloads; SHA-256 matches the record and the header", dl.status === 200 && createHash("sha256").update(dl.buf).digest("hex") === view.artifacts[0].sha256 && dl.headers.get("x-mira-sha256") === view.artifacts[0].sha256);
 const dir = mkdtempSync(join(tmpdir(), "ut-")); writeFileSync(join(dir, "o.xlsx"), dl.buf);
 writeFileSync(join(dir, "c.py"), `import zipfile,re,sys\nz=zipfile.ZipFile(sys.argv[1]);w=z.read("xl/workbook.xml").decode();ss=z.read("xl/sharedStrings.xml").decode()\nprint("|".join(re.findall(r'<sheet [^>]*name="([^"]+)"',w)));print("모의 실행" in ss, "충돌" in ss, "cannot" in ss or "판단 불가" in ss)\n`);
-const py = spawnSync("python", [join(dir, "c.py"), join(dir, "o.xlsx")], { encoding: "utf8" });
+const py = runPython([join(dir, "c.py"), join(dir, "o.xlsx")], { encoding: "utf8" });
 check("workbook has the six sheets and labels the simulation, the conflict vocabulary and the cannot-determine answer", py.status === 0 && py.stdout.split(/\r?\n/)[0] === "개요|타임라인|적용 버전|충돌·누락|문서 목록|근거" && /True True True/.test(py.stdout.split(/\r?\n/)[1] ?? ""), py.stdout.trim() || py.stderr.slice(0, 200));
 
 const lg = (await adm("GET", `/api/admin/ledger/${cid}`)).data;

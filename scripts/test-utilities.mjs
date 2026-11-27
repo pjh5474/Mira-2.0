@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { runPython } from "./lib/python.mjs";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -132,7 +133,7 @@ test("XLSX export: valid workbook, safe sheet names, text stays text, explicit f
   writeFileSync(join(dir, "o.xlsx"), bytes);
   const py = `import zipfile,re,sys\nz=zipfile.ZipFile(sys.argv[1]);s=z.read("xl/worksheets/sheet1.xml").decode();ss=z.read("xl/sharedStrings.xml").decode()\nprint(len(re.findall(r"<f>",s)), re.findall(r"<f>([^<]*)</f>",s), 'state="frozen"' in s, "=1+1" in ss, "=2+2" in ss, "truncated" in ss)\n`;
   writeFileSync(join(dir, "c.py"), py);
-  const r = spawnSync("python", [join(dir, "c.py"), join(dir, "o.xlsx")], { encoding: "utf8" });
+  const r = runPython([join(dir, "c.py"), join(dir, "o.xlsx")], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout.trim(), /^1 \['=1\+2'\] True True True True$/, r.stdout);
   await assert.rejects(() => buildXlsx([]), /1-20 sheets/);

@@ -20,7 +20,7 @@ except Exception as e:
 
 # 1. the docx Skill's own validator (XML schema + structure), comparing with the template
 try:
-    r = subprocess.run(["python3", validate, generated, "--original", template], capture_output=True, text=True, timeout=120, cwd=os.environ.get("MIRA_VERIFY_CWD", "/tmp"))
+    r = subprocess.run([sys.executable or "python3", validate, generated, "--original", template], capture_output=True, text=True, timeout=120, cwd=os.environ.get("MIRA_VERIFY_CWD", "/tmp"))
     add("docx Skill validation (validate.py)", r.returncode == 0 and "PASSED" in r.stdout, True, (r.stdout + r.stderr).strip().splitlines()[-1] if (r.stdout + r.stderr).strip() else "")
 except Exception as e:
     add("docx Skill validation (validate.py)", False, True, f"{type(e).__name__}: {e}")

@@ -6,6 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { runPython } from "./lib/python.mjs";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -348,13 +349,13 @@ function writeDocx(dir, name, documentXml, header = "<w:hdr/>") {
   const py = `import zipfile,sys\nz=zipfile.ZipFile(sys.argv[1],"w")\nz.writestr("[Content_Types].xml","<Types/>")\nz.writestr("word/document.xml",open(sys.argv[2],encoding="utf8").read())\nz.writestr("word/header1.xml",sys.argv[3])\nz.close()\n`;
   writeFileSync(join(dir, name + ".xml"), documentXml, "utf8");
   writeFileSync(join(dir, "mk.py"), py, "utf8");
-  const r = spawnSync("python", [join(dir, "mk.py"), join(dir, name), join(dir, name + ".xml"), header], { encoding: "utf8" });
+  const r = runPython([join(dir, "mk.py"), join(dir, name), join(dir, name + ".xml"), header], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   return join(dir, name);
 }
 function verify(dir, tpl, gen) {
   writeFileSync(join(dir, "validate.py"), 'print("All validations PASSED!")\n');
-  const r = spawnSync("python", [join(process.cwd(), "src/runtime/verify-docx.py"), tpl, gen, join(dir, "validate.py")], { encoding: "utf8", env: { ...process.env, MIRA_VERIFY_CWD: dir } });
+  const r = runPython([join(process.cwd(), "src/runtime/verify-docx.py"), tpl, gen, join(dir, "validate.py")], { encoding: "utf8", env: { ...process.env, MIRA_VERIFY_CWD: dir } });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 }

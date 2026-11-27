@@ -12,7 +12,9 @@ export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
 export const estimateInputTokens = (inputs: unknown): number => Math.ceil(JSON.stringify(inputs ?? {}).length / 2);
 
 export type CallState = "dispatched" | "usage" | "nousage" | "error";
-export interface CallRow { n: number; state: CallState; inTok: number; outTok: number }
+/** One dispatched invocation. `cachedTok` / `writeTok` exist only for providers that report them (Responses route); `writeTok: null` = not reported. */
+export interface CallRow { n: number; state: CallState; inTok: number; outTok: number; cachedTok?: number; writeTok?: number | null }
+const callUsd = (model: string, c: CallRow) => thinkCostUsd(model, { inputTokens: c.inTok, outputTokens: c.outTok, cachedInputTokens: c.cachedTok ?? 0, ...(c.writeTok === null || c.writeTok === undefined ? {} : { cacheWriteTokens: c.writeTok }) });
 
 export type Admission = { ok: true; estInput: number } | { ok: false; reason: string };
 
@@ -26,9 +28,11 @@ export function admitInvocation(a: { model: string; rowModel: string; requestUsd
   if (a.calls.some((c) => c.state !== "usage")) return { ok: false, reason: "usage of an earlier invocation is not established; no further invocation" };
   const estInput = estimateInputTokens(a.inputs);
   if (estInput > MAX_INPUT_TOKENS_PER_CALL) return { ok: false, reason: `input too large (about ${estInput} tokens; limit ${MAX_INPUT_TOKENS_PER_CALL})` };
-  const inTok = a.calls.reduce((n, c) => n + c.inTok, 0), outTok = a.calls.reduce((n, c) => n + c.outTok, 0);
-  const projected = thinkCostUsd(a.model, { inputTokens: inTok + estInput, outputTokens: outTok + THINK_PROFILE.maxOutputTokens });
-  if (projected === null) return { ok: false, reason: "model is not priced" };
+  // Earlier invocations at their measured usage, plus this one at its worst case (the whole estimated input uncached, the full output cap).
+  const prior = a.calls.map((c) => callUsd(a.model, c));
+  const next = thinkCostUsd(a.model, { inputTokens: estInput, outputTokens: THINK_PROFILE.maxOutputTokens });
+  if (next === null || prior.some((x) => x === null)) return { ok: false, reason: "model is not priced" };
+  const projected = (prior as number[]).reduce((n, x) => n + x, 0) + next;
   if (projected > a.requestUsd) return { ok: false, reason: `would exceed the request reservation ($${projected.toFixed(4)} > $${a.requestUsd})` };
   return { ok: true, estInput };
 }
@@ -48,9 +52,9 @@ export function finalCost(model: string, calls: CallRow[]): Final {
   const inTok = calls.reduce((n, c) => n + c.inTok, 0), outTok = calls.reduce((n, c) => n + c.outTok, 0);
   const bad = calls.filter((c) => c.state !== "usage");
   if (bad.length) return { kind: "settle", costUsd: null, known: false, inTok, outTok, why: `${bad.length} invocation(s) without established usage (${[...new Set(bad.map((c) => c.state))].join(", ")})` };
-  const cost = thinkCostUsd(model, { inputTokens: inTok, outputTokens: outTok });
-  if (cost === null) return { kind: "settle", costUsd: null, known: false, inTok, outTok, why: "model is not priced" };
-  return { kind: "settle", costUsd: cost, known: true, inTok, outTok };
+  const costs = calls.map((c) => callUsd(model, c));
+  if (costs.some((x) => x === null)) return { kind: "settle", costUsd: null, known: false, inTok, outTok, why: "model is not priced, or reported usage is outside what can be priced" };
+  return { kind: "settle", costUsd: (costs as number[]).reduce((n, x) => n + x, 0), known: true, inTok, outTok };
 }
 
 /** Parses Workers AI server-sent events incrementally: remembers the LAST usage object and the last finish reason. Never keeps reasoning or content text. */

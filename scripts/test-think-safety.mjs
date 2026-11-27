@@ -101,3 +101,26 @@ test("open accounting: every role and unsettled Think requests block a mode swit
   assert.equal(r.unreconciled.length, 1);
   assert.deepEqual(openRuns({ runs: [] }, "x"), { active: [], unreconciled: [] });
 });
+
+// ---------------------------------------------------------------------------------------------- Luna (OpenAI Responses) route
+test("think mode: the model is always explicit; the Luna model needs a named BYOK alias (never a key) and nothing else changes", () => {
+  assert.equal(modeVars("think", { experimentId: "e1", capUsd: 0.3 }).MIRA_THINK_MODEL, "@cf/openai/gpt-oss-120b");
+  const l = modeVars("think", { experimentId: "e1l", capUsd: 0.3, model: "openai/gpt-6-luna", byokAlias: "openai-main" });
+  assert.equal(l.MIRA_THINK_MODEL, "openai/gpt-6-luna"); assert.equal(l.MIRA_THINK_BYOK_ALIAS, "openai-main");
+  assert.equal(l.MIRA_RUNTIME, "echo"); assert.equal(l.MIRA_PAID_EXECUTION, "false"); assert.equal(l.MIRA_THINK_ENABLED, "true");
+  assert.ok(!JSON.stringify(l).match(/sk-|KEY|TOKEN/), "no credential variable is ever set by a mode");
+  assert.throws(() => modeVars("think", { experimentId: "e1l", capUsd: 0.3, model: "openai/gpt-6-luna" }), /--byok-alias/);
+  assert.throws(() => modeVars("think", { experimentId: "e1l", capUsd: 0.3, model: "openai/gpt-6-luna", byokAlias: "bad alias" }), /--byok-alias/);
+  assert.throws(() => modeVars("think", { experimentId: "e1l", capUsd: 0.3, model: "@cf/openai/gpt-oss-120b", byokAlias: "x" }), /only to/);
+  assert.throws(() => modeVars("think", { experimentId: "e1l", capUsd: 0.3, model: "openai/gpt-6-luna-pro", byokAlias: "x" }), /must be one of/);
+});
+
+test("post-deploy verification for Luna: exact model, route and the OpenAI route configured; a stale or mismatched deployment is a violation", () => {
+  const p = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false };
+  const s = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "openai/gpt-6-luna", thinkRoute: "openai-responses", thinkOpenAiRouteConfigured: true, thinkProfile: p };
+  assert.deepEqual(violations("think", s, { model: "openai/gpt-6-luna" }), []);
+  assert.ok(violations("think", { ...s, thinkOpenAiRouteConfigured: false }, { model: "openai/gpt-6-luna" }).some((x) => /OpenAI route/.test(x)));
+  assert.ok(violations("think", { ...s, thinkRoute: "workers-ai" }, { model: "openai/gpt-6-luna" }).some((x) => /route/.test(x)));
+  assert.ok(violations("think", s).some((x) => /model/.test(x)), "the default expectation is the baseline model");
+  assert.ok(violations("think", { ...s, thinkProfile: { ...p, reasoningEffort: "high" } }, { model: "openai/gpt-6-luna" }).length >= 1);
+});

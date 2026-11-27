@@ -1,0 +1,11 @@
+# Files whose parsing or integrity depends on LF line endings are pinned to LF on every platform (a Windows autocrlf checkout otherwise turns them into CRLF:
+# Skill front matter stops matching, bundled text changes, and freeze/evidence hashes stop being reproducible). This changes no stored content (the index is already
+# LF) and is deliberately NOT a repository-wide normalization (no `* text=auto`).
+skills/**              text eol=lf
+src/**                 text eol=lf
+scripts/**             text eol=lf
+evals/**               text eol=lf
+docs/experiments/**    text eol=lf
+docs/reviews/**        text eol=lf
+*.sh                   text eol=lf
+*.py                   text eol=lf
