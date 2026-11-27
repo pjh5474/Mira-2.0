@@ -18,13 +18,41 @@ export function modeVars(mode, opts = {}) {
   throw new Error(`unknown mode ${mode}`);
 }
 
-/** What the deployed /api/studio/status must say after deploying a mode. Returns a list of violations (empty = the deployment is as intended). */
-export function violations(mode, s) {
+export const THINK_MODEL = "@cf/openai/gpt-oss-120b";
+export const THINK_PROFILE = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0 };
+export const THINK_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"];
+
+/**
+ * What the deployed /api/studio/status must say after deploying a mode. Returns a list of violations (empty = the deployment is as intended).
+ * `expect` (optional) adds exact assertions: { version } = the version id the deploy reported (a same-mode redeploy cannot pass on the OLD version),
+ * and for think { experimentId, capUsd, model } = the declared experiment, cap and model; the effective profile is always compared.
+ */
+export function violations(mode, s, expect = {}) {
   const want = { echo: { runtime: "echo", paid: false, think: false }, think: { runtime: "echo", paid: false, think: true }, live: { runtime: "claude", paid: true, think: false } }[mode];
   const out = [];
   if (s.runtime !== want.runtime) out.push(`runtime is ${s.runtime}, expected ${want.runtime}`);
   if (Boolean(s.paidExecution) !== want.paid) out.push(`paid Claude execution is ${s.paidExecution}, expected ${want.paid}`);
   if (Boolean(s.thinkEnabled) !== want.think) out.push(`Think is ${s.thinkEnabled}, expected ${want.think}`);
   if (mode === "think" && (s.runtime !== "echo" || s.paidExecution)) out.push("Think mode must never coexist with Claude paid execution");
+  if (expect.version !== undefined && s.version !== expect.version) out.push(`served version is ${s.version ?? "unknown"}, expected the version just deployed (${expect.version})`);
+  if (mode === "think") {
+    if (expect.experimentId !== undefined && s.thinkExperiment?.id !== expect.experimentId) out.push(`experiment is ${s.thinkExperiment?.id ?? "none"}, expected ${expect.experimentId}`);
+    if (expect.capUsd !== undefined && Number(s.thinkExperiment?.capUsd) !== Number(expect.capUsd)) out.push(`experiment cap is ${s.thinkExperiment?.capUsd}, expected ${expect.capUsd}`);
+    if (s.thinkModel !== (expect.model ?? THINK_MODEL)) out.push(`Think model is ${s.thinkModel}, expected ${expect.model ?? THINK_MODEL}`);
+    const p = s.thinkProfile;
+    if (!p) out.push("status does not report the Think profile (old version?)");
+    else {
+      for (const k of Object.keys(THINK_PROFILE)) if (p[k] !== THINK_PROFILE[k]) out.push(`Think profile ${k} is ${p[k]}, expected ${THINK_PROFILE[k]}`);
+      if (JSON.stringify([...(p.activeTools ?? [])].sort()) !== JSON.stringify([...THINK_TOOLS].sort())) out.push(`Think tools are ${JSON.stringify(p.activeTools)}, expected ${JSON.stringify(THINK_TOOLS)}`);
+      if (p.approvalExecution !== false) out.push("Think approval execution must be disabled in the routing-only experiment");
+    }
+  }
   return out;
+}
+
+/** Accounting rows in a ledger view (any role; case or experiment envelope). `active` = unsettled: a mode switch must wait for them. `unreconciled` = settled with unknown spend: reported, not blocking. */
+export function openRuns(ledgerView, label) {
+  const runs = ledgerView?.runs ?? [];
+  const tag = (r) => `${label} / ${r.role} ${String(r.runId).slice(-8)}`;
+  return { active: runs.filter((r) => !r.settled).map(tag), unreconciled: runs.filter((r) => r.settled && (r.uncertain || r.unreconciled)).map(tag) };
 }

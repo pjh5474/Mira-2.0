@@ -3,7 +3,7 @@ import type { UIMessage } from "ai";
 import { tool } from "ai";
 import { z } from "zod";
 import { parseBudget } from "../runtime/budget-config";
-import { MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, admitInvocation, finalCost, resultUsage, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, admitInvocation, finalCost, resultUsage, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { limitsOf } from "../studio/limits";
 import { UTILITIES, unavailableReason as utilityUnavailable } from "../utilities/contracts";
@@ -14,8 +14,6 @@ import { TASK_SKILLS } from "../tasks/skills";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
-/** The ONLY tools the routing model can see. Workspace, mutation, resource and script tools are not offered (and Think's capability text is trimmed to match). */
-export const ACTIVE_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"] as const;
 
 type Row = {
   run_id: string; idem_key: string; payload_hash: string; state: "claimed" | "submitted"; exp_name: string; model: string; request_usd: number;

@@ -3,6 +3,8 @@ import { thinkCostUsd } from "./pricing";
 
 /** The generation profile of the routing experiment (also asserted against the effective outbound request in tests). */
 export const THINK_PROFILE = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0 } as const;
+/** The ONLY tools the routing model can see. Workspace, mutation, resource and script tools are not offered (and Think's capability text is trimmed to match). */
+export const ACTIVE_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"] as const;
 /** Hard ceiling for the estimated input of ONE invocation (tokens). Estimated conservatively from characters. */
 export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
 

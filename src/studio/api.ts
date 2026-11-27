@@ -2,6 +2,8 @@
 // a file only through a case's records (never by an arbitrary storage key). Nothing here can change the runtime configuration,
 // the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
+import { ACTIVE_TOOLS, THINK_PROFILE } from "../runtime/think-accounting";
+import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { checkGate } from "../runtime/gate";
 import { safeName } from "../runtime/workspace";
 import { parseBudget } from "../runtime/budget-config";
@@ -33,7 +35,11 @@ export const studioConfig = (env: Env) => ({
   toolProfile: env.MIRA_TOOL_PROFILE === "lean" ? "lean" : "full",
   snapshotSeeding: env.MIRA_SEED_SETUP === "true",
   // Think Project Agent (Workers AI): reported, never changeable from the browser
-  thinkEnabled: env.MIRA_THINK_ENABLED === "true" && env.MIRA_PAID_EXECUTION !== "true" && env.MIRA_RUNTIME !== "claude" && !!(env as { AI?: unknown }).AI && /^[a-z0-9-]{1,30}$/.test(env.MIRA_THINK_EXPERIMENT_ID ?? ""),
+  // Think readiness uses the SAME gate as ProjectAgent.ask (flag, no paid Claude, experiment id, positive cap, priced model, AI binding), never a partial copy of it.
+  thinkEnabled: thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b", "case-00000000-0000-0000-0000-000000000000") === null,
+  thinkProfile: { ...THINK_PROFILE, activeTools: [...ACTIVE_TOOLS], approvalExecution: false },
+  // Exact deployed version (Workers version metadata): lets the mode scripts prove WHICH deployment answers, not just that some deployment matches the mode.
+  version: (env as { CF_VERSION_METADATA?: { id?: string } }).CF_VERSION_METADATA?.id ?? null,
   thinkExperiment: env.MIRA_THINK_EXPERIMENT_ID ? { id: env.MIRA_THINK_EXPERIMENT_ID, capUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0) } : null,
   thinkModel: env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b",
   thinkBudgetUsd: parseBudget(env.MIRA_BUDGET_THINK_USD, 0.1),

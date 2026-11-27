@@ -37,6 +37,9 @@
   // and nothing calls it unless MIRA_THINK_ENABLED=true inside a declared experiment envelope (see ProjectAgent.unavailableReason).
   "ai": { "binding": "AI" },
 
+  // Read-only deployed version identity (id/tag/timestamp), so the mode scripts can verify EXACTLY which version serves the status. No resource, no cost.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+
   // Bundle task Skills (markdown) into the Worker as text.
   "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
 
@@ -77,6 +80,7 @@
       "containers": [{ "class_name": "DocumentAgent", "scheduling_policy": "durable_object" }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-dev" }],
       "ai": { "binding": "AI" },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
       "vars": {
         "MIRA_RUNTIME": "echo",

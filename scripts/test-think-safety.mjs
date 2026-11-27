@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { modeVars, violations } from "./lib/mode-vars.mjs";
+import { modeVars, openRuns, violations } from "./lib/mode-vars.mjs";
 
 const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
 const { thinkUnavailableReason } = await imp("src/runtime/think-gate.ts");
@@ -33,7 +33,7 @@ test("think mode requires a declared experiment and a sane cap", () => {
 });
 
 test("post-deploy verification catches any configuration that violates the mode", () => {
-  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true };
+  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "@cf/openai/gpt-oss-120b", thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false } };
   assert.deepEqual(violations("think", good), []);
   assert.ok(violations("think", { ...good, paidExecution: true }).length >= 1);
   assert.ok(violations("think", { ...good, runtime: "claude" }).length >= 1);
@@ -71,3 +71,33 @@ test("Think and paid Claude execution are mutually exclusive in both directions"
 });
 
 // ProjectAgent admission, settlement, request identity and recovery are tested against the REAL Think SDK in scripts/think-rt (npm run test:think-rt).
+
+test("post-deploy verification asserts the exact version, experiment, cap, model, profile and disabled approvals", () => {
+  const profile = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false };
+  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, version: "v-new", thinkExperiment: { id: "e1r", capUsd: 0.4 }, thinkModel: "@cf/openai/gpt-oss-120b", thinkProfile: profile };
+  const want = { version: "v-new", experimentId: "e1r", capUsd: "0.4" };
+  assert.deepEqual(violations("think", good, want), []);
+  assert.match(violations("think", { ...good, version: "v-old" }, want).join(), /served version is v-old/, "a same-mode redeploy cannot pass on the old version");
+  assert.match(violations("think", { ...good, thinkExperiment: { id: "e1", capUsd: 0.4 } }, want).join(), /experiment is e1/);
+  assert.match(violations("think", { ...good, thinkExperiment: { id: "e1r", capUsd: 0.5 } }, want).join(), /cap is 0.5/);
+  assert.match(violations("think", { ...good, thinkModel: "@cf/other" }, want).join(), /model/);
+  assert.match(violations("think", { ...good, thinkProfile: { ...profile, maxOutputTokens: 256 } }, want).join(), /maxOutputTokens/);
+  assert.match(violations("think", { ...good, thinkProfile: { ...profile, activeTools: [...profile.activeTools, "write"] } }, want).join(), /tools/);
+  assert.match(violations("think", { ...good, thinkProfile: { ...profile, approvalExecution: true } }, want).join(), /approval/);
+  assert.match(violations("think", { ...good, thinkProfile: undefined }, want).join(), /does not report/);
+  assert.match(violations("echo", { runtime: "echo", paidExecution: false, thinkEnabled: false, version: "v-old" }, { version: "v-new" }).join(), /version/);
+});
+
+test("open accounting: every role and unsettled Think requests block a mode switch; unreconciled spend is reported separately", () => {
+  const view = { runs: [
+    { runId: "think-aaaa1111", role: "think", settled: false },
+    { runId: "bbbb2222", role: "utility", settled: false },
+    { runId: "cccc3333", role: "writer", settled: true, unreconciled: true },
+    { runId: "dddd4444", role: "judge", settled: true }
+  ] };
+  const r = openRuns(view, "case X");
+  assert.equal(r.active.length, 2);
+  assert.ok(r.active.some((x) => x.includes("think")) && r.active.some((x) => x.includes("utility")), "utility rows (no 'finished' field) and Think rows count");
+  assert.equal(r.unreconciled.length, 1);
+  assert.deepEqual(openRuns({ runs: [] }, "x"), { active: [], unreconciled: [] });
+});
