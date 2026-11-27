@@ -78,7 +78,7 @@ function store() { const m = new Map(); return { get: async (k) => (m.has(k) ? s
 function world(over = {}) {
   const ledgers = new Map();
   const env = {
-    ...GOOD, MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25", MIRA_FILES: { put: async () => {} },
+    ...GOOD, MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25", MIRA_FILES: { put: async (k) => { (globalThis.__r2keys ??= []).push(k); } },
     CaseLedger: { getByName: (id) => { if (!ledgers.has(id)) { const L = new CaseLedger({ storage: store(), id: { name: id } }, env); let tail = Promise.resolve(); ledgers.set(id, new Proxy(L, { get(o, k) { const v = o[k]; if (typeof v !== "function") return v; return (...a) => { const r = tail.then(() => v.apply(o, a)); tail = r.catch(() => undefined); return r; }; } })); } return ledgers.get(id); } },
     ...over
   };
@@ -105,6 +105,15 @@ test("ProjectAgent: refused requests reserve NOTHING and submit nothing (gate cl
   assert.equal(r.accepted, false); assert.match(r.reason, /disabled/);
   assert.equal((await w.env.CaseLedger.getByName(id).view()).runs.length, 0);
   assert.equal(globalThis.__think.submitted.length, 0);
+});
+
+test("the experiment envelope never appears in the Studio case index; real cases still do", async () => {
+  globalThis.__r2keys = [];
+  const w = world();
+  const id = await w.newCase();
+  assert.equal((await w.agentFor(id).ask("hi", "k1")).accepted, true);
+  assert.ok(globalThis.__r2keys.includes(`studio/index/${id}.json`));
+  assert.ok(!globalThis.__r2keys.some((k) => k.includes("experiment-")), "no index entry for the experiment ledger");
 });
 
 test("ProjectAgent: a request reserves in BOTH ledgers ($0.03) and settles both at measured cost", async () => {

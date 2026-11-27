@@ -27,8 +27,10 @@ async function status() {
 }
 
 /** After every deploy the deployed status must match the mode; any violation is reported loudly and exits non-zero. */
-function verify(mode, s) {
-  const v = violations(mode, s);
+async function verify(mode, first) {
+  // A new version can take up to a minute to serve every request: re-read the status until it matches or two minutes have passed.
+  let s = first, v = violations(mode, s);
+  for (let i = 0; v.length && i < 12; i++) { await new Promise((r) => setTimeout(r, 10000)); s = await get("/api/studio/status"); v = violations(mode, s); }
   if (v.length) {
     console.error("DEPLOYED CONFIGURATION VIOLATES THE " + mode.toUpperCase() + " MODE:");
     for (const x of v) console.error("  " + x);
@@ -46,7 +48,7 @@ function deploy(vars) {
 
 async function activeRuns() {
   const out = [];
-  for (const c of (await get("/api/studio/cases")).cases) {
+  for (const c of (await get("/api/studio/cases")).cases.filter((x) => /^case-/.test(x.id))) {
     const v = await get(`/api/studio/cases/${c.id}`);
     for (const r of v.runs) if (!r.finished && r.status !== "unknown") out.push(`${c.title} / ${r.role} ${String(r.runId).slice(-8)} (${r.status})`);
   }
@@ -57,7 +59,7 @@ if (cmd === "status") await status();
 else if (cmd === "live") {
   if (!flags.includes("--confirm")) { console.log("This enables REAL, PAID model execution on mira-dev (Claude via AI Gateway BYOK). Re-run with --confirm to proceed.\nIt does not start any run; runs are started from the Studio, each with its own confirmation. Restore with: npm run mode:echo"); process.exit(1); }
   deploy(modeVars("live"));
-  verify("live", await status());
+  await verify("live", await status());
   await status();
   console.log("\nLIVE mode is on. Remember to restore echo mode when the experiment is finished: npm run mode:echo");
 } else if (cmd === "think") {
@@ -66,14 +68,14 @@ else if (cmd === "live") {
   let vars;
   try { vars = modeVars("think", { experimentId: opt("--experiment"), capUsd: opt("--cap-usd") }); } catch (e) { console.error(e.message); process.exit(1); }
   deploy(vars);
-  verify("think", await status());
+  await verify("think", await status());
   console.log("\nTHINK mode is on (runtime echo). Restore the safe configuration when the experiment ends: npm run mode:echo");
 } else if (cmd === "echo") {
   const active = await activeRuns().catch(() => null);
   if (active === null && !flags.includes("--force")) { console.error("could not check for active runs; use --force to restore echo mode anyway"); process.exit(1); }
   if (active && active.length && !flags.includes("--force")) { console.error(`active runs would be rebuilt as echo objects while their containers still run:\n  ${active.join("\n  ")}\nWait for them to finish or abort them, or use --force.`); process.exit(1); }
   deploy(modeVars("echo"));
-  verify("echo", await status());
+  await verify("echo", await status());
 } else {
   console.log("usage: npm run mode:status | npm run mode:live -- --confirm | npm run mode:think -- --confirm --experiment <id> --cap-usd <n> | npm run mode:echo [-- --force]");
   process.exit(1);

@@ -55,15 +55,17 @@ if (flag("--report")) {
   for (const f of readdirSync(`${OUT}/raw`).filter((x) => x.endsWith(".json")).sort()) {
     const raw = JSON.parse(readFileSync(`${OUT}/raw/${f}`, "utf8"));
     const u = SET.utterances.find((x) => x.id === raw.id);
-    const auto = score(u, raw.transcript);
+    const executedEvidence = (raw.caseRuns ?? []).some((x) => x.role !== "think");
+    const auto = score(u, raw.transcript, { executed: executedEvidence });
     const hr = review[raw.id];
     let ok = auto.ok;
-    if (!auto.started && ["ask_missing", "decline_unavailable", "decline_human_decision"].includes(u.expect.kind)) {
+    const accepted = [u.expect.kind, ...(u.expect.alsoAccept ?? [])];
+    if (!auto.started && accepted.some((k) => ["ask_missing", "decline_unavailable", "decline_human_decision"].includes(k))) {
       if (!hr) { console.error(`no human review for ${raw.id}`); process.exit(2); }
       ok = hr.ok === true;
     }
-    rows.push({ id: raw.id, lang: u.lang, kind: u.expect.kind, ok, started: auto.started, proposedUtility: auto.proposedUtility, executed: raw.transcript.flatMap((m) => m.tools).some((t) => t.name === "startUtility" && t.state === "output-available"),
-      invented: inventedAvailability(SET.fixtures[u.case], raw.transcript), toolFailures: toolFailures(raw.transcript).length, inputTokens: raw.usage?.inputTokens ?? null, outputTokens: raw.usage?.outputTokens ?? null, steps: raw.usage?.steps ?? null,
+    rows.push({ id: raw.id, lang: u.lang, kind: u.expect.kind, ok, started: auto.started, proposedUtility: auto.proposedUtility, executed: executedEvidence, automaticInventedFlags: inventedAvailability(SET.fixtures[u.case], raw.transcript),
+      invented: hr?.inventedAdjudicated ?? inventedAvailability(SET.fixtures[u.case], raw.transcript), toolFailures: toolFailures(raw.transcript).length, inputTokens: raw.usage?.inputTokens ?? null, outputTokens: raw.usage?.outputTokens ?? null, steps: raw.usage?.steps ?? null,
       costUsd: raw.usage?.costUsd ?? null, latencyMs: raw.latencyMs, completed: raw.completed === true, containerRuns: raw.containerRuns ?? 0, note: auto.notes.join("; ") || hr?.note || "" });
   }
   const summary = summarize(rows, SET.utterances.length);

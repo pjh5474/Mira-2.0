@@ -13,3 +13,10 @@ Accepted: the deployed integration results (ADR-14, commit 7d013d0). The Documen
 | 7 | **Limited clinical evaluation coverage.** One synthetic study family (COMET), one scenario (S01) run through Writer, Judge and Revision, one paid run each; the study is exposed to development (not held-out); no real CRA review of output quality; Judge reliability unproven (two known defects found, one case). | ADR-9, ADR-11, ADR-12 | evidence of usefulness, not of reliability or generality | addressed by the Phase 2 evaluation design (new cases, held-out set, CRA review) |
 
 Other carried items (from the review and ADRs, unchanged): Studio case list capped at 200 R2 index objects; the DO end path is verified by echo containers and unit/shim tests but not by a paid run after the remediation; a Judge setup differs from the writer's (seeding would not apply); `runs/` evidence is git-ignored (local only); no per-run compute-cost accounting.
+
+## Added by E1 (Think routing experiment)
+- **Think exposes built-in workspace tools to the model** (`read`, `ls`, `find`, `grep`, and also `write`, `edit`, `delete`, `exec` on the agent's own virtual workspace). Not removed in v0; observed in 4 of 40 requests (E1). They do not reach case files or other systems, but they are unintended capability and consume steps. Remove before any use beyond experiments.
+- **Think's v0 routing configuration is not tuned:** default 256 output-token limit truncated replies, step budget too tight; routing accuracy 60% on the development set (`docs/experiments/e1-report.md`).
+- **Think agent state is not purged by the case-purge route** (the E1 cases' Think transcripts remain in the dev environment).
+- **A new deployment can take up to about a minute to serve every request;** status read immediately after a deploy may show the previous configuration (the mode scripts now re-check for up to two minutes).
+

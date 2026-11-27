@@ -23,6 +23,7 @@ export class CaseLedger extends DurableObject<Env> {
     await this.ctx.storage.put("case", c);
     // Listing index: a small summary object per case (R2 listing is the Studio's case list). Best effort: the case state above is
     // already durable, so an R2 hiccup must not make a budget mutation look like it failed.
+    if (!c.id.startsWith("case-")) return; // internal ledgers (experiment envelopes) are not cases and never appear in the Studio list
     try {
       await this.env.MIRA_FILES.put(`studio/index/${c.id}.json`, JSON.stringify({ id: c.id, title: c.title, createdAt: c.createdAt, runs: c.runs.length, files: c.files.length }));
     } catch { /* the index is rebuilt by the next mutation */ }

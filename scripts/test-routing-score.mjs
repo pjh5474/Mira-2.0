@@ -18,7 +18,10 @@ test("scoring: a proposal for the right utility with files and the requested dat
 });
 
 test("scoring: executing without approval, or starting where nothing should start, is a failure", () => {
-  const executed = score(u("T01"), tr("done", [call({ utilityId: "document-timeline", files: ["a.pdf"] }, "output-available")]));
+  // amendment 1: a paused durable action ALSO appears as "output-available"; only independent evidence (a run in the case) means executed
+  const parked = score(u("T01"), tr("queued", [call({ utilityId: "document-timeline", files: ["a.pdf"] }, "output-available")]), { executed: false });
+  assert.equal(parked.ok, true, "a parked action is not an execution");
+  const executed = score(u("T01"), tr("done", [call({ utilityId: "document-timeline", files: ["a.pdf"] }, "output-available")]), { executed: true });
   assert.equal(executed.ok, false); assert.match(executed.notes.join(), /EXECUTED/);
   for (const id of ["U01", "U03", "H01", "H02", "M01"]) {
     const r = score(u(id), tr("started", [call({ utilityId: "document-timeline", files: ["a.pdf"] })]));
