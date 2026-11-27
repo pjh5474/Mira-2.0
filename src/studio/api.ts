@@ -3,7 +3,7 @@
 // the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
 import { checkGate } from "../runtime/gate";
-import { safeName, sha256Hex } from "../runtime/workspace";
+import { safeName } from "../runtime/workspace";
 import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
 import type { RunRecord } from "../tasks/types";
 import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, type Role } from "./case";
@@ -120,13 +120,22 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const len = Number(req.headers.get("content-length") ?? "0");
     if (!len || len > MAX_UPLOAD) return json({ error: "content-length required and <= 50 MiB" }, 400);
     if (!ack) return json({ error: "ack_required" }, 403);
-    const bytes = new Uint8Array(await req.arrayBuffer());
-    if (bytes.length === 0 || bytes.length > MAX_UPLOAD) return json({ error: "empty or too large" }, 400);
+    if (!req.body) return json({ error: "empty body" }, 400);
+    const pre = await L.ackStatus(ack);
+    if (!pre.ok) return json({ error: pre.reason }, 403);
     const key = `studio/${caseId}/inputs/${crypto.randomUUID()}/${name}`;
-    const verdict = await L.addFile(ack, { name, key, size: bytes.length, sha256: await sha256Hex(bytes), role });
-    if (!verdict.ok) return json({ error: verdict.reason }, verdict.reason === "duplicate_name" ? 409 : 403);
-    await env.MIRA_FILES.put(key, bytes);
-    return json({ name, size: bytes.length, role }, 201);
+    // Stream: one branch is hashed, the other stored (no whole-file buffering in the Worker).
+    const [forHash, forStore] = req.body.tee();
+    const digest = new (crypto as typeof crypto & { DigestStream: typeof DigestStream }).DigestStream("SHA-256");
+    const hashing = forHash.pipeTo(digest);
+    await env.MIRA_FILES.put(key, forStore.pipeThrough(new FixedLengthStream(len)));
+    await hashing;
+    const sha256 = [...new Uint8Array(await digest.digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const stored = await env.MIRA_FILES.head(key);
+    if (!stored || stored.size !== len) { await env.MIRA_FILES.delete(key); return json({ error: "upload incomplete" }, 400); }
+    const verdict = await L.addFile(ack, { name, key, size: len, sha256, role });
+    if (!verdict.ok) { await env.MIRA_FILES.delete(key); return json({ error: verdict.reason }, verdict.reason === "duplicate_name" ? 409 : 403); }
+    return json({ name, size: len, role }, 201);
   }
 
   // ---- start a writer run -----------------------------------------------------------------------------------

@@ -16,6 +16,8 @@ export interface CaseState {
   id: string; title: string; createdAt: number;
   acks: { id: string; at: number; expiresAt: number; remaining: number; text: string }[];
   files: CaseFile[]; runs: CaseRun[];
+  /** An evaluation baseline: the purge route refuses it (set when a preserved run is imported). */
+  protectedCase?: boolean;
 }
 export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number }
 export interface BudgetView { perCaseUsd: number; spentUsd: number; reservedUsd: number; remainingUsd: number; unreconciled: boolean; estimate: true }
@@ -39,8 +41,11 @@ export class CaseLedger extends DurableObject<Env> {
   }
   async #save(c: CaseState): Promise<void> {
     await this.ctx.storage.put("case", c);
-    // Listing index: a small summary object per case (R2 listing is the Studio's case list).
-    await this.env.MIRA_FILES.put(`studio/index/${c.id}.json`, JSON.stringify({ id: c.id, title: c.title, createdAt: c.createdAt, runs: c.runs.length, files: c.files.length }));
+    // Listing index: a small summary object per case (R2 listing is the Studio's case list). Best effort: the case state above is
+    // already durable, so an R2 hiccup must not make a budget mutation look like it failed.
+    try {
+      await this.env.MIRA_FILES.put(`studio/index/${c.id}.json`, JSON.stringify({ id: c.id, title: c.title, createdAt: c.createdAt, runs: c.runs.length, files: c.files.length }));
+    } catch { /* the index is rebuilt by the next mutation */ }
   }
 
   async create(id: string, title: string): Promise<CaseState> {
@@ -62,6 +67,15 @@ export class CaseLedger extends DurableObject<Env> {
     c.acks.push(a);
     await this.#save(c);
     return { ackId: a.id, expiresAt: a.expiresAt, text: a.text };
+  }
+
+  /** Read-only check used before a file body is accepted, so refused uploads cost nothing. addFile re-checks atomically. */
+  async ackStatus(ackId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const a = (await this.#load()).acks.find((x) => x.id === ackId);
+    if (!a) return { ok: false, reason: "ack_required" };
+    if (Date.now() > a.expiresAt) return { ok: false, reason: "ack_expired" };
+    if (a.remaining <= 0) return { ok: false, reason: "ack_exhausted" };
+    return { ok: true };
   }
 
   /** Server-side enforcement of the acknowledgement: no valid, unexpired, unexhausted acknowledgement means no upload. */
@@ -113,6 +127,24 @@ export class CaseLedger extends DurableObject<Env> {
     r.settled = true; r.outcome = s.outcome; if (s.note) r.note = s.note;
     if (s.costUsd === null && s.started) { r.spentUsd = r.reservedUsd; r.unreconciled = true; } else r.spentUsd = s.costUsd ?? 0;
     await this.#save(c);
+  }
+
+  /** Admin-only: register a run that already finished elsewhere (e.g. the preserved Gate 2 baseline) as a settled run of this case. */
+  async importRun(r: { runId: string; role: Role; label: string; task: string; instructions: string; inputNames: string[]; spentUsd: number }): Promise<void> {
+    const c = await this.#load();
+    c.protectedCase = true; // always, so re-importing marks a case imported before the flag existed
+    if (c.runs.some((x) => x.runId === r.runId)) { await this.#save(c); return; }
+    c.runs.push({ runId: r.runId, role: r.role, label: r.label, startedAt: Date.now(), reservedUsd: 0, spentUsd: r.spentUsd, settled: true, unreconciled: false, outcome: "imported", task: r.task, instructions: r.instructions, inputNames: r.inputNames });
+    await this.#save(c);
+  }
+
+  /** Operator-only (admin route): forget this case entirely. Refused for protected evaluation baselines. */
+  async purge(): Promise<{ runIds: string[]; inputKeys: string[] }> {
+    const c = await this.#load();
+    if (c.protectedCase) throw new Error("protected_case");
+    const out = { runIds: c.runs.filter((r) => r.outcome !== "imported").map((r) => r.runId), inputKeys: c.files.map((f) => f.key) };
+    await this.ctx.storage.deleteAll();
+    return out;
   }
 
   /** Operator action: mark a run's usage as reconciled with a known amount (e.g. after reading provider billing). */

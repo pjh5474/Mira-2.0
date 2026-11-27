@@ -2,38 +2,48 @@
 // of any value): source documents can carry injected text. The Studio token lives only in this tab's sessionStorage and is typed by the user.
 "use strict";
 
+// ---- UI strings (Korean). Kept together so a future localization has one place to change. ------------------------------------
 const STR = {
   title: "Mira Document Studio",
   banner: "현재 개발 테스트 환경입니다. 가상(Synthetic) 임상시험 자료만 사용할 수 있으며, 실제 임상시험 문서 및 개인정보가 포함된 자료의 업로드를 금지합니다.",
-  loginTitle: "접속",
-  loginHint: "Studio 토큰을 입력하세요. 토큰은 이 탭의 세션에만 보관되며 서버 코드에는 포함되지 않습니다.",
-  token: "Studio 토큰",
-  login: "접속",
-  logout: "접속 해제",
-  badToken: "토큰이 올바르지 않거나 Studio가 설정되어 있지 않습니다.",
-  netError: "서버에 연결하지 못했습니다.",
-  environment: "실행 환경",
-  runtime: "런타임",
-  echo: "Echo (모의 실행, 비용 없음)",
-  live: "Live AI (유료)",
-  paid: "유료 실행",
-  enabled: "사용",
-  disabled: "사용 안 함",
-  writerModel: "작성 모델",
-  judgeModel: "검토(Judge) 모델",
-  judge: "Judge 검토",
-  budget: "예산 한도(추정)",
-  perRun: "실행당",
-  perCase: "건당",
-  tools: "도구 구성",
-  turns: "최대 턴",
-  seeding: "스냅샷 시드(실험)",
-  reload: "새로 고침"
+  ackText: "업로드하는 모든 파일이 실제 임상시험 정보 및 개인정보를 포함하지 않는 가상 테스트 자료임을 확인합니다.",
+  loginTitle: "접속", loginHint: "Studio 토큰을 입력하세요. 토큰은 이 탭의 세션에만 보관되며 서버 코드에는 포함되지 않습니다.",
+  token: "Studio 토큰", login: "접속", logout: "접속 해제", reload: "새로 고침",
+  badToken: "토큰이 올바르지 않거나 Studio가 설정되어 있지 않습니다.", netError: "서버에 연결하지 못했습니다.",
+  environment: "실행 환경", runtime: "런타임", echo: "Echo (모의 실행, 비용 없음)", live: "Live AI (유료)", paid: "유료 실행",
+  enabled: "사용", disabled: "사용 안 함", writerModel: "작성 모델", judgeModel: "검토(Judge) 모델", judge: "Judge 검토",
+  budget: "예산 한도(추정)", perRun: "실행당", perCase: "케이스당", tools: "도구 구성", turns: "최대 턴", seeding: "스냅샷 시드(실험)",
+  cases: "케이스", newCase: "새 케이스", caseTitle: "케이스 이름", create: "만들기", back: "← 케이스 목록", noCases: "아직 케이스가 없습니다.", open: "열기",
+  files: "업로드한 문서", upload: "문서 업로드", roleTemplate: "대상 서식(빈 양식)", roleReference: "참고 문서", roleEvidence: "추가 근거(수정용)",
+  chooseFiles: "파일 선택", uploadBtn: "업로드", ackRequired: "업로드 전에 위 확인란에 체크해야 합니다.", uploaded: "업로드 완료",
+  startTask: "작업 시작", task: "작업 종류", instructions: "요청 내용", useFiles: "사용할 문서", start: "작업 시작",
+  taskNames: { "protocol-deviation-report": "계획서 위반 사례보고서 (CRA 과제)", "document-edit-smoke": "문서 수정 (간단 테스트)", "custom-document-task": "사용자 지정 요청" },
+  chooseAtLeast: "문서를 하나 이상 선택하고 요청 내용을 입력하세요.",
+  paidConfirmTitle: "유료 실행 확인", paidConfirmBody: "이 작업은 실제 AI 모델을 호출하여 비용이 발생합니다.",
+  paidModel: "모델", paidLimit: "이번 실행의 추정 한도", paidRemaining: "케이스 남은 예산(추정)", paidNote: "한도는 추정치이며 실제 청구 금액을 보장하지 않습니다.",
+  paidConfirmBtn: "확인하고 유료 실행", cancel: "취소",
+  budgetTitle: "케이스 예산(추정)", spent: "사용", reserved: "예약", remaining: "남음", unreconciled: "사용량 미확정 실행이 있어 유료 실행이 차단되었습니다.",
+  runs: "실행 이력", roleNames: { writer: "작성", judge: "Judge 검토", revision: "수정" },
+  statusNames: { staging: "준비 중", running: "실행 중", settled: "정리 중", collected: "완료", failed: "실패", refused: "거부됨", unknown: "알 수 없음" },
+  simulated: "모의 실행(Echo)", elapsed: "경과", cost: "추정 비용", cliCost: "CLI 보고", costNote: "추정치이며 실제 청구 금액과 다를 수 있습니다.", unavailable: "확인 불가",
+  init: "초기화", agent: "실행", preview: "미리보기 생성", restoration: "환경 복원",
+  abortBudget: "예산 한도에 도달하여 중단되었습니다.", abortUsage: "사용량을 확인할 수 없어 안전을 위해 중단되었습니다.", abort: "실행 중단",
+  artifacts: "산출물", download: "다운로드", previewBtn: "미리보기", previewLabel: "LibreOffice 미리보기 — Microsoft Word/Excel에서는 레이아웃이 다를 수 있습니다",
+  noPreview: "미리보기를 만들 수 없습니다. 원본 파일을 다운로드하세요.", askJudge: "Judge 검토 요청", verification: "자동 문서 검증 (의미적 정확성은 확인하지 않음)",
+  verifOk: "통과", verifFail: "실패", hard: "필수", soft: "참고",
+  findings: "Judge 검토 결과", simulatedFindings: "모의 결과입니다. 실제 모델이 실행되지 않았습니다.", noFindings: "검토 결과를 읽을 수 없습니다.",
+  craConfirm: "CRA 확인 필요 사항", sev: { blocker: "차단", major: "중대", minor: "경미" },
+  cat: { evidence_correction: "근거 기반 수정", human_confirmation: "사람 확인 필요", missing_evidence: "근거 부족", unresolved_contradiction: "해소되지 않은 모순", format_defect: "서식/형식 결함", submission_blocker: "제출 차단 사항" },
+  apply: "적용", rejectF: "거부", claim: "내용", problem: "문제", evidence: "근거 위치", recommendation: "권고", location: "위치", confidence: "확신도",
+  revisionTitle: "수정 요청", revisionNotes: "추가 지시 또는 메모 (선택)", revisionEvidence: "추가 근거 문서 (선택)", revise: "선택한 항목으로 수정 요청", selectFinding: "적용할 항목을 하나 이상 선택하세요.",
+  lineage: "상위 실행", started: "요청이 접수되었습니다.", errorPrefix: "오류", budgetRefused: "예산 규칙에 따라 시작할 수 없습니다", reasons: { budget_exhausted: "남은 예산이 최소 시작 금액보다 적습니다.", unreconciled_usage: "사용량이 확정되지 않은 실행이 있습니다.", ack_required: "업로드 확인이 필요합니다.", ack_expired: "업로드 확인이 만료되었습니다. 다시 확인하세요.", ack_exhausted: "이 확인으로 업로드할 수 있는 파일 수를 초과했습니다.", duplicate_name: "같은 이름의 파일이 이미 있습니다." }
 };
 
 const app = document.getElementById("app");
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem("mira-studio-token"); } catch { TOKEN = null; }
+let STATUS = null;
+let TIMER = null;
 
 /** Small DOM helper: text and attributes only. */
 function h(tag, attrs, ...kids) {
@@ -44,16 +54,19 @@ function h(tag, attrs, ...kids) {
     else if (v === true) el.setAttribute(k, "");
     else if (v !== false && v != null) el.setAttribute(k, String(v));
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat(2)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
 const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); };
+const usd = (n) => (typeof n === "number" ? `$${n.toFixed(4).replace(/0{1,2}$/, "")}` : STR.unavailable);
+const mmss = (ms) => { const s = Math.floor((ms || 0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const secs = (ms) => (typeof ms === "number" ? `${(ms / 1000).toFixed(1)}s` : "-");
 
-async function api(method, path, body, raw) {
-  const headers = { authorization: `Bearer ${TOKEN}` };
+async function api(method, path, body, raw, headers) {
+  const hd = { authorization: `Bearer ${TOKEN}`, ...(headers || {}) };
   let payload;
-  if (body !== undefined && !raw) { headers["content-type"] = "application/json"; payload = JSON.stringify(body); } else if (raw) payload = body;
-  return fetch(`/api/studio${path}`, { method, headers, body: payload });
+  if (body !== undefined && !raw) { hd["content-type"] = "application/json"; payload = JSON.stringify(body); } else if (raw) payload = body;
+  return fetch(`/api/studio${path}`, { method, headers: hd, body: payload });
 }
 async function apiJson(method, path, body) {
   const res = await api(method, path, body);
@@ -61,22 +74,31 @@ async function apiJson(method, path, body) {
   try { data = await res.json(); } catch { data = null; }
   return { ok: res.ok, status: res.status, data };
 }
+async function download(path, name) {
+  const res = await api("GET", path);
+  if (!res.ok) return alertBox(`${STR.errorPrefix}: ${res.status}`);
+  const url = URL.createObjectURL(await res.blob());
+  const a = h("a", { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+let ALERT = null;
+function alertBox(msg) { if (ALERT) { ALERT.textContent = msg; ALERT.style.display = msg ? "block" : "none"; } }
 
 function banner() { return h("div", { class: "banner", role: "note" }, STR.banner); }
 
+// ---- login --------------------------------------------------------------------------------------------------------------
 function renderLogin(message) {
-  clear(app);
+  stopTimer(); clear(app);
   const input = h("input", { type: "password", autocomplete: "off", "aria-label": STR.token });
   const err = h("div", { class: "err" }, message || "");
   const go = async () => {
-    TOKEN = input.value.trim();
-    input.value = "";
-    err.textContent = "";
+    TOKEN = input.value.trim(); input.value = ""; err.textContent = "";
     try {
       const r = await apiJson("GET", "/status");
       if (!r.ok) { TOKEN = null; err.textContent = STR.badToken; return; }
-      try { sessionStorage.setItem("mira-studio-token", TOKEN); } catch { /* storage may be blocked: the token then lives in memory only */ }
-      renderMain(r.data);
+      try { sessionStorage.setItem("mira-studio-token", TOKEN); } catch { /* storage blocked: token stays in memory only */ }
+      STATUS = r.data; renderShell();
     } catch { TOKEN = null; err.textContent = STR.netError; }
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
@@ -84,37 +106,264 @@ function renderLogin(message) {
     h("div", { class: "card" }, h("h2", null, STR.loginTitle), h("p", { class: "muted" }, STR.loginHint), h("div", { class: "row" }, input, h("button", { onclick: go }, STR.login)), err));
   input.focus();
 }
+function logout() { TOKEN = null; try { sessionStorage.removeItem("mira-studio-token"); } catch { /* ignore */ } renderLogin(); }
 
+// ---- shell ----------------------------------------------------------------------------------------------------------------
 function envCard(s) {
   const live = s.runtime === "claude";
-  return h("div", { class: "card" }, h("h2", null, STR.environment),
-    h("div", { class: "grid" },
-      h("div", { class: "kv" }, `${STR.runtime}: `, h("span", { class: live ? "pill live" : "pill ok" }, live ? STR.live : STR.echo)),
-      h("div", { class: "kv" }, `${STR.paid}: `, h("b", null, s.paidExecution ? STR.enabled : STR.disabled)),
-      h("div", { class: "kv" }, `${STR.writerModel}: `, h("b", null, s.writerModel)),
-      h("div", { class: "kv" }, `${STR.judgeModel}: `, h("b", null, s.judgeModel)),
-      h("div", { class: "kv" }, `${STR.judge}: `, h("b", null, s.judgeEnabled ? STR.enabled : STR.disabled)),
-      h("div", { class: "kv" }, `${STR.budget}: `, h("b", null, `${STR.perRun} $${s.budget.perRunUsd.toFixed(2)} / ${STR.perCase} $${s.budget.perCaseUsd.toFixed(2)}`)),
-      h("div", { class: "kv" }, `${STR.tools}: `, h("b", null, s.toolProfile)),
-      h("div", { class: "kv" }, `${STR.turns}: `, h("b", null, s.maxTurns)),
-      h("div", { class: "kv" }, `${STR.seeding}: `, h("b", null, s.snapshotSeeding ? STR.enabled : STR.disabled))));
+  return h("div", { class: "card" }, h("h2", null, STR.environment), h("div", { class: "grid" },
+    h("div", { class: "kv" }, `${STR.runtime}: `, h("span", { class: live ? "pill live" : "pill ok" }, live ? STR.live : STR.echo)),
+    h("div", { class: "kv" }, `${STR.paid}: `, h("b", null, s.paidExecution ? STR.enabled : STR.disabled)),
+    h("div", { class: "kv" }, `${STR.writerModel}: `, h("b", null, s.writerModel)),
+    h("div", { class: "kv" }, `${STR.judgeModel}: `, h("b", null, s.judgeModel)),
+    h("div", { class: "kv" }, `${STR.judge}: `, h("b", null, s.judgeEnabled ? STR.enabled : STR.disabled)),
+    h("div", { class: "kv" }, `${STR.budget}: `, h("b", null, `${STR.perRun} $${s.budget.perRunUsd.toFixed(2)} / ${STR.perCase} $${s.budget.perCaseUsd.toFixed(2)}`)),
+    h("div", { class: "kv" }, `${STR.tools}: `, h("b", null, s.toolProfile)),
+    h("div", { class: "kv" }, `${STR.turns}: `, h("b", null, s.maxTurns)),
+    h("div", { class: "kv" }, `${STR.seeding}: `, h("b", null, s.snapshotSeeding ? STR.enabled : STR.disabled))));
 }
 
-const MAIN_HOOKS = [];
-function renderMain(status) {
-  clear(app);
-  const out = h("div", { id: "main" });
-  const logout = () => { TOKEN = null; try { sessionStorage.removeItem("mira-studio-token"); } catch { /* ignore */ } renderLogin(); };
-  app.append(h("header", { class: "top" }, h("h1", null, STR.title),
-    h("div", { class: "row" }, h("button", { class: "secondary", onclick: async () => { const r = await apiJson("GET", "/status"); if (r.ok) renderMain(r.data); else logout(); } }, STR.reload), h("button", { class: "secondary", onclick: logout }, STR.logout))),
-    banner(), envCard(status), out);
-  for (const hook of MAIN_HOOKS) hook(out, status);
+let MAIN = null;
+function renderShell() {
+  stopTimer(); clear(app);
+  ALERT = h("div", { class: "err card", style: "display:none", role: "alert" });
+  MAIN = h("div", { id: "main" });
+  app.append(h("header", { class: "top" }, h("h1", null, STR.title), h("div", { class: "row" },
+    h("button", { class: "secondary", onclick: async () => { const r = await apiJson("GET", "/status"); if (r.ok) { STATUS = r.data; renderShell(); } else logout(); } }, STR.reload),
+    h("button", { class: "secondary", onclick: logout }, STR.logout))), banner(), envCard(STATUS), ALERT, MAIN);
+  showCases();
+}
+function stopTimer() { if (TIMER) { clearTimeout(TIMER); TIMER = null; } }
+
+// ---- case list ----------------------------------------------------------------------------------------------------------
+async function showCases() {
+  stopTimer(); clear(MAIN); alertBox("");
+  const list = h("div", null);
+  const title = h("input", { type: "text", placeholder: STR.caseTitle, maxlength: 120, "aria-label": STR.caseTitle });
+  const make = async () => {
+    const r = await apiJson("POST", "/cases", { title: title.value });
+    if (r.ok) showCase(r.data.id); else alertBox(`${STR.errorPrefix}: ${r.status}`);
+  };
+  MAIN.append(h("div", { class: "card" }, h("h2", null, STR.newCase), h("div", { class: "row" }, title, h("button", { onclick: make }, STR.create))),
+    h("div", { class: "card" }, h("h2", null, STR.cases), list));
+  const r = await apiJson("GET", "/cases");
+  if (!r.ok) return alertBox(`${STR.errorPrefix}: ${r.status}`);
+  if (!r.data.cases.length) list.append(h("p", { class: "muted" }, STR.noCases));
+  else list.append(h("table", null, h("tbody", null, r.data.cases.map((c) => h("tr", null, h("td", null, c.title), h("td", { class: "muted" }, new Date(c.createdAt).toLocaleString("ko-KR")), h("td", null, h("button", { class: "secondary", onclick: () => showCase(c.id) }, STR.open)))))));
 }
 
+// ---- one case -------------------------------------------------------------------------------------------------------------
+const SEL = {}; // owner's finding selections survive re-rendering while runs are polled: SEL[judgeRunId] = { apply:Set, reject:Set, notes }
+let CASE = null;       // last fetched case view
+let HOSTS = null;      // persistent DOM hosts of the current case page
+
+async function showCase(id) {
+  stopTimer(); clear(MAIN); alertBox("");
+  HOSTS = { files: h("div"), budget: h("div"), runs: h("div"), startForm: h("div") };
+  MAIN.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: showCases }, STR.back)), HOSTS.budget,
+    h("div", { class: "card" }, h("h2", null, STR.files), HOSTS.files, uploadForm(id)),
+    h("div", { class: "card" }, h("h2", null, STR.startTask), HOSTS.startForm),
+    h("div", { class: "card" }, h("h2", null, STR.runs), HOSTS.runs));
+  await refreshCase(id, true);
+}
+
+async function refreshCase(id, rebuildForms) {
+  const r = await apiJson("GET", `/cases/${id}`);
+  if (!r.ok) return alertBox(`${STR.errorPrefix}: ${r.status}`);
+  CASE = r.data;
+  if (!HOSTS || !HOSTS.runs.isConnected) return;
+  renderBudget(); renderFiles();
+  if (rebuildForms) renderStartForm(id);
+  renderRuns(id);
+  stopTimer();
+  if (CASE.runs.some((x) => !x.finished && x.status !== "unknown")) TIMER = setTimeout(() => refreshCase(id, false), 2500);
+}
+
+function renderBudget() {
+  clear(HOSTS.budget);
+  const b = CASE.budget;
+  HOSTS.budget.append(h("div", { class: "card" }, h("h2", null, `${STR.budgetTitle} — ${CASE.title}`), h("div", { class: "grid" },
+    h("div", { class: "kv" }, `${STR.spent}: `, h("b", null, `$${b.spentUsd.toFixed(2)}`)), h("div", { class: "kv" }, `${STR.reserved}: `, h("b", null, `$${b.reservedUsd.toFixed(2)}`)),
+    h("div", { class: "kv" }, `${STR.remaining}: `, h("b", null, `$${b.remainingUsd.toFixed(2)} / $${b.perCaseUsd.toFixed(2)}`))),
+    b.unreconciled ? h("div", { class: "err" }, STR.unreconciled) : null, h("div", { class: "muted" }, STR.costNote)));
+}
+
+function renderFiles() {
+  clear(HOSTS.files);
+  const roleName = { template: STR.roleTemplate, reference: STR.roleReference, evidence: STR.roleEvidence };
+  if (!CASE.files.length) return;
+  HOSTS.files.append(h("table", null, h("tbody", null, CASE.files.map((f) => h("tr", null, h("td", null, f.name), h("td", { class: "muted" }, roleName[f.role]), h("td", { class: "muted" }, `${(f.size / 1024).toFixed(1)} KB`))))));
+}
+
+function uploadForm(caseId) {
+  const ack = h("input", { type: "checkbox", id: "ack" });
+  const role = h("select", { "aria-label": STR.upload }, h("option", { value: "reference" }, STR.roleReference), h("option", { value: "template" }, STR.roleTemplate), h("option", { value: "evidence" }, STR.roleEvidence));
+  const pick = h("input", { type: "file", multiple: true });
+  const msg = h("div", { class: "muted" });
+  const go = async () => {
+    msg.className = "muted"; msg.textContent = "";
+    if (!ack.checked) { msg.className = "err"; msg.textContent = STR.ackRequired; return; }
+    if (!pick.files.length) return;
+    const a = await apiJson("POST", `/cases/${caseId}/ack`);
+    if (!a.ok) { msg.className = "err"; msg.textContent = `${STR.errorPrefix}: ${a.status}`; return; }
+    for (const f of pick.files) {
+      const r = await api("PUT", `/cases/${caseId}/files?name=${encodeURIComponent(f.name)}&ack=${encodeURIComponent(a.data.ackId)}&role=${role.value}`, f, true);
+      let d = null; try { d = await r.json(); } catch { d = null; }
+      const line = r.ok ? `${f.name}: ${STR.uploaded}` : `${f.name}: ${STR.reasons[d && d.error] || `${STR.errorPrefix} ${r.status}`}`;
+      msg.append(h("div", { class: r.ok ? "" : "err" }, line));
+    }
+    pick.value = ""; ack.checked = false; // each batch needs a renewed acknowledgement
+    await refreshCase(caseId, true);
+  };
+  return h("div", null, h("h3", null, STR.upload), h("label", { class: "row" }, ack, h("span", null, STR.ackText)),
+    h("div", { class: "row" }, role, pick, h("button", { onclick: go }, STR.uploadBtn)), msg);
+}
+
+function renderStartForm(caseId) {
+  clear(HOSTS.startForm);
+  const task = h("select", { "aria-label": STR.task }, (STATUS.writerTasks || []).map((t) => h("option", { value: t }, STR.taskNames[t] || t)));
+  const text = h("textarea", { "aria-label": STR.instructions, placeholder: STR.instructions });
+  const boxes = CASE.files.filter((f) => f.role !== "evidence").map((f) => ({ f, cb: h("input", { type: "checkbox", checked: true }) }));
+  const confirmHost = h("div"); const msg = h("div", { class: "err" });
+  const submit = async (confirmPaid) => {
+    msg.textContent = ""; clear(confirmHost);
+    const files = boxes.filter((b) => b.cb.checked).map((b) => b.f.name);
+    if (!files.length || !text.value.trim()) { msg.textContent = STR.chooseAtLeast; return; }
+    const r = await apiJson("POST", `/cases/${caseId}/runs`, { task: task.value, instructions: text.value, files, confirmPaid: confirmPaid === true });
+    await handleStart(r, caseId, confirmHost, msg, () => submit(true));
+  };
+  HOSTS.startForm.append(h("div", { class: "row" }, h("label", null, STR.task, task)), text,
+    h("h3", null, STR.useFiles), h("div", null, boxes.map((b) => h("label", { class: "row" }, b.cb, h("span", null, b.f.name, h("span", { class: "muted" }, ` (${b.f.role === "template" ? STR.roleTemplate : STR.roleReference})`))))),
+    h("div", { class: "row" }, h("button", { onclick: () => submit(false) }, STR.start)), confirmHost, msg);
+}
+
+/** Shared handling of a start/judge/revise response, including the explicit paid-run confirmation step. */
+async function handleStart(r, caseId, confirmHost, msg, again) {
+  if (r.status === 409 && r.data && r.data.needsConfirmation) {
+    confirmHost.append(h("div", { class: "card" }, h("h3", null, STR.paidConfirmTitle), h("p", null, STR.paidConfirmBody),
+      h("div", { class: "kv" }, `${STR.paidModel}: `, h("b", null, r.data.model)), h("div", { class: "kv" }, `${STR.paidLimit}: `, h("b", null, `$${r.data.perRunLimitUsd.toFixed(2)}`)),
+      h("div", { class: "kv" }, `${STR.paidRemaining}: `, h("b", null, `$${r.data.remainingUsd.toFixed(2)}`)), h("p", { class: "muted" }, STR.paidNote),
+      h("div", { class: "row" }, h("button", { onclick: again }, STR.paidConfirmBtn), h("button", { class: "secondary", onclick: () => clear(confirmHost) }, STR.cancel))));
+    return;
+  }
+  if (r.status === 402) { msg.textContent = `${STR.budgetRefused}: ${STR.reasons[r.data && r.data.reason] || (r.data && r.data.reason)}`; return; }
+  if (!r.ok) { msg.textContent = `${STR.errorPrefix}: ${r.status} ${(r.data && (r.data.error || r.data.reason)) || ""}`; return; }
+  msg.className = "muted"; msg.textContent = STR.started;
+  await refreshCase(caseId, false);
+}
+
+// ---- runs -------------------------------------------------------------------------------------------------------------
+function renderRuns(caseId) {
+  clear(HOSTS.runs);
+  const byId = Object.fromEntries(CASE.runs.map((r) => [r.runId, r]));
+  for (const run of [...CASE.runs].reverse()) HOSTS.runs.append(runCard(caseId, run, byId));
+}
+
+function runCard(caseId, run, byId) {
+  const body = h("div");
+  const live = !run.finished;
+  const parent = run.parentRunId && byId[run.parentRunId];
+  const head = h("div", { class: "row" }, h("b", null, STR.roleNames[run.role] || run.role), h("span", { class: "muted" }, run.runId.slice(-8)),
+    h("span", { class: "pill" }, STR.statusNames[run.status] || run.status), run.simulated ? h("span", { class: "pill" }, STR.simulated) : null,
+    h("span", { class: "muted" }, `${STR.elapsed} ${mmss(run.elapsedMs)}`),
+    parent ? h("span", { class: "muted" }, `${STR.lineage}: ${STR.roleNames[parent.role]} ${parent.runId.slice(-8)}`) : null,
+    live && run.status !== "unknown" ? h("button", { class: "secondary", onclick: async () => { await apiJson("POST", `/cases/${caseId}/runs/${run.runId}/abort`); refreshCase(caseId, false); } }, STR.abort) : null);
+  body.append(head);
+  if (run.usage) {
+    const u = run.usage;
+    body.append(h("div", { class: "kv" }, `${STR.cost}: `, h("b", null, usd(u.estimatedCostUsd)), `  (${STR.cliCost}: ${usd(u.cliCostUsd)})  — ${STR.costNote}`));
+    if (run.guard && run.guard.abortReason) body.append(h("div", { class: "err" }, run.guard.abortReason === "budget_limit_reached" ? STR.abortBudget : STR.abortUsage));
+    const t = run.timings || {};
+    body.append(h("div", { class: "kv" }, `${STR.init} ${secs(t.initMs)} · ${STR.agent} ${secs(t.agentMs)} · ${STR.preview} ${secs(t.previewMs)}${run.restoration ? ` · ${STR.restoration}: ${run.restoration}` : ""}`));
+  }
+  if (run.stageError || run.collectError) body.append(h("div", { class: "err" }, [run.stageError, run.collectError].filter(Boolean).join(" / ")));
+  if (run.artifacts && run.artifacts.length) body.append(artifactTable(caseId, run));
+  const pv = h("div"); body.append(pv); run._pv = pv;
+  if (run.verification) body.append(verificationBlock(run.verification));
+  if (run.finished && run.artifacts && run.artifacts.length && run.role !== "judge" && STATUS.judgeEnabled)
+    body.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: () => startJudge(caseId, run.runId, body) }, STR.askJudge)));
+  if (run.role === "judge" && run.finished) body.append(findingsPanel(caseId, run, byId));
+  return h("div", { class: "card" }, body);
+}
+
+function artifactTable(caseId, run) {
+  return h("table", null, h("tbody", null, run.artifacts.map((a) => h("tr", null,
+    h("td", null, a.name), h("td", { class: "muted" }, `${(a.size / 1024).toFixed(1)} KB`), h("td", { class: "muted" }, a.sha256.slice(0, 10)),
+    h("td", { class: "row" },
+      h("button", { class: "secondary", onclick: () => download(`/cases/${caseId}/runs/${run.runId}/artifacts/${encodeURIComponent(a.name)}`, a.name) }, STR.download),
+      a.previewable || a.kind === "image" || a.kind === "text" ? h("button", { class: "secondary", onclick: () => showPreview(caseId, run, a) }, STR.previewBtn) : null)))));
+}
+
+async function showPreview(caseId, run, a) {
+  const host = run._pv; clear(host);
+  const base = `/cases/${caseId}/runs/${run.runId}`;
+  if (a.previewable) {
+    const res = await api("GET", `${base}/previews/${encodeURIComponent(a.name)}`);
+    if (!res.ok) return host.append(h("div", { class: "err" }, STR.noPreview));
+    const url = URL.createObjectURL(await res.blob());
+    host.append(h("div", { class: "muted" }, a.kind === "pdf" ? a.name : STR.previewLabel), h("iframe", { class: "preview", src: url, title: a.name }));
+  } else if (a.kind === "image") {
+    const res = await api("GET", `${base}/artifacts/${encodeURIComponent(a.name)}`);
+    if (res.ok) host.append(h("img", { class: "preview", src: URL.createObjectURL(await res.blob()), alt: a.name }));
+  } else if (a.kind === "text") {
+    const res = await api("GET", `${base}/artifacts/${encodeURIComponent(a.name)}`);
+    if (res.ok) host.append(h("pre", null, (await res.text()).slice(0, 200000)));
+  } else host.append(h("div", { class: "muted" }, STR.noPreview));
+}
+
+function verificationBlock(v) {
+  return h("details", null, h("summary", null, `${STR.verification}: `, h("b", { class: v.ok ? "" : "err" }, v.ok ? STR.verifOk : STR.verifFail)),
+    h("table", null, h("tbody", null, v.checks.map((k) => h("tr", null, h("td", { class: k.pass ? "" : "err" }, k.pass ? STR.verifOk : STR.verifFail), h("td", { class: "muted" }, k.hard ? STR.hard : STR.soft), h("td", null, k.artifact), h("td", null, k.name, k.detail ? h("div", { class: "muted" }, k.detail) : null))))),
+    h("div", { class: "muted" }, v.scope));
+}
+
+async function startJudge(caseId, runId, host) {
+  const confirmHost = h("div"), msg = h("div", { class: "err" });
+  host.append(confirmHost, msg);
+  const go = async (confirmPaid) => { msg.textContent = ""; clear(confirmHost); const r = await apiJson("POST", `/cases/${caseId}/judge`, { runId, confirmPaid: confirmPaid === true }); await handleStart(r, caseId, confirmHost, msg, () => go(true)); };
+  await go(false);
+}
+
+// ---- Judge findings and revision -----------------------------------------------------------------------------------
+const NEEDS_HUMAN = ["human_confirmation", "missing_evidence", "unresolved_contradiction", "submission_blocker"];
+
+function findingsPanel(caseId, run, byId) {
+  const f = run.findings;
+  const box = h("div", null, h("h3", null, STR.findings), run.simulated ? h("div", { class: "pill" }, STR.simulatedFindings) : null);
+  if (!Array.isArray(f)) { box.append(h("div", { class: "muted" }, STR.noFindings)); return box; }
+  const sel = (SEL[run.runId] ||= { apply: new Set(), reject: new Set(), notes: "", evidence: new Set() });
+  const row = (x) => {
+    const cbA = h("input", { type: "checkbox", checked: sel.apply.has(x.id), onchange: (e) => { if (e.target.checked) { sel.apply.add(x.id); sel.reject.delete(x.id); } else sel.apply.delete(x.id); } });
+    const cbR = h("input", { type: "checkbox", checked: sel.reject.has(x.id), onchange: (e) => { if (e.target.checked) { sel.reject.add(x.id); sel.apply.delete(x.id); } else sel.reject.delete(x.id); } });
+    const ev = Array.isArray(x.evidence) ? x.evidence.map((e) => h("div", { class: "muted" }, `${e.file || ""} ${e.location || ""}${e.quote ? ` — "${e.quote}"` : ""}`)) : [];
+    return h("tr", null, h("td", null, h("label", null, cbA, ` ${STR.apply}`), h("br"), h("label", null, cbR, ` ${STR.rejectF}`)),
+      h("td", null, h("div", null, h("b", null, x.id), " ", h("span", { class: `sev-${x.severity}` }, STR.sev[x.severity] || x.severity || ""), " ", h("span", { class: "pill" }, STR.cat[x.category] || x.category || ""), x.confidence ? h("span", { class: "muted" }, ` ${STR.confidence}: ${x.confidence}`) : null),
+        h("div", { class: "muted" }, `${x.artifact || ""} ${x.location ? `· ${x.location}` : ""}`), h("div", null, `${STR.claim}: ${x.claim || ""}`), h("div", null, `${STR.problem}: ${x.problem || ""}`),
+        h("div", null, `${STR.evidence}:`, ev), h("div", null, `${STR.recommendation}: ${x.recommendation || ""}`)));
+  };
+  const human = f.filter((x) => NEEDS_HUMAN.includes(x.category));
+  if (human.length) box.append(h("h3", null, STR.craConfirm), h("ul", null, human.map((x) => h("li", null, `${x.id} · ${STR.cat[x.category] || x.category} · ${x.problem || x.claim || ""} → ${x.recommendation || ""}`))));
+  box.append(h("table", null, h("tbody", null, f.map(row))));
+  // revision request for the reviewed run
+  const base = run.parentRunId;
+  const notes = h("textarea", { "aria-label": STR.revisionNotes, placeholder: STR.revisionNotes }); notes.value = sel.notes; notes.addEventListener("input", () => { sel.notes = notes.value; });
+  const evBoxes = CASE.files.filter((x) => x.role === "evidence").map((x) => h("label", { class: "row" }, h("input", { type: "checkbox", checked: sel.evidence.has(x.name), onchange: (e) => { if (e.target.checked) sel.evidence.add(x.name); else sel.evidence.delete(x.name); } }), h("span", null, x.name)));
+  const confirmHost = h("div"), msg = h("div", { class: "err" });
+  const go = async (confirmPaid) => {
+    msg.textContent = ""; clear(confirmHost);
+    if (!sel.apply.size) { msg.textContent = STR.selectFinding; return; }
+    const r = await apiJson("POST", `/cases/${caseId}/revise`, { baseRunId: base, judgeRunId: run.runId, applyIds: [...sel.apply], rejectIds: [...sel.reject], notes: sel.notes, evidence: [...sel.evidence], confirmPaid: confirmPaid === true });
+    await handleStart(r, caseId, confirmHost, msg, () => go(true));
+  };
+  box.append(h("h3", null, STR.revisionTitle), notes, evBoxes.length ? h("div", null, h("div", { class: "muted" }, STR.revisionEvidence), evBoxes) : null, h("div", { class: "row" }, h("button", { onclick: () => go(false) }, STR.revise)), confirmHost, msg);
+  return box;
+}
+
+// ---- start ----------------------------------------------------------------------------------------------------------------
 (async function start() {
   if (!TOKEN) return renderLogin();
   try {
     const r = await apiJson("GET", "/status");
-    if (r.ok) renderMain(r.data); else { TOKEN = null; renderLogin(STR.badToken); }
+    if (r.ok) { STATUS = r.data; renderShell(); } else { TOKEN = null; renderLogin(STR.badToken); }
   } catch { renderLogin(STR.netError); }
 })();

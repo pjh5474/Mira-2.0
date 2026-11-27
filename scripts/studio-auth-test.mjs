@@ -35,7 +35,7 @@ check("unknown studio path -> 404 (with token)", (await call("GET", "/api/studio
 
 // Admin / diagnostic / task routes: admin token only, studio token must be refused
 const adminRoutes = [
-  ["POST", "/api/admin/template/state"], ["POST", "/api/admin/template/build"], ["POST", "/api/admin/template/reset"],
+  ["POST", "/api/admin/template/state"], ["POST", "/api/admin/template/build"], ["POST", "/api/admin/template/reset"], ["POST", "/api/admin/case-purge"], ["POST", "/api/admin/import-run"], ["POST", "/api/admin/selftest"],
   ["POST", `/api/echo/${U}/state`], ["POST", `/api/echo/${U}/diag/skills`], ["POST", `/api/echo/${U}/stop`],
   ["GET", `/api/tasks/${U}`], ["POST", "/api/tasks"], ["PUT", "/api/files/x.txt"], ["POST", "/api/project/ask"]
 ];

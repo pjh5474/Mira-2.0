@@ -13,7 +13,7 @@ export { ContainerEgress } from "agents/harness/container";
 import { CaseLedger } from "./studio/case";
 export { CaseLedger, DocumentAgent, ProjectAgent };
 
-const UUID = /^[0-9a-f-]{36}$/;
+const UUID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
 const MAX_UPLOAD = 50 * 1024 * 1024;
 const TYPES: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -103,6 +103,38 @@ export default {
     if (parts[1] === "admin" && parts[2] === "selftest" && req.method === "POST") {
       if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);
       return json(await selfTest(env));
+    }
+
+    // Operator-only destructive route: erase one test case (records, uploads, run artifacts, previews, traces). Never reachable with the
+    // Studio token. Requires the case id repeated as confirmation; refuses protected evaluation baselines.
+    if (parts[1] === "admin" && parts[2] === "case-purge" && req.method === "POST") {
+      const b = (await req.json().catch(() => null)) as { caseId?: string; confirm?: string } | null;
+      if (!b?.caseId || !/^case-[0-9a-f-]{36}$/.test(b.caseId) || b.confirm !== b.caseId) return json({ error: "caseId and confirm (same value) required" }, 400);
+      let gone: { runIds: string[]; inputKeys: string[] };
+      try { gone = await env.CaseLedger.getByName(b.caseId).purge(); } catch (e) { return json({ error: (e as Error).message === "protected_case" ? "protected evaluation baseline: refused" : "unknown case" }, 409); }
+      let deleted = 0;
+      const wipe = async (prefix: string) => {
+        for (let cursor: string | undefined; ; ) {
+          const page = await env.MIRA_FILES.list({ prefix, limit: 500, ...(cursor ? { cursor } : {}) });
+          if (page.objects.length) { await env.MIRA_FILES.delete(page.objects.map((o) => o.key)); deleted += page.objects.length; }
+          if (!page.truncated) break;
+          cursor = page.cursor;
+        }
+      };
+      for (const id of gone.runIds) { await env.DocumentAgent.getByName(id).purge().catch(() => undefined); await wipe(`runs/${id}/`); }
+      await wipe(`studio/${b.caseId}/`);
+      await env.MIRA_FILES.delete(`studio/index/${b.caseId}.json`);
+      return json({ purged: b.caseId, runs: gone.runIds.length, objectsDeleted: deleted });
+    }
+
+    // Admin: register a finished run (the preserved Gate 2 baseline) in a Studio case. Moves no data and starts nothing.
+    if (parts[1] === "admin" && parts[2] === "import-run" && req.method === "POST") {
+      const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; instructions?: string; inputNames?: string[]; spentUsd?: number; role?: "writer" } | null;
+      if (!b?.caseId || !b.runId || !b.instructions || !Array.isArray(b.inputNames) || typeof b.spentUsd !== "number") return json({ error: "caseId, runId, instructions, inputNames, spentUsd required" }, 400);
+      const rec = await env.DocumentAgent.getByName(b.runId).status();
+      if (!rec?.artifactsAvailable) return json({ error: "run has no collected artifacts" }, 409);
+      await env.CaseLedger.getByName(b.caseId).importRun({ runId: b.runId, role: "writer", label: "imported baseline", task: rec.task, instructions: b.instructions, inputNames: b.inputNames, spentUsd: b.spentUsd });
+      return json({ imported: b.runId, artifacts: rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: a.name, sha256: a.sha256 })) });
     }
 
     // Template snapshot admin (bearer-authed above). The template DO always runs the echo adapter: no model, no credentials.

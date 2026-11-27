@@ -42,6 +42,9 @@ class BudgetGuard extends LifecycleCapability {
   constructor(private readonly tick: () => Promise<number | undefined>) {
     super("mira-budget-guard");
   }
+  async cancel(): Promise<void> {
+    await this.lifecycle.jobs.cancel("budget-guard");
+  }
   async arm(at: number): Promise<void> {
     await this.lifecycle.jobs.push({ id: "budget-guard", fn: "tick", time: at, singleflight: true, hungTimeoutSeconds: 60 });
   }
@@ -339,6 +342,13 @@ export class DocumentAgent extends DurableObject<Env> {
     this.#echoOnly();
     const cost = usage ? estimateCostUsd(model, usage) : null;
     return { abort: guardDecision(cost, limitUsd, msSinceStaged, GUARD_GRACE_MS), cost };
+  }
+
+  /** Admin-only (via the case purge route): stop the container and erase this run's durable record and any pending guard job. */
+  async purge(): Promise<void> {
+    await this.harness.stop().catch(() => undefined);
+    await this.guard.cancel().catch(() => undefined);
+    await this.ctx.storage.deleteAll();
   }
 
   /** Read-only: token usage so far, from Claude Code's session log in the running container (budget watchdog input). */
