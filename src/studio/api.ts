@@ -181,7 +181,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const findings = await readFindings(env, judge.runId);
     if (!findings) return json({ error: "the judge run has no readable findings" }, 409);
     const apply = new Set((body?.applyIds ?? []).map(String)), reject = new Set((body?.rejectIds ?? []).map(String));
-    const selected = findings.filter((f) => apply.has(String(f.id))).map((f) => ({ ...f, applyMode: f.category === "evidence_correction" ? "apply_if_source_supports" : "keep_open_for_human_confirmation" }));
+    const selected = findings.filter((f) => apply.has(String(f.id))).map((f) => ({ ...f, applyMode: f.category === "evidence_correction" || f.category === "format_defect" ? "apply_if_source_supports" : "keep_open_for_human_confirmation" }));
     if (selected.length === 0) return json({ error: "select at least one finding" }, 400);
     const notes = String(body?.notes ?? "").slice(0, MAX_TEXT);
     const sel = { selectedFindings: selected, ownerRejectedFindingIds: [...reject], ownerNotes: notes };
