@@ -1,0 +1,5 @@
+p="scripts/mode.mjs"; t=open(p,encoding="utf8",newline="").read()
+bs=chr(92)
+t=t.replace('(reconcile them separately):\n  " + open.unreconciled.join("\n  "));','(reconcile them separately):'+bs+'n  " + open.unreconciled.join("'+bs+'n  "));')
+t=t.replace('still be settling):\n  ${open.active.join("\n  ")}\nWait for them','still be settling):'+bs+'n  ${open.active.join("'+bs+'n  ")}'+bs+'nWait for them')
+open(p,"w",encoding="utf8",newline="").write(t)

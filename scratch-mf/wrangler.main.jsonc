@@ -1,0 +1,4 @@
+{ "name": "t-main", "main": "main.mjs", "compatibility_date": "2026-11-06", "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "C", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+  "services": [{ "binding": "AI", "service": "t-fakeai", "entrypoint": "FakeAI" }] }

@@ -1,0 +1,3 @@
+p="scripts/test-think-safety.mjs"; t=open(p,encoding="utf8",newline="").read().replace("\r\n","\n")
+t=t.replace('  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true };\n  assert.deepEqual(violations("think", good), []);','  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "@cf/openai/gpt-oss-120b", thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false } };\n  assert.deepEqual(violations("think", good), []);')
+open(p,"w",encoding="utf8",newline="").write(t)
