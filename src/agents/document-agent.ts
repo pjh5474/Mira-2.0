@@ -7,7 +7,7 @@ import { DOCUMENT_SETUP, setupFor, JUDGE_CONVENTIONS, LEAN_DISALLOWED_TOOLS, RUN
 import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
 import { classifyOutcome, guardPlan, isTerminal, paidStartRefusal, settlementFor, type RunOutcome } from "../runtime/lifecycle";
 import { parseDeadlineMs } from "../runtime/budget-config";
-import type { Role } from "../studio/case";
+import type { DocRole as Role } from "../studio/ledger-core";
 import { collect, dirs, probeToolchain, readFile, readSessionTrace, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
 import ROUNDTRIP_PY from "../runtime/roundtrip.py";

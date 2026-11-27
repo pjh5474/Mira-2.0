@@ -2,7 +2,9 @@
 // functions inside its single-writer Durable Object, and scripts/test-unit.mjs exercises the same code under plain Node.
 // Amounts are ESTIMATES (token usage priced from the session log), never provider billing.
 
-export type Role = "writer" | "judge" | "revision";
+/** Document-agent run roles (container runs). */
+export type DocRole = "writer" | "judge" | "revision";
+export type Role = DocRole | "utility" | "think";
 export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number }
 export interface Reconciliation {
   at: number; by: "operator"; reason: string; evidence: string; costUsd: number;
@@ -41,21 +43,36 @@ export function budgetOf(c: CaseState, perCaseUsd: number): BudgetView {
   };
 }
 
-export type ReserveInput = { runId: string; role: Role; label: string; parentRunId?: string; task?: string; instructions?: string; inputNames?: string[] };
+export type ReserveInput = {
+  runId: string; role: Role; label: string; parentRunId?: string; task?: string; instructions?: string; inputNames?: string[];
+  /** Exact limit for this run (0 = a run that spends no model money, e.g. a deterministic utility). Skips the per-run default and the minimum-start rule. */
+  fixedLimitUsd?: number;
+  /** Cumulative cap for this ROLE in this case (spent + reserved), e.g. Think routing $0.10 per case. */
+  roleCapUsd?: number;
+};
 export type ReserveResult = { ok: true; limitUsd: number } | { ok: false; reason: string; remainingUsd: number };
 
 /**
  * Reserve budget for one run. Refused when the budget is configured to zero, usage accounting is unreconciled, less than the minimum
  * start amount remains, the run id is already known, or an identical run (same role, parent and label) is still active.
  */
-export function reserveRun(c: CaseState, run: ReserveInput, limits: Limits, now: number): ReserveResult {
+export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, now: number): ReserveResult {
+  const { fixedLimitUsd, roleCapUsd, ...run } = input;
   const b = budgetOf(c, limits.perCaseUsd);
-  if (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0) return { ok: false, reason: "budget_zero", remainingUsd: 0 };
+  const free = fixedLimitUsd === 0; // deterministic work with no model cost: it must stay possible when paid execution is disabled or exhausted
+  if (!free && (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0)) return { ok: false, reason: "budget_zero", remainingUsd: 0 };
   if (c.runs.some((r) => r.runId === run.runId)) return { ok: false, reason: "duplicate_run_id", remainingUsd: b.remainingUsd };
-  if (b.unreconciled) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
+  if (!free && b.unreconciled) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
   if (c.runs.some((r) => !r.settled && r.role === run.role && r.label === run.label && (r.parentRunId ?? "") === (run.parentRunId ?? ""))) return { ok: false, reason: "duplicate_active", remainingUsd: b.remainingUsd };
-  if (b.remainingUsd < limits.minStartUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
-  const limitUsd = round(Math.min(limits.perRunUsd, b.remainingUsd));
+  if (!free && fixedLimitUsd === undefined && b.remainingUsd < limits.minStartUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
+  let limitUsd = free ? 0 : round(Math.min(fixedLimitUsd ?? limits.perRunUsd, b.remainingUsd));
+  if (roleCapUsd !== undefined && !free) {
+    const used = c.runs.filter((r) => r.role === run.role).reduce((n, r) => n + (r.settled ? (r.spentUsd ?? 0) : r.reservedUsd), 0);
+    const left = round(Math.max(0, roleCapUsd - used));
+    if (left < (fixedLimitUsd ?? limits.minStartUsd)) return { ok: false, reason: "role_budget_exhausted", remainingUsd: left };
+    limitUsd = round(Math.min(limitUsd, left));
+  }
+  if (!free && fixedLimitUsd !== undefined && b.remainingUsd < fixedLimitUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
   c.runs.push({ ...run, startedAt: now, reservedUsd: limitUsd, spentUsd: null, settled: false, unreconciled: false });
   return { ok: true, limitUsd };
 }

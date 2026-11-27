@@ -5,11 +5,15 @@ import { gatewayConfigured } from "../runtime/gateway";
 import { checkGate } from "../runtime/gate";
 import { safeName } from "../runtime/workspace";
 import { parseBudget } from "../runtime/budget-config";
+import { limitsOf } from "./limits";
+export { limitsOf };
 import { isTerminal, outcomeOf, startFailureAction } from "../runtime/lifecycle";
 import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
 import type { RunRecord } from "../tasks/types";
 import { checkJudgeTarget, checkRevisionLineage, unknownIds, validateFindings, type FindingsResult } from "./findings";
 import { summarizeVerification } from "./verification";
+import { UTILITIES, unavailableReason } from "../utilities/contracts";
+import { readUtilityRecord, startUtility, type UtilityRecord } from "../utilities/service";
 import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, type Role } from "./case";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -28,15 +32,14 @@ export const studioConfig = (env: Env) => ({
   maxTurns: Number(env.MIRA_MAX_TURNS) || 60,
   toolProfile: env.MIRA_TOOL_PROFILE === "lean" ? "lean" : "full",
   snapshotSeeding: env.MIRA_SEED_SETUP === "true",
+  // Think Project Agent (Workers AI): reported, never changeable from the browser
+  thinkEnabled: env.MIRA_THINK_ENABLED === "true" && env.MIRA_PAID_EXECUTION === "true" && !!(env as { AI?: unknown }).AI,
+  thinkModel: env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b",
+  thinkBudgetUsd: parseBudget(env.MIRA_BUDGET_THINK_USD, 0.1),
   budget: limitsOf(env),
   writerTasks: WRITER_TASKS,
   modelCredentialsConfigured: gatewayConfigured(env) || !!env.ANTHROPIC_API_KEY // a boolean only, never a value
 });
-
-export function limitsOf(env: Env): Limits & { perRunUsd: number } {
-  // An explicit 0 means "no spending" (never a fallback to the default); an invalid value fails closed to 0.
-  return { perRunUsd: parseBudget(env.MIRA_BUDGET_RUN_USD, 1), perCaseUsd: parseBudget(env.MIRA_BUDGET_TASK_USD, 2), minStartUsd: parseBudget(env.MIRA_BUDGET_MIN_START_USD, 0.25) };
-}
 
 const ledger = (env: Env, caseId: string) => env.CaseLedger.getByName(caseId);
 const agent = (env: Env, runId: string) => env.DocumentAgent.getByName(runId);
@@ -65,6 +68,20 @@ function runView(rec: RunRecord, entry: CaseRun | undefined) {
   };
 }
 
+/** Utility runs have no container, no usage log and no previews; the shape matches runView where the UI reads it. */
+function utilityRunView(u: UtilityRecord, entry: CaseRun | undefined) {
+  return {
+    runId: u.runId, role: "utility" as const, task: u.utilityId, parentRunId: null, simulated: u.simulated, status: u.status, outcome: u.outcome, execution: { status: u.outcome === "succeeded" ? "done" : "unanswered", ...(u.error ? { reason: u.error } : {}) },
+    restoration: null, stageError: null, collectError: u.error ?? null, elapsedMs: u.finishedAt - u.startedAt, finished: true, artifactsUsable: u.outcome === "succeeded", partial: false,
+    timings: { initMs: null, agentMs: u.finishedAt - u.startedAt, collectMs: null, previewMs: null },
+    usage: { cliCostUsd: null, estimatedCostUsd: u.costUsd, tokens: null, note: "no model call (deterministic or simulated)" },
+    guard: { limitUsd: 0, lastCostUsd: null, abortReason: null },
+    ledger: entry ? { reservedUsd: entry.reservedUsd, spentUsd: entry.spentUsd, settled: entry.settled, unreconciled: entry.unreconciled, uncertain: !!entry.uncertain, reconciled: (entry.reconciliations?.length ?? 0) > 0, outcome: entry.outcome ?? null } : null,
+    artifacts: u.artifacts.map((a) => ({ name: a.name, size: a.size, sha256: a.sha256, previewable: false, kind: previewKind(a.name) })),
+    verification: null, utility: { id: u.utilityId, summary: u.summary, lookups: u.lookups, unresolved: u.unresolved, queryErrors: u.queryErrors, executors: u.executors }
+  };
+}
+
 function previewKind(name: string): "pdf" | "image" | "text" | "office" | "other" {
   const e = name.split(".").pop()?.toLowerCase() ?? "";
   if (e === "pdf") return "pdf";
@@ -86,6 +103,12 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   const m = req.method;
 
   if (m === "GET" && route === "status" && parts.length === 3) return json(studioConfig(env));
+
+  // Utility catalog (direct invocation form is rendered from these contracts)
+  if (m === "GET" && route === "utilities" && parts.length === 3) {
+    const runtime = env.MIRA_RUNTIME === "claude" ? "claude" : "echo";
+    return json({ utilities: Object.values(UTILITIES).map((u) => ({ id: u.id, titleKo: u.titleKo, titleEn: u.titleEn, descriptionKo: u.descriptionKo, descriptionEn: u.descriptionEn, risk: u.risk, executors: u.executors, judge: u.judge, inputs: u.inputs, params: u.params, outputs: u.outputs, available: unavailableReason(u, runtime) === null, unavailableReason: unavailableReason(u, runtime) })) });
+  }
 
   if (route !== "cases") return json({ error: "not found" }, 404);
 
@@ -114,7 +137,11 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
 
   // ---- case view ----------------------------------------------------------------------------------------
   if (m === "GET" && !sub) {
-    const runs = await Promise.all(c.runs.map(async (r) => { const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r }; }));
+    const runs = await Promise.all(c.runs.map(async (r) => {
+      if (r.role === "utility") { const u = await readUtilityRecord(env, caseId, r.runId).catch(() => null); return u ? utilityRunView(u, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r }; }
+      if (r.role === "think") return { runId: r.runId, role: r.role, status: "unknown", ledger: r };
+      const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r };
+    }));
     c = await L.view();
     return json({ id: c.id, title: c.title, createdAt: c.createdAt, files: c.files.map((f) => ({ name: f.name, size: f.size, sha256: f.sha256, role: f.role, at: f.at, ackId: f.ackId })), acks: c.acks.map((a) => ({ at: a.at, expiresAt: a.expiresAt, remaining: a.remaining })), budget: budgetOf(c, limits.perCaseUsd), runs });
   }
@@ -149,6 +176,38 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     return json({ name, size: len, role }, 201);
   }
 
+  // ---- Think Project Agent v0: natural-language requests (disabled unless explicitly enabled; see ProjectAgent.unavailableReason) ----
+  if (sub === "ask") {
+    const think = env.ProjectAgent.getByName(caseId);
+    if (m === "POST" && !subId) {
+      const body = (await req.json().catch(() => null)) as { text?: string; key?: string } | null;
+      const text = String(body?.text ?? "").trim();
+      if (!text || text.length > 4000) return json({ error: "text required (max 4000 chars)" }, 400);
+      const r = await think.ask(text, String(body?.key ?? crypto.randomUUID()).slice(0, 80));
+      return r.accepted ? json({ accepted: true, thinkRunId: r.thinkRunId, submission: r.submission }, 202) : json({ error: "think_unavailable", reason: r.reason }, 403);
+    }
+    if (m === "GET" && !subId) return json({ approvals: await think.approvals() });
+    if (m === "GET" && subId === "transcript") return json({ transcript: await think.transcript(Number(url.searchParams.get("last")) || 10) });
+    if (m === "GET" && subId && subId !== "approve" && subId !== "reject") return json(await think.submission(subId));
+    if (m === "POST" && (subId === "approve" || subId === "reject")) {
+      const body = (await req.json().catch(() => null)) as { executionId?: string } | null;
+      if (!body?.executionId) return json({ error: "executionId required" }, 400);
+      return json(subId === "approve" ? await think.approve(body.executionId) : await think.reject(body.executionId));
+    }
+    return json({ error: "not found" }, 404);
+  }
+
+  // ---- start a utility run (direct invocation, no Think) -----------------------------------------------------
+  if (m === "POST" && sub === "utilities" && subId && sub2 === "runs") {
+    const body = (await req.json().catch(() => null)) as { files?: string[]; params?: Record<string, string> } | null;
+    const files = Array.isArray(body?.files) ? body!.files.map(String) : [];
+    const params: Record<string, string> = {};
+    for (const [k, v] of Object.entries(body?.params ?? {})) if (typeof v === "string") params[k] = v.slice(0, 4000);
+    const r = await startUtility({ env, caseState: c, limits, utilityId: subId, files, params });
+    if (!r.ok) return json({ error: r.error, ...(r.reason ? { reason: r.reason } : {}), ...(r.remainingUsd !== undefined ? { remainingUsd: r.remainingUsd } : {}) }, r.status as 400);
+    return json({ runId: r.runId, role: "utility", status: r.record.status, outcome: r.record.outcome }, 202);
+  }
+
   // ---- start a writer run -----------------------------------------------------------------------------------
   if (m === "POST" && sub === "runs" && !subId) {
     const body = (await req.json().catch(() => null)) as { task?: string; instructions?: string; files?: string[]; confirmPaid?: boolean } | null;
@@ -167,7 +226,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (env.MIRA_JUDGE_ENABLED === "false") return json({ error: "judge review is disabled" }, 403);
     const body = (await req.json().catch(() => null)) as { runId?: string; confirmPaid?: boolean } | null;
     const target = c.runs.find((r) => r.runId === body?.runId);
-    const rec = target ? await agent(env, target.runId).status() : null;
+    const rec = target && target.role !== "utility" && target.role !== "think" ? await agent(env, target.runId).status() : null; // never wake an agent for a non-container run
     const ok = checkJudgeTarget(target, rec ? { outcome: outcomeOf(rec), artifactsAvailable: rec.artifactsAvailable } : null);
     if (!ok.ok) return json({ error: ok.error }, ok.status);
     if (!target || !rec) return json({ error: "unknown run in this case" }, 404);
@@ -188,6 +247,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const base = c.runs.find((r) => r.runId === body?.baseRunId);
     const judge = c.runs.find((r) => r.runId === body?.judgeRunId);
     if (!base || !judge) return json({ error: "unknown base or judge run in this case" }, 404);
+    if (base.role === "utility" || base.role === "think" || judge.role !== "judge") return json({ error: "the base must be a document run and the findings run a Judge run" }, 409);
     const baseRec = await agent(env, base.runId).status();
     const judgeRec = await agent(env, judge.runId).status();
     // The server, not the Studio page, decides that this Judge run reviewed exactly this base, and that both finished successfully.
@@ -227,6 +287,21 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   if (sub === "runs" && subId && RUN_ID.test(subId)) {
     const entry = c.runs.find((r) => r.runId === subId);
     if (!entry) return json({ error: "unknown run in this case" }, 404); // record-based: a run id from another case is refused
+    if (entry.role === "utility") {
+      const u = await readUtilityRecord(env, caseId, subId);
+      if (!u) return json({ error: "unknown run" }, 404);
+      if (m === "GET" && !sub2) return json({ ...utilityRunView(u, (await L.view()).runs.find((r) => r.runId === subId)), caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
+      if (m === "POST" && sub2 === "abort") return json({ aborted: false });
+      if (m === "GET" && sub2 === "artifacts" && sub3) {
+        const name = decodeURIComponent(sub3);
+        const art = u.artifacts.find((a) => a.name === name);
+        const obj = art ? await env.MIRA_FILES.get(art.r2Key) : null;
+        if (!art || !obj) return json({ error: "no such artifact" }, 404);
+        return new Response(obj.body, { headers: { "content-type": TYPES[name.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream", "content-length": String(obj.size), "x-content-type-options": "nosniff", "cache-control": "no-store", "x-mira-sha256": art.sha256, "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } });
+      }
+      return json({ error: "not found" }, 404);
+    }
+    if (entry.role === "think") return json({ error: "not found" }, 404);
     const stub = agent(env, subId);
     if (m === "GET" && !sub2) {
       const rec = await stub.status();

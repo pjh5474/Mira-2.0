@@ -23,7 +23,11 @@ const STR = {
   paidModel: "모델", paidLimit: "이번 실행의 추정 한도", paidRemaining: "케이스 남은 예산(추정)", paidNote: "한도는 추정치이며 실제 청구 금액을 보장하지 않습니다.",
   paidConfirmBtn: "확인하고 유료 실행", cancel: "취소",
   budgetTitle: "케이스 예산(추정)", spent: "사용", reserved: "예약", remaining: "남음", unreconciled: "사용량 미확정 실행이 있어 유료 실행이 차단되었습니다.",
-  runs: "실행 이력", roleNames: { writer: "작성", judge: "Judge 검토", revision: "수정" },
+  runs: "실행 이력", roleNames: { writer: "작성", judge: "Judge 검토", revision: "수정", utility: "유틸리티" },
+  utilities: "임상 유틸리티", utilitiesNote: "문서를 읽어 근거와 함께 정리하는 작은 도구입니다. 결과는 의사결정 지원 자료이며 최종 판단은 CRA가 합니다.", utilityRun: "유틸리티 실행", utilityUnavailable: "현재 사용할 수 없음",
+  utilRisk: { R0: "위험도 R0 (결정적 처리)", R1: "위험도 R1 (사람이 확인하는 추출)", R2: "위험도 R2 (보고·적격성 관련)" }, utilExecutors: "실행 방식", utilNoModel: "모델 호출 없음 (모의 실행)",
+  utilSummary: "요약", utilDocs: "문서", utilRows: "타임라인 행", utilConflicts: "충돌", utilMissing: "누락", utilOther: "기타 확인", utilLookups: "적용 버전 질의 결과", utilUnresolved: "미해결 질문 (숨기지 않고 남긴 항목)", utilQueryErrors: "질의 형식 오류",
+  utilStatus: { determined: "확정", cannot_determine: "판단 불가", none_applicable: "적용 버전 없음" }, utilSeverity: { high: "높음", medium: "보통", low: "낮음" },
   outcomeNames: { succeeded: "정상 완료", partial: "부분 결과", aborted: "중단됨", deadline: "시간 제한으로 중단", failed: "실패", lost: "실행 상태 불명 (컨테이너 유실)", not_started: "시작되지 않음", refused: "거부됨" },
   partialNote: "부분 산출물입니다. 정상 완료된 실행이 아니므로 Judge 검토와 수정 요청에 사용할 수 없습니다. 다운로드하여 직접 확인하세요.",
   lostNote: "컨테이너를 잃어 실제 실행·비용 상태를 알 수 없습니다. 예산은 운영자가 확인할 때까지 보류됩니다.",
@@ -167,10 +171,11 @@ let HOSTS = null;      // persistent DOM hosts of the current case page
 
 async function showCase(id) {
   stopTimer(); clear(MAIN); alertBox("");
-  HOSTS = { files: h("div"), budget: h("div"), runs: h("div"), startForm: h("div") };
+  HOSTS = { files: h("div"), budget: h("div"), runs: h("div"), startForm: h("div"), utilities: h("div") };
   MAIN.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: showCases }, STR.back)), HOSTS.budget,
     h("div", { class: "card" }, h("h2", null, STR.files), HOSTS.files, uploadForm(id)),
     h("div", { class: "card" }, h("h2", null, STR.startTask), HOSTS.startForm),
+    h("div", { class: "card" }, h("h2", null, STR.utilities), h("div", { class: "muted" }, STR.utilitiesNote), HOSTS.utilities),
     h("div", { class: "card" }, h("h2", null, STR.runs), HOSTS.runs));
   await refreshCase(id, true);
 }
@@ -181,7 +186,7 @@ async function refreshCase(id, rebuildForms) {
   CASE = r.data;
   if (!HOSTS || !HOSTS.runs.isConnected) return;
   renderBudget(); renderFiles();
-  if (rebuildForms) renderStartForm(id);
+  if (rebuildForms) { renderStartForm(id); renderUtilities(id); }
   renderRuns(id);
   stopTimer();
   if (CASE.runs.some((x) => !x.finished && x.status !== "unknown")) TIMER = setTimeout(() => refreshCase(id, false), 2500);
@@ -245,6 +250,46 @@ function renderStartForm(caseId) {
     h("div", { class: "row" }, h("button", { onclick: () => submit(false) }, STR.start)), confirmHost, msg);
 }
 
+let UTILS = null; // utility catalog (contracts) from the server
+async function renderUtilities(caseId) {
+  clear(HOSTS.utilities);
+  if (!UTILS) { const r = await apiJson("GET", "/utilities"); UTILS = r.ok ? r.data.utilities : []; }
+  if (!HOSTS || !HOSTS.utilities.isConnected) return;
+  for (const u of UTILS) {
+    const boxes = CASE.files.filter((f) => f.role !== "evidence").map((f) => ({ f, cb: h("input", { type: "checkbox", checked: true }) }));
+    const fields = u.params.map((p) => ({ p, el: h("textarea", { "aria-label": p.labelKo, placeholder: p.example || "" }) }));
+    const msg = h("div", { class: "err" });
+    const go = async () => {
+      msg.className = "err"; msg.textContent = "";
+      const files = boxes.filter((b) => b.cb.checked).map((b) => b.f.name);
+      if (!files.length) { msg.textContent = STR.chooseAtLeast; return; }
+      const params = {}; for (const x of fields) params[x.p.key] = x.el.value;
+      const r = await apiJson("POST", `/cases/${caseId}/utilities/${u.id}/runs`, { files, params });
+      if (r.status === 402 || r.status === 403 || r.status === 409) { msg.textContent = `${STR.budgetRefused}: ${STR.reasons[r.data && r.data.reason] || (r.data && (r.data.reason || r.data.error))}`; return; }
+      if (!r.ok) { msg.textContent = `${STR.errorPrefix}: ${r.status} ${(r.data && (r.data.error || r.data.reason)) || ""}`; return; }
+      msg.className = "muted"; msg.textContent = STR.started;
+      await refreshCase(caseId, false);
+    };
+    HOSTS.utilities.append(h("div", { class: "card" }, h("h3", null, u.titleKo), h("div", null, u.descriptionKo),
+      h("div", { class: "muted" }, `${STR.utilRisk[u.risk] || u.risk} · ${STR.utilExecutors}: ${u.executors.join(" + ")} · ${u.inputs.kindKo}`),
+      u.available ? h("div", null,
+        h("h3", null, STR.useFiles), h("div", null, boxes.map((b) => h("label", { class: "row" }, b.cb, h("span", null, b.f.name)))),
+        fields.map((x) => h("div", null, h("label", null, x.p.labelKo, x.el), x.p.help ? h("div", { class: "muted" }, x.p.help) : null)),
+        h("div", { class: "row" }, h("button", { onclick: go }, STR.utilityRun)), msg)
+      : h("div", { class: "err" }, `${STR.utilityUnavailable}: ${u.unavailableReason}`)));
+  }
+}
+
+function utilityBlock(run) {
+  const u = run.utility, s = u.summary;
+  const out = [h("div", { class: "kv" }, `${STR.utilSummary}: ${STR.utilDocs} ${s.documents} · ${STR.utilRows} ${s.rows} · ${STR.utilConflicts} ${s.conflicts} · ${STR.utilMissing} ${s.missing} · ${STR.utilOther} ${s.other}`)];
+  if (run.simulated) out.push(h("div", { class: "pill" }, STR.utilNoModel));
+  if (u.queryErrors && u.queryErrors.length) out.push(h("div", { class: "err" }, `${STR.utilQueryErrors}: ${u.queryErrors.join(" / ")}`));
+  if (u.lookups && u.lookups.length) out.push(h("h3", null, STR.utilLookups), h("table", null, h("tbody", null, u.lookups.map((q) => h("tr", null, h("td", null, `${q.family} · ${q.siteId} · ${q.eventDate}`), h("td", { class: q.status === "determined" ? "" : "err" }, STR.utilStatus[q.status] || q.status), h("td", null, q.version ? `v${q.version}` : ""))))));
+  if (u.unresolved && u.unresolved.length) out.push(h("h3", null, STR.utilUnresolved), h("table", null, h("tbody", null, u.unresolved.map((x) => h("tr", null, h("td", { class: `sev-${x.severity}` }, STR.utilSeverity[x.severity] || x.severity), h("td", null, x.subject), h("td", null, x.question))))));
+  return h("div", null, out);
+}
+
 /** Shared handling of a start/judge/revise response, including the explicit paid-run confirmation step. */
 async function handleStart(r, caseId, confirmHost, msg, again) {
   if (r.status === 409 && r.data && r.data.needsConfirmation) {
@@ -290,7 +335,8 @@ function runCard(caseId, run, byId) {
   if (run.artifacts && run.artifacts.length) body.append(artifactTable(caseId, run));
   const pv = h("div"); body.append(pv); run._pv = pv;
   if (run.verification) body.append(verificationBlock(run.verification));
-  if (run.artifactsUsable && run.role !== "judge" && STATUS.judgeEnabled)
+  if (run.role === "utility" && run.utility) body.append(utilityBlock(run));
+  if (run.artifactsUsable && run.role !== "judge" && run.role !== "utility" && STATUS.judgeEnabled)
     body.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: () => startJudge(caseId, run.runId, body) }, STR.askJudge)));
   if (run.role === "judge" && run.finished) body.append(findingsPanel(caseId, run, byId));
   return h("div", { class: "card" }, body);

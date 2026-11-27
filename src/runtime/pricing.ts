@@ -32,3 +32,15 @@ export function guardDecision(costUsd: number | null, limitUsd: number, msSinceS
   if (costUsd !== null) return costUsd >= limitUsd ? "budget_limit_reached" : null;
   return msSinceStaged > graceMs ? "usage_unavailable" : null;
 }
+
+// Workers AI (Think routing) prices, USD per million tokens, from the Workers AI pricing page read 2026-11-27 (neurons converted at the page's
+// per-model USD figures). Workers AI reports no cache tokens. An unlisted model has no price: Think refuses to run it (no unaccounted fallback).
+const WORKERS_AI_PRICES: Record<string, { input: number; output: number }> = {
+  "@cf/openai/gpt-oss-120b": { input: 0.35, output: 0.75 },
+  "@cf/openai/gpt-oss-20b": { input: 0.2, output: 0.3 }
+};
+export const hasThinkPrice = (model: string) => model in WORKERS_AI_PRICES;
+export function thinkCostUsd(model: string, u: { inputTokens: number; outputTokens: number }): number | null {
+  const p = WORKERS_AI_PRICES[model];
+  return p ? (u.inputTokens * p.input + u.outputTokens * p.output) / 1e6 : null;
+}

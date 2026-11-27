@@ -64,7 +64,7 @@ export function validateFindings(raw: unknown): FindingsResult {
   return errors.length ? { ok: false, errors: errors.slice(0, 10) } : { ok: true, findings: out };
 }
 
-export interface RunLite { runId: string; role: "writer" | "judge" | "revision"; parentRunId?: string }
+export interface RunLite { runId: string; role: string; parentRunId?: string }
 
 /**
  * Server-side lineage rules for a revision: both runs belong to this case's records, the base is a writer or revision run (never a
@@ -78,6 +78,7 @@ export function checkRevisionLineage(
   const b = caseRuns.find((r) => r.runId === base?.runId);
   const j = caseRuns.find((r) => r.runId === judge?.runId);
   if (!b || !j) return { ok: false, error: "unknown base or judge run in this case", status: 404 };
+  if (b.role === "utility" || b.role === "think") return { ok: false, error: "the base run is not a document run", status: 409 };
   if (b.role === "judge") return { ok: false, error: "the base run must be a writer or revision run, not a Judge run", status: 409 };
   if (j.role !== "judge") return { ok: false, error: "the findings run is not a Judge run", status: 409 };
   if (j.parentRunId !== b.runId) return { ok: false, error: "the Judge run did not review this base run (lineage mismatch)", status: 409 };
@@ -87,9 +88,10 @@ export function checkRevisionLineage(
 }
 
 /** A Judge review needs a finished, successful writer or revision run. */
-export function checkJudgeTarget(target: { role: "writer" | "judge" | "revision" } | undefined, rec: { outcome?: RunOutcome; artifactsAvailable?: boolean } | null): { ok: true } | { ok: false; error: string; status: number } {
+export function checkJudgeTarget(target: { role: string } | undefined, rec: { outcome?: RunOutcome; artifactsAvailable?: boolean } | null): { ok: true } | { ok: false; error: string; status: number } {
   if (!target) return { ok: false, error: "unknown run in this case", status: 404 };
   if (target.role === "judge") return { ok: false, error: "a Judge run cannot be reviewed", status: 409 };
+  if (target.role === "utility" || target.role === "think") return { ok: false, error: "only document runs are reviewed by the Judge", status: 409 };
   if (!rec?.artifactsAvailable || rec.outcome !== "succeeded") return { ok: false, error: "the run did not finish successfully; partial artifacts are not reviewed by the normal workflow", status: 409 };
   return { ok: true };
 }

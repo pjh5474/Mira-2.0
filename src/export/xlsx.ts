@@ -1,0 +1,94 @@
+// Reusable spreadsheet export (one capability, not one exporter per utility). Pure and Worker-safe: no filesystem, no container.
+// Library: write-excel-file 4.1.1 (MIT, one dependency: fflate, MIT) via its `universal` entry (Blob output; works in Workers and Node).
+// Safety: string cells are always written as TEXT (never evaluated); a formula exists only when a caller passes `formula` explicitly.
+import writeXlsxFile from "write-excel-file/universal";
+import type { SheetData } from "write-excel-file/universal";
+
+export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+export type Plain = string | number | boolean | Date | null | undefined;
+export interface Styled {
+  value?: Plain;
+  /** Explicit spreadsheet formula such as "=SUM(A2:A9)". The only way a cell is evaluated. */
+  formula?: string;
+  bold?: boolean;
+  wrap?: boolean;
+  fill?: string;   // "#RRGGBB"
+  color?: string;  // "#RRGGBB"
+  format?: string; // number/date format
+}
+export type CellValue = Plain | Styled;
+
+export interface ColumnSpec { header: string; width?: number }
+export interface SheetSpec {
+  name: string;
+  /** Optional bold title row and a wrapped note row above the table. */
+  title?: string;
+  note?: string;
+  columns: ColumnSpec[];
+  rows: CellValue[][];
+  /** Freeze the title/note/header rows (default true). */
+  freezeHeader?: boolean;
+}
+
+const MAX_SHEETS = 20, MAX_ROWS = 20000, MAX_CELL_CHARS = 32000;
+const HEADER_FILL = "#E8EEF4";
+const DATE_FORMAT = "yyyy-mm-dd";
+
+/** Excel sheet names: at most 31 characters, none of : \ / ? * [ ], unique ignoring case, never empty. */
+export function safeSheetName(name: string, used: Set<string>): string {
+  let base = name.replace(/[:\\/?*[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31) || "Sheet";
+  let n = base, i = 2;
+  while (used.has(n.toLowerCase())) { const suffix = ` (${i++})`; n = base.slice(0, 31 - suffix.length) + suffix; }
+  used.add(n.toLowerCase());
+  return n;
+}
+
+const clip = (s: string) => (s.length > MAX_CELL_CHARS ? s.slice(0, MAX_CELL_CHARS) + " …[truncated]" : s);
+
+function cell(v: CellValue): unknown {
+  if (v === null || v === undefined) return null;
+  if (typeof v === "object" && !(v instanceof Date)) {
+    const base: Record<string, unknown> = {};
+    if (v.bold) base.fontWeight = "bold";
+    if (v.wrap) base.wrap = true;
+    if (v.fill) base.backgroundColor = v.fill;
+    if (v.color) base.textColor = v.color;
+    if (v.format) base.format = v.format;
+    if (v.formula !== undefined) return { ...base, type: "Formula", value: v.formula };
+    const inner = v.value;
+    if (inner === null || inner === undefined) return { ...base, value: "" };
+    if (typeof inner === "string") return { ...base, value: clip(inner), type: String };
+    if (inner instanceof Date) return { format: DATE_FORMAT, ...base, value: inner, type: Date };
+    return { ...base, value: inner };
+  }
+  if (typeof v === "string") return { value: clip(v), type: String, ...(v.length > 40 || v.includes("\n") ? { wrap: true, alignVertical: "top" } : {}) };
+  if (v instanceof Date) return { value: v, type: Date, format: DATE_FORMAT };
+  return v;
+}
+
+/** Build a workbook. Throws on structural misuse (too many sheets/rows, ragged rows are padded, never silently dropped). */
+export async function buildXlsx(sheets: SheetSpec[]): Promise<Uint8Array<ArrayBuffer>> {
+  if (sheets.length === 0 || sheets.length > MAX_SHEETS) throw new Error(`workbook needs 1-${MAX_SHEETS} sheets`);
+  const used = new Set<string>();
+  const out = sheets.map((s) => {
+    if (s.rows.length > MAX_ROWS) throw new Error(`sheet "${s.name}" exceeds ${MAX_ROWS} rows`);
+    const width = s.columns.length;
+    const pad = (r: unknown[]) => (r.length >= width ? r : [...r, ...Array(width - r.length).fill(null)]);
+    const data: unknown[][] = [];
+    if (s.title) data.push(pad([{ value: s.title, type: String, fontWeight: "bold", fontSize: 13 }]));
+    if (s.note) data.push(pad([{ value: clip(s.note), type: String, wrap: true, alignVertical: "top", columnSpan: Math.max(1, width), height: 48 }]));
+    if (s.title || s.note) data.push(pad([]));
+    data.push(s.columns.map((c) => ({ value: c.header, type: String, fontWeight: "bold", backgroundColor: HEADER_FILL, wrap: true, alignVertical: "center" })));
+    const headerRows = data.length;
+    for (const r of s.rows) data.push(pad(r.map(cell)));
+    return {
+      sheet: safeSheetName(s.name, used),
+      data: data as SheetData,
+      columns: s.columns.map((c) => ({ width: c.width ?? 18 })),
+      ...(s.freezeHeader === false ? {} : { stickyRowsCount: headerRows })
+    };
+  });
+  const blob = await writeXlsxFile(out).toBlob();
+  return new Uint8Array(await blob.arrayBuffer());
+}
