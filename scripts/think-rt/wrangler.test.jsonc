@@ -1,0 +1,21 @@
+{
+  // TEST-ONLY. Never deployed. No R2/AI/container resources: Workers AI is replaced by a local fake service binding.
+  "name": "mira-think-rt",
+  "main": "entry.ts",
+  "compatibility_date": "2026-11-06",
+  "compatibility_flags": ["nodejs_compat", "enable_abortsignal_rpc"],
+  "durable_objects": { "bindings": [
+    { "name": "ProjectAgent", "class_name": "ProjectAgent" },
+    { "name": "CaseLedger", "class_name": "CaseLedger" },
+    { "name": "FAKE_LOG", "class_name": "FakeAiLog" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "CaseLedger", "FakeAiLog"] }],
+  "services": [{ "binding": "AI", "service": "mira-think-rt", "entrypoint": "FakeAI" }],
+  "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "think-rt-local" }],
+  "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
+  "vars": {
+    "MIRA_RUNTIME": "echo", "MIRA_PAID_EXECUTION": "false", "MIRA_THINK_ENABLED": "true",
+    "MIRA_THINK_EXPERIMENT_ID": "rt", "MIRA_THINK_EXPERIMENT_CAP_USD": "0.40",
+    "MIRA_BUDGET_RUN_USD": "1.00", "MIRA_BUDGET_TASK_USD": "2.00", "MIRA_BUDGET_MIN_START_USD": "0.25"
+  }
+}
