@@ -13,7 +13,7 @@ import type { RunRecord, TaskRequest } from "../tasks/types";
 
 const MAX_INPUT_BYTES = 100 * 1024 * 1024;
 const MAX_INPUT_FILES = 40;
-const POLL_MS = 2000;
+const POLL_MS = 500; // staging wait: short so the running-state timestamp is close to the truth
 const STAGE_DEADLINE_MS = 20 * 60 * 1000;
 
 /**
@@ -104,6 +104,13 @@ export class DocumentAgent extends DurableObject<Env> {
       this.ctx.waitUntil(this.#drive());
     }
     return rec ?? null;
+  }
+
+  /** Read-only: token usage so far, from Claude Code's session log in the running container (budget watchdog input). */
+  async usageNow() {
+    const c = this.ctx.container;
+    if (!c?.running) return { running: false as const };
+    return { running: true as const, usage: await readSessionUsage(c) };
   }
 
   async abort(): Promise<boolean> {
@@ -352,7 +359,7 @@ function prompt(runId: string, task: string): string {
   return [
     `Run ${runId}. Task Skill: ${task}.`,
     `1. The run directory is being staged by the system. Before anything else, wait until ${d.root}/.staged exists (poll every 3 seconds, at most 20 minutes).`,
-    `2. Read ${d.root}/BRIEF.md, then follow the "${task}" Skill; use the docx, pdf and xlsx Skills for document work.`,
+    `2. Read ${d.root}/BRIEF.md, then follow the "${task}" Skill. For any Word template or DOCX you read or edit, first consult the installed docx Skill (read its SKILL.md and follow it); consult the installed pdf Skill when reading or producing PDFs. Use other Skills only if needed.`,
     `3. Write deliverables only into ${d.output}/. The system verifies the files on disk; in your final reply list only files you actually wrote.`
   ].join("\n");
 }

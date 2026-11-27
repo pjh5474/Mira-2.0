@@ -1,6 +1,7 @@
 // The container file boundary. ContainerHarness exposes no file API, so files cross through
 // ctx.container.exec() with binary stdin/stdout streams. The container never receives storage credentials.
 import type { ArtifactRecord } from "../tasks/types";
+import TRACE_PY from "./trace.py";
 
 export const WORKSPACE = "/workspace";
 export const runDir = (runId: string) => `${WORKSPACE}/runs/${runId}`;
@@ -168,10 +169,10 @@ export async function probeToolchain(c: Container): Promise<string> {
 }
 
 const USAGE_PY = [
-  "import json,glob,os",
+  "import json,sys",
   "best={}",
   "n=0",
-  "fs=set(f for h in ('/home/agent','/root',os.path.expanduser('~')) for f in glob.glob(h+'/**/.claude/projects/**/*.jsonl', recursive=True))",
+  "fs=sys.argv[1:]",
   "for f in fs:",
   "  n+=1",
   "  for line in open(f, encoding='utf8', errors='replace'):",
@@ -190,7 +191,9 @@ type SessionUsage =
 /** Sum per-message usage (incl. cache tokens) from Claude Code's session JSONL. UNVERIFIED format/location: Gate 1 confirms. */
 export async function readSessionUsage(c: Container): Promise<SessionUsage> {
   try {
-    const r = await run(c, ["python3", "-c", USAGE_PY]);
+    const found = await run(c, ["find", "/home", "/root", "-path", "*/.claude/projects/*", "-name", "*.jsonl", "-size", "-50M"]);
+    const files = found.out.split(String.fromCharCode(10)).filter(Boolean).slice(0, 8);
+    const r = await run(c, ["python3", "-c", USAGE_PY, ...files]);
     if (r.code !== 0) return { error: r.err.slice(0, 200) };
     const j = JSON.parse(r.out) as Record<string, number>;
     if (!j.messages) return { error: `no usage found in ${j.files} session file(s)` };
@@ -202,28 +205,6 @@ export async function readSessionUsage(c: Container): Promise<SessionUsage> {
     return { error: (e as Error).message };
   }
 }
-
-const TRACE_PY = [
-  "import json,glob,sys",
-  "for f in sys.argv[1:]:",
-  "  seen=set()",
-  "  for line in open(f, encoding='utf8', errors='replace'):",
-  "    try: o=json.loads(line)",
-  "    except Exception: continue",
-  "    ts=o.get('timestamp','')[11:23]; m=o.get('message') or {}; c=m.get('content')",
-  "    if not isinstance(c,list): continue",
-  "    for b in c:",
-  "      if not isinstance(b,dict): continue",
-  "      t=b.get('type')",
-  "      if t=='tool_use': print(ts,'TOOL',b.get('name'),json.dumps(b.get('input'),ensure_ascii=False)[:220])",
-  "      elif t=='tool_result':",
-  "        inner=b.get('content'); img=isinstance(inner,list) and any(isinstance(x,dict) and x.get('type')=='image' for x in inner)",
-  "        print(ts,'RESULT','IMAGE' if img else '', 'error' if b.get('is_error') else '', (json.dumps(inner,ensure_ascii=False)[:120] if not img else ''))",
-  "      elif t=='text' and m.get('role')=='assistant': print(ts,'SAY',b.get('text','')[:200].replace(chr(10),' '))",
-  "    u=m.get('usage'); mid=m.get('id')",
-  "    if u and mid and mid not in seen:",
-  "      seen.add(mid); print(ts,'USAGE',m.get('model'),'in',u.get('input_tokens'),'out',u.get('output_tokens'),'cache_read',u.get('cache_read_input_tokens'),'cache_create',u.get('cache_creation_input_tokens'))"
-].join("\n");
 
 /** Claude Code's own session logs: copy the raw JSONL to R2 (evidence) and return a compact readable summary. Never throws. */
 export async function readSessionTrace(c: Container, bucket: R2Bucket, runId: string): Promise<{ summary: string; keys: string[] }> {
@@ -237,8 +218,8 @@ export async function readSessionTrace(c: Container, bucket: R2Bucket, runId: st
       keys.push(key);
     }
     if (files.length === 0) return { summary: "no session log found", keys };
-    const r = await run(c, ["python3", "-c", TRACE_PY, ...files]);
-    return { summary: (r.out + (r.err ? `\n[stderr] ${r.err}` : "")).slice(0, 30000), keys };
+    const r = await run(c, ["python3", "-I", "-c", TRACE_PY, ...files]);
+    return { summary: (r.out + (r.err ? `\n[stderr] ${r.err}` : "")).slice(0, 60000), keys };
   } catch (e) {
     return { summary: `trace failed: ${(e as Error).message}`, keys: [] };
   }

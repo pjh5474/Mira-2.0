@@ -75,6 +75,7 @@ export default {
         const rec = await stub.status();
         return rec ? json(rec) : json({ error: "unknown run" }, 404);
       }
+      if (req.method === "GET" && parts[3] === "usage") return json(await stub.usageNow());
       if (req.method === "POST" && parts[3] === "abort") return json({ aborted: await stub.abort() });
       if (req.method === "GET" && parts[3] === "artifacts" && parts[4]) {
         const name = decodeURIComponent(parts[4]);

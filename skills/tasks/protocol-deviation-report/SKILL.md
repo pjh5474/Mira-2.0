@@ -9,7 +9,7 @@ You are assisting a CRA. Work only from the supplied files; never use outside kn
 
 ## Working method
 1. Inventory every file: what it is, its version, its date, who issued it, and what authority it has. Read every file completely (including every page of PDFs). Note which document governs what (for example a protocol version in force on the event date, an institution's reporting rules, a site-confirmed record versus a forwarded summary).
-2. Inspect the blank template's real structure (tables, merged cells, tick boxes, signature and institution-only blanks) before writing. Work on a COPY; never alter the originals.
+2. Before touching the template, read the installed docx Skill (SKILL.md) and follow it for inspecting and editing the institutional DOCX; use the pdf Skill for PDF sources. Inspect the blank template's real structure (tables, merged cells, tick boxes, signature and institution-only blanks) before writing. Work on a COPY; never alter the originals.
 3. Decide, for each template field, one of: filled from a source, filled from a stated interpretation, or held. Keep these apart:
    - a stated fact vs your interpretation (label interpretations and give the assumption),
    - planned or agreed actions vs actions confirmed as done,
