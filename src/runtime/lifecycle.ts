@@ -32,9 +32,11 @@ export function isTerminal(r: TerminalShape): boolean {
 
 
 /** The outcome of a run record, deriving it for records written before the explicit field existed (those said "collected" for any collected run). */
-export function outcomeOf(r: TerminalShape & { artifactsAvailable?: boolean }): RunOutcome | undefined {
+export function outcomeOf(r: TerminalShape & { artifactsAvailable?: boolean; execution?: { status?: string }; guard?: { abortReason?: string } }): RunOutcome | undefined {
   if (r.outcome) return r.outcome;
-  if (r.status === "collected") return "succeeded";
+  // Legacy "collected" meant "something was collected" (the finding-4 defect): it counts as succeeded only when the execution itself
+  // answered and nothing aborted it. Otherwise it is partial.
+  if (r.status === "collected") return r.execution?.status === "done" && !r.guard?.abortReason ? "succeeded" : "partial";
   if (r.status === "failed") return "failed";
   if (r.status === "refused") return "refused";
   if (r.status === "settled" && r.timings.collectedAt) return "partial";

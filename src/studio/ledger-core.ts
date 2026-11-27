@@ -123,7 +123,9 @@ export function reconcileRun(c: CaseState, a: ReconcileInput, now: number): Reco
   if (r.outcome === "imported") return { ok: false, reason: "imported_baseline" };
   const done = r.reconciliations?.[r.reconciliations.length - 1];
   if (done && !r.uncertain && !r.unreconciled) return Math.abs(done.costUsd - a.costUsd) < 1e-9 ? { ok: true, applied: false, record: done } : { ok: false, reason: "already_reconciled" };
-  const unresolved = (r.settled && r.unreconciled) || (!r.settled && r.uncertain);
+  // Unresolved: a settled run with unknown spend, OR any still-unsettled run (uncertain start, or a terminal run whose settlement was never delivered
+  // because the ledger was unreachable for the whole retry window). The route proves the run is not active before this is reached.
+  const unresolved = (r.settled && r.unreconciled) || !r.settled;
   if (!unresolved) return { ok: false, reason: "nothing_to_reconcile" };
   if (a.runActive) return { ok: false, reason: "run_may_be_active" };
   const rec: Reconciliation = {

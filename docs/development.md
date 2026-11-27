@@ -76,8 +76,9 @@ Template notes (after the 2026-11-27 fixes): `POST /api/admin/template/state` sh
 
 ## Foundation remediation (2026-11-27 review): tests, operations, recovery
 **Non-LLM tests (no deploy, no network, no cost):**
-- `npm run test:unit`: 28 tests of the pure decision modules the Worker and the Durable Objects execute (`src/runtime/lifecycle.ts`, `src/runtime/budget-config.ts`, `src/studio/ledger-core.ts`, `src/studio/findings.ts`, `src/studio/verification.ts`) plus `verify-docx.py` on real fixture DOCX files.
+- `npm run test:unit`: 29 tests of the pure decision modules the Worker and the Durable Objects execute (`src/runtime/lifecycle.ts`, `src/runtime/budget-config.ts`, `src/studio/ledger-core.ts`, `src/studio/findings.ts`, `src/studio/verification.ts`) plus `verify-docx.py` on real fixture DOCX files.
 - `npm run test:shim`: runs the REAL `DocumentAgent`, `CaseLedger` and Studio API TypeScript under Node against stubs (fake storage, fake harness, fake R2; `scripts/shim/`). `VARIANT=fixed` (default) checks the current tree. To reproduce the review's defects on the baseline: `git archive --format=tar f6cad10 src skills | tar -x -C <dir>` then `MIRA_SRC_ROOT=<dir> VARIANT=baseline node --import ./scripts/shim/register.mjs scripts/test-agent-shim.mjs`. Not a Cloudflare runtime: containers, the real harness, R2 and routing are not exercised.
+- `npm run test:selftest-shim`: the Worker's own simulated-usage `selfTest` (20 checks, including the remediation checks) against the real classes, with Durable Object call serialization emulated; the DEPLOYED selftest remains the only proof of real DO concurrency.
 - Deployed echo tests (need a deploy of mira-dev, which was NOT authorized for the remediation): `npm run test:studio-auth` (now includes `/api/admin/reconcile` and `/api/admin/ledger/<case>`), `npm run test:studio-e2e`, `POST /api/admin/selftest`.
 
 **Run outcome.** `RunRecord.outcome` is the single terminal marker: succeeded | partial | aborted | deadline | failed | lost | not_started | refused. Only `succeeded` runs have usable artifacts (`artifactsAvailable`); any other run that collected deliverables keeps them labelled `partialArtifacts` and downloadable, but Judge and Revision refuse it. `lost` means the container disappeared and the real execution and spend are unknown.
@@ -92,7 +93,7 @@ Template notes (after the 2026-11-27 fixes): `POST /api/admin/template/state` sh
 
 **Operator reconciliation (accounting recovery).** When a case shows "정산 보류" (a run whose real spend is unknown: lost container, unreadable usage, an uncertain start) paid starts in that case are blocked until it is resolved.
 1. Read the case accounting: `GET /api/admin/ledger/<caseId>` with the admin token (runs, `uncertain`/`unreconciled`, previous reconciliations).
-2. Make sure the run is finished: `GET /api/tasks/<runId>` (admin). Reconciliation is refused while the run may be active or cannot be read.
+2. Make sure the run is finished: `GET /api/tasks/<runId>` (admin). Reconciliation is refused while the run may be active or cannot be read. It also closes a finished run whose settlement was never delivered (the ledger was unreachable for the whole retry window); that case is otherwise stuck with a held reservation.
 3. Find the real spend OUTSIDE Mira (Anthropic billing console and/or AI Gateway logs for the run window). Keep a reference to that evidence.
 4. `POST /api/admin/reconcile` (admin token) with `{"caseId","runId","costUsd","reason","evidence"}`; reason and evidence are mandatory (at least 10 characters each). The response is the audit record: who (operator), when, reason, evidence, previous and resulting accounting state; it is also stored with the run in the case ledger.
 5. Repeating the same amount is a no-op; a different amount for an already reconciled run, a run with nothing unresolved, and imported baselines are refused. Late usage reports can never lower a recorded spend; only an operator reconciliation can.

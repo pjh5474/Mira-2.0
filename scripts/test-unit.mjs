@@ -39,7 +39,11 @@ test("F1: legacy 'container lost' records (status settled + collectError, no out
   assert.equal(isTerminal({ status: "settled", timings: {} }), false);
   assert.equal(isTerminal({ status: "running", timings: {} }), false);
   assert.equal(outcomeOf({ status: "settled", timings: {}, collectError: "x" }), "lost");
-  assert.equal(outcomeOf({ status: "collected", timings: { collectedAt: 1 } }), "succeeded");
+  const legacyOk = { status: "collected", timings: { collectedAt: 1 }, execution: { status: "done" }, artifactsAvailable: true };
+  assert.equal(outcomeOf(legacyOk), "succeeded");
+  assert.equal(outcomeOf({ ...legacyOk, execution: { status: "unanswered", reason: "aborted" } }), "partial", "legacy collected-but-aborted is partial, not succeeded");
+  assert.equal(outcomeOf({ ...legacyOk, guard: { abortReason: "budget_limit_reached" } }), "partial");
+  assert.equal(outcomeOf({ status: "collected", timings: { collectedAt: 1 } }), "partial", "no execution record: not assumed successful");
 });
 test("F1: a terminal run whose ledger delivery failed keeps the guard alive to retry; a non-terminal run keeps ticking and re-drives", () => {
   const retry = guardPlan({ now: NOW, terminal: true, ledgerPending: true, status: "settled", runtime: "claude", costUsd: null, ...GUARD });
@@ -179,6 +183,17 @@ test("F7: reconciliation cannot erase unresolved spend of a possibly active run,
   d.runs.push({ runId: "r-imp", role: "writer", label: "i", startedAt: 0, reservedUsd: 0, spentUsd: 0.3768, settled: true, unreconciled: true, outcome: "imported" });
   assert.equal(reconcileRun(d, { runId: "r-imp", costUsd: 0, reason: REASON, evidence: EVID, runActive: false }, 5).reason, "imported_baseline");
   assert.equal(reconcileRun(d, { runId: "nope", costUsd: 0, reason: REASON, evidence: EVID, runActive: false }, 5).reason, "unknown_run");
+});
+test("F7: a terminal run whose settlement was never delivered (ledger unreachable for the whole retry window) can be closed by an operator, never while it may be active", () => {
+  const c = newCase();
+  reserveRun(c, run("a"), LIMITS, 1); // stays unsettled and NOT flagged uncertain
+  assert.equal(budgetOf(c, 2).reservedUsd, 1);
+  assert.equal(reconcileRun(c, { runId: "r-a", costUsd: 0.2, reason: REASON, evidence: EVID, runActive: true }, 5).reason, "run_may_be_active");
+  const ok = reconcileRun(c, { runId: "r-a", costUsd: 0.2, reason: REASON, evidence: EVID, runActive: false }, 5);
+  assert.equal(ok.ok && ok.applied, true);
+  assert.equal(ok.record.previous.settled, false);
+  assert.equal(budgetOf(c, 2).reservedUsd, 0);
+  assert.equal(budgetOf(c, 2).spentUsd, 0.2);
 });
 test("F7: reconciliation is operator-only: the Studio token cannot authorize an admin route", async () => {
   const env = { MIRA_API_TOKEN: "admin-secret-value", MIRA_STUDIO_TOKEN: "studio-secret-value" };

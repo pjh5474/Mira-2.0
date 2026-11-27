@@ -78,6 +78,26 @@ export async function selfTest(env: Env) {
   const s2 = await seam.guardSimulate("claude-sonnet-5-5", null, 200_000, 0.9);
   check("DocumentAgent guard seam aborts at the limit and fails closed without usage", s1.abort === "budget_limit_reached" && s2.abort === "usage_unavailable", { s1, s2 });
 
+  // remediation checks (accounting recovery, duplicates, zero budget, deadline decision)
+  const id4 = `case-${crypto.randomUUID()}`;
+  const M = env.CaseLedger.getByName(id4);
+  await M.create(id4, "remediation");
+  const ra = await M.reserve({ runId: "u-a", role: "writer", label: "x" }, limits);
+  const dupActive = await M.reserve({ runId: "u-b", role: "writer", label: "x" }, limits);
+  check("an identical active run (same role, label and parent) is refused as a duplicate", ra.ok && !dupActive.ok && dupActive.reason === "duplicate_active", dupActive);
+  await M.markUncertain("u-a", "selftest: start response lost");
+  const relU = await M.release("u-a");
+  const blockedU = await M.reserve({ runId: "u-c", role: "judge", label: "y" }, limits);
+  check("an uncertain start keeps its reservation, cannot be released, and blocks further paid starts", relU === "refused_uncertain" && !blockedU.ok && blockedU.reason === "unreconciled_usage", { relU, blockedU });
+  const active = await M.reconcile({ runId: "u-a", costUsd: 0, reason: "selftest: provider billing checked", evidence: "selftest: evidence reference 1", runActive: true });
+  const closed = await M.reconcile({ runId: "u-a", costUsd: 0.1, reason: "selftest: provider billing checked", evidence: "selftest: evidence reference 1", runActive: false });
+  const again = await M.reconcile({ runId: "u-a", costUsd: 0.1, reason: "selftest: provider billing checked", evidence: "selftest: evidence reference 1", runActive: false });
+  const late = await M.settle("u-a", { costUsd: 0.05, started: true, outcome: "late" });
+  check("reconciliation is refused for a possibly active run, audited, idempotent, and not lowered or raised by late reports", !active.ok && active.reason === "run_may_be_active" && closed.ok && closed.applied && again.ok && !again.applied && late.applied === "noop", { active, closed, again, late });
+  const zero = await env.CaseLedger.getByName(id4).reserve({ runId: "u-z", role: "writer", label: "z" }, { perRunUsd: 0, perCaseUsd: 2, minStartUsd: 0.25 });
+  check("an explicitly zero budget refuses every start", !zero.ok && zero.reason === "budget_zero", zero);
+  await env.MIRA_FILES.delete(`studio/index/${id4}.json`);
+
   await env.MIRA_FILES.delete(`studio/index/${id}.json`);
   return { passed: checks.filter((c) => c.pass).length, total: checks.length, checks };
 }
