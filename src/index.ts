@@ -1,6 +1,9 @@
 import { DocumentAgent } from "./agents/document-agent";
 import { ProjectAgent } from "./agents/project-agent";
 import { checkGate } from "./runtime/gate";
+import { adminAuthorized, studioAuthorized } from "./studio/auth";
+import { handleStudio } from "./studio/api";
+import { serveStatic } from "./studio/static";
 import { TASK_SKILLS } from "./tasks/skills";
 import type { TaskRequest } from "./tasks/types";
 
@@ -19,27 +22,20 @@ const TYPES: Record<string, string> = {
 
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 
-/** Constant-time bearer check. With no token configured every request is refused. */
-async function authorized(req: Request, env: Env): Promise<boolean> {
-  const want = env.MIRA_API_TOKEN;
-  if (!want) return false;
-  const got = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
-  const enc = new TextEncoder();
-  const [a, b] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(got)),
-    crypto.subtle.digest("SHA-256", enc.encode(want))
-  ]);
-  const x = new Uint8Array(a), y = new Uint8Array(b);
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i]! ^ y[i]!;
-  return diff === 0;
-}
-
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    // Agents are deliberately NOT exposed through routeAgentRequest: every path goes through this auth.
-    if (!(await authorized(req, env))) return json({ error: "unauthorized" }, 401);
+    // Agents are deliberately NOT exposed through routeAgentRequest: every path goes through one of two disjoint auth checks.
     const url = new URL(req.url);
+    // 1. The Studio page and its script/style are public static files and contain no secret.
+    const page = serveStatic(req, url.pathname);
+    if (page) return page;
+    // 2. /api/studio/* accepts ONLY the Studio token; the admin token does not open it.
+    if (url.pathname.startsWith("/api/studio/")) {
+      if (!(await studioAuthorized(req, env))) return json({ error: "unauthorized" }, 401);
+      return handleStudio(req, env, url);
+    }
+    // 3. Everything else accepts ONLY the admin token; the Studio token does not open it.
+    if (!(await adminAuthorized(req, env))) return json({ error: "unauthorized" }, 401);
     const parts = url.pathname.split("/").filter(Boolean);
     if (parts[0] !== "api") return json({ error: "not found" }, 404);
 

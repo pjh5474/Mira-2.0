@@ -1,0 +1,120 @@
+// Mira Document Studio (private development UI). All dynamic content is written as text nodes and attributes only (no HTML parsing
+// of any value): source documents can carry injected text. The Studio token lives only in this tab's sessionStorage and is typed by the user.
+"use strict";
+
+const STR = {
+  title: "Mira Document Studio",
+  banner: "현재 개발 테스트 환경입니다. 가상(Synthetic) 임상시험 자료만 사용할 수 있으며, 실제 임상시험 문서 및 개인정보가 포함된 자료의 업로드를 금지합니다.",
+  loginTitle: "접속",
+  loginHint: "Studio 토큰을 입력하세요. 토큰은 이 탭의 세션에만 보관되며 서버 코드에는 포함되지 않습니다.",
+  token: "Studio 토큰",
+  login: "접속",
+  logout: "접속 해제",
+  badToken: "토큰이 올바르지 않거나 Studio가 설정되어 있지 않습니다.",
+  netError: "서버에 연결하지 못했습니다.",
+  environment: "실행 환경",
+  runtime: "런타임",
+  echo: "Echo (모의 실행, 비용 없음)",
+  live: "Live AI (유료)",
+  paid: "유료 실행",
+  enabled: "사용",
+  disabled: "사용 안 함",
+  writerModel: "작성 모델",
+  judgeModel: "검토(Judge) 모델",
+  judge: "Judge 검토",
+  budget: "예산 한도(추정)",
+  perRun: "실행당",
+  perCase: "건당",
+  tools: "도구 구성",
+  turns: "최대 턴",
+  seeding: "스냅샷 시드(실험)",
+  reload: "새로 고침"
+};
+
+const app = document.getElementById("app");
+let TOKEN = null;
+try { TOKEN = sessionStorage.getItem("mira-studio-token"); } catch { TOKEN = null; }
+
+/** Small DOM helper: text and attributes only. */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v != null) el.setAttribute(k, String(v));
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); };
+
+async function api(method, path, body, raw) {
+  const headers = { authorization: `Bearer ${TOKEN}` };
+  let payload;
+  if (body !== undefined && !raw) { headers["content-type"] = "application/json"; payload = JSON.stringify(body); } else if (raw) payload = body;
+  return fetch(`/api/studio${path}`, { method, headers, body: payload });
+}
+async function apiJson(method, path, body) {
+  const res = await api(method, path, body);
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  return { ok: res.ok, status: res.status, data };
+}
+
+function banner() { return h("div", { class: "banner", role: "note" }, STR.banner); }
+
+function renderLogin(message) {
+  clear(app);
+  const input = h("input", { type: "password", autocomplete: "off", "aria-label": STR.token });
+  const err = h("div", { class: "err" }, message || "");
+  const go = async () => {
+    TOKEN = input.value.trim();
+    input.value = "";
+    err.textContent = "";
+    try {
+      const r = await apiJson("GET", "/status");
+      if (!r.ok) { TOKEN = null; err.textContent = STR.badToken; return; }
+      try { sessionStorage.setItem("mira-studio-token", TOKEN); } catch { /* storage may be blocked: the token then lives in memory only */ }
+      renderMain(r.data);
+    } catch { TOKEN = null; err.textContent = STR.netError; }
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  app.append(h("header", { class: "top" }, h("h1", null, STR.title)), banner(),
+    h("div", { class: "card" }, h("h2", null, STR.loginTitle), h("p", { class: "muted" }, STR.loginHint), h("div", { class: "row" }, input, h("button", { onclick: go }, STR.login)), err));
+  input.focus();
+}
+
+function envCard(s) {
+  const live = s.runtime === "claude";
+  return h("div", { class: "card" }, h("h2", null, STR.environment),
+    h("div", { class: "grid" },
+      h("div", { class: "kv" }, `${STR.runtime}: `, h("span", { class: live ? "pill live" : "pill ok" }, live ? STR.live : STR.echo)),
+      h("div", { class: "kv" }, `${STR.paid}: `, h("b", null, s.paidExecution ? STR.enabled : STR.disabled)),
+      h("div", { class: "kv" }, `${STR.writerModel}: `, h("b", null, s.writerModel)),
+      h("div", { class: "kv" }, `${STR.judgeModel}: `, h("b", null, s.judgeModel)),
+      h("div", { class: "kv" }, `${STR.judge}: `, h("b", null, s.judgeEnabled ? STR.enabled : STR.disabled)),
+      h("div", { class: "kv" }, `${STR.budget}: `, h("b", null, `${STR.perRun} $${s.budget.perRunUsd.toFixed(2)} / ${STR.perCase} $${s.budget.perCaseUsd.toFixed(2)}`)),
+      h("div", { class: "kv" }, `${STR.tools}: `, h("b", null, s.toolProfile)),
+      h("div", { class: "kv" }, `${STR.turns}: `, h("b", null, s.maxTurns)),
+      h("div", { class: "kv" }, `${STR.seeding}: `, h("b", null, s.snapshotSeeding ? STR.enabled : STR.disabled))));
+}
+
+const MAIN_HOOKS = [];
+function renderMain(status) {
+  clear(app);
+  const out = h("div", { id: "main" });
+  const logout = () => { TOKEN = null; try { sessionStorage.removeItem("mira-studio-token"); } catch { /* ignore */ } renderLogin(); };
+  app.append(h("header", { class: "top" }, h("h1", null, STR.title),
+    h("div", { class: "row" }, h("button", { class: "secondary", onclick: async () => { const r = await apiJson("GET", "/status"); if (r.ok) renderMain(r.data); else logout(); } }, STR.reload), h("button", { class: "secondary", onclick: logout }, STR.logout))),
+    banner(), envCard(status), out);
+  for (const hook of MAIN_HOOKS) hook(out, status);
+}
+
+(async function start() {
+  if (!TOKEN) return renderLogin();
+  try {
+    const r = await apiJson("GET", "/status");
+    if (r.ok) renderMain(r.data); else { TOKEN = null; renderLogin(STR.badToken); }
+  } catch { renderLogin(STR.netError); }
+})();
