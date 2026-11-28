@@ -36,6 +36,8 @@ The three-request [Luna smoke](experiments/luna-compat-results.md) verified Kore
 
 The evaluation report gates acceptance on a complete freeze-bound sample, paired settlement and independent adjudication. Emergency echo shutdown closes paid intake separately from financial closure and preserves the original experiment ledger (ADR-24).
 
+E1-L closed as FAIL on lookup correctness. GPT-6-Luna remains preferred, with the routing acceptance gate open. The targeted follow-up changes routing guidance and keeps the tool set, step limit and validation contract unchanged (ADR-25).
+
 ## Measured baselines (synthetic COMET S01, one case, small samples)
 Writer first run $0.38 (Gate 2, frozen baseline `gate2-baseline`), optimized regression $0.30; Judge $0.19-0.23 / ~2.5 min; Revision $0.16-0.19 / ~2.2 min. Container init is 66-172 s cold (the dominant latency). Evidence of usefulness on one case, not of reliability or generality.
 

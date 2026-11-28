@@ -1,11 +1,11 @@
 # Development handoff (2026-11-28): E1-L preparation
 
-Read `AGENTS.md`, this handoff, `docs/architecture.md` and ADRs 19–24 in `docs/decisions.md`. The completed Luna smoke used synthetic data only.
+Read `AGENTS.md`, this handoff, `docs/architecture.md` and ADRs 19–25 in `docs/decisions.md`. The completed Luna smoke used synthetic data only.
 
 ## 1. State in one paragraph
-Foundation and Phase 2 remediation are closed locally. The tested Luna Responses route is Cloudflare runtime verified and paid model verified with a CONDITIONAL PASS. Luna is the preferred production candidate pending E1-L, with GPT-OSS-120B optional. The independently held evaluation materials, final freeze and separate authorization remain pending. See [smoke closure](experiments/luna-compat-results.md) and [E1-L protocol](experiments/e1l-proposed.md).
+Foundation and Phase 2 remediation are closed locally. The tested Luna Responses route is Cloudflare runtime verified and paid model verified with a CONDITIONAL PASS. Independent E1-L officially failed the lookup gate at 16/18. Luna remains the preferred Project Agent model, with GPT-OSS-120B optional. See the [E1-L closure and confirmation proposal](experiments/e1l-results.md) and the separate [E2 conversion plan](experiments/e2-conversion-investigation.md).
 
-The latest implementation commit is `e9abb48` (ADR-24). It separates emergency intake shutdown from financial closure and makes the offline report require complete, freeze-bound evidence and independent adjudication. The paid E1-L runner and actual emergency deployment remain unexercised. Check `git log -1` and `git status` on resumption.
+The latest Timeline implementation is `f693ed1`; its live-readiness note is `f29cf9b`. The Timeline profile is locally exercised with the pinned SDK and fake provider only; no full-task live call or deployment has occurred. See [first-live readiness](experiments/think-timeline-first-live-readiness.md) and the [runbook](experiments/think-timeline-demo.md). ADR-24 separates emergency intake shutdown from financial closure; the emergency deployment path remains unexercised. ADR-25 records local routing guidance changes. Check `git log -1` and `git status` on resumption.
 
 ## 2. Status of each claim (vocabulary: implemented / statically verified / locally exercised / Cloudflare runtime verified / paid model verified / blocked)
 | Area | Status |
@@ -13,10 +13,11 @@ The latest implementation commit is `e9abb48` (ADR-24). It separates emergency i
 | Document Agent (Writer, Judge, Revision), CaseLedger, Studio | Cloudflare runtime verified in echo on `mira-dev` at an older build (ADR-14, -17); paid verified once each (Sonnet 5.5, ADR-8..12). The remediation after that is locally exercised only. |
 | Think v0 on Workers AI (gpt-oss-120b) | paid model verified in E1 only (40 requests, $0.1085 list price; 24/40 amended, 21/40 independent, 0/6 date lookups); the remediated agent is locally exercised only. |
 | Luna Responses route | Cloudflare runtime verified and paid model verified on three synthetic requests, thirteen completed calls (ADR-23). |
+| Think-only Timeline | locally exercised with pinned SDK and fake provider; live full-task capability and artifact quality remain unverified. |
 | OpenAI credential | Owner confirmed OpenAI BYOK alias `default` and required provider credentials. Gateway records do not expose per-call source or alias. |
 | Approval execution, per-actor access, Think purge | blocked by design (P2-05, P2-09 open). |
 | E1-L integrity controls | implemented, statically verified and locally exercised. Reporter verdicts and exit codes passed offline tests. |
-| Independent evaluation set, E1-L freeze and run | blocked pending owner-held materials, final freeze and separate run authorization. |
+| Independent E1-L | Complete, official FAIL. Confidential evidence remains with the owner. A fresh confirmation requires a new set, freeze and separate authorization. |
 
 ## 3. Setting up the new laptop
 Prerequisites: Git, Node 24.x with npm (developed on Node 24.20.0, npm 12.0.2), Python 3 on PATH or `MIRA_PYTHON` (standard library only; verified 3.11.9). No Docker/WSL is needed for any test listed here (containers are only needed for a real Document Agent run). Do not install either without owner approval.
@@ -55,9 +56,9 @@ The original paid E1 routing evidence lives in `runs/think-feasibility/` (`raw/*
 3. The frozen E1 manifest (`docs/experiments/e1-frozen.json`), report, amendment and the review documents in `docs/reviews/` are preserved unchanged; the manifest's source hashes describe the files at commit `315e2e2`/`d09e1b2`, not today's working tree.
 Never regenerate, rescore in place or "tidy" this evidence; new experiments write to new directories.
 
-## 8. Resume independent E1-L preparation
+## 8. Resume routing confirmation preparation
 1. At `e9abb48`, typecheck, the public-fixture runner dry run, all 10 evaluation tests, all 42 fake-provider workerd tests, and the targeted safety, accounting and Responses suites passed. The 44 E1 evidence hashes and all historical scores also verified. Recheck the relevant suites if changing code or moving to a different environment.
-2. Use the [E1-L protocol](experiments/e1l-proposed.md) for independent authoring and the owner-only freeze checklist. The final freeze must bind the exact served deployment and the owner-controlled inputs before any request. Keep held-out prompts and keys outside this workspace.
+2. Use the [E1-L closure](experiments/e1l-results.md) for the targeted follow-up and public development pack. A fresh independent confirmation uses a new owner-held set and the [freeze checklist](experiments/e1l-proposed.md). Keep the original set, new held-out prompts and all keys outside this workspace.
 3. Preserve the Luna profile and accepted smoke evidence. The per-call credential-source limitation remains documented. The Gateway match for one call is pricing evidence and provider invoice reconciliation remains unverified.
 4. An authorized emergency shutdown uses `node scripts/mode.mjs shutdown --confirm` and requires two exact-version status reads to confirm intake is closed. Reconcile the original experiment ledger separately. See the [restoration procedure](experiments/luna-compat-smoke.md#restore-echo-on-success-or-stop).
 

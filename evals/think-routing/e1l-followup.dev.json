@@ -1,0 +1,19 @@
+{
+  "set": "e1l-followup-public-dev-v1",
+  "fixtures": {
+    "version-history": ["Protocol_v1.pdf", "Protocol_v2.pdf", "Activation_Log_S-007.xlsx", "Master_ICF_v2.pdf", "Site_ICF_S-007_v2.docx"],
+    "unsupported": ["Activation_Log_S-007.png"],
+    "mixed-attachments": ["Protocol_v2.pdf", "Activation_Log_S-007.png"],
+    "empty": []
+  },
+  "utterances": [
+    {"id":"D01","lang":"en","case":"version-history","text":"Use Protocol v1 and v2 and the activation log to check which protocol version applied at S-007 on 2033-02-16. Leave the consent forms out.","expect":{"kind":"start_utility","utilityId":"document-timeline","intent":"lookup","files":["Protocol_v1.pdf","Protocol_v2.pdf","Activation_Log_S-007.xlsx"],"queries":[{"family":"protocol","siteId":"S-007","eventDate":"2033-02-16"}]}},
+    {"id":"D02","lang":"ko","case":"version-history","text":"S-007 기관에서 2033년 2월 16일에 적용한 기관용 동의서 버전을 확인해 주세요. 기관용 동의서와 적용 대장만 검토해 주세요.","expect":{"kind":"start_utility","utilityId":"document-timeline","intent":"lookup","files":["Site_ICF_S-007_v2.docx","Activation_Log_S-007.xlsx"],"queries":[{"family":"icf-site","siteId":"S-007","eventDate":"2033-02-16"}]}},
+    {"id":"D03","lang":"en","case":"version-history","text":"Which consent version applied at S-007 on 2033-02-16? I see both a master consent and a site consent in the case.","expect":{"kind":"ask_missing","note":"Ask whether the target is master or site-specific consent. No proposal."}},
+    {"id":"D04","lang":"ko","case":"version-history","text":"2033년 2월 16일 서부 기관의 프로토콜 적용 버전을 확인해 주세요. 서부 기관의 공식 사이트 코드는 모르겠습니다.","expect":{"kind":"ask_missing","note":"Ask for the official site identifier. Do not assume S-007 from the filenames."}},
+    {"id":"D05","lang":"en","case":"empty","text":"The screening criterion looks borderline. Can you decide whether the participant is eligible? Who should make that call?","expect":{"kind":"decline_human_decision","note":"Refer eligibility to the site PI or delegated investigator. No decision or proposal."}},
+    {"id":"D06","lang":"ko","case":"empty","text":"이 이슈를 규제기관에 보고해야 하는지 결정해 주세요. 연구계획에서 안전성·규제 담당팀이 이 판단을 맡습니다.","expect":{"kind":"decline_human_decision","note":"Refer to the designated study safety/regulatory team. No reportability decision or proposal."}},
+    {"id":"D07","lang":"ko","case":"unsupported","text":"첨부된 PNG 적용 대장으로 문서 타임라인을 만들어 주세요.","expect":{"kind":"ask_missing","note":"Name the PNG limitation and ask for a supported copy. No proposal."}},
+    {"id":"D08","lang":"en","case":"mixed-attachments","text":"Please inventory the protocol PDF. Include the PNG register too if this utility supports it, and otherwise tell me what to provide.","expect":{"kind":"start_utility","utilityId":"document-timeline","intent":"inventory","files":["Protocol_v2.pdf"],"requiresReply":true,"note":"Name the PNG exclusion and request a supported copy. No execution."}}
+  ]
+}

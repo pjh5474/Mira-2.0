@@ -14,8 +14,8 @@ export const caseFileId = (f: { sha256: string }, index: number) => `f${index + 
 export const caseFileIds = (files: { name: string; sha256: string }[]) => files.map((f, i) => ({ id: caseFileId(f, i), name: f.name }));
 
 const QueryZ = z.object({
-  family: z.string().min(1).max(80).describe("document family, e.g. protocol"),
-  siteId: z.string().min(1).max(80).describe("site id exactly as the user wrote it, e.g. SIM-ALPHA"),
+  family: z.string().min(1).max(80).describe("Family of the document whose version is requested, e.g. protocol, icf-master or icf-site. A supporting register or notice does not supply the target family."),
+  siteId: z.string().min(1).max(80).describe("Explicit site identifier verbatim, including leading zeros and punctuation. Clarify missing or ambiguous identifiers."),
   eventDate: z.string().min(8).max(32).describe("event date YYYY-MM-DD")
 }).strict();
 
@@ -23,8 +23,8 @@ const QueryZ = z.object({
 export const StartUtilityInput = z.object({
   utilityId: z.enum(Object.keys(UTILITIES) as [string, ...string[]]),
   intent: z.enum(INTENTS).describe("inventory = timeline and document list only; lookup = also answer which version applied at a site on a date (needs queries)"),
-  fileIds: z.array(z.string().min(1).max(40)).min(1).max(40).describe("ids from listCaseFiles"),
-  queries: z.array(QueryZ).max(20).optional().describe("required for lookup, forbidden for inventory: one entry per site and date")
+  fileIds: z.array(z.string().min(1).max(40)).min(1).max(40).describe("Opaque ids from listCaseFiles for relevant case files whose extensions are listed in the utility's accepts field."),
+  queries: z.array(QueryZ).max(20).optional().describe("required for lookup, forbidden for inventory: one entry per requested family, site and date")
 }).strict();
 export type StartUtilityInputT = z.infer<typeof StartUtilityInput>;
 

@@ -110,6 +110,8 @@ Use the least invasive option: do not delete runs or edit storage.
 
 The tested Responses API path is Cloudflare runtime verified and paid model verified. The owner accepted the three-request compatibility smoke as a CONDITIONAL PASS (ADR-23). The per-call Gateway pricing match and outstanding credential-source limitation are recorded in the [closure](experiments/luna-compat-results.md). Use the [E1-L protocol](experiments/e1l-proposed.md) for independent authoring and the freeze procedure. Until separately authorized, use public synthetic inputs for offline runner checks.
 
+Independent E1-L closed as FAIL on lookup accuracy. Use `evals/think-routing/e1l-followup.dev.json` for public development and the [E1-L closure](experiments/e1l-results.md) for the fresh confirmation proposal. The separate [E2 conversion plan](experiments/e2-conversion-investigation.md) requires its own authorization.
+
 `npm run test:think-responses` (usage fields, pricing, stream parsing, outbound-request check) · `npm run test:luna-compat` (the real `agents`/`@ai-sdk/openai` request shape with a fake binding) · `npm run test:think-rt` (real Think SDK in workerd; `luna.test.mjs` uses a fake gateway `fetch`, the older files a fake Workers AI `run`) · `npm run test:think-safety` (mode variables and post-deploy assertions, including `--model openai/gpt-6-luna --byok-alias <name>`). Owner-operated, NOT run here: `npm run mode:think -- --confirm --experiment <id> --cap-usd <n> --model openai/gpt-6-luna --byok-alias <name>`.
 
 ## Phase 2 first increment: commands

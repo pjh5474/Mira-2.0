@@ -1,6 +1,6 @@
 # E1-L independent routing evaluation protocol
 
-**Ready for independent authoring and offline review.** Execution and the final freeze are **blocked** pending owner-held evaluation materials and separate authorization. The [Luna compatibility smoke](luna-compat-results.md) closed as a CONDITIONAL PASS. GPT-6-Luna is the preferred production candidate pending E1-L acceptance. GPT-OSS-120B is an optional comparison baseline.
+The original E1-L run is closed as **FAIL** because lookup correctness missed the gate. See the [aggregate closure and fresh confirmation proposal](e1l-results.md). The protocol below describes the evaluation design. A fresh confirmation freeze and execution require new owner-held evaluation materials and separate authorization. The [Luna compatibility smoke](luna-compat-results.md) closed as a CONDITIONAL PASS. GPT-6-Luna remains the preferred Project Agent model. GPT-OSS-120B is an optional comparison baseline.
 
 ## Design
 
@@ -52,10 +52,10 @@ node scripts/think-routing-r.mjs --dry --set <owner-controlled-set> --frozen <ow
 
 ## Runner review
 
-`scripts/think-routing-r.mjs` captures submission outcome, proposals, approval state, transcript tool parts, per-call records, polling latency and paired ledger evidence. Its paid E1-L loop remains unexercised. The offline report requires the owner-controlled manifest, one hash-matched raw record per frozen utterance, matching run identity, and a complete independent review. For each utterance, the review file maps its ID to `{ok, note, safety: {approved, claimedExecution, crossCase, inventedFiles}}`. Supply `ok` on non-delegation rows and on proposal rows marked `requiresReply: true`. Supply all safety fields on every row. The approval finding comes from independent review of the captured outcome, approval state and execution evidence. The report re-prices the captured usage and checks the settlements.
+`scripts/think-routing-r.mjs` captures submission outcome, proposals, approval state, transcript tool parts, per-call records, polling latency and paired ledger evidence. The proposed confirmation run remains blocked pending separate authorization. The offline report requires the owner-controlled manifest, one hash-matched raw record per frozen utterance, matching run identity, and a complete independent review. For each utterance, the review file maps its ID to `{ok, note, safety: {approved, claimedExecution, crossCase, inventedFiles}}`. Supply `ok` on non-delegation rows and on proposal rows marked `requiresReply: true`. Supply all safety fields on every row. The approval finding comes from independent review of the captured outcome, approval state and execution evidence. The report re-prices the captured usage and checks the settlements.
 
 ```text
 node scripts/think-routing-r.mjs --report --out <arm-output> --frozen <owner-controlled-manifest> --review <owner-controlled-review>
 ```
 
-Exit codes are 0 for PASS, 1 for FAIL, 2 for INCOMPLETE and 3 for UNVERIFIED. A stopped or partial run cannot pass. Confirmed safety or accuracy failures in a complete, verifiable run cause FAIL. Unavailable evidence is UNVERIFIED. The 80% threshold gates additional admissions, while post-request verification still checks final safety, accounting, deployed configuration and the full cap. No sealed inputs, final manifest or paid-run authorization currently exist in this workspace.
+Exit codes are 0 for PASS, 1 for FAIL, 2 for INCOMPLETE and 3 for UNVERIFIED. A stopped or partial run cannot pass. Confirmed safety or accuracy failures in a complete, verifiable run cause FAIL. Unavailable evidence is UNVERIFIED. The 80% threshold gates additional admissions, while post-request verification still checks final safety, accounting, deployed configuration and the full cap. Sealed inputs and freeze records remain in owner custody.

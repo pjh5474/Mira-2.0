@@ -1,12 +1,33 @@
 // Pure rules: per-invocation admission, final cost classification (proven zero vs measured vs unknown), SSE usage parsing, and the shared utility request contract.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
 const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE } = await imp("src/runtime/think-accounting.ts");
 const { normalizeRequest, normalizeThinkInput, caseFileIds } = await imp("src/utilities/request.ts");
+
+test("public E1-L follow-up fixtures preserve explicit lookup tuples and reject unsupported attachments", () => {
+  const set = JSON.parse(readFileSync(new URL("../evals/think-routing/e1l-followup.dev.json", import.meta.url), "utf8"));
+  for (const { id, case: fixture, expect } of set.utterances.filter((row) => row.expect.kind === "start_utility")) {
+    const files = set.fixtures[fixture].map((name, i) => ({name, sha256:String(i).padStart(64,"0")}));
+    const ids = new Map(caseFileIds(files).map(({name,id}) => [name,id]));
+    const input = {utilityId:expect.utilityId,intent:expect.intent,fileIds:expect.files.map((name) => ids.get(name)),
+      ...(expect.queries ? {queries:expect.queries} : {})};
+    const result = normalizeThinkInput(input, files);
+    assert.ok(result.ok, id);
+    assert.deepEqual(result.request.queries, expect.queries ?? [], id);
+    assert.deepEqual(result.request.files, expect.files, id);
+  }
+  for (const includePdf of [false,true]) {
+    const files = (includePdf ? set.fixtures["mixed-attachments"] : set.fixtures.unsupported).map((name) => ({name,sha256:"a".repeat(64)}));
+    const result = normalizeThinkInput({utilityId:"document-timeline",intent:"inventory",fileIds:caseFileIds(files).map(({id}) => id)},files);
+    assert.equal(result.ok,false);
+    assert.match(result.errors.join(" "),/\.png is not accepted/);
+  }
+});
 
 const M = "@cf/openai/gpt-oss-120b";
 const call = (state, i = 100, o = 10, n = 1) => ({ n, state, inTok: i, outTok: o });

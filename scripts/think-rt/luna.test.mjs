@@ -69,11 +69,15 @@ test("streaming completion: usage read from the terminal event, cached input pri
 test("a valid typed proposal parks for approval; approving is refused and starts NOTHING (no continuation, no second provider call)", async () => {
   const id = await h.newCase();
   await h.addFile(id, "Protocol_v1.pdf");
-  await h.script([tool("startUtility", { utilityId: "document-timeline", intent: "inventory", fileIds: [await fid(id)] }), text("queued")]);
+  await h.addFile(id, "Activation_Log.png");
+  const limitation = "The PNG register requires a supported copy.";
+  await h.script([tool("startUtility", { utilityId: "document-timeline", intent: "inventory", fileIds: [await fid(id)] }, { commentary: limitation }), text("queued")]);
   await h.agent(id, "ask", "go", "k1");
   const pending = await h.until(async () => { const a = await h.agent(id, "approvals"); return a?.length ? a : null; });
   assert.deepEqual(pending[0].descriptor.input.fileIds.length, 1);
   await h.until(async () => settledAll(id));
+  const transcript = await h.agent(id, "transcript");
+  assert.ok(transcript.some((message) => message.role === "assistant" && message.text.includes(limitation)));
   const before = (await h.calls()).length;
   assert.equal((await h.agent(id, "approve", pending[0].executionId)).ok, false);
   await h.agent(id, "unsafeApprove", pending[0].executionId); // bypass Mira's refusal: the SDK schedules its continuation

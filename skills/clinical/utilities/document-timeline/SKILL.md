@@ -11,7 +11,9 @@ Follow the `clinical-core` Skill. This utility never decides which document is t
 An editable workbook with sheets: Overview, Timeline (one row per document family x version x site, one column per date role), Applicable version (answers to the questions asked, with basis, reasons and what to confirm), Conflicts and missing, Inventory (one row per file), Sources (every fact with file, location and quote).
 
 ## Inputs
-Documents of the case (PDF, DOCX, XLSX, TXT). Optional questions of the form: document family, site, event date (for example `protocol | SIM-ALPHA | 2032-06-14`).
+Documents of the case (PDF, DOCX, XLSX, TXT, MD). Check the utility catalog's accepted extensions before selecting file IDs. Ask for a supported copy when the requested evidence is only in an unsupported attachment.
+
+For a lookup, use one query for each requested family, site and date. The family identifies the version under question. For example, a site activation register can support a `protocol` lookup without making `register` the query family. Use `icf-master` for an explicitly master consent and `icf-site` for an explicitly site-specific consent. If both are plausible, ask which one. Keep the explicit site identifier, including leading zeros and punctuation. A filename alone cannot establish a site alias or verify a document's contents.
 
 ## Extraction (for the extraction model)
 Read ONE document at a time. Return JSON only, matching `references/extraction-schema.md`. Rules:

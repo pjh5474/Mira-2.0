@@ -23,6 +23,8 @@ Within the owner's provisional envelopes (D6). Report actual cost including fail
 **Not done in E1.** No Claude call, no Document Agent run, no real data, no approval of delegated runs (an echo-mode utility run can be approved in a *separate* free step to verify the approval path end to end).
 
 ## E2. Markdown conversion spike (inside the Document Timeline envelope, cap $0.05)
+
+The [E2 conversion investigation](experiments/e2-conversion-investigation.md) gives the current fixture specification, authorized-run proposal and evidence criteria. It can proceed separately from routing confirmation after its own approval.
 **Why approval is needed.** Billing for PDF/DOCX/XLSX conversion is **not confirmed** free (see `research/phase2-research.md`), and the binding is remote. **Plan.** A temporary admin-only route calls `env.AI.toMarkdown()` on at most 10 conversions of 3 small synthetic files (a Korean PDF with a table and a footnote, a DOCX with merged cells, an XLSX with two sheets); record fidelity (Korean text, tables, merged cells, footnotes, any page markers), latency, and the Workers AI neuron counters before/after. The route is removed after the spike. **Decision it feeds:** the text source for Document Timeline extraction (converter vs container text vs deterministic readers).
 
 ## E3. Document Timeline extraction model comparison (Document Timeline envelope $1.00; outline only)
