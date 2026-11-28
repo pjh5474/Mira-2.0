@@ -1,11 +1,11 @@
-# Development handoff (2026-11-28): Claude Code to Codex
+# Development handoff (2026-11-28): E1-L preparation
 
-Read `AGENTS.md`, this handoff, `docs/architecture.md` and ADRs 19–23 in `docs/decisions.md`. The completed Luna smoke used synthetic data only.
+Read `AGENTS.md`, this handoff, `docs/architecture.md` and ADRs 19–24 in `docs/decisions.md`. The completed Luna smoke used synthetic data only.
 
 ## 1. State in one paragraph
 Foundation and Phase 2 remediation are closed locally. The tested Luna Responses route is Cloudflare runtime verified and paid model verified with a CONDITIONAL PASS. Luna is the preferred production candidate pending E1-L, with GPT-OSS-120B optional. The independently held evaluation materials, final freeze and separate authorization remain pending. See [smoke closure](experiments/luna-compat-results.md) and [E1-L protocol](experiments/e1l-proposed.md).
 
-Final commit and working-tree status: see `git log -1` and `git status` (reported to the owner at the end of the session; the handoff documents are in the last commit).
+The latest implementation commit is `e9abb48` (ADR-24). It separates emergency intake shutdown from financial closure and makes the offline report require complete, freeze-bound evidence and independent adjudication. The paid E1-L runner and actual emergency deployment remain unexercised. Check `git log -1` and `git status` on resumption.
 
 ## 2. Status of each claim (vocabulary: implemented / statically verified / locally exercised / Cloudflare runtime verified / paid model verified / blocked)
 | Area | Status |
@@ -15,7 +15,8 @@ Final commit and working-tree status: see `git log -1` and `git status` (reporte
 | Luna Responses route | Cloudflare runtime verified and paid model verified on three synthetic requests, thirteen completed calls (ADR-23). |
 | OpenAI credential | Owner confirmed OpenAI BYOK alias `default` and required provider credentials. Gateway records do not expose per-call source or alias. |
 | Approval execution, per-actor access, Think purge | blocked by design (P2-05, P2-09 open). |
-| Independent evaluation set, E1-L freeze | not in this workspace; owner handles separately. |
+| E1-L integrity controls | implemented, statically verified and locally exercised. Reporter verdicts and exit codes passed offline tests. |
+| Independent evaluation set, E1-L freeze and run | blocked pending owner-held materials, final freeze and separate run authorization. |
 
 ## 3. Setting up the new laptop
 Prerequisites: Git, Node 24.x with npm (developed on Node 24.20.0, npm 12.0.2), Python 3 on PATH or `MIRA_PYTHON` (standard library only; verified 3.11.9). No Docker/WSL is needed for any test listed here (containers are only needed for a real Document Agent run). Do not install either without owner approval.
@@ -29,7 +30,7 @@ Prerequisites: Git, Node 24.x with npm (developed on Node 24.20.0, npm 12.0.2), 
 | Path | What | Action |
 |---|---|---|
 | `.dev.vars` | local Worker secrets, **values never in the repo**. Names present here: `MIRA_API_TOKEN` (see `.dev.vars.example`), `ANTHROPIC_API_KEY`, `AI_GATEWAY_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID`, plus two names of unknown purpose (`TYPESAFE_API_KEY`, `ADMIN_USER_IDS`). | The owner provides values out of band (not through chat or the repo). Local tests need none of them. |
-| `runs/` | local evidence: `think-feasibility/` (E1 raw records, report, human review), `gate2-baseline.sha256`, Judge/Revision/regression evidence. | Copy byte-for-byte (section 7). Only `runs/.gitkeep` is tracked. |
+| `runs/` | local evidence: `think-feasibility/` (E1 raw records, report, human review), `luna-compat-01/` (completed compatibility smoke), `gate2-baseline.sha256`, Judge/Revision/regression evidence. | Copy byte-for-byte (section 7). Only `runs/.gitkeep` is tracked. |
 | `node_modules/` | installed dependencies | `npm ci` |
 | `.wrangler/` | build output, local DO/R2 state | rebuilt |
 | `.claude/` | Claude Code settings and installed Cloudflare development Skills | optional; Skills are pinned by `skills-lock.json` (cloudflare/skills commit `ff191de7d903788eceaf516a514ae7d3b56b924a`); reinstall with the skills tool of your agent, they are development aids, not Mira runtime Skills |
@@ -48,17 +49,17 @@ Pinned (`package.json`, exact): `agents` 0.34.1 · `@cloudflare/think` 0.24.0 ·
 Commands: `npm run typecheck` · `npm run check` · `npm run test:unit` · `test:shim` · `test:selftest-shim` · `test:think-safety` · `test:accounting` · `test:think-responses` · `test:luna-compat` · `test:e1r` · `test:e1-preservation` · `test:timeline-b` · `test:utilities` · `test:utility-shim` · `test:think-rt` (about 5 minutes; workerd) · `verify:e1-evidence`. Not runnable without a deployment (and not authorized): `test:studio-auth`, `test:studio-e2e`, `test:integration-echo`, `test:integration-utility`, the deployed selftest, `mode:*`. Results, including which suites pass in which environment: `docs/reviews/2026-11-28-luna-integration-report.md`.
 
 ## 7. Preserving and verifying the original E1 evidence
-E1 is the only paid model evidence for Think. It lives in `runs/think-feasibility/` (`raw/*.json` x40, `raw.sha256`, `human-review.json`, `report.json`, `report-stdout.json`), is git-ignored, and **must be copied unchanged**: zip it or use `robocopy /E`/`rsync -a`, never a tool that converts line endings or re-saves JSON. On the new laptop:
+The original paid E1 routing evidence lives in `runs/think-feasibility/` (`raw/*.json` x40, `raw.sha256`, `human-review.json`, `report.json`, `report-stdout.json`). Copy it and the separate `runs/luna-compat-01/` smoke records byte-for-byte. Both are ignored. On the new laptop:
 1. `npm run verify:e1-evidence` compares all 44 files with the committed hash manifest `docs/experiments/e1-evidence.sha256` (it reports changed, missing and extra files; a CRLF conversion counts as changed). Read-only.
 2. `npm run test:e1-preservation` re-verifies the 40 raw hashes and reproduces from them the historical amended score **24/40**, the independent strict score **21/40** and **0/6** valid date-specific lookups, plus the original detector's false "EXECUTED" flags, using the scorer from commit `d09e1b2`. It reports **SKIPPED** (not passed) when the evidence is absent: a skip is not verification.
 3. The frozen E1 manifest (`docs/experiments/e1-frozen.json`), report, amendment and the review documents in `docs/reviews/` are preserved unchanged; the manifest's source hashes describe the files at commit `315e2e2`/`d09e1b2`, not today's working tree.
 Never regenerate, rescore in place or "tidy" this evidence; new experiments write to new directories.
 
-## 8. First actions for the independent acceptance
-1. Run the matrix on a clean clone; compare with the report. Confirm `git ls-files --eol skills src scripts` shows `w/lf` on Windows.
-2. Review the boundary, the highest-risk change: `src/agents/project-agent.ts` (`getAIBinding`, `#bound`, `#dispatch`, `#invokeRun`, `#invokeFetch`, `#finalize`, the `think_call` migration), `src/runtime/think-responses.ts`, `src/runtime/pricing.ts`, `src/runtime/think-accounting.ts`, `src/runtime/think-gate.ts`. Questions to answer independently: can any path reach a provider without a booked, turn-bound request; does every non-success end in unknown spend; is the cache-write upper-bound pricing acceptable; are there request fields the check should forbid (e.g. `tool_choice`, `parallel_tool_calls`, `truncation`, `text`)? The check currently allows what the SDK sends for the declared profile and refuses the listed dangerous fields; widening it to a strict allowlist of body keys is a reasonable hardening.
-3. Review the tests for vacuity (do they fail on the old code?): `scripts/think-rt/luna.test.mjs`, `scripts/test-think-responses.mjs`.
-4. Check `docs/experiments/e1l-proposed.md` against the owner's constraints (planning limit only, independent set elsewhere, no sealed keys here).
+## 8. Resume independent E1-L preparation
+1. At `e9abb48`, typecheck, the public-fixture runner dry run, all 10 evaluation tests, all 42 fake-provider workerd tests, and the targeted safety, accounting and Responses suites passed. The 44 E1 evidence hashes and all historical scores also verified. Recheck the relevant suites if changing code or moving to a different environment.
+2. Use the [E1-L protocol](experiments/e1l-proposed.md) for independent authoring and the owner-only freeze checklist. The final freeze must bind the exact served deployment and the owner-controlled inputs before any request. Keep held-out prompts and keys outside this workspace.
+3. Preserve the Luna profile and accepted smoke evidence. The per-call credential-source limitation remains documented. The Gateway match for one call is pricing evidence and provider invoice reconciliation remains unverified.
+4. An authorized emergency shutdown uses `node scripts/mode.mjs shutdown --confirm` and requires two exact-version status reads to confirm intake is closed. Reconcile the original experiment ledger separately. See the [restoration procedure](experiments/luna-compat-smoke.md#restore-echo-on-success-or-stop).
 
 ## 9. Remaining limitations (full list: `docs/limitations.md`)
 Luna credential-source audit, provider invoice reconciliation and provider retention terms remain unverified. Approval execution disabled (P2-05); per-actor access and Think purge open (P2-09); Timeline extraction is synthetic in echo; no live extraction (E2/E3); Studio is single-token; `mira-dev` is behind `main`; container-loss detection during initialization is delayed; Word pagination defect; live cancellation and gateway-side spend limits unverified. Experiments and Skills guidance not covered here: `docs/phase2-proposal.md`, `docs/utilities.md`.
