@@ -1,5 +1,7 @@
 # GPT-6-Luna compatibility smoke
 
+The authorized smoke is complete. See the [CONDITIONAL PASS closure](luna-compat-results.md) for results and the remaining audit limitation. The commands below retain the operator procedure. A repeat needs separate authorization.
+
 The local preflight is implemented. The owner must separately authorize the deployment, paid requests and echo redeployment, and confirm the existing private `mira-dev` gateway, its OpenAI BYOK alias, and its provider-credential-only setting. Record whether the gateway enforces the request-level `cf-aig-no-wholesale: true` guard on the Workers binding path. Leave credentials and gateway settings as found. Stop if BYOK-only routing cannot be established. [Cloudflare provider-credential enforcement](https://developers.cloudflare.com/ai-gateway/features/unified-billing/#prevent-unified-billing-fallback-for-byok-third-party-providers)
 
 ## Commands

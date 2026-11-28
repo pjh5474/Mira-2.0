@@ -1,9 +1,9 @@
 # Development handoff (2026-11-28): Claude Code to Codex
 
-For the next independent acceptance and continued development on a new laptop, after owner authorization. Read `AGENTS.md` (rules), then this file, `docs/architecture.md`, `docs/decisions.md` (ADR-19, -20, -21) and `docs/reviews/2026-11-28-luna-integration-report.md`. Everything is synthetic data. **Nothing is deployed, no paid call was made, no resource or credential was created or changed in this session.**
+Read `AGENTS.md`, this handoff, `docs/architecture.md` and ADRs 19–23 in `docs/decisions.md`. The completed Luna smoke used synthetic data only.
 
 ## 1. State in one paragraph
-Foundation (Document Agent) and Phase 2 remediation are closed locally (ADR-13, -14, -19). GPT-6-Luna is the preferred general-purpose model candidate and gpt-oss-120b the comparison baseline (ADR-20). The Luna route (OpenAI Responses through AI Gateway BYOK, behind the same metered inference boundary as Workers AI) is implemented and locally exercised (ADR-21) but never run against the real provider. E1-L (`docs/experiments/e1l-proposed.md`) is a proposal: it needs your independent review, the owner's OpenAI credential, an independent evaluation set and freeze (handled by the owner, separately), and separate paid-run authorization. The owner's planning limit for model spending in E1-L is $0.30; that is not an authorization.
+Foundation and Phase 2 remediation are closed locally. The tested Luna Responses route is Cloudflare runtime verified and paid model verified with a CONDITIONAL PASS. Luna is the preferred production candidate pending E1-L, with GPT-OSS-120B optional. The independently held evaluation materials, final freeze and separate authorization remain pending. See [smoke closure](experiments/luna-compat-results.md) and [E1-L protocol](experiments/e1l-proposed.md).
 
 Final commit and working-tree status: see `git log -1` and `git status` (reported to the owner at the end of the session; the handoff documents are in the last commit).
 
@@ -12,8 +12,8 @@ Final commit and working-tree status: see `git log -1` and `git status` (reporte
 |---|---|
 | Document Agent (Writer, Judge, Revision), CaseLedger, Studio | Cloudflare runtime verified in echo on `mira-dev` at an older build (ADR-14, -17); paid verified once each (Sonnet 5.5, ADR-8..12). The remediation after that is locally exercised only. |
 | Think v0 on Workers AI (gpt-oss-120b) | paid model verified in E1 only (40 requests, $0.1085 list price; 24/40 amended, 21/40 independent, 0/6 date lookups); the remediated agent is locally exercised only. |
-| Luna route: metered Responses `fetch`, pricing, usage accounting, profile | implemented; locally exercised (Node + real Think SDK in workerd with a fake gateway). Not Cloudflare-runtime verified; not paid model verified. |
-| OpenAI credential in the AI Gateway | blocked on the owner; status unknown (section 5). |
+| Luna Responses route | Cloudflare runtime verified and paid model verified on three synthetic requests, thirteen completed calls (ADR-23). |
+| OpenAI credential | Owner confirmed OpenAI BYOK alias `default` and required provider credentials. Gateway records do not expose per-call source or alias. |
 | Approval execution, per-actor access, Think purge | blocked by design (P2-05, P2-09 open). |
 | Independent evaluation set, E1-L freeze | not in this workspace; owner handles separately. |
 
@@ -39,8 +39,8 @@ Also present and **tracked** (committed earlier by the owner, not part of the pr
 ## 5. Runtime configuration and credentials (names and states only)
 - `wrangler.jsonc` defaults (and the `dev` environment): `MIRA_RUNTIME=echo`, `MIRA_PAID_EXECUTION=false`, `MIRA_THINK_ENABLED=false`, `MIRA_MODEL`/`MIRA_JUDGE_MODEL=claude-sonnet-5-5`, budgets $1.00 run / $2.00 case / $0.25 minimum start, 30-minute run deadline. Bindings: Durable Objects `ProjectAgent`, `DocumentAgent`, `CaseLedger`; R2 `MIRA_FILES`; `ai`; `version_metadata`; containers for `DocumentAgent`. Required Worker secrets: `MIRA_API_TOKEN`, `MIRA_STUDIO_TOKEN`.
 - Think variables (only an owner-operated `mode:think` sets them): `MIRA_THINK_ENABLED`, `MIRA_THINK_EXPERIMENT_ID`, `MIRA_THINK_EXPERIMENT_CAP_USD`, `MIRA_THINK_MODEL` (`@cf/openai/gpt-oss-120b` or `openai/gpt-6-luna`), `MIRA_THINK_BYOK_ALIAS` (a name), optional `MIRA_BUDGET_THINK_USD` ($0.10 per case) and `MIRA_THINK_REQUEST_USD` ($0.03 per request).
-- Deployed `mira-dev`: last known state is **echo, paid off, Think off, running a build older than the remediation commits** (nothing was deployed in this or the previous session; the next deploy is an owner decision). Never assume it matches `main`.
-- **OpenAI credential: not established.** The repository holds no OpenAI key and must not. Mira expects the owner to store the OpenAI key as a BYOK key in the existing AI Gateway under an alias, and to set the Worker secret `AI_GATEWAY_ID` (same gateway as the Anthropic route) and the variable `MIRA_THINK_BYOK_ALIAS` (the alias name). Without both, the Luna route refuses (gate), and the boundary also refuses a request without that exact alias header. Whether the gateway holds the key, whether the alias exists, and whether the keyless binding path is accepted by this gateway are **unverified** (only a real call, which is not authorized, can show it). Mira never enables Unified Billing; a missing alias is an error, not a fallthrough.
+- Deployed `mira-dev`: echo restoration verified twice at version `1407d370-86f8-4b37-8ec8-3cd1193c39ae`, with Think and paid Claude disabled. The runtime was built from `3fb203d`.
+- **OpenAI credential.** The owner confirmed the existing OpenAI BYOK credential under `default` and provider-only routing. The smoke verified the deployed Responses path. Per-call credential source or alias is unavailable from the observed Gateway record. No new credential is required for closure.
 
 ## 6. Pinned versions and test commands
 Pinned (`package.json`, exact): `agents` 0.34.1 · `@cloudflare/think` 0.24.0 · `@cloudflare/computer` 0.10.0 · `ai` 7.0.183 · `@ai-sdk/openai` 4.0.125 (declared this session; was locked as a peer) · `@ai-sdk/provider` 4.0.39 · `zod` 4.6.7 · `just-bash` 3.6.1 · `write-excel-file` 4.1.1; dev: `wrangler` 4.168.0 · `typescript` 6.0.3 · `@cloudflare/workers-types` 5.20261125.1. Transitive: `workers-ai-provider` 4.0.1.
@@ -61,7 +61,7 @@ Never regenerate, rescore in place or "tidy" this evidence; new experiments writ
 4. Check `docs/experiments/e1l-proposed.md` against the owner's constraints (planning limit only, independent set elsewhere, no sealed keys here).
 
 ## 9. Remaining limitations (full list: `docs/limitations.md`)
-Real-provider behaviour for Luna is unverified (parameter acceptance, usage field names, cache-write reporting, retention terms, gateway acceptance of the keyless binding path). Approval execution disabled (P2-05); per-actor access and Think purge open (P2-09); Timeline extraction is synthetic in echo; no live extraction (E2/E3); Studio is single-token; `mira-dev` is behind `main`; container-loss detection during initialization is delayed; Word pagination defect; live cancellation and gateway-side spend limits unverified. Experiments and Skills guidance not covered here: `docs/phase2-proposal.md`, `docs/utilities.md`.
+Luna credential-source audit, provider invoice reconciliation and provider retention terms remain unverified. Approval execution disabled (P2-05); per-actor access and Think purge open (P2-09); Timeline extraction is synthetic in echo; no live extraction (E2/E3); Studio is single-token; `mira-dev` is behind `main`; container-loss detection during initialization is delayed; Word pagination defect; live cancellation and gateway-side spend limits unverified. Experiments and Skills guidance not covered here: `docs/phase2-proposal.md`, `docs/utilities.md`.
 
 ## 10. What is not authorized (needs the owner, per session)
 Any deploy (including echo), any paid model call (Luna, gpt-oss, Claude), any new cloud resource, secrets or credential changes, Unified Billing, installing Docker/WSL, real clinical data, E1-L execution, E2/E3, approval execution, upgrading dependencies. **No sealed answer key or held-out set belongs in this workspace.**

@@ -106,7 +106,10 @@ Use the least invasive option: do not delete runs or edit storage.
 - **Line endings:** `.gitattributes` pins LF for `skills/`, `src/`, `scripts/`, `evals/`, `docs/experiments|reviews/`, `*.py`, `*.sh` (Skill front matter parsing, text bundled into the Worker and freeze hashes depend on it). It is not a repository-wide normalization and stores no new content. A checkout made before this file existed keeps CRLF until refreshed: with a clean tree run `git ls-files --eol skills src scripts evals docs/experiments docs/reviews | grep "w/crlf"`, then for each listed path delete and `git checkout -- <path>` (or re-clone).
 - **Evidence:** `runs/` is git-ignored. Copy it byte-for-byte (zip, `robocopy`, `rsync`; never through a text-converting tool) and run `npm run verify:e1-evidence` (hashes in `docs/experiments/e1-evidence.sha256`), then `npm run test:e1-preservation`.
 
-## Luna route: commands (no model, no network)
+## Luna route development status and offline commands
+
+The tested Responses API path is Cloudflare runtime verified and paid model verified. The owner accepted the three-request compatibility smoke as a CONDITIONAL PASS (ADR-23). The per-call Gateway pricing match and outstanding credential-source limitation are recorded in the [closure](experiments/luna-compat-results.md). Use the [E1-L protocol](experiments/e1l-proposed.md) for independent authoring and the freeze procedure. Until separately authorized, use public synthetic inputs for offline runner checks.
+
 `npm run test:think-responses` (usage fields, pricing, stream parsing, outbound-request check) · `npm run test:luna-compat` (the real `agents`/`@ai-sdk/openai` request shape with a fake binding) · `npm run test:think-rt` (real Think SDK in workerd; `luna.test.mjs` uses a fake gateway `fetch`, the older files a fake Workers AI `run`) · `npm run test:think-safety` (mode variables and post-deploy assertions, including `--model openai/gpt-6-luna --byok-alias <name>`). Owner-operated, NOT run here: `npm run mode:think -- --confirm --experiment <id> --cap-usd <n> --model openai/gpt-6-luna --byok-alias <name>`.
 
 ## Phase 2 first increment: commands
