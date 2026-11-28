@@ -26,6 +26,15 @@ export const timelineKey = (caseId: string, runId: string, name = timelineName) 
 export const digest = async (bytes: ArrayBuffer) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
+export async function readPublishedWorkbook(bucket: Pick<R2Bucket, "get">, caseId: string, runId: string,
+  artifact: { name: string; size: number; sha256: string }) {
+  const obj = await bucket.get(timelineKey(caseId, runId, artifact.name));
+  if (!obj || obj.size !== artifact.size) return { ok: false as const, error: "stored workbook missing or damaged" };
+  const bytes = await obj.arrayBuffer();
+  if (bytes.byteLength !== artifact.size || await digest(bytes) !== artifact.sha256) return { ok: false as const, error: "stored workbook failed integrity check" };
+  return { ok: true as const, bytes };
+}
+
 export async function saveTimelineWorkbook(bucket: Pick<R2Bucket, "get" | "put">, key: string, inputHash: string,
   render: () => Promise<Uint8Array<ArrayBuffer>>, checkActive: () => void) {
   let saved = await bucket.get(key);

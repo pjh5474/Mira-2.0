@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 import { strFromU8, unzipSync } from "fflate";
 import { start } from "./harness.mjs";
 import { modeVars, violations } from "../lib/mode-vars.mjs";
@@ -52,7 +53,11 @@ async function studio(t) {
     const rep = JSON.parse(await source(`${name}.reading.json`));
     await add(path, name, bytes);
     assert.equal(rep.originalSha256, createHash("sha256").update(bytes).digest("hex"));
-    if (name === names[0]) await attach(path, { ...rep, originalSha256: "a".repeat(64) }, 404);
+    if (name === names[0]) {
+      await attach(path, { ...rep, originalSha256: "a".repeat(64) }, 404);
+      const prefix = JSON.stringify({ ...rep, text: "" }).slice(0, -2);
+      await attach(path, Buffer.concat([Buffer.from(prefix), Buffer.from([0xff]), Buffer.from('"}')]), 400);
+    }
     const prepared = await attach(path, rep);
     assert.equal(prepared.access, "prepared");
     assert.equal(prepared.sha256, rep.originalSha256);
@@ -75,6 +80,7 @@ test("private Studio preserves case context, original sources and a settled work
   const { id } = await create();
   const other = `/cases/${(await create("Another synthetic study")).id}`;
   const path = `/cases/${id}`;
+  await add(other, "other-private.txt", Buffer.from("OTHER CASE SEARCH SENTINEL"));
   for (const name of names) {
     const { bytes, rep } = await register(path, name);
     const original = await request(`${path}/files?name=${name}`);
@@ -85,8 +91,17 @@ test("private Studio preserves case context, original sources and a settled work
     assert.equal((await request(`${path}/files?name=${name}`, "GET", undefined, false)).status, 401);
     if (name === names[0]) await attach(path, rep, 409);
   }
+  const invalidBytes = Buffer.from([0xC3, 0x28]);
+  await add(path, "invalid.md", invalidBytes);
+  const unavailable = (await json(path)).files.find((file) => file.name === "invalid.md");
+  assert.equal(unavailable.access, "unreadable");
+  assert.match(unavailable.reason, /UTF-8/);
+  assert.equal(unavailable.sha256, createHash("sha256").update(invalidBytes).digest("hex"));
+  assert.deepEqual(Buffer.from(await (await request(`${path}/files?name=invalid.md`)).arrayBuffer()), invalidBytes);
   const firstRequest = "Prepare a source-linked site-readiness brief as of 2035-05-21.";
-  await h.script([use("ls", { path: "." }), use("activate_skill", { name: "site-readiness" }),
+  await h.script([use("ls", { path: "." }), use("activate_skill", { name: "site-readiness" }), use("read", { path: "sources.txt" }),
+    use("grep", { path: "/workspace", query: "OTHER CASE SEARCH SENTINEL" }),
+    use("grep", { path: ".", query: "Systems administrator", limit: 10 }),
     ...names.map((_, i) => use("read", { path: `source-0${i+1}.txt` })), { kind: "text", text: brief }]);
   const first = await submit(path, firstRequest);
   const firstTurn = await finish(path, first);
@@ -94,8 +109,14 @@ test("private Studio preserves case context, original sources and a settled work
   assert.equal(firstTurn.request, firstRequest);
   assert.equal(firstTurn.reply, brief);
   assert.deepEqual(firstTurn.sources.filter((s) => s.consulted).map((s) => s.name), names);
+  assert.ok(firstTurn.sources.some((s) => s.name === "invalid.md" && s.alias === null && s.access === "unreadable" && !s.consulted));
   assert.ok(firstTurn.activity.some((event) => event.tool === "activate_skill" && event.detail === "site-readiness" && event.ok));
+  assert.ok(firstTurn.activity.some((event) => event.tool === "grep" && !event.ok));
+  assert.ok(firstTurn.activity.some((event) => event.tool === "grep" && event.ok && event.detail === names[2]));
   const firstCalls = await h.calls();
+  const toolOutputs = JSON.stringify(firstCalls.at(-1).inputs.body.input.filter((item) => item.type === "function_call_output"));
+  assert.match(toolOutputs, /The original is not valid UTF-8/);
+  assert.doesNotMatch(toolOutputs, /OTHER CASE SEARCH SENTINEL/);
   await add(path, "later-note.txt", Buffer.from("A late synthetic source for the follow-up snapshot."));
   await h.script([use("read", { path: "source-02.txt" }), use("buildWorkbook", workbook), { kind: "text", text: "The editable follow-up tracker is ready." }]);
   const second = await submit(path, followup, "fixed-second-request");
@@ -104,7 +125,7 @@ test("private Studio preserves case context, original sources and a settled work
   assert.match(secondTurn.reply, /tracker is ready/);
   const reloaded = await history(path);
   assert.deepEqual(reloaded, [firstTurn, secondTurn]);
-  assert.deepEqual(reloaded[1].sources.map((s) => s.name), [...names, "later-note.txt"]);
+  assert.deepEqual(reloaded[1].sources.map((s) => s.name), [...names, "invalid.md", "later-note.txt"]);
   assert.equal((await history(other)).length, 0);
   assert.equal((await request(`${path}/ask/history`, "GET", undefined, false)).status, 401);
   const wire = (await h.calls()).slice(firstCalls.length);
@@ -128,6 +149,8 @@ test("private Studio preserves case context, original sources and a settled work
   assert.ok(!JSON.stringify(wire.at(-1)).includes(downloaded.headers.get("x-mira-sha256")));
   assert.equal((await request(route(other))).status, 404);
   assert.equal((await request(route(path), "GET", undefined, false)).status, 401);
+  await h.agent(id, "testCorruptWorkspaceWorkbook", second.thinkRunId, bytes.length);
+  assert.equal((await request(route(path))).status, 410);
   await h.agent(id, "testResetAcks", second.thinkRunId);
   assert.equal((await request(route(path))).status, 404);
   assert.equal((await submit(path, followup, "fixed-second-request")).thinkRunId, second.thinkRunId);
@@ -135,14 +158,15 @@ test("private Studio preserves case context, original sources and a settled work
   assert.equal((await h.calls()).length, firstCalls.length + 3);
 });
 
-test("a pre-dispatch continuation refusal leaves the completed workbook available after paired settlement", async (t) => {
+test("a settled partial workbook is available and supplies verified draft context to the follow-up", async (t) => {
   const { h, request, create, add, register, submit, finish } = await studio(t);
   const { id } = await create();
   const path = `/cases/${id}`;
   await add(path, "case-note.txt", Buffer.from("Synthetic test case"));
   await register(path, names[1]);
   await h.script([use("read", { path: "source-02.txt" }), use("buildWorkbook", workbook, { commentary: "x".repeat(65000) })]);
-  const run = await submit(path, "Create a tracker for the outstanding access action.");
+  const firstQuestion = "Create a tracker for the outstanding access action.";
+  const run = await submit(path, firstQuestion);
   const turn = await finish(path, run);
   assert.equal(turn.state, "partial_completion", JSON.stringify({ ...turn, reply: turn.reply?.slice(0, 150) }));
   assert.equal((await h.calls()).length, 2);
@@ -150,5 +174,140 @@ test("a pre-dispatch continuation refusal leaves the completed workbook availabl
   for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
     assert.ok(ledger.runs.some((r) => r.runId === run.thinkRunId && r.settled && !r.uncertain && !r.unreconciled));
   }
-  assert.equal((await request(`${path}/runs/${run.thinkRunId}/artifacts/workbook.xlsx`)).status, 200);
+  const download = await request(`${path}/runs/${run.thinkRunId}/artifacts/workbook.xlsx`);
+  assert.equal(download.status, 200);
+  await h.script([use("read", { path: "source-02.txt" }), { kind: "text", text: "The original evidence confirms the outstanding access action." }]);
+  const next = await submit(path, "What evidence should close that action in the draft?");
+  assert.equal((await finish(path, next)).state, "answered");
+  const firstFollowupCall = (await h.calls())[2].inputs.body;
+  const sent = JSON.stringify(firstFollowupCall);
+  for (const text of [firstQuestion, "Previous turn outcome: partial completion", "final reply is unavailable", turn.artifact.downloadPath, download.headers.get("x-mira-sha256"), names[1], "source-02.txt"]) assert.ok(sent.includes(text), text);
+  assert.ok(!firstFollowupCall.input.some((item) => item.role === "assistant"));
+  assert.ok(!sent.includes("x".repeat(100)));
+});
+
+test("zero-dispatch releases return execution slots while active, dispatched and unknown usage occupy them", async (t) => {
+  const { h, request, json, create, submit, finish } = await studio(t);
+  const { id } = await create();
+  const path = `/cases/${id}`;
+  for (let i = 1; i <= 2; i++) {
+    await h.agent(id, "testRejectNextTurn");
+    const text = `Owner request refused before dispatch ${i}`;
+    const run = await submit(path, text, `zero-${i}`);
+    const turn = await finish(path, run);
+    assert.equal(turn.state, "failed");
+    assert.equal(turn.request, text);
+    assert.equal(turn.occupiesSlot, false);
+    assert.deepEqual((await json(`${path}/ask/request-status?key=zero-${i}`)).turn, turn);
+    for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
+      assert.ok(ledger.runs.some((r) => r.runId === run.thinkRunId && r.outcome === "not_started" && r.spentUsd === 0 && r.settled));
+    }
+  }
+  assert.equal((await h.calls()).length, 0);
+  const other = `/cases/${(await create("Second synthetic case")).id}`;
+  const third = `/cases/${(await create("Third synthetic case")).id}`;
+  await h.script([{ kind: "text", text: "Verified zero spend after dispatch.", usage: { p: 0, c: 0 }, delayMs: 1200 },
+    { kind: "text", text: "Unknown spend after dispatch.", terminal: "none", delayMs: 1200 }]);
+  const one = await submit(path, "Dispatch the first execution slot.");
+  await h.until(async () => (await h.calls()).length === 1);
+  const concurrent = await Promise.all([other, third].map(async (candidate) => {
+    const response = await request(`${candidate}/ask`, "POST", { task: "workspace", text: "Compete for the remaining slot.", key: "concurrent" });
+    return { status: response.status, result: await response.json(), path: candidate };
+  }));
+  assert.deepEqual(concurrent.map((value) => value.status).sort(), [202, 403]);
+  assert.match(concurrent.find((value) => value.status === 403).result.reason, /request_limit/);
+  const admitted = concurrent.find((value) => value.status === 202);
+  assert.equal((await finish(path, one)).occupiesSlot, true);
+  const unknown = await finish(admitted.path, admitted.result);
+  assert.equal(unknown.state, "uncertain_usage");
+  assert.equal(unknown.occupiesSlot, true);
+  assert.match((await submit(concurrent.find((value) => value.status === 403).path, "A third execution after settlement", "finished", 403)).reason, /request_limit/);
+  assert.equal((await h.calls()).length, 2);
+});
+
+test("Studio resolves an interrupted POST across reload, reusing the original key and dispatching once", async (t) => {
+  const { h, request, json, create } = await studio(t);
+  const { id } = await create();
+  const status = await json("/status");
+  const js = await readFile(new URL("../../src/studio/app.js.txt", import.meta.url), "utf8");
+  const panelCode = js.slice(0, js.indexOf("(async function start()"));
+  const storage = new Map(), posts = [];
+  const requestText = "Prepare the initial brief.";
+  await h.script([{ kind: "text", text: "The initial brief was delivered." }]);
+  const fetchStudio = async (method, path, body) => {
+    if (method === "POST") {
+      posts.push(body);
+      if (posts.length === 1) return { ok: false, status: 502, data: null };
+    }
+    const response = await request(path, method, body);
+    if (method === "POST") throw new Error("connection dropped after the server accepted the POST");
+    return { ok: response.ok, status: response.status, data: await response.json() };
+  };
+
+  // Exercise the production case panel with minimal DOM and timer doubles and the actual local Studio routes.
+  function reload() {
+    class Element {
+      nodeType = 1;
+      children = [];
+      isConnected = true;
+      events = {};
+      append(...nodes) { this.children.push(...nodes); }
+      replaceChildren(...nodes) { this.children = nodes; }
+      addEventListener(name, handler) { this.events[name] = handler; }
+      setAttribute(name, value) { this[name] = value === "" ? true : value; }
+      set textContent(value) { this.children = [{ textContent: value }]; }
+      get textContent() { return this.children.map((child) => child.textContent).join(""); }
+    }
+    const timers = new Map();
+    let timerId = 0;
+    const panel = runInNewContext(`${panelCode}\nSTATUS = testStatus; apiJson = fetchStudio; refreshCase = async () => {}; workspacePanel(caseId);`, {
+      testStatus: status, fetchStudio, caseId: id, crypto, AbortSignal,
+      setTimeout: (callback) => { timers.set(++timerId, callback); return timerId; },
+      clearTimeout: (key) => timers.delete(key),
+      document: { getElementById: () => new Element(), createElement: (tag) => Object.assign(new Element(), { tag }),
+        createTextNode: (textContent) => ({ nodeType: 3, textContent }) },
+      sessionStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) }
+    });
+    const flatten = (node) => [node, ...(node.children || []).flatMap(flatten)];
+    const control = (tag, text) => flatten(panel).find((node) => node.tag === tag && (text === undefined || node.textContent === text));
+    const poll = async () => {
+      const [next, callback] = timers.entries().next().value ?? [];
+      if (callback) { timers.delete(next); await callback(); }
+    };
+    return { panel, control, poll, timers };
+  }
+  const initial = reload();
+  await initial.poll();
+  initial.control("textarea").value = requestText;
+  initial.control("input").checked = true;
+  await initial.control("button", "Think에 요청").events.click();
+  assert.equal(posts.length, 1);
+  assert.equal((await h.calls()).length, 0);
+
+  const recovering = reload();
+  for (let i = 0; i < 4; i++) await recovering.poll();
+  assert.equal(recovering.timers.size, 0);
+  const retry = recovering.control("button", "동일 요청 다시 보내기");
+  assert.equal(retry.hidden, false);
+  assert.equal(retry.disabled, false);
+  assert.equal(recovering.control("textarea").value, requestText);
+  recovering.control("input").checked = true;
+  await retry.events.click();
+  assert.equal(posts.length, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(posts[1])), JSON.parse(JSON.stringify(posts[0])));
+  const path = `/cases/${id}/ask/request-status?key=${encodeURIComponent(posts[0].key)}`;
+  assert.equal((await request(path, "GET", undefined, false)).status, 401);
+  const other = await create("Unrelated case");
+  assert.equal((await json(path.replace(id, other.id))).turn, null);
+  const found = await h.until(async () => {
+    const { turn } = await json(path);
+    return turn?.state === "answered" ? turn : null;
+  });
+  assert.equal(found.request, requestText);
+  assert.equal((await h.calls()).length, 1);
+  assert.equal(storage.size, 0);
+  const reopened = reload();
+  await reopened.poll();
+  assert.match(reopened.panel.textContent, /The initial brief was delivered/);
+  assert.equal(reopened.control("button", "후속 요청 보내기").disabled, false);
 });

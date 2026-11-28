@@ -18,6 +18,10 @@ Open the loopback URL printed by the command in a browser and enter the local pr
 4. After the first turn completes, enter the follow-up below and click **후속 요청 보내기** with the acknowledgement checked. Download the XLSX from the second turn.
 5. Refresh the browser and check that the same case opens with both requests, their individual source snapshots, the outcomes and the XLSX download. Reopen it from the case list as a second check. Stop the preview with Ctrl+C when finished. A new preview process uses fresh local state.
 
+If Studio loses the POST response, it looks up the saved request key after reload. Use **접수 상태 다시 확인** to check again. After the bounded checks find no record, Studio offers **동일 요청 다시 보내기**. Check the reservation acknowledgement and use that button to resend exactly the same text and key. Once the server finds the request, its recorded status and text appear in the conversation.
+
+An unreadable TXT or MD original remains downloadable and is marked **읽을 수 없음** with the reason. Think can use other readable sources. Register a corrected UTF-8 copy under a distinct name if the text is needed.
+
 First request
 
 > As of 2035-05-21, prepare a concise site-readiness brief for SIM-HARBOR. Compare HBR-014 and HBR-027, identify open requirements and written activation status, and cite each material finding by original filename and page, section or spreadsheet location. Flag anything the CRA still needs to confirm.
@@ -28,13 +32,15 @@ Follow-up
 
 ## Local integration evidence
 
-Run `node --test --test-timeout=180000 scripts/think-rt/workspace.test.mjs`. Both integration cases passed. In the normal case both turns booked separately and settled in both ledgers. The second request carried the previous user and assistant text under their native roles. A later registration appeared only in the second turn's snapshot. Downloads preserved the three originals' bytes and SHA-256. The editable XLSX contained task and source sheets and required the Studio credential and matching case record. A third request was refused at the experiment boundary, and an exact replay of an existing idempotency key made no provider call.
+Run `node --test --test-timeout=180000 scripts/think-rt/workspace.test.mjs`. The normal workflow covers a failed UTF-8 source alongside readable originals, scoped native grep, two independent bookings and settlements, preserved source snapshots and authenticated XLSX downloads. An exact replay of a booked key makes no provider call.
 
-The interruption case created a workbook and was refused before the next dispatch at the 32,000 estimated-input guard. The settled workbook remained downloadable under partial completion. Pending settlement acknowledgements withheld the artifact. Type checking, Studio JavaScript syntax, mode safety and the existing Timeline integration passed. The preview server started and served the Studio assets. Browser interaction and native Office rendering were not verified in this session. Clinical reasoning, real provider timing and live workspace behavior remain unverified.
+The continuation-refusal test verifies a safely published partial workbook and the next turn's verified draft reference. The booking test verifies that a confirmed zero-dispatch release returns a slot, concurrent attempts compete for the remaining slot, and a dispatch still occupies a slot when spend is zero or unresolved. The Studio recovery test executes the production case panel with DOM and network-failure doubles against the real local SDK routes. It interrupts the POST before delivery and after acceptance, reloads, and verifies one dispatch and an enabled follow-up.
+
+Browser interaction and native Office rendering remain unverified. Clinical reasoning, real provider timing and live workspace behavior remain unverified.
 
 ## Proposed live authorization
 
-After separate owner approval, use one fresh SIM-HARBOR case in the existing private [mira-dev Studio](https://mira-dev.warwarsn.workers.dev/) and the existing Studio token. Use the two browser requests above and capture the downloaded original tracker. At most two booked submissions are allowed across the experiment. A held or released booking can consume a slot. Do not resubmit automatically.
+After separate owner approval, use one fresh SIM-HARBOR case in the existing private [mira-dev Studio](https://mira-dev.warwarsn.workers.dev/) and the existing Studio token. Use the two browser requests above and capture the downloaded original tracker. The experiment and case each enforce two execution slots. Active requests, all dispatches, and unresolved usage occupy slots. A confirmed release with zero dispatch returns its slot. The experiment and case also cap recorded bookings at six, including releases. There are no automatic resubmissions.
 
 The limits are $0.10 per turn and $0.30 each for the case and experiment. The Luna-only Responses route allows up to 10 invocations, 32,000 estimated input tokens and 3,072 output tokens per invocation, and 120 seconds per turn. Retries are disabled. These are list-price controls. Gateway invoice reconciliation remains separate.
 
@@ -48,4 +54,4 @@ The mode command verifies the exact serving version twice. Use the browser steps
 
 ## Document coverage
 
-Think reads bounded text and original-location metadata supplied with the registered representation. It cannot inspect original binary layout, scanned pages, formulas, merged cells, or omitted text through these tools. Each turn stages up to eight sources of up to 6 KiB each and 16,000 bytes total. The catalog identifies coverage gaps. Future ingestion should use approved format-aware readers and carry verified original locations, consistent with the [E2 results](e2-conversion-results.md). The supplied study kit needs no user conversion. Self-serve representation generation for owner-supplied binary documents remains open.
+Think reads bounded text and original-location metadata supplied with the registered representation. Native grep searches within the turn's read-only workspace. Think cannot inspect original binary layout, scanned pages, formulas, merged cells, or omitted text through these tools. Each turn stages up to eight sources of up to 6 KiB each and 16,000 bytes total. The catalog identifies coverage gaps. Direct UTF-8 CSV, JSON and HTML reading, self-serve binary representation generation, and broader conversation history are deferred. Future ingestion should use approved format-aware readers and carry verified original locations, consistent with the [E2 results](e2-conversion-results.md).

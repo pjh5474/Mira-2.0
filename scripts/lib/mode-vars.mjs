@@ -46,8 +46,8 @@ export function violations(mode, s, expect = {}) {
   if (expect.timeline || expect.workspace) {
     const p = expect.workspace ? s.thinkWorkspaceProfile : s.thinkTimelineProfile;
     const profile = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000 };
-    const tools = expect.workspace ? ["activate_skill", "buildWorkbook", "find", "ls", "read", "read_skill_resource"] : ["activate_skill", "buildTimelineWorkbook", "find", "grep", "ls", "read", "read_skill_resource"];
-    if (expect.workspace) Object.assign(profile, { maxRequests: 2, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false });
+    const tools = expect.workspace ? ["activate_skill", "buildWorkbook", "find", "grep", "ls", "read", "read_skill_resource"] : ["activate_skill", "buildTimelineWorkbook", "find", "grep", "ls", "read", "read_skill_resource"];
+    if (expect.workspace) Object.assign(profile, { maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false });
     if (!p || Object.entries(profile).some(([k,v]) => p[k] !== v) || !Array.isArray(p.activeTools) || JSON.stringify([...p.activeTools].sort()) !== JSON.stringify(tools)) out.push(`${expect.workspace ? "Workspace" : "Timeline"} profile differs from the approved limits or tools`);
   }
   if (s.runtime !== want.runtime) out.push(`runtime is ${s.runtime}, expected ${want.runtime}`);

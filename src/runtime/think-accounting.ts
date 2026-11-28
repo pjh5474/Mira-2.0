@@ -12,8 +12,8 @@ export const thinkRequestUsd = (raw: string | undefined) => {
 export const ACTIVE_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"] as const;
 export const TIMELINE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildTimelineWorkbook"] as const;
 export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120_000, maxInputTokensPerCall: 32_000 } as const;
-export const WORKSPACE_TOOLS = ["ls", "find", "read", "activate_skill", "read_skill_resource", "buildWorkbook"] as const;
-export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxRequests: 2, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
+export const WORKSPACE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook"] as const;
+export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
 export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_ENABLED?: string }).MIRA_THINK_WORKSPACE_ENABLED === "true";
 export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
   && (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED !== "true"

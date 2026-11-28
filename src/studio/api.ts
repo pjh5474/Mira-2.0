@@ -18,8 +18,8 @@ import { summarizeVerification } from "./verification";
 import { UTILITIES, unavailableReason } from "../utilities/contracts";
 import { readUtilityRecord, startUtility, type UtilityRecord } from "../utilities/service";
 import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, type Role } from "./case";
-import { digest, timelineKey, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
-import { binarySource, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
+import { digest, readPublishedWorkbook, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
+import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
 const RUN_ID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
@@ -171,7 +171,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r };
     }));
     c = await L.view();
-    return json({ id: c.id, title: c.title, createdAt: c.createdAt, files: c.files.map(sourceAvailability), acks: c.acks.map((a) => ({ at: a.at, expiresAt: a.expiresAt, remaining: a.remaining })), budget: budgetOf(c, limits.perCaseUsd), runs });
+    const files = (await checkLegacyText(env.MIRA_FILES, caseId, c.files)).map(sourceAvailability);
+    return json({ id: c.id, title: c.title, createdAt: c.createdAt, files, acks: c.acks.map((a) => ({ at: a.at, expiresAt: a.expiresAt, remaining: a.remaining })), budget: budgetOf(c, limits.perCaseUsd), runs });
   }
 
   // ---- acknowledgement + uploads ----------------------------------------------------------------------------
@@ -193,7 +194,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (!allowed.ok) return json({ error: allowed.reason }, 403);
     const length = Number(req.headers.get("content-length"));
     if (!Number.isSafeInteger(length) || length < 1 || length > representationBodyLimit) return json({ error: "reading representation is too large or missing a content length" }, 400);
-    const parsed = representationInput.safeParse(await req.json().catch(() => null));
+    const value = await req.arrayBuffer().then((bytes) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))).catch(() => null);
+    const parsed = representationInput.safeParse(value);
     if (!parsed.success || !validSourceText(parsed.data.text)) return json({ error: "invalid reading representation" }, 400);
     const { name, originalSha256, text, ...metadata } = parsed.data;
     const source = c.files.find((f) => f.name === name && f.sha256 === originalSha256);
@@ -232,7 +234,9 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const sha256 = [...new Uint8Array(await digest.digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const stored = await env.MIRA_FILES.head(key);
     if (!stored || stored.size !== len) { await env.MIRA_FILES.delete(key); return json({ error: "upload incomplete" }, 400); }
-    const verdict = await L.addFile(ack, { name, key, size: len, sha256, role });
+    const file = { name, key, size: len, sha256, role };
+    const reading = boundedOriginalText(name, len) ? { textReadingIssue: await inspectOriginalText(env.MIRA_FILES, file) } : {};
+    const verdict = await L.addFile(ack, { ...file, ...reading });
     if (!verdict.ok) { await env.MIRA_FILES.delete(key); return json({ error: verdict.reason }, verdict.reason === "duplicate_name" ? 409 : 403); }
     return json({ name, size: len, role }, 201);
   }
@@ -251,6 +255,11 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (m === "GET" && subId === "usage") return json({ usage: await think.lastUsage() });
     if (m === "GET" && subId === "transcript") return json({ transcript: await think.transcript(Number(url.searchParams.get("last")) || 10) });
     if (m === "GET" && subId === "history" && parts.length === 6) return json({ turns: await think.workspaceHistory() });
+    if (m === "GET" && subId === "request-status" && parts.length === 6) {
+      const key = url.searchParams.get("key");
+      if (!key || key.length > 80) return json({ error: "invalid request key" }, 400);
+      return json({ turn: await think.workspaceRequest(key) });
+    }
     if (m === "GET" && parts.length === 6 && subId && subId !== "approve" && subId !== "reject") return json(await think.submission(subId));
     if (m === "POST" && (subId === "approve" || subId === "reject")) {
       const body = (await req.json().catch(() => null)) as { executionId?: string } | null;
@@ -353,11 +362,9 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (!c.runs.some((r) => r.runId === subId && r.role === "think" && r.task === task && r.settled && !r.unreconciled && !r.uncertain)) return json({ error: "no settled Think run in this case" }, 404);
     const art = await env.ProjectAgent.getByName(caseId).timelineArtifact(subId);
     if (!art || art.name !== sub3) return json({ error: "no published workbook" }, 404);
-    const obj = await env.MIRA_FILES.get(timelineKey(caseId, subId, art.name));
-    if (!obj || obj.size !== art.size) return json({ error: "stored workbook missing or damaged" }, 410);
-    const bytes = await obj.arrayBuffer();
-    if (await digest(bytes) !== art.sha256) return json({ error: "stored workbook failed integrity check" }, 410);
-    return new Response(bytes, { headers: { "content-type": XLSX_MIME, "content-length": String(art.size),
+    const stored = await readPublishedWorkbook(env.MIRA_FILES, caseId, subId, art);
+    if (!stored.ok) return json({ error: stored.error }, 410);
+    return new Response(stored.bytes, { headers: { "content-type": XLSX_MIME, "content-length": String(art.size),
       "x-content-type-options": "nosniff", "cache-control": "no-store", "x-mira-sha256": art.sha256,
       "content-disposition": `attachment; filename="${art.name}"` } });
   }

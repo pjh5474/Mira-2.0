@@ -8,7 +8,19 @@ import { pathToFileURL } from "node:url";
 const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
 const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE, TIMELINE_PROFILE } = await imp("src/runtime/think-accounting.ts");
 const { normalizeRequest, normalizeThinkInput, caseFileIds } = await imp("src/utilities/request.ts");
-const { reserveRun } = await imp("src/studio/ledger-core.ts");
+const { releaseRun, reserveRun } = await imp("src/studio/ledger-core.ts");
+
+test("confirmed zero-dispatch releases leave execution capacity but cannot exceed the booking-attempt cap", () => {
+  const state = { runs: [] };
+  const limits = { perRunUsd: 0.10, perCaseUsd: 0.30, minStartUsd: 0.10 };
+  const booking = { role: "think", fixedLimitUsd: 0.10, maxRoleRuns: 2, maxRoleBookings: 6 };
+  for (let index = 0; index < 6; index++) {
+    const runId = String(index);
+    assert.ok(reserveRun(state, { ...booking, runId, label: runId }, limits, 0).ok);
+    assert.equal(releaseRun(state, runId), "released");
+  }
+  assert.equal(reserveRun(state, { ...booking, runId: "seventh", label: "seventh" }, limits, 0).reason, "booking_attempt_limit");
+});
 
 test("public E1-L follow-up fixtures preserve explicit lookup tuples and reject unsupported attachments", () => {
   const set = JSON.parse(readFileSync(new URL("../evals/think-routing/e1l-followup.dev.json", import.meta.url), "utf8"));

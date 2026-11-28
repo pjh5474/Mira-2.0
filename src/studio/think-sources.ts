@@ -1,7 +1,7 @@
 import type { ThinkWorkspace } from "@cloudflare/think";
 import { z } from "zod";
 import { digest, timelineRoot } from "../utilities/timeline/think-workbook";
-import type { CaseFile, CaseState } from "./ledger-core";
+import type { CaseFile, CaseState, TextReadingIssue } from "./ledger-core";
 
 const MAX_SOURCE_BYTES = 6144;
 const MAX_TOTAL_BYTES = 16000;
@@ -15,15 +15,55 @@ export const representationInput = z.strictObject({
 });
 export const binarySource = (name: string) => /\.(pdf|docx|xlsx)$/i.test(name);
 const directSource = (name: string) => /\.(txt|md)$/i.test(name);
-export const validSourceText = (text: string) => !!text.trim() && !text.includes("\0") && new TextEncoder().encode(text).length <= MAX_SOURCE_BYTES;
+export const boundedOriginalText = (name: string, size: number) => directSource(name) && size <= MAX_SOURCE_BYTES;
+export function validSourceText(text: string) {
+  const bytes = new TextEncoder().encode(text);
+  return !!text.trim() && !text.includes("\0") && bytes.length <= MAX_SOURCE_BYTES &&
+    new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes) === text;
+}
+
+function decodeSourceText(bytes: ArrayBuffer): { text: string; issue: null } | { issue: TextReadingIssue } {
+  let text;
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { return { issue: "invalid_utf8" }; }
+  if (text.includes("\0")) return { issue: "nul_byte" };
+  if (!text.trim()) return { issue: "empty_text" };
+  return { text: text.replace(/\r\n?/g, "\n"), issue: null };
+}
+
+export async function inspectOriginalText(bucket: R2Bucket, file: Pick<CaseFile, "key" | "size" | "sha256">): Promise<TextReadingIssue | null> {
+  const object = await bucket.get(file.key);
+  if (!object || object.size !== file.size) return "source_unavailable";
+  const bytes = await object.arrayBuffer();
+  if (await digest(bytes) !== file.sha256) return "source_unavailable";
+  return decodeSourceText(bytes).issue;
+}
+
+/** Old registrations lack a text check. Resolve them without replacing the original or rewriting previous snapshots. */
+export async function checkLegacyText(bucket: R2Bucket, caseId: string, files: CaseFile[]) {
+  const checked: CaseFile[] = [];
+  for (const file of files) {
+    if (file.textReadingIssue === undefined && boundedOriginalText(file.name, file.size)) {
+      const textReadingIssue = file.key.startsWith(`studio/${caseId}/inputs/`) ? await inspectOriginalText(bucket, file) : "source_unavailable";
+      checked.push({ ...file, textReadingIssue });
+    } else checked.push(file);
+  }
+  return checked;
+}
 
 export function sourceAvailability(file: CaseFile) {
-  const { name, size, sha256, role, at, ackId, representation } = file;
+  const { name, size, sha256, role, at, ackId, representation, textReadingIssue } = file;
   const reading = representation && { sha256: representation.sha256, size: representation.size,
     reader: representation.reader, locations: representation.locations, limitations: representation.limitations };
-  const access = directSource(name) ? size <= MAX_SOURCE_BYTES ? "direct" : "too_large"
+  const access = directSource(name) ? size > MAX_SOURCE_BYTES ? "too_large" : textReadingIssue ? "unreadable" : "direct"
     : reading ? "prepared" : binarySource(name) ? "needs_representation" : "unsupported";
-  return { name, size, sha256, role, at, ackId, access, representation: reading };
+  const reason = textReadingIssue && {
+    invalid_utf8: "The original is not valid UTF-8.",
+    empty_text: "The original has no readable text.",
+    nul_byte: "The original contains a NUL byte.",
+    source_unavailable: "The original bytes are unavailable or failed integrity verification."
+  }[textReadingIssue];
+  return { name, size, sha256, role, at, ackId, access, ...(reason ? { reason } : {}), representation: reading };
 }
 
 export type WorkspaceSource = Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null };
@@ -57,12 +97,14 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
     const object = await env.MIRA_FILES.get(rep?.key ?? file.key);
     if (!object || object.size !== (rep?.size ?? file.size)) throw new Error("registered reading bytes are unavailable");
     const bytes = await object.arrayBuffer();
-    const value = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (await digest(bytes) !== (rep?.sha256 ?? file.sha256) || !validSourceText(value)) throw new Error("registered reading bytes are invalid");
-    await workspace.fs.writeFile(`${root}/${info.alias}`, value.replace(/\r\n?/g, "\n"));
+    const value = decodeSourceText(bytes);
+    if (await digest(bytes) !== (rep?.sha256 ?? file.sha256) || value.issue) throw new Error("registered reading bytes are invalid");
+    await workspace.fs.writeFile(`${root}/${info.alias}`, value.text);
   }
   await workspace.fs.writeFile(`${root}/sources.txt`, JSON.stringify({ title: snapshot.title, sources: catalog }, null, 2));
   return catalog;
 }
 
-export const workspaceSnapshot = ({ title, files }: CaseState): WorkspaceSnapshot => ({ title, files });
+export const workspaceSnapshot = async (bucket: R2Bucket, { id, title, files }: CaseState): Promise<WorkspaceSnapshot> => ({
+  title, files: await checkLegacyText(bucket, id, files)
+});

@@ -39,7 +39,7 @@ The tested Responses path is Cloudflare runtime verified and paid model verified
 ## Private clinical workspace
 
 - The owner-test path uses prepared reading files for PDF, DOCX and XLSX. Automatic binary ingest, OCR, original layout and spreadsheet formulas are outside this milestone. Representation locations are operator-supplied and carry explicit coverage. The original remains available through authenticated Studio download.
-- The conversation reuses one bounded previous completed exchange from the same case. Tool evidence is drawn from the new turn's own source snapshot. The local fake-provider integration does not establish clinical quality or production latency.
+- The conversation reuses one eligible previous exchange from the same case. Safely published partial turns provide an authenticated draft reference and source references. The original evidence comes from the new turn's own source snapshot. Direct CSV, JSON and HTML reading and broader history are deferred. The local fake-provider integration does not establish clinical quality or production latency.
 
 ## Added by Phase 2 remediation (2026-11-27)
 - **Approval execution is disabled** (P2-05 open): approvals are not yet bound to immutable source versions, actor, expiry and execution identity. Required before any execution-capable Think test.

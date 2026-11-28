@@ -8,7 +8,8 @@ export type Role = DocRole | "utility" | "think";
 export interface ReadingRepresentation {
   key: string; sha256: string; size: number; reader: string; locations: string; limitations: string;
 }
-export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number; representation?: ReadingRepresentation }
+export type TextReadingIssue = "invalid_utf8" | "empty_text" | "nul_byte" | "source_unavailable";
+export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number; representation?: ReadingRepresentation; textReadingIssue?: TextReadingIssue | null }
 export interface Reconciliation {
   at: number; by: "operator"; reason: string; evidence: string; costUsd: number;
   previous: { spentUsd: number | null; reservedUsd: number; settled: boolean; unreconciled: boolean; uncertain: boolean; outcome?: string };
@@ -52,9 +53,13 @@ export type ReserveInput = {
   fixedLimitUsd?: number;
   /** Cumulative cap for this ROLE in this case (spent + reserved), e.g. Think routing $0.10 per case. */
   roleCapUsd?: number;
-  /** Count previously booked runs too, even when settled or released. */
+  /** Active and previously dispatched runs occupy a slot. Only a confirmed zero-dispatch release returns it. */
   maxRoleRuns?: number;
+  /** Bound all booking attempts, including confirmed zero-dispatch releases. */
+  maxRoleBookings?: number;
 };
+export const occupiesExecutionSlot = (r: CaseRun) =>
+  !(r.settled && r.outcome === "not_started" && r.spentUsd === 0 && !r.uncertain && !r.unreconciled && !r.reconciliations?.length);
 export type ReserveResult = { ok: true; limitUsd: number } | { ok: false; reason: string; remainingUsd: number };
 
 /**
@@ -62,13 +67,19 @@ export type ReserveResult = { ok: true; limitUsd: number } | { ok: false; reason
  * start amount remains, the run id is already known, or an identical run (same role, parent and label) is still active.
  */
 export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, now: number): ReserveResult {
-  const { fixedLimitUsd, roleCapUsd, maxRoleRuns, ...run } = input;
+  const { fixedLimitUsd, roleCapUsd, maxRoleRuns, maxRoleBookings, ...run } = input;
   const b = budgetOf(c, limits.perCaseUsd);
   const free = fixedLimitUsd === 0; // deterministic work with no model cost: it must stay possible when paid execution is disabled or exhausted
   if (!free && (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0)) return { ok: false, reason: "budget_zero", remainingUsd: 0 };
   if (c.runs.some((r) => r.runId === run.runId)) return { ok: false, reason: "duplicate_run_id", remainingUsd: b.remainingUsd };
-  if (maxRoleRuns !== undefined && c.runs.filter((r) => r.role === run.role).length >= maxRoleRuns) {
-    return { ok: false, reason: "request_limit", remainingUsd: b.remainingUsd };
+  if (maxRoleRuns !== undefined || maxRoleBookings !== undefined) {
+    const booked = c.runs.filter((r) => r.role === run.role);
+    if (maxRoleRuns !== undefined && booked.filter(occupiesExecutionSlot).length >= maxRoleRuns) {
+      return { ok: false, reason: "request_limit", remainingUsd: b.remainingUsd };
+    }
+    if (maxRoleBookings !== undefined && booked.length >= maxRoleBookings) {
+      return { ok: false, reason: "booking_attempt_limit", remainingUsd: b.remainingUsd };
+    }
   }
   if (!free && b.unreconciled) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
   if (c.runs.some((r) => !r.settled && r.role === run.role && r.label === run.label && (r.parentRunId ?? "") === (run.parentRunId ?? ""))) return { ok: false, reason: "duplicate_active", remainingUsd: b.remainingUsd };

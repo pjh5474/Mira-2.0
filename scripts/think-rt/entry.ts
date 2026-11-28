@@ -6,12 +6,22 @@ import { CaseLedger } from "../../src/studio/case";
 import { handleStudio } from "../../src/studio/api";
 import { studioAuthorized } from "../../src/studio/auth";
 import { serveStatic } from "../../src/studio/static";
+import { timelineKey, workspaceWorkbookName } from "../../src/utilities/timeline/think-workbook";
 export { CaseLedger };
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
   #probe: "run" | "fetch" | undefined;
   #probeResult: string | undefined;
   #ageNextStep = false;
+  #rejectNextTurn = false;
+  testRejectNextTurn() { this.#rejectNextTurn = true; }
+  async beforeTurn(ctx: Parameters<ProjectAgent["beforeTurn"]>[0]) {
+    if (this.#rejectNextTurn) {
+      this.#rejectNextTurn = false;
+      throw new Error("test failure before provider dispatch");
+    }
+    return super.beforeTurn(ctx);
+  }
   testExpireTimelineNextStep() { this.#ageNextStep = true; }
   testTimelineStageExists(runId: string) {
     return this.workspace.fs.stat(`/workspace/timeline-inputs/${runId}`).then(() => true, () => false);
@@ -32,6 +42,9 @@ export class ThinkTestAgent extends ProjectAgent {
   }
   unsafeApprove(id: string) { return this.approveExecution(id); }
   testResetAcks(runId: string) { this.ctx.storage.sql.exec("UPDATE think_req SET exp_ack = 0, case_ack = 0 WHERE run_id = ?", runId); }
+  async testCorruptWorkspaceWorkbook(runId: string, size: number) {
+    await this.env.MIRA_FILES.put(timelineKey(this.name, runId, workspaceWorkbookName), new Uint8Array(size));
+  }
   testAge(runId: string, ms: number) { this.ctx.storage.sql.exec("UPDATE think_req SET created_at = created_at - ? WHERE run_id = ?", ms, runId); }
   /** Calls the metered binding directly, OUTSIDE any turn (what a stray code path or an SDK-scheduled continuation would do). Returns the refusal text or "reached". */
   async testRawBinding(kind: "run" | "fetch", url: string, body: unknown) {
