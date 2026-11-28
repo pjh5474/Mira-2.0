@@ -21,6 +21,14 @@ Other carried items (from the review and ADRs, unchanged): Studio case list capp
 - **A new deployment can take up to about a minute to serve every request;** status read immediately after a deploy may show the previous configuration (the mode scripts now re-check for up to two minutes).
 
 
+## Added by the Luna route (2026-11-28; ADR-21)
+- **Nothing about GPT-6-Luna is provider-verified.** The request shape, tool schemas, usage arithmetic and boundary behaviour are exercised against the real SDKs with fake bindings only. Unverified until a paid run: provider acceptance of `reasoning.effort: low`, `store: false`, `include: [reasoning.encrypted_content]` and function tools; the real usage field names (in particular whether and how cache-write tokens are reported: until reported, non-cached input is priced at the cache-write rate, an upper bound); that the gateway accepts the keyless binding path with the BYOK alias; data-retention terms of the provider via the gateway.
+- **The OpenAI BYOK credential is the owner's to confirm** (alias name in `MIRA_THINK_BYOK_ALIAS`, gateway id in `AI_GATEWAY_ID`); its presence in the gateway cannot be checked from the repository. Unified Billing is never enabled by Mira.
+- **List-price estimates, not billing:** prices come from OpenAI's model page read 2026-11-28 (Standard processing, input up to 272K tokens). Input above that is unknown spend; Batch/Flex/Fast are never requested and the boundary refuses a service tier. The invoice is the only billing evidence.
+- **`strict` function schemas are off** (an optional field in `startUtility` cannot be expressed in strict mode); Mira's closed zod validation and `authorizeAction` are the gate.
+- **The boundary depends on SDK internals:** `createAI` calling `binding.fetch("https://workers-binding.ai/ai-gateway/gateways/<id>/openai/v1/responses")` and Think calling `getAIBinding()` for string models. Re-run `npm run test:think-rt` and `npm run test:luna-compat` after any `agents`, `@cloudflare/think`, `ai` or `@ai-sdk/openai` change.
+- **Windows development:** a real Python 3 is required (`python3` may be the Store stub); LF-pinned paths are enforced by `.gitattributes`, a pre-existing Windows checkout needs its tracked files refreshed once (see `docs/development.md`). `runs/` evidence is git-ignored and must be copied; `npm run verify:e1-evidence` proves the copy.
+
 ## Added by Phase 2 remediation (2026-11-27)
 - **Approval execution is disabled** (P2-05 open): approvals are not yet bound to immutable source versions, actor, expiry and execution identity. Required before any execution-capable Think test.
 - **Think behaviour is verified only against a fake provider** (real tool-call formatting, reasoning-token accounting, `max_tokens`/`reasoning_effort` acceptance and retry behaviour under retryable errors are unverified). The deployment-assurance scripts are unit-tested but were not run against a deployment.

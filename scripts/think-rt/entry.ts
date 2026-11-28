@@ -14,6 +14,14 @@ export class ThinkTestAgent extends ProjectAgent {
     const ai = this.getAIBinding() as unknown as { run: (m: string, i: unknown) => Promise<unknown>; fetch: (u: string, i: RequestInit) => Promise<Response>; gateway?: unknown };
     try { if (kind === "run") await ai.run(String(url), body); else await ai.fetch(url, { method: "POST", body: JSON.stringify(body), headers: {} }); return "reached"; } catch (e) { return (e as Error).message; }
   }
+  /** Creates the think_call table EXACTLY as the pre-Luna version did (no cached/cache-write/usage columns) with one row, before the agent touches its own storage. */
+  testSeedOldSchema() {
+    const s = this.ctx.storage.sql;
+    s.exec("CREATE TABLE think_call (run_id TEXT NOT NULL, n INTEGER NOT NULL, state TEXT NOT NULL, est_in INTEGER NOT NULL, in_tok INTEGER NOT NULL DEFAULT 0, out_tok INTEGER NOT NULL DEFAULT 0, finish TEXT, req TEXT, at INTEGER NOT NULL, PRIMARY KEY (run_id, n))");
+    s.exec("INSERT INTO think_call (run_id, n, state, est_in, in_tok, out_tok, finish, req, at) VALUES ('think-old', 1, 'usage', 100, 100, 10, 'stop', '{}', 1)");
+  }
+  testCallColumns() { return this.ctx.storage.sql.exec<{ name: string }>("PRAGMA table_info(think_call)").toArray().map((c) => c.name); }
+  testOldRow() { return this.ctx.storage.sql.exec("SELECT n, state, in_tok, out_tok, cached_tok, write_tok, usage_raw FROM think_call WHERE run_id = 'think-old'").toArray(); }
   testBindingKeys() { return Object.keys(this.getAIBinding() as object).sort(); }
   /** The model the SDK would use, as seen from outside: a string id (Workers AI) or a LanguageModel descriptor (Responses route). */
   testModelKind() { const m = this.getModel(); return typeof m === "string" ? m : `${(m as { provider?: string }).provider}:${(m as { modelId?: string }).modelId}`; }

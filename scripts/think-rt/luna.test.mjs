@@ -188,3 +188,16 @@ test("an unpriced model id is refused (no unaccounted model, no fallback)", asyn
   assert.match(r.reason, /no price known/);
   assert.equal((await h.calls()).length, 0);
 });
+
+test("a Durable Object created by the previous version (think_call without the new columns) is migrated in place and keeps its rows", async () => {
+  const id = await h.newCase();
+  await h.agent(id, "testSeedOldSchema");
+  await h.script([text("ok", { usage: { p: 1000, c: 300 }, cached: 600 })]);
+  const a = await h.agent(id, "ask", "hello", "k1"); // first storage access: the migration runs now
+  assert.equal(a.accepted, true);
+  await h.until(async () => settledAll(id));
+  const cols = await h.agent(id, "testCallColumns");
+  for (const c of ["cached_tok", "write_tok", "usage_raw"]) assert.ok(cols.includes(c), c);
+  assert.deepEqual(await h.agent(id, "testOldRow"), [{ n: 1, state: "usage", in_tok: 100, out_tok: 10, cached_tok: 0, write_tok: null, usage_raw: null }], "the old row is intact, new fields read as not reported");
+  assert.ok(near((await runs(id))[0].spentUsd, 206e-6), "the new request on the migrated table settles correctly");
+});

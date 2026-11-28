@@ -4,7 +4,7 @@
 Node 24.20, npm 12.1, wrangler 4.168.0 (project dep). Windows 11. Docker Desktop 26.1.4 installed, **daemon stopped**. WSL: only the `docker-desktop` distro (no user distro). `cf` CLI not installed (we use wrangler). **`wrangler dev` refuses containers on native Windows** ("use WSL instead"), so a local container run needs a WSL distro (install = owner approval) or a private deploy.
 
 ## Pinned versions (`package-lock.json` committed)
-agents 0.34.1 · @cloudflare/think 0.24.0 · @cloudflare/computer 0.10.0 (must be 0.10.x for Think's peer) · ai 7.0.183 · @ai-sdk/provider 4.0.39 · zod 4.6.7 · just-bash 3.6.1 (agents optional peer, needed to bundle) · wrangler 4.168.0 · typescript 6.0.3 · @cloudflare/workers-types 5.20261125.1. Claude Code CLI: the harness default (2.1.289), installed in the container at first start; Python libs pinned in `src/runtime/setup.ts`. Native Windows install note: npm blocked the `esbuild`/`workerd` postinstall scripts; wrangler still runs (binaries arrive as platform packages).
+agents 0.34.1 · @ai-sdk/openai 4.0.125 (declared 2026-11-28; it was already locked as a peer of workers-ai-provider 4.0.1) · @cloudflare/think 0.24.0 · @cloudflare/computer 0.10.0 (must be 0.10.x for Think's peer) · ai 7.0.183 · @ai-sdk/provider 4.0.39 · zod 4.6.7 · just-bash 3.6.1 (agents optional peer, needed to bundle) · wrangler 4.168.0 · typescript 6.0.3 · @cloudflare/workers-types 5.20261125.1. Claude Code CLI: the harness default (2.1.289), installed in the container at first start; Python libs pinned in `src/runtime/setup.ts`. Native Windows install note: npm blocked the `esbuild`/`workerd` postinstall scripts; wrangler still runs (binaries arrive as platform packages).
 
 ## Run locally (no container, no cost)
 ```
@@ -100,6 +100,14 @@ Template notes (after the 2026-11-27 fixes): `POST /api/admin/template/state` sh
 Use the least invasive option: do not delete runs or edit storage.
 
 **Backlog (recorded, not implemented):** the Studio case list reads at most 200 R2 index objects without a cursor; before a deployment can exceed about 100 cases, page with the cursor or keep the index in one Durable Object.
+
+## Portability, Python and line endings (2026-11-28)
+- **Python:** the local tests need a real Python 3 (standard library only; verified with 3.11.9). `scripts/lib/python.mjs` searches `MIRA_PYTHON`, `python3`, `python`, `py -3` and errors if none works (a missing interpreter is never a skipped test). On Windows `python3` is usually the Microsoft Store stub, which prints "Python" and runs nothing; `verify-docx.py` now runs its validator with `sys.executable`, so no `python3` name is needed. In the container image `python3` is the real interpreter.
+- **Line endings:** `.gitattributes` pins LF for `skills/`, `src/`, `scripts/`, `evals/`, `docs/experiments|reviews/`, `*.py`, `*.sh` (Skill front matter parsing, text bundled into the Worker and freeze hashes depend on it). It is not a repository-wide normalization and stores no new content. A checkout made before this file existed keeps CRLF until refreshed: with a clean tree run `git ls-files --eol skills src scripts evals docs/experiments docs/reviews | grep "w/crlf"`, then for each listed path delete and `git checkout -- <path>` (or re-clone).
+- **Evidence:** `runs/` is git-ignored. Copy it byte-for-byte (zip, `robocopy`, `rsync`; never through a text-converting tool) and run `npm run verify:e1-evidence` (hashes in `docs/experiments/e1-evidence.sha256`), then `npm run test:e1-preservation`.
+
+## Luna route: commands (no model, no network)
+`npm run test:think-responses` (usage fields, pricing, stream parsing, outbound-request check) · `npm run test:luna-compat` (the real `agents`/`@ai-sdk/openai` request shape with a fake binding) · `npm run test:think-rt` (real Think SDK in workerd; `luna.test.mjs` uses a fake gateway `fetch`, the older files a fake Workers AI `run`) · `npm run test:think-safety` (mode variables and post-deploy assertions, including `--model openai/gpt-6-luna --byok-alias <name>`). Owner-operated, NOT run here: `npm run mode:think -- --confirm --experiment <id> --cap-usd <n> --model openai/gpt-6-luna --byok-alias <name>`.
 
 ## Phase 2 first increment: commands
 - `npm run test:utilities` (Document Timeline core, XLSX exporter, extraction validation, workbook mapping, ledger roles, contracts, routing scorer) and `npm run test:utility-shim` (Studio API + shared start function + real CaseLedger under stubs). No model, no network.
