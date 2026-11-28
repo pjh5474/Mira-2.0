@@ -6,6 +6,10 @@ Governance questions for each task: user-visible problem? already provided by th
 
 Use a separate opt-in Luna task profile with native read-only workspace tools, trusted Skills and bounded workbook publication through Studio. Preserve the routing profile and metered inference boundary. Treat future agent-authored Skills as drafts until explicitly approved for a scoped workspace source. [Execution and safety design](experiments/think-timeline-demo.md)
 
+The owner established a standing attestation for the existing development AI Gateway. Its known management API HTTP 403 does not block an otherwise authorized experiment. Reopen verification if concrete evidence indicates a configuration change, credential failure or provider routing mismatch. [Attested settings and operating rule](development.md#standing-mira-dev-ai-gateway-attestation)
+
+The first live Timeline demonstration ended at the input admission guard after workbook staging. The failed turn, known paired settlement and unpublished original workbook are preserved for owner review. [First live Timeline result](experiments/think-timeline-first-live-results.md)
+
 ## ADR-1 Greenfield (owner, 2026-11-26)
 Old repo `cra-docs-agent` archived as baseline (not migrated). Agent owns reasoning and document production; Mira owns domain (project, task, skills, artifacts); infrastructure owns files, isolation, secrets, artifact storage.
 

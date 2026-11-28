@@ -2,6 +2,8 @@
 
 The Timeline task is a separate, opt-in Luna profile. The official E1-L result remains FAIL. The routing-only profile, original E2 evidence and offline E3 pack retain their existing roles. Claude Code is available for separately authorized specialist work.
 
+The [first live result](think-timeline-first-live-results.md) records the completed, single authorized attempt, the input-cap refusal, and the recovered unpublished workbook. Another attempt requires separate authorization.
+
 ## Implementation and boundaries
 
 Studio accepts a natural-language request through the existing case ask route with `task: "timeline"`. The Timeline profile requires `MIRA_THINK_TIMELINE_ENABLED=true` in addition to the existing booked Luna BYOK Think mode. A case uses one profile to prevent mixing routing tool history with workspace tool history. The Timeline profile starts each request from its submitted message and the registered case snapshot. Studio uses the existing shared development-token authorization. This is a private synthetic-case demonstration.
@@ -14,7 +16,7 @@ The profile proposes 10 invocations, 3,072 output tokens per invocation, the exi
 
 ## First live test after independent review
 
-After explicit owner authorization, use the existing private `mira-dev` account and the [four synthetic originals](../../evals/think-timeline). Confirm the existing provider-only Gateway settings and intended `default` alias without changing credentials or settings. Confirm starting echo mode and access to Studio, operator accounting and emergency restoration. Independent per-call BYOK source visibility remains unavailable.
+After explicit owner authorization, use the existing private `mira-dev` account and the [four synthetic originals](../../evals/think-timeline). Use the [standing owner attestation for the existing Gateway](../development.md#standing-mira-dev-ai-gateway-attestation). Reopen configuration verification only if there is concrete evidence of a configuration change, credential failure or provider routing mismatch. Confirm starting echo mode and access to Studio, operator accounting and emergency restoration. Independent per-call BYOK source visibility remains unavailable.
 
 Create a fresh Studio case named `SIM-ORBIT Timeline`. Use the synthetic-data acknowledgement and upload exactly the four originals. Freeze the local SHA-256 values and byte sizes, then match them against the registered case view. Freeze this request verbatim:
 

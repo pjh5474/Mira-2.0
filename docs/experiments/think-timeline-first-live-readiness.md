@@ -1,5 +1,7 @@
 # Think-only Timeline first-live readiness
 
+This is the pre-deployment readiness snapshot. See the [first live result](think-timeline-first-live-results.md) for the run and restored deployment.
+
 Current implementation is committed at `f693ed1` (`54705ef..f693ed1`). The feature is locally exercised with the pinned Think SDK and fake provider; it has not been deployed or tested with a live full-task Luna request.
 
 ## Implemented and locally exercised

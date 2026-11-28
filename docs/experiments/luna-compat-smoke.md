@@ -2,7 +2,7 @@
 
 The authorized smoke is complete. See the [CONDITIONAL PASS closure](luna-compat-results.md) for results and the remaining audit limitation. The commands below retain the operator procedure. A repeat needs separate authorization.
 
-The local preflight is implemented. The owner must separately authorize the deployment, paid requests and echo redeployment, and confirm the existing private `mira-dev` gateway, its OpenAI BYOK alias, and its provider-credential-only setting. Record whether the gateway enforces the request-level `cf-aig-no-wholesale: true` guard on the Workers binding path. Leave credentials and gateway settings as found. Stop if BYOK-only routing cannot be established. [Cloudflare provider-credential enforcement](https://developers.cloudflare.com/ai-gateway/features/unified-billing/#prevent-unified-billing-fallback-for-byok-third-party-providers)
+The local preflight is implemented. The owner must separately authorize the deployment, paid requests and echo redeployment. Use the [standing owner attestation](../development.md#standing-mira-dev-ai-gateway-attestation) for the existing private `mira-dev` Gateway and reopen it only if concrete evidence calls the configuration or routing into question. Record request-level enforcement of `cf-aig-no-wholesale: true` on the Workers binding path. Leave credentials and Gateway settings as found. Stop if BYOK-only routing cannot be established. [Cloudflare provider-credential enforcement](https://developers.cloudflare.com/ai-gateway/features/unified-billing/#prevent-unified-billing-fallback-for-byok-third-party-providers)
 
 ## Commands
 

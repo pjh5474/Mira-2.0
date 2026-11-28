@@ -1,6 +1,8 @@
 # First live Think-only Document Timeline preflight
 
-**Status: blocked before remote case registration.** The current Gateway's provider-only setting and OpenAI BYOK alias could not be verified. This is a preflight record for `timeline-demo-01`, which remains unused.
+This is the historical preflight record for `timeline-demo-01`. The initial Gateway access stop was cleared by the [standing owner attestation](../development.md#standing-mira-dev-ai-gateway-attestation).
+
+The single paid attempt is recorded in the [first live result](think-timeline-first-live-results.md).
 
 ## Verified state
 
@@ -27,6 +29,6 @@ The local evidence is under ignored `runs/timeline-demo-01/`. It includes the by
 
 ## Execution and accounting
 
-No remote case, request, model invocation, reservation, artifact or settlement was created. End-to-end latency, token usage, provider cost, tool sequence and Skill activation are unavailable. There is no agent response or workbook to open in Excel. Task and workbook quality remain unverified. The existing echo version continued serving, so restoration did not require a deployment.
+At the initial preflight stop, no remote case, request, model invocation, reservation, artifact or settlement had been created. The existing echo version continued serving, so that stop did not require a restoration deployment.
 
-Confirm in AI Gateway that **Require provider credentials** is enabled and the existing OpenAI **`default`** alias is present. With that confirmation, the frozen case and request can proceed through the [first-live runbook](think-timeline-demo.md#first-live-test-after-independent-review).
+The owner reaffirmed that provider credentials are required, the OpenAI `default` alias is present, and payload logging, response caching and Gateway retries are disabled. The authorization resumed through the [first-live runbook](think-timeline-demo.md#first-live-test-after-independent-review).

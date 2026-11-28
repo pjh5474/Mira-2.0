@@ -1,6 +1,6 @@
 # Foundation closure: recorded limitations (owner acceptance 2026-11-27)
 
-The private Think Timeline demonstration is restricted to short synthetic TXT and MD sources. Clinical correctness, paid task quality, and full Think-state purge remain unverified. [Timeline scope](experiments/think-timeline-demo.md)
+The private Think Timeline demonstration is restricted to short synthetic TXT and MD sources. The first paid run produced a reviewable draft, but its final continuation exceeded the estimated input cap and Studio withheld the workbook. The recovered draft answers the site questions with a material ambiguity in its study-versus-site scope column. Reliable end-to-end delivery, broader clinical performance and full Think-state purge remain unverified. [First live Timeline result](experiments/think-timeline-first-live-results.md)
 
 Accepted: the deployed integration results (ADR-14, commit 7d013d0). The Document Agent Foundation is ready for targeted closure acceptance. These limitations are **recorded and preserved**, not scheduled for another remediation cycle. Evaluation baselines (`gate2-baseline`, `runs/judge-eval`, `runs/rev-eval`, the protected blind case) and existing Studio functionality are preserved.
 

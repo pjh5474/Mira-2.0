@@ -12,6 +12,8 @@ Storage: R2 `MIRA_FILES` (uploads, artifacts, previews, traces). Model access: A
 
 The opt-in Think Timeline profile lets Luna directly read a scoped Computer workspace and generate a draft XLSX in Studio. The separate routing profile continues to park proposals. [Think Timeline demonstration](experiments/think-timeline-demo.md)
 
+The first live Timeline turn staged and hash-verified a draft after reading all four sources. The next inference exceeded the estimated-input cap. Both ledgers settled, and Studio withheld the draft under the terminal-success publication rule. An operator recovered the unchanged draft from private R2 for review, and the deployment returned to echo. [First live Timeline result](experiments/think-timeline-first-live-results.md)
+
 ## Components
 | Part | What it is | Status |
 |---|---|---|
