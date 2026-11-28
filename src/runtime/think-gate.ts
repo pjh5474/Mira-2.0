@@ -19,7 +19,7 @@ export function thinkUnavailableReason(env: ThinkGateEnv, model: string, agentNa
   if (!hasThinkPrice(model)) return `no price known for the Think model ${model}: refused (no unaccounted model)`;
   if (!env.AI) return "the Workers AI binding (AI) is not configured";
   if (thinkRoute(model) === "openai-responses") {
-    // The OpenAI key lives in the gateway (BYOK). An explicit alias is required so the request can never fall through to another stored key or to Unified Billing.
+    // The key lives in the gateway. The outbound boundary requires both the intended alias and the no-wholesale header.
     if (!/^[A-Za-z0-9._-]{1,64}$/.test(env.AI_GATEWAY_ID ?? "")) return "the AI Gateway id (AI_GATEWAY_ID) is not configured for the OpenAI route";
     if (!/^[A-Za-z0-9._-]{1,64}$/.test(env.MIRA_THINK_BYOK_ALIAS ?? "")) return "the OpenAI BYOK alias (MIRA_THINK_BYOK_ALIAS) is not configured: no alias, no OpenAI call";
   }

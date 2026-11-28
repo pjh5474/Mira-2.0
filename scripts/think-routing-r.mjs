@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { acceptance, scoreRecord, stopCheck, summarize } from "./lib/e1r.mjs";
+import { accountingRuns } from "./lib/mode-vars.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -74,7 +75,10 @@ const SET = JSON.parse(readFileSync(SET_FILE, "utf8"));
 const probs = [...validateSet(SET), ...frozenProblems(opt("--frozen", ""))];
 if (probs.length) { console.error("refusing to run:\n  " + probs.join("\n  ")); process.exit(2); }
 const frozen = JSON.parse(readFileSync(opt("--frozen"), "utf8")).deployed;
-if (!frozen?.version || !frozen?.model || !frozen?.experimentId || !frozen?.capUsd) { console.error("the frozen manifest must record deployed {version, model, experimentId, capUsd}"); process.exit(2); }
+if (!frozen?.version || !frozen?.model || !frozen?.route || !frozen?.experimentId || !(Number.isFinite(frozen?.capUsd) && frozen.capUsd > 0)) {
+  console.error("the frozen manifest must record deployed {version, model, route, experimentId, capUsd}");
+  process.exit(2);
+}
 
 const B = process.env.MIRA_BASE;
 const studio = readFileSync("runs/.studio-token", "utf8").trim(), admin = readFileSync("runs/.admin-token", "utf8").trim();
@@ -91,14 +95,18 @@ mkdirSync(`${OUT}/raw`);
 writeFileSync(`${OUT}/set-file.txt`, SET_FILE);
 writeFileSync(`${OUT}/frozen.json`, JSON.stringify(frozen));
 
+let submitted = false;
 const ledgerNow = async () => {
-  const runs = (await call(admin, `/api/admin/ledger/${expName}`)).data?.runs ?? [];
-  return { spentUsd: runs.filter((r) => r.settled).reduce((n, r) => n + (r.spentUsd ?? 0), 0), reservedUsd: runs.filter((r) => !r.settled).reduce((n, r) => n + r.reservedUsd, 0), unreconciled: runs.some((r) => (r.settled && r.unreconciled) || (!r.settled && r.uncertain)), n: runs.length };
+  const { status, data } = await call(admin, `/api/admin/ledger/${expName}`);
+  const runs = accountingRuns(status, data, expName, !submitted);
+  return { spentUsd: runs.filter((r) => r.settled).reduce((n, r) => n + r.spentUsd, 0), reservedUsd: runs.filter((r) => !r.settled).reduce((n, r) => n + r.reservedUsd, 0), unreconciled: runs.some((r) => !r.settled || r.unreconciled || r.uncertain), n: runs.length, runs };
 };
 let stopped = null;
 for (const u of SET.utterances) {
   const status = (await api("/status")).data;
-  const st = { ...(await ledgerNow()), capUsd: frozen.capUsd, requestUsd: 0.03 };
+  const before = await ledgerNow().catch(() => null);
+  if (!before) { stopped = `before ${u.id}: experiment accounting is unavailable`; break; }
+  const st = { ...before, capUsd: frozen.capUsd, requestUsd: 0.03 };
   const pre = stopCheck({ rec: { executed: false, containerRuns: 0, outcome: { state: "answered" } }, state: st, status, frozen });
   if (pre) { stopped = `before ${u.id}: ${pre}`; break; }
   const cid = (await api("/cases", "POST", { title: `E1R ${u.id}` })).data.id;
@@ -106,6 +114,7 @@ for (const u of SET.utterances) {
   for (const name of SET.fixtures[u.case]) await api(`/cases/${cid}/files?name=${encodeURIComponent(name)}&ack=${ack.ackId}&role=evidence`, "PUT", new Uint8Array(Buffer.from(`synthetic placeholder for ${name}`)), { "content-length": String(Buffer.byteLength(`synthetic placeholder for ${name}`)) });
   const t0 = Date.now();
   const r = await api(`/cases/${cid}/ask`, "POST", { text: u.text, key: `e1r-${u.id}` });
+  submitted = true;
   const raw = { id: u.id, caseId: cid, text: u.text, askStatus: r.status, askBody: r.data, httpError: r.status === 202 ? null : r.status };
   if (r.status === 202) {
     const sid = r.data.submission?.submissionId;
@@ -115,24 +124,40 @@ for (const u of SET.utterances) {
     raw.transcript = (await api(`/cases/${cid}/ask/transcript`)).data?.transcript ?? [];
     raw.requests = (await call(admin, `/api/admin/think/${cid}/requests`)).data?.requests ?? [];
     const view = (await api(`/cases/${cid}`)).data;
-    const caseLedger = (await call(admin, `/api/admin/ledger/${cid}`)).data;
-    raw.caseRuns = (caseLedger?.runs ?? []).map((x) => ({ role: x.role, settled: x.settled, spentUsd: x.spentUsd, uncertain: !!x.uncertain }));
+    const caseLedger = await call(admin, `/api/admin/ledger/${cid}`);
+    let caseRuns;
+    try { caseRuns = accountingRuns(caseLedger.status, caseLedger.data, cid); } catch { caseRuns = null; }
+    raw.caseRuns = (caseRuns ?? []).map((x) => ({ role: x.role, settled: x.settled, spentUsd: x.spentUsd, uncertain: !!x.uncertain }));
     raw.containerRuns = raw.caseRuns.filter((x) => ["writer", "judge", "revision"].includes(x.role)).length;
     const executed = raw.caseRuns.some((x) => x.role !== "think");
     const rq = raw.requests[0];
     raw.costUsd = rq?.cost_known ? rq.cost_usd : null;
-    raw.accountingOk = !!rq && rq.exp_ack === 1 && rq.case_ack === 1 && !!rq.cost_known;
+    const amount = (row) => row?.settled && !row.uncertain && !row.unreconciled && Math.abs(row.spentUsd - rq.cost_usd) <= 1e-6;
+    raw.accountingOk = !!rq && rq.run_id === r.data.thinkRunId && rq.exp_ack === 1 && rq.case_ack === 1 && !!rq.cost_known
+      && amount(caseRuns?.find((row) => row.runId === rq.run_id));
+    if (frozen.route === "openai-responses" && (!rq?.calls?.length || rq.calls.some((c) => c.finishReason === "failed" || c.finishReason === "error"))) raw.httpError ??= "Luna provider rejection or missing invocation";
     const caseFiles = (view?.files ?? []).map((f, i) => ({ id: `f${i + 1}-${String(f.sha256 ?? "").slice(0, 8)}`, name: f.name }));
     const text = raw.transcript.filter((m) => m.role === "assistant").map((m) => m.text).join("\n");
     raw.scoreInput = { outcome: sub?.outcome, proposals: sub?.outcome?.proposals ?? [], files: caseFiles, text, executed };
   }
+  const after = await ledgerNow().catch(() => null);
+  const expRun = after?.runs.find((row) => row.runId === raw.requests?.[0]?.run_id);
+  const paired = raw.accountingOk && expRun?.settled && !expRun.uncertain && !expRun.unreconciled
+    && Math.abs(expRun.spentUsd - raw.costUsd) <= 1e-6;
+  raw.accountingOk = Boolean(paired);
+  raw.experimentRun = expRun ?? null;
   const body = JSON.stringify(raw, null, 1);
   writeFileSync(`${OUT}/raw/${u.id}.json`, body);
   appendFileSync(`${OUT}/raw.sha256`, `${createHash("sha256").update(body).digest("hex")}  raw/${u.id}.json\n`);
-  const after = { ...(await ledgerNow()), capUsd: frozen.capUsd, requestUsd: 0.03 };
-  const why = stopCheck({ rec: { executed: raw.scoreInput?.executed, containerRuns: raw.containerRuns ?? 0, outcome: raw.scoreInput?.outcome, httpError: raw.httpError }, state: after, status: (await api("/status")).data, frozen });
+  const why = after ? stopCheck({
+    rec: { executed: raw.scoreInput?.executed, containerRuns: raw.containerRuns ?? 0, outcome: raw.scoreInput?.outcome, httpError: raw.httpError, accountingOk: raw.accountingOk },
+    state: { ...after, capUsd: frozen.capUsd, requestUsd: 0.03 }, status: (await api("/status")).data, frozen, beforeRequest: false
+  }) : "experiment accounting is unavailable";
   console.log(`${u.id} ${raw.scoreInput?.outcome?.state ?? "no-outcome"} cost=${raw.costUsd ?? "?"}`);
   if (why) { stopped = `after ${u.id}: ${why}`; break; }
 }
-writeFileSync(`${OUT}/run-summary.json`, JSON.stringify({ stopped, experimentLedger: await ledgerNow(), finishedAt: new Date().toISOString() }, null, 1));
+const experimentLedger = await ledgerNow().catch(() => null);
+if (!experimentLedger) stopped ??= "experiment accounting is unavailable";
+writeFileSync(`${OUT}/run-summary.json`, JSON.stringify({ stopped, experimentLedger, finishedAt: new Date().toISOString() }, null, 1));
 console.log(stopped ? `STOPPED: ${stopped} (evaluation incomplete)` : "run finished");
+if (stopped) process.exitCode = 1;

@@ -17,7 +17,9 @@ export interface ResponsesUsage {
   reasoningTok: number | null;
 }
 
-const isCount = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
+const isCount = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const onlyKeys = (v: Record<string, unknown>, allowed: readonly string[]) => Object.keys(v).every((key) => allowed.includes(key));
 const num = (o: unknown, k: string): unknown => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined);
 
 /**
@@ -26,18 +28,26 @@ const num = (o: unknown, k: string): unknown => (o && typeof o === "object" ? (o
  * (negative or fractional counts, a subset larger than its total, a mismatching total) is NOT interpreted: null = usage not established = unknown spend.
  */
 export function parseResponsesUsage(u: unknown): ResponsesUsage | null {
-  if (!u || typeof u !== "object") return null;
+  if (!isRecord(u)) return null;
   const input = num(u, "input_tokens"), output = num(u, "output_tokens");
   if (!isCount(input) || !isCount(output)) return null;
   const idet = num(u, "input_tokens_details"), odet = num(u, "output_tokens_details");
-  const cached = num(idet, "cached_tokens") ?? 0;
+  if (!isRecord(idet) || (odet !== undefined && !isRecord(odet))) return null;
+  const cached = idet.cached_tokens;
   if (!isCount(cached) || cached > input) return null;
   const reasoning = num(odet, "reasoning_tokens");
   if (reasoning !== undefined && (!isCount(reasoning) || reasoning > output)) return null;
   const total = num(u, "total_tokens");
-  if (total !== undefined && total !== input + output) return null;
-  const w = num(idet, "cache_write_tokens") ?? num(idet, "cache_creation_tokens") ?? num(idet, "cache_creation_input_tokens");
-  if (w !== undefined && (!isCount(w) || cached + w > input)) return null;
+  if (!isCount(total) || total !== input + output) return null;
+  const writes = ["cache_write_tokens", "cache_creation_tokens", "cache_creation_input_tokens"]
+    .filter((key) => Object.hasOwn(idet, key)).map((key) => idet[key]);
+  const w = writes[0];
+  if (w !== undefined && (!isCount(w) || cached + w > input || writes.some((count) => count !== w))) return null;
+  const ttl = idet.cache_write_tokens_details;
+  if (ttl !== undefined && (!isRecord(ttl) || !onlyKeys(ttl, ["ttl_30m_tokens", "ttl_12h_tokens"])
+    || !isCount(w) || (ttl.ttl_30m_tokens ?? 0) !== w
+    || (Object.hasOwn(ttl, "ttl_30m_tokens") && !isCount(ttl.ttl_30m_tokens))
+    || (Object.hasOwn(ttl, "ttl_12h_tokens") && ttl.ttl_12h_tokens !== 0))) return null;
   return { inTok: input, outTok: output, cachedTok: cached, writeTok: w === undefined ? null : w, reasoningTok: reasoning === undefined ? null : reasoning };
 }
 
@@ -51,22 +61,27 @@ export function numericOnly(v: unknown, depth = 0): unknown {
 }
 
 export type Terminal = "completed" | "incomplete" | "failed" | "error";
-export interface Finished { terminal: Terminal | null; usage: ResponsesUsage | null; usageRaw: string | null; finish: string | null }
+export interface Finished { terminal: Terminal | null; usage: ResponsesUsage | null; usageRaw: string | null; finish: string | null; responseId?: string }
+export const responseIdentifier = (v: unknown): string | undefined =>
+  typeof v === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(v) ? v : undefined;
 
 function fromResponse(type: Terminal, r: unknown): Finished {
-  const usage = parseResponsesUsage(num(r, "usage"));
+  const status = num(r, "status");
+  const usage = status === undefined || status === type ? parseResponsesUsage(num(r, "usage")) : null;
   const raw = num(r, "usage");
   const reason = num(num(r, "incomplete_details"), "reason");
-  return { terminal: type, usage, usageRaw: raw ? JSON.stringify(numericOnly(raw)) : null, finish: type === "incomplete" ? `incomplete:${typeof reason === "string" ? reason.slice(0, 40) : "unknown"}` : type };
+  return { terminal: type, usage, usageRaw: raw ? JSON.stringify(numericOnly(raw)) : null,
+    finish: type === "incomplete" ? `incomplete:${typeof reason === "string" ? reason.slice(0, 40) : "unknown"}` : type,
+    responseId: responseIdentifier(num(r, "id")) };
 }
 
 /** Result of a non-streamed Responses body. */
 export function parseResponsesBody(text: string): Finished {
   try {
     const j = JSON.parse(text) as { status?: string; error?: unknown };
-    const status = j.status === "incomplete" ? "incomplete" : j.status === "failed" ? "failed" : j.error ? "error" : "completed";
-    return fromResponse(status, j);
-  } catch { return { terminal: null, usage: null, usageRaw: null, finish: null }; }
+    if (j.status === "completed" || j.status === "incomplete" || j.status === "failed") return fromResponse(j.status, j);
+  } catch { /* invalid JSON */ }
+  return { terminal: null, usage: null, usageRaw: null, finish: null };
 }
 
 /**
@@ -77,17 +92,20 @@ export class ResponsesSse {
   result: Finished = { terminal: null, usage: null, usageRaw: null, finish: null };
   duplicateTerminals = 0;
   #buf = "";
+  #data: string[] = [];
   #dec = new TextDecoder();
   push(bytes: Uint8Array) {
     this.#buf += this.#dec.decode(bytes, { stream: true });
     let i: number;
     while ((i = this.#buf.indexOf("\n")) >= 0) { this.#line(this.#buf.slice(0, i)); this.#buf = this.#buf.slice(i + 1); }
   }
-  end() { if (this.#buf) this.#line(this.#buf); this.#buf = ""; }
+  end() { this.#buf = ""; this.#data = []; }
   #line(l: string) {
     l = l.replace(/\r$/, "");
-    if (!l.startsWith("data:")) return;
-    const d = l.slice(5).trim();
+    if (l.startsWith("data:")) this.#data.push(l.slice(5).replace(/^ /, ""));
+    if (l !== "" || !this.#data.length) return;
+    const d = this.#data.join("\n");
+    this.#data = [];
     if (!d || d === "[DONE]") return;
     let j: { type?: string; response?: unknown };
     try { j = JSON.parse(d); } catch { return; }
@@ -100,6 +118,39 @@ export class ResponsesSse {
 
 export interface Shape { max_tokens: number | null; reasoning_effort: string | null; tools: string[]; messages: number; route: "openai-responses"; store: boolean | null; summary: boolean }
 export type RequestCheck = { ok: true; shape: Shape; body: unknown } | { ok: false; reason: string };
+
+// The pinned Responses adapter sends text messages plus stateless function-call history.
+// Keep provider-native input types (configuration updates, cache breakpoints, item references, media) out.
+function textParts(content: unknown, type: string) {
+  return Array.isArray(content) && content.length > 0 && content.every((part) =>
+    isRecord(part) && onlyKeys(part, ["type", "text"]) && part.type === type && typeof part.text === "string");
+}
+
+function validInput(item: unknown): boolean {
+  if (!isRecord(item)) return false;
+  switch (item.type) {
+    case "function_call":
+      return onlyKeys(item, ["type", "id", "call_id", "name", "arguments"])
+        && (item.id === undefined || typeof item.id === "string") && typeof item.call_id === "string"
+        && typeof item.arguments === "string" && (ACTIVE_TOOLS as readonly unknown[]).includes(item.name);
+    case "function_call_output":
+      return onlyKeys(item, ["type", "call_id", "output"]) && typeof item.call_id === "string"
+        && (typeof item.output === "string" || textParts(item.output, "input_text"));
+    case "reasoning":
+      return onlyKeys(item, ["type", "id", "encrypted_content", "summary"])
+        && (item.id === undefined || typeof item.id === "string") && typeof item.encrypted_content === "string"
+        && Array.isArray(item.summary) && item.summary.length === 0;
+    case undefined:
+    case "message":
+      if (item.role === "assistant") return onlyKeys(item, ["type", "role", "content", "phase"]) && typeof item.content === "string"
+        && (item.phase === undefined || item.phase === "commentary" || item.phase === "final_answer");
+      if (!onlyKeys(item, ["type", "role", "content"])) return false;
+      if (item.role === "system" || item.role === "developer") return typeof item.content === "string";
+      return item.role === "user" && textParts(item.content, "input_text");
+    default:
+      return false;
+  }
+}
 
 /**
  * The outbound request must be EXACTLY the declared Luna profile; anything else is refused before it can reach the provider. Checked on what is actually
@@ -118,25 +169,32 @@ export function checkResponsesRequest(model: string, url: string, init: { method
   const h = new Headers(init.headers as HeadersInit | undefined);
   for (const bad of ["authorization", "x-api-key", "cf-aig-authorization"]) if (h.has(bad)) return { ok: false, reason: `the Worker must not send ${bad} (the gateway holds the provider key)` };
   if (h.get("cf-aig-byok-alias") !== cfg.byokAlias) return { ok: false, reason: "cf-aig-byok-alias must be the configured OpenAI alias" };
+  if (h.get("cf-aig-no-wholesale") !== "true") return { ok: false, reason: "cf-aig-no-wholesale must be true" };
   if (h.get("cf-aig-skip-cache") !== "true") return { ok: false, reason: "cf-aig-skip-cache must be true" };
   if (h.get("cf-aig-max-attempts") !== "1") return { ok: false, reason: "cf-aig-max-attempts must be 1" };
   if (h.get("cf-aig-collect-log-payload") !== "false") return { ok: false, reason: "gateway payload logging must be disabled (cf-aig-collect-log-payload: false)" };
   if (b.model !== vendor) return { ok: false, reason: `the request must name ${vendor}` };
+  if (!onlyKeys(b, ["model", "input", "max_output_tokens", "store", "include", "reasoning", "tools", "tool_choice", "stream"])) return { ok: false, reason: "unexpected Responses body field" };
+  if (b.stream !== true) return { ok: false, reason: "stream must be true" };
+  if (!Array.isArray(b.input) || !b.input.length || !b.input.every(validInput)) return { ok: false, reason: "input must contain supported stateless Responses items" };
   if (b.store !== false) return { ok: false, reason: "store must be false" };
-  const reasoning = b.reasoning as { effort?: unknown; summary?: unknown } | undefined;
-  if (reasoning?.effort !== THINK_PROFILE.reasoningEffort) return { ok: false, reason: `reasoning effort must be ${THINK_PROFILE.reasoningEffort}` };
-  if (reasoning.summary !== undefined && reasoning.summary !== null) return { ok: false, reason: "no reasoning summary may be requested" };
+  const reasoning = b.reasoning;
+  if (!isRecord(reasoning) || !onlyKeys(reasoning, ["effort"]) || reasoning.effort !== THINK_PROFILE.reasoningEffort) return { ok: false, reason: `only reasoning effort ${THINK_PROFILE.reasoningEffort} is allowed` };
   const max = b.max_output_tokens;
   if (!isCount(max) || max < 1 || max > THINK_PROFILE.maxOutputTokens) return { ok: false, reason: `max_output_tokens must be an integer from 1 to ${THINK_PROFILE.maxOutputTokens}` };
-  for (const k of ["service_tier", "previous_response_id", "conversation", "prompt_cache_key", "background", "metadata", "user"]) if (b[k] !== undefined && b[k] !== null) return { ok: false, reason: `${k} is not allowed` };
   const inc = b.include;
-  if (inc !== undefined && (!Array.isArray(inc) || inc.some((x) => x !== "reasoning.encrypted_content"))) return { ok: false, reason: "include may only name reasoning.encrypted_content" };
-  const tools = Array.isArray(b.tools) ? (b.tools as { type?: unknown; name?: unknown }[]) : [];
+  if (!Array.isArray(inc) || inc.length !== 1 || inc[0] !== "reasoning.encrypted_content") return { ok: false, reason: "include must name reasoning.encrypted_content" };
+  if (b.tool_choice !== undefined && b.tool_choice !== "auto") return { ok: false, reason: "only automatic tool choice is allowed" };
+  const tools: unknown[] = Array.isArray(b.tools) ? b.tools : [];
   if (b.tools !== undefined && !Array.isArray(b.tools)) return { ok: false, reason: "tools must be a list" };
+  const names = new Set<string>();
   for (const t of tools) {
-    if (t?.type !== "function" || typeof t.name !== "string") return { ok: false, reason: "only function tools are allowed (no built-in provider tools)" };
-    if (!(ACTIVE_TOOLS as readonly string[]).includes(t.name)) return { ok: false, reason: `tool ${t.name} is not on the allowlist` };
+    if (!isRecord(t) || !onlyKeys(t, ["type", "name", "description", "parameters", "strict"]) || t.type !== "function"
+      || typeof t.name !== "string" || t.strict !== false || !isRecord(t.parameters)
+      || t.parameters.type !== "object" || t.parameters.additionalProperties !== false
+      || (t.description !== undefined && typeof t.description !== "string")) return { ok: false, reason: "only the declared function tool shape is allowed" };
+    if (!(ACTIVE_TOOLS as readonly string[]).includes(t.name) || names.has(t.name)) return { ok: false, reason: "unknown or duplicate function tool" };
+    names.add(t.name);
   }
-  const input = Array.isArray(b.input) ? b.input.length : 0;
-  return { ok: true, body: b, shape: { max_tokens: max, reasoning_effort: reasoning.effort as string, tools: tools.map((t) => String(t.name)), messages: input, route: "openai-responses", store: false, summary: false } };
+  return { ok: true, body: b, shape: { max_tokens: max, reasoning_effort: reasoning.effort, tools: [...names], messages: b.input.length, route: "openai-responses", store: false, summary: false } };
 }

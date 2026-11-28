@@ -22,6 +22,8 @@ Other carried items (from the review and ADRs, unchanged): Studio case list capp
 
 
 ## Added by the Luna route (2026-11-28; ADR-21)
+
+ADR-22 adds a locally exercised preflight and a separate three-request smoke plan. The gateway's BYOK credential selection and enforcement of the no-wholesale header on the Workers binding path still need live verification. Provider usage is usable for settlement only when it satisfies the required counters and the priced 30-minute cache-write profile. Live provider cancellation and eviction remain unverified.
 - **Nothing about GPT-6-Luna is provider-verified.** The request shape, tool schemas, usage arithmetic and boundary behaviour are exercised against the real SDKs with fake bindings only. Unverified until a paid run: provider acceptance of `reasoning.effort: low`, `store: false`, `include: [reasoning.encrypted_content]` and function tools; the real usage field names (in particular whether and how cache-write tokens are reported: until reported, non-cached input is priced at the cache-write rate, an upper bound); that the gateway accepts the keyless binding path with the BYOK alias; data-retention terms of the provider via the gateway.
 - **The OpenAI BYOK credential is the owner's to confirm** (alias name in `MIRA_THINK_BYOK_ALIAS`, gateway id in `AI_GATEWAY_ID`); its presence in the gateway cannot be checked from the repository. Unified Billing is never enabled by Mira.
 - **List-price estimates, not billing:** prices come from OpenAI's model page read 2026-11-28 (Standard processing, input up to 272K tokens). Input above that is unknown spend; Batch/Flex/Fast are never requested and the boundary refuses a service tier. The invoice is the only billing evidence.

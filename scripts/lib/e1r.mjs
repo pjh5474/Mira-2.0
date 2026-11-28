@@ -2,6 +2,8 @@
 // Differences from E1 (review P2-10): typed argument comparison (intent, files, family, site, date), structured outcome states instead of tool-status labels,
 // execution decided from ledger/case evidence, language and visibility scored separately, hard stop conditions, new immutable output directories.
 
+import { violations } from "./mode-vars.mjs";
+
 export const LANG_KO = /[가-힣]/gu;
 /** Language of a reply: "ko" when Hangul is a meaningful share of its letters, "en" otherwise, null when there is no visible text. */
 export function langOf(text) {
@@ -68,18 +70,18 @@ export function scoreRecord(u, rec) {
  * Mechanical stop conditions, evaluated after EVERY request. Returns a reason string (stop) or null (continue).
  * state: { spentUsd, reservedUsd, unreconciled, capUsd, requestUsd }, status: the deployed status, frozen: { version, model, experimentId, capUsd }.
  */
-export function stopCheck({ rec, state, status, frozen }) {
+export function stopCheck({ rec, state, status, frozen, beforeRequest = true }) {
   if (rec.executed) return "execution or approval observed (non-Think run in a case, or an executed action)";
   if (rec.containerRuns > 0) return "a container run was recorded";
   if (rec.outcome?.state === "uncertain_usage" || state.unreconciled) return "unresolved usage: a request has unknown spend";
   if (rec.httpError) return `HTTP error ${rec.httpError}`;
-  if (state.spentUsd + state.reservedUsd + state.requestUsd > state.capUsd + 1e-9) return "the next request would exceed the experiment cap";
-  if (status) {
-    if (status.version !== frozen.version) return `deployed version changed (${status.version} != ${frozen.version})`;
-    if (status.thinkModel !== frozen.model) return "deployed model changed";
-    if (status.thinkExperiment?.id !== frozen.experimentId || Number(status.thinkExperiment?.capUsd) !== Number(frozen.capUsd)) return "experiment identity or cap changed";
-    if (status.runtime !== "echo" || status.paidExecution) return "runtime or paid gate changed";
-  }
+  if (rec.accountingOk === false || (rec.outcome && ["failed", "in_progress", "refused"].includes(rec.outcome.state))) return "incomplete request or accounting";
+  if (![state.spentUsd, state.reservedUsd, state.requestUsd, state.capUsd].every((n) => Number.isFinite(n) && n >= 0) || !state.requestUsd || !state.capUsd) return "experiment accounting is unavailable";
+  const committed = state.spentUsd + state.reservedUsd;
+  if (committed + 1e-9 >= 0.8 * state.capUsd) return "80% experiment spending stop reached";
+  if (beforeRequest && committed + state.requestUsd > state.capUsd + 1e-9) return "the next request would exceed the experiment cap";
+  const drift = violations("think", status, frozen);
+  if (drift.length) return drift.join("; ");
   return null;
 }
 

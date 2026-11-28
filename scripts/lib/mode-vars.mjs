@@ -18,7 +18,7 @@ export function modeVars(mode, opts = {}) {
     if (!luna && opts.byokAlias) throw new Error("--byok-alias applies only to the openai/gpt-6-luna model");
     if (!EXPERIMENT_ID.test(experimentId ?? "")) throw new Error("think mode needs --experiment <id> (a-z, 0-9, '-', up to 30 characters)");
     if (!(Number(capUsd) > 0) || Number(capUsd) > 5) throw new Error("think mode needs --cap-usd greater than 0 and at most 5 (the experiment-wide cap)");
-    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, ...(luna ? { MIRA_THINK_BYOK_ALIAS: opts.byokAlias } : {}) };
+    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, MIRA_THINK_REQUEST_USD: "0.03", MIRA_BUDGET_THINK_USD: "0.10", ...(luna ? { MIRA_THINK_BYOK_ALIAS: opts.byokAlias } : {}) };
   }
   throw new Error(`unknown mode ${mode}`);
 }
@@ -36,30 +36,56 @@ export const THINK_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"];
  * and for think { experimentId, capUsd, model } = the declared experiment, cap and model; the effective profile is always compared.
  */
 export function violations(mode, s, expect = {}) {
+  if (!s || typeof s !== "object") return ["deployment status is unavailable"];
   const want = { echo: { runtime: "echo", paid: false, think: false }, think: { runtime: "echo", paid: false, think: true }, live: { runtime: "claude", paid: true, think: false } }[mode];
   const out = [];
   if (s.runtime !== want.runtime) out.push(`runtime is ${s.runtime}, expected ${want.runtime}`);
-  if (Boolean(s.paidExecution) !== want.paid) out.push(`paid Claude execution is ${s.paidExecution}, expected ${want.paid}`);
-  if (Boolean(s.thinkEnabled) !== want.think) out.push(`Think is ${s.thinkEnabled}, expected ${want.think}`);
-  if (mode === "think" && (s.runtime !== "echo" || s.paidExecution)) out.push("Think mode must never coexist with Claude paid execution");
+  if (s.paidExecution !== want.paid) out.push(`paid Claude execution is ${s.paidExecution}, expected ${want.paid}`);
+  if (s.thinkEnabled !== want.think) out.push(`Think is ${s.thinkEnabled}, expected ${want.think}`);
+  if (s.runtimeFlags?.runtime !== want.runtime || s.runtimeFlags?.paid !== String(want.paid) || s.runtimeFlags?.think !== String(want.think)) out.push("configured runtime, paid or Think flags differ from the requested mode");
   if (expect.version !== undefined && s.version !== expect.version) out.push(`served version is ${s.version ?? "unknown"}, expected the version just deployed (${expect.version})`);
   if (mode === "think") {
     if (expect.experimentId !== undefined && s.thinkExperiment?.id !== expect.experimentId) out.push(`experiment is ${s.thinkExperiment?.id ?? "none"}, expected ${expect.experimentId}`);
-    if (expect.capUsd !== undefined && Number(s.thinkExperiment?.capUsd) !== Number(expect.capUsd)) out.push(`experiment cap is ${s.thinkExperiment?.capUsd}, expected ${expect.capUsd}`);
+    if (expect.capUsd !== undefined && s.thinkExperiment?.capUsd !== Number(expect.capUsd)) out.push(`experiment cap is ${s.thinkExperiment?.capUsd}, expected ${expect.capUsd}`);
     const wantModel = expect.model ?? THINK_MODEL;
     if (s.thinkModel !== wantModel) out.push(`Think model is ${s.thinkModel}, expected ${wantModel}`);
-    // Only reported when the status carries it (versions before the Responses route do not): then it must match the model, and the OpenAI route needs its gateway id and alias.
-    if (s.thinkRoute !== undefined && s.thinkRoute !== ROUTE[wantModel]) out.push(`Think route is ${s.thinkRoute}, expected ${ROUTE[wantModel]}`);
+    const wantRoute = expect.route ?? ROUTE[wantModel];
+    if (!Object.hasOwn(ROUTE, wantModel) || wantRoute !== ROUTE[wantModel] || s.thinkRoute !== wantRoute) out.push(`Think route is ${s.thinkRoute}, expected ${wantRoute} for ${wantModel}`);
+    if (s.thinkRequestUsd !== 0.03 || s.thinkBudgetUsd !== 0.10) out.push("Think request or case budget differs from the routing profile");
     if (wantModel === LUNA_MODEL && s.thinkOpenAiRouteConfigured !== true) out.push("the OpenAI route is not configured on the deployment (AI Gateway id and BYOK alias)");
     const p = s.thinkProfile;
     if (!p) out.push("status does not report the Think profile (old version?)");
     else {
       for (const k of Object.keys(THINK_PROFILE)) if (p[k] !== THINK_PROFILE[k]) out.push(`Think profile ${k} is ${p[k]}, expected ${THINK_PROFILE[k]}`);
-      if (JSON.stringify([...(p.activeTools ?? [])].sort()) !== JSON.stringify([...THINK_TOOLS].sort())) out.push(`Think tools are ${JSON.stringify(p.activeTools)}, expected ${JSON.stringify(THINK_TOOLS)}`);
+      if (!Array.isArray(p.activeTools) || JSON.stringify([...p.activeTools].sort()) !== JSON.stringify([...THINK_TOOLS].sort())) out.push(`Think tools are ${JSON.stringify(p.activeTools)}, expected ${JSON.stringify(THINK_TOOLS)}`);
       if (p.approvalExecution !== false) out.push("Think approval execution must be disabled in the routing-only experiment");
     }
   }
   return out;
+}
+
+export async function verifyMode(read, mode, expect, { attempts = 19, wait } = {}) {
+  if (!expect?.version) throw new Error("expected deployment version is required");
+  let consecutive = 0;
+  let problems = [];
+  for (let i = 0; i < attempts; i++) {
+    if (i > 0) await wait?.();
+    const status = await read().catch(() => null);
+    problems = violations(mode, status, expect);
+    consecutive = problems.length ? 0 : consecutive + 1;
+    if (consecutive === 2) return status;
+  }
+  throw new Error(["two consecutive matching deployment-status reads were not established", ...problems].join("\n"));
+}
+
+export function accountingRuns(status, view, id, allowAbsent = false) {
+  if (allowAbsent && status === 404 && view?.error === "ledger_not_found" && view.id === id) return [];
+  if (status !== 200 || view?.id !== id || !Array.isArray(view.runs) || view.runs.some((r) =>
+    !r || typeof r.runId !== "string" || typeof r.role !== "string" || typeof r.settled !== "boolean"
+    || typeof r.unreconciled !== "boolean" || (r.uncertain !== undefined && typeof r.uncertain !== "boolean")
+    || !Number.isFinite(r.reservedUsd) || r.reservedUsd < 0
+    || (r.settled && (!Number.isFinite(r.spentUsd) || r.spentUsd < 0)))) throw new Error(`accounting unavailable for ${id}`);
+  return view.runs;
 }
 
 /** Accounting rows in a ledger view (any role; case or experiment envelope). `active` = unsettled: a mode switch must wait for them. `unreconciled` = settled with unknown spend: reported, not blocking. */

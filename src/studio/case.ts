@@ -40,6 +40,12 @@ export class CaseLedger extends DurableObject<Env> {
     return this.#load();
   }
 
+  async accountingView() {
+    const c = await this.ctx.storage.get<CaseState>("case");
+    if (!c) return null;
+    return { id: c.id, protectedCase: c.protectedCase ?? null, runs: c.runs.map(({ instructions: _instructions, ...run }) => run) };
+  }
+
   /** A fresh acknowledgement authorizes one upload batch (30 minutes, up to 20 files). Recorded with its timestamp and text. */
   async ack(): Promise<{ ackId: string; expiresAt: number; text: string }> {
     const c = await this.#load();

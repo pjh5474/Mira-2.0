@@ -5,9 +5,9 @@ import type { UIMessage } from "ai";
 import { tool } from "ai";
 import { z } from "zod";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, admitInvocation, finalCost, resultUsage, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, admitInvocation, finalCost, resultUsage, thinkRequestUsd, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
-import { ResponsesSse, checkResponsesRequest, parseResponsesBody, type Finished } from "../runtime/think-responses";
+import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { limitsOf } from "../studio/limits";
 import { UTILITIES, unavailableReason as utilityUnavailable } from "../utilities/contracts";
@@ -71,7 +71,7 @@ export class ProjectAgent extends Think<Env> {
       retries: { maxAttempts: 1 }, metadata: { agent_role: "think", env: this.env.MIRA_ENV || "dev" }
     });
     // apiKey is a placeholder the gateway path strips; payload logging is disabled with the documented -payload header (createAI's collectLog maps to a different header).
-    return ai(createOpenAI({ apiKey: "unused", headers: { "cf-aig-collect-log-payload": "false" } }).responses(vendor));
+    return ai(createOpenAI({ apiKey: "unused", headers: { "cf-aig-collect-log-payload": "false", "cf-aig-no-wholesale": "true" } }).responses(vendor));
   }
 
   getSystemPrompt() { return INSTRUCTIONS; }
@@ -209,9 +209,9 @@ export class ProjectAgent extends Think<Env> {
     const n = calls.length + 1;
     this.#sql().exec("INSERT INTO think_call (run_id, n, state, est_in, req, at) VALUES (?,?,?,?,?,?)", row.run_id, n, "dispatched", adm.estInput, JSON.stringify(shape), Date.now());
     // Only a call still in "dispatched" can be settled: a second terminal report for the same call changes nothing.
-    return (state: CallRow["state"], u: { inTok: number; outTok: number; cachedTok?: number; writeTok?: number | null } | null, finish: string | null, usageRaw?: string | null) =>
-      this.#sql().exec("UPDATE think_call SET state = ?, in_tok = ?, out_tok = ?, cached_tok = ?, write_tok = ?, usage_raw = ?, finish = COALESCE(?, finish) WHERE run_id = ? AND n = ? AND state = 'dispatched'",
-        state, u?.inTok ?? 0, u?.outTok ?? 0, u?.cachedTok ?? 0, u?.writeTok ?? null, usageRaw ?? null, finish, row.run_id, n);
+    return (state: CallRow["state"], u: { inTok: number; outTok: number; cachedTok?: number; writeTok?: number | null } | null, finish: string | null, usageRaw?: string | null, response?: object) =>
+      this.#sql().exec("UPDATE think_call SET state = ?, in_tok = ?, out_tok = ?, cached_tok = ?, write_tok = ?, usage_raw = ?, finish = COALESCE(?, finish), req = json_patch(req, ?) WHERE run_id = ? AND n = ? AND state = 'dispatched'",
+        state, u?.inTok ?? 0, u?.outTok ?? 0, u?.cachedTok ?? 0, u?.writeTok ?? null, usageRaw ?? null, finish, JSON.stringify(response ? { response } : {}), row.run_id, n);
   }
 
   async #invokeRun(real: Raw, model: string, inputs: unknown, options: unknown): Promise<unknown> {
@@ -243,17 +243,19 @@ export class ProjectAgent extends Think<Env> {
     const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "" });
     if (!chk.ok) throw new Error(`inference refused: ${chk.reason}`);
     const setCall = this.#dispatch(row, row.model, chk.body, chk.shape as unknown as Record<string, unknown>);
-    const settle = (f: Finished) => setCall(f.usage ? "usage" : "nousage", f.usage ? { inTok: f.usage.inTok, outTok: f.usage.outTok, cachedTok: f.usage.cachedTok, writeTok: f.usage.writeTok } : null, f.finish, f.usageRaw);
     let res: Response;
     try { res = await real.fetch(String(url), init); } catch (e) { setCall("error", null, null); throw e; }
-    if (!res.ok) { setCall("error", null, `http:${res.status}`); return res; } // an unsuccessful provider answer: spend is not established
+    const ids = { gatewayLogId: responseIdentifier(res.headers.get("cf-aig-log-id")), providerRequestId: responseIdentifier(res.headers.get("x-request-id")) };
+    const settle = (f: Finished) => setCall(f.usage ? "usage" : "nousage", f.usage ? { inTok: f.usage.inTok, outTok: f.usage.outTok, cachedTok: f.usage.cachedTok, writeTok: f.usage.writeTok } : null,
+      f.finish, f.usageRaw, { ...ids, providerResponseId: f.responseId });
+    if (!res.ok) { setCall("error", null, `http:${res.status}`, null, ids); return res; } // an unsuccessful provider answer: spend is not established
     if (res.body && (res.headers.get("content-type") ?? "").includes("text/event-stream")) {
       const parser = new ResponsesSse();
       let recorded = false;
       const record = () => { if (!recorded && parser.result.terminal) { recorded = true; settle(parser.result); } };
       return new Response(res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller) { parser.push(chunk); record(); controller.enqueue(chunk); },
-        flush() { parser.end(); record(); if (!recorded) { recorded = true; setCall("nousage", null, "no_terminal_event"); } }
+        flush() { parser.end(); record(); if (!recorded) { recorded = true; setCall("nousage", null, "no_terminal_event", null, ids); } }
       })), { status: res.status, statusText: res.statusText, headers: res.headers });
     }
     settle(parseResponsesBody(await res.clone().text()));
@@ -320,7 +322,7 @@ export class ProjectAgent extends Think<Env> {
       this.#finalize(active.run_id, "stale", "no terminal event within 10 minutes");
       void this.#deliver(active.run_id);
     }
-    const requestUsd = Number(this.env.MIRA_THINK_REQUEST_USD) > 0 ? Number(this.env.MIRA_THINK_REQUEST_USD) : 0.03;
+    const requestUsd = thinkRequestUsd(this.env.MIRA_THINK_REQUEST_USD);
     const capUsd = this.env.MIRA_BUDGET_THINK_USD !== undefined && this.env.MIRA_BUDGET_THINK_USD !== "" && Number(this.env.MIRA_BUDGET_THINK_USD) >= 0 ? Number(this.env.MIRA_BUDGET_THINK_USD) : 0.1;
     const expName = `experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`;
     const expCap = parseBudget(this.env.MIRA_THINK_EXPERIMENT_CAP_USD, 0);
@@ -414,7 +416,12 @@ export class ProjectAgent extends Think<Env> {
   async requestRecord(runId: string) {
     const r = this.#row("run_id = ?", runId);
     if (!r) return null;
-    return { ...r, config: JSON.parse(r.config), calls: this.#calls(runId).map((c) => ({ n: c.n, state: c.state, inputTokens: c.inTok, outputTokens: c.outTok, cachedInputTokens: c.cachedTok ?? 0, cacheWriteTokens: c.writeTok ?? null, usageRaw: c.usageRaw ? JSON.parse(c.usageRaw) : null, finishReason: c.finish, estInput: c.est_in, request: c.req ? JSON.parse(c.req) : null })) };
+    return { ...r, config: JSON.parse(r.config), calls: this.#calls(runId).map((c) => {
+      const { response, ...request } = c.req ? JSON.parse(c.req) : {};
+      return { n: c.n, state: c.state, inputTokens: c.inTok, outputTokens: c.outTok, cachedInputTokens: c.cachedTok ?? 0,
+        cacheWriteTokens: c.writeTok ?? null, usageRaw: c.usageRaw ? JSON.parse(c.usageRaw) : null, finishReason: c.finish,
+        estInput: c.est_in, request: c.req ? request : null, response: response ?? null };
+    }) };
   }
   async requests() { return this.#sql().exec<{ run_id: string }>("SELECT run_id FROM think_req ORDER BY created_at").toArray().map((x) => x.run_id); }
 

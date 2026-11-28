@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { modeVars, openRuns, violations } from "./lib/mode-vars.mjs";
+import { accountingRuns, modeVars, openRuns, verifyMode, violations } from "./lib/mode-vars.mjs";
 
 const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
 const { thinkUnavailableReason } = await imp("src/runtime/think-gate.ts");
@@ -33,14 +33,17 @@ test("think mode requires a declared experiment and a sane cap", () => {
 });
 
 test("post-deploy verification catches any configuration that violates the mode", () => {
-  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "@cf/openai/gpt-oss-120b", thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false } };
+  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "@cf/openai/gpt-oss-120b", thinkRoute: "workers-ai",
+    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10,
+    thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false } };
   assert.deepEqual(violations("think", good), []);
   assert.ok(violations("think", { ...good, paidExecution: true }).length >= 1);
   assert.ok(violations("think", { ...good, runtime: "claude" }).length >= 1);
   assert.ok(violations("echo", { runtime: "echo", paidExecution: false, thinkEnabled: true }).some((x) => /Think/.test(x)));
   assert.ok(violations("echo", { runtime: "echo", paidExecution: true, thinkEnabled: false }).some((x) => /paid/.test(x)));
   assert.ok(violations("live", { runtime: "claude", paidExecution: true, thinkEnabled: true }).some((x) => /Think/.test(x)));
-  assert.deepEqual(violations("echo", { runtime: "echo", paidExecution: false, thinkEnabled: false }), []);
+  assert.deepEqual(violations("echo", { runtime: "echo", paidExecution: false, thinkEnabled: false,
+    runtimeFlags: { runtime: "echo", paid: "false", think: "false" } }), []);
 });
 
 // ---------------------------------------------------------------------------------------------- gate invariants
@@ -74,7 +77,8 @@ test("Think and paid Claude execution are mutually exclusive in both directions"
 
 test("post-deploy verification asserts the exact version, experiment, cap, model, profile and disabled approvals", () => {
   const profile = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false };
-  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, version: "v-new", thinkExperiment: { id: "e1r", capUsd: 0.4 }, thinkModel: "@cf/openai/gpt-oss-120b", thinkProfile: profile };
+  const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, version: "v-new", thinkExperiment: { id: "e1r", capUsd: 0.4 }, thinkModel: "@cf/openai/gpt-oss-120b", thinkRoute: "workers-ai", thinkProfile: profile,
+    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10 };
   const want = { version: "v-new", experimentId: "e1r", capUsd: "0.4" };
   assert.deepEqual(violations("think", good, want), []);
   assert.match(violations("think", { ...good, version: "v-old" }, want).join(), /served version is v-old/, "a same-mode redeploy cannot pass on the old version");
@@ -117,10 +121,37 @@ test("think mode: the model is always explicit; the Luna model needs a named BYO
 
 test("post-deploy verification for Luna: exact model, route and the OpenAI route configured; a stale or mismatched deployment is a violation", () => {
   const p = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false };
-  const s = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "openai/gpt-6-luna", thinkRoute: "openai-responses", thinkOpenAiRouteConfigured: true, thinkProfile: p };
+  const s = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "openai/gpt-6-luna", thinkRoute: "openai-responses", thinkOpenAiRouteConfigured: true, thinkProfile: p,
+    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10 };
   assert.deepEqual(violations("think", s, { model: "openai/gpt-6-luna" }), []);
   assert.ok(violations("think", { ...s, thinkOpenAiRouteConfigured: false }, { model: "openai/gpt-6-luna" }).some((x) => /OpenAI route/.test(x)));
   assert.ok(violations("think", { ...s, thinkRoute: "workers-ai" }, { model: "openai/gpt-6-luna" }).some((x) => /route/.test(x)));
+  assert.ok(violations("think", { ...s, thinkRoute: undefined }, { model: "openai/gpt-6-luna" }).some((x) => /route/.test(x)));
+  assert.ok(violations("think", { ...s, thinkRequestUsd: 0.031 }, { model: "openai/gpt-6-luna" }).some((x) => /budget/.test(x)));
   assert.ok(violations("think", s).some((x) => /model/.test(x)), "the default expectation is the baseline model");
   assert.ok(violations("think", { ...s, thinkProfile: { ...p, reasoningEffort: "high" } }, { model: "openai/gpt-6-luna" }).length >= 1);
+});
+
+test("mode verification requires two consecutive exact reads, with a failed or partial read resetting the count", async () => {
+  const ok = { version: "v-new", runtime: "echo", paidExecution: false, thinkEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "false" } };
+  const verify = (reads) => verifyMode(async () => {
+    const value = reads.shift();
+    if (!value) throw new Error("read failed");
+    return value;
+  }, "echo", { version: "v-new" }, { attempts: reads.length });
+  await assert.rejects(verify([null, ok]), /two consecutive/);
+  await assert.rejects(verify([ok, null, ok]), /two consecutive/);
+  await assert.rejects(verify([{ ...ok, thinkEnabled: undefined }, ok]), /two consecutive/);
+  await assert.rejects(verify([ok, { ...ok, runtimeFlags: { ...ok.runtimeFlags, paid: "true" } }]), /configured runtime/);
+  assert.deepEqual(await verify([ok, null, ok, ok]), ok);
+});
+
+test("ledger errors and incomplete views cannot stand in for a proven missing ledger", () => {
+  const id = "experiment-e1l";
+  assert.deepEqual(accountingRuns(404, { error: "ledger_not_found", id }, id, true), []);
+  assert.deepEqual(accountingRuns(200, { id, runs: [] }, id), []);
+  for (const [status, view] of [[404, { error: "unknown case" }], [503, { error: "ledger_unavailable" }], [200, { id }], [200, { id, runs: [{ settled: true }] }]]) {
+    assert.throws(() => accountingRuns(status, view, id, true), /accounting unavailable/);
+  }
+  assert.throws(() => accountingRuns(404, { error: "ledger_not_found", id }, id), /accounting unavailable/);
 });

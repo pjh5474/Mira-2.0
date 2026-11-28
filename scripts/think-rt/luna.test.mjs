@@ -31,6 +31,7 @@ test("the effective outbound request is exactly the declared Luna profile (URL, 
   assert.equal(q.method, "POST");
   for (const k of ["authorization", "x-api-key", "cf-aig-authorization"]) assert.equal(q.headers[k], undefined, k);
   assert.equal(q.headers["cf-aig-byok-alias"], "openai-rt");
+  assert.equal(q.headers["cf-aig-no-wholesale"], "true");
   assert.equal(q.headers["cf-aig-skip-cache"], "true");
   assert.equal(q.headers["cf-aig-max-attempts"], "1");
   assert.equal(q.headers["cf-aig-collect-log-payload"], "false");
@@ -60,6 +61,7 @@ test("streaming completion: usage read from the terminal event, cached input pri
   const x = (await exp()).runs[0];
   assert.ok(x.settled && near(x.spentUsd, r.spentUsd));
   const c = (await rec(id)).calls[0];
+  assert.deepEqual(c.response, { gatewayLogId: "fake-log", providerRequestId: "req_fake", providerResponseId: "resp_fake" });
   assert.deepEqual([c.state, c.inputTokens, c.outputTokens, c.cachedInputTokens, c.cacheWriteTokens, c.finishReason], ["usage", 1000, 300, 600, null, "completed"]);
   assert.deepEqual(c.usageRaw, { input_tokens: 1000, input_tokens_details: { cached_tokens: 600 }, output_tokens: 300, output_tokens_details: { reasoning_tokens: 200 }, total_tokens: 1300 });
 });
@@ -100,7 +102,9 @@ test("an interrupted stream (no terminal event) is unknown spend: reservation ke
 });
 
 test("a completed stream without usage, and with malformed usage, are unknown spend, never $0", async () => {
-  for (const [name, o] of [["missing", { usage: null }], ["total mismatch", { usageRaw: { input_tokens: 10, output_tokens: 5, total_tokens: 99 } }], ["cached above input", { usageRaw: { input_tokens: 10, input_tokens_details: { cached_tokens: 50 }, output_tokens: 5, total_tokens: 15 } }]]) {
+  for (const [name, o] of [["missing", { usage: null }], ["missing total", { usageRaw: { input_tokens: 10, input_tokens_details: { cached_tokens: 0 }, output_tokens: 5 } }],
+    ["total mismatch", { usageRaw: { input_tokens: 10, input_tokens_details: { cached_tokens: 0 }, output_tokens: 5, total_tokens: 99 } }],
+    ["cached above input", { usageRaw: { input_tokens: 10, input_tokens_details: { cached_tokens: 50 }, output_tokens: 5, total_tokens: 15 } }]]) {
     await h.stop(); await boot();
     const { id } = await ask([text("ok", o)], "k-" + name);
     await h.until(async () => settledAll(id));
@@ -108,6 +112,17 @@ test("a completed stream without usage, and with malformed usage, are unknown sp
     assert.equal(r.uncertain, true, name);
     assert.ok(r.spentUsd >= 0.03 - 1e-9, name);
   }
+});
+
+test("a stream cut before the terminal event delimiter keeps both reservations uncertain", async () => {
+  const { id } = await ask([text("partial", { terminal: "truncated" })]);
+  await h.until(async () => settledAll(id));
+  assert.equal((await rec(id)).calls[0].state, "nousage");
+  for (const row of [(await runs(id))[0], (await exp()).runs[0]]) {
+    assert.equal(row.uncertain, true);
+    assert.equal(row.spentUsd, 0.03);
+  }
+  assert.equal((await h.calls()).length, 1);
 });
 
 test("provider failures are dispatched once, never retried, and the spend is unknown: HTTP 500, HTTP 429, a thrown error, a failed response without usage", async () => {
@@ -160,13 +175,54 @@ test("the binding is metered on BOTH methods: outside a turn neither run nor fet
   assert.equal((await h.calls()).length, 0);
 });
 
-test("route fences: a Luna agent never reaches Workers AI, and a Workers AI agent never reaches the gateway, even inside a booked turn", async () => {
-  assert.equal(await h.agent(await h.newCase(), "testModelKind").then((x) => x), "openai.responses:gpt-6-luna");
-  await h.stop(); await boot({});
-  const id = await h.newCase();
-  assert.equal(await h.agent(id, "testModelKind"), "@cf/openai/gpt-oss-120b");
-  assert.match(await h.agent(id, "testRawBinding", "fetch", "https://workers-binding.ai/ai-gateway/gateways/gw-rt/openai/v1/responses", {}), /refused/);
-  assert.equal((await h.calls()).length, 0);
+test("route fences refuse the wrong method inside a booked turn before dispatch", async () => {
+  for (const [vars, kind, model, refusal] of [
+    [LUNA, "run", "openai/gpt-6-luna", /no Workers AI route/],
+    [{}, "fetch", "@cf/openai/gpt-oss-120b", /no Responses route/]
+  ]) {
+    await h.stop(); await boot(vars);
+    const id = await h.newCase();
+    await h.agent(id, "testProbeNextStep", kind);
+    await h.script([text("ok")]);
+    await h.agent(id, "ask", "hello", "k1");
+    await h.until(async () => settledAll(id));
+    assert.match(await h.agent(id, "testProbeResult"), refusal);
+    assert.deepEqual((await h.calls()).map((call) => call.model), [model]);
+    assert.equal((await rec(id)).calls.length, 1);
+  }
+});
+
+test("a read-only Luna function result is sent on the next step and both ledgers include cache writes", async () => {
+  const usageRaw = { input_tokens: 1000, output_tokens: 300, total_tokens: 1300,
+    input_tokens_details: { cached_tokens: 600, cache_write_tokens: 200, cache_write_tokens_details: { ttl_30m_tokens: 200, ttl_12h_tokens: 0 } },
+    output_tokens_details: { reasoning_tokens: 200 } };
+  const { id } = await ask([tool("listCaseFiles", {}, { commentary: "확인하겠습니다." }), text("완료", { usageRaw })]);
+  await h.until(async () => settledAll(id));
+  const calls = await h.calls();
+  assert.equal(calls.length, 2, JSON.stringify(await rec(id)));
+  assert.ok(calls[1].inputs.body.input.some((item) => item.role === "assistant" && item.content === "확인하겠습니다."));
+  assert.ok(calls[1].inputs.body.input.some((item) => item.type === "function_call" && item.name === "listCaseFiles"));
+  assert.ok(calls[1].inputs.body.input.some((item) => item.type === "function_call_output" && item.call_id === "call_1"));
+  const [first, second] = (await rec(id)).calls;
+  assert.equal(first.state, "usage");
+  assert.deepEqual(second.usageRaw, usageRaw);
+  assert.equal(second.cacheWriteTokens, 200);
+  const expected = (300 * 0.125 + 40 * 0.5 + 200 * 0.10 + 200 * 0.125 + 600 * 0.01 + 300 * 0.5) / 1e6;
+  for (const row of [(await runs(id))[0], (await exp()).runs[0]]) {
+    assert.ok(row.settled && !row.uncertain, JSON.stringify(row));
+    assert.equal(row.spentUsd, Math.round(expected * 1e6) / 1e6);
+  }
+});
+
+test("Luna refuses a follow-up when earlier usage leaves insufficient budget", async () => {
+  await h.stop(); await boot({ ...LUNA, MIRA_THINK_REQUEST_USD: "0.001" });
+  const { id } = await ask([tool("listCaseFiles", {}, { usage: { p: 4500, c: 750 } }), text("unexpected")]);
+  await h.until(async () => settledAll(id));
+  const record = await rec(id);
+  assert.equal((await h.calls()).length, 1, JSON.stringify(record));
+  assert.equal(record.calls[0].state, "usage");
+  assert.equal(record.cost_usd, 0.0009375);
+  assert.equal((await runs(id))[0].spentUsd, 0.000938);
 });
 
 test("without the gateway id or the BYOK alias the Luna route refuses and nothing reaches the provider", async () => {

@@ -28,6 +28,8 @@ Storage: R2 `MIRA_FILES` (uploads, artifacts, previews, traces). Model access: A
 
 Four facts are never merged: **execution outcome** (`outcome`), **artifacts available/usable** (only `succeeded` runs feed Judge and Revision; partial artifacts are kept and labelled), **draft quality** and **submission readiness** (human or Judge, never inferred).
 
+Luna preflight (ADR-22) constrains the stateless streaming Responses request to the pinned SDK profile, requires the configured BYOK alias and the request-level no-wholesale guard, and settles from validated terminal usage. The owner-operated mode commands verify two exact-version status reads and distinguish an absent experiment ledger from a failed read.
+
 ## Measured baselines (synthetic COMET S01, one case, small samples)
 Writer first run $0.38 (Gate 2, frozen baseline `gate2-baseline`), optimized regression $0.30; Judge $0.19-0.23 / ~2.5 min; Revision $0.16-0.19 / ~2.2 min. Container init is 66-172 s cold (the dominant latency). Evidence of usefulness on one case, not of reliability or generality.
 

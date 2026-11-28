@@ -44,7 +44,10 @@ test("Luna cost refuses what it cannot price: malformed counts, subsets larger t
 
 test("usage field meaning: input includes cached, output includes reasoning, total = input + output; violations are NOT interpreted", () => {
   assert.deepEqual(parseResponsesUsage(U), { inTok: 1000, outTok: 300, cachedTok: 600, writeTok: null, reasoningTok: 200 });
-  assert.deepEqual(parseResponsesUsage({ input_tokens: 5, output_tokens: 1 }), { inTok: 5, outTok: 1, cachedTok: 0, writeTok: null, reasoningTok: null });
+  assert.equal(parseResponsesUsage({ input_tokens: 5, output_tokens: 1 }), null);
+  assert.equal(parseResponsesUsage({ ...U, total_tokens: undefined }), null);
+  assert.equal(parseResponsesUsage({ ...U, input_tokens_details: { cached_tokens: null } }), null);
+  assert.equal(parseResponsesUsage({ ...U, input_tokens_details: { cached_tokens: 0, cache_write_tokens: 100, cache_write_tokens_details: { ttl_12h_tokens: 100 } } }), null);
   assert.equal(parseResponsesUsage({ ...U, input_tokens_details: { cached_tokens: 1200 } }), null, "cached larger than input");
   assert.equal(parseResponsesUsage({ ...U, output_tokens_details: { reasoning_tokens: 301 } }), null, "reasoning larger than output");
   assert.equal(parseResponsesUsage({ ...U, total_tokens: 1500 }), null, "total that is not input + output (would indicate a different field meaning)");
@@ -105,14 +108,18 @@ test("non-streamed body: usage, incomplete status, and unparsable bodies", () =>
   assert.equal(parseResponsesBody(JSON.stringify({ status: "completed", usage: U })).usage.inTok, 1000);
   assert.equal(parseResponsesBody(JSON.stringify({ status: "incomplete", incomplete_details: { reason: "max_output_tokens" }, usage: U })).finish, "incomplete:max_output_tokens");
   assert.equal(parseResponsesBody(JSON.stringify({ status: "completed" })).usage, null);
+  for (const status of [undefined, "in_progress", "queued", "cancelled", "other"]) {
+    assert.equal(parseResponsesBody(JSON.stringify({ status, usage: U })).usage, null);
+  }
   assert.equal(parseResponsesBody("<html>").terminal, null);
 });
 
 // ---- the outbound request check ----------------------------------------------------------------------------------------
 const CFG = { gatewayId: "gw-1", byokAlias: "openai-main" };
-const goodHeaders = () => ({ "content-type": "application/json", "cf-aig-byok-alias": "openai-main", "cf-aig-skip-cache": "true", "cf-aig-max-attempts": "1", "cf-aig-collect-log-payload": "false", "cf-aig-metadata": "{}" });
+const goodHeaders = () => ({ "content-type": "application/json", "cf-aig-byok-alias": "openai-main", "cf-aig-no-wholesale": "true", "cf-aig-skip-cache": "true", "cf-aig-max-attempts": "1", "cf-aig-collect-log-payload": "false", "cf-aig-metadata": "{}" });
 const goodBody = () => ({ model: "gpt-6-luna", input: [{ role: "user", content: [{ type: "input_text", text: "hi" }] }], max_output_tokens: 768, store: false, include: ["reasoning.encrypted_content"], reasoning: { effort: "low" },
-  tools: [{ type: "function", name: "listCaseFiles", parameters: {}, strict: false }, { type: "function", name: "startUtility", parameters: {}, strict: false }], tool_choice: "auto", stream: true });
+  tools: [{ type: "function", name: "listCaseFiles", parameters: { type: "object", additionalProperties: false }, strict: false },
+    { type: "function", name: "startUtility", parameters: { type: "object", additionalProperties: false }, strict: false }], tool_choice: "auto", stream: true });
 const chk = (mut = {}, o = {}) => {
   const body = { ...goodBody(), ...mut };
   for (const k of Object.keys(mut)) if (mut[k] === undefined) delete body[k];
@@ -123,17 +130,26 @@ test("outbound check: exactly the declared profile passes and reports its shape"
   const r = chk();
   assert.equal(r.ok, true);
   assert.deepEqual(r.shape, { max_tokens: 768, reasoning_effort: "low", tools: ["listCaseFiles", "startUtility"], messages: 1, route: "openai-responses", store: false, summary: false });
-  assert.equal(chk({ include: undefined }).ok, true);
-  assert.equal(chk({ reasoning: { effort: "low", summary: null } }).ok, true);
 });
 
 test("outbound check: every deviation from the profile is refused BEFORE anything is sent", () => {
   const cases = {
+    "cache options": chk({ prompt_cache_options: { ttl: "12h" } }), "cache retention": chk({ prompt_cache_retention: "24h" }),
+    "unknown field": chk({ future_provider_option: null }), "parallel override": chk({ parallel_tool_calls: true }), "text format": chk({ text: {} }), "truncation": chk({ truncation: "auto" }),
+    "no stream": chk({ stream: undefined }), "non-stream": chk({ stream: false }), "empty input": chk({ input: [] }), "string input": chk({ input: "hello" }),
+    "nested cache config": chk({ input: [{ role: "developer", content: "test", prompt_cache_breakpoint: { ttl: "12h" } }] }),
+    "cache breakpoint item": chk({ input: [{ type: "prompt_cache_breakpoint" }] }),
+    "forced tool": chk({ tool_choice: { type: "function", name: "startUtility" } }), "no include": chk({ include: undefined }),
+    "null summary": chk({ reasoning: { effort: "low", summary: null } }),
+    "strict tool": chk({ tools: [{ ...goodBody().tools[0], strict: true }] }),
+    "open schema": chk({ tools: [{ ...goodBody().tools[0], parameters: { type: "object", additionalProperties: true } }] }),
+    "missing no-wholesale": chk({}, { headers: { ...goodHeaders(), "cf-aig-no-wholesale": undefined } }),
+    "wholesale allowed": chk({}, { headers: { ...goodHeaders(), "cf-aig-no-wholesale": "false" } }),
     "store not false": chk({ store: true }), "store absent": chk({ store: undefined }), "effort high": chk({ reasoning: { effort: "high" } }), "effort none": chk({ reasoning: { effort: "none" } }),
     "no reasoning": chk({ reasoning: undefined }), "summary requested": chk({ reasoning: { effort: "low", summary: "detailed" } }), "no token cap": chk({ max_output_tokens: undefined }),
     "cap too high": chk({ max_output_tokens: 769 }), "cap zero": chk({ max_output_tokens: 0 }), "other model": chk({ model: "gpt-6-luna-pro" }), "service tier": chk({ service_tier: "priority" }),
     "previous response": chk({ previous_response_id: "resp_1" }), "conversation": chk({ conversation: "c" }), "background": chk({ background: true }), "include other": chk({ include: ["web_search_call.results"] }),
-    "built-in tool": chk({ tools: [{ type: "web_search" }] }), "tool off the allowlist": chk({ tools: [{ type: "function", name: "write", parameters: {} }] }), "tools not a list": chk({ tools: "x" }),
+    "built-in tool": chk({ tools: [{ type: "web_search" }] }), "tool off the allowlist": chk({ tools: [{ ...goodBody().tools[0], name: "write" }] }), "tools not a list": chk({ tools: "x" }),
     "other gateway": chk({}, { url: responsesUrl("gw-2") }), "other provider": chk({}, { url: "https://workers-binding.ai/ai-gateway/gateways/gw-1/anthropic/v1/messages" }),
     "chat endpoint": chk({}, { url: "https://workers-binding.ai/ai-gateway/gateways/gw-1/openai/v1/chat/completions" }), "direct host": chk({}, { url: "https://api.openai.com/v1/responses" }),
     "GET (resume)": chk({}, { method: "GET" }), "binary body": checkResponsesRequest(L, responsesUrl("gw-1"), { method: "POST", headers: goodHeaders(), body: new Uint8Array(3) }, CFG), "bad json": chk({}, { rawBody: "{" }), "array body": chk({}, { rawBody: "[]" }),

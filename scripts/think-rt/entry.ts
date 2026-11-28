@@ -6,6 +6,16 @@ import { CaseLedger } from "../../src/studio/case";
 export { CaseLedger };
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
+  #probe: "run" | "fetch" | undefined;
+  #probeResult: string | undefined;
+  testProbeNextStep(kind: "run" | "fetch") { this.#probe = kind; }
+  testProbeResult() { return this.#probeResult; }
+  async beforeStep() {
+    const kind = this.#probe;
+    if (!kind) return;
+    this.#probe = undefined;
+    this.#probeResult = await this.testRawBinding(kind, kind === "run" ? "@cf/openai/gpt-oss-120b" : "https://workers-binding.ai/ai-gateway/gateways/gw-rt/openai/v1/responses", {});
+  }
   unsafeApprove(id: string) { return this.approveExecution(id); }
   testResetAcks(runId: string) { this.ctx.storage.sql.exec("UPDATE think_req SET exp_ack = 0, case_ack = 0 WHERE run_id = ?", runId); }
   testAge(runId: string, ms: number) { this.ctx.storage.sql.exec("UPDATE think_req SET created_at = created_at - ? WHERE run_id = ?", ms, runId); }
@@ -30,7 +40,7 @@ export { ThinkTestAgent as ProjectAgent };
 
 /** Responses-route options on text/tool steps: `cached` input tokens, `terminal` (completed|incomplete|failed|none = the stream just ends|dup = the terminal event twice), `reasoning` tokens, `total` (override), `usageRaw` (replace the usage object). `http` = the gateway answers with that status. */
 type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null; delayMs?: number; cached?: number; terminal?: string; reasoning?: number; total?: number; usageRaw?: unknown }
-  | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null; cached?: number; terminal?: string }
+  | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null; cached?: number; terminal?: string; commentary?: string }
   | { kind: "error"; message: string } | { kind: "hang" } | { kind: "http"; status: number };
 
 /** Records every inference call (the single source of truth for "how many times was the provider invoked") and serves scripted steps. */
@@ -90,18 +100,25 @@ async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiL
   const usage = p === null ? undefined : (s as { usageRaw?: unknown }).usageRaw ?? { input_tokens: p, input_tokens_details: { cached_tokens: s.cached ?? 0 }, output_tokens: c, ...(reasoning !== undefined ? { output_tokens_details: { reasoning_tokens: reasoning } } : {}), total_tokens: (s as { total?: number }).total ?? p + c };
   const terminal = s.terminal ?? "completed";
   const events: unknown[] = [{ type: "response.created", response: { id: "resp_1", created_at: 1, model: body.model } }];
+  if (s.kind === "tool" && s.commentary) {
+    const message = { type: "message", id: "commentary", phase: "commentary" };
+    events.push({ type: "response.output_item.added", output_index: 1, item: message },
+      { type: "response.output_text.delta", item_id: message.id, output_index: 1, content_index: 0, delta: s.commentary },
+      { type: "response.output_item.done", output_index: 1, item: { ...message, status: "completed", content: [{ type: "output_text", text: s.commentary, annotations: [] }] } });
+  }
   if (s.kind === "text") events.push({ type: "response.output_item.added", output_index: 0, item: { type: "message", id: "m1" } }, { type: "response.output_text.delta", item_id: "m1", output_index: 0, content_index: 0, delta: s.text },
     { type: "response.output_item.done", output_index: 0, item: { type: "message", id: "m1", status: "completed", content: [{ type: "output_text", text: s.text, annotations: [] }] } });
   else { const args = JSON.stringify(s.args); events.push({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "fc1", call_id: "call_1", name: s.name, arguments: "" } },
     { type: "response.function_call_arguments.delta", item_id: "fc1", output_index: 0, delta: args }, { type: "response.function_call_arguments.done", item_id: "fc1", output_index: 0, arguments: args },
     { type: "response.output_item.done", output_index: 0, item: { type: "function_call", id: "fc1", call_id: "call_1", name: s.name, arguments: args, status: "completed" } }); }
-  const fin = (type: string) => ({ type, response: { ...(usage ? { usage } : {}), ...(type === "response.incomplete" ? { incomplete_details: { reason: "max_output_tokens" } } : {}) } });
+  const fin = (type: string) => ({ type, response: { id: "resp_fake", ...(usage ? { usage } : {}), ...(type === "response.incomplete" ? { incomplete_details: { reason: "max_output_tokens" } } : {}) } });
   if (terminal === "completed") events.push(fin("response.completed"));
   else if (terminal === "incomplete") events.push(fin("response.incomplete"));
   else if (terminal === "failed") events.push({ type: "response.failed", sequence_number: 9, response: { ...(usage ? { usage } : {}), error: { code: "server_error", message: "failed" } } });
   else if (terminal === "dup") events.push(fin("response.completed"), fin("response.completed"));
   // terminal === "none": the stream just ends (an interrupted connection)
-  return new Response(events.map(ev).join(""), { status: 200, headers: { "content-type": "text/event-stream" } });
+  const wire = events.map(ev).join("") + (terminal === "truncated" ? ev(fin("response.completed")).trimEnd() + "\n" : "");
+  return new Response(wire, { status: 200, headers: { "content-type": "text/event-stream", "cf-aig-log-id": "fake-log", "x-request-id": "req_fake" } });
 }
 
 /** Test routes: direct stubs only (no Studio auth involved; the real Studio routes are exercised by the separate studio tests). */

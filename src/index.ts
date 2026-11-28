@@ -145,9 +145,9 @@ export default {
     // Operator-only read of a case's accounting (runs, spend, uncertain flags, the reconciliation audit records). Admin token only.
     if (parts[1] === "admin" && parts[2] === "ledger" && parts[3] && /^(case-[0-9a-f-]{36}|experiment-[a-z0-9-]{1,30})$/.test(parts[3]) && req.method === "GET") {
       try {
-        const c = await env.CaseLedger.getByName(parts[3]).view();
-        return json({ id: c.id, protectedCase: c.protectedCase ?? null, runs: c.runs.map(({ instructions: _i, ...r }) => r) });
-      } catch { return json({ error: "unknown case" }, 404); }
+        const view = await env.CaseLedger.getByName(parts[3]).accountingView();
+        return view ? json(view) : json({ error: "ledger_not_found", id: parts[3] }, 404);
+      } catch { return json({ error: "ledger_unavailable" }, 503); }
     }
 
     // Operator-only destructive route: erase one test case (records, uploads, run artifacts, previews, traces). Never reachable with the

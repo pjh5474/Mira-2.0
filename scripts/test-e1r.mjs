@@ -51,8 +51,11 @@ test("language and visibility are scored separately from routing", () => {
 });
 
 test("stop conditions are mechanical", () => {
-  const frozen = { version: "v1", model: "m", experimentId: "e1r", capUsd: 0.4 };
-  const status = { version: "v1", thinkModel: "m", thinkExperiment: { id: "e1r", capUsd: 0.4 }, runtime: "echo", paidExecution: false };
+  const frozen = { version: "v1", model: "openai/gpt-6-luna", route: "openai-responses", experimentId: "e1r", capUsd: 0.4 };
+  const status = { version: "v1", thinkModel: frozen.model, thinkRoute: frozen.route, thinkOpenAiRouteConfigured: true,
+    thinkExperiment: { id: "e1r", capUsd: 0.4 }, runtime: "echo", paidExecution: false, thinkEnabled: true,
+    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.1,
+    thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false } };
   const state = { spentUsd: 0.05, reservedUsd: 0, unreconciled: false, capUsd: 0.4, requestUsd: 0.03 };
   const ok = { executed: false, containerRuns: 0, outcome: { state: "answered" } };
   assert.equal(stopCheck({ rec: ok, state, status, frozen }), null);
@@ -60,7 +63,10 @@ test("stop conditions are mechanical", () => {
   assert.match(stopCheck({ rec: { ...ok, containerRuns: 1 }, state, status, frozen }), /container/);
   assert.match(stopCheck({ rec: { ...ok, outcome: { state: "uncertain_usage" } }, state, status, frozen }), /unresolved usage/);
   assert.match(stopCheck({ rec: ok, state: { ...state, unreconciled: true }, status, frozen }), /unresolved usage/);
-  assert.match(stopCheck({ rec: ok, state: { ...state, spentUsd: 0.39 }, status, frozen }), /cap/);
+  assert.match(stopCheck({ rec: ok, state: { ...state, spentUsd: 0.31, reservedUsd: 0.01 }, status, frozen }), /80%/);
+  assert.match(stopCheck({ rec: ok, state, status: null, frozen }), /status is unavailable/);
+  assert.match(stopCheck({ rec: ok, state, status: { ...status, thinkRoute: undefined }, frozen }), /route/);
+  assert.match(stopCheck({ rec: ok, state, status: { ...status, thinkEnabled: false }, frozen }), /Think is false/);
   assert.match(stopCheck({ rec: ok, state, status: { ...status, version: "v2" }, frozen }), /version/);
   assert.match(stopCheck({ rec: ok, state, status: { ...status, thinkModel: "x" }, frozen }), /model/);
   assert.match(stopCheck({ rec: ok, state, status: { ...status, thinkExperiment: { id: "e1", capUsd: 0.4 } }, frozen }), /experiment/);
