@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "E3-A candidate extraction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["facts", "issues"],
+  "properties": {
+    "docType": { "$ref": "#/$defs/label" },
+    "title": { "$ref": "#/$defs/label" },
+    "family": { "$ref": "#/$defs/label" },
+    "version": { "$ref": "#/$defs/label" },
+    "studyId": { "$ref": "#/$defs/label" },
+    "siteId": { "$ref": "#/$defs/label" },
+    "facts": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["family", "scope", "role", "value", "status", "evidence"],
+        "properties": {
+          "family": { "$ref": "#/$defs/label" },
+          "version": { "$ref": "#/$defs/label" },
+          "siteId": { "$ref": "#/$defs/label" },
+          "scope": { "enum": ["site", "study", "unknown"] },
+          "role": { "enum": ["created", "revised", "registered", "submitted", "received", "approved", "effective", "site_implemented"] },
+          "value": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?:Z|[+-]\\d{2}:\\d{2})?)?$" },
+          "status": { "enum": ["confirmed", "conditional", "planned", "interpretation"] },
+          "condition": { "$ref": "#/$defs/label" },
+          "evidence": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "$ref": "#/$defs/evidence" } }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "scope": { "const": "site" } } },
+            "then": { "required": ["siteId"] },
+            "else": { "not": { "required": ["siteId"] } }
+          },
+          {
+            "if": { "properties": { "status": { "const": "conditional" } } },
+            "then": { "required": ["condition"] }
+          }
+        ]
+      }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/label" }
+    }
+  },
+  "$defs": {
+    "label": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "\\S" },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quote"],
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "quote": { "type": "string", "minLength": 1, "maxLength": 400, "pattern": "\\S" }
+      }
+    }
+  }
+}

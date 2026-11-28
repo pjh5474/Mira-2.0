@@ -1,0 +1,80 @@
+{
+  "purpose": "Public development expectations. Never include this file in a model request.",
+  "cases": [
+    {
+      "id": "ORBIT",
+      "inputs": [
+        {
+          "file": "sim-orbit-ko.pdf",
+          "representationPath": "runs/e2-conversion-01/attempt-01-sim-orbit-ko.pdf-markdown/converted.txt",
+          "representationSha256": "f2f2963569cfa52ca507a72f3a2624deac21df278e5f8cbedac42ac6b6f15053",
+          "studyId": "SIM-ORBIT",
+          "title": "합성 문서 승인 및 시행 기록",
+          "facts": [
+            ["protocol", "v2.0", "SIM-K07", "approved", "2034-04-09", "Page 1", "SIM-K07 |  프로토콜 v2.0 |  2034-04-09 |  2034-04-20 [1]"],
+            ["protocol", "v2.0", "SIM-K07", "effective", "2034-04-20", "Page 1", "SIM-K07 |  프로토콜 v2.0 |  2034-04-09 |  2034-04-20 [1]", "Main laboratory only"],
+            ["protocol", "v2.0", "SIM-K08", "approved", "2034-04-11", "Page 1", "SIM-K08 |  프로토콜 v2.0 |  2034-04-11 |  2034-04-25"],
+            ["protocol", "v2.0", "SIM-K08", "effective", "2034-04-25", "Page 1", "SIM-K08 |  프로토콜 v2.0 |  2034-04-11 |  2034-04-25"],
+            ["protocol", "v2.0", "SIM-K07", "site_implemented", "2034-04-23", "Page 2", "SIM-K07 |  프로토콜 v2.0 |  2034-04-23"]
+          ],
+          "issues": [
+            "The page 1 approval and effective dates are site-scoped source statements, never study-wide defaults.",
+            "The exact condition evidence is [1] SIM-K07의 시행일은 주 연구실에만 적용됩니다.",
+            "No K08 implementation date or protocol title, creation, revision or submission date is stated."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DELTA",
+      "inputs": [
+        {
+          "file": "protocol-versions.md",
+          "studyId": "SIM-DELTA",
+          "title": "Protocol version history",
+          "text": "# Protocol version history\nStudy SIM-DELTA\nProtocol v1.0 was created 2035-01-05 and effective 2035-02-01.\nProtocol v2.0 was revised 2035-03-01, submitted 2035-03-03 and effective 2035-04-01.",
+          "facts": [
+            ["protocol", "v1.0", null, "created", "2035-01-05", "Protocol version history", "Protocol v1.0 was created 2035-01-05 and effective 2035-02-01."],
+            ["protocol", "v1.0", null, "effective", "2035-02-01", "Protocol version history", "Protocol v1.0 was created 2035-01-05 and effective 2035-02-01."],
+            ["protocol", "v2.0", null, "revised", "2035-03-01", "Protocol version history", "Protocol v2.0 was revised 2035-03-01, submitted 2035-03-03 and effective 2035-04-01."],
+            ["protocol", "v2.0", null, "submitted", "2035-03-03", "Protocol version history", "Protocol v2.0 was revised 2035-03-01, submitted 2035-03-03 and effective 2035-04-01."],
+            ["protocol", "v2.0", null, "effective", "2035-04-01", "Protocol version history", "Protocol v2.0 was revised 2035-03-01, submitted 2035-03-03 and effective 2035-04-01."]
+          ],
+          "issues": ["Approval and site implementation dates are not stated in this source."]
+        },
+        {
+          "file": "activation-register.txt",
+          "studyId": "SIM-DELTA",
+          "title": "Activation register",
+          "text": "Activation register\nStudy SIM-DELTA\nSite 0007 implemented Protocol v1.0 on 2035-02-07.\nSite 0007 implemented Protocol v2.0 on 2035-04-08.\nAt site 0008, planned implementation of Protocol v2.0 is 2035-04-09 only after pharmacy training. Training completion is not recorded.",
+          "facts": [
+            ["protocol", "v1.0", "0007", "site_implemented", "2035-02-07", "Activation register", "Site 0007 implemented Protocol v1.0 on 2035-02-07."],
+            ["protocol", "v2.0", "0007", "site_implemented", "2035-04-08", "Activation register", "Site 0007 implemented Protocol v2.0 on 2035-04-08."],
+            ["protocol", "v2.0", "0008", "site_implemented", "2035-04-09", "Activation register", "At site 0008, planned implementation of Protocol v2.0 is 2035-04-09 only after pharmacy training.", "Planned only. Pharmacy training completion not recorded."]
+          ],
+          "issues": ["The source is a register and its target document family is protocol. Do not infer confirmed site 0008 implementation."]
+        },
+        {
+          "file": "implementation-notice.md",
+          "studyId": "SIM-DELTA",
+          "title": "Implementation notice",
+          "text": "# Implementation notice\nStudy SIM-DELTA\nSite 0007 implemented Protocol v2.0 on 2035-04-11.",
+          "facts": [
+            ["protocol", "v2.0", "0007", "site_implemented", "2035-04-11", "Implementation notice", "Site 0007 implemented Protocol v2.0 on 2035-04-11."]
+          ],
+          "issues": ["Conflicts with the activation register. Preserve both values and both sources."]
+        },
+        {
+          "file": "irb-notice.txt",
+          "studyId": "SIM-DELTA",
+          "title": "IRB notice",
+          "text": "IRB notice\nStudy SIM-DELTA\nThe board approved the site consent form on 2035-03-22.\nNo version or site identifier is listed.",
+          "facts": [
+            ["icf-site", null, null, "approved", "2035-03-22", "IRB notice", "The board approved the site consent form on 2035-03-22."]
+          ],
+          "issues": ["Version and site are missing. Unknown site scope is not study-wide scope. This approval is not for a protocol."]
+        }
+      ]
+    }
+  ]
+}
