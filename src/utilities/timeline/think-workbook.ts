@@ -1,0 +1,70 @@
+import type { ThinkWorkspace } from "@cloudflare/think";
+import { z } from "zod";
+import { buildXlsx, XLSX_MIME } from "../../export/xlsx";
+
+const label = (max: number) => z.string().trim().min(1).max(max);
+const evidence = z.strictObject({ source: z.string().regex(/^source-[0-9]{2}\.txt$/), quote: label(350) });
+export const TimelineWorkbookInput = z.strictObject({
+  rows: z.array(z.strictObject({
+    family: label(80), version: label(60), site: label(80), role: label(80), date: label(60),
+    qualification: z.string().max(250), evidence
+  })).min(1).max(16),
+  questions: z.array(label(300)).max(10)
+});
+export type WorkbookInput = z.infer<typeof TimelineWorkbookInput>;
+type Source = { path: string; name: string; sha256: string };
+export const timelineRoot = (runId: string) => `/workspace/timeline-inputs/${runId}`;
+export const timelineName = "document-timeline.xlsx";
+export const timelineKey = (caseId: string, runId: string) => `studio/${caseId}/think/${runId}/${timelineName}`;
+export const digest = async (bytes: ArrayBuffer) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+export async function stageTimeline(env: Env, workspace: ThinkWorkspace, caseId: string, runId: string): Promise<Source[]> {
+  const c = await env.CaseLedger.getByName(caseId).view();
+  const files = c.files.filter((f) => /\.(txt|md)$/i.test(f.name));
+  if (!files.length || files.length > 8 || files.some((f) => f.size > 6144) || files.reduce((sum, f) => sum + f.size, 0) > 16000) {
+    throw new Error("Timeline needs 1–8 registered text files, at most 6 KiB each and 16,000 bytes total");
+  }
+  const root = timelineRoot(runId);
+  await workspace.fs.mkdir(root, { recursive: true });
+  const sources: Source[] = [];
+  for (const [i, file] of files.entries()) {
+    if (!file.key.startsWith(`studio/${caseId}/inputs/`)) throw new Error("invalid case source");
+    const object = await env.MIRA_FILES.get(file.key);
+    if (!object || object.size !== file.size) throw new Error("registered source is unavailable");
+    const bytes = await object.arrayBuffer();
+    if (await digest(bytes) !== file.sha256) throw new Error("registered source changed");
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (text.includes("\0") || !text.trim()) throw new Error("registered text source is invalid");
+    const path = `source-${String(i + 1).padStart(2, "0")}.txt`;
+    await workspace.fs.writeFile(`${root}/${path}`, text);
+    sources.push({ path, name: file.name, sha256: file.sha256 });
+  }
+  await workspace.fs.writeFile(`${root}/sources.txt`, JSON.stringify({
+    title: c.title, sources, unavailableFormats: c.files.filter((f) => !files.includes(f)).map((f) => f.name)
+  }, null, 2));
+  return sources;
+}
+
+export async function makeTimelineWorkbook(workspace: ThinkWorkspace, runId: string, sources: Source[], input: WorkbookInput) {
+  const sourceText = new Map<string, string>();
+  const rows = [];
+  const refs = [];
+  for (const [i, row] of input.rows.entries()) {
+    const source = sources.find((s) => s.path === row.evidence.source);
+    if (!source) throw new Error("evidence source is outside this request");
+    if (!sourceText.has(source.path)) sourceText.set(source.path, await workspace.fs.readFile(`${timelineRoot(runId)}/${source.path}`, { encoding: "utf8" }));
+    if (!sourceText.get(source.path)?.includes(row.evidence.quote)) throw new Error("evidence quote does not occur in this source");
+    rows.push([row.family, row.version, row.site, row.role, row.date, row.qualification, i + 1]);
+    refs.push([i + 1, source.name, source.sha256, row.evidence.quote]);
+  }
+  const columns = (...headers: string[]) => headers.map((header) => ({ header, width: header === "Exact quote" ? 65 : 24 }));
+  return buildXlsx([
+    { name: "Timeline", note: "Synthetic case. Agent draft for CRA review. A matching quote establishes text provenance only.",
+      columns: columns("Family", "Version", "Site or scope", "Date role", "Date", "Qualification", "Evidence ID"), rows },
+    { name: "Sources", columns: columns("Evidence ID", "Registered file", "Original SHA-256", "Exact quote"), rows: refs },
+    { name: "Open questions", columns: columns("Unresolved item"), rows: input.questions.map((q) => [q]) }
+  ]);
+}
+
+export { XLSX_MIME };

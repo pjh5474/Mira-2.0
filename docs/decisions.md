@@ -2,6 +2,10 @@
 
 Governance questions for each task: user-visible problem? already provided by the framework/Agent? measurable improvement? actual output that proves it? can it be deferred?
 
+## Think-only Timeline demonstration
+
+Use a separate opt-in Luna task profile with native read-only workspace tools, trusted Skills and bounded workbook publication through Studio. Preserve the routing profile and metered inference boundary. Treat future agent-authored Skills as drafts until explicitly approved for a scoped workspace source. [Execution and safety design](experiments/think-timeline-demo.md)
+
 ## ADR-1 Greenfield (owner, 2026-11-26)
 Old repo `cra-docs-agent` archived as baseline (not migrated). Agent owns reasoning and document production; Mira owns domain (project, task, skills, artifacts); infrastructure owns files, isolation, secrets, artifact storage.
 

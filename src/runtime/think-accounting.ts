@@ -10,6 +10,8 @@ export const thinkRequestUsd = (raw: string | undefined) => {
 };
 /** The ONLY tools the routing model can see. Workspace, mutation, resource and script tools are not offered (and Think's capability text is trimmed to match). */
 export const ACTIVE_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"] as const;
+export const TIMELINE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildTimelineWorkbook"] as const;
+export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120_000 } as const;
 /** Hard ceiling for the estimated input of ONE invocation (tokens). Estimated conservatively from characters. */
 export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
 
@@ -27,7 +29,7 @@ export type Admission = { ok: true; estInput: number } | { ok: false; reason: st
  * May ONE more model invocation be dispatched for this request? Called before every invocation (including the 2nd..5th step of a request and any
  * continuation), so a reservation bounds invocations, not just admission. All numbers are estimates at list price.
  */
-export function admitInvocation(a: { model: string; rowModel: string; requestUsd: number; calls: CallRow[]; maxCalls: number; inputs: unknown }): Admission {
+export function admitInvocation(a: { model: string; rowModel: string; requestUsd: number; calls: CallRow[]; maxCalls: number; inputs: unknown; maxOutputTokens?: number }): Admission {
   if (a.model !== a.rowModel) return { ok: false, reason: "the model of this request is fixed" };
   if (a.calls.length >= a.maxCalls) return { ok: false, reason: `at most ${a.maxCalls} model invocations per request` };
   if (a.calls.some((c) => c.state !== "usage")) return { ok: false, reason: "usage of an earlier invocation is not established; no further invocation" };
@@ -35,7 +37,7 @@ export function admitInvocation(a: { model: string; rowModel: string; requestUsd
   if (estInput > MAX_INPUT_TOKENS_PER_CALL) return { ok: false, reason: `input too large (about ${estInput} tokens; limit ${MAX_INPUT_TOKENS_PER_CALL})` };
   // Earlier invocations at their measured usage, plus this one at its worst case (the whole estimated input uncached, the full output cap).
   const prior = a.calls.map((c) => callUsd(a.model, c));
-  const next = thinkCostUsd(a.model, { inputTokens: estInput, outputTokens: THINK_PROFILE.maxOutputTokens });
+  const next = thinkCostUsd(a.model, { inputTokens: estInput, outputTokens: a.maxOutputTokens ?? THINK_PROFILE.maxOutputTokens });
   if (next === null || prior.some((x) => x === null)) return { ok: false, reason: "model is not priced" };
   const projected = (prior as number[]).reduce((n, x) => n + x, 0) + next;
   if (projected > a.requestUsd) return { ok: false, reason: `would exceed the request reservation ($${projected.toFixed(4)} > $${a.requestUsd})` };

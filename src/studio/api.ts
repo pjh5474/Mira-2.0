@@ -2,7 +2,7 @@
 // a file only through a case's records (never by an arbitrary storage key). Nothing here can change the runtime configuration,
 // the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
-import { ACTIVE_TOOLS, THINK_PROFILE, thinkRequestUsd } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, thinkRequestUsd } from "../runtime/think-accounting";
 import { thinkRoute } from "../runtime/pricing";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { checkGate } from "../runtime/gate";
@@ -18,6 +18,7 @@ import { summarizeVerification } from "./verification";
 import { UTILITIES, unavailableReason } from "../utilities/contracts";
 import { readUtilityRecord, startUtility, type UtilityRecord } from "../utilities/service";
 import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, type Role } from "./case";
+import { digest, timelineKey, timelineName, XLSX_MIME } from "../utilities/timeline/think-workbook";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
 const RUN_ID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
@@ -40,6 +41,10 @@ export const studioConfig = (env: Env) => ({
   thinkEnabled: thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b", "case-00000000-0000-0000-0000-000000000000") === null,
   runtimeFlags: { runtime: env.MIRA_RUNTIME, paid: env.MIRA_PAID_EXECUTION, think: env.MIRA_THINK_ENABLED },
   thinkProfile: { ...THINK_PROFILE, activeTools: [...ACTIVE_TOOLS], approvalExecution: false },
+  thinkTimelineEnabled: (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED === "true"
+    && env.MIRA_THINK_MODEL === "openai/gpt-6-luna"
+    && thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL, "case-00000000-0000-0000-0000-000000000000") === null,
+  thinkTimelineProfile: { ...TIMELINE_PROFILE, activeTools: [...TIMELINE_TOOLS] },
   // Exact deployed version (Workers version metadata): lets the mode scripts prove WHICH deployment answers, not just that some deployment matches the mode.
   version: (env as { CF_VERSION_METADATA?: { id?: string } }).CF_VERSION_METADATA?.id ?? null,
   thinkExperiment: env.MIRA_THINK_EXPERIMENT_ID ? { id: env.MIRA_THINK_EXPERIMENT_ID, capUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0) } : null,
@@ -153,7 +158,10 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   if (m === "GET" && !sub) {
     const runs = await Promise.all(c.runs.map(async (r) => {
       if (r.role === "utility") { const u = await readUtilityRecord(env, caseId, r.runId).catch(() => null); return u ? utilityRunView(u, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r }; }
-      if (r.role === "think") return { runId: r.runId, role: r.role, status: "unknown", ledger: r };
+      if (r.role === "think") {
+        const art = await env.ProjectAgent.getByName(caseId).timelineArtifact(r.runId).catch(() => null);
+        return { runId: r.runId, role: r.role, status: art ? "collected" : "unknown", finished: r.settled, ledger: r, artifacts: art ? [art] : [] };
+      }
       const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r };
     }));
     c = await L.view();
@@ -194,16 +202,16 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   if (sub === "ask") {
     const think = env.ProjectAgent.getByName(caseId);
     if (m === "POST" && !subId) {
-      const body = (await req.json().catch(() => null)) as { text?: string; key?: string } | null;
+      const body = (await req.json().catch(() => null)) as { text?: string; key?: string; task?: "timeline" } | null;
       const text = String(body?.text ?? "").trim();
       if (!text || text.length > 4000) return json({ error: "text required (max 4000 chars)" }, 400);
-      const r = await think.ask(text, String(body?.key ?? crypto.randomUUID()).slice(0, 80));
+      const r = await think.ask(text, String(body?.key ?? crypto.randomUUID()).slice(0, 80), body?.task);
       return r.accepted ? json({ accepted: true, thinkRunId: r.thinkRunId, submission: r.submission }, 202) : json({ error: "think_unavailable", reason: r.reason }, 403);
     }
     if (m === "GET" && !subId) return json({ approvals: await think.approvals() });
     if (m === "GET" && subId === "usage") return json({ usage: await think.lastUsage() });
     if (m === "GET" && subId === "transcript") return json({ transcript: await think.transcript(Number(url.searchParams.get("last")) || 10) });
-    if (m === "GET" && subId && subId !== "approve" && subId !== "reject") return json(await think.submission(subId));
+    if (m === "GET" && parts.length === 6 && subId && subId !== "approve" && subId !== "reject") return json(await think.submission(subId));
     if (m === "POST" && (subId === "approve" || subId === "reject")) {
       const body = (await req.json().catch(() => null)) as { executionId?: string } | null;
       if (!body?.executionId) return json({ error: "executionId required" }, 400);
@@ -300,6 +308,18 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   }
 
   // ---- one run: view, abort, download ----------------------------------------------------------------------------
+  if (m === "GET" && sub === "runs" && subId && /^think-[0-9a-f-]{36}$/.test(subId) && sub2 === "artifacts" && sub3 === timelineName && parts.length === 8) {
+    if (!c.runs.some((r) => r.runId === subId && r.role === "think")) return json({ error: "unknown run in this case" }, 404);
+    const art = await env.ProjectAgent.getByName(caseId).timelineArtifact(subId);
+    if (!art) return json({ error: "no published workbook" }, 404);
+    const obj = await env.MIRA_FILES.get(timelineKey(caseId, subId));
+    if (!obj || obj.size !== art.size) return json({ error: "stored workbook missing or damaged" }, 410);
+    const bytes = await obj.arrayBuffer();
+    if (await digest(bytes) !== art.sha256) return json({ error: "stored workbook failed integrity check" }, 410);
+    return new Response(bytes, { headers: { "content-type": XLSX_MIME, "content-length": String(art.size),
+      "x-content-type-options": "nosniff", "cache-control": "no-store", "x-mira-sha256": art.sha256,
+      "content-disposition": `attachment; filename="${timelineName}"` } });
+  }
   if (sub === "runs" && subId && RUN_ID.test(subId)) {
     const entry = c.runs.find((r) => r.runId === subId);
     if (!entry) return json({ error: "unknown run in this case" }, 404); // record-based: a run id from another case is refused

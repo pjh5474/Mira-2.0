@@ -1,7 +1,7 @@
 // Pure rules for the OpenAI Responses API route of the Think model boundary (no Cloudflare imports; unit-tested under plain Node).
 // The Worker-side boundary (ProjectAgent.getAIBinding().fetch) uses these to (1) refuse any outbound request that is not exactly the declared profile and
 // (2) read usage from the provider's own terminal event. Nothing here keeps request or response text.
-import { ACTIVE_TOOLS, THINK_PROFILE } from "./think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS } from "./think-accounting";
 import { SseFrames } from "./sse-frames";
 import { thinkVendorModel } from "./pricing";
 
@@ -119,13 +119,13 @@ function textParts(content: unknown, type: string) {
     isRecord(part) && onlyKeys(part, ["type", "text"]) && part.type === type && typeof part.text === "string");
 }
 
-function validInput(item: unknown): boolean {
+function validInput(item: unknown, tools: readonly string[]): boolean {
   if (!isRecord(item)) return false;
   switch (item.type) {
     case "function_call":
       return onlyKeys(item, ["type", "id", "call_id", "name", "arguments"])
         && (item.id === undefined || typeof item.id === "string") && typeof item.call_id === "string"
-        && typeof item.arguments === "string" && (ACTIVE_TOOLS as readonly unknown[]).includes(item.name);
+        && typeof item.arguments === "string" && typeof item.name === "string" && tools.includes(item.name);
     case "function_call_output":
       return onlyKeys(item, ["type", "call_id", "output"]) && typeof item.call_id === "string"
         && (typeof item.output === "string" || textParts(item.output, "input_text"));
@@ -149,7 +149,9 @@ function validInput(item: unknown): boolean {
  * The outbound request must be EXACTLY the declared Luna profile; anything else is refused before it can reach the provider. Checked on what is actually
  * about to be sent (URL, method, headers and body as the SDK built them), not on configuration values.
  */
-export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string }): RequestCheck {
+export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; timeline?: boolean }): RequestCheck {
+  const allowedTools: readonly string[] = cfg.timeline ? TIMELINE_TOOLS : ACTIVE_TOOLS;
+  const profile = cfg.timeline ? TIMELINE_PROFILE : THINK_PROFILE;
   const vendor = thinkVendorModel(model);
   if (!vendor) return { ok: false, reason: "this model has no Responses route" };
   if (!cfg.gatewayId || !cfg.byokAlias) return { ok: false, reason: "the gateway id and BYOK alias must be configured" };
@@ -169,12 +171,12 @@ export function checkResponsesRequest(model: string, url: string, init: { method
   if (b.model !== vendor) return { ok: false, reason: `the request must name ${vendor}` };
   if (!onlyKeys(b, ["model", "input", "max_output_tokens", "store", "include", "reasoning", "tools", "tool_choice", "stream"])) return { ok: false, reason: "unexpected Responses body field" };
   if (b.stream !== true) return { ok: false, reason: "stream must be true" };
-  if (!Array.isArray(b.input) || !b.input.length || !b.input.every(validInput)) return { ok: false, reason: "input must contain supported stateless Responses items" };
+  if (!Array.isArray(b.input) || !b.input.length || !b.input.every((item) => validInput(item, allowedTools))) return { ok: false, reason: "input must contain supported stateless Responses items" };
   if (b.store !== false) return { ok: false, reason: "store must be false" };
   const reasoning = b.reasoning;
-  if (!isRecord(reasoning) || !onlyKeys(reasoning, ["effort"]) || reasoning.effort !== THINK_PROFILE.reasoningEffort) return { ok: false, reason: `only reasoning effort ${THINK_PROFILE.reasoningEffort} is allowed` };
+  if (!isRecord(reasoning) || !onlyKeys(reasoning, ["effort"]) || reasoning.effort !== profile.reasoningEffort) return { ok: false, reason: `only reasoning effort ${profile.reasoningEffort} is allowed` };
   const max = b.max_output_tokens;
-  if (!isCount(max) || max < 1 || max > THINK_PROFILE.maxOutputTokens) return { ok: false, reason: `max_output_tokens must be an integer from 1 to ${THINK_PROFILE.maxOutputTokens}` };
+  if (!isCount(max) || max < 1 || max > profile.maxOutputTokens) return { ok: false, reason: `max_output_tokens must be an integer from 1 to ${profile.maxOutputTokens}` };
   const inc = b.include;
   if (!Array.isArray(inc) || inc.length !== 1 || inc[0] !== "reasoning.encrypted_content") return { ok: false, reason: "include must name reasoning.encrypted_content" };
   if (b.tool_choice !== undefined && b.tool_choice !== "auto") return { ok: false, reason: "only automatic tool choice is allowed" };
@@ -186,7 +188,7 @@ export function checkResponsesRequest(model: string, url: string, init: { method
       || typeof t.name !== "string" || t.strict !== false || !isRecord(t.parameters)
       || t.parameters.type !== "object" || t.parameters.additionalProperties !== false
       || (t.description !== undefined && typeof t.description !== "string")) return { ok: false, reason: "only the declared function tool shape is allowed" };
-    if (!(ACTIVE_TOOLS as readonly string[]).includes(t.name) || names.has(t.name)) return { ok: false, reason: "unknown or duplicate function tool" };
+    if (!allowedTools.includes(t.name) || names.has(t.name)) return { ok: false, reason: "unknown or duplicate function tool" };
     names.add(t.name);
   }
   return { ok: true, body: b, shape: { max_tokens: max, reasoning_effort: reasoning.effort, tools: [...names], messages: b.input.length, route: "openai-responses", store: false, summary: false } };

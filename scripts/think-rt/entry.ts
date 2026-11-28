@@ -3,6 +3,8 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { ProjectAgent } from "../../src/agents/project-agent";
 import { CaseLedger } from "../../src/studio/case";
+import { handleStudio } from "../../src/studio/api";
+import { studioAuthorized } from "../../src/studio/auth";
 export { CaseLedger };
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
@@ -125,6 +127,9 @@ async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiL
 export default {
   async fetch(req: Request, env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiLog> }): Promise<Response> {
     const u = new URL(req.url);
+    if (u.pathname.startsWith("/api/studio/")) {
+      return await studioAuthorized(req, env) ? handleStudio(req, env, u) : new Response("unauthorized", { status: 401 });
+    }
     const body = req.method === "POST" ? ((await req.json().catch(() => ({}))) as Record<string, unknown>) : {};
     const log = env.FAKE_LOG.getByName("log");
     const [, , what, id] = u.pathname.split("/");

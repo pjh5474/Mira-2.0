@@ -10,6 +10,8 @@ Open-ended:   /api/project/ask (admin) -> ProjectAgent (Think v0)  [admin route;
 Storage: R2 `MIRA_FILES` (uploads, artifacts, previews, traces). Model access: AI Gateway BYOK (no provider key in the Worker or container).
 ```
 
+The opt-in Think Timeline profile lets Luna directly read a scoped Computer workspace and generate a draft XLSX in Studio. The separate routing profile continues to park proposals. [Think Timeline demonstration](experiments/think-timeline-demo.md)
+
 ## Components
 | Part | What it is | Status |
 |---|---|---|

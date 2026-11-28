@@ -175,9 +175,51 @@ async function showCase(id) {
   MAIN.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: showCases }, STR.back)), HOSTS.budget,
     h("div", { class: "card" }, h("h2", null, STR.files), HOSTS.files, uploadForm(id)),
     h("div", { class: "card" }, h("h2", null, STR.startTask), HOSTS.startForm),
+    STATUS.thinkTimelineEnabled ? timelineForm(id) : null,
     h("div", { class: "card" }, h("h2", null, STR.utilities), h("div", { class: "muted" }, STR.utilitiesNote), HOSTS.utilities),
     h("div", { class: "card" }, h("h2", null, STR.runs), HOSTS.runs));
   await refreshCase(id, true);
+}
+
+function timelineForm(caseId) {
+  const text = h("textarea", { "aria-label": "문서 타임라인 요청", maxlength: 4000 });
+  const confirmation = h("input", { type: "checkbox" });
+  const message = h("p", { class: "muted", role: "status" });
+  let attempt;
+  const button = h("button", { onclick: async () => {
+    const request = text.value.trim();
+    if (!request || !confirmation.checked || button.disabled) return;
+    if (attempt?.text !== request) attempt = { text: request, key: crypto.randomUUID() };
+    button.disabled = true;
+    try {
+      const r = await apiJson("POST", `/cases/${caseId}/ask`, { task: "timeline", ...attempt });
+      if (!r.ok || !r.data?.submission?.submissionId) {
+        message.textContent = r.data?.reason || "요청을 시작하지 못했습니다.";
+        return;
+      }
+      message.textContent = "타임라인을 작성하고 있습니다.";
+      const end = Date.now() + 135000;
+      while (Date.now() < end && button.isConnected) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        const status = await apiJson("GET", `/cases/${caseId}/ask/${r.data.submission.submissionId}`);
+        if (status.data?.outcome?.state && status.data.outcome.state !== "in_progress") {
+          await refreshCase(caseId, false);
+          const result = status.data;
+          message.textContent = [result.outcome.notice || (result.artifact ? "실행 목록에서 타임라인을 다운로드할 수 있습니다." : "다운로드할 타임라인이 없습니다."), result.reply].filter(Boolean).join(" ");
+          attempt = undefined;
+          return;
+        }
+      }
+      message.textContent = "실행 목록에서 결과와 사용량 상태를 확인하세요.";
+    } catch {
+      message.textContent = "연결 상태를 확인한 후 같은 요청을 다시 확인하세요.";
+    } finally {
+      button.disabled = false;
+      confirmation.checked = false;
+    }
+  } }, "타임라인 작성 시작");
+  return h("div", { class: "card" }, h("h2", null, "Think 문서 타임라인"), text,
+    h("label", { class: "row" }, confirmation, `Luna 실행 및 최대 $${STATUS.thinkRequestUsd} 예약을 확인합니다.`), button, message);
 }
 
 async function refreshCase(id, rebuildForms) {
