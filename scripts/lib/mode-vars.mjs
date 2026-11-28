@@ -78,6 +78,13 @@ export async function verifyMode(read, mode, expect, { attempts = 19, wait } = {
   throw new Error(["two consecutive matching deployment-status reads were not established", ...problems].join("\n"));
 }
 
+// Shutdown uses only the verified echo flags. Accounting remains a separate operator task.
+export async function emergencyEcho(deploy, verify) {
+  const version = await deploy(modeVars("echo"));
+  await verify("echo", { version });
+  return version;
+}
+
 export function accountingRuns(status, view, id, allowAbsent = false) {
   if (allowAbsent && status === 404 && view?.error === "ledger_not_found" && view.id === id) return [];
   if (status !== 200 || view?.id !== id || !Array.isArray(view.runs) || view.runs.some((r) =>

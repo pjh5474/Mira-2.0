@@ -32,6 +32,8 @@ Luna preflight (ADR-22) constrains the stateless streaming Responses request to 
 
 The three-request [Luna smoke](experiments/luna-compat-results.md) verified Korean replies, a parked typed inventory proposal, prompt-cache reuse, paired settlement and echo restoration. Per-call credential source remains unavailable in the observed Gateway record. [E1-L](experiments/e1l-proposed.md) evaluates independent routing quality under the same profile.
 
+The evaluation report gates acceptance on a complete freeze-bound sample, paired settlement and independent adjudication. Emergency echo shutdown closes paid intake separately from financial closure and preserves the original experiment ledger (ADR-24).
+
 ## Measured baselines (synthetic COMET S01, one case, small samples)
 Writer first run $0.38 (Gate 2, frozen baseline `gate2-baseline`), optimized regression $0.30; Judge $0.19-0.23 / ~2.5 min; Revision $0.16-0.19 / ~2.2 min. Container init is 66-172 s cold (the dominant latency). Evidence of usefulness on one case, not of reliability or generality.
 

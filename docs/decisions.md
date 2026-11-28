@@ -209,3 +209,9 @@ Mode verification requires two matches in a row and checks the exact version, fl
 The owner accepted the [compatibility smoke](experiments/luna-compat-results.md) as a CONDITIONAL PASS. The tested Responses route is **Cloudflare runtime verified** and **paid model verified**. Three synthetic requests produced thirteen completed calls, two Korean replies, one valid parked proposal, observable prompt-cache reuse and paired settlement with zero unresolved spend. Exact-version echo restoration was verified twice. The owner's observed Gateway cost for one call matched the four-rate calculation exactly. Provider invoice reconciliation and per-call credential source or alias remain unverified. No repeat smoke is required for the metadata access limitation.
 
 GPT-6-Luna remains the preferred production candidate pending E1-L acceptance. Keep the tested runtime profile. GPT-OSS-120B remains an optional comparator. E1-L requires the independently held evaluation materials, a completed freeze and separate run authorization.
+
+## ADR-24 E1-L evaluation integrity
+
+Separate authorized emergency runtime shutdown from normal echo restoration and financial closure. Emergency echo deploys only the safe gates, skips container rollout and verifies the exact version before claiming shutdown. Preserve the original experiment ledger for later reconciliation.
+
+Require a complete freeze-bound, hash-matched run, known paired settlement and independent safety evidence for offline PASS. Record unavailable evidence explicitly. Check the 80% continuation threshold before submission and still enforce the full cap after settlement. Classify confirmed provider rejection separately from missing terminal evidence. Both streaming routes settle only from complete SSE frames, with full usage and explicit terminal evidence. No Luna profile, BYOK controls or input allowlist changed.

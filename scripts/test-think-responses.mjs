@@ -98,6 +98,13 @@ test("stream: interrupted (no terminal event), terminal without usage, and malfo
   assert.equal(feed(["data: not json\n\n", "data: [DONE]\n\n"]).result.terminal, null);
 });
 
+test("Responses SSE accepts complete CR or CRLF frames and rejects an undelimited or contradictory terminal frame", () => {
+  assert.equal(feed([done().replaceAll("\n", "\r")], 1).result.terminal, "completed");
+  assert.equal(feed([done().replaceAll("\n", "\r\n")], 1).result.terminal, "completed");
+  assert.equal(feed([done().trimEnd() + "\n"], 1).result.usage, null);
+  assert.equal(feed([done().replace("event: response.completed", "event: response.incomplete")]).result.usage, null);
+});
+
 test("stream: duplicate terminal events are counted ONCE (the first wins); a later, larger usage is ignored", () => {
   const p = feed([delta, done(U), done({ ...U, output_tokens: 9999, total_tokens: 10999 })]);
   assert.equal(p.result.usage.outTok, 300);

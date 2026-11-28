@@ -3,11 +3,12 @@
 //   npm run mode:live -- --confirm enable the real model runtime (paid) for a controlled experiment
 //   npm run mode:think -- --confirm --experiment <id> --cap-usd <n> [--model openai/gpt-6-luna --byok-alias <name>]   enable ONLY the Think Project Agent (Workers AI, billed) inside a declared experiment envelope;
 //                                  the runtime is set to echo and paid Claude execution to false EXPLICITLY, then verified
-//   npm run mode:echo              restore echo mode and disable paid execution (refuses while a run is active unless --force)
+//   npm run mode:echo              restore echo mode after accounting is established and no run is active
+//   node scripts/mode.mjs shutdown --confirm   emergency intake shutdown with separately verified runtime state
 // The deployment is `wrangler deploy --env dev` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { accountingRuns, modeVars, openRuns, verifyMode } from "./lib/mode-vars.mjs";
+import { accountingRuns, emergencyEcho, modeVars, openRuns, verifyMode } from "./lib/mode-vars.mjs";
 
 const BASE = process.env.MIRA_BASE || "https://mira-dev.warwarsn.workers.dev";
 const [cmd, ...flags] = process.argv.slice(2);
@@ -41,11 +42,11 @@ async function verify(mode, expect) {
 }
 
 /** Deploys and returns the version id wrangler reports ("Current Version ID"). Output is shown as it is; secrets are never passed on the command line. */
-function deploy(vars) {
-  const args = ["wrangler", "deploy", "--env", "dev", ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])];
+function deploy(vars, skipContainers = true) {
+  const args = ["wrangler", "deploy", "--env", "dev", ...(skipContainers ? ["--containers-rollout=none"] : []), ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])];
   const r = spawnSync("npx", args, { encoding: "utf8", shell: true });
   process.stdout.write(r.stdout ?? ""); process.stderr.write(r.stderr ?? "");
-  if (r.status !== 0) { console.error("deploy failed; the previous deployment is unchanged"); process.exit(1); }
+  if (r.status !== 0) { console.error("deploy failed; runtime state is unverified"); process.exit(1); }
   const m = /Current Version ID:\s*([0-9a-f-]{8,})/i.exec((r.stdout ?? "") + (r.stderr ?? ""));
   if (!m) { console.error("could not read the deployed version id from the wrangler output; refusing to treat the deployment as verified"); process.exit(1); }
   return m[1];
@@ -72,7 +73,7 @@ async function activeRuns(s) {
 if (cmd === "status") await status();
 else if (cmd === "live") {
   if (!flags.includes("--confirm")) { console.log("This enables REAL, PAID model execution on mira-dev (Claude via AI Gateway BYOK). Re-run with --confirm to proceed.\nIt does not start any run; runs are started from the Studio, each with its own confirmation. Restore with: npm run mode:echo"); process.exit(1); }
-  const version = deploy(modeVars("live"));
+  const version = deploy(modeVars("live"), false);
   await verify("live", { version });
   console.log("\nLIVE mode is on. Remember to restore echo mode when the experiment is finished: npm run mode:echo");
 } else if (cmd === "think") {
@@ -84,12 +85,17 @@ else if (cmd === "live") {
   await verify("think", { version, experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL });
   console.log("\nTHINK mode is on (runtime echo). Restore the safe configuration when the experiment ends: npm run mode:echo");
 } else if (cmd === "echo") {
+  if (flags.includes("--force")) throw new Error("Use the explicitly authorized 'shutdown --confirm' command for emergency runtime shutdown.");
   const open = await activeRuns(await get("/api/studio/status"));
   if (open && open.unreconciled.length) console.log("note: settled requests with unknown spend (reconcile them separately):\n  " + open.unreconciled.join("\n  "));
-  if (open && open.active.length && !flags.includes("--force")) { console.error(`open accounting would be cut off by switching to echo (active container runs would be rebuilt as echo objects; Think requests may still be settling):\n  ${open.active.join("\n  ")}\nWait for them to finish or abort them, or use --force.`); process.exit(1); }
+  if (open.active.length) { console.error(`open accounting blocks normal echo restoration:\n  ${open.active.join("\n  ")}`); process.exit(1); }
   const version = deploy(modeVars("echo"));
   await verify("echo", { version });
+} else if (cmd === "shutdown") {
+  if (!flags.includes("--confirm")) throw new Error("Emergency shutdown requires explicit authorization and --confirm.");
+  await emergencyEcho(deploy, verify);
+  console.log("Emergency runtime shutdown verified. Financial closure remains unverified; retain and reconcile the original experiment ledger separately.");
 } else {
-  console.log("usage: npm run mode:status | npm run mode:live -- --confirm | npm run mode:think -- --confirm --experiment <id> --cap-usd <n> | npm run mode:echo [-- --force]");
+  console.log("usage: npm run mode:status | npm run mode:live -- --confirm | npm run mode:think -- --confirm --experiment <id> --cap-usd <n> | npm run mode:echo | node scripts/mode.mjs shutdown --confirm");
   process.exit(1);
 }

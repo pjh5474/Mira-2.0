@@ -2,6 +2,7 @@
 // The Worker-side boundary (ProjectAgent.getAIBinding().fetch) uses these to (1) refuse any outbound request that is not exactly the declared profile and
 // (2) read usage from the provider's own terminal event. Nothing here keeps request or response text.
 import { ACTIVE_TOOLS, THINK_PROFILE } from "./think-accounting";
+import { SseFrames } from "./sse-frames";
 import { thinkVendorModel } from "./pricing";
 
 /** What Think's `createAI` provider-native path calls on the binding: `binding.fetch(<this origin>/ai-gateway/gateways/<id>/<provider>/<endpoint>)`. */
@@ -91,27 +92,19 @@ export function parseResponsesBody(text: string): Finished {
 export class ResponsesSse {
   result: Finished = { terminal: null, usage: null, usageRaw: null, finish: null };
   duplicateTerminals = 0;
-  #buf = "";
-  #data: string[] = [];
-  #dec = new TextDecoder();
+  #frames = new SseFrames();
   push(bytes: Uint8Array) {
-    this.#buf += this.#dec.decode(bytes, { stream: true });
-    let i: number;
-    while ((i = this.#buf.indexOf("\n")) >= 0) { this.#line(this.#buf.slice(0, i)); this.#buf = this.#buf.slice(i + 1); }
+    this.#frames.push(bytes, (data, event) => this.#event(data, event));
   }
-  end() { this.#buf = ""; this.#data = []; }
-  #line(l: string) {
-    l = l.replace(/\r$/, "");
-    if (l.startsWith("data:")) this.#data.push(l.slice(5).replace(/^ /, ""));
-    if (l !== "" || !this.#data.length) return;
-    const d = this.#data.join("\n");
-    this.#data = [];
+  end() { this.#frames = new SseFrames(); }
+  #event(d: string, event: string) {
     if (!d || d === "[DONE]") return;
     let j: { type?: string; response?: unknown };
     try { j = JSON.parse(d); } catch { return; }
-    const t = j.type === "response.completed" ? "completed" : j.type === "response.incomplete" ? "incomplete" : j.type === "response.failed" ? "failed" : j.type === "error" ? "error" : null;
+    const t = j?.type === "response.completed" ? "completed" : j?.type === "response.incomplete" ? "incomplete" : j?.type === "response.failed" ? "failed" : j?.type === "error" ? "error" : null;
     if (!t) return;
     if (this.result.terminal) { this.duplicateTerminals++; return; }
+    if (event && event !== j.type) return;
     this.result = t === "error" ? { terminal: "error", usage: null, usageRaw: null, finish: "error" } : fromResponse(t, j.response);
   }
 }

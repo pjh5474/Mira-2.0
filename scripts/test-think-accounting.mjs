@@ -56,6 +56,15 @@ test("SSE usage parser: last usage and finish reason, split chunks, no content k
   assert.equal(q.usage, null);
   assert.deepEqual(resultUsage({ usage: { prompt_tokens: 1, completion_tokens: 2 } }), { inTok: 1, outTok: 2 });
   assert.equal(resultUsage({ response: "x" }), null);
+  assert.equal(resultUsage({ usage: { prompt_tokens: 1 } }), null);
+  for (const body of [
+    'data: {"usage":{"prompt_tokens":7,"completion_tokens":3}}\n\ndata: [DONE]\n\n',
+    'data: {"finish_reason":"stop","usage":{"prompt_tokens":7,"completion_tokens":3}}\n'
+  ]) {
+    const incomplete = new SseUsage();
+    incomplete.push(enc.encode(body)); incomplete.end();
+    assert.equal(incomplete.usage, null);
+  }
 });
 
 test("the profile constants are the reviewed candidate profile", () => {

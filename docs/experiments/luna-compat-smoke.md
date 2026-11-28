@@ -39,3 +39,5 @@ npm run mode:status
 ```
 
 Require two consecutive exact-version echo reads from the mode command. Confirm Think and paid Claude execution are both off. If restoration cannot be verified, stop the experiment and report the current version and accounting state to the owner. E1-L requires a separate authorization, compatibility results, independently held materials and its final freeze.
+
+If normal restoration is blocked and emergency shutdown is explicitly authorized, run `node scripts/mode.mjs shutdown --confirm`. Keep the original experiment ID and evidence. This deploys echo with paid Claude and Think disabled and requires two exact-version status reads. It does not modify any ledger. If the status endpoint remains unavailable, treat runtime shutdown as unverified even if Wrangler reports deployment success. Recover open settlements and reconcile unknown spend against evidence through the original experiment ledger after intake is closed.

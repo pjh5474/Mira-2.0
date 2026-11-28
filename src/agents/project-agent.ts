@@ -5,7 +5,7 @@ import type { UIMessage } from "ai";
 import { tool } from "ai";
 import { z } from "zod";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, admitInvocation, finalCost, resultUsage, thinkRequestUsd, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, admitInvocation, finalCost, resultFinish, resultUsage, thinkRequestUsd, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -227,11 +227,11 @@ export class ProjectAgent extends Think<Env> {
       const record = () => { if (!recorded && parser.usage) { recorded = true; setCall("usage", parser.usage, parser.finish); } };
       return (out as ReadableStream<Uint8Array>).pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller) { parser.push(chunk); record(); controller.enqueue(chunk); },
-        flush() { parser.end(); if (parser.usage) { if (!recorded) { recorded = true; setCall("usage", parser.usage, parser.finish); } } else setCall("nousage", null, parser.finish); }
+        flush() { parser.end(); if (!recorded) setCall(parser.usage ? "usage" : "nousage", parser.usage, parser.finish ?? "no_terminal_event"); }
       }));
     }
     const u = resultUsage(out);
-    setCall(u ? "usage" : "nousage", u, null);
+    setCall(u ? "usage" : "nousage", u, resultFinish(out));
     return out;
   }
 

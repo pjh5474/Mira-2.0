@@ -1,5 +1,6 @@
 // Pure rules for metering Think/Workers AI inference at the model boundary (no Cloudflare imports; unit-tested under plain Node).
 import { thinkCostUsd } from "./pricing";
+import { SseFrames } from "./sse-frames";
 
 /** The generation profile of the routing experiment (also asserted against the effective outbound request in tests). */
 export const THINK_PROFILE = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0 } as const;
@@ -63,24 +64,20 @@ export function finalCost(model: string, calls: CallRow[]): Final {
 
 /** Parses Workers AI server-sent events incrementally: remembers the LAST usage object and the last finish reason. Never keeps reasoning or content text. */
 export class SseUsage {
-  usage: { inTok: number; outTok: number } | null = null;
+  #usage: ReturnType<typeof resultUsage> = null;
   finish: string | null = null;
-  #buf = "";
-  #dec = new TextDecoder();
+  #frames = new SseFrames();
+  get usage() { return this.finish ? this.#usage : null; }
   push(bytes: Uint8Array) {
-    this.#buf += this.#dec.decode(bytes, { stream: true });
-    let i: number;
-    while ((i = this.#buf.indexOf("\n")) >= 0) { this.#line(this.#buf.slice(0, i)); this.#buf = this.#buf.slice(i + 1); }
+    this.#frames.push(bytes, (data) => this.#event(data));
   }
-  end() { if (this.#buf) this.#line(this.#buf); this.#buf = ""; }
-  #line(l: string) {
-    if (!l.startsWith("data:")) return;
-    const d = l.slice(5).trim();
+  end() { this.#frames = new SseFrames(); }
+  #event(d: string) {
     if (!d || d === "[DONE]") return;
     try {
-      const c = JSON.parse(d) as { usage?: { prompt_tokens?: number; completion_tokens?: number }; finish_reason?: string; choices?: { finish_reason?: string }[] };
-      if (c.usage && (typeof c.usage.prompt_tokens === "number" || typeof c.usage.completion_tokens === "number")) this.usage = { inTok: c.usage.prompt_tokens ?? 0, outTok: c.usage.completion_tokens ?? 0 };
-      const f = c.choices?.[0]?.finish_reason ?? c.finish_reason;
+      const c = JSON.parse(d);
+      if (c?.usage !== undefined) this.#usage = resultUsage(c);
+      const f = resultFinish(c);
       if (f) this.finish = f;
     } catch { /* not JSON: ignore */ }
   }
@@ -89,5 +86,12 @@ export class SseUsage {
 /** Usage of a non-streamed result, or null when absent (unmeasured). */
 export function resultUsage(out: unknown): { inTok: number; outTok: number } | null {
   const u = (out as { usage?: { prompt_tokens?: number; completion_tokens?: number } } | null)?.usage;
-  return u && (typeof u.prompt_tokens === "number" || typeof u.completion_tokens === "number") ? { inTok: u.prompt_tokens ?? 0, outTok: u.completion_tokens ?? 0 } : null;
+  const i = u?.prompt_tokens, o = u?.completion_tokens;
+  return typeof i === "number" && Number.isSafeInteger(i) && i >= 0 && typeof o === "number" && Number.isSafeInteger(o) && o >= 0 ? { inTok: i, outTok: o } : null;
+}
+
+export function resultFinish(out: unknown): string | null {
+  const c = out as { finish_reason?: unknown; choices?: { finish_reason?: unknown }[] } | null;
+  const f = c?.choices?.[0]?.finish_reason ?? c?.finish_reason;
+  return typeof f === "string" && f.length > 0 ? f : null;
 }
