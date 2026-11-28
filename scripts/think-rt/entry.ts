@@ -10,9 +10,18 @@ export { CaseLedger };
 export class ThinkTestAgent extends ProjectAgent {
   #probe: "run" | "fetch" | undefined;
   #probeResult: string | undefined;
+  #ageNextStep = false;
+  testExpireTimelineNextStep() { this.#ageNextStep = true; }
+  testTimelineStageExists(runId: string) {
+    return this.workspace.fs.stat(`/workspace/timeline-inputs/${runId}`).then(() => true, () => false);
+  }
   testProbeNextStep(kind: "run" | "fetch") { this.#probe = kind; }
   testProbeResult() { return this.#probeResult; }
   async beforeStep() {
+    if (this.#ageNextStep) {
+      this.#ageNextStep = false;
+      this.ctx.storage.sql.exec("UPDATE think_req SET created_at = created_at - 121000 WHERE request_id = ?", this.activeTurn?.requestId ?? "");
+    }
     const kind = this.#probe;
     if (!kind) return;
     this.#probe = undefined;

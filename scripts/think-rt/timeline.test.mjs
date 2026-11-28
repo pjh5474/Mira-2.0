@@ -56,6 +56,7 @@ test("pinned Think produces, settles and downloads one authorized Timeline workb
   const route = (id, run) => `/cases/${id}/runs/${run.thinkRunId}/artifacts/document-timeline.xlsx`;
   const names = ["approval.txt", "implementation.md", "protocol-v1.md", "protocol-v2.md"];
   const files = await Promise.all(names.map(async (name) => [name, await readFile(new URL(`../../evals/think-timeline/${name}`, import.meta.url), "utf8")]));
+  files[0][1] = files[0][1].replace(/\r?\n/g, "\r\n");
   const id = await create("SIM-ORBIT", files);
   const other = await create("different case", [["private.txt", "OTHER CASE SECRET SENTINEL"]]);
   await h.script([
@@ -66,8 +67,11 @@ test("pinned Think produces, settles and downloads one authorized Timeline workb
     use("read", { path: "source-02.txt" }),
     use("read", { path: "source-03.txt" }),
     use("read", { path: "source-04.txt" }),
-    use("buildTimelineWorkbook", payload),
-    use("buildTimelineWorkbook", payload),
+    use("buildTimelineWorkbook", { questions: payload.questions, rows: payload.rows.map((row, i) => {
+      const evidence = i === 0 ? { quote: `Synthetic study SIM-ORBIT\n${approval}`, source: row.evidence.source } : row.evidence;
+      return { evidence, ...Object.fromEntries(Object.entries(row).filter(([key]) => key !== "evidence").reverse()) };
+    }) }),
+    use("buildTimelineWorkbook", { ...payload, rows: [{ ...payload.rows[0], evidence: { ...payload.rows[0].evidence, quote: `Synthetic study SIM-ORBIT\r\n${approval}` } }, ...payload.rows.slice(1)] }),
     answer
   ]);
   const run = await submit(id);
@@ -76,6 +80,10 @@ test("pinned Think produces, settles and downloads one authorized Timeline workb
   const calls = await h.calls();
   assert.equal(calls.length, 10);
   const body = calls.at(-1).inputs.body;
+  const estimates = calls.map(({ inputs }) => Math.ceil(JSON.stringify(inputs.body).length / 2));
+  const ceilingCost = estimates.reduce((total, estimate) => total + (estimate * 0.125 + 3072 * 0.50) / 1e6, 0);
+  assert.ok(Math.max(...estimates) <= 16000 && ceilingCost < 0.03);
+  t.diagnostic(`body-estimates=${estimates.join(",")} conservative-serialized-projection-usd=${ceilingCost.toFixed(6)}`);
   const outputs = body.input.filter((item) => item.type === "function_call_output").map((item) => JSON.stringify(item.output));
   const wire = JSON.stringify(outputs);
   assert.ok([approval, adoption, effective1, effective2].every((quote) => outputs.some((o) => o.includes(quote))));
@@ -93,10 +101,31 @@ test("pinned Think produces, settles and downloads one authorized Timeline workb
   assert.equal(createHash("sha256").update(bytes).digest("hex"), download.headers.get("x-mira-sha256"));
   assert.equal(outputs.filter((o) => o.includes(download.headers.get("x-mira-sha256"))).length, 2);
   const xml = Object.entries(unzipSync(bytes)).filter(([name]) => name.endsWith(".xml")).map(([, data]) => strFromU8(data)).join("\n");
-  for (const value of [approval, adoption, effective1, effective2, "Open questions", "SIM-K08", "approval.txt"]) assert.ok(xml.includes(value), value);
+  for (const value of [approval, adoption, effective1, effective2, "Open questions", "SIM-K08", "approval.txt", "Lines 1–2"]) assert.ok(xml.includes(value), value);
   assert.equal((await studio(route(id, run), { auth: false })).status, 401);
   assert.equal((await studio(route(other, run))).status, 404);
+  await h.agent(id, "testResetAcks", run.thinkRunId);
+  const readOnly = await json(`/cases/${id}`);
+  assert.deepEqual(readOnly.runs.find((r) => r.runId === run.thinkRunId)?.artifacts, []);
+  assert.equal((await studio(route(id, run))).status, 404);
+  await h.agent(id, "flushSettlements");
+  assert.equal((await studio(route(id, run))).status, 200);
+  const routing = await json(`/cases/${other}/ask`, { method: "POST", body: { text: "Route this request." } }, 403);
+  assert.match(routing.reason, /enabled Think profile/);
   if (process.env.MIRA_THINK_FIXTURE_WORKBOOK) await writeFile(process.env.MIRA_THINK_FIXTURE_WORKBOOK, bytes, { flag: "wx" });
+
+  await h.reset();
+  await h.agent(other, "testExpireTimelineNextStep");
+  const expired = await submit(other);
+  assert.equal((await finish(other, expired)).outcome.state, "failed");
+  assert.equal((await h.calls()).length, 0);
+  await h.until(async () => !(await h.agent(other, "testTimelineStageExists", expired.thinkRunId)));
+
+  await h.reset();
+  await h.script([use("ls", { path: "." }, { usage: { p: 229000, c: 0 } })]);
+  const over = await submit(other);
+  assert.equal((await finish(other, over)).outcome.state, "failed");
+  assert.equal((await h.calls()).length, 1);
 
   await h.reset();
   await h.script([use("write", { path: "source-01.txt", content: "overwrite" })]);

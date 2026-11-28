@@ -1,6 +1,7 @@
 import type { ThinkWorkspace } from "@cloudflare/think";
 import { z } from "zod";
 import { buildXlsx, XLSX_MIME } from "../../export/xlsx";
+import { parseWhen } from "./model";
 
 const label = (max: number) => z.string().trim().min(1).max(max);
 const evidence = z.strictObject({ source: z.string().regex(/^source-[0-9]{2}\.txt$/), quote: label(350) });
@@ -13,11 +14,33 @@ export const TimelineWorkbookInput = z.strictObject({
 });
 export type WorkbookInput = z.infer<typeof TimelineWorkbookInput>;
 type Source = { path: string; name: string; sha256: string };
+const lf = (text: string) => text.replace(/\r\n?/g, "\n");
+export function workbookIdentity(input: WorkbookInput): string {
+  return JSON.stringify([input.rows.map((r) => [r.family, r.version, r.site, r.role, r.date, r.qualification, r.evidence.source, lf(r.evidence.quote)]), input.questions]);
+}
 export const timelineRoot = (runId: string) => `/workspace/timeline-inputs/${runId}`;
 export const timelineName = "document-timeline.xlsx";
 export const timelineKey = (caseId: string, runId: string) => `studio/${caseId}/think/${runId}/${timelineName}`;
 export const digest = async (bytes: ArrayBuffer) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+export async function saveTimelineWorkbook(bucket: Pick<R2Bucket, "get" | "put">, key: string, inputHash: string,
+  render: () => Promise<Uint8Array<ArrayBuffer>>, checkActive: () => void) {
+  let saved = await bucket.get(key);
+  if (!saved) {
+    const bytes = await render();
+    const sha256 = await digest(bytes.buffer);
+    checkActive();
+    await bucket.put(key, bytes, { onlyIf: { etagDoesNotMatch: "*" }, customMetadata: { inputHash, sha256 }, httpMetadata: { contentType: XLSX_MIME } });
+    saved = await bucket.get(key);
+  }
+  if (!saved || saved.customMetadata?.inputHash !== inputHash) throw new Error("workbook read-back failed");
+  const bytes = await saved.arrayBuffer();
+  const sha256 = await digest(bytes);
+  if (bytes.byteLength !== saved.size || sha256 !== saved.customMetadata.sha256) throw new Error("workbook integrity check failed");
+  checkActive();
+  return { sha256, size: saved.size };
+}
 
 export async function stageTimeline(env: Env, workspace: ThinkWorkspace, caseId: string, runId: string): Promise<Source[]> {
   const c = await env.CaseLedger.getByName(caseId).view();
@@ -37,7 +60,7 @@ export async function stageTimeline(env: Env, workspace: ThinkWorkspace, caseId:
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     if (text.includes("\0") || !text.trim()) throw new Error("registered text source is invalid");
     const path = `source-${String(i + 1).padStart(2, "0")}.txt`;
-    await workspace.fs.writeFile(`${root}/${path}`, text);
+    await workspace.fs.writeFile(`${root}/${path}`, lf(text));
     sources.push({ path, name: file.name, sha256: file.sha256 });
   }
   await workspace.fs.writeFile(`${root}/sources.txt`, JSON.stringify({
@@ -54,15 +77,23 @@ export async function makeTimelineWorkbook(workspace: ThinkWorkspace, runId: str
     const source = sources.find((s) => s.path === row.evidence.source);
     if (!source) throw new Error("evidence source is outside this request");
     if (!sourceText.has(source.path)) sourceText.set(source.path, await workspace.fs.readFile(`${timelineRoot(runId)}/${source.path}`, { encoding: "utf8" }));
-    if (!sourceText.get(source.path)?.includes(row.evidence.quote)) throw new Error("evidence quote does not occur in this source");
-    rows.push([row.family, row.version, row.site, row.role, row.date, row.qualification, i + 1]);
-    refs.push([i + 1, source.name, source.sha256, row.evidence.quote]);
+    const text = sourceText.get(source.path)!;
+    const quote = lf(row.evidence.quote);
+    const at = text.indexOf(quote);
+    if (at < 0) throw new Error("evidence quote does not occur in this source");
+    const first = text.slice(0, at).split("\n").length;
+    const last = first + quote.split("\n").length - 1;
+    const location = text.indexOf(quote, at + 1) >= 0 ? "Repeated quote" : first === last ? `Line ${first}` : `Lines ${first}–${last}`;
+    const date = parseWhen(row.date, 0);
+    const displayed = date?.precision === "day" ? new Date(date.start) : row.date;
+    rows.push([row.family, row.version, row.site, row.role, displayed, row.qualification, i + 1]);
+    refs.push([i + 1, source.name, source.sha256, location, quote]);
   }
   const columns = (...headers: string[]) => headers.map((header) => ({ header, width: header === "Exact quote" ? 65 : 24 }));
   return buildXlsx([
-    { name: "Timeline", note: "Synthetic case. Agent draft for CRA review. A matching quote establishes text provenance only.",
+    { name: "Timeline", note: "Synthetic case. Agent draft for CRA review. Matching text establishes provenance. Date roles, associations and clinical conclusions need review.",
       columns: columns("Family", "Version", "Site or scope", "Date role", "Date", "Qualification", "Evidence ID"), rows },
-    { name: "Sources", columns: columns("Evidence ID", "Registered file", "Original SHA-256", "Exact quote"), rows: refs },
+    { name: "Sources", columns: columns("Evidence ID", "Registered file", "Original SHA-256", "Text location", "Exact quote (LF)"), rows: refs },
     { name: "Open questions", columns: columns("Unresolved item"), rows: input.questions.map((q) => [q]) }
   ]);
 }

@@ -159,7 +159,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const runs = await Promise.all(c.runs.map(async (r) => {
       if (r.role === "utility") { const u = await readUtilityRecord(env, caseId, r.runId).catch(() => null); return u ? utilityRunView(u, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r }; }
       if (r.role === "think") {
-        const art = await env.ProjectAgent.getByName(caseId).timelineArtifact(r.runId).catch(() => null);
+        const art = r.task === "document-timeline" && r.settled && !r.unreconciled
+          ? await env.ProjectAgent.getByName(caseId).timelineArtifact(r.runId).catch(() => null) : null;
         return { runId: r.runId, role: r.role, status: art ? "collected" : "unknown", finished: r.settled, ledger: r, artifacts: art ? [art] : [] };
       }
       const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r };
@@ -309,7 +310,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
 
   // ---- one run: view, abort, download ----------------------------------------------------------------------------
   if (m === "GET" && sub === "runs" && subId && /^think-[0-9a-f-]{36}$/.test(subId) && sub2 === "artifacts" && sub3 === timelineName && parts.length === 8) {
-    if (!c.runs.some((r) => r.runId === subId && r.role === "think")) return json({ error: "unknown run in this case" }, 404);
+    if (!c.runs.some((r) => r.runId === subId && r.role === "think" && r.settled && !r.unreconciled && !r.uncertain)) return json({ error: "no settled Timeline run in this case" }, 404);
     const art = await env.ProjectAgent.getByName(caseId).timelineArtifact(subId);
     if (!art) return json({ error: "no published workbook" }, 404);
     const obj = await env.MIRA_FILES.get(timelineKey(caseId, subId));

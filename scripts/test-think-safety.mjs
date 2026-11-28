@@ -14,13 +14,25 @@ const { checkGate } = await imp("src/runtime/gate.ts");
 // ---------------------------------------------------------------------------------------------- mode variables
 test("modes name ALL safety variables explicitly; think never touches the Claude runtime or paid gate", () => {
   const e = modeVars("echo");
-  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false" }, "echo disables both Think and paid execution explicitly");
+  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false" }, "echo disables both Think and paid execution explicitly");
   const th = modeVars("think", { experimentId: "e1", capUsd: 0.4 });
   assert.equal(th.MIRA_RUNTIME, "echo"); assert.equal(th.MIRA_PAID_EXECUTION, "false"); assert.equal(th.MIRA_THINK_ENABLED, "true");
   assert.equal(th.MIRA_THINK_EXPERIMENT_ID, "e1"); assert.equal(th.MIRA_THINK_EXPERIMENT_CAP_USD, "0.4");
   const live = modeVars("live");
   assert.equal(live.MIRA_THINK_ENABLED, "false", "a Claude experiment never enables Think");
   assert.equal(live.MIRA_RUNTIME, "claude");
+  assert.equal(live.MIRA_THINK_TIMELINE_ENABLED, "false");
+  assert.equal(th.MIRA_THINK_TIMELINE_ENABLED, "false");
+});
+
+test("Timeline mode requires the one-request Luna envelope and exact deployed profile", () => {
+  const opts = { experimentId: "timeline-01", capUsd: 0.03, timeline: true, model: "openai/gpt-6-luna", byokAlias: "default" };
+  assert.equal(modeVars("think", opts).MIRA_THINK_TIMELINE_ENABLED, "true");
+  assert.throws(() => modeVars("think", { ...opts, capUsd: 0.06 }), /--timeline/);
+  assert.throws(() => modeVars("think", { ...opts, model: undefined }), /--timeline/);
+  const malformed = { thinkTimelineEnabled: true, thinkTimelineProfile: { maxSteps: 11 } };
+  assert.ok(violations("think", malformed, { timeline: true }).includes("Timeline profile differs from the approved limits or tools"));
+  assert.ok(violations("think", malformed).includes("Timeline readiness differs from the requested mode"));
 });
 
 test("think mode requires a declared experiment and a sane cap", () => {
