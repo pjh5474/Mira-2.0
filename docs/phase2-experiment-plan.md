@@ -1,4 +1,6 @@
-# Phase 2: first paid experiment plan (FOR SEPARATE OWNER APPROVAL; nothing here has run)
+# Phase 2: original paid experiment plan
+
+This document preserves the advance plan and proposed gates. See the [E1 report](experiments/e1-report.md), [E2 conversion results](experiments/e2-conversion-results.md) and [E3 Timeline record](experiments/e3-document-timeline.md) for outcomes and scope. The [session handoff](handoff.md) records the later Timeline and Studio milestones. Any future live execution still requires separate owner approval.
 
 Within the owner's provisional envelopes (D6). Report actual cost including failed attempts; infrastructure usage separately. Each experiment needs its own approval.
 

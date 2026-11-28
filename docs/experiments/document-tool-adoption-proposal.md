@@ -1,5 +1,7 @@
 # Mira document tool adoption proposal
 
+**Status.** The owner approved the existing-reader option. It was implemented at `200bccc` and locally exercised with scripted reads. The real reader and original-document owner workflow remain open for verification. [Current handoff](../handoff.md) · [Owner-test procedure](original-document-owner-test.md)
+
 ## Recommendation
 
 First, let Think read uploaded PDF, DOCX and XLSX originals using the libraries already provisioned for Mira's document container. Pair this with the narrow Studio fixes from the owner test. Keep GPT-6-Luna as the working agent. Think chooses the document, page, section, or cell range and calls a bounded tool. A fixed container command can run the library without invoking another language model.

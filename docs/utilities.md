@@ -1,20 +1,16 @@
 # Clinical Utilities (product capability, owner direction 2026-11-27)
 
-Status: **product requirement and roadmap only.** Nothing here is implemented, and nothing here authorizes paid model calls, real clinical data, or interrupting the current foundation acceptance. Each increment needs its own authorization, a measured problem, and synthetic data first.
+This is the original catalog and scope proposal. Document Timeline now has a legacy deterministic echo implementation and a separate Think full-task path. Use the reusable Studio workspace for new agent tasks. The rest of the catalog remains product direction. See [current architecture](architecture.md#clinical-utilities) and the [handoff](handoff.md) for implementation and evidence. Paid use and real clinical data require separate owner authorization.
 
 ## 1. Position
 Mira has four capabilities: **Document Intelligence** (complex, evidence-heavy documents such as S01), **Project Intelligence** (study/site context and sources), **Workflow Intelligence** (monitoring, issues, follow-up, communication) and **Clinical Utilities**: small, frequent CRA tasks with direct everyday value (a visit checklist, a contact list, "which Protocol version applied on 2032-06-14 at site X"). Utilities are not a lesser product: they are where a CRA meets Mira daily, they build trust in the evidence discipline, and they exercise the same shared services as the large workflows.
 
 ## 2. Architecture rules
 1. **No per-utility agent, no document-specific pipeline.** A utility is a *utility specification*: task Skill + source requirements + output specification + deterministic checks + evaluation set. New utilities are added as files and context, not code (same rule as CLAUDE.md: Skills and context are the extension mechanism).
-2. **Execution tiers, cheapest sufficient first:**
-   - *Deterministic tools* for calculation and transformation: visit windows, business-day deadlines, date ordering and effective-version lookup from extracted dates, XLSX/DOCX assembly, deduplication.
-   - *Lightweight model* for extraction and classification with evidence: document type, dates and their roles, contact fields, criteria segmentation. Candidates and locations only; never a consequential conclusion without the original source.
-   - *Claude Code Document Agent* (existing Writer, Judge, Revision workflow) when a real document or complex file manipulation is the product (Study Quick Brief DOCX, filled institutional forms, multi-sheet XLSX).
-   - *Think Project Agent* for request interpretation, utility selection, project-context retrieval and delegation. It is the router, not the worker.
-3. **Two entry points, one specification:** direct invocation (a catalog entry with parameters, no language interpretation) and natural-language request (Think maps it to the same entry). A utility must be fully usable without Think.
-4. **Shared services, built once** (these are the Source Intelligence milestone, not utility code): document extraction, document metadata, version and date information, source analysis caches. Every utility reads them; none keeps a private copy. Until they exist, the first increments run as Skills on the existing Studio workflow and re-read the sources each time (honest cost, no hidden cache).
-5. **Reuse the quality loop:** utilities whose output a CRA may rely on go through Judge review and owner-selected revision exactly like S01; trivial deterministic outputs get deterministic verification only.
+2. **Agent-first execution.** Think discovers and reads sources, applies relevant Skills and produces replies and artifacts. Shared tools provide calculations, document access, provenance and export. The Claude Code Harness remains available for specialist work.
+3. **Entry points.** Use natural-language requests for agent work. The legacy Timeline catalog entry serves the deterministic utility separately.
+4. **Shared services.** Reuse the case source snapshot and document tools. Persistent extraction or analysis caches are deferred pending evidence of need.
+5. **Review proportional to risk.** Use human review and the optional Judge and revision workflow where warranted. Structural checks and provenance support review.
 
 ## 3. Evidence and clinical safety (applies to every utility)
 - Every extracted value carries a **traceable source reference** (file, location, short quote) and a status: confirmed / interpretation / missing / conflicting.

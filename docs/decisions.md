@@ -1,5 +1,7 @@
 # Decisions (Mira 2.0)
 
+For the active design, start with ADR-26 through ADR-28 and the [architecture](architecture.md). They cover the private workspace, targeted reliability remediation and the existing-reader adoption. Earlier ADRs retain their original scope and verification status. The [handoff](handoff.md) indexes deployment and experiment evidence.
+
 Governance questions for each task: user-visible problem? already provided by the framework/Agent? measurable improvement? actual output that proves it? can it be deferred?
 
 ## Think-only Timeline demonstration

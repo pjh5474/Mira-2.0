@@ -1,77 +1,47 @@
-# Development handoff (2026-11-28): E1-L preparation
+# Session handoff
 
-Read `AGENTS.md`, this handoff, `docs/architecture.md` and ADRs 19–25 in `docs/decisions.md`. The completed Luna smoke used synthetic data only.
+## Baseline and deployment
 
-## 1. State in one paragraph
-Foundation and Phase 2 remediation are closed locally. The tested Luna Responses route is Cloudflare runtime verified and paid model verified with a CONDITIONAL PASS. Independent E1-L officially failed the lookup gate at 16/18. Luna remains the preferred Project Agent model, with GPT-OSS-120B optional. See the [E1-L closure and confirmation proposal](experiments/e1l-results.md) and the separate [E2 conversion plan](experiments/e2-conversion-investigation.md).
+- **Implementation baseline** `200bccc` (`Add bounded original document tools to Think Studio`). The working tree was clean at the start of documentation closure. The handoff commit changes documentation only. Confirm the current checkout with `git log -2 --oneline` and `git status --short --branch`.
+- **Latest verified deployment** `mira-dev` echo version `82a936d1-3678-47ad-ba6a-48b7ba734ea3`, checked twice at SIM-HARBOR closure. Think, Timeline, the clinical workspace and paid Claude execution were disabled. This is the recorded restoration. The originals build has no Cloudflare runtime verification. [Closure and restoration record](experiments/clinical-workspace-owner-test-results.md#closure)
+- **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
-The first live demonstration used the Timeline implementation from `f693ed1`. It staged a draft and then failed at the estimated-input guard before final reply. Both ledgers settled, the original workbook was recovered from private R2, and echo restoration was verified. See the [first live result](experiments/think-timeline-first-live-results.md) and [runbook](experiments/think-timeline-demo.md). ADR-24 separates emergency intake shutdown from financial closure; the emergency deployment path remains unexercised. ADR-25 records local routing guidance changes. Check `git log -1` and `git status` on resumption.
+## Milestones and evidence
 
-The accepted end-to-end FAIL is preserved. The [engineering confirmation](experiments/think-timeline-engineering-confirmation.md) passed on the same synthetic task. It delivered the workbook and final reply through Studio and restored echo.
-
-The private clinical workspace is implemented and locally exercised with SIM-HARBOR and a fake Responses provider. A loopback preview and the synthetic documents are ready for owner testing. Live activation requires separate authorization. [Owner procedure](experiments/clinical-workspace-owner-test.md)
-
-The authorized SIM-HARBOR owner test is closed. Both Luna turns answered and settled in both ledgers. The original tracker remains downloadable after verified echo restoration. Studio fidelity and reading uploaded originals are the next priorities. [Owner-test closure and plan](experiments/clinical-workspace-owner-test-results.md)
-
-The original-document milestone is implemented, with a scripted SIM-DAL local workflow and a separately gated reader path. The live environment remains in echo. [Local owner procedure and limitations](experiments/original-document-owner-test.md)
-
-## 2. Status of each claim (vocabulary: implemented / statically verified / locally exercised / Cloudflare runtime verified / paid model verified / blocked)
-| Area | Status |
+| Milestone | Status and evidence |
 |---|---|
-| Document Agent (Writer, Judge, Revision), CaseLedger, Studio | Cloudflare runtime verified in echo on `mira-dev` at an older build (ADR-14, -17); paid verified once each (Sonnet 5.5, ADR-8..12). The remediation after that is locally exercised only. |
-| Think v0 on Workers AI (gpt-oss-120b) | paid model verified in E1 only (40 requests, $0.1085 list price; 24/40 amended, 21/40 independent, 0/6 date lookups); the remediated agent is locally exercised only. |
-| Luna Responses route | Cloudflare runtime verified and paid model verified on three synthetic requests, thirteen completed calls (ADR-23). |
-| Think-only Timeline | Cloudflare runtime verified for successful Studio delivery and restoration in the engineering confirmation. Eight confirmation calls are paid model verified. Partial publication after a pre-dispatch capacity refusal is locally exercised. |
-| OpenAI credential | The standing owner attestation covers the existing Gateway and OpenAI BYOK alias `default`. Reopen only on concrete evidence of change, failure or mismatch. [Operating rule](development.md#standing-mira-dev-ai-gateway-attestation) |
-| Approval execution, per-actor access, Think purge | blocked by design (P2-05, P2-09 open). |
-| E1-L integrity controls | implemented, statically verified and locally exercised. Reporter verdicts and exit codes passed offline tests. |
-| Independent E1-L | Complete, official FAIL. Confidential evidence remains with the owner. A fresh confirmation requires a new set, freeze and separate authorization. |
+| Independent E1-L | **Official FAIL**, 16/18 lookup correctness against the 90% gate. Confidential materials remain with the owner. [E1-L result](experiments/e1l-results.md) |
+| First live Think Timeline | **Official FAIL**. Think read four sources and staged an XLSX. The final continuation was refused before dispatch at the estimated input limit. Both ledgers settled. The unchanged workbook was recovered from private R2 and is preserved under `runs/timeline-demo-01/`. [Result](experiments/think-timeline-first-live-results.md) · [Hashes](experiments/think-timeline-first-live-evidence.sha256) |
+| Timeline engineering confirmation | **PASS** on the same frozen synthetic task. Final reply and authenticated XLSX delivery are Cloudflare runtime verified, with paired settlement and echo restoration. Originals are under `runs/timeline-demo-02/`. [Result](experiments/think-timeline-engineering-confirmation.md) · [Hashes](experiments/think-timeline-engineering-confirmation.sha256) |
+| Interactive Studio | Implemented at `584ded9` and remediated at `910c6d5`. The owner confirmed all eight items on the local usability checklist before the live test. [Local procedure and reliability checks](experiments/clinical-workspace-owner-test.md) |
+| SIM-HARBOR owner test | Two owner-submitted Studio turns are Cloudflare runtime verified and paid model verified using prepared readings. All eleven workbook evidence quotations matched the registered representations. Both ledgers settled known usage, and an authenticated download after echo matched the original workbook hash. Original replies, tracker and operational records are under `runs/workspace-owner-01/`. [Closure and artifact links](experiments/clinical-workspace-owner-test-results.md) · [Hashes](experiments/clinical-workspace-owner-test-evidence.sha256) |
+| Original-document access | The approved existing-reader adoption is implemented at `200bccc`. Six focused integration tests passed with the pinned Think and Computer SDKs, scripted binary reads and a fake provider. Python syntax is statically verified. SIM-DAL originals are in `evals/clinical-originals/`. [Adoption decision](experiments/document-tool-adoption-proposal.md) · [Local procedure and smoke commands](experiments/original-document-owner-test.md) · [Synthetic sources](../evals/clinical-originals/README.md) |
 
-## 3. Setting up the new laptop
-Prerequisites: Git, Node 24.x with npm (developed on Node 24.20.0, npm 12.0.2), Python 3 on PATH or `MIRA_PYTHON` (standard library only; verified 3.11.9). No Docker/WSL is needed for any test listed here (containers are only needed for a real Document Agent run). Do not install either without owner approval.
+The Timeline confirmation and the owner test establish the behavior of those bounded workflows. Independent clinical quality on unseen tasks remains open. Preserve the original E1, E1-L, E2, E3, Timeline and Studio evidence. The git-ignored `runs/` files transfer byte-for-byte, including the Gate 2 hash list. Preserve the `gate2-baseline` tag and the review files. Run `npm run verify:e1-evidence` and `npm run test:e1-preservation` after transferring the evidence. Missing evidence leaves preservation unverified. [E1 evidence manifest](experiments/e1-evidence.sha256) · [E2 conversion results](experiments/e2-conversion-results.md) · [E3 Timeline record](experiments/e3-document-timeline.md)
 
-1. `git clone` the repository (remote `origin` = `https://github.com/pjh5474/Mira.git`; this session could not authenticate to it, so **nothing was pushed**; the owner transfers the commits) and `npm ci` (never `npm install`; it must resolve exactly the lockfile). On Windows npm blocks the `esbuild`/`workerd` postinstall scripts; `wrangler` still works (platform packages).
-2. Create the git-ignored local files in section 4.
-3. `npm run typecheck`, then the matrix in section 6. All of it is local: no network, model, deploy or cost.
-4. Recreate the tag the docs refer to: `git tag gate2-baseline 71a0138` (it was missing from this checkout; ADR-8 defines it as 71a0138; it was recreated locally here and is not pushed).
+## Active design and open items
 
-## 4. Git-ignored files and folders (copy or recreate; none may be committed)
-| Path | What | Action |
-|---|---|---|
-| `.dev.vars` | local Worker secrets, **values never in the repo**. Names present here: `MIRA_API_TOKEN` (see `.dev.vars.example`), `ANTHROPIC_API_KEY`, `AI_GATEWAY_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID`, plus two names of unknown purpose (`TYPESAFE_API_KEY`, `ADMIN_USER_IDS`). | The owner provides values out of band (not through chat or the repo). Local tests need none of them. |
-| `runs/` | local evidence: `think-feasibility/` (E1 raw records, report, human review), `luna-compat-01/` (completed compatibility smoke), `gate2-baseline.sha256`, Judge/Revision/regression evidence. | Copy byte-for-byte (section 7). Only `runs/.gitkeep` is tracked. |
-| `node_modules/` | installed dependencies | `npm ci` |
-| `.wrangler/` | build output, local DO/R2 state | rebuilt |
-| `.claude/` | Claude Code settings and installed Cloudflare development Skills | optional; Skills are pinned by `skills-lock.json` (cloudflare/skills commit `ff191de7d903788eceaf516a514ae7d3b56b924a`); reinstall with the skills tool of your agent, they are development aids, not Mira runtime Skills |
-| `*.log` | logs | ignore |
-Also present and **tracked** (committed earlier by the owner, not part of the product): `scratch-mf/` (local Miniflare experiment scripts and sqlite state) and an empty-named Korean folder `새 폴더`. Do not build on them.
+Think with GPT-6-Luna is the working agent. It chooses Skills, discovers evidence and decides how to answer and organize an artifact within the case. The optional Claude Code Harness remains available for specialist workflows. Use mature document tools and appropriately licensed Skills. Keep technical document guidance separate from clinical workflow judgment. The new bounded reader runs existing libraries directly through the case-scoped container boundary without using a second model. [Architecture](architecture.md) · [ADR-26 through ADR-28](decisions.md#adr-26-private-clinical-workspace)
 
-## 5. Runtime configuration and credentials (names and states only)
-- `wrangler.jsonc` defaults (and the `dev` environment): `MIRA_RUNTIME=echo`, `MIRA_PAID_EXECUTION=false`, `MIRA_THINK_ENABLED=false`, `MIRA_MODEL`/`MIRA_JUDGE_MODEL=claude-sonnet-5-5`, budgets $1.00 run / $2.00 case / $0.25 minimum start, 30-minute run deadline. Bindings: Durable Objects `ProjectAgent`, `DocumentAgent`, `CaseLedger`; R2 `MIRA_FILES`; `ai`; `version_metadata`; containers for `DocumentAgent`. Required Worker secrets: `MIRA_API_TOKEN`, `MIRA_STUDIO_TOKEN`.
-- Think variables (only an owner-operated `mode:think` sets them): `MIRA_THINK_ENABLED`, `MIRA_THINK_EXPERIMENT_ID`, `MIRA_THINK_EXPERIMENT_CAP_USD`, `MIRA_THINK_MODEL` (`@cf/openai/gpt-oss-120b` or `openai/gpt-6-luna`), `MIRA_THINK_BYOK_ALIAS` (a name), `MIRA_BUDGET_THINK_USD` ($0.10 per case) and `MIRA_THINK_REQUEST_USD` ($0.03 for routing and $0.10 for the proposed Timeline confirmation).
-- Deployed `mira-dev`: echo restoration verified twice at version `707ac799-e84b-46ec-9a9f-bbd52dcbd4a0`, with Think, Timeline and paid Claude disabled. The [engineering confirmation](experiments/think-timeline-engineering-confirmation.md) identifies the approved build source.
-- **OpenAI credential.** The owner confirmed the existing OpenAI BYOK credential under `default` and provider-only routing. The smoke verified the deployed Responses path. Per-call credential source or alias is unavailable from the observed Gateway record. No new credential is required for closure.
+Real parser execution, Korean fidelity, container startup, reuse, latency and compute cost remain open. The local preview simulates the reader and model. Native Office rendering and editing, OCR and complex layout are deferred. Studio carries one eligible prior exchange. Broader conversation and CRA knowledge, company SOPs, Skill authoring and promotion, and wider independent clinical evaluation remain open. [Limitations](limitations.md)
 
-## 6. Pinned versions and test commands
-Pinned (`package.json`, exact): `agents` 0.34.1 · `@cloudflare/think` 0.24.0 · `@cloudflare/computer` 0.10.0 · `ai` 7.0.183 · `@ai-sdk/openai` 4.0.125 (declared this session; was locked as a peer) · `@ai-sdk/provider` 4.0.39 · `zod` 4.6.7 · `just-bash` 3.6.1 · `write-excel-file` 4.1.1; dev: `wrangler` 4.168.0 · `typescript` 6.0.3 · `@cloudflare/workers-types` 5.20261125.1. Transitive: `workers-ai-provider` 4.0.1.
+## Next session
 
-Commands: `npm run typecheck` · `npm run check` · `npm run test:unit` · `test:shim` · `test:selftest-shim` · `test:think-safety` · `test:accounting` · `test:think-responses` · `test:luna-compat` · `test:e1r` · `test:e1-preservation` · `test:timeline-b` · `test:utilities` · `test:utility-shim` · `test:think-rt` (about 5 minutes; workerd) · `verify:e1-evidence`. Not runnable without a deployment (and not authorized): `test:studio-auth`, `test:studio-e2e`, `test:integration-echo`, `test:integration-utility`, the deployed selftest, `mode:*`. Results, including which suites pass in which environment: `docs/reviews/2026-11-28-luna-integration-report.md`.
+1. Start with a targeted review of `200bccc`. Trace case authorization, immutable source snapshots, SHA-256 verification, the reader-only container startup and isolation, per-turn reuse, bounded execution and teardown. Start in [ProjectAgent](../src/agents/project-agent.ts), [DocumentAgent](../src/agents/document-agent.ts), the [reader contract](../src/runtime/document-reader.ts) and the [library entry point](../src/runtime/read-original.py).
+2. Remediate confirmed important defects only. Re-run the focused checks below for affected paths.
+3. Run the local owner preview from the repo root with the existing Node and lockfile dependencies. The owner uploads the three SIM-DAL originals, sends two requests, downloads the editable tracker and reopens case history.
+4. Review the [original-document owner-test procedure](experiments/original-document-owner-test.md) and its real-parser smoke checks. Validate the trusted snapshot and container boundary in an authorized environment.
+5. Prepare separate authorization for a live SIM-DAL owner test. Specify the metered Luna profile, a separate container-compute budget covering snapshot preparation or restoration, startup, processing and maximum lifetime, and the stop and echo-restoration procedure.
+6. After successful original-document workflow verification, plan native workspace Skill drafting with owner-reviewed promotion of a specific revision.
 
-## 7. Preserving and verifying the original E1 evidence
-The original paid E1 routing evidence lives in `runs/think-feasibility/` (`raw/*.json` x40, `raw.sha256`, `human-review.json`, `report.json`, `report-stdout.json`). Copy it and the separate `runs/luna-compat-01/` smoke records byte-for-byte. Both are ignored. On the new laptop:
-1. `npm run verify:e1-evidence` compares all 44 files with the committed hash manifest `docs/experiments/e1-evidence.sha256` (it reports changed, missing and extra files; a CRLF conversion counts as changed). Read-only.
-2. `npm run test:e1-preservation` re-verifies the 40 raw hashes and reproduces from them the historical amended score **24/40**, the independent strict score **21/40** and **0/6** valid date-specific lookups, plus the original detector's false "EXECUTED" flags, using the scorer from commit `d09e1b2`. It reports **SKIPPED** (not passed) when the evidence is absent: a skip is not verification.
-3. The frozen E1 manifest (`docs/experiments/e1-frozen.json`), report, amendment and the review documents in `docs/reviews/` are preserved unchanged; the manifest's source hashes describe the files at commit `315e2e2`/`d09e1b2`, not today's working tree.
-Never regenerate, rescore in place or "tidy" this evidence; new experiments write to new directories.
+```powershell
+npm run typecheck
+node --test --test-timeout=180000 scripts/think-rt/workspace.test.mjs scripts/think-rt/timeline.test.mjs
+node scripts/think-rt/workspace-preview.mjs --originals
+```
 
-## 8. Resume routing confirmation preparation
-1. At `e9abb48`, typecheck, the public-fixture runner dry run, all 10 evaluation tests, all 42 fake-provider workerd tests, and the targeted safety, accounting and Responses suites passed. The 44 E1 evidence hashes and all historical scores also verified. Recheck the relevant suites if changing code or moving to a different environment.
-2. Use the [E1-L closure](experiments/e1l-results.md) for the targeted follow-up and public development pack. A fresh independent confirmation uses a new owner-held set and the [freeze checklist](experiments/e1l-proposed.md). Keep the original set, new held-out prompts and all keys outside this workspace.
-3. Preserve the Luna profile and accepted smoke evidence. The per-call credential-source limitation remains documented. The Gateway match for one call is pricing evidence and provider invoice reconciliation remains unverified.
-4. An authorized emergency shutdown uses `node scripts/mode.mjs shutdown --confirm` and requires two exact-version status reads to confirm intake is closed. Reconcile the original experiment ledger separately. See the [restoration procedure](experiments/luna-compat-smoke.md#restore-echo-on-success-or-stop).
+Use a real Python 3 for local checks. Run `npm run test:think-rt` after SDK changes. For setup, the test matrix and porting evidence, see [development](development.md).
 
-## 9. Remaining limitations (full list: `docs/limitations.md`)
-Luna credential-source audit, provider invoice reconciliation and provider retention terms remain unverified. Approval execution disabled (P2-05); per-actor access and Think purge open (P2-09); Timeline extraction is synthetic in echo; no live extraction (E2/E3); Studio is single-token; `mira-dev` is behind `main`; container-loss detection during initialization is delayed; Word pagination defect; live cancellation and gateway-side spend limits unverified. Experiments and Skills guidance not covered here: `docs/phase2-proposal.md`, `docs/utilities.md`.
+## Authorization boundary
 
-## 10. What is not authorized (needs the owner, per session)
-Any deploy (including echo), any paid model call (Luna, gpt-oss, Claude), any new cloud resource, secrets or credential changes, Unified Billing, installing Docker/WSL, real clinical data, E1-L execution, E2/E3, approval execution, upgrading dependencies. **No sealed answer key or held-out set belongs in this workspace.**
+Use synthetic data and the existing local setup. Deployments, paid calls, chargeable container work, new resources, dependency installs or changes, and credential changes require separate owner approval. Keep echo defaults, paired accounting, authorization and artifact integrity controls. Do not add automatic retries, put sealed evaluation material in the workspace or push without owner approval. [Shared project rules](../AGENTS.md)

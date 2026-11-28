@@ -1,6 +1,6 @@
 # Private clinical workspace owner test
 
-The two-turn Studio workflow is implemented and locally exercised with the pinned Think and Computer SDKs and a scripted Responses provider. Live workspace use is blocked pending separate owner authorization for the deployment and paid run.
+The owner confirmed all eight local usability checklist items and then completed the authorized two-turn SIM-HARBOR live test using prepared representations. These are the procedures for that completed test and its local preview. Any new live test requires separate owner authorization. The next owner milestone uses SIM-DAL originals. [SIM-HARBOR closure](clinical-workspace-owner-test-results.md) · [SIM-DAL preview](original-document-owner-test.md)
 
 ## Try Studio locally
 
@@ -14,7 +14,7 @@ Open the loopback URL printed by the command in a browser and enter the local pr
 
 1. Create a fresh case named **SIM-HARBOR**. Check the synthetic-data acknowledgement in the document upload form and upload the [SIM-HARBOR originals](../../evals/clinical-workspace/README.md). Upload the memo PDF first on its own for the scripted preview, then upload the DOCX and XLSX.
 2. In **준비된 읽기 자료 연결 (JSON)**, select the three companion JSON files, check the synthetic-data acknowledgement and click **읽기 자료 연결**. Check that each document shows **준비된 읽기 자료**. Keep the original filenames and bytes.
-3. In **Think 대화**, enter the first request below. Check the reservation acknowledgement and click **Think에 요청**. The simulated preview uses the same acknowledgement control as a future live test. Watch **도구 활동** and open **요청 당시 문서** to inspect consulted sources and download originals.
+3. In **Think 대화**, enter the first request below. Check the reservation acknowledgement and click **Think에 요청**. The simulated preview uses the same acknowledgement control as the live workflow. Watch **도구 활동** and open **요청 당시 문서** to inspect consulted sources and download originals.
 4. After the first turn completes, enter the follow-up below and click **후속 요청 보내기** with the acknowledgement checked. Download the XLSX from the second turn.
 5. Refresh the browser and check that the same case opens with both requests, their individual source snapshots, the outcomes and the XLSX download. Reopen it from the case list as a second check. Stop the preview with Ctrl+C when finished. A new preview process uses fresh local state.
 
@@ -36,15 +36,15 @@ Run `node --test --test-timeout=180000 scripts/think-rt/workspace.test.mjs`. The
 
 The continuation-refusal test verifies a safely published partial workbook and the next turn's verified draft reference. The booking test verifies that a confirmed zero-dispatch release returns a slot, concurrent attempts compete for the remaining slot, and a dispatch still occupies a slot when spend is zero or unresolved. The Studio recovery test executes the production case panel with DOM and network-failure doubles against the real local SDK routes. It interrupts the POST before delivery and after acceptance, reloads, and verifies one dispatch and an enabled follow-up.
 
-Browser interaction and native Office rendering remain unverified. Clinical reasoning, real provider timing and live workspace behavior remain unverified.
+The local checks establish integration with scripted provider responses. The owner also verified browser usability, and the completed live test records real provider timing, task outcomes and authenticated delivery for SIM-HARBOR. Independent quality on unseen tasks and native Office rendering remain open. [Owner-test closure](clinical-workspace-owner-test-results.md)
 
-## Proposed live authorization
+## Recorded live procedure
 
-After separate owner approval, use one fresh SIM-HARBOR case in the existing private [mira-dev Studio](https://mira-dev.warwarsn.workers.dev/) and the existing Studio token. Use the two browser requests above and capture the downloaded original tracker. The experiment and case each enforce two execution slots. Active requests, all dispatches, and unresolved usage occupy slots. A confirmed release with zero dispatch returns its slot. The experiment and case also cap recorded bookings at six, including releases. There are no automatic resubmissions.
+The authorized test used one fresh SIM-HARBOR case in private mira-dev Studio and the two browser requests above. The experiment and case each enforced two execution slots. Active requests, all dispatches and unresolved usage occupy slots. A confirmed release with zero dispatch returns its slot. The experiment and case also cap recorded bookings at six, including releases. There are no automatic resubmissions.
 
 The limits are $0.10 per turn and $0.30 each for the case and experiment. The Luna-only Responses route allows up to 10 invocations, 32,000 estimated input tokens and 3,072 output tokens per invocation, and 120 seconds per turn. Retries are disabled. These are list-price controls. Gateway invoice reconciliation remains separate.
 
-Use the standing [owner Gateway attestation](../development.md#standing-mira-dev-ai-gateway-attestation). The mode command checks echo and accounting before enabling the profile. Run this command only after approval. Select a fresh experiment ID if this proposed ID already has bookings.
+The activation command below is recorded for reproducibility. This experiment is closed. The mode command checks echo and accounting before enabling the profile. [Standing Gateway attestation](../development.md#standing-mira-dev-ai-gateway-attestation)
 
 ```powershell
 npm.cmd run mode:think -- --confirm --workspace --experiment workspace-owner-01 --cap-usd 0.30 --model openai/gpt-6-luna --byok-alias default
@@ -54,4 +54,4 @@ The mode command verifies the exact serving version twice. Use the browser steps
 
 ## Document coverage
 
-Think reads bounded text and original-location metadata supplied with the registered representation. Native grep searches within the turn's read-only workspace. Think cannot inspect original binary layout, scanned pages, formulas, merged cells, or omitted text through these tools. Each turn stages up to eight sources of up to 6 KiB each and 16,000 bytes total. The catalog identifies coverage gaps. Direct UTF-8 CSV, JSON and HTML reading, self-serve binary representation generation, and broader conversation history are deferred. Future ingestion should use approved format-aware readers and carry verified original locations, consistent with the [E2 results](e2-conversion-results.md).
+The SIM-HARBOR test used bounded operator-prepared text and original-location metadata. Native grep searched the turn's read-only workspace. Each turn staged up to eight sources of up to 6 KiB each and 16,000 bytes total. Coverage was limited to what the prepared readings included. The later SIM-DAL workflow uses bounded original-file selections. [E2 results](e2-conversion-results.md) · [Original-document coverage](original-document-owner-test.md#capabilities-and-limits)

@@ -1,8 +1,17 @@
-# Foundation closure: recorded limitations (owner acceptance 2026-11-27)
+# Known limitations
 
-The private Think Timeline demonstration is restricted to short synthetic TXT and MD sources. The first paid run produced a reviewable draft, but its final continuation exceeded the estimated input cap and Studio withheld the workbook. The recovered draft answers the site questions with a material ambiguity in its study-versus-site scope column. Reliable end-to-end delivery, broader clinical performance and full Think-state purge remain unverified. [First live Timeline result](experiments/think-timeline-first-live-results.md)
+## Original-document workspace
 
-Partial publication after a known pre-dispatch capacity refusal is locally exercised. Unclassified failures still withhold the workbook. The successful engineering confirmation exercised the revised limit, publication path and study-scope guidance on the repeated synthetic case. Native Excel opening was verified. Local Excel licensing blocked an edit-and-save check. [Engineering confirmation](experiments/think-timeline-engineering-confirmation.md)
+- Original PDF, DOCX and XLSX reading is implemented at `200bccc`. Six focused tests locally exercised the pinned SDK workflow with scripted binary reads and a fake model provider. The deployed parser path, trusted snapshot startup, container reuse and teardown, staging and processing latency, and container compute cost require real measurements.
+- Korean source fidelity through the actual original readers remains unverified. PDF coverage is limited to text-layer pages and detected tables. DOCX coverage is limited to main body structure. Excel reads return stored values and do not recalculate formulas. OCR, complex layout handling, advanced editing and rendering, and native Office rendering or edit-and-save behavior remain deferred or unverified for this workflow. [Originals procedure](experiments/original-document-owner-test.md)
+- Think follows up using one eligible previous exchange, including a verified partial artifact reference where available. Broader conversation history and direct CSV, JSON and HTML reading are deferred. The original source snapshot stays associated with each booked turn. Full removal of Think conversation state during case purge is still open.
+- Agent-authored Skill drafting and owner-reviewed promotion are planned. Broader CRA knowledge, company SOP integration and independent evaluation on unseen clinical tasks remain open. The local tests establish integration. The Timeline engineering confirmation and SIM-HARBOR owner runs establish that the tested synthetic workflows worked in Studio. [Milestone evidence](handoff.md#milestones-and-evidence)
+
+## Timeline demonstrations
+
+The first live Timeline run on short synthetic TXT and MD sources staged a workbook and then hit the input cap. The recovered workbook had a study-versus-site scope ambiguity. The engineering confirmation on the same case exercised successful artifact delivery and opened the workbook in Excel. Local licensing blocked an edit-and-save check. Partial publication after a known pre-dispatch capacity refusal is locally exercised. Unclassified failures still withhold the workbook. [First live result](experiments/think-timeline-first-live-results.md) · [Engineering confirmation](experiments/think-timeline-engineering-confirmation.md)
+
+## Foundation closure (owner acceptance 2026-11-27)
 
 Accepted: the deployed integration results (ADR-14, commit 7d013d0). The Document Agent Foundation is ready for targeted closure acceptance. These limitations are **recorded and preserved**, not scheduled for another remediation cycle. Evaluation baselines (`gate2-baseline`, `runs/judge-eval`, `runs/rev-eval`, the protected blind case) and existing Studio functionality are preserved.
 
@@ -18,8 +27,8 @@ Accepted: the deployed integration results (ADR-14, commit 7d013d0). The Documen
 
 Other carried items (from the review and ADRs, unchanged): Studio case list capped at 200 R2 index objects; the DO end path is verified by echo containers and unit/shim tests but not by a paid run after the remediation; a Judge setup differs from the writer's (seeding would not apply); `runs/` evidence is git-ignored (local only); no per-run compute-cost accounting.
 
-## Added by E1 (Think routing experiment)
-- **Think exposes built-in workspace tools to the model** (`read`, `ls`, `find`, `grep`, and also `write`, `edit`, `delete`, `exec` on the agent's own virtual workspace). Not removed in v0; observed in 4 of 40 requests (E1). They do not reach case files or other systems, but they are unintended capability and consume steps. Remove before any use beyond experiments.
+## Historical E1 routing limits
+- **Workspace tool exposure in E1.** The original v0 profile exposed read and mutation tools on the agent's own virtual workspace in 4 of 40 requests. The later private workspace gives Think only scoped, allowlisted read access for case sources.
 - **Think's v0 routing configuration is not tuned:** default 256 output-token limit truncated replies, step budget too tight; routing accuracy 60% on the development set (`docs/experiments/e1-report.md`).
 - **Think agent state is not purged by the case-purge route** (the E1 cases' Think transcripts remain in the dev environment).
 - **A new deployment can take up to about a minute to serve every request;** status read immediately after a deploy may show the previous configuration (the mode scripts now re-check for up to two minutes).
@@ -36,15 +45,7 @@ The tested Responses path is Cloudflare runtime verified and paid model verified
 - **The boundary depends on SDK internals:** `createAI` calling `binding.fetch("https://workers-binding.ai/ai-gateway/gateways/<id>/openai/v1/responses")` and Think calling `getAIBinding()` for string models. Re-run `npm run test:think-rt` and `npm run test:luna-compat` after any `agents`, `@cloudflare/think`, `ai` or `@ai-sdk/openai` change.
 - **Windows development:** a real Python 3 is required (`python3` may be the Store stub); LF-pinned paths are enforced by `.gitattributes`, a pre-existing Windows checkout needs its tracked files refreshed once (see `docs/development.md`). `runs/` evidence is git-ignored and must be copied; `npm run verify:e1-evidence` proves the copy.
 
-## Private clinical workspace
-
-- The opt-in original reader uses a reader-only container snapshot and has locally exercised fake-provider and fake-reader integration. Actual snapshot startup, parser behavior in that container, rendering, and resource charges require separate verification before any live run.
-
-- The owner-test path uses prepared reading files for PDF, DOCX and XLSX. Automatic binary ingest, OCR, original layout and spreadsheet formulas are outside this milestone. Representation locations are operator-supplied and carry explicit coverage. The original remains available through authenticated Studio download.
-- The conversation reuses one eligible previous exchange from the same case. Safely published partial turns provide an authenticated draft reference and source references. The original evidence comes from the new turn's own source snapshot. Direct CSV, JSON and HTML reading and broader history are deferred. The local fake-provider integration does not establish clinical quality or production latency.
-
-## Added by Phase 2 remediation (2026-11-27)
+## Open Phase 2 items
 - **Approval execution is disabled** (P2-05 open): approvals are not yet bound to immutable source versions, actor, expiry and execution identity. Required before any execution-capable Think test.
-- **Think behaviour is verified only against a fake provider** (real tool-call formatting, reasoning-token accounting, `max_tokens`/`reasoning_effort` acceptance and retry behaviour under retryable errors are unverified). The deployment-assurance scripts are unit-tested but were not run against a deployment.
 - **Shared Studio trust domain and Think state retention** (P2-09): no per-actor access; purge does not clear Think messages/approvals; the case list now hides internal ledgers.
-- **Timeline:** study separation is a guard (flag + refuse), not per-study timelines; quote grounding is syntactic; document-level metadata is ungrounded; no span/hash source references; XLSX publication lacks download re-hash and staged verify/settle.
+- **Legacy deterministic Timeline utility.** Study separation refuses mixed studies. Quote grounding is syntactic and document-level metadata is ungrounded. The utility lacks span/hash references and staged verification, paired settlement and download re-hashing used by the later Think artifact flow.

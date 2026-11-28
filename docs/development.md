@@ -8,7 +8,7 @@ agents 0.34.1 · @ai-sdk/openai 4.0.125 (declared 2026-11-28; it was already loc
 
 ## Run locally (no container, no cost)
 ```
-npm install
+npm ci                                # for a fresh checkout when installation is authorized
 cp .dev.vars.example .dev.vars          # MIRA_API_TOKEN only
 npm run dev -- --enable-containers=false # Worker, R2 (local), ProjectAgent (Think) work; DocumentAgent cannot (needs a container)
 ```
@@ -19,7 +19,9 @@ The caller polls `GET /api/tasks/<id>`; polling also nudges staging/collection f
 ## Run with real containers (needs Linux/WSL+Docker, **or** a private deploy)
 Echo path (no model, free of model spend): `MIRA_RUNTIME=echo` (default) and `POST /api/tasks` with `simulateOutput:true`. The echo adapter is run **with the document toolchain setup** (`DOCUMENT_SETUP`), so it exercises container start, apt/pip/npm/fonts/skills install and snapshot time, staging (binary in), an in-container copy, collection (binary out), R2 re-read and hash check, and records a toolchain probe (`toolchainProbe` in the run record: soffice, pdftoppm, python libs, Korean fonts, skills, node/npm, agent user). Because echo settles almost instantly, staging happens after settle in this mode. Setup is per Durable Object, so every new run re-installs the toolchain (see decisions ADR-4; MEASURED 2026-11-27: ~66-70 s on standard-3, not 10-20 min).
 
-## Private development deploy (owner authorization required)
+## Initial private development provisioning (historical)
+The existing `mira-dev` environment does not need these setup steps for the original-document milestone. Provisioning, credential changes and deployments require separate owner authorization.
+
 Prereqs: Cloudflare account on **Workers Paid ($5/mo; Containers need it)**, `wrangler login`, R2 enabled.
 ```
 npx wrangler r2 bucket create mira-files
@@ -34,49 +36,41 @@ Paid enablement (separate, explicit step), primary path = **AI Gateway BYOK**: t
 
 The owner attests that the existing Gateway requires provider credentials, the OpenAI BYOK alias is `default`, and payload logging, response caching and Gateway retries are disabled. The earlier Luna compatibility smoke and E1-L experiment used this configuration. Use this standing attestation for authorized experiments on this Gateway. Reopen verification only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known Gateway management API HTTP 403 and unavailable per-call credential-source metadata do not trigger a recheck. Each run still requires its own authorization, runtime and profile verification, and metered request guards.
 
-## Verification matrix (this milestone)
-| Check | Level | Result |
-|---|---|---|
-| `npm install`, lockfile | statically verified | OK |
-| `tsc --noEmit` | statically verified | passes |
-| `wrangler types` / `wrangler deploy --dry-run` (bindings: 2 DOs, container policy `durable_object`, R2, vars) | statically verified | OK; bundle 6.9 MiB / 1.36 MiB gzip with Think + ContainerHarness together |
-| Both harnesses in one Worker | statically verified + locally exercised | bundles; Think DO runs under `wrangler dev` |
-| Worker auth (401), R2 binary upload, unknown-task refusal, Project Agent paid-gate refusal | locally exercised (`--enable-containers=false`) | OK |
-| DocumentAgent construction | locally exercised | fails as designed without a container (`GET /api/tasks/<id>` returns 500 locally) |
-| Container start, setup snapshot, staging, binary in/out, artifact collection | **Cloudflare runtime verified (echo, private `mira-dev` deploy, 2 runs)** | OK; see decisions "Echo runtime evidence 2026-11-27" |
-| Skill discovery paths, Korean fonts, LibreOffice render, DOCX in Word | Cloudflare runtime verified (echo) | skills dirs present (docx/pdf/xlsx); Claude Code *discovering* them is not verified. Image inspection by the model: not verified (Gate 1) |
-| Usage/duration reporting | implemented | **not verified**: harness usage events are live-only without cache fields; durable usage incl. cache tokens is read from Claude Code's session JSONL (assumed path/format) |
-| Echo smoke (container + toolchain probe + real DOCX edit/PDF/PNG round trip) | **Cloudflare runtime verified** | OK; DOCX opened in desktop Word via COM; Korean renders in PDF/PNG |
-| Claude Code / document agent works | **Paid model verified (Gate 1, one run, synthetic 4-row Korean DOCX)** | OK: native `claudeCode()` via AI Gateway BYOK, claude-sonnet-5-5; see decisions "Gate 1 results". S01 (Gate 2, one run): complete draft at ~$0.38, 214 s; first-pass quality good, see decisions "Gate 2 results"; independent comparison pending |
+## Local verification for the original-document milestone
 
-## Known blockers and unverified assumptions
-1. No local container path on this machine (WSL distro needed). 2. Debian package names and the pip/npm setup in `src/runtime/setup.ts` are unverified (apt-get on trixie, `pymupdf` wheel, LibreOffice headless in a container). 3. `ctx.waitUntil` may not keep a long drive loop alive; the poll-driven `status()` re-enters, but a run with no client polling may settle uncollected until the next poll (the container stays up 30 min). 4. Visual inspection: Claude Code can read PNGs, but whether the daemon/CLI passes image content through is unverified; the task Skill asks for render-and-inspect, Gate 1 must confirm. 5. Whether `exec(..., {stdin:"pipe"})` with `user:"agent"` behaves as typed (documented in `workers-types`, never run). 6. Staging waits for the operation to be `running`; if the agent's first tool call beats staging, it waits on `.staged` by instruction. 7. Judge, Project Agent delegation, Study/Site context, versioned-document store: not built (by scope).
+Use the existing lockfile dependencies. These commands use the local SDK host and fake provider without starting a document container:
 
-## Proposed first paid smoke test (Gate 1) — needs owner approval
-Synthetic Korean DOCX (title + 2-col table, same as the Candidate B feasibility fixture) uploaded via `PUT /api/files`; task: "copy to work/, change the title text, add one table row, render to PDF, inspect the page image, write the DOCX to output/". Settings: `claude-sonnet-5-5`, `MIRA_MAX_TURNS=25`, one private deploy, one run (plus at most one retry if infrastructure, not the model, failed).
-Acceptance: deliverable retrieved via `GET .../artifacts/<name>` with matching sha256, opens in Word, Korean renders; recorded: first-start duration, run duration, tool-call count, usage events.
-Run it after the echo deploy test has shown the toolchain installs. Timing caveat: the toolchain install is per Durable Object, so this first run includes it (and every later run would too, unless the per-run-DO design is changed).
-Budget estimate (**assumption, pricing not verified**): Candidate B's equivalent run was ~39k input / 1.9k output tokens; Claude Code adds a system prompt and several turns, so plan **~$0.50–2 of model spend; set a hard $5 cap** via an Anthropic spend limit on the key. Cloudflare: $5/mo Workers Paid if not already subscribed; container time for the first-start install (~10–20 min on standard-3) plus the run should be cents and within included allotments (verify on the dashboard afterwards).
+```powershell
+npm run typecheck
+node --test --test-timeout=180000 scripts/think-rt/workspace.test.mjs scripts/think-rt/timeline.test.mjs
+node scripts/think-rt/workspace-preview.mjs --originals
+```
+
+Run `npm run test:think-rt` after an SDK change. The focused suite and preview use scripted binary reads. Follow the originals procedure for real library smoke checks in an already provisioned Linux environment and the separate container-compute authorization needed before a live test. Earlier specialist echo, Gate 1 and Gate 2 results are recorded in the decisions log. [Originals procedure](experiments/original-document-owner-test.md) · [Decisions and historical verification](decisions.md)
 
 ## Dev deploy (done 2026-11-27, owner-authorized, echo only)
 `npx wrangler deploy --env dev` -> worker `mira-dev` (https://mira-dev.warwarsn.workers.dev, every route bearer-authed), R2 `mira-files-dev`, secret `MIRA_API_TOKEN` (env dev). No Docker needed: the managed image is built by the platform. Echo-only test routes: `POST /api/echo/<runId>/{state,stop,wake,rerun}` (refused when `MIRA_RUNTIME=claude`). Client: `scripts/cf-echo-test.mjs`. In Git Bash set `MSYS_NO_PATHCONV=1` when passing `/api/...` paths.
 
 ## Template snapshot (experiment, default off) and diagnostics
-`MIRA_SEED_SETUP=true` (set with `wrangler deploy --var MIRA_SEED_SETUP:true`; not in wrangler.jsonc): fresh runs start from the template DO's setup snapshot (measured 2-14 s instead of 66-172 s). Admin routes (bearer auth): `POST /api/admin/template/build` (runs setup once via the echo adapter, ~90 s, idempotent, rebuilds when older than 7 days), `/state`, `/reset`; `/corrupt` is a test helper refused when `MIRA_RUNTIME=claude`. After changing `src/runtime/setup.ts` steps, task Skills or the Claude Code version, call `/reset` then `/build` (otherwise seeded starts find a mismatched key and fall back to full setup). Before a paid run: do a free seeded echo run; a failed seeded start invalidates the template and loses that run.
+`MIRA_SEED_SETUP=true` enables historical specialist seeding. Fresh specialist runs start from the template DO's setup snapshot (measured 2–14 s instead of 66–172 s). Admin routes require bearer auth. `POST /api/admin/template/build` runs setup via the echo adapter and can consume container compute. `/state` reports the snapshot and `/reset` invalidates it. Echo-only `/corrupt` is a test helper. Setup changes can invalidate a snapshot key. Verify the trusted originals snapshot and its actual startup under the separately approved originals procedure. [Originals procedure](experiments/original-document-owner-test.md#before-any-live-owner-test)
 `MIRA_TOOL_PROFILE=lean`: also disallow 16 orchestration tools (-19.9k fixed tokens). Default: full tool set.
 Echo-only diagnostics (bearer auth, fixed scripts): `POST /api/echo/<runId>/diag/skills`, `/diag/capture[?disallow=A,B]` (real CLI against a localhost stub: no model, no credentials), `/diag/render?name=<staged input>`. Git Bash needs `MSYS_NO_PATHCONV=1`.
 
 Template notes (after the 2026-11-27 fixes): `POST /api/admin/template/state` shows record, workspace record, marker, failure count and the template container's isolation report. `build` is single-flight and rebuilds from scratch when the template is missing, invalid or older than 7 days. A run's `restoration` field is the evidence that a seeded start really restored the template; `seeded: "attempted"` alone is not. The paid route rejects `seedBogus`, `simulateOutput` and any unknown option; fault injection exists only on echo runs (`--seed-bogus`, `/api/admin/template/corrupt?mode=id|age`). Echo diagnostics now include `/diag/isolation`.
 
 ## Document Studio (private development UI)
+
+For the Think workspace, use the [originals preview](experiments/original-document-owner-test.md) or the [prior prepared-source runbook](experiments/clinical-workspace-owner-test.md). Think profiles and the optional Claude specialist have distinct activation gates. The deployed version recorded in the [handoff](handoff.md#baseline-and-deployment) is the latest verified state.
+
+### Optional Claude specialist
 **URL:** https://mira-dev.warwarsn.workers.dev/ (the page is public static code with no secret; everything behind it needs the token).
 **Login:** paste the Studio token, which is in the git-ignored file `runs/.studio-token` (readable only by your Windows account). It lives only in that browser tab's sessionStorage. The admin token (`runs/.admin-token`) is a different secret and does NOT open the Studio; the Studio token does NOT open any admin, diagnostic, echo or template route (`npm run test:studio-auth` checks the whole matrix, 25 checks). This is temporary development authentication: use Cloudflare Access or per-user auth before wider CRA testing.
 **Using it (Korean UI):** create a case -> tick the synthetic-data acknowledgement (required again for every upload batch, enforced by the server, recorded with a timestamp) -> upload documents (mark one as the blank template; evidence for revisions is marked separately) -> pick a task or write a custom request -> start. The page shows runtime (Echo or Live AI), whether paid execution is on, models, tool profile, per-run and per-case budget estimates, elapsed time, estimated and CLI-reported cost, artifacts (download, PDF/image/text preview, SHA-256), the automatic document verification, and the Judge findings with the CRA-confirmation list. From a finished run you can request a Judge review; from Judge findings you select findings to apply or reject, add notes or evidence, and request a revision (a new run; every version stays).
-**Paid mode:** mira-dev stays echo/false. `npm run mode:status` shows what is deployed; `npm run mode:live -- --confirm` enables real, paid execution (30-turn cap, lean tools); `npm run mode:echo` restores echo mode and refuses while a run is active or accounting is unavailable. The Studio cannot change the mode. Every paid task needs an explicit confirmation panel in the Studio. Restore echo mode after each experiment.
+**Paid specialist mode.** Only an owner-authorized operator can enable an approved profile. The Studio cannot change the mode. Restore echo after an experiment using its runbook and verify the exact restored version twice. Every paid task requires explicit confirmation in Studio.
 **Budget (estimates, not hard caps):** per run $1.00, per case $2.00, minimum $0.25 to start, set by deployment variables (`MIRA_BUDGET_*`) and enforced server-side: one small Durable Object per case serializes reservations, failed/aborted runs count, unreadable usage blocks further paid starts, and a durable guard job aborts a run at its estimated limit or fails closed when usage cannot be read (an in-flight request can overshoot; the Anthropic credit balance remains the only hard cap).
 **Tests (no model, no cost):** `npm run test:studio-auth`, `npm run test:studio-e2e` (needs `MIRA_BASE`, `IN_DIR` with synthetic DOCX files), `POST /api/admin/selftest` (simulated-usage ledger/guard tests).
 **Blind Judge case:** `npm run blind-case:prepare` creates a protected case from the 14 original E1 files and the preserved Gate 2 run after verifying its three artifacts against `runs/gate2-baseline.sha256`. After a Judge run: `npm run judge:contamination -- judge-<uuid>` (reads the run's session log and fails if the Judge used or read any writer task Skill).
-**Operator-only deletion (never from the Studio):** `POST /api/admin/case-purge` with the admin token and `{"caseId":"case-...","confirm":"case-..."}` erases the case's ledger, its runs' durable records, `runs/<id>/` objects (artifacts, previews, traces), `studio/<case>/` uploads and the index entry. It refuses protected evaluation baselines. For an accidentally uploaded sensitive file, purge the whole case, then confirm with `wrangler r2 object list mira-files-dev --prefix studio/<case>/`. This is a development policy, not a production retention design.
+**Operator-only deletion.** `POST /api/admin/case-purge` with the admin token and `{"caseId":"case-...","confirm":"case-..."}` covers the case ledger, specialist records, `runs/<id>/`, `studio/<case>/` uploads and the index entry. Protected baselines are refused. Think conversation state is outside this purge path. [Retention limitation](limitations.md)
 
 ## Foundation remediation (2026-11-27 review): tests, operations, recovery
 **Non-LLM tests (no deploy, no network, no cost):**

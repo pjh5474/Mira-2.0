@@ -1,11 +1,10 @@
 # Mira 2.0
 
-Cloudflare-native clinical-research Agent platform: Think Project Agent + Claude Code Document Agent (ContainerHarness) + Skills/context. Setup milestone: deployment-ready, **not yet run in a container or with a paid model**.
+Mira is a project-aware, Skill-driven CRA Agent Platform on Cloudflare. Think with GPT-6-Luna discovers case sources, interprets evidence, selects Skills, invokes tools and produces source-linked replies and editable artifacts. Claude Code Harness is available as an optional specialist for document workflows.
 
-- `AGENTS.md` - rules for coding agents; `docs/handoff.md` - current state, setup on a new machine, evidence preservation, first review actions
-- `docs/architecture.md` - what exists and how the parts fit
-- `docs/decisions.md` - ADRs and evidence log
-- `docs/development.md` - versions, local run, private deploy, verification matrix, blockers, first paid smoke test
-- `src/` - Worker (`index.ts`), `agents/` (Project, Document), `runtime/` (gate, setup, container file boundary), `tasks/`
-- `skills/tasks/` - CRA task Skills; `skills/document/` - vendored pinned Anthropic document Skills (reference/licence; the container installs the same commit)
-- `experiments/managed-skills/` - Candidate B (Anthropic managed Skills), reference only
+Private Studio has completed a two-turn synthetic owner test. Bounded reading of uploaded PDF, DOCX and XLSX originals is implemented and locally exercised with a scripted reader and fake provider. The real reader backend still needs verification. Live use requires separate owner authorization.
+
+- [Session handoff](docs/handoff.md) for the current baseline, milestone evidence and the next review.
+- [Architecture](docs/architecture.md), [decisions](docs/decisions.md) and [limitations](docs/limitations.md) for product and runtime boundaries.
+- [Development](docs/development.md) and the [SIM-DAL local preview](docs/experiments/original-document-owner-test.md) for setup and verification.
+- [Project rules for coding agents](AGENTS.md).
