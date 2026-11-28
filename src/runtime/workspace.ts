@@ -35,13 +35,13 @@ async function run(c: Container, cmd: string[], user?: string): Promise<{ code: 
   return { code, out, err };
 }
 
-export async function writeFile(c: Container, path: string, bytes: Uint8Array, user = "agent"): Promise<void> {
+export async function writeFile(c: Container, path: string, bytes: Uint8Array, user = "agent", signal?: AbortSignal): Promise<void> {
   // path is passed as $1, never interpolated into the script
   const p = await c.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && cat > "$1"', "sh", path], {
     stdin: "pipe",
     stdout: "ignore",
     stderr: "pipe",
-    user
+    user, ...(signal ? { signal } : {})
   });
   const w = p.stdin!.getWriter();
   await w.write(bytes);

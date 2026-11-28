@@ -7,9 +7,21 @@ import { handleStudio } from "../../src/studio/api";
 import { studioAuthorized } from "../../src/studio/auth";
 import { serveStatic } from "../../src/studio/static";
 import { timelineKey, workspaceWorkbookName } from "../../src/utilities/timeline/think-workbook";
+import { sha256Hex } from "../../src/runtime/workspace";
+import type { DocumentReadRequest } from "../../src/runtime/document-reader";
+import { dalReading } from "./original-fixtures";
 export { CaseLedger };
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
+  protected async readBookedOriginal(request: DocumentReadRequest) {
+    const view = await this.env.CaseLedger.getByName(this.name).view();
+    const source = view.files.find((f) => f.name === request.sourceName && f.sha256 === request.sha256);
+    if (!source || request.caseId !== this.name) throw new Error("test reader scope mismatch");
+    const object = await this.env.MIRA_FILES.get(source.key);
+    if (!object || await sha256Hex(new Uint8Array(await object.arrayBuffer())) !== request.sha256) throw new Error("test original differs");
+    return { ...dalReading(request), initializationMs: request.ordinal === 1 ? 12 : 0, stagingMs: 2, processingMs: 3 };
+  }
+  protected async stopBookedOriginal() { /* The local test has no container. */ }
   #probe: "run" | "fetch" | undefined;
   #probeResult: string | undefined;
   #ageNextStep = false;

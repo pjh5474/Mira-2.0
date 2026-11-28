@@ -116,27 +116,51 @@ function quoteLocation(text: string, quote: string) {
 export const WorkspaceWorkbookInput = z.strictObject({
   sheets: z.array(z.strictObject({
     name: label(31),
-    columns: z.array(z.strictObject({ header: label(60), width: z.number().int().min(10).max(64) })).min(1).max(10),
-    rows: z.array(z.array(z.union([z.string().max(350), z.number(), z.boolean(), z.null()])).max(10)).min(1).max(30)
+    columns: z.array(z.strictObject({ header: label(60), width: z.number().int().min(10).max(64).optional() })).min(1).max(10),
+    rows: z.array(z.array(z.union([z.string().max(350), z.number(), z.boolean(), z.null(),
+      z.strictObject({ date: z.iso.date() }),
+      z.strictObject({ evidence: z.array(z.number().int().min(1).max(16)).min(1).max(8) })
+    ])).max(10)).min(1).max(30)
   })).min(1).max(3),
-  evidence: z.array(evidence).min(1).max(16)
+  evidence: z.array(z.strictObject({ source: z.string().regex(/^source-[0-9]{2}(?:-part-[0-9]{2})?\.txt$/), quote: label(350) })).min(1).max(16)
 });
 type WorkspaceWorkbook = z.infer<typeof WorkspaceWorkbookInput>;
+export type WorkbookExcerpt = { source: WorkspaceSource; location: string; text: string; limitations: string };
 
-export async function makeWorkspaceWorkbook(workspace: ThinkWorkspace, runId: string, sources: WorkspaceSource[], input: WorkspaceWorkbook) {
+export async function makeWorkspaceWorkbook(workspace: ThinkWorkspace, runId: string, sources: WorkspaceSource[], input: WorkspaceWorkbook,
+  excerpts = new Map<string, WorkbookExcerpt>()) {
   if (input.sheets.some((sheet) => sheet.name.toLowerCase() === "sources" || sheet.rows.some((row) => row.length !== sheet.columns.length))) {
     throw new Error("Each workbook row needs the same width as its header, and Sources is reserved for evidence.");
   }
   const refs = [];
   for (const [index, ref] of input.evidence.entries()) {
-    const source = sources.find((entry) => entry.alias === ref.source);
+    const excerpt = excerpts.get(ref.source);
+    const source = excerpt?.source ?? sources.find((entry) => entry.alias === ref.source);
     if (!source) throw new Error("evidence source is outside this request");
-    const text = await workspace.fs.readFile(`${timelineRoot(runId)}/${ref.source}`, { encoding: "utf8" });
+    const text = excerpt?.text ?? await workspace.fs.readFile(`${timelineRoot(runId)}/${ref.source}`, { encoding: "utf8" });
     const quote = lf(ref.quote);
+    if (!text.includes(quote)) throw new Error(`evidence E${index + 1} quote does not occur in ${ref.source}`);
     refs.push([`E${index + 1}`, source.name, source.sha256, source.representation?.sha256 ?? null,
-      quoteLocation(text, quote), quote, source.representation?.locations ?? "Original text lines", source.representation?.limitations ?? null]);
+      excerpt ? `${excerpt.location} · ${quoteLocation(text, quote)} in reading result` : quoteLocation(text, quote),
+      quote, excerpt?.location ?? source.representation?.locations ?? "Original text lines", excerpt?.limitations ?? source.representation?.limitations ?? null]);
   }
-  return buildXlsx([...input.sheets, {
+  const sheets = input.sheets.map((sheet) => {
+    const rows = sheet.rows.map((row) => row.map((cell) => {
+      if (cell === null || typeof cell !== "object") return cell;
+      if ("date" in cell) {
+        if (cell.date < "1900-01-01") throw new Error("Excel date cells must be on or after 1900-01-01");
+        return new Date(cell.date + "T00:00:00Z");
+      }
+      if (cell.evidence.some((id) => id > refs.length)) throw new Error("evidence reference has no Sources entry");
+      return cell.evidence.map((id) => `E${id}`).join(", ");
+    }));
+    const columns = sheet.columns.map((column, i) => ({
+      ...column, width: column.width ?? Math.min(44, Math.max(14, column.header.length + 3,
+        ...rows.map((row) => typeof row[i] === "string" ? Array.from(String(row[i])).length + 3 : 14)))
+    }));
+    return { name: sheet.name, columns, rows };
+  });
+  return buildXlsx([...sheets, {
     name: "Sources",
     columns: ["Evidence ID", "Original file", "Original SHA-256", "Representation SHA-256", "Reading location", "Exact quote", "Available locations", "Limitations"]
       .map((header) => ({ header, width: header === "Exact quote" ? 64 : 26 })),

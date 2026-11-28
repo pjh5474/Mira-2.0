@@ -2,7 +2,7 @@
 // a file only through a case's records (never by an arbitrary storage key). Nothing here can change the runtime configuration,
 // the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
-import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, WORKSPACE_TOOLS, thinkRequestUsd, workspaceFlag, workspaceProfileReady } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, originalsEnabled, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools } from "../runtime/think-accounting";
 import { thinkRoute } from "../runtime/pricing";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { checkGate } from "../runtime/gate";
@@ -49,7 +49,8 @@ export const studioConfig = (env: Env) => ({
   thinkTimelineProfile: { ...TIMELINE_PROFILE, activeTools: [...TIMELINE_TOOLS] },
   thinkWorkspaceEnabled: workspaceProfileReady(env)
     && thinkUnavailableReason(env as ThinkGateEnv, "openai/gpt-6-luna", "case-00000000-0000-0000-0000-000000000000") === null,
-  thinkWorkspaceProfile: { ...WORKSPACE_PROFILE, activeTools: [...WORKSPACE_TOOLS], approvalExecution: false },
+  thinkOriginalsEnabled: originalsEnabled(env) && workspaceProfileReady(env),
+  thinkWorkspaceProfile: { ...WORKSPACE_PROFILE, activeTools: workspaceTools(originalsEnabled(env)), approvalExecution: false },
   // Exact deployed version (Workers version metadata): lets the mode scripts prove WHICH deployment answers, not just that some deployment matches the mode.
   version: (env as { CF_VERSION_METADATA?: { id?: string } }).CF_VERSION_METADATA?.id ?? null,
   thinkExperiment: env.MIRA_THINK_EXPERIMENT_ID ? { id: env.MIRA_THINK_EXPERIMENT_ID, capUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0) } : null,
@@ -164,14 +165,17 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const runs = await Promise.all(c.runs.map(async (r) => {
       if (r.role === "utility") { const u = await readUtilityRecord(env, caseId, r.runId).catch(() => null); return u ? utilityRunView(u, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r }; }
       if (r.role === "think") {
+        const think = env.ProjectAgent.getByName(caseId);
+        const execution = await think.recordedRun(r.runId).catch(() => null);
         const art = (r.task === "document-timeline" || r.task === "clinical-workspace") && r.settled && !r.unreconciled && !r.uncertain
-          ? await env.ProjectAgent.getByName(caseId).timelineArtifact(r.runId).catch(() => null) : null;
-        return { runId: r.runId, role: r.role, status: art?.partial ? "partial_completion" : art ? "collected" : "unknown", finished: r.settled, ledger: r, artifacts: art ? [art] : [] };
+          ? await think.timelineArtifact(r.runId).catch(() => null) : null;
+        return { runId: r.runId, role: r.role, status: execution?.state ?? "unknown", elapsedMs: execution?.elapsedMs ?? null,
+          finished: r.settled, ledger: r, artifacts: art ? [art] : [] };
       }
       const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r };
     }));
     c = await L.view();
-    const files = (await checkLegacyText(env.MIRA_FILES, caseId, c.files)).map(sourceAvailability);
+    const files = (await checkLegacyText(env.MIRA_FILES, caseId, c.files)).map((file) => sourceAvailability(file, originalsEnabled(env) && workspaceProfileReady(env)));
     return json({ id: c.id, title: c.title, createdAt: c.createdAt, files, acks: c.acks.map((a) => ({ at: a.at, expiresAt: a.expiresAt, remaining: a.remaining })), budget: budgetOf(c, limits.perCaseUsd), runs });
   }
 

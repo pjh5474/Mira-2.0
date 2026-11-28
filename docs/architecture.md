@@ -20,6 +20,8 @@ The engineering confirmation completed the same frozen request under the revised
 
 The private clinical workspace is implemented and locally exercised. A separate opt-in Luna profile enforces two execution slots across the experiment and in its case, with a bounded allowance for verified zero-dispatch releases. Think uses native stored messages, Skills and read-only Computer tools, including grep. Each booked turn fixes its source identities and representation metadata. A follow-up receives the latest eligible completed exchange or a settled partial outcome with a verified draft reference and source references. Prepared PDF, DOCX and XLSX readings link to immutable originals by SHA-256 and carry coverage limits. Workbooks use agent-selected sheets and the shared exporter, staged storage, authorization, integrity and paired settlement controls. Studio can recover a booked request by key and presents its outcome, ordered tool activity, consulted sources and workbook availability. [Workspace owner test](experiments/clinical-workspace-owner-test.md)
 
+The opt-in original-file reader uses private RPC to the existing DocumentAgent binding. A booked Think turn may start one no-egress reader container from the existing toolchain snapshot. It verifies and stages case-authorized originals, executes bounded fixed library commands, and returns short selections with locations and limitations. The workbook tool can cite an exact selection returned in the same turn. TXT and MD stay in the read-only Computer workspace. This path is implemented and the fake integration is locally exercised. [Originals owner procedure](experiments/original-document-owner-test.md)
+
 ## Components
 | Part | What it is | Status |
 |---|---|---|

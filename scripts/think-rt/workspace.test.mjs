@@ -20,8 +20,8 @@ const workbook = {
 };
 const use = (name, args, extra) => ({ kind: "tool", name, args, ...extra });
 
-async function studio(t) {
-  const h = await start({ ...modeVars("think", mode), MIRA_STUDIO_TOKEN: token, AI_GATEWAY_ID: "gw-rt" });
+async function studio(t, variables = {}) {
+  const h = await start({ ...modeVars("think", mode), MIRA_STUDIO_TOKEN: token, AI_GATEWAY_ID: "gw-rt", ...variables });
   t.after(() => h.stop());
   const request = (path, method = "GET", body, auth = true) => {
     const raw = Buffer.isBuffer(body);
@@ -72,6 +72,72 @@ async function studio(t) {
   });
   return { h, request, json, create, add, attach, register, submit, history, finish };
 }
+
+test("original-only Studio workflow verifies Korean evidence, typed dates, paired settlement and recorded run history", async (t) => {
+  const { h, request, json, create, add, submit, history, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const { id } = await create("SIM-DAL");
+  const path = `/cases/${id}`;
+  const originals = ["dal-release-memo.pdf", "dal-handover.docx", "dal-register.xlsx"];
+  const other = `/cases/${(await create("Unrelated synthetic case")).id}`;
+  for (const name of originals) {
+    const source = await readFile(new URL(`../../evals/clinical-originals/${name}`, import.meta.url));
+    await add(path, name, source);
+    const original = await request(`${path}/files?name=${name}`);
+    assert.equal(original.status, 200);
+    assert.deepEqual(Buffer.from(await original.arrayBuffer()), source);
+    assert.equal((await request(`${other}/files?name=${name}`)).status, 404);
+  }
+  assert.ok((await json(path)).files.every((file) => file.access === "original" && !file.representation));
+  await h.script([use("read", { path: "sources.txt" }), use("activate_skill", { name: "docx-original" }),
+    use("readDocument", { source: "document-99", page: 1 }), use("readDocument", { source: "document-01", page: 1 }),
+    use("readDocument", { source: "document-02", table: 1 }), use("readDocument", { source: "document-03", sheet: "개시대장", range: "A2:G2" }),
+    { kind: "text", text: "교육기록 확인 필요 (dal-handover.docx, Body table 1). Written sponsor release is required (dal-release-memo.pdf, page 1)." }]);
+  const first = await submit(path, "Summarize SIM-DAL readiness and cite the original records.");
+  const firstTurn = await finish(path, first);
+  assert.equal(firstTurn.state, "answered", JSON.stringify(firstTurn));
+  assert.match(firstTurn.reply, /교육기록/);
+  assert.deepEqual(firstTurn.sources.filter((source) => source.consulted).map((source) => source.name), originals);
+  const summary = (await json(path)).runs.find((run) => run.runId === first.thinkRunId);
+  assert.equal(summary.status, "answered");
+  assert.equal(summary.elapsedMs, firstTurn.elapsedMs);
+  assert.ok(summary.elapsedMs > 0);
+  const firstCalls = await h.calls();
+  const wire = JSON.stringify(firstCalls.at(-1).inputs.body);
+  assert.match(wire, /merged with R1C1/);
+  assert.match(wire, /outside this turn/);
+  assert.match(wire, /2036-06-17/);
+  assert.match(wire, /stored result: None/);
+  const tracker = {
+    sheets: [{ name: "개시 추적", columns: [{ header: "할 일" }, { header: "목표일" }, { header: "근거" }],
+      rows: [["교육기록 확인", { date: "2036-06-17" }, { evidence: [1] }]] }],
+    evidence: [{ source: "source-03-part-01.txt", quote: "B2 [text]: 교육기록 미확인" }]
+  };
+  await h.script([use("readDocument", { source: "document-03", sheet: "개시대장", range: "A2:G2" }),
+    use("buildWorkbook", { ...tracker, evidence: [{ ...tracker.evidence[0], source: "source-02-part-02.txt" }] }),
+    use("buildWorkbook", tracker), { kind: "text", text: "Workbook ready. [Download](sandbox:/workspace/workbook.xlsx)" }]);
+  const second = await submit(path, "Create an editable tracker for the items in your previous brief.");
+  const secondTurn = await finish(path, second);
+  assert.equal(secondTurn.state, "answered", JSON.stringify(secondTurn));
+  assert.ok(secondTurn.activity.some((event) => event.tool === "buildWorkbook" && !event.ok));
+  const route = secondTurn.artifact.downloadPath.slice("/api/studio".length);
+  const artifact = await request(route);
+  assert.equal(artifact.status, 200);
+  const bytes = Buffer.from(await artifact.arrayBuffer());
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), secondTurn.artifact.sha256);
+  const zip = unzipSync(bytes);
+  const data = Object.values(zip).map((value) => strFromU8(value)).join("\n");
+  for (const expected of ["교육기록 확인", "dal-register.xlsx", "개시대장!A2:G2", "yyyy-mm-dd", "frozen", "E1"]) assert.ok(data.includes(expected), expected);
+  assert.equal((await request(route, "GET", undefined, false)).status, 401);
+  assert.equal((await request(route.replace(path, other))).status, 404);
+  assert.deepEqual(await history(path), [firstTurn, secondTurn]);
+  for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
+    assert.equal(ledger.runs.length, 2);
+    assert.ok(ledger.runs.every((run) => run.settled && !run.uncertain && !run.unreconciled));
+  }
+  const readings = (await h.agent(id, "requestRecord", first.thinkRunId)).documentReads;
+  assert.deepEqual(readings.map((entry) => entry.initialization_ms), [12, 0, 0]);
+  assert.ok(readings.every((entry) => entry.processing_ms === 3));
+});
 
 test("private Studio preserves case context, original sources and a settled workbook across two pinned SDK turns", async (t) => {
   const { h, request, json, create, add, attach, register, submit, history, finish } = await studio(t);
@@ -232,6 +298,7 @@ test("Studio resolves an interrupted POST across reload, reusing the original ke
   const js = await readFile(new URL("../../src/studio/app.js.txt", import.meta.url), "utf8");
   const panelCode = js.slice(0, js.indexOf("(async function start()"));
   const storage = new Map(), posts = [];
+  const downloads = [];
   const requestText = "Prepare the initial brief.";
   await h.script([{ kind: "text", text: "The initial brief was delivered." }]);
   const fetchStudio = async (method, path, body) => {
@@ -260,8 +327,8 @@ test("Studio resolves an interrupted POST across reload, reusing the original ke
     }
     const timers = new Map();
     let timerId = 0;
-    const panel = runInNewContext(`${panelCode}\nSTATUS = testStatus; apiJson = fetchStudio; refreshCase = async () => {}; workspacePanel(caseId);`, {
-      testStatus: status, fetchStudio, caseId: id, crypto, AbortSignal,
+    const [panel, renderTurn] = runInNewContext(`${panelCode}\nSTATUS = testStatus; apiJson = fetchStudio; refreshCase = async () => {}; download = recordDownload; [workspacePanel(caseId), workspaceTurn];`, {
+      testStatus: status, fetchStudio, caseId: id, crypto, AbortSignal, recordDownload: (...args) => downloads.push(args),
       setTimeout: (callback) => { timers.set(++timerId, callback); return timerId; },
       clearTimeout: (key) => timers.delete(key),
       document: { getElementById: () => new Element(), createElement: (tag) => Object.assign(new Element(), { tag }),
@@ -269,12 +336,12 @@ test("Studio resolves an interrupted POST across reload, reusing the original ke
       sessionStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) }
     });
     const flatten = (node) => [node, ...(node.children || []).flatMap(flatten)];
-    const control = (tag, text) => flatten(panel).find((node) => node.tag === tag && (text === undefined || node.textContent === text));
+    const control = (tag, text, root = panel) => flatten(root).find((node) => node.tag === tag && (text === undefined || node.textContent === text));
     const poll = async () => {
       const [next, callback] = timers.entries().next().value ?? [];
       if (callback) { timers.delete(next); await callback(); }
     };
-    return { panel, control, poll, timers };
+    return { panel, control, renderTurn, poll, timers };
   }
   const initial = reload();
   await initial.poll();
@@ -310,4 +377,14 @@ test("Studio resolves an interrupted POST across reload, reusing the original ke
   await reopened.poll();
   assert.match(reopened.panel.textContent, /The initial brief was delivered/);
   assert.equal(reopened.control("button", "후속 요청 보내기").disabled, false);
+  const casePath = `/cases/${id}`;
+  const downloadPath = `${casePath}/runs/${found.runId}/artifacts/workbook.xlsx`;
+  const draft = { ...found, reply: "Draft ready. [Download](sandbox:/workspace/workbook.xlsx)",
+    artifact: { name: "workbook.xlsx", downloadPath: `/api/studio${downloadPath}` } };
+  const panel = reopened.renderTurn(casePath, draft);
+  assert.doesNotMatch(panel.textContent, /sandbox:/);
+  reopened.control("button", "XLSX 다운로드", panel).events.click();
+  assert.deepEqual(downloads, [[downloadPath, "workbook.xlsx"]]);
+  const wrongRoute = reopened.renderTurn(casePath, { ...draft, artifact: { ...draft.artifact, downloadPath: "/api/studio/cases/unrelated" } });
+  assert.equal(reopened.control("button", "XLSX 다운로드", wrongRoute), undefined);
 });

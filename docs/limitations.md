@@ -38,6 +38,8 @@ The tested Responses path is Cloudflare runtime verified and paid model verified
 
 ## Private clinical workspace
 
+- The opt-in original reader uses a reader-only container snapshot and has locally exercised fake-provider and fake-reader integration. Actual snapshot startup, parser behavior in that container, rendering, and resource charges require separate verification before any live run.
+
 - The owner-test path uses prepared reading files for PDF, DOCX and XLSX. Automatic binary ingest, OCR, original layout and spreadsheet formulas are outside this milestone. Representation locations are operator-supplied and carry explicit coverage. The original remains available through authenticated Studio download.
 - The conversation reuses one eligible previous exchange from the same case. Safely published partial turns provide an authenticated draft reference and source references. The original evidence comes from the new turn's own source snapshot. Direct CSV, JSON and HTML reading and broader history are deferred. The local fake-provider integration does not establish clinical quality or production latency.
 

@@ -2,6 +2,7 @@ import type { ThinkWorkspace } from "@cloudflare/think";
 import { z } from "zod";
 import { digest, timelineRoot } from "../utilities/timeline/think-workbook";
 import type { CaseFile, CaseState, TextReadingIssue } from "./ledger-core";
+import { ORIGINAL_FILE_BYTES } from "../runtime/document-reader";
 
 const MAX_SOURCE_BYTES = 6144;
 const MAX_TOTAL_BYTES = 16000;
@@ -51,12 +52,12 @@ export async function checkLegacyText(bucket: R2Bucket, caseId: string, files: C
   return checked;
 }
 
-export function sourceAvailability(file: CaseFile) {
+export function sourceAvailability(file: CaseFile, originals = false) {
   const { name, size, sha256, role, at, ackId, representation, textReadingIssue } = file;
   const reading = representation && { sha256: representation.sha256, size: representation.size,
     reader: representation.reader, locations: representation.locations, limitations: representation.limitations };
   const access = directSource(name) ? size > MAX_SOURCE_BYTES ? "too_large" : textReadingIssue ? "unreadable" : "direct"
-    : reading ? "prepared" : binarySource(name) ? "needs_representation" : "unsupported";
+    : reading ? "prepared" : binarySource(name) ? originals ? size <= ORIGINAL_FILE_BYTES ? "original" : "too_large" : "needs_representation" : "unsupported";
   const reason = textReadingIssue && {
     invalid_utf8: "The original is not valid UTF-8.",
     empty_text: "The original has no readable text.",
@@ -66,13 +67,14 @@ export function sourceAvailability(file: CaseFile) {
   return { name, size, sha256, role, at, ackId, access, ...(reason ? { reason } : {}), representation: reading };
 }
 
-export type WorkspaceSource = Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null };
-export type WorkspaceSnapshot = { title: string; files: CaseFile[] };
+export type WorkspaceSource = Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null; documentId?: string };
+export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean };
 
 export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[] {
   let count = 0, total = 0;
   return snapshot.files.map((file, index) => {
-    const { ackId: _ackId, at: _at, ...info } = sourceAvailability(file);
+    const { ackId: _ackId, at: _at, ...info } = sourceAvailability(file, snapshot.originals);
+    if (info.access === "original") return { ...info, alias: null, documentId: `document-${String(index + 1).padStart(2, "0")}` };
     if (info.access !== "direct" && info.access !== "prepared") return { ...info, alias: null };
     const size = info.representation?.size ?? info.size;
     if (size > MAX_SOURCE_BYTES || count >= MAX_READABLE || total + size > MAX_TOTAL_BYTES) return { ...info, access: "turn_limit", alias: null };
@@ -105,6 +107,6 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
   return catalog;
 }
 
-export const workspaceSnapshot = async (bucket: R2Bucket, { id, title, files }: CaseState): Promise<WorkspaceSnapshot> => ({
-  title, files: await checkLegacyText(bucket, id, files)
+export const workspaceSnapshot = async (bucket: R2Bucket, { id, title, files }: CaseState, originals = false): Promise<WorkspaceSnapshot> => ({
+  title, files: await checkLegacyText(bucket, id, files), ...(originals ? { originals } : {})
 });

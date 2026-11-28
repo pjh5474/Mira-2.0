@@ -8,6 +8,9 @@ evals/**               text eol=lf
 evals/clinical-workspace/*.pdf  binary
 evals/clinical-workspace/*.docx binary
 evals/clinical-workspace/*.xlsx binary
+evals/clinical-originals/*.pdf  binary
+evals/clinical-originals/*.docx binary
+evals/clinical-originals/*.xlsx binary
 docs/experiments/**    text eol=lf
 docs/reviews/**        text eol=lf
 *.sh                   text eol=lf

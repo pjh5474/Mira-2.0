@@ -17,6 +17,9 @@ import DIAG_RENDER_PY from "../runtime/diag-render.py";
 import DIAG_ISOLATION_PY from "../runtime/diag-isolation.py";
 import VERIFY_DOCX_PY from "../runtime/verify-docx.py";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../tasks/types";
+import READ_ORIGINAL from "../runtime/read-original.py";
+import { ORIGINAL_FILE_BYTES, ORIGINAL_INIT_MS, ORIGINAL_OUTPUT_BYTES, ORIGINAL_PROCESS_MS, ORIGINAL_READS_PER_TURN, originalKind, readerSelection, Reading, ReadDocumentInput, type DocumentReadRequest, type DocumentReadResult } from "../runtime/document-reader";
+import { originalsEnabled, workspaceProfileReady, WORKSPACE_PROFILE } from "../runtime/think-accounting";
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
 
@@ -85,6 +88,7 @@ export class DocumentAgent extends DurableObject<Env> {
   readonly lifecycle = Lifecycle.install(this).use(this.harness).use(this.guard);
   #inflight: Promise<void> | null = null;
   #building: Promise<Omit<TemplateBuild, "joined">> | null = null;
+  #readingOriginal = false;
 
   #agent(): ContainerAgent {
     if (this.env.MIRA_RUNTIME !== "claude" || this.ctx.id.name === TEMPLATE_NAME) {
@@ -110,6 +114,116 @@ export class DocumentAgent extends DurableObject<Env> {
     });
     // No client-side retry storms: Claude Code's own API retries off (checked: CLAUDE_CODE_MAX_RETRIES in 2.1.289).
     return { ...agent, env: { ...agent.env, CLAUDE_CODE_MAX_RETRIES: "0" } };
+  }
+
+  /** Internal capability. The named object and its container belong to one already-booked Think turn. */
+  async readOriginal(req: DocumentReadRequest): Promise<DocumentReadResult> {
+    const named = `reader-${req.runId}`;
+    if (this.ctx.id.name !== named || !/^think-[0-9a-f-]{36}$/.test(req.runId) || !/^case-[0-9a-f-]{36}$/.test(req.caseId) || !/^[0-9a-f]{64}$/.test(req.sha256) ||
+        !originalsEnabled(this.env) || !workspaceProfileReady(this.env) || this.env.MIRA_RUNTIME !== "echo" ||
+        this.env.MIRA_PAID_EXECUTION !== "false" || this.env.MIRA_THINK_ENABLED !== "true") throw new Error("original reader is disabled");
+    if (this.#readingOriginal) throw new Error("read one original selection at a time");
+    this.#readingOriginal = true;
+    try {
+      if (!Number.isInteger(req.ordinal) || req.ordinal < 1 || req.ordinal > ORIGINAL_READS_PER_TURN || !Number.isSafeInteger(req.deadlineAt) ||
+          req.deadlineAt <= Date.now() || req.deadlineAt > Date.now() + WORKSPACE_PROFILE.durationMs) throw new Error("invalid reader limits");
+      const input = ReadDocumentInput.parse(req.input);
+      const kind = originalKind(req.sourceName);
+      if (!kind) throw new Error("unsupported original format");
+      readerSelection(kind, input);
+      const [study, experiment] = await Promise.all([
+        this.env.CaseLedger.getByName(req.caseId).view(),
+        this.env.CaseLedger.getByName(`experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`).view()
+      ]);
+      const reserved = (row: { runId: string; role: string; settled: boolean; reservedUsd: number; uncertain?: boolean; unreconciled: boolean }) =>
+        row.runId === req.runId && row.role === "think" && !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === WORKSPACE_PROFILE.requestUsd;
+      const source = study.files.find((entry) => entry.name === req.sourceName && entry.sha256 === req.sha256);
+      if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace") || !experiment.runs.some(reserved) ||
+          !source?.key.startsWith(`studio/${req.caseId}/inputs/`) || source.size > ORIGINAL_FILE_BYTES) throw new Error("original is outside the booked reader scope");
+      const lease = await this.ctx.storage.get<{ caseId: string; deadlineAt: number; ordinal: number }>("reader:lease");
+      if (lease && (lease.caseId !== req.caseId || lease.deadlineAt !== req.deadlineAt || req.ordinal <= lease.ordinal)) throw new Error("reader lease mismatch or reused operation");
+      const check = async () => {
+        if (Date.now() >= req.deadlineAt || await this.ctx.storage.get("reader:closed")) throw new Error("reader turn has ended");
+      };
+      await check();
+      const c = containerOf(this.ctx);
+      let initializationMs = 0;
+      if (!lease) {
+        const started = Date.now();
+        const template = await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateSeed();
+        if (!template?.record.snapshot.id || !template.marker) throw new Error("approved toolchain snapshot is unavailable");
+        await check();
+        await this.ctx.storage.put("reader:lease", { caseId: req.caseId, deadlineAt: req.deadlineAt, ordinal: req.ordinal });
+        await check();
+        const startupDeadline = Math.min(req.deadlineAt, started + ORIGINAL_INIT_MS);
+        if (Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
+        const lifetime = String(Math.max(1, Math.ceil((req.deadlineAt - Date.now()) / 1000)));
+        c.start({ containerSnapshot: template.record.snapshot, instance: "standard-3", enableInternet: false,
+          entrypoint: ["/usr/bin/timeout", lifetime, "/usr/bin/sleep", lifetime] });
+        try {
+          while (!c.running && Date.now() < startupDeadline) await new Promise((resolve) => setTimeout(resolve, 200));
+          if (!c.running || Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
+          await check();
+          await c.setInactivityTimeout(Math.max(1000, req.deadlineAt - Date.now()));
+          await writeFile(c, "/tmp/mira-reader/read.py", new TextEncoder().encode(READ_ORIGINAL), "agent",
+            AbortSignal.timeout(Math.max(1, startupDeadline - Date.now())));
+          initializationMs = Date.now() - started;
+        } catch (error) {
+          await c.destroy().catch(() => undefined);
+          throw error;
+        }
+      } else {
+        if (!c.running) throw new Error("reader container ended; no restart is permitted for this turn");
+        await this.ctx.storage.put("reader:lease", { ...lease, ordinal: req.ordinal });
+      }
+      await check();
+      const stagedAt = Date.now();
+      const path = `/tmp/mira-reader/${source.sha256}.${kind}`;
+      const stageKey = `reader:staged:${source.sha256}.${kind}`;
+      const stageSignal = AbortSignal.timeout(Math.max(1, Math.min(ORIGINAL_PROCESS_MS, req.deadlineAt - Date.now())));
+      if (!await this.ctx.storage.get(stageKey)) {
+        const object = await this.env.MIRA_FILES.get(source.key);
+        if (!object || object.size !== source.size) throw new Error("original is unavailable");
+        const bytes = new Uint8Array(await object.arrayBuffer());
+        if (await sha256Hex(bytes) !== source.sha256 || stageSignal.aborted) throw new Error("original integrity or staging deadline failed");
+        await check();
+        await writeFile(c, path, bytes, "agent", stageSignal);
+        const permissions = await c.exec(["chmod", "0444", path], { user: "agent", stderr: "ignore", signal: stageSignal });
+        if (await permissions.exitCode !== 0) throw new Error("original staging permissions failed");
+        await this.ctx.storage.put(stageKey, true);
+      }
+      const stagingMs = Date.now() - stagedAt;
+      await check();
+      const processingAt = Date.now();
+      const safetyMs = Math.max(1, Math.min(ORIGINAL_PROCESS_MS, req.deadlineAt - processingAt));
+      const process = await c.exec(["timeout", "-k", "1s", `${safetyMs / 1000}s`, "python3", "-I", "/tmp/mira-reader/read.py", kind, path, JSON.stringify(input)],
+        { user: "agent", stdout: "pipe", stderr: "ignore", signal: AbortSignal.timeout(safetyMs) });
+      const reader = process.stdout!.getReader();
+      const bytes = [];
+      let size = 0;
+      try {
+        for (;;) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          size += chunk.value.byteLength;
+          if (size > ORIGINAL_OUTPUT_BYTES) { process.kill(9); throw new Error("reader response exceeded its budget"); }
+          bytes.push(chunk.value);
+        }
+      } finally { reader.releaseLock(); }
+      if (await process.exitCode !== 0) throw new Error("original processing did not complete");
+      await check();
+      const output = JSON.parse(await new Blob(bytes).text());
+      if (typeof output?.error === "string") throw new Error(output.error.slice(0, 240));
+      return { ...Reading.parse(output), initializationMs, stagingMs, processingMs: Date.now() - processingAt };
+    } finally {
+      this.#readingOriginal = false;
+    }
+  }
+
+  async stopOriginalReader(runId: string) {
+    if (this.ctx.id.name !== `reader-${runId}` || !/^think-[0-9a-f-]{36}$/.test(runId)) throw new Error("reader identity mismatch");
+    await this.ctx.storage.put("reader:closed", true);
+    await this.ctx.container?.destroy();
   }
 
   // ---- RPC (called from the authenticated Worker) -------------------------------------------------

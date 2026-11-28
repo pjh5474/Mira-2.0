@@ -11,6 +11,10 @@ The accepted end-to-end FAIL is preserved. The [engineering confirmation](experi
 
 The private clinical workspace is implemented and locally exercised with SIM-HARBOR and a fake Responses provider. A loopback preview and the synthetic documents are ready for owner testing. Live activation requires separate authorization. [Owner procedure](experiments/clinical-workspace-owner-test.md)
 
+The authorized SIM-HARBOR owner test is closed. Both Luna turns answered and settled in both ledgers. The original tracker remains downloadable after verified echo restoration. Studio fidelity and reading uploaded originals are the next priorities. [Owner-test closure and plan](experiments/clinical-workspace-owner-test-results.md)
+
+The original-document milestone is implemented, with a scripted SIM-DAL local workflow and a separately gated reader path. The live environment remains in echo. [Local owner procedure and limitations](experiments/original-document-owner-test.md)
+
 ## 2. Status of each claim (vocabulary: implemented / statically verified / locally exercised / Cloudflare runtime verified / paid model verified / blocked)
 | Area | Status |
 |---|---|
