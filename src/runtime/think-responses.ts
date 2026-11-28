@@ -1,7 +1,7 @@
 // Pure rules for the OpenAI Responses API route of the Think model boundary (no Cloudflare imports; unit-tested under plain Node).
 // The Worker-side boundary (ProjectAgent.getAIBinding().fetch) uses these to (1) refuse any outbound request that is not exactly the declared profile and
 // (2) read usage from the provider's own terminal event. Nothing here keeps request or response text.
-import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS } from "./think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_TOOLS } from "./think-accounting";
 import { SseFrames } from "./sse-frames";
 import { thinkVendorModel } from "./pricing";
 
@@ -149,9 +149,9 @@ function validInput(item: unknown, tools: readonly string[]): boolean {
  * The outbound request must be EXACTLY the declared Luna profile; anything else is refused before it can reach the provider. Checked on what is actually
  * about to be sent (URL, method, headers and body as the SDK built them), not on configuration values.
  */
-export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; timeline?: boolean }): RequestCheck {
-  const allowedTools: readonly string[] = cfg.timeline ? TIMELINE_TOOLS : ACTIVE_TOOLS;
-  const profile = cfg.timeline ? TIMELINE_PROFILE : THINK_PROFILE;
+export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; timeline?: boolean; workspace?: boolean }): RequestCheck {
+  const allowedTools: readonly string[] = cfg.workspace ? WORKSPACE_TOOLS : cfg.timeline ? TIMELINE_TOOLS : ACTIVE_TOOLS;
+  const profile = cfg.timeline || cfg.workspace ? TIMELINE_PROFILE : THINK_PROFILE;
   const vendor = thinkVendorModel(model);
   if (!vendor) return { ok: false, reason: "this model has no Responses route" };
   if (!cfg.gatewayId || !cfg.byokAlias) return { ok: false, reason: "the gateway id and BYOK alias must be configured" };

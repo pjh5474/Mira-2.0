@@ -14,7 +14,7 @@ const { checkGate } = await imp("src/runtime/gate.ts");
 // ---------------------------------------------------------------------------------------------- mode variables
 test("modes name ALL safety variables explicitly; think never touches the Claude runtime or paid gate", () => {
   const e = modeVars("echo");
-  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false" }, "echo disables both Think and paid execution explicitly");
+  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false" }, "echo disables both Think and paid execution explicitly");
   const th = modeVars("think", { experimentId: "e1", capUsd: 0.4 });
   assert.equal(th.MIRA_RUNTIME, "echo"); assert.equal(th.MIRA_PAID_EXECUTION, "false"); assert.equal(th.MIRA_THINK_ENABLED, "true");
   assert.equal(th.MIRA_THINK_EXPERIMENT_ID, "e1"); assert.equal(th.MIRA_THINK_EXPERIMENT_CAP_USD, "0.4");
@@ -26,13 +26,27 @@ test("modes name ALL safety variables explicitly; think never touches the Claude
 });
 
 test("Timeline mode requires the one-request Luna envelope and exact deployed profile", () => {
-  const opts = { experimentId: "timeline-01", capUsd: 0.03, timeline: true, model: "openai/gpt-6-luna", byokAlias: "default" };
-  assert.equal(modeVars("think", opts).MIRA_THINK_TIMELINE_ENABLED, "true");
-  assert.throws(() => modeVars("think", { ...opts, capUsd: 0.06 }), /--timeline/);
+  const opts = { experimentId: "timeline-02", capUsd: 0.10, timeline: true, model: "openai/gpt-6-luna", byokAlias: "default" };
+  const vars = modeVars("think", opts);
+  assert.equal(vars.MIRA_THINK_TIMELINE_ENABLED, "true");
+  assert.equal(Number(vars.MIRA_THINK_REQUEST_USD), 0.10);
+  assert.equal(Number(vars.MIRA_BUDGET_THINK_USD), 0.10);
+  assert.throws(() => modeVars("think", { ...opts, capUsd: 0.03 }), /--timeline/);
   assert.throws(() => modeVars("think", { ...opts, model: undefined }), /--timeline/);
   const malformed = { thinkTimelineEnabled: true, thinkTimelineProfile: { maxSteps: 11 } };
   assert.ok(violations("think", malformed, { timeline: true }).includes("Timeline profile differs from the approved limits or tools"));
   assert.ok(violations("think", malformed).includes("Timeline readiness differs from the requested mode"));
+  const report = {
+    runtime: "echo", paidExecution: false, thinkEnabled: true, thinkTimelineEnabled: true, version: "timeline-worker",
+    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: opts.model, thinkRoute: "openai-responses",
+    thinkExperiment: { id: opts.experimentId, capUsd: opts.capUsd }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 0.10, thinkBudgetUsd: 0.10,
+    thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
+    thinkTimelineProfile: { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000,
+      activeTools: ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildTimelineWorkbook"] }
+  };
+  assert.deepEqual(violations("think", report, { ...opts, version: report.version }), []);
+  assert.ok(violations("think", { ...report, thinkRequestUsd: 0.03 }, opts).some((issue) => /budget/.test(issue)));
+  assert.ok(violations("think", { ...report, thinkTimelineProfile: { ...report.thinkTimelineProfile, maxInputTokensPerCall: 16000 } }, opts).some((issue) => /Timeline profile/.test(issue)));
 });
 
 test("think mode requires a declared experiment and a sane cap", () => {

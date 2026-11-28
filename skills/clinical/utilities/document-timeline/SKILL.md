@@ -29,3 +29,5 @@ Facts are validated against the source text (quote present, quote contains the d
 
 ## Output rules
 Blank = no source states it. Conflicts show every value. Interpretations are marked. Every finding states the question to resolve. The workbook states that it is decision support.
+
+Keep study-wide events in study-level rows. Use a site identifier only when the source ties the event to that site. Cite study-level events as background for site applicability without repeating them as site-level events.

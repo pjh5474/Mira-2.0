@@ -5,6 +5,7 @@ import type { SkillManifestEntry } from "agents/skills";
 import CORE from "../../skills/clinical/core/SKILL.md";
 import TIMELINE from "../../skills/clinical/utilities/document-timeline/SKILL.md";
 import TIMELINE_SCHEMA from "../../skills/clinical/utilities/document-timeline/references/extraction-schema.md";
+import SITE_READINESS from "../../skills/clinical/site-readiness/SKILL.md";
 
 const FILES: { markdown: string; resources?: { path: string; content: string }[] }[] = [
   { markdown: CORE },
@@ -12,8 +13,9 @@ const FILES: { markdown: string; resources?: { path: string; content: string }[]
 ];
 
 /** Manifest entries for Think's `skills.manifest()`. A file that does not parse is a build-time bug: it throws instead of being skipped. */
-export function clinicalSkillEntries(): SkillManifestEntry[] {
-  return FILES.map((f) => {
+export function clinicalSkillEntries(includeWorkspace = false): SkillManifestEntry[] {
+  const files = includeWorkspace ? [...FILES, { markdown: SITE_READINESS }] : FILES;
+  return files.map((f) => {
     const r = parseSkill(f.markdown);
     if (!r.ok) throw new Error(`clinical Skill does not parse: ${JSON.stringify(r.error)}`);
     if (r.warnings.length) throw new Error(`clinical Skill has warnings: ${JSON.stringify(r.warnings)}`);

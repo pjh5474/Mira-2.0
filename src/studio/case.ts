@@ -4,7 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 
 import {
   budgetOf, markUncertain, reconcileRun, releaseRun, reserveRun, settleRun,
-  type CaseFile, type CaseRun, type CaseState, type Limits, type ReconcileInput, type ReconcileResult, type ReserveInput, type ReserveResult, type Role, type Settle, type SettleResult
+  type CaseFile, type CaseRun, type CaseState, type Limits, type ReadingRepresentation, type ReconcileInput, type ReconcileResult, type ReserveInput, type ReserveResult, type Role, type Settle, type SettleResult
 } from "./ledger-core";
 export { budgetOf };
 export type { BudgetView, CaseFile, CaseRun, CaseState, Limits, Role } from "./ledger-core";
@@ -79,6 +79,17 @@ export class CaseLedger extends DurableObject<Env> {
     return { ok: true };
   }
 
+  async attachRepresentation(ackId: string, name: string, sha256: string, representation: ReadingRepresentation): Promise<boolean> {
+    const c = await this.#load();
+    const original = c.files.find((file) => file.name === name && file.sha256 === sha256);
+    const ack = c.acks.find((value) => value.id === ackId && value.expiresAt >= Date.now() && value.remaining > 0);
+    if (!ack || !original || original.representation || !representation.key.startsWith(`studio/${c.id}/representations/`)) return false;
+    ack.remaining--;
+    original.representation = representation;
+    await this.#save(c);
+    return true;
+  }
+
   /** Serialized by this object (single writer), so concurrent starts cannot both claim the same remaining budget. Logic: ledger-core.ts. */
   async reserve(run: ReserveInput, limits: Limits): Promise<ReserveResult> {
     const c = await this.#load();
@@ -124,7 +135,7 @@ export class CaseLedger extends DurableObject<Env> {
   async purge(): Promise<{ runIds: string[]; inputKeys: string[] }> {
     const c = await this.#load();
     if (c.protectedCase !== false || c.runs.some((r) => r.outcome === "imported")) throw new Error("protected_case"); // fail closed: missing metadata never authorizes a purge
-    const out = { runIds: c.runs.filter((r) => r.outcome !== "imported").map((r) => r.runId), inputKeys: c.files.map((f) => f.key) };
+    const out = { runIds: c.runs.filter((r) => r.outcome !== "imported").map((r) => r.runId), inputKeys: c.files.flatMap((f) => f.representation ? [f.key, f.representation.key] : [f.key]) };
     await this.ctx.storage.deleteAll();
     return out;
   }

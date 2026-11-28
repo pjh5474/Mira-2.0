@@ -10,6 +10,10 @@ The owner established a standing attestation for the existing development AI Gat
 
 The first live Timeline demonstration ended at the input admission guard after workbook staging. The failed turn, known paired settlement and unpublished original workbook are preserved for owner review. [First live Timeline result](experiments/think-timeline-first-live-results.md)
 
+The owner accepted the end-to-end FAIL and authorized local remediation. Keep the agent responsible for reasoning and workbook generation. Preserve a staged workbook after a known pre-dispatch capacity refusal when the existing publication checks pass, with partial completion in Studio and the error in the ledger. Limit the context change to a short staging receipt and removal of duplicated validation payloads. The proposed Timeline confirmation uses a separate 32,000 estimated-input ceiling and $0.10 reservation. E1-L routing retains its profile. [Remediation and verification](experiments/think-timeline-first-live-followup.md)
+
+The authorized engineering confirmation passed one request on the same frozen case and restored echo. This result establishes successful delivery on the repeated fixture. Partial delivery after a failed reply remains locally exercised. [Engineering confirmation](experiments/think-timeline-engineering-confirmation.md)
+
 ## ADR-1 Greenfield (owner, 2026-11-26)
 Old repo `cra-docs-agent` archived as baseline (not migrated). Agent owns reasoning and document production; Mira owns domain (project, task, skills, artifacts); infrastructure owns files, isolation, secrets, artifact storage.
 
@@ -227,3 +231,7 @@ Require a complete freeze-bound, hash-matched run, known paired settlement and i
 ## ADR-25 E1-L closure and targeted routing follow-up
 
 E1-L officially failed at 16/18 lookup correctness against the 90% gate. GPT-6-Luna remains the preferred Project Agent model. Improve family and site guidance, named human referrals, and attachment selection through Skills and model-facing descriptions. Make inventory reads conditional on the request's evidence needs. Keep the runtime profile and shared validators unchanged. Use newly authored public development cases and require a fresh independent confirmation before claiming routing acceptance. E2 conversion preparation proceeds separately under its own authorization. [E1-L closure](experiments/e1l-results.md), [E2 plan](experiments/e2-conversion-investigation.md).
+
+## ADR-26 Private clinical workspace
+
+Add a separately gated two-turn Luna profile and keep the E1-L routing profile and Timeline demonstration separate. Use Think's native submissions and stored conversation with a bounded prior reply, Computer's read-only workspace, and a bundled Site Readiness Skill. Keep future CRA-authored guides, company SOP references and agent-authored draft Skills on the native manifest and workspace path. Authoring, review and promotion are future changes. Register immutable originals and one hash-linked, bounded reading representation per binary source. Continue using the shared XLSX exporter and existing artifact publication controls for user-defined workbook layouts. The private workspace is locally exercised with a fake provider. [Workspace owner test](experiments/clinical-workspace-owner-test.md)

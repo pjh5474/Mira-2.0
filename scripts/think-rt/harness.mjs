@@ -7,7 +7,7 @@ import { join } from "node:path";
 export async function start(vars = {}) {
   const persist = mkdtempSync(join(tmpdir(), "think-rt-"));
   const worker = await unstable_dev("scripts/think-rt/entry.ts", {
-    config: "scripts/think-rt/wrangler.test.jsonc", local: true, persistTo: persist, port: 0,
+    config: "scripts/think-rt/wrangler.test.jsonc", local: true, persistTo: persist, ip: "127.0.0.1", port: 0,
     vars, experimental: { disableExperimentalWarning: true, disableDevRegistry: true, testMode: false, enableContainers: false }, logLevel: "error"
   });
   const post = async (path, body = {}) => (await worker.fetch(`http://t${path}`, { method: "POST", body: JSON.stringify(body) })).json();

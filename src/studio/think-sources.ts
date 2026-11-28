@@ -1,0 +1,68 @@
+import type { ThinkWorkspace } from "@cloudflare/think";
+import { z } from "zod";
+import { digest, timelineRoot } from "../utilities/timeline/think-workbook";
+import type { CaseFile, CaseState } from "./ledger-core";
+
+const MAX_SOURCE_BYTES = 6144;
+const MAX_TOTAL_BYTES = 16000;
+const MAX_READABLE = 8;
+export const representationBodyLimit = 16000;
+const label = (max: number) => z.string().trim().min(1).max(max);
+export const representationInput = z.strictObject({
+  name: label(180), originalSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  reader: label(100), locations: label(140), limitations: label(240),
+  text: z.string().min(1).max(MAX_SOURCE_BYTES)
+});
+export const binarySource = (name: string) => /\.(pdf|docx|xlsx)$/i.test(name);
+const directSource = (name: string) => /\.(txt|md)$/i.test(name);
+export const validSourceText = (text: string) => !!text.trim() && !text.includes("\0") && new TextEncoder().encode(text).length <= MAX_SOURCE_BYTES;
+
+export function sourceAvailability(file: CaseFile) {
+  const { name, size, sha256, role, at, ackId, representation } = file;
+  const reading = representation && { sha256: representation.sha256, size: representation.size,
+    reader: representation.reader, locations: representation.locations, limitations: representation.limitations };
+  const access = directSource(name) ? size <= MAX_SOURCE_BYTES ? "direct" : "too_large"
+    : reading ? "prepared" : binarySource(name) ? "needs_representation" : "unsupported";
+  return { name, size, sha256, role, at, ackId, access, representation: reading };
+}
+
+export type WorkspaceSource = Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null };
+export type WorkspaceSnapshot = { title: string; files: CaseFile[] };
+
+export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[] {
+  let count = 0, total = 0;
+  return snapshot.files.map((file, index) => {
+    const { ackId: _ackId, at: _at, ...info } = sourceAvailability(file);
+    if (info.access !== "direct" && info.access !== "prepared") return { ...info, alias: null };
+    const size = info.representation?.size ?? info.size;
+    if (size > MAX_SOURCE_BYTES || count >= MAX_READABLE || total + size > MAX_TOTAL_BYTES) return { ...info, access: "turn_limit", alias: null };
+    count++;
+    total += size;
+    return { ...info, alias: `source-${String(index + 1).padStart(2, "0")}.txt` };
+  });
+}
+
+export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace, caseId: string, runId: string, snapshot: WorkspaceSnapshot) {
+  const root = timelineRoot(runId);
+  const catalog = workspaceCatalog(snapshot);
+  await workspace.fs.mkdir(root, { recursive: true });
+  for (const [index, info] of catalog.entries()) {
+    if (!info.alias) continue;
+    const file = snapshot.files[index]!;
+    const rep = file.representation;
+    if (!file.key.startsWith(`studio/${caseId}/inputs/`) || (rep && !rep.key.startsWith(`studio/${caseId}/representations/`))) {
+      throw new Error("invalid case source");
+    }
+    if (rep && (await env.MIRA_FILES.head(file.key))?.size !== file.size) throw new Error("original source is unavailable");
+    const object = await env.MIRA_FILES.get(rep?.key ?? file.key);
+    if (!object || object.size !== (rep?.size ?? file.size)) throw new Error("registered reading bytes are unavailable");
+    const bytes = await object.arrayBuffer();
+    const value = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (await digest(bytes) !== (rep?.sha256 ?? file.sha256) || !validSourceText(value)) throw new Error("registered reading bytes are invalid");
+    await workspace.fs.writeFile(`${root}/${info.alias}`, value.replace(/\r\n?/g, "\n"));
+  }
+  await workspace.fs.writeFile(`${root}/sources.txt`, JSON.stringify({ title: snapshot.title, sources: catalog }, null, 2));
+  return catalog;
+}
+
+export const workspaceSnapshot = ({ title, files }: CaseState): WorkspaceSnapshot => ({ title, files });

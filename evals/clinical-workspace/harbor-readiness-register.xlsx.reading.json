@@ -1,0 +1,8 @@
+{
+  "name": "harbor-readiness-register.xlsx",
+  "originalSha256": "996c834a32ce492c21b83bb8ff7e349b1660e8836e5df388d7b753b8f32b9593",
+  "reader": "Prepared synthetic source transcription",
+  "locations": "Readiness register!A1:F8",
+  "limitations": "Values only in sheet order. Dates are displayed in ISO format. No formulas, comments or hidden sheets are represented.",
+  "text": "[Readiness register!A1:F8]\nRow 1: Site | Item | Status | Record date | Assigned role | Note\nRow 2: HBR-014 | Ethics acceptance v2.1 | Documented | 2035-05-17 | Regulatory coordinator | Acceptance logged\nRow 3: HBR-014 | Role training v2.1 | Documented | 2035-05-20 | Site coordinator | Training log received\nRow 4: HBR-014 | Backup access validation | Open | 2035-05-21 | Systems administrator | Target 2035-05-23\nRow 5: HBR-027 | System access validation | Documented | 2035-05-19 | Systems administrator | Site users verified\nRow 6: HBR-027 | Ethics acceptance v2.1 | Expected | 2035-05-21 | Regulatory coordinator | Decision expected 2035-05-26\nRow 7: HBR-027 | Principal investigator training v2.1 | Open | 2035-05-21 | Site coordinator | Training plan pending\nRow 8: HBR-027 | Site initiation visit | Planned | 2035-05-29 | CRA | Tentative operational date\n"
+}

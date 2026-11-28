@@ -14,6 +14,12 @@ The opt-in Think Timeline profile lets Luna directly read a scoped Computer work
 
 The first live Timeline turn staged and hash-verified a draft after reading all four sources. The next inference exceeded the estimated-input cap. Both ledgers settled, and Studio withheld the draft under the terminal-success publication rule. An operator recovered the unchanged draft from private R2 for review, and the deployment returned to echo. [First live Timeline result](experiments/think-timeline-first-live-results.md)
 
+The local remediation lets Studio distinguish workbook completion from final reply completion. An identified pre-dispatch capacity refusal after staging can expose the draft as partial completion once the existing case authorization, terminal usage, paired settlement and integrity checks pass. The ledger retains the error outcome. [Timeline remediation](experiments/think-timeline-first-live-followup.md)
+
+The engineering confirmation completed the same frozen request under the revised Timeline profile. Authorized Studio delivery, paired settlement and access to the same bytes after restoration are Cloudflare runtime verified for the successful path. [Engineering confirmation](experiments/think-timeline-engineering-confirmation.md)
+
+The private clinical workspace is implemented and locally exercised. A separate opt-in Luna profile admits up to two submitted turns per experiment. Think uses native stored messages, Skills and read-only Computer tools. Each booked turn fixes its source identities and representation metadata. A follow-up can receive the preceding completed user and assistant text. Prepared PDF, DOCX and XLSX readings link to immutable originals by SHA-256 and carry coverage limits. Workbooks use agent-selected sheets and the shared exporter, staged storage, authorization, integrity and paired settlement controls. Studio polls native submission state and presents ordered tool activity, consulted sources and workbook availability. [Workspace owner test](experiments/clinical-workspace-owner-test.md)
+
 ## Components
 | Part | What it is | Status |
 |---|---|---|

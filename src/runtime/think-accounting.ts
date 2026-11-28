@@ -11,8 +11,17 @@ export const thinkRequestUsd = (raw: string | undefined) => {
 /** The ONLY tools the routing model can see. Workspace, mutation, resource and script tools are not offered (and Think's capability text is trimmed to match). */
 export const ACTIVE_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"] as const;
 export const TIMELINE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildTimelineWorkbook"] as const;
-export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120_000 } as const;
-/** Hard ceiling for the estimated input of ONE invocation (tokens). Estimated conservatively from characters. */
+export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120_000, maxInputTokensPerCall: 32_000 } as const;
+export const WORKSPACE_TOOLS = ["ls", "find", "read", "activate_skill", "read_skill_resource", "buildWorkbook"] as const;
+export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxRequests: 2, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
+export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_ENABLED?: string }).MIRA_THINK_WORKSPACE_ENABLED === "true";
+export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
+  && (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED !== "true"
+  && env.MIRA_THINK_MODEL === "openai/gpt-6-luna"
+  && Number(env.MIRA_THINK_REQUEST_USD) === WORKSPACE_PROFILE.requestUsd
+  && Number(env.MIRA_BUDGET_THINK_USD) === WORKSPACE_PROFILE.caseUsd
+  && Number(env.MIRA_THINK_EXPERIMENT_CAP_USD) === WORKSPACE_PROFILE.experimentUsd;
+/** Routing ceiling for the estimated input of one invocation. */
 export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
 
 /** Conservative input estimate: 1 token per 2 characters of the serialized request (Korean and JSON tokenize worse than English prose). */
@@ -23,24 +32,25 @@ export type CallState = "dispatched" | "usage" | "nousage" | "error";
 export interface CallRow { n: number; state: CallState; inTok: number; outTok: number; cachedTok?: number; writeTok?: number | null }
 const callUsd = (model: string, c: CallRow) => thinkCostUsd(model, { inputTokens: c.inTok, outputTokens: c.outTok, cachedInputTokens: c.cachedTok ?? 0, ...(c.writeTok === null || c.writeTok === undefined ? {} : { cacheWriteTokens: c.writeTok }) });
 
-export type Admission = { ok: true; estInput: number } | { ok: false; reason: string };
+export type Admission = { ok: true; estInput: number } | { ok: false; reason: string; limit?: "invocations" | "input" | "reservation" };
 
 /**
  * May ONE more model invocation be dispatched for this request? Called before every invocation (including the 2nd..5th step of a request and any
  * continuation), so a reservation bounds invocations, not just admission. All numbers are estimates at list price.
  */
-export function admitInvocation(a: { model: string; rowModel: string; requestUsd: number; calls: CallRow[]; maxCalls: number; inputs: unknown; maxOutputTokens?: number }): Admission {
+export function admitInvocation(a: { model: string; rowModel: string; requestUsd: number; calls: CallRow[]; maxCalls: number; inputs: unknown; maxOutputTokens?: number; maxInputTokensPerCall?: number }): Admission {
   if (a.model !== a.rowModel) return { ok: false, reason: "the model of this request is fixed" };
-  if (a.calls.length >= a.maxCalls) return { ok: false, reason: `at most ${a.maxCalls} model invocations per request` };
+  if (a.calls.length >= a.maxCalls) return { ok: false, reason: `at most ${a.maxCalls} model invocations per request`, limit: "invocations" };
   if (a.calls.some((c) => c.state !== "usage")) return { ok: false, reason: "usage of an earlier invocation is not established; no further invocation" };
   const estInput = estimateInputTokens(a.inputs);
-  if (estInput > MAX_INPUT_TOKENS_PER_CALL) return { ok: false, reason: `input too large (about ${estInput} tokens; limit ${MAX_INPUT_TOKENS_PER_CALL})` };
+  const inputLimit = a.maxInputTokensPerCall ?? MAX_INPUT_TOKENS_PER_CALL;
+  if (estInput > inputLimit) return { ok: false, reason: `input too large (about ${estInput} tokens; limit ${inputLimit})`, limit: "input" };
   // Earlier invocations at their measured usage, plus this one at its worst case (the whole estimated input uncached, the full output cap).
   const prior = a.calls.map((c) => callUsd(a.model, c));
   const next = thinkCostUsd(a.model, { inputTokens: estInput, outputTokens: a.maxOutputTokens ?? THINK_PROFILE.maxOutputTokens });
   if (next === null || prior.some((x) => x === null)) return { ok: false, reason: "model is not priced" };
   const projected = (prior as number[]).reduce((n, x) => n + x, 0) + next;
-  if (projected > a.requestUsd) return { ok: false, reason: `would exceed the request reservation ($${projected.toFixed(4)} > $${a.requestUsd})` };
+  if (projected > a.requestUsd) return { ok: false, reason: `would exceed the request reservation ($${projected.toFixed(4)} > $${a.requestUsd})`, limit: "reservation" };
   return { ok: true, estInput };
 }
 

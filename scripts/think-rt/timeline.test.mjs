@@ -99,7 +99,8 @@ test("pinned Think produces, settles and downloads one authorized Timeline workb
   assert.equal(download.status, 200, `${await download.clone().text()} ${JSON.stringify(outputs.slice(-2))}`);
   const bytes = Buffer.from(await download.arrayBuffer());
   assert.equal(createHash("sha256").update(bytes).digest("hex"), download.headers.get("x-mira-sha256"));
-  assert.equal(outputs.filter((o) => o.includes(download.headers.get("x-mira-sha256"))).length, 2);
+  assert.equal(outputs.filter((o) => o.includes("document-timeline.xlsx") && o.includes("staged")).length, 2);
+  assert.ok(!wire.includes(download.headers.get("x-mira-sha256")), "the model receipt needs no workbook hash");
   const xml = Object.entries(unzipSync(bytes)).filter(([name]) => name.endsWith(".xml")).map(([, data]) => strFromU8(data)).join("\n");
   for (const value of [approval, adoption, effective1, effective2, "Open questions", "SIM-K08", "approval.txt", "Lines 1–2"]) assert.ok(xml.includes(value), value);
   assert.equal((await studio(route(id, run), { auth: false })).status, 401);
@@ -136,6 +137,47 @@ test("pinned Think produces, settles and downloads one authorized Timeline workb
   assert.equal((await studio(route(other, denied))).status, 404);
 
   await h.reset();
+  const invalid = { ...payload, rows: [{ ...payload.rows[0], date: "", qualification: "invalid-workbook-argument" }] };
+  await h.script([
+    use("buildTimelineWorkbook", invalid),
+    use("buildTimelineWorkbook", payload, { commentary: "synthetic context ".repeat(4000) }),
+    answer
+  ]);
+  const limited = await submit(id);
+  const limitedResult = await finish(id, limited);
+  assert.equal(limitedResult.status, "error");
+  assert.match(limitedResult.error, /input too large.*limit 32000/);
+  assert.equal(limitedResult.outcome.state, "partial_completion");
+  const limitedCalls = await h.calls();
+  assert.equal(limitedCalls.length, 2, "the refused continuation never reached the provider");
+  const record = await h.agent(id, "requestRecord", limited.thinkRunId);
+  assert.equal(record.calls.length, 2, "the refused continuation has no durable dispatch row");
+  assert.equal(record.continuation_limit, "input");
+  const retryInput = limitedCalls[1].inputs.body.input;
+  assert.ok(retryInput.some((item) => item.type === "function_call" && item.arguments.includes("invalid-workbook-argument")));
+  const validationOutput = retryInput.find((item) => item.type === "function_call_output");
+  assert.match(JSON.stringify(validationOutput?.output), /workbook arguments did not match/i);
+  assert.doesNotMatch(JSON.stringify(validationOutput.output), /invalid-workbook-argument/);
+  for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
+    const entry = ledger.runs.find((r) => r.runId === limited.thinkRunId);
+    assert.ok(entry?.settled && !entry.uncertain && !entry.unreconciled && entry.spentUsd > 0);
+    assert.equal(entry.outcome, "error");
+  }
+  const partialHistory = await json(`/cases/${id}`);
+  const partialRun = partialHistory.runs.find((r) => r.runId === limited.thinkRunId);
+  assert.equal(partialRun.status, "partial_completion");
+  assert.equal(limitedResult.artifact.downloadPath, "/api/studio" + route(id, limited));
+  const partialDownload = await studio(route(id, limited));
+  assert.equal(partialDownload.status, 200);
+  assert.equal(createHash("sha256").update(Buffer.from(await partialDownload.arrayBuffer())).digest("hex"), limitedResult.artifact.sha256);
+  assert.equal((await studio(route(id, limited), { auth: false })).status, 401);
+  assert.equal((await studio(route(other, limited))).status, 404);
+  await h.agent(id, "testResetAcks", limited.thinkRunId);
+  assert.equal((await studio(route(id, limited))).status, 404);
+  await h.agent(id, "flushSettlements");
+  assert.equal((await studio(route(id, limited))).status, 200);
+
+  await h.reset();
   await h.script([
     use("read", { path: "/workspace/other/private.txt" }),
     use("buildTimelineWorkbook", { ...payload, rows: [{ ...payload.rows[0], evidence: { source: "source-99.txt", quote: approval } }] }),
@@ -143,10 +185,13 @@ test("pinned Think produces, settles and downloads one authorized Timeline workb
     { ...answer, usage: null }
   ]);
   const incomplete = await submit(id);
-  await finish(id, incomplete);
+  const incompleteResult = await finish(id, incomplete);
+  assert.equal(incompleteResult.outcome.state, "uncertain_usage");
+  assert.equal(incompleteResult.artifact, null);
   const failureWire = JSON.stringify(await h.calls());
   assert.match(failureWire, /outside/);
   assert.match(failureWire, /evidence source is outside/);
+  assert.match(failureWire, /staged/, "the workbook was staged before the usage-less continuation");
   assert.equal((await studio(route(id, incomplete))).status, 404);
   for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
     assert.ok(ledger.runs.find((x) => x.runId === incomplete.thinkRunId)?.unreconciled);

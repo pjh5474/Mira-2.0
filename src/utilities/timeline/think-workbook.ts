@@ -1,6 +1,7 @@
 import type { ThinkWorkspace } from "@cloudflare/think";
 import { z } from "zod";
 import { buildXlsx, XLSX_MIME } from "../../export/xlsx";
+import type { WorkspaceSource } from "../../studio/think-sources";
 import { parseWhen } from "./model";
 
 const label = (max: number) => z.string().trim().min(1).max(max);
@@ -20,7 +21,8 @@ export function workbookIdentity(input: WorkbookInput): string {
 }
 export const timelineRoot = (runId: string) => `/workspace/timeline-inputs/${runId}`;
 export const timelineName = "document-timeline.xlsx";
-export const timelineKey = (caseId: string, runId: string) => `studio/${caseId}/think/${runId}/${timelineName}`;
+export const workspaceWorkbookName = "workbook.xlsx";
+export const timelineKey = (caseId: string, runId: string, name = timelineName) => `studio/${caseId}/think/${runId}/${name}`;
 export const digest = async (bytes: ArrayBuffer) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -79,11 +81,7 @@ export async function makeTimelineWorkbook(workspace: ThinkWorkspace, runId: str
     if (!sourceText.has(source.path)) sourceText.set(source.path, await workspace.fs.readFile(`${timelineRoot(runId)}/${source.path}`, { encoding: "utf8" }));
     const text = sourceText.get(source.path)!;
     const quote = lf(row.evidence.quote);
-    const at = text.indexOf(quote);
-    if (at < 0) throw new Error("evidence quote does not occur in this source");
-    const first = text.slice(0, at).split("\n").length;
-    const last = first + quote.split("\n").length - 1;
-    const location = text.indexOf(quote, at + 1) >= 0 ? "Repeated quote" : first === last ? `Line ${first}` : `Lines ${first}–${last}`;
+    const location = quoteLocation(text, quote);
     const date = parseWhen(row.date, 0);
     const displayed = date?.precision === "day" ? new Date(date.start) : row.date;
     rows.push([row.family, row.version, row.site, row.role, displayed, row.qualification, i + 1]);
@@ -96,6 +94,45 @@ export async function makeTimelineWorkbook(workspace: ThinkWorkspace, runId: str
     { name: "Sources", columns: columns("Evidence ID", "Registered file", "Original SHA-256", "Text location", "Exact quote (LF)"), rows: refs },
     { name: "Open questions", columns: columns("Unresolved item"), rows: input.questions.map((q) => [q]) }
   ]);
+}
+
+function quoteLocation(text: string, quote: string) {
+  const at = text.indexOf(quote);
+  if (at < 0) throw new Error("evidence quote does not occur in this source");
+  const first = text.slice(0, at).split("\n").length;
+  const last = first + quote.split("\n").length - 1;
+  return text.indexOf(quote, at + 1) >= 0 ? "Repeated quote" : first === last ? `Line ${first}` : `Lines ${first}–${last}`;
+}
+
+export const WorkspaceWorkbookInput = z.strictObject({
+  sheets: z.array(z.strictObject({
+    name: label(31),
+    columns: z.array(z.strictObject({ header: label(60), width: z.number().int().min(10).max(64) })).min(1).max(10),
+    rows: z.array(z.array(z.union([z.string().max(350), z.number(), z.boolean(), z.null()])).max(10)).min(1).max(30)
+  })).min(1).max(3),
+  evidence: z.array(evidence).min(1).max(16)
+});
+type WorkspaceWorkbook = z.infer<typeof WorkspaceWorkbookInput>;
+
+export async function makeWorkspaceWorkbook(workspace: ThinkWorkspace, runId: string, sources: WorkspaceSource[], input: WorkspaceWorkbook) {
+  if (input.sheets.some((sheet) => sheet.name.toLowerCase() === "sources" || sheet.rows.some((row) => row.length !== sheet.columns.length))) {
+    throw new Error("Each workbook row needs the same width as its header, and Sources is reserved for evidence.");
+  }
+  const refs = [];
+  for (const [index, ref] of input.evidence.entries()) {
+    const source = sources.find((entry) => entry.alias === ref.source);
+    if (!source) throw new Error("evidence source is outside this request");
+    const text = await workspace.fs.readFile(`${timelineRoot(runId)}/${ref.source}`, { encoding: "utf8" });
+    const quote = lf(ref.quote);
+    refs.push([`E${index + 1}`, source.name, source.sha256, source.representation?.sha256 ?? null,
+      quoteLocation(text, quote), quote, source.representation?.locations ?? "Original text lines", source.representation?.limitations ?? null]);
+  }
+  return buildXlsx([...input.sheets, {
+    name: "Sources",
+    columns: ["Evidence ID", "Original file", "Original SHA-256", "Representation SHA-256", "Reading location", "Exact quote", "Available locations", "Limitations"]
+      .map((header) => ({ header, width: header === "Exact quote" ? 64 : 26 })),
+    rows: refs
+  }]);
 }
 
 export { XLSX_MIME };

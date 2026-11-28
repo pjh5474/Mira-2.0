@@ -5,7 +5,10 @@
 /** Document-agent run roles (container runs). */
 export type DocRole = "writer" | "judge" | "revision";
 export type Role = DocRole | "utility" | "think";
-export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number }
+export interface ReadingRepresentation {
+  key: string; sha256: string; size: number; reader: string; locations: string; limitations: string;
+}
+export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number; representation?: ReadingRepresentation }
 export interface Reconciliation {
   at: number; by: "operator"; reason: string; evidence: string; costUsd: number;
   previous: { spentUsd: number | null; reservedUsd: number; settled: boolean; unreconciled: boolean; uncertain: boolean; outcome?: string };
@@ -49,6 +52,8 @@ export type ReserveInput = {
   fixedLimitUsd?: number;
   /** Cumulative cap for this ROLE in this case (spent + reserved), e.g. Think routing $0.10 per case. */
   roleCapUsd?: number;
+  /** Count previously booked runs too, even when settled or released. */
+  maxRoleRuns?: number;
 };
 export type ReserveResult = { ok: true; limitUsd: number } | { ok: false; reason: string; remainingUsd: number };
 
@@ -57,11 +62,14 @@ export type ReserveResult = { ok: true; limitUsd: number } | { ok: false; reason
  * start amount remains, the run id is already known, or an identical run (same role, parent and label) is still active.
  */
 export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, now: number): ReserveResult {
-  const { fixedLimitUsd, roleCapUsd, ...run } = input;
+  const { fixedLimitUsd, roleCapUsd, maxRoleRuns, ...run } = input;
   const b = budgetOf(c, limits.perCaseUsd);
   const free = fixedLimitUsd === 0; // deterministic work with no model cost: it must stay possible when paid execution is disabled or exhausted
   if (!free && (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0)) return { ok: false, reason: "budget_zero", remainingUsd: 0 };
   if (c.runs.some((r) => r.runId === run.runId)) return { ok: false, reason: "duplicate_run_id", remainingUsd: b.remainingUsd };
+  if (maxRoleRuns !== undefined && c.runs.filter((r) => r.role === run.role).length >= maxRoleRuns) {
+    return { ok: false, reason: "request_limit", remainingUsd: b.remainingUsd };
+  }
   if (!free && b.unreconciled) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
   if (c.runs.some((r) => !r.settled && r.role === run.role && r.label === run.label && (r.parentRunId ?? "") === (run.parentRunId ?? ""))) return { ok: false, reason: "duplicate_active", remainingUsd: b.remainingUsd };
   if (!free && fixedLimitUsd === undefined && b.remainingUsd < limits.minStartUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };

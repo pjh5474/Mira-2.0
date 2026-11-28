@@ -5,6 +5,9 @@ skills/**              text eol=lf
 src/**                 text eol=lf
 scripts/**             text eol=lf
 evals/**               text eol=lf
+evals/clinical-workspace/*.pdf  binary
+evals/clinical-workspace/*.docx binary
+evals/clinical-workspace/*.xlsx binary
 docs/experiments/**    text eol=lf
 docs/reviews/**        text eol=lf
 *.sh                   text eol=lf

@@ -2,6 +2,8 @@
 
 The private Think Timeline demonstration is restricted to short synthetic TXT and MD sources. The first paid run produced a reviewable draft, but its final continuation exceeded the estimated input cap and Studio withheld the workbook. The recovered draft answers the site questions with a material ambiguity in its study-versus-site scope column. Reliable end-to-end delivery, broader clinical performance and full Think-state purge remain unverified. [First live Timeline result](experiments/think-timeline-first-live-results.md)
 
+Partial publication after a known pre-dispatch capacity refusal is locally exercised. Unclassified failures still withhold the workbook. The successful engineering confirmation exercised the revised limit, publication path and study-scope guidance on the repeated synthetic case. Native Excel opening was verified. Local Excel licensing blocked an edit-and-save check. [Engineering confirmation](experiments/think-timeline-engineering-confirmation.md)
+
 Accepted: the deployed integration results (ADR-14, commit 7d013d0). The Document Agent Foundation is ready for targeted closure acceptance. These limitations are **recorded and preserved**, not scheduled for another remediation cycle. Evaluation baselines (`gate2-baseline`, `runs/judge-eval`, `runs/rev-eval`, the protected blind case) and existing Studio functionality are preserved.
 
 | # | Limitation | Evidence | Impact | Disposition |
@@ -33,6 +35,11 @@ The tested Responses path is Cloudflare runtime verified and paid model verified
 - **`strict` function schemas are off** (an optional field in `startUtility` cannot be expressed in strict mode); Mira's closed zod validation and `authorizeAction` are the gate.
 - **The boundary depends on SDK internals:** `createAI` calling `binding.fetch("https://workers-binding.ai/ai-gateway/gateways/<id>/openai/v1/responses")` and Think calling `getAIBinding()` for string models. Re-run `npm run test:think-rt` and `npm run test:luna-compat` after any `agents`, `@cloudflare/think`, `ai` or `@ai-sdk/openai` change.
 - **Windows development:** a real Python 3 is required (`python3` may be the Store stub); LF-pinned paths are enforced by `.gitattributes`, a pre-existing Windows checkout needs its tracked files refreshed once (see `docs/development.md`). `runs/` evidence is git-ignored and must be copied; `npm run verify:e1-evidence` proves the copy.
+
+## Private clinical workspace
+
+- The owner-test path uses prepared reading files for PDF, DOCX and XLSX. Automatic binary ingest, OCR, original layout and spreadsheet formulas are outside this milestone. Representation locations are operator-supplied and carry explicit coverage. The original remains available through authenticated Studio download.
+- The conversation reuses one bounded previous completed exchange from the same case. Tool evidence is drawn from the new turn's own source snapshot. The local fake-provider integration does not establish clinical quality or production latency.
 
 ## Added by Phase 2 remediation (2026-11-27)
 - **Approval execution is disabled** (P2-05 open): approvals are not yet bound to immutable source versions, actor, expiry and execution identity. Required before any execution-capable Think test.

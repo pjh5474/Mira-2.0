@@ -5,6 +5,7 @@ import { ProjectAgent } from "../../src/agents/project-agent";
 import { CaseLedger } from "../../src/studio/case";
 import { handleStudio } from "../../src/studio/api";
 import { studioAuthorized } from "../../src/studio/auth";
+import { serveStatic } from "../../src/studio/static";
 export { CaseLedger };
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
@@ -17,15 +18,17 @@ export class ThinkTestAgent extends ProjectAgent {
   }
   testProbeNextStep(kind: "run" | "fetch") { this.#probe = kind; }
   testProbeResult() { return this.#probeResult; }
-  async beforeStep() {
+  async beforeStep(ctx: Parameters<ProjectAgent["beforeStep"]>[0]) {
     if (this.#ageNextStep) {
       this.#ageNextStep = false;
       this.ctx.storage.sql.exec("UPDATE think_req SET created_at = created_at - 121000 WHERE request_id = ?", this.activeTurn?.requestId ?? "");
     }
     const kind = this.#probe;
-    if (!kind) return;
-    this.#probe = undefined;
-    this.#probeResult = await this.testRawBinding(kind, kind === "run" ? "@cf/openai/gpt-oss-120b" : "https://workers-binding.ai/ai-gateway/gateways/gw-rt/openai/v1/responses", {});
+    if (kind) {
+      this.#probe = undefined;
+      this.#probeResult = await this.testRawBinding(kind, kind === "run" ? "@cf/openai/gpt-oss-120b" : "https://workers-binding.ai/ai-gateway/gateways/gw-rt/openai/v1/responses", {});
+    }
+    return super.beforeStep(ctx);
   }
   unsafeApprove(id: string) { return this.approveExecution(id); }
   testResetAcks(runId: string) { this.ctx.storage.sql.exec("UPDATE think_req SET exp_ack = 0, case_ack = 0 WHERE run_id = ?", runId); }
@@ -136,6 +139,8 @@ async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiL
 export default {
   async fetch(req: Request, env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiLog> }): Promise<Response> {
     const u = new URL(req.url);
+    const asset = serveStatic(req, u.pathname);
+    if (asset) return asset;
     if (u.pathname.startsWith("/api/studio/")) {
       return await studioAuthorized(req, env) ? handleStudio(req, env, u) : new Response("unauthorized", { status: 401 });
     }

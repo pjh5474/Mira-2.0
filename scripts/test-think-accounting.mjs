@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
-const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE } = await imp("src/runtime/think-accounting.ts");
+const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE, TIMELINE_PROFILE } = await imp("src/runtime/think-accounting.ts");
 const { normalizeRequest, normalizeThinkInput, caseFileIds } = await imp("src/utilities/request.ts");
+const { reserveRun } = await imp("src/studio/ledger-core.ts");
 
 test("public E1-L follow-up fixtures preserve explicit lookup tuples and reject unsupported attachments", () => {
   const set = JSON.parse(readFileSync(new URL("../evals/think-routing/e1l-followup.dev.json", import.meta.url), "utf8"));
@@ -50,6 +51,31 @@ test("admission: measured prior usage counts toward the projection", () => {
   assert.equal(r.ok, true);
   const r2 = admitInvocation({ model: M, rowModel: M, requestUsd: 0.03, calls: [call("usage", 80000, 3000)], maxCalls: 5, inputs: { a: "b" } });
   assert.equal(r2.ok, false);
+});
+
+test("the Timeline candidate admits the observed estimated size and ten capped Luna calls within the reservation", () => {
+  const model = "openai/gpt-6-luna";
+  const inputAt = (estimatedTokens) => ({ input: "x".repeat(estimatedTokens * 2 - JSON.stringify({ input: "" }).length) });
+  const { maxSteps, maxOutputTokens, maxInputTokensPerCall } = TIMELINE_PROFILE;
+  const base = { model, rowModel: model, requestUsd: 0.10, calls: [], maxCalls: maxSteps, maxOutputTokens };
+  const observedSize = inputAt(17008);
+  assert.equal(estimateInputTokens(observedSize), 17008);
+  assert.equal(admitInvocation({ ...base, inputs: observedSize }).limit, "input", "routing still uses 16,000");
+  assert.equal(admitInvocation({ ...base, inputs: observedSize, maxInputTokensPerCall }).ok, true);
+  const calls = Array.from({ length: maxSteps }, (_, n) => call("usage", maxInputTokensPerCall, maxOutputTokens, n + 1));
+  const atCeiling = { ...base, inputs: inputAt(maxInputTokensPerCall), maxInputTokensPerCall };
+  assert.deepEqual(admitInvocation({ ...atCeiling, calls: calls.slice(0, -1) }), { ok: true, estInput: 32000 });
+  assert.equal(admitInvocation({ ...atCeiling, calls }).limit, "invocations");
+  assert.equal(admitInvocation({ ...atCeiling, calls: calls.slice(0, -1), requestUsd: 0.055 }).limit, "reservation");
+  assert.equal(admitInvocation({ ...atCeiling, inputs: inputAt(maxInputTokensPerCall + 1) }).limit, "input");
+  assert.ok(Math.abs(finalCost(model, calls).costUsd - 0.05536) < 1e-12);
+  const booking = { runId: "timeline-run", role: "think", label: "confirmation", fixedLimitUsd: base.requestUsd };
+  const fresh = () => ({ files: [], acks: [], runs: [] });
+  assert.deepEqual(reserveRun(fresh(), { ...booking, roleCapUsd: 0.10 }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.25 }, 0), { ok: true, limitUsd: 0.10 });
+  const experiment = fresh();
+  const envelope = { perRunUsd: 0.10, perCaseUsd: 0.10, minStartUsd: 0.10 };
+  assert.deepEqual(reserveRun(experiment, booking, envelope, 0), { ok: true, limitUsd: 0.10 });
+  assert.equal(reserveRun(experiment, { ...booking, runId: "second-run", label: "another request" }, envelope, 0).reason, "budget_exhausted");
 });
 
 test("final cost: no dispatch = proven zero (release); full usage = measured; anything else = unknown, never 0", () => {

@@ -36,7 +36,7 @@ const STR = {
   verifLevel: { failed: "실패", limited: "제한적 검증 — 보호 필드 검증이 완전하지 않습니다", structural_ok: "구조 검사 통과 (DOCX 한정, 내용 정확성 아님)", not_performed: "검증이 수행되지 않았습니다" },
   notChecked: "자동 검증이 적용되지 않은 산출물", limitedBecause: "제한 사유", failedChecks: "실패한 필수 검사",
   findingsInvalid: "Judge 검토 결과 파일이 형식 검사를 통과하지 못했습니다. 수정 요청에 사용할 수 없습니다.",
-  statusNames: { staging: "준비 중", running: "실행 중", settled: "정리 중", collected: "완료", failed: "실패", refused: "거부됨", unknown: "알 수 없음" },
+  statusNames: { staging: "준비 중", running: "실행 중", settled: "정리 중", collected: "완료", partial_completion: "초안 저장 · 최종 답변 미완료", failed: "실패", refused: "거부됨", unknown: "알 수 없음" },
   simulated: "모의 실행(Echo)", elapsed: "경과", cost: "추정 비용", cliCost: "CLI 보고", costNote: "추정치이며 실제 청구 금액과 다를 수 있습니다.", unavailable: "확인 불가",
   init: "초기화", agent: "실행", preview: "미리보기 생성", restoration: "환경 복원",
   abortBudget: "예산 한도에 도달하여 중단되었습니다.", abortUsage: "사용량을 확인할 수 없어 안전을 위해 중단되었습니다.", abort: "실행 중단",
@@ -125,7 +125,8 @@ function envCard(s) {
   const live = s.runtime === "claude";
   return h("div", { class: "card" }, h("h2", null, STR.environment), h("div", { class: "grid" },
     h("div", { class: "kv" }, `${STR.runtime}: `, h("span", { class: live ? "pill live" : "pill ok" }, live ? STR.live : STR.echo)),
-    h("div", { class: "kv" }, `${STR.paid}: `, h("b", null, s.paidExecution ? STR.enabled : STR.disabled)),
+    h("div", { class: "kv" }, `Claude · ${STR.paid}: `, h("b", null, s.paidExecution ? STR.enabled : STR.disabled)),
+    s.thinkWorkspaceEnabled ? h("div", { class: "kv" }, "Think · ", h("b", null, s.thinkModel)) : null,
     h("div", { class: "kv" }, `${STR.writerModel}: `, h("b", null, s.writerModel)),
     h("div", { class: "kv" }, `${STR.judgeModel}: `, h("b", null, s.judgeModel)),
     h("div", { class: "kv" }, `${STR.judge}: `, h("b", null, s.judgeEnabled ? STR.enabled : STR.disabled)),
@@ -143,12 +144,15 @@ function renderShell() {
   app.append(h("header", { class: "top" }, h("h1", null, STR.title), h("div", { class: "row" },
     h("button", { class: "secondary", onclick: async () => { const r = await apiJson("GET", "/status"); if (r.ok) { STATUS = r.data; renderShell(); } else logout(); } }, STR.reload),
     h("button", { class: "secondary", onclick: logout }, STR.logout))), banner(), envCard(STATUS), ALERT, MAIN);
-  showCases();
+  let selected;
+  try { selected = sessionStorage.getItem("mira-studio-case"); } catch { /* storage unavailable */ }
+  if (selected) showCase(selected); else showCases();
 }
 function stopTimer() { if (TIMER) { clearTimeout(TIMER); TIMER = null; } }
 
 // ---- case list ----------------------------------------------------------------------------------------------------------
 async function showCases() {
+  try { sessionStorage.removeItem("mira-studio-case"); } catch { /* storage unavailable */ }
   stopTimer(); clear(MAIN); alertBox("");
   const list = h("div", null);
   const title = h("input", { type: "text", placeholder: STR.caseTitle, maxlength: 120, "aria-label": STR.caseTitle });
@@ -170,15 +174,155 @@ let CASE = null;       // last fetched case view
 let HOSTS = null;      // persistent DOM hosts of the current case page
 
 async function showCase(id) {
+  try { sessionStorage.setItem("mira-studio-case", id); } catch { /* storage unavailable */ }
   stopTimer(); clear(MAIN); alertBox("");
   HOSTS = { files: h("div"), budget: h("div"), runs: h("div"), startForm: h("div"), utilities: h("div") };
   MAIN.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: showCases }, STR.back)), HOSTS.budget,
-    h("div", { class: "card" }, h("h2", null, STR.files), HOSTS.files, uploadForm(id)),
+    h("div", { class: "card" }, h("h2", null, STR.files), HOSTS.files, uploadForm(id), representationForm(id)),
+    workspacePanel(id),
     h("div", { class: "card" }, h("h2", null, STR.startTask), HOSTS.startForm),
     STATUS.thinkTimelineEnabled ? timelineForm(id) : null,
     h("div", { class: "card" }, h("h2", null, STR.utilities), h("div", { class: "muted" }, STR.utilitiesNote), HOSTS.utilities),
     h("div", { class: "card" }, h("h2", null, STR.runs), HOSTS.runs));
   await refreshCase(id, true);
+}
+
+const sourceLabels = {
+  direct: "텍스트 사용 가능", prepared: "준비된 읽기 자료", needs_representation: "읽기 자료 필요",
+  unsupported: "지원하지 않는 형식", too_large: "읽기 한도 초과", turn_limit: "이 요청의 문서 한도 초과"
+};
+
+function representationForm(id) {
+  const picker = h("input", { type: "file", accept: ".json,application/json", multiple: true, "aria-label": "준비된 읽기 자료" });
+  const ack = h("input", { type: "checkbox" });
+  const note = h("p", { role: "status", class: "muted" });
+  const button = h("button", { class: "secondary", onclick: async () => {
+    if (!ack.checked || !picker.files.length) return;
+    button.disabled = true;
+    note.textContent = "";
+    const results = [];
+    try {
+      const ticket = await apiJson("POST", `/cases/${id}/ack`);
+      if (!ticket.ok) throw new Error(String(ticket.status));
+      for (const file of picker.files) {
+        try {
+          if (file.size > 16000) throw new Error(sourceLabels.too_large);
+          const r = await apiJson("PUT", `/cases/${id}/representations?ack=${encodeURIComponent(ticket.data.ackId)}`, JSON.parse(await file.text()));
+          results.push(`${file.name} · ${r.ok ? STR.uploaded : r.data?.error || r.status}`);
+        } catch (error) { results.push(`${file.name} · ${error.message}`); }
+      }
+      if (button.isConnected) await refreshCase(id, false);
+    } catch (error) { results.push(error.message); }
+    finally { note.textContent = results.join(" / "); button.disabled = false; ack.checked = false; picker.value = ""; }
+  } }, "읽기 자료 연결");
+  return h("details", null, h("summary", null, "준비된 읽기 자료 연결 (JSON)"),
+    h("p", { class: "muted" }, "PDF, DOCX, XLSX 원본을 먼저 업로드한 후 함께 제공된 JSON 파일을 선택하세요."),
+    picker, h("label", { class: "row" }, ack, STR.ackText), button, note);
+}
+
+const turnLabels = {
+  in_progress: "진행 중", answered: "완료", partial_completion: "부분 완료", failed: "실패",
+  empty: "응답 없음", refused: "거절", uncertain_usage: "사용량 확인 필요"
+};
+const activityLabels = { ls: "목록", find: "검색", read: "읽기", activate_skill: "스킬 활성화", read_skill_resource: "스킬 자료 읽기", buildWorkbook: "워크북 생성" };
+
+function workspacePanel(id) {
+  const path = `/cases/${id}`;
+  const history = h("div");
+  const request = h("textarea", { maxlength: 4000, "aria-label": "Think 요청" });
+  const confirm = h("input", { type: "checkbox" });
+  const note = h("p", { class: "muted", role: "status" });
+  const pendingKey = `mira-workspace-pending-${id}`;
+  let pending, submitting = false, active = true, count = 0, signature, generation = 0, timer;
+  try { pending = sessionStorage.getItem(pendingKey); } catch { /* storage unavailable */ }
+  const button = h("button", { disabled: true, onclick: async () => {
+    const value = request.value.trim();
+    if (!value || !confirm.checked || button.disabled) return;
+    clearTimeout(timer);
+    submitting = true;
+    pending = crypto.randomUUID();
+    try { sessionStorage.setItem(pendingKey, pending); } catch { /* storage unavailable */ }
+    syncButton();
+    note.textContent = "요청 접수 확인 중";
+    try {
+      const r = await apiJson("POST", `${path}/ask`, { task: "workspace", text: value, key: pending });
+      if (r.status >= 500) throw new Error("접수 상태 확인이 필요합니다.");
+      if (!r.ok) {
+        clearPending();
+        note.textContent = r.data?.reason || r.data?.error || String(r.status);
+      }
+    } catch {
+      note.textContent = "접수 여부 확인 중입니다. 동일 요청을 다시 전송하지 않습니다.";
+    } finally {
+      submitting = false;
+      confirm.checked = false;
+      if (card.isConnected) await refresh();
+    }
+  } }, "Think에 요청");
+  const controls = STATUS.thinkWorkspaceEnabled ? h("div", null, request,
+    h("label", { class: "row" }, confirm, `Luna 실행과 요청당 $${STATUS.thinkRequestUsd.toFixed(2)} 예약을 확인합니다.`), button) : null;
+  const card = h("div", { class: "card", hidden: !controls }, h("h2", null, "Think 대화"), history, controls, note);
+  function clearPending() {
+    pending = undefined;
+    try { sessionStorage.removeItem(pendingKey); } catch { /* storage unavailable */ }
+  }
+  function syncButton() {
+    button.disabled = submitting || active || !!pending || count >= (STATUS.thinkWorkspaceProfile?.maxRequests ?? 2);
+    button.textContent = count ? "후속 요청 보내기" : "Think에 요청";
+  }
+  async function refresh() {
+    const run = ++generation;
+    try {
+      const r = await apiJson("GET", `${path}/ask/history`);
+      if (!card.isConnected || run !== generation) return;
+      if (!r.ok) throw new Error(String(r.status));
+      const turns = r.data.turns;
+      count = turns.length;
+      active = turns.some((turn) => turn.state === "in_progress" || turn.settling);
+      if (pending && turns.some((turn) => turn.key === pending)) {
+        clearPending();
+        request.value = "";
+        note.textContent = "";
+      }
+      if (!active && controls && count >= (STATUS.thinkWorkspaceProfile?.maxRequests ?? 2)) note.textContent = "요청 한도에 도달했습니다.";
+      card.hidden = !count && !controls;
+      const next = JSON.stringify(turns);
+      if (next !== signature) {
+        history.replaceChildren(...turns.map((turn) => workspaceTurn(path, turn)));
+        signature = next;
+        if (!active && count) refreshCase(id, false).catch(() => {});
+      }
+    } catch {
+      if (card.isConnected && run === generation) note.textContent = "대화 기록을 불러오는 중입니다.";
+    } finally {
+      if (card.isConnected && run === generation) {
+        syncButton();
+        if (active || pending) timer = setTimeout(refresh, 1500);
+      }
+    }
+  }
+  setTimeout(refresh, 0);
+  return card;
+}
+
+function workspaceTurn(path, turn) {
+  const text = (value) => h("p", { class: "conversation-text" }, value);
+  const sources = h("details", null, h("summary", null, `요청 당시 문서 · 읽은 문서 ${turn.sources.filter((s) => s.consulted).length}/${turn.sources.length}`),
+    h("ul", null, turn.sources.map((s) => h("li", null,
+      h("button", { class: "secondary", onclick: () => download(`${path}/files?name=${encodeURIComponent(s.name)}`, s.name) }, s.name),
+      ` · ${sourceLabels[s.access] || s.access}`, s.consulted ? " · 읽음" : "",
+      h("div", { class: "muted conversation-text" }, `SHA-256 ${s.sha256}`),
+      s.representation ? h("div", { class: "muted conversation-text" }, s.representation.locations, " · ", s.representation.limitations,
+        h("br"), s.representation.reader, ` · SHA-256 ${s.representation.sha256}`) : null))));
+  return h("article", { class: "card" },
+    h("div", { class: "row" }, h("strong", null, "사용자"), h("span", { class: "pill" }, turnLabels[turn.state] || turn.state),
+      turn.settling ? h("span", { class: "pill" }, "정산 확인 중") : null), text(turn.request),
+    turn.reply ? h("div", null, h("strong", null, "Think"), text(turn.reply)) : null,
+    turn.notice ? h("p", { class: "muted" }, turn.notice) : null,
+    h("details", null, h("summary", null, `도구 활동 · ${turn.activity.length}`),
+      h("ol", null, turn.activity.map((event) => h("li", null, activityLabels[event.tool] || event.tool, event.detail ? ` · ${event.detail}` : "", event.ok ? "" : " · 실패")))),
+    sources,
+    turn.artifact ? h("button", { onclick: () => download(`${path}/runs/${turn.runId}/artifacts/${turn.artifact.name}`, turn.artifact.name) }, `XLSX ${STR.download}`) : null);
 }
 
 function timelineForm(caseId) {
@@ -223,10 +367,11 @@ function timelineForm(caseId) {
 }
 
 async function refreshCase(id, rebuildForms) {
+  const hosts = HOSTS;
   const r = await apiJson("GET", `/cases/${id}`);
+  if (HOSTS !== hosts || !hosts?.runs.isConnected) return;
   if (!r.ok) return alertBox(`${STR.errorPrefix}: ${r.status}`);
   CASE = r.data;
-  if (!HOSTS || !HOSTS.runs.isConnected) return;
   renderBudget(); renderFiles();
   if (rebuildForms) { renderStartForm(id); renderUtilities(id); }
   renderRuns(id);
@@ -247,7 +392,10 @@ function renderFiles() {
   clear(HOSTS.files);
   const roleName = { template: STR.roleTemplate, reference: STR.roleReference, evidence: STR.roleEvidence };
   if (!CASE.files.length) return;
-  HOSTS.files.append(h("table", null, h("tbody", null, CASE.files.map((f) => h("tr", null, h("td", null, f.name), h("td", { class: "muted" }, roleName[f.role]), h("td", { class: "muted" }, `${(f.size / 1024).toFixed(1)} KB`))))));
+  HOSTS.files.append(h("table", null, h("tbody", null, CASE.files.map((f) => h("tr", null,
+    h("td", null, h("button", { class: "secondary", onclick: () => download(`/cases/${CASE.id}/files?name=${encodeURIComponent(f.name)}`, f.name) }, f.name)),
+    h("td", { class: "muted" }, roleName[f.role]), h("td", { class: "muted" }, `${(f.size / 1024).toFixed(1)} KB`),
+    h("td", { class: "muted" }, sourceLabels[f.access] || f.access))))));
 }
 
 function uploadForm(caseId) {

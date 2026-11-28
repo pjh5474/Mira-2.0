@@ -5,7 +5,11 @@ Read `AGENTS.md`, this handoff, `docs/architecture.md` and ADRs 19–25 in `docs
 ## 1. State in one paragraph
 Foundation and Phase 2 remediation are closed locally. The tested Luna Responses route is Cloudflare runtime verified and paid model verified with a CONDITIONAL PASS. Independent E1-L officially failed the lookup gate at 16/18. Luna remains the preferred Project Agent model, with GPT-OSS-120B optional. See the [E1-L closure and confirmation proposal](experiments/e1l-results.md) and the separate [E2 conversion plan](experiments/e2-conversion-investigation.md).
 
-The latest Timeline implementation is `f693ed1`. The first live demonstration staged a draft and then failed at the estimated-input guard before final reply. Both ledgers settled, the original workbook was recovered from private R2, and echo restoration was verified. See the [first live result](experiments/think-timeline-first-live-results.md) and [runbook](experiments/think-timeline-demo.md). ADR-24 separates emergency intake shutdown from financial closure; the emergency deployment path remains unexercised. ADR-25 records local routing guidance changes. Check `git log -1` and `git status` on resumption.
+The first live demonstration used the Timeline implementation from `f693ed1`. It staged a draft and then failed at the estimated-input guard before final reply. Both ledgers settled, the original workbook was recovered from private R2, and echo restoration was verified. See the [first live result](experiments/think-timeline-first-live-results.md) and [runbook](experiments/think-timeline-demo.md). ADR-24 separates emergency intake shutdown from financial closure; the emergency deployment path remains unexercised. ADR-25 records local routing guidance changes. Check `git log -1` and `git status` on resumption.
+
+The accepted end-to-end FAIL is preserved. The [engineering confirmation](experiments/think-timeline-engineering-confirmation.md) passed on the same synthetic task. It delivered the workbook and final reply through Studio and restored echo.
+
+The private clinical workspace is implemented and locally exercised with SIM-HARBOR and a fake Responses provider. A loopback preview and the synthetic documents are ready for owner testing. Live activation requires separate authorization. [Owner procedure](experiments/clinical-workspace-owner-test.md)
 
 ## 2. Status of each claim (vocabulary: implemented / statically verified / locally exercised / Cloudflare runtime verified / paid model verified / blocked)
 | Area | Status |
@@ -13,7 +17,7 @@ The latest Timeline implementation is `f693ed1`. The first live demonstration st
 | Document Agent (Writer, Judge, Revision), CaseLedger, Studio | Cloudflare runtime verified in echo on `mira-dev` at an older build (ADR-14, -17); paid verified once each (Sonnet 5.5, ADR-8..12). The remediation after that is locally exercised only. |
 | Think v0 on Workers AI (gpt-oss-120b) | paid model verified in E1 only (40 requests, $0.1085 list price; 24/40 amended, 21/40 independent, 0/6 date lookups); the remediated agent is locally exercised only. |
 | Luna Responses route | Cloudflare runtime verified and paid model verified on three synthetic requests, thirteen completed calls (ADR-23). |
-| Think-only Timeline | Cloudflare runtime verified for source discovery, Skill activation, staging and settlement. Seven Luna calls are paid model verified. Full Studio delivery was blocked by the estimated-input limit. |
+| Think-only Timeline | Cloudflare runtime verified for successful Studio delivery and restoration in the engineering confirmation. Eight confirmation calls are paid model verified. Partial publication after a pre-dispatch capacity refusal is locally exercised. |
 | OpenAI credential | The standing owner attestation covers the existing Gateway and OpenAI BYOK alias `default`. Reopen only on concrete evidence of change, failure or mismatch. [Operating rule](development.md#standing-mira-dev-ai-gateway-attestation) |
 | Approval execution, per-actor access, Think purge | blocked by design (P2-05, P2-09 open). |
 | E1-L integrity controls | implemented, statically verified and locally exercised. Reporter verdicts and exit codes passed offline tests. |
@@ -40,8 +44,8 @@ Also present and **tracked** (committed earlier by the owner, not part of the pr
 
 ## 5. Runtime configuration and credentials (names and states only)
 - `wrangler.jsonc` defaults (and the `dev` environment): `MIRA_RUNTIME=echo`, `MIRA_PAID_EXECUTION=false`, `MIRA_THINK_ENABLED=false`, `MIRA_MODEL`/`MIRA_JUDGE_MODEL=claude-sonnet-5-5`, budgets $1.00 run / $2.00 case / $0.25 minimum start, 30-minute run deadline. Bindings: Durable Objects `ProjectAgent`, `DocumentAgent`, `CaseLedger`; R2 `MIRA_FILES`; `ai`; `version_metadata`; containers for `DocumentAgent`. Required Worker secrets: `MIRA_API_TOKEN`, `MIRA_STUDIO_TOKEN`.
-- Think variables (only an owner-operated `mode:think` sets them): `MIRA_THINK_ENABLED`, `MIRA_THINK_EXPERIMENT_ID`, `MIRA_THINK_EXPERIMENT_CAP_USD`, `MIRA_THINK_MODEL` (`@cf/openai/gpt-oss-120b` or `openai/gpt-6-luna`), `MIRA_THINK_BYOK_ALIAS` (a name), optional `MIRA_BUDGET_THINK_USD` ($0.10 per case) and `MIRA_THINK_REQUEST_USD` ($0.03 per request).
-- Deployed `mira-dev`: echo restoration verified twice at version `8e0e84c1-ec30-4c09-bab5-ad326c866e86`, with Think, Timeline and paid Claude disabled. The runtime source is `818f041`.
+- Think variables (only an owner-operated `mode:think` sets them): `MIRA_THINK_ENABLED`, `MIRA_THINK_EXPERIMENT_ID`, `MIRA_THINK_EXPERIMENT_CAP_USD`, `MIRA_THINK_MODEL` (`@cf/openai/gpt-oss-120b` or `openai/gpt-6-luna`), `MIRA_THINK_BYOK_ALIAS` (a name), `MIRA_BUDGET_THINK_USD` ($0.10 per case) and `MIRA_THINK_REQUEST_USD` ($0.03 for routing and $0.10 for the proposed Timeline confirmation).
+- Deployed `mira-dev`: echo restoration verified twice at version `707ac799-e84b-46ec-9a9f-bbd52dcbd4a0`, with Think, Timeline and paid Claude disabled. The [engineering confirmation](experiments/think-timeline-engineering-confirmation.md) identifies the approved build source.
 - **OpenAI credential.** The owner confirmed the existing OpenAI BYOK credential under `default` and provider-only routing. The smoke verified the deployed Responses path. Per-call credential source or alias is unavailable from the observed Gateway record. No new credential is required for closure.
 
 ## 6. Pinned versions and test commands
