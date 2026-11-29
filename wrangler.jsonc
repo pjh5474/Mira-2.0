@@ -78,7 +78,7 @@
       "containers": [{
         "class_name": "DocumentAgent",
         "scheduling_policy": "durable_object",
-        "images": { "reader": { "dockerfile": "./src/runtime/reader.Dockerfile", "build_context": "." } }
+        "images": { "reader": { "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee" } }
       }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-dev" }],
       "ai": { "binding": "AI" },
