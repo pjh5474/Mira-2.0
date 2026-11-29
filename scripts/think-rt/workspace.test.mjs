@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 import { strFromU8, unzipSync } from "fflate";
 import { start } from "./harness.mjs";
 import { modeVars, violations } from "../lib/mode-vars.mjs";
-import { dalFixtures, originalPreviewSteps } from "./workspace-preview-script.mjs";
+import { dalFixtures, originalPreviewSteps, previewSkill, skillPreviewSteps } from "./workspace-preview-script.mjs";
 
 const token = "local-workspace-fixture";
 const mode = { workspace: true, model: "openai/gpt-6-luna", byokAlias: "default", experimentId: "rt", capUsd: 0.30 };
@@ -73,6 +73,101 @@ async function studio(t, variables = {}) {
   });
   return { h, request, json, create, add, attach, register, submit, history, finish };
 }
+
+const feedback = "Draft a Skill from this feedback. Record receipt separately from fulfilling the requirement. Check nearby authorized evidence if it can clarify an ambiguous status.";
+const newSource = "Response received. Status: Held. Legend: Held means supporting confirmation is outstanding.";
+const draftRequest = (text = feedback) => ({ task: "workspace", text, key: crypto.randomUUID(), skillDraft: true });
+const instructionsFor = (call) => JSON.stringify(call.inputs.body);
+
+test("authored Skills are isolated until exact Studio approval and discovered natively in a later task", async (t) => {
+  const { h, create, add, request, json, finish, submit } = await studio(t);
+  const id = (await create("Synthetic Skill authoring")).id;
+  const path = `/cases/${id}`;
+  const other = `/cases/${(await create("Another case")).id}`;
+  await add(path, "decision-note.txt", Buffer.from(newSource));
+  await h.script([use("proposeSkill", { ...previewSkill, name: "clinical-core" }), ...skillPreviewSteps]);
+  const body = draftRequest();
+  const drafting = await json(`${path}/ask`, "POST", body, 202);
+  const turn = await finish(path, drafting);
+  assert.equal(turn.skillDraft, true);
+  assert.deepEqual(turn.sources, []);
+  assert.deepEqual(turn.activity.filter((entry) => entry.tool === "proposeSkill").map((entry) => entry.detail), [previewSkill.name]);
+  await json(`${path}/ask`, "POST", { ...body, skillDraft: false }, 403);
+
+  const { revisions: [revision], scope } = await json(`${path}/skills`);
+  assert.equal(scope, "case");
+  assert.equal(revision.review, null);
+  assert.equal(revision.active, false);
+  assert.equal(revision.runId, drafting.thinkRunId);
+  assert.equal(revision.model, "openai/gpt-6-luna");
+  assert.equal(createHash("sha256").update(revision.markdown).digest("hex"), revision.sha256);
+  assert.ok(revision.markdown.includes(previewSkill.body));
+  const decision = { sha256: revision.sha256, decision: "approved", reviewed: true };
+  const route = `${path}/skills/${revision.runId}`;
+  assert.equal((await request(route, "POST", decision, false)).status, 401);
+  assert.deepEqual((await json(`${other}/skills`)).revisions, []);
+  await json(`${other}/skills/${revision.runId}`, "POST", decision, 409);
+  await json(route, "POST", { ...decision, reviewed: false }, 400);
+  await json(route, "POST", { ...decision, sha256: "0".repeat(64) }, 409);
+
+  const draftCalls = await h.calls();
+  assert.equal(draftCalls.length, 4);
+  assert.match(instructionsFor(draftCalls[1]), /Invalid input for tool proposeSkill/);
+  for (const call of draftCalls) {
+    assert.deepEqual(call.inputs.body.tools.map((tool) => tool.name).sort(), ["activate_skill", "proposeSkill", "read_skill_resource"]);
+    assert.ok(!instructionsFor(call).includes(newSource));
+    assert.ok(!instructionsFor(call).includes("decision-note.txt"));
+    // The proposal may appear as a tool argument, but an unapproved name is never in the native system catalog.
+    assert.ok(!JSON.stringify([call.inputs.body.instructions, ...call.inputs.body.input.filter((item) => item.role === "system" || item.role === "developer")]).includes(previewSkill.name));
+  }
+  await json(route, "POST", decision);
+  await json(route, "POST", decision);
+  await json(route, "POST", { ...decision, decision: "rejected" }, 409);
+  assert.equal((await json(`${path}/skills`)).revisions[0].active, true);
+  assert.equal((await h.calls()).length, draftCalls.length);
+
+  const later = await submit(path, "Which part of the response follow-up is closed, and which requirement remains open? Read the new note.");
+  const laterTurn = await finish(path, later);
+  assert.ok(laterTurn.activity.some((item) => item.tool === "activate_skill" && item.detail === previewSkill.name && item.ok));
+  assert.ok(laterTurn.activity.some((item) => item.tool === "read" && item.detail === "decision-note.txt" && item.ok));
+  assert.match(laterTurn.reply, /underlying requirement remains open/);
+  const laterCalls = (await h.calls()).slice(draftCalls.length);
+  assert.ok(instructionsFor(laterCalls[0]).includes(previewSkill.description));
+  const nativeOutput = laterCalls[1].inputs.body.input.find((item) => item.type === "function_call_output");
+  assert.ok(JSON.stringify(nativeOutput).includes(previewSkill.body.split("\n\n")[1]));
+  assert.ok(!instructionsFor(laterCalls[0]).includes(feedback));
+  assert.ok(laterCalls.every((call) => !call.inputs.body.tools.some(({ name }) => ["proposeSkill", "write", "exec", "run_skill_script"].includes(name))));
+  for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
+    assert.equal(ledger.runs.length, 2);
+    assert.ok(ledger.runs.every((run) => run.settled && !run.unreconciled && run.reservedUsd === 0.10 && run.spentUsd > 0));
+  }
+});
+
+test("a user Skill revision preserves the exact approved parent and rejected drafts stay inactive", async (t) => {
+  const { h, create, json, finish } = await studio(t);
+  const path = `/cases/${(await create()).id}`;
+  const reply = { kind: "text", text: "The Skill draft is ready for review." };
+  await h.script([use("proposeSkill", previewSkill), reply]);
+  await finish(path, await json(`${path}/ask`, "POST", draftRequest(), 202));
+  const { revisions: [first] } = await json(`${path}/skills`);
+  const review = (rev, decision) => json(`${path}/skills/${rev.runId}`, "POST", { sha256: rev.sha256, decision, reviewed: decision === "approved" });
+  await review(first, "approved");
+  const amended = { ...previewSkill, body: "## Verify the decision's scope\n\nIdentify the specific requirement covered before recording fulfillment.", revise: true };
+  await h.script([use("activate_skill", { name: first.name }), use("proposeSkill", amended), reply]);
+  const next = await finish(path, await json(`${path}/ask`, "POST", draftRequest(`Revise the approved ${first.name} Skill to clarify decision scope.`), 202));
+  assert.ok(next.activity.some((entry) => entry.tool === "activate_skill" && entry.ok));
+  const { revisions: [original, newer] } = await json(`${path}/skills`);
+  assert.equal(original.active, true);
+  assert.equal(newer.active, false);
+  assert.deepEqual(newer.parent, { runId: original.runId, sha256: original.sha256 });
+  assert.notEqual(newer.sha256, original.sha256);
+  await review(newer, "rejected");
+  const { revisions: [kept, rejected] } = await json(`${path}/skills`);
+  assert.equal(kept.markdown, first.markdown);
+  assert.equal(kept.active, true);
+  assert.equal(rejected.active, false);
+  assert.equal(rejected.review.decision, "rejected");
+});
 
 test("original-only Studio workflow verifies Korean evidence, typed dates, paired settlement and recorded run history", async (t) => {
   const { h, request, json, create, add, submit, history, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true" });
@@ -455,7 +550,8 @@ test("Studio resolves an interrupted POST across reload, reusing the original ke
   const initial = reload();
   await initial.poll();
   initial.control("textarea").value = requestText;
-  initial.control("input").checked = true;
+  const confirmExecution = (panel) => panel.control("label", "Luna 실행과 요청당 $0.10 예약을 확인합니다.").children.find((node) => node.tag === "input");
+  confirmExecution(initial).checked = true;
   await initial.control("button", "Think에 요청").events.click();
   assert.equal(posts.length, 1);
   assert.equal((await h.calls()).length, 0);
@@ -467,7 +563,7 @@ test("Studio resolves an interrupted POST across reload, reusing the original ke
   assert.equal(retry.hidden, false);
   assert.equal(retry.disabled, false);
   assert.equal(recovering.control("textarea").value, requestText);
-  recovering.control("input").checked = true;
+  confirmExecution(recovering).checked = true;
   await retry.events.click();
   assert.equal(posts.length, 2);
   assert.deepEqual(JSON.parse(JSON.stringify(posts[1])), JSON.parse(JSON.stringify(posts[0])));

@@ -139,6 +139,18 @@ test("outbound check: exactly the declared profile passes and reports its shape"
   assert.deepEqual(r.shape, { max_tokens: 768, reasoning_effort: "low", tools: ["listCaseFiles", "startUtility"], messages: 1, route: "openai-responses", store: false, summary: false });
 });
 
+test("outbound check: the drafting tool is confined to its booked workspace mode", () => {
+  const body = (name) => ({ tools: [{ ...goodBody().tools[0], name }] });
+  const workspace = { cfg: { ...CFG, workspace: true, originals: true } };
+  const drafting = { cfg: { ...workspace.cfg, skillDraft: true } };
+  assert.equal(chk(body("proposeSkill"), drafting).ok, true);
+  assert.equal(chk(body("proposeSkill"), workspace).ok, false);
+  assert.equal(chk(body("proposeSkill"), { cfg: { ...CFG, skillDraft: true } }).ok, false);
+  for (const name of ["read", "readDocument", "buildWorkbook", "run_skill_script", "exec", "write"]) {
+    assert.equal(chk(body(name), drafting).ok, false, name);
+  }
+});
+
 test("outbound check: every deviation from the profile is refused BEFORE anything is sent", () => {
   const cases = {
     "cache options": chk({ prompt_cache_options: { ttl: "12h" } }), "cache retention": chk({ prompt_cache_retention: "24h" }),

@@ -8,9 +8,11 @@ import {
 } from "./ledger-core";
 export { budgetOf };
 export type { BudgetView, CaseFile, CaseRun, CaseState, Limits, Role } from "./ledger-core";
+import { approvedSkills, draftContent, type SkillDraftInput, type SkillRevision } from "./authored-skills";
 
 const ACK_TTL_MS = 30 * 60 * 1000;
 const ACK_MAX_FILES = 20;
+const SKILL_REVISIONS_KEY = "skill-revisions";
 export const ACK_TEXT = "업로드하는 모든 파일이 실제 임상시험 정보 및 개인정보를 포함하지 않는 가상 테스트 자료임을 확인합니다.";
 
 export class CaseLedger extends DurableObject<Env> {
@@ -48,6 +50,59 @@ export class CaseLedger extends DurableObject<Env> {
     const c = await this.ctx.storage.get<CaseState>("case");
     if (!c) return null;
     return { id: c.id, protectedCase: c.protectedCase ?? null, runs: c.runs.map(({ instructions: _instructions, ...run }) => run) };
+  }
+
+  async skillRevisions(): Promise<SkillRevision[]> {
+    return (await this.ctx.storage.get<SkillRevision[]>(SKILL_REVISIONS_KEY)) ?? [];
+  }
+
+  /** Called only by the booked drafting tool. The original proposal is immutable. */
+  async proposeSkill(runId: string, model: string, input: SkillDraftInput) {
+    const content = await draftContent(input);
+    if (!content) return { error: "Provide a valid user-prefixed name, description and short Markdown body" };
+    return this.ctx.storage.transaction(async (txn) => {
+      const state = await txn.get<CaseState>("case");
+      const booked = state?.runs.find((run) => run.runId === runId && run.role === "think" && run.task === "clinical-workspace" && !run.settled);
+      if (state?.protectedCase !== false || !booked || !state.id.startsWith("case-")) return { error: "No eligible drafting run in this case" };
+      const revisions = (await txn.get<SkillRevision[]>(SKILL_REVISIONS_KEY)) ?? [];
+      const existing = revisions.find((revision) => revision.runId === runId);
+      if (existing && existing.sha256 === content.sha256) return { revisionId: runId, sha256: existing.sha256, status: "pending owner review" };
+      if (existing) return { error: "This turn has already proposed a revision" };
+      if (revisions.length >= 20) return { error: "This case has reached its Skill proposal limit" };
+      const heads = approvedSkills(revisions);
+      const previous = heads.get(content.name);
+      if (input.revise !== !!previous) return { error: previous ? "Use revise for an approved user Skill" : "No approved user Skill has that name" };
+      if (previous?.sha256 === content.sha256) return { error: "The revision has no content changes" };
+      if (!previous && heads.size >= 6) return { error: "This case has reached its approved Skill limit" };
+      revisions.push({ ...content, runId, model, parent: previous ? { runId: previous.runId, sha256: previous.sha256 } : null,
+        createdAt: Date.now(), review: null });
+      await txn.put(SKILL_REVISIONS_KEY, revisions);
+      return { revisionId: runId, sha256: content.sha256, status: "pending owner review" };
+    });
+  }
+
+  /** The Studio owner selects an exact digest. The transaction checks for a newer approved parent. */
+  async reviewSkill(runId: string, sha256: string, decision: "approved" | "rejected") {
+    return this.ctx.storage.transaction(async (txn) => {
+      const state = await txn.get<CaseState>("case");
+      if (state?.protectedCase !== false) return { error: "Skill review is unavailable for this case" };
+      const revisions = (await txn.get<SkillRevision[]>(SKILL_REVISIONS_KEY)) ?? [];
+      const draft = revisions.find((revision) => revision.runId === runId && revision.sha256 === sha256);
+      if (!draft) return { error: "No matching Skill revision" };
+      if (draft.review) return draft.review.decision === decision ? { ok: true } : { error: "This revision has already been reviewed" };
+      const run = state.runs.find((entry) => entry.runId === runId);
+      if (!run?.settled || state.runs.some((entry) => entry.task === "clinical-workspace" && !entry.settled)) return { error: "Wait for the current Think turn to settle" };
+      if (decision === "approved") {
+        if (run.outcome !== "answered" || run.unreconciled || run.uncertain) return { error: "Only a settled, answered drafting turn can be approved" };
+        const heads = approvedSkills(revisions);
+        const head = heads.get(draft.name);
+        if (head?.runId !== (draft.parent?.runId ?? undefined)) return { error: "The approved Skill has changed since this proposal" };
+        if (!head && heads.size >= 6) return { error: "This case has reached its approved Skill limit" };
+      }
+      draft.review = { decision, at: Date.now(), by: "studio-owner" };
+      await txn.put(SKILL_REVISIONS_KEY, revisions);
+      return { ok: true };
+    });
   }
 
   /** A fresh acknowledgement authorizes one upload batch (30 minutes, up to 20 files). Recorded with its timestamp and text. */

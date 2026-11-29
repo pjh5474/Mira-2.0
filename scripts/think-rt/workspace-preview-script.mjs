@@ -25,6 +25,18 @@ export function resolvePreviewStep(action, input = []) {
     return item.type === "function_call" && result?.type === "function_call_output" && item.call_id === result.call_id
       ? [{ name: item.name, output: result.output }] : [];
   });
+  if (action === "skill-draft") {
+    const draft = parseJson(results.findLast((result) => result.name === "proposeSkill")?.output);
+    return text(draft?.revisionId ? "I drafted a case Skill about separating receipt from requirement fulfillment and checking nearby context. Review the revision in the Skills panel."
+      : "No Skill draft was saved. Select the Skill drafting option before submitting feedback.");
+  }
+  if (action === "skill-followup") {
+    const activation = results.findLast((result) => result.name === "activate_skill")?.output;
+    const reading = results.findLast((result) => result.name === "read")?.output;
+    if (!activation?.includes("Record receipt separately from the substantive decision.")) return text("The approved Skill could not be activated. Check the case review panel.");
+    if (!reading?.includes("Held means supporting confirmation is outstanding.")) return text("The synthetic decision note or its legend could not be read.");
+    return text("The response was received. The legend says ‘Held’ means that supporting confirmation remains outstanding (decision-note.txt). Receipt closes the request for a reply. The underlying requirement remains open.");
+  }
   if (Object.hasOwn(dalFixtures, action)) {
     const fixture = dalFixtures[action];
     const reading = results.findLast((result) => result.name === "read")?.output;
@@ -50,3 +62,14 @@ export function resolvePreviewStep(action, input = []) {
     evidence: [{ source: evidence.evidenceReference, quote: "B2 [text]: 교육기록 미확인" }]
   });
 }
+export const previewSkill = {
+  name: "user-decision-follow-up",
+  description: "Use when checking whether a response closes a follow-up and satisfies its underlying requirement.",
+  body: "## Review a decision receipt\n\nRecord receipt separately from the substantive decision. Confirm which requirement the decision addresses. If the selected excerpt is ambiguous, check nearby authorized evidence such as a status heading or a legend before handing the question to the reviewer.",
+  revise: false
+};
+
+export const skillPreviewSteps = [
+  tool("activate_skill", { name: "clinical-core" }), tool("proposeSkill", previewSkill), preview("skill-draft"),
+  tool("activate_skill", { name: previewSkill.name }), tool("read", { path: "source-01.txt" }), preview("skill-followup")
+];

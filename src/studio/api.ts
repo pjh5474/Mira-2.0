@@ -20,6 +20,7 @@ import { readUtilityRecord, startUtility, type UtilityRecord } from "../utilitie
 import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, type Role } from "./case";
 import { digest, readPublishedWorkbook, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
 import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
+import { approvedSkills } from "./authored-skills";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
 const RUN_ID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
@@ -244,18 +245,40 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     return json({ name, size: len, role }, 201);
   }
 
+  // ---- Review exact Skill drafts through the existing private Studio authorization ----
+  if (sub === "skills" && !sub2) {
+    if (m === "GET" && !subId) {
+      const revisions = await L.skillRevisions();
+      const heads = approvedSkills(revisions);
+      return json({ revisions: revisions.map((revision) => ({ ...revision, active: heads.get(revision.name)?.runId === revision.runId })), scope: "case" });
+    }
+    if (m === "POST" && subId && /^think-[0-9a-f-]{36}$/.test(subId)) {
+      const input = (await req.json().catch(() => null)) as { sha256?: unknown; decision?: unknown; reviewed?: unknown } | null;
+      if (typeof input?.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(input.sha256) ||
+          (input.decision !== "approved" && input.decision !== "rejected") || (input.decision === "approved" && input.reviewed !== true)) {
+        return json({ error: "An exact revision digest and review decision are required" }, 400);
+      }
+      const result = await L.reviewSkill(subId, input.sha256, input.decision);
+      return json(result, "ok" in result ? 200 : 409);
+    }
+    return json({ error: "not found" }, 404);
+  }
+
   // ---- Think Project Agent v0: natural-language requests (disabled unless explicitly enabled; see ProjectAgent.unavailableReason) ----
   if (sub === "ask") {
     const think = env.ProjectAgent.getByName(caseId);
     if (m === "POST" && !subId) {
-      const body = (await req.json().catch(() => null)) as { text?: string; key?: string; task?: "timeline" | "workspace"; repeatOf?: string } | null;
+      const body = (await req.json().catch(() => null)) as { text?: string; key?: string; task?: "timeline" | "workspace"; repeatOf?: string; skillDraft?: boolean } | null;
       const text = String(body?.text ?? "").trim();
       if (!text || text.length > 4000) return json({ error: "text required (max 4000 chars)" }, 400);
       const repeatOf = body?.repeatOf;
       if (repeatOf !== undefined && (body?.task !== "workspace" || typeof repeatOf !== "string" || !/^think-[0-9a-f-]{36}$/.test(repeatOf))) {
         return json({ error: "invalid repeat confirmation" }, 400);
       }
-      const r = await think.ask(text, String(body?.key ?? crypto.randomUUID()).slice(0, 80), body?.task, repeatOf);
+      if (body?.skillDraft !== undefined && (typeof body.skillDraft !== "boolean" || body.task !== "workspace")) {
+        return json({ error: "Skill drafting requires the workspace profile" }, 400);
+      }
+      const r = await think.ask(text, String(body?.key ?? crypto.randomUUID()).slice(0, 80), body?.task, repeatOf, body?.skillDraft === true);
       if (!r.accepted && r.code === "workspace_repeat") return json({ error: r.code, reason: r.reason }, 409);
       return r.accepted ? json({ accepted: true, thinkRunId: r.thinkRunId, submission: r.submission }, 202) : json({ error: "think_unavailable", reason: r.reason }, 403);
     }
