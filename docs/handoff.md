@@ -29,8 +29,8 @@ Real parser execution, Korean fidelity, container startup, reuse, latency and co
 
 The targeted reader review and local owner milestone are closed. Both E1 preservation checks passed. The live proposal uses the three original fixtures plus a separate PDF table appendix. It requests $0.20 of Luna reservations and a $0.05 compute allowance, with a full-limit projection of about $0.133 for the named resources. [ADR-28](decisions.md#adr-28-original-document-tools-for-think) · [Live authorization proposal](experiments/original-document-owner-test.md#proposed-separate-authorization)
 
-1. Obtain separate approval for the existing-environment preflight, metered live SIM-DAL test, deploy and restoration. The owner submits both requests personally. [Live authorization proposal](experiments/original-document-owner-test.md#proposed-separate-authorization)
-2. After approval, verify the trusted snapshot, real parser and container boundary, and access to lifecycle and usage evidence. A missing preflight method, stale template or unavailable lifecycle visibility blocks activation. [Preflight](experiments/original-document-owner-test.md#before-any-live-owner-test)
+1. The owner approved live testing on the prior baseline. That preflight found a fresh template record but no bounded no-model entry point. Approve the revised checkout, the case-pinned echo deployment and one diagnostic execution before proceeding. The approved model and compute allocations stay the same. [Operator preflight](experiments/original-document-owner-test.md#run-the-operator-only-diagnostic-after-approval)
+2. Verify the trusted snapshot, real parsers, container termination and compute evidence with the diagnostic. After the preflight passes and the revised baseline is approved for live use, activate the approved Luna profile. The owner submits both requests personally. [Live authorization proposal](experiments/original-document-owner-test.md#proposed-separate-authorization)
 3. After successful original-document workflow verification, plan native workspace Skill drafting with owner-reviewed promotion of a specific revision.
 
 ```powershell

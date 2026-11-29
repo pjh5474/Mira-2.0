@@ -10,3 +10,4 @@ export class ContainerHarness {
 }
 export const claudeCode = () => ({ image: "stub", env: {} });
 export const echoAgent = () => ({ image: "stub", env: {} });
+export class ContainerEgress {}

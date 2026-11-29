@@ -7,7 +7,7 @@ import { DOCUMENT_SETUP, setupFor, JUDGE_CONVENTIONS, LEAN_DISALLOWED_TOOLS, RUN
 import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
 import { classifyOutcome, guardPlan, isTerminal, paidStartRefusal, settlementFor, type RunOutcome } from "../runtime/lifecycle";
 import { parseDeadlineMs } from "../runtime/budget-config";
-import type { DocRole as Role } from "../studio/ledger-core";
+import type { CaseFile, DocRole as Role } from "../studio/ledger-core";
 import { collect, dirs, probeToolchain, readFile, readSessionTrace, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
 import ROUNDTRIP_PY from "../runtime/roundtrip.py";
@@ -20,6 +20,7 @@ import type { ArtifactRecord, RunRecord, TaskRequest } from "../tasks/types";
 import READ_ORIGINAL from "../runtime/read-original.py";
 import { ORIGINAL_FILE_BYTES, ORIGINAL_INIT_MS, ORIGINAL_OUTPUT_BYTES, ORIGINAL_PROCESS_MS, ORIGINAL_READS_PER_TURN, originalKind, readerSelection, Reading, ReadDocumentInput, type DocumentReadRequest, type DocumentReadResult } from "../runtime/document-reader";
 import { originalsEnabled, workspaceProfileReady, WORKSPACE_PROFILE } from "../runtime/think-accounting";
+import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId, type OriginalPreflightRecord } from "../runtime/original-reader-preflight";
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
 
@@ -65,6 +66,7 @@ type LedgerIntent = { label: string; costUsd: number | null; started: boolean; u
 type SnapshotRecord = { key: string; snapshot: { id: string }; usedAt?: number };
 const MARKER_PATH = "/opt/mira-setup-id"; // written by the last setup step with a fresh uuid: proves WHICH setup a container came from
 const READER_DIR = "/opt/mira-reader";
+const PREFLIGHT_RECORD = "reader:preflight";
 const TEMPLATE_FAILURES_TO_INVALIDATE = 2; // one transient start failure must not drop a good template
 type TemplateBuild = { built: boolean; joined: boolean; ms: number; record: SnapshotRecord | null; marker: string | null };
 const TEMPLATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // platform snapshots expire 30 days after their last restore; rebuild weekly
@@ -123,6 +125,95 @@ export class DocumentAgent extends DurableObject<Env> {
     if (this.ctx.id.name !== named || !/^think-[0-9a-f-]{36}$/.test(req.runId) || !/^case-[0-9a-f-]{36}$/.test(req.caseId) || !/^[0-9a-f]{64}$/.test(req.sha256) ||
         !originalsEnabled(this.env) || !workspaceProfileReady(this.env) || this.env.MIRA_RUNTIME !== "echo" ||
         this.env.MIRA_PAID_EXECUTION !== "false" || this.env.MIRA_THINK_ENABLED !== "true") throw new Error("original reader is disabled");
+    return this.#readScopedOriginal(req, async () => {
+      const [study, experiment] = await Promise.all([
+        this.env.CaseLedger.getByName(req.caseId).view(),
+        this.env.CaseLedger.getByName(`experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`).view()
+      ]);
+      const reserved = (row: { runId: string; role: string; settled: boolean; reservedUsd: number; uncertain?: boolean; unreconciled: boolean }) =>
+        row.runId === req.runId && row.role === "think" && !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === WORKSPACE_PROFILE.requestUsd;
+      if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace") || !experiment.runs.some(reserved)) {
+        throw new Error("original is outside the booked reader scope");
+      }
+      return study.files.find((entry) => entry.name === req.sourceName && entry.sha256 === req.sha256);
+    });
+  }
+
+  async originalPreflightStatus() {
+    if (this.ctx.id.name !== ORIGINAL_PREFLIGHT_NAME) throw new Error("reader identity mismatch");
+    return { authorizedCaseId: originalPreflightCaseId(this.env), record: (await this.ctx.storage.get<OriginalPreflightRecord>(PREFLIGHT_RECORD)) ?? null };
+  }
+
+  async runOriginalPreflight() {
+    const caseId = originalPreflightCaseId(this.env);
+    if (this.ctx.id.name !== ORIGINAL_PREFLIGHT_NAME || !caseId) return { error: "original reader preflight is disabled" };
+    const study = await this.env.CaseLedger.getByName(caseId).view().catch(() => null);
+    if (!study || study.id !== caseId || study.protectedCase !== false || study.runs.length || study.files.length !== ORIGINAL_PREFLIGHT_FIXTURES.length ||
+        !ORIGINAL_PREFLIGHT_FIXTURES.every((fixture) => study.files.some((file) => file.name === fixture.name && file.sha256 === fixture.sha256 &&
+          !file.representation && file.size > 0 && file.size <= ORIGINAL_FILE_BYTES && file.key.startsWith(`studio/${caseId}/inputs/`)))) {
+      return { error: "preflight requires a fresh case with the four registered SIM-DAL originals" };
+    }
+    const record = await this.ctx.storage.transaction(async (txn) => {
+      if (await txn.get(PREFLIGHT_RECORD)) return null;
+      const startedAt = Date.now();
+      const claim: OriginalPreflightRecord = {
+        caseId, instanceId: this.ctx.id.toString(), startedAt, deadlineAt: startedAt + WORKSPACE_PROFILE.durationMs,
+        maxAllocationSeconds: WORKSPACE_PROFILE.durationMs / 1000 + 1, outcome: "running", reads: []
+      };
+      await txn.put(PREFLIGHT_RECORD, claim);
+      return claim;
+    });
+    if (!record) return { error: "the preflight compute reservation has already been claimed" };
+    const run = this.#finishOriginalPreflight(record, study.files);
+    this.ctx.waitUntil(run);
+    return run;
+  }
+
+  async #finishOriginalPreflight(record: OriginalPreflightRecord, files: CaseFile[]) {
+    try {
+      for (const [index, fixture] of ORIGINAL_PREFLIGHT_FIXTURES.entries()) {
+        const file = files.find(({ name, sha256 }) => name === fixture.name && sha256 === fixture.sha256)!;
+        for (const selection of fixture.selections) {
+          const input = { source: `document-0${index + 1}`, ...selection };
+          const result = await this.#readScopedOriginal({ caseId: record.caseId, sourceName: file.name, sha256: file.sha256,
+            deadlineAt: record.deadlineAt, ordinal: record.reads.length + 1, input }, async () => file);
+          record.reads.push({ name: file.name, sha256: file.sha256, input, result });
+          await this.ctx.storage.put(PREFLIGHT_RECORD, record);
+        }
+      }
+      const c = containerOf(this.ctx);
+      const remaining = record.deadlineAt - Date.now();
+      if (remaining <= 0) throw new Error("preflight deadline reached before verifying staging");
+      const signal = AbortSignal.timeout(Math.min(ORIGINAL_PROCESS_MS, remaining));
+      const options = { user: "agent", signal, stdout: "pipe", stderr: "ignore" } as const;
+      const identity = await c.exec(["id", "-un"], options);
+      if ((await new Response(identity.stdout).text()).trim() !== "agent" || await identity.exitCode !== 0) throw new Error("reader user verification failed");
+      const paths = ORIGINAL_PREFLIGHT_FIXTURES.map(({ name, sha256 }) => `${READER_DIR}/${sha256}.${originalKind(name)}`);
+      const status = await c.exec(["stat", "-c", "%U:%G:%a", READER_DIR, ...paths], options);
+      const modes = (await new Response(status.stdout).text()).trim().split("\n");
+      if (await status.exitCode !== 0 || signal.aborted || modes.length !== paths.length + 1 || modes[0] !== "root:root:755" ||
+          modes.slice(1).some((mode) => mode !== "root:root:444")) throw new Error("reader staging permissions could not be verified");
+      record.stagingVerified = true;
+    } catch (error) {
+      record.error = String((error as Error).message).slice(0, 240);
+    } finally {
+      try {
+        await this.#stopReader();
+        const c = containerOf(this.ctx);
+        if (await c.inspect() !== null || c.running) throw new Error("reader is still running");
+        record.stoppedAt = Date.now();
+      } catch {
+        record.error = [record.error, "reader teardown could not be confirmed"].filter(Boolean).join("; ");
+      }
+      record.finishedAt = Date.now();
+      record.outcome = record.error || !record.stoppedAt || record.stoppedAt > record.deadlineAt + 1000 ? "failed" : "completed";
+      if (!record.error && record.outcome === "failed") record.error = "reader termination exceeded the allocation window";
+      await this.ctx.storage.put(PREFLIGHT_RECORD, record);
+    }
+    return record;
+  }
+
+  async #readScopedOriginal(req: Omit<DocumentReadRequest, "runId">, authorize: () => Promise<CaseFile | undefined>): Promise<DocumentReadResult> {
     if (this.#readingOriginal) throw new Error("read one original selection at a time");
     this.#readingOriginal = true;
     try {
@@ -132,15 +223,8 @@ export class DocumentAgent extends DurableObject<Env> {
       const kind = originalKind(req.sourceName);
       if (!kind) throw new Error("unsupported original format");
       readerSelection(kind, input);
-      const [study, experiment] = await Promise.all([
-        this.env.CaseLedger.getByName(req.caseId).view(),
-        this.env.CaseLedger.getByName(`experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`).view()
-      ]);
-      const reserved = (row: { runId: string; role: string; settled: boolean; reservedUsd: number; uncertain?: boolean; unreconciled: boolean }) =>
-        row.runId === req.runId && row.role === "think" && !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === WORKSPACE_PROFILE.requestUsd;
-      const source = study.files.find((entry) => entry.name === req.sourceName && entry.sha256 === req.sha256);
-      if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace") || !experiment.runs.some(reserved) ||
-          !source?.key.startsWith(`studio/${req.caseId}/inputs/`) || source.size > ORIGINAL_FILE_BYTES) throw new Error("original is outside the booked reader scope");
+      const source = await authorize();
+      if (!source?.key.startsWith(`studio/${req.caseId}/inputs/`) || source.size > ORIGINAL_FILE_BYTES) throw new Error("original is outside the booked reader scope");
       const lease = await this.ctx.storage.get<{ caseId: string; deadlineAt: number; ordinal: number }>("reader:lease");
       if (lease && (lease.caseId !== req.caseId || lease.deadlineAt !== req.deadlineAt || req.ordinal <= lease.ordinal)) throw new Error("reader lease mismatch or reused operation");
       const check = async () => {
@@ -178,7 +262,7 @@ export class DocumentAgent extends DurableObject<Env> {
           if (signal.aborted || Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
           initializationMs = Date.now() - started;
         } catch (error) {
-          await this.stopOriginalReader(req.runId).catch(() => undefined);
+          await this.#stopReader().catch(() => undefined);
           throw error;
         }
       } else {
@@ -208,7 +292,7 @@ export class DocumentAgent extends DurableObject<Env> {
       const safetyMs = Math.max(1, Math.min(ORIGINAL_PROCESS_MS, req.deadlineAt - processingAt));
       const signal = AbortSignal.timeout(safetyMs);
       let stopped: Promise<void> | undefined;
-      const stop = () => stopped ??= this.stopOriginalReader(req.runId).catch(() => undefined);
+      const stop = () => stopped ??= this.#stopReader().catch(() => undefined);
       // A parser child can hold stdout open after exec's abort kills the timeout wrapper.
       const onTimeout = () => this.ctx.waitUntil(stop());
       signal.addEventListener("abort", onTimeout, { once: true });
@@ -246,6 +330,10 @@ export class DocumentAgent extends DurableObject<Env> {
 
   async stopOriginalReader(runId: string) {
     if (this.ctx.id.name !== `reader-${runId}` || !/^think-[0-9a-f-]{36}$/.test(runId)) throw new Error("reader identity mismatch");
+    await this.#stopReader();
+  }
+
+  async #stopReader() {
     await this.ctx.storage.put("reader:closed", true);
     await this.ctx.container?.destroy();
   }

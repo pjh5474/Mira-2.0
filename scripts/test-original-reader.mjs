@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { DocumentAgent } from "../src/agents/document-agent.ts";
+import worker from "../src/index.ts";
 import { modeVars } from "./lib/mode-vars.mjs";
+import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME } from "../src/runtime/original-reader-preflight.ts";
 
 const caseId = "case-00000000-0000-0000-0000-000000000001";
 const runId = "think-00000000-0000-0000-0000-000000000002";
@@ -11,17 +14,20 @@ const original = Buffer.from("synthetic original");
 const source = { name: "source.pdf", key: `studio/${caseId}/inputs/source.pdf`, size: original.length,
   sha256: createHash("sha256").update(original).digest("hex") };
 
-function reader({ restoredMarker = marker, bytes = original, exitCode = 0, usedAt = Date.now(), holdParserOutput = false } = {}) {
+function reader({ restoredMarker = marker, bytes = original, exitCode = 0, usedAt = Date.now(), holdParserOutput = false,
+  preflightFiles, preflightFlags = {}, refuseTeardown = false } = {}) {
   const storage = new Map(), starts = [], commands = [], writes = [];
   let parserOutput;
   const container = {
     running: false,
     start(options) { starts.push(options); this.running = true; },
     async setInactivityTimeout() {},
-    async destroy() { this.running = false; parserOutput?.close(); parserOutput = undefined; },
+    async destroy() { this.running = refuseTeardown; parserOutput?.close(); parserOutput = undefined; },
+    async inspect() { return this.running ? {} : null; },
     async exec(command, options) {
       commands.push({ command, options });
       const output = command.includes("/opt/mira-setup-id") ? restoredMarker + "\n" :
+        command[0] === "id" ? "agent\n" : command[0] === "stat" ? "root:root:755\n" + "root:root:444\n".repeat(4) :
         JSON.stringify({ location: "Page 1", text: "synthetic", limitations: "text layer", truncated: false });
       const stdout = holdParserOutput && command[0] === "timeout" ?
         new ReadableStream({ start(controller) { parserOutput = controller; } }) : new Response(output).body;
@@ -32,9 +38,14 @@ function reader({ restoredMarker = marker, bytes = original, exitCode = 0, usedA
       };
     }
   };
-  const ctx = { id: { name: `reader-${runId}` }, container, exports: {}, waitUntil() {}, storage: {
-    get: async (key) => storage.get(key), put: async (key, value) => storage.set(key, value)
-  } };
+  let transaction = Promise.resolve();
+  const kv = { get: async (key) => structuredClone(storage.get(key)), put: async (key, value) => storage.set(key, structuredClone(value)) };
+  const ctx = { id: { name: preflightFiles ? ORIGINAL_PREFLIGHT_NAME : `reader-${runId}`, toString: () => "a".repeat(64) },
+    container, exports: {}, waitUntil() {}, storage: { ...kv, transaction(fn) {
+      const run = transaction.then(() => fn(kv));
+      transaction = run.catch(() => undefined);
+      return run;
+    } } };
   const run = { runId, role: "think", task: "clinical-workspace", settled: false, reservedUsd: 0.10, unreconciled: false };
   const env = {
     ...modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "stub", capUsd: 0.30, experimentId: "test" }),
@@ -43,6 +54,17 @@ function reader({ restoredMarker = marker, bytes = original, exitCode = 0, usedA
     DocumentAgent: { getByName: () => ({ templateSeed: async () => ({ record: { snapshot: { id: "snapshot" }, usedAt }, marker }) }) },
     MIRA_FILES: { get: async () => ({ size: bytes.length, arrayBuffer: async () => Uint8Array.from(bytes).buffer }) }
   };
+  if (preflightFiles) Object.assign(env, modeVars("echo"), {
+    MIRA_ORIGINAL_READER_PREFLIGHT_CASE_ID: caseId, ...preflightFlags,
+    CaseLedger: { getByName: (name) => {
+      assert.equal(name, caseId);
+      return { view: async () => ({ id: caseId, protectedCase: false, files: preflightFiles.map(({ key, name, sha256, size }) => ({ key, name, sha256, size })), runs: [] }) };
+    } },
+    MIRA_FILES: { get: async (key) => {
+      const file = preflightFiles.find((file) => file.key === key);
+      return { size: file.bytes.length, arrayBuffer: async () => Uint8Array.from(file.bytes).buffer };
+    } }
+  });
   const request = { caseId, runId, sourceName: source.name, sha256: source.sha256, ordinal: 1, deadlineAt: Date.now() + 30_000,
     input: { source: "document-01", page: 1 } };
   return { agent: new DocumentAgent(ctx, env), request, starts, commands, writes, container };
@@ -52,6 +74,84 @@ test("reader refuses a stale toolchain snapshot before startup", async () => {
   const { agent, request, starts } = reader({ usedAt: Date.now() - 8 * 86_400_000 });
   await assert.rejects(agent.readOriginal(request), /snapshot is unavailable/);
   assert.equal(starts.length, 0);
+});
+
+async function registeredFixtures() {
+  return Promise.all(ORIGINAL_PREFLIGHT_FIXTURES.map(async ({ name, sha256 }) => {
+    const bytes = await readFile(new URL(`../evals/clinical-originals/${name}`, import.meta.url));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), sha256);
+    return { name, sha256, size: bytes.length, key: `studio/${caseId}/inputs/${name}`, bytes };
+  }));
+}
+
+test("one preflight claim runs the fixed parser selections on the production reader and records termination", async () => {
+  const { agent, starts, commands, writes, container } = reader({ preflightFiles: (await registeredFixtures()).reverse() });
+  const [record, repeat] = await Promise.all([agent.runOriginalPreflight(), agent.runOriginalPreflight()]);
+  assert.equal(record.outcome, "completed");
+  assert.match(repeat.error, /already been claimed/);
+  assert.equal(starts.length, 1);
+  assert.equal(starts[0].enableInternet, false);
+  assert.equal(record.maxAllocationSeconds, 121);
+  assert.equal(record.stagingVerified, true);
+  assert.equal(writes.length, 5); // the script and four distinct originals
+  assert.equal(record.reads.length, 5);
+  assert.deepEqual(record.reads.slice(1).map(({ result }) => result.initializationMs), [0, 0, 0, 0]);
+  const parser = commands.filter(({ command }) => command[0] === "timeout");
+  assert.deepEqual(parser.map(({ command }) => command[7]), ["pdf", "pdf", "docx", "docx", "xlsx"]);
+  assert.ok(parser.every(({ options }) => options.user === "agent"));
+  assert.equal(container.running, false);
+  assert.ok(record.stoppedAt <= record.deadlineAt + 1000);
+  assert.deepEqual((await agent.originalPreflightStatus()).record, record);
+});
+
+test("preflight refuses unarmed, live and unapproved fixture scopes without starting a container", async () => {
+  const fixtures = await registeredFixtures();
+  for (const preflightFlags of [{ MIRA_ORIGINAL_READER_PREFLIGHT_CASE_ID: undefined }, { MIRA_THINK_ENABLED: "true" }]) {
+    const { agent, starts } = reader({ preflightFiles: fixtures, preflightFlags });
+    assert.match((await agent.runOriginalPreflight()).error, /disabled/);
+    assert.equal(starts.length, 0);
+  }
+  const { agent, starts } = reader({ preflightFiles: fixtures.map((file, i) => i ? file : { ...file, sha256: "0".repeat(64) }) });
+  assert.match((await agent.runOriginalPreflight()).error, /four registered SIM-DAL originals/);
+  assert.equal(starts.length, 0);
+  assert.equal((await agent.originalPreflightStatus()).record, null);
+});
+
+test("preflight records failed hash checks and unconfirmed termination, and consumes the attempt", async () => {
+  const preflightFiles = await registeredFixtures();
+  preflightFiles[0].bytes = Buffer.alloc(preflightFiles[0].size);
+  const { agent, starts, commands } = reader({ preflightFiles, refuseTeardown: true });
+  const record = await agent.runOriginalPreflight();
+  assert.equal(record.outcome, "failed");
+  assert.match(record.error, /original integrity/);
+  assert.match(record.error, /teardown could not be confirmed/);
+  assert.equal(record.stoppedAt, undefined);
+  assert.equal(commands.filter(({ command }) => command[0] === "timeout").length, 0);
+  assert.match((await agent.runOriginalPreflight()).error, /already been claimed/);
+  assert.equal(starts.length, 1);
+});
+
+test("the operator route refuses Studio tokens, requires an armed case, and takes no execution input", async () => {
+  const { agent, starts } = reader({ preflightFiles: await registeredFixtures() });
+  const env = { ...modeVars("echo"), MIRA_API_TOKEN: "test-admin", MIRA_STUDIO_TOKEN: "test-studio",
+    DocumentAgent: { getByName: (name) => { assert.equal(name, ORIGINAL_PREFLIGHT_NAME); return agent; } } };
+  const request = (token, method = "POST", body) => worker.fetch(new Request("https://local.test/api/admin/original-reader-preflight", {
+    method, headers: token ? { authorization: `Bearer ${token}` } : {}, body
+  }), env);
+  for (const token of [undefined, env.MIRA_STUDIO_TOKEN]) {
+    assert.equal((await request(token)).status, 401);
+    assert.equal((await request(token, "GET")).status, 401);
+  }
+  assert.equal((await request(env.MIRA_API_TOKEN)).status, 403);
+  env.MIRA_ORIGINAL_READER_PREFLIGHT_CASE_ID = caseId;
+  assert.equal((await request(env.MIRA_API_TOKEN, "POST", "{}")).status, 400);
+  assert.equal(starts.length, 0);
+  assert.equal((await request(env.MIRA_API_TOKEN)).status, 200);
+  assert.equal((await request(env.MIRA_API_TOKEN)).status, 409);
+  const status = await request(env.MIRA_API_TOKEN, "GET");
+  assert.equal(status.headers.get("cache-control"), "no-store");
+  assert.equal((await status.json()).record.outcome, "completed");
+  assert.equal(starts.length, 1);
 });
 
 test("reader checks the restored setup marker before any file write and refuses a restart", async () => {

@@ -2,6 +2,7 @@ import { DocumentAgent } from "./agents/document-agent";
 import { ProjectAgent } from "./agents/project-agent";
 import { checkGate } from "./runtime/gate";
 import { isTerminal, paidStartRefusal } from "./runtime/lifecycle";
+import { ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId } from "./runtime/original-reader-preflight";
 import { adminAuthorized, studioAuthorized } from "./studio/auth";
 import { handleStudio } from "./studio/api";
 import { selfTest } from "./studio/selftest";
@@ -41,6 +42,18 @@ export default {
     if (!(await adminAuthorized(req, env))) return json({ error: "unauthorized" }, 401);
     const parts = url.pathname.split("/").filter(Boolean);
     if (parts[0] !== "api") return json({ error: "not found" }, 404);
+
+    if (url.pathname === "/api/admin/original-reader-preflight") {
+      const stub = env.DocumentAgent.getByName(ORIGINAL_PREFLIGHT_NAME);
+      const headers = { "cache-control": "no-store" };
+      if (req.method === "GET") return Response.json(await stub.originalPreflightStatus(), { headers });
+      if (req.method === "POST" && !req.body && !url.search) {
+        if (!originalPreflightCaseId(env)) return json({ error: "original reader preflight is disabled" }, 403);
+        const result = await stub.runOriginalPreflight();
+        return Response.json(result, { headers, status: "outcome" in result ? 200 : 409 });
+      }
+      return json({ error: "expected GET or POST without payload" }, 400);
+    }
 
     // PUT /api/files/<name>  -> stores an authorized input in R2 (synthetic data only in this milestone)
     if (req.method === "PUT" && parts[1] === "files" && parts[2]) {
