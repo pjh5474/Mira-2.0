@@ -1,6 +1,6 @@
 # Mira document tool adoption proposal
 
-**Status.** The owner approved the existing-reader option. It was implemented at `200bccc` and locally exercised with scripted reads. The real reader and original-document owner workflow remain open for verification. [Current handoff](../handoff.md) · [Owner-test procedure](original-document-owner-test.md)
+**Historical proposal.** The owner approved the existing-reader option, implemented at `200bccc`. The digest-pinned reader and authenticated workbook delivery were subsequently Cloudflare runtime verified. SIM-DAL recovery failed acceptance on the missing typed date and original-document access is closed as a development milestone. The proposals below preserve the original options and estimates. For implementation and the next milestone, see the [current architecture](../architecture.md) and [handoff](../handoff.md).
 
 ## Recommendation
 

@@ -69,6 +69,8 @@ The downloaded workbook lives at `runs/think-timeline-local/document-timeline-fo
 
 ## Future agent-authored Skills
 
+This section preserves the design proposed during Timeline work. The first case-scoped implementation and owner procedure are recorded separately. [Agent-authored Skills](agent-authored-skills-owner-test.md)
+
 The pinned Think bundle exposes `skills.workspace()` from the native Skill source interfaces. Computer can store and edit `SKILL.md` and resources and the SDK refreshes its catalog. The configurable root matters because writing into an active root can change the Skills available on the next turn. Mira currently uses a bundled manifest, a read-only work root, and an allowlist with activation and resource reads. Agent Skill authoring remains disabled in this task. [Computer Skill source](https://developers.cloudflare.com/agents/skills/sources/computer/) · [Skill execution](https://developers.cloudflare.com/agents/skills/execution/)
 
 Use native workspace roots as the authoring format. A future restricted write capability can save proposals outside every active Skill root. Keep developer core and approved company SOP sources server-controlled. An authorized owner can review the draft, redact case details and promote an identified revision into a scoped, read-only approved project source. Record scope, author and approver, revision hash, parent revision, and rationale or source run ID. Refuse name collisions with approved higher-level Skills and check permissions independently of Skill text. Keep company procedures and clinical decision boundaries in force. Leave scripts unavailable until separately reviewed. This workflow needs a review and promotion rule, not a second Skill loader.

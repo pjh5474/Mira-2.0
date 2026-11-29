@@ -1,6 +1,6 @@
 # Phase 2 proposal: Clinical Domain Intelligence and Think Project Agent v0
 
-This is the original 2026-11-27 roadmap. Its thin router and executor sequence records the proposal at that date. The active product direction uses Think with GPT-6-Luna as the working agent in Studio. Start with the [current handoff](handoff.md#next-session) for original-document verification and the [architecture](architecture.md#product-direction) for subsequent milestones.
+This is the original 2026-11-27 roadmap. Its thin router and executor sequence records the proposal at that date. The active product direction uses Think with GPT-6-Luna as the working agent in Studio. Start with the [current handoff](handoff.md#next-session) for the Agent-authored Skills demonstration and the [current roadmap](architecture.md#roadmap) for subsequent milestones.
 
 Status: **APPROVED WITH DECISIONS (owner, ADR-17); first increment implemented without models; paid experiments need separate approval (`phase2-experiment-plan.md`).** The text below is the original proposal; the owner's decisions D1-D7 and what was built are recorded in ADR-17. No paid call, deployment change, new resource, new dependency or real clinical data is requested by this document; each paid or resource-creating step is a separate decision gate (section 7). Written 2026-11-27 against commit 7d013d0 plus the docs commit that accompanies this file.
 

@@ -1,5 +1,7 @@
 # Original documents in Studio
 
+**Milestone complete.** The local owner preview and digest-pinned reader diagnostic passed. The first live test and engineering recovery remain overall FAIL. Reopen this runbook for execution only when a concrete new issue warrants it and the owner authorizes it. [First live result](sim-dal-first-live-results.md) · [Recovery result](sim-dal-recovery-results.md) · [Next session](../handoff.md#next-session)
+
 ## Local owner procedure
 
 From the repository root using the existing Node installation and lockfile dependencies, run:
@@ -29,7 +31,7 @@ The preview uses a fake provider and scripted reader. Fixture identity is checke
 6. Correct execution status and elapsed time.
 7. Persistence after browser reload.
 
-The standalone feature is locally exercised. The engineering replay also retrieved the workbook and matched the published SHA-256, then checked the date cell and register evidence. Real parser and container execution and Luna usage are awaiting live verification.
+The standalone feature is locally exercised. The separate local engineering replay also retrieved the workbook, matched the published SHA-256 and inspected the date and its evidence. The later image diagnostic verified real parser and container execution, and both live test records contain settled Luna usage. [Reader decision](../decisions.md#adr-29-prebuilt-document-reader-on-the-existing-container-binding)
 
 ## Owner preview discrepancy
 
@@ -47,21 +49,23 @@ python3 -I src/runtime/read-original.py docx evals/clinical-originals/dal-handov
 python3 -I src/runtime/read-original.py xlsx evals/clinical-originals/dal-register.xlsx '{"sheet":"개시대장","range":"A2:G2"}'
 ```
 
-Expected observations include the release requirement in the memo and `DAL-021 | Written sponsor release` in the appendix table, Korean DOCX body text and the merged heading with its origin cell, and an XLSX typed date, a formula with a missing stored result, and a distinct blank. Python syntax was statically verified. This Windows workspace lacks the document libraries and Poppler, so a real parser and container-start smoke test remains blocked locally. The appendix is a separate live fixture because the accepted preview memo has no table.
+Expected observations include the release requirement in the memo and `DAL-021 | Written sponsor release` in the appendix table, Korean DOCX body text and the merged heading with its origin cell, and an XLSX typed date, a formula with a missing stored result, and a distinct blank. The standalone Windows preview uses a scripted reader. The Cloudflare image diagnostic supplies the real parser and container verification. The appendix is a separate live fixture because the accepted preview memo has no table.
 
 ## Capabilities and limits
 
 The feature is implemented and its fake-provider Studio flow is locally exercised. It is disabled by default and requires the existing metered workspace profile and the separate `MIRA_THINK_ORIGINALS_ENABLED` flag. An original must belong to the booked case snapshot and match its registered SHA-256. TXT and MD continue to use the lightweight workspace and legacy prepared representations still work. The technical Skills instruct Think how to use the tools. Originals are staged read-only for one turn and retrieved by the host. No store credentials enter the reader container.
 
-The internal reader uses the existing DocumentAgent container binding and a toolchain template less than seven days old. It checks the restored setup marker before writing any files. The reader-only entry point has internet disabled and does not invoke Claude Code. It reuses one container within the turn and refuses a restart. The root-owned parser and original files are read by the unprivileged `agent` user. It allows eight selections and up to 8 MiB per original, with a 30-second initialization budget and up to eight seconds each for staging and processing a selection, all subject to the booked 120-second turn. The entry point calculates its remaining lifetime after restore against the booked deadline. A processing timeout or oversized output closes the reader and requests immediate destruction. The operator Think record tracks initialization, staging and processing separately from Luna usage. The local RPC regression command uses a stub container.
+The current Think reader uses a digest-pinned image through the existing DocumentAgent binding. It checks the image and baked toolchain hashes before staging. Internet access is disabled, and the fixed launcher uses `setpriv` to run the parser with explicit reduced privileges and verify original-file protections. The reader reuses one container per turn and refuses a restart. The current workspace profile allows 16 native Think steps and twelve original selections, up to 8 MiB per original, with 30 seconds for initialization and up to eight seconds each for staging and processing a selection within the booked 120-second turn. A processing timeout or oversized output closes the reader and requests destruction. The Think record tracks initialization, staging and processing separately from Luna usage. The local RPC regression command uses a stub container. [Current architecture](../architecture.md)
 
 ```powershell
 node --import ./scripts/shim/register.mjs --test scripts/test-original-reader.mjs
 ```
 
-The PDF path reads text-layer pages and tables detected by pdfplumber. DOCX locations refer to main body structure. XLSX reads bounded ranges with stored values and no recalculation. Scan OCR, exact Word pagination and layout, general rendering, external formula evaluation, persistent caching, and owner-reviewed Skill drafting are deferred. The shared workbook tool supports typed dates, readable width defaults, wrapping, frozen headers and direct evidence IDs. Filters and validation are deferred because adding the container round trip solely for workbook styling would change this milestone's execution and accounting budget.
+The PDF path reads text-layer pages and tables detected by pdfplumber. DOCX locations refer to main body structure. XLSX reads bounded ranges with stored values and no recalculation. Scan OCR, exact Word pagination and layout, general rendering, external formula evaluation and persistent caching are deferred. The shared workbook tool supports typed dates, readable width defaults, wrapping, frozen headers and direct evidence IDs. Filters and validation remain deferred. Owner-reviewed Skill drafting has its own [procedure](agent-authored-skills-owner-test.md).
 
 ## Before any live owner test
+
+The sections below preserve the original closed experiment's operating procedure, approved limits and prompts. Its 10-invocation, eight-selection profile was superseded by the 16-step, twelve-read recovery profile. Neither the original authorization nor the SIM-DAL compute exception applies to a new experiment. [Recovery scope](sim-dal-recovery-proposal.md) · [Canonical handoff](../handoff.md)
 
 Use the existing `mira-dev` environment and standing Gateway attestation. The operator-only diagnostic shares the production image startup, privilege checks, staging, parser selections, deadlines and teardown. Its separate reservation allows one attempt under echo with Think and paid Claude disabled. The production Think path requires both ledger reservations. The historical snapshot attempt failed before staging and remains preserved under `runs/sim-dal-originals-01/` and its original reservation.
 

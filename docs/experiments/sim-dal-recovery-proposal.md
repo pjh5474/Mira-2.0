@@ -1,5 +1,7 @@
 # SIM-DAL engineering recovery proposal
 
+**Closed.** This document preserves the approved proposal and acceptance criteria. Turn 1 passed and overall acceptance failed on the omitted typed date. Recovery is complete and echo was restored. [Result](sim-dal-recovery-results.md) · [Current handoff](../handoff.md)
+
 This is a synthetic engineering recovery with the same four accepted originals. The first live attempt remains an official end-to-end FAIL with its receipts intact. The pinned reader and its no-model evidence already establish the container boundary and parser capability. The new test exercises Think through a source-linked brief and an authenticated editable workbook. [First live result](sim-dal-first-live-results.md) · [Evidence hashes](sim-dal-first-live-evidence.sha256)
 
 ## Fresh authorization requested

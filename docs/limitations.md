@@ -3,10 +3,14 @@
 ## Original-document workspace
 
 - Original PDF, DOCX and XLSX reading is implemented. The owner-confirmed standalone preview passed all seven local acceptance items. The prebuilt reader's image, parser privilege drop, staged hashes, real selections, reuse and termination are Cloudflare runtime verified on SIM-DAL. Recovery verified Luna usage, a source-linked brief and authenticated workbook delivery. The workbook omitted the required typed target date and failed clinical acceptance. [Originals owner procedure](experiments/original-document-owner-test.md) · [Recovery result](experiments/sim-dal-recovery-results.md)
-- The historical snapshot diagnostic failed before staging. Cloudflare runtime verified placement and termination for both diagnostics. Actual attributed usage remains unknown, and the full-allocation accounting exception applies only to synthetic SIM-DAL. [Operator preflight](experiments/original-document-owner-test.md#build-deploy-and-run-one-approved-diagnostic)
+- The snapshot diagnostic failed at setup-marker verification before staging. The exact cause of the marker failure remains unresolved. Cloudflare verified termination of the failed snapshot placement and the successful image placement. Actual attributed usage remains unknown. The full-allocation accounting exception applies only to synthetic SIM-DAL. [Reader decision](decisions.md#adr-29-prebuilt-document-reader-on-the-existing-container-binding)
 - PDF coverage is limited to text-layer pages and detected tables. DOCX coverage is limited to main body structure. Excel reads return stored values and do not recalculate formulas. Recovery exercised the revised response capacity and showed the normalized uncached formula and explicit blank. OCR, complex layout handling, advanced editing and rendering, and native Office rendering or edit-and-save behavior remain deferred or unverified. [Synthetic originals](../evals/clinical-originals/README.md) · [Recovery result](experiments/sim-dal-recovery-results.md)
 - Think follows up using one eligible previous exchange, including a verified partial artifact reference where available. Broader conversation history and direct CSV, JSON and HTML reading are deferred. The original source snapshot stays associated with each booked turn. Full removal of Think conversation state during case purge is still open.
-- Agent-authored Skill drafting and owner review are implemented for a single synthetic case, with the existing two-slot workspace limit. Review uses the shared Studio owner role. There is no cross-case publication or automated confidentiality certification. Real Luna authoring and quality on a later task remain unverified. Broader CRA knowledge, company SOP integration and independent evaluation on unseen clinical tasks remain open. [Owner procedure](experiments/agent-authored-skills-owner-test.md) · [Milestone evidence](handoff.md#milestones-and-evidence)
+
+## Agent-authored Skills
+
+- Drafting, review and native discovery are locally exercised with a scripted provider. Live Luna drafting, natural Skill selection and task-quality improvement remain unverified. [Owner procedure](experiments/agent-authored-skills-owner-test.md) · [Milestone evidence](handoff.md#milestones-and-evidence)
+- Approved Skills are scoped to the case under the existing two-slot workspace limit. Review uses the shared Studio owner role, and confidentiality relies on source isolation and human review. Cross-case publication and company-wide, project-wide or personal knowledge management are future work. Broader CRA knowledge, company SOP integration and independent evaluation on unseen clinical tasks remain open. [Roadmap](architecture.md#roadmap)
 
 ## Timeline demonstrations
 
@@ -14,7 +18,7 @@ The first live Timeline run on short synthetic TXT and MD sources staged a workb
 
 ## Foundation closure (owner acceptance 2026-11-27)
 
-Accepted: the deployed integration results (ADR-14, commit 7d013d0). The Document Agent Foundation is ready for targeted closure acceptance. These limitations are **recorded and preserved**, not scheduled for another remediation cycle. Evaluation baselines (`gate2-baseline`, `runs/judge-eval`, `runs/rev-eval`, the protected blind case) and existing Studio functionality are preserved.
+The owner accepted the deployed integration results (ADR-14, commit `7d013d0`). The table preserves the specialist foundation's scope and limitations at closure. Its setup-snapshot and cold-start observations concern the optional Claude Code Harness. The Think reader now uses a prebuilt image. Evaluation baselines (`gate2-baseline`, `runs/judge-eval`, `runs/rev-eval`, the protected blind case) and existing Studio functionality are preserved.
 
 | # | Limitation | Evidence | Impact | Disposition |
 |---|---|---|---|---|

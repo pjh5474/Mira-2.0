@@ -29,7 +29,7 @@ Legend: Held means supporting confirmation is outstanding.
 
 ## Owner demonstration with Luna
 
-After separate deployment and spending approval, use a fresh case and experiment on the existing Luna workspace route. Use the same sequence with new synthetic feedback and documents if the owner wants a fresh demonstration. The owner submits both turns. Leave the expected answer out of the second prompt. Record the draft and exact approved hash, evidence of later native activation, and the substantive answer. Confirm that the task distinguishes receipt from fulfillment and that the agent actually consulted an available definition when required. Score the mechanics separately from answer quality. One demonstration cannot establish general learning effectiveness. Verify paired ledgers and restore echo using the existing procedure.
+After separate deployment and spending approval, use a fresh case and experiment on the existing Luna workspace route. Use a task and synthetic documents different from SIM-DAL. The owner submits both turns. Keep the expected answer and the Skill name out of the second prompt so natural discovery can be observed. Record the draft, exact approved hash, later native activation and substantive answer. For the illustrated receipt task, check whether the answer distinguishes receipt from fulfillment and whether Think consulted an available definition when needed. Score drafting and activation separately from task quality. One demonstration cannot establish general learning effectiveness. Verify paired ledgers and restore echo using the existing procedure.
 
 ## Scope and verification
 

@@ -36,21 +36,23 @@ Paid enablement (separate, explicit step), primary path = **AI Gateway BYOK**: t
 
 The owner attests that the existing Gateway requires provider credentials, the OpenAI BYOK alias is `default`, and payload logging, response caching and Gateway retries are disabled. The earlier Luna compatibility smoke and E1-L experiment used this configuration. Use this standing attestation for authorized experiments on this Gateway. Reopen verification only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known Gateway management API HTTP 403 and unavailable per-call credential-source metadata do not trigger a recheck. Each run still requires its own authorization, runtime and profile verification, and metered request guards.
 
-## Local verification for the original-document milestone
+## Local verification and owner previews
 
-The SIM-DAL local owner test passed all seven acceptance items on the corrected standalone preview. The engineering replay retrieved and verified the workbook through Studio, and typecheck, six reader boundary checks, eight focused integration tests, mode safety, accounting and both E1 preservation checks passed. [Local acceptance](experiments/original-document-owner-test.md#local-acceptance)
+The corrected original-document preview passed all seven local owner checks. The production reader and authenticated delivery were subsequently Cloudflare runtime verified. The SIM-DAL recovery acceptance still failed on the omitted typed date. Preserve those records and reuse the verified reader evidence. [Local acceptance](experiments/original-document-owner-test.md#local-acceptance) · [Recovery result](experiments/sim-dal-recovery-results.md)
 
-Use the existing lockfile dependencies. These commands use the local SDK host and fake provider without starting a document container:
+At Agent-authored Skills baseline `6fb8768`, all ten Studio workspace tests passed under local workerd and the pinned Think SDK. Typecheck, 16 Responses boundary tests, 13 mode and safety tests, both E1 preservation checks and both SIM-DAL evidence manifests passed. Use the existing lockfile dependencies. The workspace tests and next owner preview use a scripted provider and start no document container.
 
 ```powershell
 npm run typecheck
-node --import ./scripts/shim/register.mjs --test scripts/test-original-reader.mjs
+npm run test:think-responses
 npm run test:think-safety
-node --test --test-timeout=180000 scripts/think-rt/workspace.test.mjs scripts/think-rt/timeline.test.mjs
-node scripts/think-rt/workspace-preview.mjs --originals
+node --test --test-timeout=180000 scripts/think-rt/workspace.test.mjs
+npm run verify:e1-evidence
+npm run test:e1-preservation
+node scripts/think-rt/workspace-preview.mjs --skills
 ```
 
-Run `npm run test:think-rt` after an SDK change. The focused suite and preview use scripted binary reads. The prepared live runbook specifies the real-library preflight, scope of separate authorization, instance and provider evidence, stop criteria and echo restoration. Earlier specialist echo, Gate 1 and Gate 2 results are recorded in the decisions log. [Live procedure](experiments/original-document-owner-test.md#before-any-live-owner-test) · [Decisions and historical verification](decisions.md)
+Run `npm run test:think-rt` after an SDK change. Start the next owner walkthrough with the Skills preview and its new synthetic note. Live Luna requires separate authorization. The original SIM-DAL runbook preserves the reader preflight and closure procedure. Revisit the preflight only when a concrete change or failure warrants it. [Skills owner procedure](experiments/agent-authored-skills-owner-test.md) · [Historical originals procedure](experiments/original-document-owner-test.md#before-any-live-owner-test) · [Earlier verification](decisions.md)
 
 ## Dev deploy (done 2026-11-27, owner-authorized, echo only)
 `npx wrangler deploy --env dev` -> worker `mira-dev` (https://mira-dev.warwarsn.workers.dev, every route bearer-authed), R2 `mira-files-dev`, secret `MIRA_API_TOKEN` (env dev). No Docker needed: the managed image is built by the platform. Echo-only test routes: `POST /api/echo/<runId>/{state,stop,wake,rerun}` (refused when `MIRA_RUNTIME=claude`). Client: `scripts/cf-echo-test.mjs`. In Git Bash set `MSYS_NO_PATHCONV=1` when passing `/api/...` paths.
@@ -64,7 +66,7 @@ Template notes (after the 2026-11-27 fixes): `POST /api/admin/template/state` sh
 
 ## Document Studio (private development UI)
 
-For the Think workspace, use the [originals preview](experiments/original-document-owner-test.md) or the [prior prepared-source runbook](experiments/clinical-workspace-owner-test.md). Think profiles and the optional Claude specialist have distinct activation gates. The deployed version recorded in the [handoff](handoff.md#baseline-and-deployment) is the latest verified state.
+Start with the [Skills owner preview](experiments/agent-authored-skills-owner-test.md). The [originals runbook](experiments/original-document-owner-test.md) and [prepared-source runbook](experiments/clinical-workspace-owner-test.md) preserve earlier workflows. Think profiles and the optional Claude specialist have distinct activation gates. The [handoff](handoff.md#baseline-and-deployment) records the latest verified deployment and the local implementation baseline.
 
 ### Optional Claude specialist
 **URL:** https://mira-dev.warwarsn.workers.dev/ (the page is public static code with no secret; everything behind it needs the token).
