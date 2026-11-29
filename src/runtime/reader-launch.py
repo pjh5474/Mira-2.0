@@ -10,8 +10,10 @@ import sys
 
 def main():
     uid = 10001
-    status = dict(line.rstrip().split(":\t", 1) for line in
-                  Path("/proc/self/status").read_text().splitlines() if ":\t" in line)
+    status = {}
+    for line in Path("/proc/self/status").read_text().splitlines():
+        name, _, value = line.partition(":")
+        status[name] = value.strip()
     if (os.getresuid() != (uid,) * 3 or os.getresgid() != (uid,) * 3 or os.getgroups()
             or status.get("NoNewPrivs") != "1"
             or any(int(status.get("Cap" + name, "1"), 16)
