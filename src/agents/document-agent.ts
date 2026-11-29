@@ -18,6 +18,9 @@ import DIAG_ISOLATION_PY from "../runtime/diag-isolation.py";
 import VERIFY_DOCX_PY from "../runtime/verify-docx.py";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../tasks/types";
 import READ_ORIGINAL from "../runtime/read-original.py";
+import READER_LAUNCH from "../runtime/reader-launch.py";
+import READER_REQUIREMENTS from "../runtime/reader-requirements.txt";
+import READER_SYSTEM from "../runtime/reader-system.txt";
 import { ORIGINAL_FILE_BYTES, ORIGINAL_INIT_MS, ORIGINAL_OUTPUT_BYTES, ORIGINAL_PROCESS_MS, ORIGINAL_READS_PER_TURN, originalKind, readerSelection, Reading, ReadDocumentInput, type DocumentReadRequest, type DocumentReadResult } from "../runtime/document-reader";
 import { originalsEnabled, workspaceProfileReady, WORKSPACE_PROFILE } from "../runtime/think-accounting";
 import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId, type OriginalPreflightRecord } from "../runtime/original-reader-preflight";
@@ -66,6 +69,10 @@ type LedgerIntent = { label: string; costUsd: number | null; started: boolean; u
 type SnapshotRecord = { key: string; snapshot: { id: string }; usedAt?: number };
 const MARKER_PATH = "/opt/mira-setup-id"; // written by the last setup step with a fresh uuid: proves WHICH setup a container came from
 const READER_DIR = "/opt/mira-reader";
+const READER_INPUTS = `${READER_DIR}/inputs`;
+const READER_COMMAND = ["/usr/bin/setpriv", "--reuid=10001", "--regid=10001", "--clear-groups",
+  "--inh-caps=-all", "--ambient-caps=-all", "--bounding-set=-all", "--no-new-privs",
+  `${READER_DIR}/venv/bin/python`, "-I", "-X", "utf8", `${READER_DIR}/reader-launch.py`];
 const PREFLIGHT_RECORD = "reader:preflight";
 const TEMPLATE_FAILURES_TO_INVALIDATE = 2; // one transient start failure must not drop a good template
 type TemplateBuild = { built: boolean; joined: boolean; ms: number; record: SnapshotRecord | null; marker: string | null };
@@ -141,7 +148,8 @@ export class DocumentAgent extends DurableObject<Env> {
 
   async originalPreflightStatus() {
     if (this.ctx.id.name !== ORIGINAL_PREFLIGHT_NAME) throw new Error("reader identity mismatch");
-    return { authorizedCaseId: originalPreflightCaseId(this.env), record: (await this.ctx.storage.get<OriginalPreflightRecord>(PREFLIGHT_RECORD)) ?? null };
+    return { authorizedCaseId: originalPreflightCaseId(this.env), readerImage: this.ctx.container?.images?.reader ?? null,
+      record: (await this.ctx.storage.get<OriginalPreflightRecord>(PREFLIGHT_RECORD)) ?? null };
   }
 
   async runOriginalPreflight() {
@@ -185,14 +193,18 @@ export class DocumentAgent extends DurableObject<Env> {
       const remaining = record.deadlineAt - Date.now();
       if (remaining <= 0) throw new Error("preflight deadline reached before verifying staging");
       const signal = AbortSignal.timeout(Math.min(ORIGINAL_PROCESS_MS, remaining));
-      const options = { user: "agent", signal, stdout: "pipe", stderr: "ignore" } as const;
-      const identity = await c.exec(["id", "-un"], options);
-      if ((await new Response(identity.stdout).text()).trim() !== "agent" || await identity.exitCode !== 0) throw new Error("reader user verification failed");
-      const paths = ORIGINAL_PREFLIGHT_FIXTURES.map(({ name, sha256 }) => `${READER_DIR}/${sha256}.${originalKind(name)}`);
-      const status = await c.exec(["stat", "-c", "%U:%G:%a", READER_DIR, ...paths], options);
-      const modes = (await new Response(status.stdout).text()).trim().split("\n");
-      if (await status.exitCode !== 0 || signal.aborted || modes.length !== paths.length + 1 || modes[0] !== "root:root:755" ||
-          modes.slice(1).some((mode) => mode !== "root:root:444")) throw new Error("reader staging permissions could not be verified");
+      const image = (await c.inspect())?.image;
+      if (!image || image !== c.images.reader) throw new Error("reader image identity could not be confirmed");
+      record.readerImage = image;
+      record.toolchainVerified = true;
+      record.noEgressConfigured = true;
+      // Every successful selection came from the launcher after checking its own privileges and the original's access.
+      record.parserPrivilegesVerified = true;
+      const paths = ORIGINAL_PREFLIGHT_FIXTURES.map(({ name, sha256 }) => `${READER_INPUTS}/${sha256}.${originalKind(name)}`);
+      const hash = await c.exec(["/usr/bin/sha256sum", "--", ...paths], { user: "root", signal, stdout: "pipe", stderr: "ignore" });
+      const output = (await new Response(hash.stdout).text()).trim();
+      const expected = ORIGINAL_PREFLIGHT_FIXTURES.map(({ sha256 }, i) => `${sha256}  ${paths[i]}`).join("\n");
+      if (await hash.exitCode !== 0 || signal.aborted || output !== expected) throw new Error("reader staged hashes could not be verified");
       record.stagingVerified = true;
     } catch (error) {
       record.error = String((error as Error).message).slice(0, 240);
@@ -225,7 +237,7 @@ export class DocumentAgent extends DurableObject<Env> {
       readerSelection(kind, input);
       const source = await authorize();
       if (!source?.key.startsWith(`studio/${req.caseId}/inputs/`) || source.size > ORIGINAL_FILE_BYTES) throw new Error("original is outside the booked reader scope");
-      const lease = await this.ctx.storage.get<{ caseId: string; deadlineAt: number; ordinal: number }>("reader:lease");
+      const lease = await this.ctx.storage.get<{ caseId: string; deadlineAt: number; ordinal: number; image?: string }>("reader:lease");
       if (lease && (lease.caseId !== req.caseId || lease.deadlineAt !== req.deadlineAt || req.ordinal <= lease.ordinal)) throw new Error("reader lease mismatch or reused operation");
       const check = async () => {
         if (Date.now() >= req.deadlineAt || await this.ctx.storage.get("reader:closed")) throw new Error("reader turn has ended");
@@ -233,45 +245,60 @@ export class DocumentAgent extends DurableObject<Env> {
       await check();
       const c = containerOf(this.ctx);
       let initializationMs = 0;
+      const image = c.images?.reader;
       if (!lease) {
         const started = Date.now();
-        const template = await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateSeed();
-        if (!template?.record.snapshot.id || !template.marker || !template.record.usedAt ||
-            Date.now() - template.record.usedAt >= TEMPLATE_MAX_AGE_MS) throw new Error("approved toolchain snapshot is unavailable");
+        if (!image || !/^registry\.cloudflare\.com\/[a-f0-9]{32}\/[a-z0-9_./-]+@sha256:[a-f0-9]{64}$/.test(image)) {
+          throw new Error("approved reader image is unavailable");
+        }
         await check();
         await this.ctx.storage.put("reader:lease", { caseId: req.caseId, deadlineAt: req.deadlineAt, ordinal: req.ordinal });
         await check();
         const startupDeadline = Math.min(req.deadlineAt, started + ORIGINAL_INIT_MS);
-        if (Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
+        const remaining = startupDeadline - Date.now();
+        if (remaining <= 0) throw new Error("reader startup deadline exceeded");
+        const signal = AbortSignal.timeout(remaining);
+        let stopped: Promise<void> | undefined;
+        const stop = () => stopped ??= this.#stopReader().catch(() => undefined);
+        const onTimeout = () => this.ctx.waitUntil(stop());
+        signal.addEventListener("abort", onTimeout, { once: true });
         try {
-          // Measure the remaining lifetime after restore, so startup time counts against the booked turn.
-          c.start({ containerSnapshot: template.record.snapshot, instance: "standard-3", enableInternet: false,
+          // Image startup counts against the booked turn.
+          c.start({ image, instance: "standard-3", enableInternet: false,
             entrypoint: ["/bin/sh", "-c", 'remaining=$(($1 - $(date +%s))); if [ "$remaining" -gt 0 ]; then exec /usr/bin/sleep "$remaining"; fi',
               "mira-reader", String(Math.ceil(req.deadlineAt / 1000))] });
           while (!c.running && Date.now() < startupDeadline) await new Promise((resolve) => setTimeout(resolve, 200));
           if (!c.running || Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
           await check();
           await c.setInactivityTimeout(Math.max(1000, req.deadlineAt - Date.now()));
-          const signal = AbortSignal.timeout(Math.max(1, startupDeadline - Date.now()));
-          const marker = await c.exec(["head", "-c", "80", MARKER_PATH], { user: "agent", stdout: "pipe", stderr: "ignore", signal });
-          const restored = (await new Response(marker.stdout).text()).trim();
-          if (await marker.exitCode !== 0 || restored !== template.marker) throw new Error("restored toolchain marker does not match the template");
-          const directory = await c.exec(["install", "-d", "-m", "0755", "-o", "root", "-g", "root", READER_DIR], { user: "root", signal });
-          if (await directory.exitCode !== 0) throw new Error("reader directory setup failed");
-          await writeFile(c, `${READER_DIR}/read.py`, new TextEncoder().encode(READ_ORIGINAL), "root", signal);
+          const probe = await c.exec([...READER_COMMAND, "--probe"], { user: "root", stdout: "pipe", stderr: "ignore", signal });
+          const { stdout, exitCode } = await probe.output();
+          if (exitCode !== 0) throw new Error("reader toolchain or privilege probe failed");
+          if ((await c.inspect())?.image !== image) throw new Error("reader image identity does not match");
+          const expected = await Promise.all([READ_ORIGINAL, READER_LAUNCH, READER_REQUIREMENTS, READER_SYSTEM]
+            .map((content) => sha256Hex(new TextEncoder().encode(content))));
+          if (new TextDecoder().decode(stdout).trim() !== expected.join("\n")) throw new Error("reader toolchain hashes do not match");
+          if (signal.aborted || Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
+          await this.ctx.storage.put("reader:lease", { caseId: req.caseId, deadlineAt: req.deadlineAt, ordinal: req.ordinal, image });
           if (signal.aborted || Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
           initializationMs = Date.now() - started;
         } catch (error) {
-          await this.#stopReader().catch(() => undefined);
+          await stop();
           throw error;
+        } finally {
+          signal.removeEventListener("abort", onTimeout);
         }
       } else {
+        if (!lease.image || lease.image !== image) {
+          await this.#stopReader();
+          throw new Error("reader image verification is unavailable for this turn");
+        }
         if (!c.running) throw new Error("reader container ended; no restart is permitted for this turn");
         await this.ctx.storage.put("reader:lease", { ...lease, ordinal: req.ordinal });
       }
       await check();
       const stagedAt = Date.now();
-      const path = `${READER_DIR}/${source.sha256}.${kind}`;
+      const path = `${READER_INPUTS}/${source.sha256}.${kind}`;
       const stageKey = `reader:staged:${source.sha256}.${kind}`;
       const stageSignal = AbortSignal.timeout(Math.max(1, Math.min(ORIGINAL_PROCESS_MS, req.deadlineAt - Date.now())));
       if (!await this.ctx.storage.get(stageKey)) {
@@ -298,8 +325,8 @@ export class DocumentAgent extends DurableObject<Env> {
       signal.addEventListener("abort", onTimeout, { once: true });
       let stopReader = false;
       try {
-        const process = await c.exec(["timeout", "-k", "1s", `${safetyMs / 1000}s`, "python3", "-I", `${READER_DIR}/read.py`, kind, path, JSON.stringify(input)],
-          { user: "agent", stdout: "pipe", stderr: "ignore", signal });
+        const process = await c.exec(["/usr/bin/timeout", "-k", "1s", `${safetyMs / 1000}s`, ...READER_COMMAND, kind, path, JSON.stringify(input)],
+          { user: "root", stdout: "pipe", stderr: "ignore", signal });
         const reader = process.stdout!.getReader();
         const bytes = [];
         let size = 0;
@@ -313,7 +340,7 @@ export class DocumentAgent extends DurableObject<Env> {
           }
         } finally { reader.releaseLock(); }
         const code = await process.exitCode;
-        stopReader = code === 124 || code === 137; // timeout or SIGKILL can leave a parser subprocess alive
+        stopReader = code !== 0; // includes failed privilege checks or a timeout with a surviving child
         if (code !== 0 || signal.aborted) throw new Error("original processing did not complete");
         await check();
         const output = JSON.parse(await new Blob(bytes).text());

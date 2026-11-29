@@ -11,32 +11,38 @@ import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME } from "../src/run
 
 const caseId = "case-00000000-0000-0000-0000-000000000001";
 const runId = "think-00000000-0000-0000-0000-000000000002";
-const marker = "00000000-0000-0000-0000-000000000003";
+const approvedImage = `registry.cloudflare.com/${"a".repeat(32)}/mira-reader@sha256:${"b".repeat(64)}`;
+const probeHashes = (await Promise.all(["read-original.py", "reader-launch.py", "reader-requirements.txt", "reader-system.txt"]
+  .map(async (name) => createHash("sha256").update(await readFile(new URL(`../src/runtime/${name}`, import.meta.url))).digest("hex")))).join("\n");
+const isParser = (command) => command[0] === "/usr/bin/timeout";
 const original = Buffer.from("synthetic original");
 const source = { name: "source.pdf", key: `studio/${caseId}/inputs/source.pdf`, size: original.length,
   sha256: createHash("sha256").update(original).digest("hex") };
 
-function reader({ restoredMarker = marker, bytes = original, exitCode = 0, usedAt = Date.now(), holdParserOutput = false,
-  preflightFiles, preflightFlags = {}, refuseTeardown = false } = {}) {
+function reader({ image = approvedImage, inspectedImage = image, toolchainHashes = probeHashes, bytes = original, exitCode = 0,
+  holdParserOutput = false, preflightFiles, preflightFlags = {}, refuseTeardown = false, stagedDigestMismatch = false } = {}) {
   const storage = new Map(), starts = [], commands = [], writes = [];
   let parserOutput;
   const container = {
     running: false,
+    images: { reader: image },
     start(options) { starts.push(options); this.running = true; },
     async setInactivityTimeout() {},
     async destroy() { this.running = refuseTeardown; parserOutput?.close(); parserOutput = undefined; },
-    async inspect() { return this.running ? {} : null; },
+    async inspect() { return this.running ? { image: inspectedImage } : null; },
     async exec(command, options) {
       commands.push({ command, options });
-      const output = command.includes("/opt/mira-setup-id") ? restoredMarker + "\n" :
-        command[0] === "id" ? "agent\n" : command[0] === "stat" ? "root:root:755\n" + "root:root:444\n".repeat(4) :
-        JSON.stringify({ location: "Page 1", text: "synthetic", limitations: "text layer", truncated: false });
-      const stdout = holdParserOutput && command[0] === "timeout" ?
+      const output = command.at(-1) === "--probe" ? toolchainHashes :
+        command[0] === "/usr/bin/sha256sum" ? command.slice(2).map((path) =>
+          `${stagedDigestMismatch ? "0".repeat(64) : path.split("/").at(-1).split(".")[0]}  ${path}`).join("\n") :
+          JSON.stringify({ location: "Page 1", text: "synthetic", limitations: "text layer", truncated: false });
+      const stdout = holdParserOutput && isParser(command) ?
         new ReadableStream({ start(controller) { parserOutput = controller; } }) : new Response(output).body;
       return {
         stdout, stderr: new Response("").body,
         stdin: new WritableStream({ write: (chunk) => writes.push(Buffer.from(chunk)) }),
-        exitCode: Promise.resolve(command[0] === "timeout" ? exitCode : 0)
+        exitCode: Promise.resolve(isParser(command) ? exitCode : 0),
+        async output() { return { stdout: new TextEncoder().encode(output).buffer, exitCode: 0 }; }
       };
     }
   };
@@ -53,7 +59,6 @@ function reader({ restoredMarker = marker, bytes = original, exitCode = 0, usedA
     ...modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "stub", capUsd: 0.30, experimentId: "test" }),
     MIRA_THINK_ORIGINALS_ENABLED: "true",
     CaseLedger: { getByName: (name) => ({ view: async () => name === caseId ? { files: [source], runs: [run] } : { runs: [run] } }) },
-    DocumentAgent: { getByName: () => ({ templateSeed: async () => ({ record: { snapshot: { id: "snapshot" }, usedAt }, marker }) }) },
     MIRA_FILES: { get: async () => ({ size: bytes.length, arrayBuffer: async () => Uint8Array.from(bytes).buffer }) }
   };
   if (preflightFiles) Object.assign(env, modeVars("echo"), {
@@ -72,10 +77,12 @@ function reader({ restoredMarker = marker, bytes = original, exitCode = 0, usedA
   return { agent: new DocumentAgent(ctx, env), request, starts, commands, writes, container };
 }
 
-test("reader refuses a stale toolchain snapshot before startup", async () => {
-  const { agent, request, starts } = reader({ usedAt: Date.now() - 8 * 86_400_000 });
-  await assert.rejects(agent.readOriginal(request), /snapshot is unavailable/);
-  assert.equal(starts.length, 0);
+test("reader refuses absent or unpinned named images before startup", async () => {
+  for (const image of [null, approvedImage.split("@")[0] + ":latest"]) {
+    const { agent, request, starts } = reader({ image });
+    await assert.rejects(agent.readOriginal(request), /reader image is unavailable/);
+    assert.equal(starts.length, 0);
+  }
 });
 
 async function registeredFixtures() {
@@ -95,12 +102,16 @@ test("one preflight claim runs the fixed parser selections on the production rea
   assert.equal(starts[0].enableInternet, false);
   assert.equal(record.maxAllocationSeconds, 121);
   assert.equal(record.stagingVerified, true);
-  assert.equal(writes.length, 5); // the script and four distinct originals
+  assert.equal(writes.length, 4);
+  assert.equal(record.readerImage, approvedImage);
+  assert.equal(record.toolchainVerified, true);
+  assert.equal(record.noEgressConfigured, true);
+  assert.equal(record.parserPrivilegesVerified, true);
   assert.equal(record.reads.length, 5);
   assert.deepEqual(record.reads.slice(1).map(({ result }) => result.initializationMs), [0, 0, 0, 0]);
-  const parser = commands.filter(({ command }) => command[0] === "timeout");
-  assert.deepEqual(parser.map(({ command }) => command[7]), ["pdf", "pdf", "docx", "docx", "xlsx"]);
-  assert.ok(parser.every(({ options }) => options.user === "agent"));
+  const parser = commands.filter(({ command }) => isParser(command));
+  assert.deepEqual(parser.map(({ command }) => command.at(-3)), ["pdf", "pdf", "docx", "docx", "xlsx"]);
+  assert.ok(parser.every(({ command }) => command[4] === "/usr/bin/setpriv" && command.includes("--no-new-privs")));
   assert.equal(container.running, false);
   assert.ok(record.stoppedAt <= record.deadlineAt + 1000);
   assert.deepEqual((await agent.originalPreflightStatus()).record, record);
@@ -128,9 +139,18 @@ test("preflight records failed hash checks and unconfirmed termination, and cons
   assert.match(record.error, /original integrity/);
   assert.match(record.error, /teardown could not be confirmed/);
   assert.equal(record.stoppedAt, undefined);
-  assert.equal(commands.filter(({ command }) => command[0] === "timeout").length, 0);
+  assert.equal(commands.filter(({ command }) => isParser(command)).length, 0);
   assert.match((await agent.runOriginalPreflight()).error, /already been claimed/);
   assert.equal(starts.length, 1);
+});
+
+test("preflight rejects a discrepancy in the staged bytes reported by the container", async () => {
+  const { agent, container } = reader({ preflightFiles: await registeredFixtures(), stagedDigestMismatch: true });
+  const record = await agent.runOriginalPreflight();
+  assert.equal(record.outcome, "failed");
+  assert.match(record.error, /staged hashes could not be verified/);
+  assert.equal(record.stagingVerified, undefined);
+  assert.equal(container.running, false);
 });
 
 test("the operator route refuses Studio tokens, requires an armed case, and takes no execution input", async () => {
@@ -203,13 +223,15 @@ test("the diagnostic's HTTP contract counts bytes and preserves the one-shot res
   }
 });
 
-test("reader checks the restored setup marker before any file write and refuses a restart", async () => {
-  const { agent, request, starts, writes, container } = reader({ restoredMarker: "different-marker" });
-  await assert.rejects(agent.readOriginal(request), /restored toolchain marker/);
-  assert.equal(writes.length, 0);
-  assert.equal(container.running, false);
-  await assert.rejects(agent.readOriginal({ ...request, ordinal: 2 }), /turn has ended/);
-  assert.equal(starts.length, 1);
+test("reader checks the image and baked hashes before staging and refuses a restart", async () => {
+  for (const [options, error] of [[{ inspectedImage: "different" }, /image identity/], [{ toolchainHashes: "different" }, /toolchain hashes/]]) {
+    const { agent, request, starts, writes, container } = reader(options);
+    await assert.rejects(agent.readOriginal(request), error);
+    assert.equal(writes.length, 0);
+    assert.equal(container.running, false);
+    await assert.rejects(agent.readOriginal({ ...request, ordinal: 2 }), /turn has ended/);
+    assert.equal(starts.length, 1);
+  }
 });
 
 test("one no-egress reader stages an immutable original, reuses it, and stops at turn closure", async () => {
@@ -218,16 +240,20 @@ test("one no-egress reader stages an immutable original, reuses it, and stops at
   assert.equal((await agent.readOriginal({ ...request, ordinal: 2 })).text, "synthetic");
   assert.equal(starts.length, 1);
   assert.equal(starts[0].enableInternet, false);
-  assert.deepEqual(starts[0].containerSnapshot, { id: "snapshot" });
+  assert.equal(starts[0].image, approvedImage);
+  assert.equal(starts[0].containerSnapshot, undefined);
   assert.equal(starts[0].entrypoint.at(-1), String(Math.ceil(request.deadlineAt / 1000)));
   assert.equal(writes.filter((bytes) => bytes.equals(original)).length, 1);
-  const installs = commands.filter(({ command }) => command[0] === "install");
-  assert.ok(installs.some(({ command, options }) => command.includes("0755") && options.user === "root"));
   const writers = commands.filter(({ options }) => options.stdin === "pipe");
-  assert.equal(writers.length, 2);
+  assert.equal(writers.length, 1);
   assert.ok(writers.every(({ options }) => options.user === "root"));
   assert.ok(commands.some(({ command, options }) => command[0] === "chmod" && command.includes("0444") && options.user === "root"));
-  assert.equal(commands.filter(({ command, options }) => command[0] === "timeout" && options.user === "agent").length, 2);
+  const parsers = commands.filter(({ command }) => isParser(command));
+  assert.equal(parsers.length, 2);
+  for (const { command } of parsers) assert.deepEqual(command.slice(4, 12), [
+    "/usr/bin/setpriv", "--reuid=10001", "--regid=10001", "--clear-groups",
+    "--inh-caps=-all", "--ambient-caps=-all", "--bounding-set=-all", "--no-new-privs"
+  ]);
   await agent.stopOriginalReader(runId);
   assert.equal(container.running, false);
   await assert.rejects(agent.readOriginal({ ...request, ordinal: 3 }), /turn has ended/);
@@ -236,12 +262,20 @@ test("one no-egress reader stages an immutable original, reuses it, and stops at
 test("reader refuses original bytes that fail the registered hash", async () => {
   const { agent, request, writes, commands } = reader({ bytes: Buffer.alloc(original.length) });
   await assert.rejects(agent.readOriginal(request), /original integrity/);
-  assert.equal(writes.length, 1); // reader code only
-  assert.ok(!commands.some(({ command }) => command[0] === "timeout"));
+  assert.equal(writes.length, 0);
+  assert.ok(!commands.some(({ command }) => isParser(command)));
 });
 
 test("processing timeout destroys the reader and prevents another container start", async () => {
   const { agent, request, starts, container } = reader({ exitCode: 124 });
+  await assert.rejects(agent.readOriginal(request), /processing did not complete/);
+  assert.equal(container.running, false);
+  await assert.rejects(agent.readOriginal({ ...request, ordinal: 2 }), /turn has ended/);
+  assert.equal(starts.length, 1);
+});
+
+test("a failed parser privilege check closes the reader without a restart", async () => {
+  const { agent, request, starts, container } = reader({ exitCode: 1 });
   await assert.rejects(agent.readOriginal(request), /processing did not complete/);
   assert.equal(container.running, false);
   await assert.rejects(agent.readOriginal({ ...request, ordinal: 2 }), /turn has ended/);

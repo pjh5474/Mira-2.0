@@ -1,8 +1,8 @@
 import type { DocumentReadResult, ReadDocumentInput } from "./document-reader";
 import { originalsEnabled, workspaceFlag } from "./think-accounting";
 
-// One compute reservation for the approved SIM-DAL experiment, across cases and redeploys.
-export const ORIGINAL_PREFLIGHT_NAME = "reader-preflight-sim-dal-originals-01";
+// One separately authorized image attempt. The historical snapshot attempt stays in its own object.
+export const ORIGINAL_PREFLIGHT_NAME = "reader-preflight-sim-dal-image-01";
 
 export function originalPreflightCaseId(env: Env) {
   const flags = env as Env & { MIRA_ORIGINAL_READER_PREFLIGHT_CASE_ID?: string; MIRA_THINK_TIMELINE_ENABLED?: string };
@@ -28,6 +28,10 @@ export type OriginalPreflightRecord = {
   maxAllocationSeconds: number;
   outcome: "running" | "completed" | "failed";
   reads: { name: string; sha256: string; input: ReadDocumentInput; result: DocumentReadResult }[];
+  readerImage?: string;
+  toolchainVerified?: true;
+  noEgressConfigured?: true;
+  parserPrivilegesVerified?: true;
   stagingVerified?: true;
   stoppedAt?: number;
   finishedAt?: number;
