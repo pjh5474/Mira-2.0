@@ -47,8 +47,19 @@ export default {
       const stub = env.DocumentAgent.getByName(ORIGINAL_PREFLIGHT_NAME);
       const headers = { "cache-control": "no-store" };
       if (req.method === "GET") return Response.json(await stub.originalPreflightStatus(), { headers });
-      if (req.method === "POST" && !req.body && !url.search) {
+      if (req.method === "POST" && !url.search) {
         if (!originalPreflightCaseId(env)) return json({ error: "original reader preflight is disabled" }, 403);
+        // A remote POST can expose a body stream even when it carries zero bytes.
+        const body = req.body?.getReader();
+        if (body) {
+          try {
+            for (;;) {
+              const chunk = await body.read();
+              if (chunk.done) break;
+              if (chunk.value.byteLength) return json({ error: "expected GET or POST without payload" }, 400);
+            }
+          } finally { body.releaseLock(); }
+        }
         const result = await stub.runOriginalPreflight();
         return Response.json(result, { headers, status: "outcome" in result ? 200 : 409 });
       }

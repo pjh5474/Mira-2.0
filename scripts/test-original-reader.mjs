@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { createServer, request as httpRequest } from "node:http";
+import { Readable } from "node:stream";
 import test from "node:test";
 import { DocumentAgent } from "../src/agents/document-agent.ts";
 import worker from "../src/index.ts";
@@ -152,6 +154,53 @@ test("the operator route refuses Studio tokens, requires an armed case, and take
   assert.equal(status.headers.get("cache-control"), "no-store");
   assert.equal((await status.json()).record.outcome, "completed");
   assert.equal(starts.length, 1);
+});
+
+test("the diagnostic's HTTP contract counts bytes and preserves the one-shot reservation", async (t) => {
+  const files = await registeredFixtures();
+  for (const framing of [{}, { "Content-Length": "0" }, { "Transfer-Encoding": "chunked" }]) {
+    const { agent, starts } = reader({ preflightFiles: files });
+    const env = { ...modeVars("echo"), MIRA_ORIGINAL_READER_PREFLIGHT_CASE_ID: caseId,
+      MIRA_API_TOKEN: "test-admin", MIRA_STUDIO_TOKEN: "test-studio",
+      DocumentAgent: { getByName: () => agent } };
+    const server = createServer(async (req, res) => {
+      try {
+        const framed = req.headers["content-length"] !== undefined || req.headers["transfer-encoding"] !== undefined;
+        const request = new Request(`http://127.0.0.1${req.url}`, {
+          method: req.method, headers: req.headers,
+          ...(framed ? { body: Readable.toWeb(req), duplex: "half" } : {})
+        });
+        const result = await worker.fetch(request, env);
+        res.writeHead(result.status, { "x-test-body-stream": String(request.body !== null) });
+        res.end(await result.text());
+      } catch (error) { res.writeHead(500).end(String(error)); }
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const send = (token, { method = "POST", headers = framing, payload } = {}) => new Promise((resolve, reject) => {
+      const req = httpRequest({ hostname: "127.0.0.1", port: server.address().port,
+        path: "/api/admin/original-reader-preflight", method, setDefaultHeaders: false,
+        headers: { Host: "127.0.0.1", Connection: "close", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers }
+      }, (res) => {
+        let body = "";
+        res.setEncoding("utf8").on("data", (part) => { body += part; });
+        res.on("end", () => resolve({ status: res.statusCode, streamed: res.headers["x-test-body-stream"] === "true", body }));
+        res.on("error", reject);
+      });
+      req.on("error", reject);
+      req.end(payload);
+    });
+    assert.equal((await send()).status, 401);
+    assert.equal((await send(env.MIRA_STUDIO_TOKEN)).status, 401);
+    assert.equal((await send(env.MIRA_API_TOKEN, { headers: { "Content-Length": "1" }, payload: "x" })).status, 400);
+    assert.equal(JSON.parse((await send(env.MIRA_API_TOKEN, { method: "GET", headers: {} })).body).record, null);
+    assert.equal(starts.length, 0);
+    const first = await send(env.MIRA_API_TOKEN);
+    assert.equal(first.streamed, Object.keys(framing).length !== 0);
+    assert.equal(first.status, 200, first.body);
+    assert.equal((await send(env.MIRA_API_TOKEN)).status, 409);
+    assert.equal(starts.length, 1);
+  }
 });
 
 test("reader checks the restored setup marker before any file write and refuses a restart", async () => {
