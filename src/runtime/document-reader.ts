@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const ORIGINAL_FILE_BYTES = 8 * 1024 * 1024;
-export const ORIGINAL_READS_PER_TURN = 8;
+export const ORIGINAL_READS_PER_TURN = 12;
 export const ORIGINAL_INIT_MS = 30000;
 export const ORIGINAL_PROCESS_MS = 8000;
 export const ORIGINAL_OUTPUT_BYTES = 6500;
@@ -33,6 +33,23 @@ export type DocumentReadRequest = {
   caseId: string; runId: string; sourceName: string; sha256: string; deadlineAt: number; ordinal: number; input: ReadDocumentInput;
 };
 export type DocumentReadResult = Reading & { initializationMs: number; stagingMs: number; processingMs: number };
+
+/** Normalize the display of typed cell selections from the pinned reader. */
+export function normalizeSheetReading(reading: Reading): Reading {
+  if (!reading.cells?.some((cell) => cell.formula?.startsWith("==") || cell.value === null && cell.type !== "blank" && cell.type !== "formula")) {
+    return reading;
+  }
+  const cells = reading.cells.map((cell) => {
+    if (cell.type === "formula") return { ...cell, formula: cell.formula?.replace(/^==+/, "=") };
+    return cell.value === null ? { ...cell, type: "blank" } : cell;
+  });
+  const display = (value: (typeof cells)[number]["value"] | undefined) =>
+    value == null ? "None" : typeof value === "boolean" ? value ? "True" : "False" : String(value);
+  const text = cells.map(({ cell, type, value, formula, cached }) => formula === undefined
+    ? `${cell} [${type}]: ${display(value)}`
+    : `${cell} [formula]: ${formula} | stored result: ${display(cached)}`).join("\n");
+  return { ...reading, cells, text };
+}
 
 export function readerSelection(kind: NonNullable<ReturnType<typeof originalKind>>, input: ReadDocumentInput) {
   if (kind === "pdf" && !input.block && !input.sheet && !input.range && (!input.table || input.page)) return;

@@ -235,7 +235,7 @@ function workspacePanel(id) {
   const confirm = h("input", { type: "checkbox" });
   const note = h("p", { class: "muted", role: "status" });
   const pendingKey = `mira-workspace-pending-${id}`;
-  let pending, missing = false, submitting = false, refreshing = false, active = true, count = 0, slots = 0, signature, timer;
+  let pending, latest, missing = false, submitting = false, refreshing = false, active = true, count = 0, slots = 0, signature, timer;
   let recoveryChecks = 0, postReason = "";
   const maxRecoveryChecks = 4;
   const timeout = () => AbortSignal.timeout(8000);
@@ -249,7 +249,9 @@ function workspacePanel(id) {
   const button = h("button", { disabled: true, onclick: () => {
     const value = request.value.trim();
     if (!value || !confirm.checked || button.disabled) return;
-    pending = { key: crypto.randomUUID(), text: value };
+    const repeatOf = latest?.request.trim() === value ? latest.runId : undefined;
+    if (repeatOf && !window.confirm("이전과 같은 요청입니다. 새 유료 실행으로 제출하시겠습니까?")) return;
+    pending = { key: crypto.randomUUID(), text: value, ...(repeatOf ? { repeatOf } : {}) };
     try { sessionStorage.setItem(pendingKey, JSON.stringify(pending)); } catch { /* storage unavailable */ }
     return sendPending();
   } }, "Think에 요청");
@@ -280,7 +282,10 @@ function workspacePanel(id) {
     note.textContent = "요청 접수 확인 중";
     try {
       const r = await apiJson("POST", `${path}/ask`, { task: "workspace", ...pending }, timeout());
-      if (!r.ok) postReason = r.data?.reason || r.data?.error || `HTTP ${r.status}`;
+      if (r.status === 409 && r.data?.error === "workspace_repeat") {
+        clearPending();
+        note.textContent = "같은 요청의 추가 실행을 막았습니다. 이력을 확인한 뒤 필요한 경우 새 실행을 확인해 주세요.";
+      } else if (!r.ok) postReason = r.data?.reason || r.data?.error || `HTTP ${r.status}`;
     } catch {
       postReason = "요청 응답을 받지 못했습니다.";
     } finally {
@@ -336,6 +341,7 @@ function workspacePanel(id) {
       const turns = r.data.turns;
       count = turns.length;
       slots = turns.filter((turn) => turn.occupiesSlot).length;
+      latest = turns.filter((turn) => turn.occupiesSlot).at(-1);
       active = turns.some((turn) => turn.state === "in_progress" || turn.settling);
       if (!active && controls && slots >= (STATUS.thinkWorkspaceProfile?.maxRequests ?? 2)) note.textContent = "실행 한도에 도달했습니다.";
       card.hidden = !count && !controls;

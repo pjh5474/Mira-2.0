@@ -248,10 +248,15 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   if (sub === "ask") {
     const think = env.ProjectAgent.getByName(caseId);
     if (m === "POST" && !subId) {
-      const body = (await req.json().catch(() => null)) as { text?: string; key?: string; task?: "timeline" | "workspace" } | null;
+      const body = (await req.json().catch(() => null)) as { text?: string; key?: string; task?: "timeline" | "workspace"; repeatOf?: string } | null;
       const text = String(body?.text ?? "").trim();
       if (!text || text.length > 4000) return json({ error: "text required (max 4000 chars)" }, 400);
-      const r = await think.ask(text, String(body?.key ?? crypto.randomUUID()).slice(0, 80), body?.task);
+      const repeatOf = body?.repeatOf;
+      if (repeatOf !== undefined && (body?.task !== "workspace" || typeof repeatOf !== "string" || !/^think-[0-9a-f-]{36}$/.test(repeatOf))) {
+        return json({ error: "invalid repeat confirmation" }, 400);
+      }
+      const r = await think.ask(text, String(body?.key ?? crypto.randomUUID()).slice(0, 80), body?.task, repeatOf);
+      if (!r.accepted && r.code === "workspace_repeat") return json({ error: r.code, reason: r.reason }, 409);
       return r.accepted ? json({ accepted: true, thinkRunId: r.thinkRunId, submission: r.submission }, 202) : json({ error: "think_unavailable", reason: r.reason }, 403);
     }
     if (m === "GET" && !subId) return json({ approvals: await think.approvals() });

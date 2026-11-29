@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
-const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE, TIMELINE_PROFILE } = await imp("src/runtime/think-accounting.ts");
+const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE, TIMELINE_PROFILE, WORKSPACE_PROFILE } = await imp("src/runtime/think-accounting.ts");
 const { normalizeRequest, normalizeThinkInput, caseFileIds } = await imp("src/utilities/request.ts");
 const { releaseRun, reserveRun } = await imp("src/studio/ledger-core.ts");
 
@@ -88,6 +88,21 @@ test("the Timeline candidate admits the observed estimated size and ten capped L
   const envelope = { perRunUsd: 0.10, perCaseUsd: 0.10, minStartUsd: 0.10 };
   assert.deepEqual(reserveRun(experiment, booking, envelope, 0), { ok: true, limitUsd: 0.10 });
   assert.equal(reserveRun(experiment, { ...booking, runId: "second-run", label: "another request" }, envelope, 0).reason, "budget_exhausted");
+});
+
+test("sixteen worst-case workspace Luna calls fit the unchanged reservation", () => {
+  const model = "openai/gpt-6-luna";
+  const { maxSteps, maxInputTokensPerCall, maxOutputTokens, requestUsd } = WORKSPACE_PROFILE;
+  assert.equal(maxSteps, 16);
+  const calls = Array.from({ length: maxSteps }, (_, n) => ({
+    ...call("usage", maxInputTokensPerCall, maxOutputTokens, n + 1), writeTok: maxInputTokensPerCall
+  }));
+  const inputs = "x".repeat(maxInputTokensPerCall * 2 - 2);
+  const args = { model, rowModel: model, requestUsd, maxCalls: maxSteps, maxInputTokensPerCall, maxOutputTokens, inputs };
+  assert.deepEqual(admitInvocation({ ...args, calls: calls.slice(0, -1) }), { ok: true, estInput: 32000 });
+  assert.equal(admitInvocation({ ...args, calls }).limit, "invocations");
+  assert.equal(admitInvocation({ ...args, calls: calls.slice(0, -1), requestUsd: 0.088575 }).limit, "reservation");
+  assert.ok(Math.abs(finalCost(model, calls).costUsd - 0.088576) < 1e-12);
 });
 
 test("final cost: no dispatch = proven zero (release); full usage = measured; anything else = unknown, never 0", () => {

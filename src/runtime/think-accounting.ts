@@ -1,6 +1,7 @@
 // Pure rules for metering Think/Workers AI inference at the model boundary (no Cloudflare imports; unit-tested under plain Node).
 import { thinkCostUsd } from "./pricing";
 import { SseFrames } from "./sse-frames";
+import { ORIGINAL_READS_PER_TURN } from "./document-reader";
 
 /** The generation profile of the routing experiment (also asserted against the effective outbound request in tests). */
 export const THINK_PROFILE = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0 } as const;
@@ -15,7 +16,8 @@ export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoning
 export const WORKSPACE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook"] as const;
 export const workspaceTools = (originals: boolean) => originals ? [...WORKSPACE_TOOLS, "readDocument"] : [...WORKSPACE_TOOLS];
 export const originalsEnabled = (env: Env) => (env as Env & { MIRA_THINK_ORIGINALS_ENABLED?: string }).MIRA_THINK_ORIGINALS_ENABLED === "true";
-export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
+export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOriginalReads: ORIGINAL_READS_PER_TURN,
+  maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
 export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_ENABLED?: string }).MIRA_THINK_WORKSPACE_ENABLED === "true";
 export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
   && (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED !== "true"

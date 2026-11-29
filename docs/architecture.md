@@ -26,6 +26,8 @@ The opt-in original-file reader uses private RPC to the existing DocumentAgent b
 ## Components
 
 The SIM-DAL operator diagnostic admits one recorded image-based compute attempt in echo for an explicitly pinned case and four fixture hashes. It shares the private reader lifecycle and reports parser results, image and staging identity, privilege checks, timings and observed teardown. The admin route is disjoint from Studio, and the diagnostic cannot invoke a model. [Originals preflight procedure](experiments/original-document-owner-test.md#build-deploy-and-run-one-approved-diagnostic)
+
+The workspace allows up to 16 native Think steps and 12 original selections. The last step has no tools and stays within the same metered turn. Studio distinguishes step exhaustion and empty model completion from a final reply. A consecutive identical request under a new key in the same experiment requires separate confirmation tied to the previous run. Existing keys still recover the original execution. Excel blank and formula display corrections run in the Worker after the pinned reader returns typed results. [Recovery proposal](experiments/sim-dal-recovery-proposal.md)
 | Part | What it is | Status |
 |---|---|---|
 | Worker (`src/index.ts`) | Routing: public static Studio files, `/api/studio/*` (Studio token only), everything else admin token only. `ContainerEgress` injects gateway credentials outside the container. | Cloudflare runtime verified |

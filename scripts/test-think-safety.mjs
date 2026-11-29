@@ -59,7 +59,7 @@ test("originals require a workspace opt-in and exact verification of the reader 
     runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: options.model, thinkRoute: "openai-responses",
     thinkExperiment: { id: options.experimentId, capUsd: options.capUsd }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 0.10, thinkBudgetUsd: 0.30,
     thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
-    thinkWorkspaceProfile: { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000,
+    thinkWorkspaceProfile: { maxSteps: 16, maxOriginalReads: 12, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000,
       maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false,
       activeTools: ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook", "readDocument"] }
   };

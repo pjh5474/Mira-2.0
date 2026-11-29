@@ -266,6 +266,15 @@ test("reader refuses original bytes that fail the registered hash", async () => 
   assert.ok(!commands.some(({ command }) => isParser(command)));
 });
 
+test("the image reader allows twelve selections per booked turn and refuses a thirteenth", async () => {
+  const { agent, request, starts, commands } = reader();
+  for (let ordinal = 1; ordinal <= 12; ordinal++) await agent.readOriginal({ ...request, ordinal });
+  await assert.rejects(agent.readOriginal({ ...request, ordinal: 13 }), /invalid reader limits/);
+  assert.equal(starts.length, 1);
+  assert.equal(commands.filter(({ command }) => isParser(command)).length, 12);
+  await agent.stopOriginalReader(runId);
+});
+
 test("processing timeout destroys the reader and prevents another container start", async () => {
   const { agent, request, starts, container } = reader({ exitCode: 124 });
   await assert.rejects(agent.readOriginal(request), /processing did not complete/);

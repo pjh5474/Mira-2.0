@@ -50,7 +50,8 @@ export function violations(mode, s, expect = {}) {
     const profile = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000 };
     const tools = expect.workspace ? ["activate_skill", "buildWorkbook", "find", "grep", "ls", "read", "read_skill_resource"] : ["activate_skill", "buildTimelineWorkbook", "find", "grep", "ls", "read", "read_skill_resource"];
     if (expect.originals) tools.push("readDocument");
-    if (expect.workspace) Object.assign(profile, { maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false });
+    if (expect.workspace) Object.assign(profile, { maxSteps: 16, maxOriginalReads: 12, maxRequests: 2, maxBookings: 6,
+      requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false });
     if (!p || Object.entries(profile).some(([k,v]) => p[k] !== v) || !Array.isArray(p.activeTools) || JSON.stringify([...p.activeTools].sort()) !== JSON.stringify(tools.sort())) out.push(`${expect.workspace ? "Workspace" : "Timeline"} profile differs from the approved limits or tools`);
   }
   if (s.runtime !== want.runtime) out.push(`runtime is ${s.runtime}, expected ${want.runtime}`);

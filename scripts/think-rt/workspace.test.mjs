@@ -109,6 +109,9 @@ test("original-only Studio workflow verifies Korean evidence, typed dates, paire
   assert.match(wire, /outside this turn/);
   assert.match(wire, /2036-06-17/);
   assert.match(wire, /stored result: None/);
+  assert.match(wire, /F2 \[formula\]: =SUM\(D2:E2\)/);
+  assert.doesNotMatch(wire, /==SUM/);
+  assert.match(wire, /G2 \[blank\]: None/);
   const tracker = {
     sheets: [{ name: "개시 추적", columns: [{ header: "할 일" }, { header: "목표일" }, { header: "근거" }],
       rows: [["교육기록 확인", { date: "2036-06-17" }, { evidence: [1] }]] }],
@@ -283,6 +286,51 @@ test("private Studio preserves case context, original sources and a settled work
   assert.equal((await submit(path, followup, "fixed-second-request")).thinkRunId, second.thinkRunId);
   assert.match((await submit(other, "Third request", "third", 403)).reason, /request_limit/);
   assert.equal((await h.calls()).length, firstCalls.length + 3);
+});
+
+test("workspace completes after twelve reads, protects the final step and rejects a duplicate admission", async (t) => {
+  const { h, json, create, add, submit, finish, history } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const { id } = await create("Synthetic originals capacity exercise");
+  const path = `/cases/${id}`;
+  const name = "dal-release-memo.pdf";
+  await add(path, name, await readFile(new URL(`../../evals/clinical-originals/${name}`, import.meta.url)));
+  const plan = [use("activate_skill", { name: "clinical-core" }), use("read", { path: "sources.txt" }), use("activate_skill", { name: "pdf-original" }),
+    ...Array.from({ length: 12 }, () => use("readDocument", { source: "document-01", page: 1 }))];
+  const prompt = "Use the source and send the final brief.";
+  await h.script([...plan, { kind: "text", text: "The PDF documents a written release requirement." }]);
+  const first = await submit(path, prompt, "original-key");
+  const turn = await finish(path, first);
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  assert.match(turn.reply, /release requirement/);
+  assert.equal(turn.activity.filter((event) => event.tool === "readDocument" && event.ok).length, 12);
+  const calls = await h.calls();
+  assert.equal(calls.length, 16);
+  assert.ok(calls[14].inputs.body.tools.some((t) => t.name === "readDocument"));
+  assert.deepEqual(calls[15].inputs.body.tools ?? [], []);
+  assert.equal((await submit(path, prompt, "original-key")).thinkRunId, first.thinkRunId);
+  assert.equal((await submit(path, prompt, "different-key", 409)).error, "workspace_repeat");
+  assert.equal((await history(path)).length, 1);
+  assert.equal((await h.calls()).length, 16);
+  assert.equal((await h.ledger(id)).runs.length, 1);
+  assert.equal((await h.ledger("experiment-rt")).runs.length, 1);
+
+  await h.script([{ ...plan[0], commentary: "I am still collecting evidence." }, ...plan.slice(1), { kind: "text", text: "" }]);
+  const intentional = await json(`${path}/ask`, "POST", {
+    task: "workspace", text: prompt, key: "explicit-repeat", repeatOf: first.thinkRunId
+  }, 202);
+  const incomplete = await finish(path, intentional);
+  assert.equal(incomplete.state, "failed", JSON.stringify(incomplete));
+  assert.match(incomplete.notice, /16단계/);
+  assert.equal(incomplete.reply, "");
+  assert.equal(incomplete.artifact, null);
+  const record = await h.agent(id, "requestRecord", intentional.thinkRunId);
+  assert.equal(record.outcome, "step_limit");
+  assert.equal(record.continuation_limit, "steps");
+  assert.equal(record.calls.length, 16);
+  assert.equal(record.cost_known, 1);
+  for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
+    assert.ok(ledger.runs.some((r) => r.runId === intentional.thinkRunId && r.settled && r.outcome === "step_limit" && r.spentUsd > 0));
+  }
 });
 
 test("a settled partial workbook is available and supplies verified draft context to the follow-up", async (t) => {

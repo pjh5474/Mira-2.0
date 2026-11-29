@@ -16,8 +16,10 @@ export function dalReading(request: DocumentReadRequest): Reading {
   }
   if (request.sourceName === "dal-register.xlsx" && request.input.sheet === "개시대장" && request.input.range === "A2:G2") {
     return {
-      ...fixture("개시대장!A2:G2", "A2 [text]: DAL-021\nB2 [text]: 교육기록 미확인\nC2 [date/time]: 2036-06-17\nF2 [formula]: =SUM(D2:E2) | stored result: None"),
-      cells: [{ cell: "C2", type: "date/time", value: "2036-06-17" }, { cell: "F2", type: "formula", value: null, formula: "=SUM(D2:E2)", cached: null }]
+      ...fixture("개시대장!A2:G2", "A2 [text]: DAL-021\nB2 [text]: 교육기록 미확인\nC2 [date/time]: 2036-06-17\nF2 [formula]: ==SUM(D2:E2) | stored result: None\nG2 [number]: None"),
+      cells: [{ cell: "A2", type: "text", value: "DAL-021" }, { cell: "B2", type: "text", value: "교육기록 미확인" },
+        { cell: "C2", type: "date/time", value: "2036-06-17" }, { cell: "F2", type: "formula", value: null, formula: "==SUM(D2:E2)", cached: null },
+        { cell: "G2", type: "number", value: null }]
     };
   }
   throw new Error("selection is not in the scripted SIM-DAL preview");

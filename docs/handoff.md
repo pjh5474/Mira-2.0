@@ -29,8 +29,8 @@ The one-shot image diagnostic established real parser execution, Korean source f
 
 The approved SIM-DAL experiment is closed. Two readiness submissions occupied both slots. Their original traces, source snapshots and accounting records are preserved. The follow-up tracker submission did not occur in Studio. [Live result](experiments/sim-dal-first-live-results.md)
 
-1. Review a workspace-only step allowance and concise direct-selection guidance. The observed first turn needed at least two more model calls and would have exceeded eight reads if it kept the metadata passes. Keep the reader image and its proven boundaries. [Recommendation](experiments/sim-dal-first-live-results.md#accounting-and-next-test)
-2. Obtain fresh authorization for any additional owner turns. Require the completed, source-linked readiness reply and paired settlement before the owner submits the tracker request. Verify the actual authenticated XLSX against the original evidence, then restore echo. [Owner turns](experiments/original-document-owner-test.md#owner-turns-and-acceptance-evidence)
+1. The workspace recovery is implemented and locally exercised with the pinned Think SDK. It allows 16 steps and 12 original reads, keeps the last step available for the reply, distinguishes step exhaustion in Studio, guards consecutive identical prompts under a new key, and corrects formula prefixes and blank-cell output in the Worker. The reader image remains the accepted digest.
+2. Obtain fresh owner authorization for `sim-dal-recovery-01`. The proposal reserves $0.20 for Luna and allows $0.05 for up to 242 planned instance-seconds across two owner turns. The accepted reader evidence carries forward. Verify a complete source-linked brief and accounting before the tracker turn, retrieve the authenticated XLSX, and restore echo at closure. [Recovery proposal](experiments/sim-dal-recovery-proposal.md)
 
 ```powershell
 npm run typecheck
