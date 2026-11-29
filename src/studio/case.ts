@@ -29,8 +29,12 @@ export class CaseLedger extends DurableObject<Env> {
     } catch { /* the index is rebuilt by the next mutation */ }
   }
 
-  async create(id: string, title: string): Promise<CaseState> {
-    if (await this.ctx.storage.get("case")) throw new Error("case exists");
+  async create(id: string, title: string, options?: { ifMissing: boolean }): Promise<CaseState> {
+    const existing = await this.ctx.storage.get<CaseState>("case");
+    if (existing) {
+      if (options?.ifMissing && existing.id === id) return existing;
+      throw new Error("case exists");
+    }
     const c: CaseState = { id, title: title.slice(0, 120), createdAt: Date.now(), acks: [], files: [], runs: [], protectedCase: false };
     await this.#save(c);
     return c;

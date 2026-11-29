@@ -1,7 +1,11 @@
 import type { DocumentReadRequest, Reading } from "../../src/runtime/document-reader";
+import { dalFixtures } from "./workspace-preview-script.mjs";
 
 /** Scripted reader results for the loopback test only. They do not exercise the container or Python libraries. */
 export function dalReading(request: DocumentReadRequest): Reading {
+  if (!Object.values(dalFixtures).some((file) => file.name === request.sourceName && file.sha256 === request.sha256)) {
+    throw new Error("the uploaded file is not a scripted SIM-DAL fixture");
+  }
   const limitations = "Scripted preview output; no live document parser was invoked.";
   const fixture = (location: string, text: string): Reading => ({ location, text, limitations, truncated: false });
   if (request.sourceName === "dal-release-memo.pdf" && request.input.page === 1) {

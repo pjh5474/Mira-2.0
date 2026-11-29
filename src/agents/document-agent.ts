@@ -64,6 +64,7 @@ class BudgetGuard extends LifecycleCapability {
 type LedgerIntent = { label: string; costUsd: number | null; started: boolean; uncertain: boolean; note?: string; attempts: number };
 type SnapshotRecord = { key: string; snapshot: { id: string }; usedAt?: number };
 const MARKER_PATH = "/opt/mira-setup-id"; // written by the last setup step with a fresh uuid: proves WHICH setup a container came from
+const READER_DIR = "/opt/mira-reader";
 const TEMPLATE_FAILURES_TO_INVALIDATE = 2; // one transient start failure must not drop a good template
 type TemplateBuild = { built: boolean; joined: boolean; ms: number; record: SnapshotRecord | null; marker: string | null };
 const TEMPLATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // platform snapshots expire 30 days after their last restore; rebuild weekly
@@ -151,25 +152,33 @@ export class DocumentAgent extends DurableObject<Env> {
       if (!lease) {
         const started = Date.now();
         const template = await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateSeed();
-        if (!template?.record.snapshot.id || !template.marker) throw new Error("approved toolchain snapshot is unavailable");
+        if (!template?.record.snapshot.id || !template.marker || !template.record.usedAt ||
+            Date.now() - template.record.usedAt >= TEMPLATE_MAX_AGE_MS) throw new Error("approved toolchain snapshot is unavailable");
         await check();
         await this.ctx.storage.put("reader:lease", { caseId: req.caseId, deadlineAt: req.deadlineAt, ordinal: req.ordinal });
         await check();
         const startupDeadline = Math.min(req.deadlineAt, started + ORIGINAL_INIT_MS);
         if (Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
-        const lifetime = String(Math.max(1, Math.ceil((req.deadlineAt - Date.now()) / 1000)));
-        c.start({ containerSnapshot: template.record.snapshot, instance: "standard-3", enableInternet: false,
-          entrypoint: ["/usr/bin/timeout", lifetime, "/usr/bin/sleep", lifetime] });
         try {
+          // Measure the remaining lifetime after restore, so startup time counts against the booked turn.
+          c.start({ containerSnapshot: template.record.snapshot, instance: "standard-3", enableInternet: false,
+            entrypoint: ["/bin/sh", "-c", 'remaining=$(($1 - $(date +%s))); if [ "$remaining" -gt 0 ]; then exec /usr/bin/sleep "$remaining"; fi',
+              "mira-reader", String(Math.ceil(req.deadlineAt / 1000))] });
           while (!c.running && Date.now() < startupDeadline) await new Promise((resolve) => setTimeout(resolve, 200));
           if (!c.running || Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
           await check();
           await c.setInactivityTimeout(Math.max(1000, req.deadlineAt - Date.now()));
-          await writeFile(c, "/tmp/mira-reader/read.py", new TextEncoder().encode(READ_ORIGINAL), "agent",
-            AbortSignal.timeout(Math.max(1, startupDeadline - Date.now())));
+          const signal = AbortSignal.timeout(Math.max(1, startupDeadline - Date.now()));
+          const marker = await c.exec(["head", "-c", "80", MARKER_PATH], { user: "agent", stdout: "pipe", stderr: "ignore", signal });
+          const restored = (await new Response(marker.stdout).text()).trim();
+          if (await marker.exitCode !== 0 || restored !== template.marker) throw new Error("restored toolchain marker does not match the template");
+          const directory = await c.exec(["install", "-d", "-m", "0755", "-o", "root", "-g", "root", READER_DIR], { user: "root", signal });
+          if (await directory.exitCode !== 0) throw new Error("reader directory setup failed");
+          await writeFile(c, `${READER_DIR}/read.py`, new TextEncoder().encode(READ_ORIGINAL), "root", signal);
+          if (signal.aborted || Date.now() >= startupDeadline) throw new Error("reader startup deadline exceeded");
           initializationMs = Date.now() - started;
         } catch (error) {
-          await c.destroy().catch(() => undefined);
+          await this.stopOriginalReader(req.runId).catch(() => undefined);
           throw error;
         }
       } else {
@@ -178,7 +187,7 @@ export class DocumentAgent extends DurableObject<Env> {
       }
       await check();
       const stagedAt = Date.now();
-      const path = `/tmp/mira-reader/${source.sha256}.${kind}`;
+      const path = `${READER_DIR}/${source.sha256}.${kind}`;
       const stageKey = `reader:staged:${source.sha256}.${kind}`;
       const stageSignal = AbortSignal.timeout(Math.max(1, Math.min(ORIGINAL_PROCESS_MS, req.deadlineAt - Date.now())));
       if (!await this.ctx.storage.get(stageKey)) {
@@ -187,34 +196,49 @@ export class DocumentAgent extends DurableObject<Env> {
         const bytes = new Uint8Array(await object.arrayBuffer());
         if (await sha256Hex(bytes) !== source.sha256 || stageSignal.aborted) throw new Error("original integrity or staging deadline failed");
         await check();
-        await writeFile(c, path, bytes, "agent", stageSignal);
-        const permissions = await c.exec(["chmod", "0444", path], { user: "agent", stderr: "ignore", signal: stageSignal });
+        await writeFile(c, path, bytes, "root", stageSignal);
+        const permissions = await c.exec(["chmod", "0444", path], { user: "root", stderr: "ignore", signal: stageSignal });
         if (await permissions.exitCode !== 0) throw new Error("original staging permissions failed");
+        if (stageSignal.aborted) throw new Error("original staging deadline failed");
         await this.ctx.storage.put(stageKey, true);
       }
       const stagingMs = Date.now() - stagedAt;
       await check();
       const processingAt = Date.now();
       const safetyMs = Math.max(1, Math.min(ORIGINAL_PROCESS_MS, req.deadlineAt - processingAt));
-      const process = await c.exec(["timeout", "-k", "1s", `${safetyMs / 1000}s`, "python3", "-I", "/tmp/mira-reader/read.py", kind, path, JSON.stringify(input)],
-        { user: "agent", stdout: "pipe", stderr: "ignore", signal: AbortSignal.timeout(safetyMs) });
-      const reader = process.stdout!.getReader();
-      const bytes = [];
-      let size = 0;
+      const signal = AbortSignal.timeout(safetyMs);
+      let stopped: Promise<void> | undefined;
+      const stop = () => stopped ??= this.stopOriginalReader(req.runId).catch(() => undefined);
+      // A parser child can hold stdout open after exec's abort kills the timeout wrapper.
+      const onTimeout = () => this.ctx.waitUntil(stop());
+      signal.addEventListener("abort", onTimeout, { once: true });
+      let stopReader = false;
       try {
-        for (;;) {
-          const chunk = await reader.read();
-          if (chunk.done) break;
-          size += chunk.value.byteLength;
-          if (size > ORIGINAL_OUTPUT_BYTES) { process.kill(9); throw new Error("reader response exceeded its budget"); }
-          bytes.push(chunk.value);
-        }
-      } finally { reader.releaseLock(); }
-      if (await process.exitCode !== 0) throw new Error("original processing did not complete");
-      await check();
-      const output = JSON.parse(await new Blob(bytes).text());
-      if (typeof output?.error === "string") throw new Error(output.error.slice(0, 240));
-      return { ...Reading.parse(output), initializationMs, stagingMs, processingMs: Date.now() - processingAt };
+        const process = await c.exec(["timeout", "-k", "1s", `${safetyMs / 1000}s`, "python3", "-I", `${READER_DIR}/read.py`, kind, path, JSON.stringify(input)],
+          { user: "agent", stdout: "pipe", stderr: "ignore", signal });
+        const reader = process.stdout!.getReader();
+        const bytes = [];
+        let size = 0;
+        try {
+          for (;;) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            size += chunk.value.byteLength;
+            if (size > ORIGINAL_OUTPUT_BYTES) { stopReader = true; throw new Error("reader response exceeded its budget"); }
+            bytes.push(chunk.value);
+          }
+        } finally { reader.releaseLock(); }
+        const code = await process.exitCode;
+        stopReader = code === 124 || code === 137; // timeout or SIGKILL can leave a parser subprocess alive
+        if (code !== 0 || signal.aborted) throw new Error("original processing did not complete");
+        await check();
+        const output = JSON.parse(await new Blob(bytes).text());
+        if (typeof output?.error === "string") throw new Error(output.error.slice(0, 240));
+        return { ...Reading.parse(output), initializationMs, stagingMs, processingMs: Date.now() - processingAt };
+      } finally {
+        signal.removeEventListener("abort", onTimeout);
+        if (stopReader || signal.aborted) await stop();
+      }
     } finally {
       this.#readingOriginal = false;
     }

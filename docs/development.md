@@ -38,15 +38,19 @@ The owner attests that the existing Gateway requires provider credentials, the O
 
 ## Local verification for the original-document milestone
 
+The SIM-DAL local owner test passed all seven acceptance items on the corrected standalone preview. The engineering replay retrieved and verified the workbook through Studio, and typecheck, six reader boundary checks, eight focused integration tests, mode safety, accounting and both E1 preservation checks passed. [Local acceptance](experiments/original-document-owner-test.md#local-acceptance)
+
 Use the existing lockfile dependencies. These commands use the local SDK host and fake provider without starting a document container:
 
 ```powershell
 npm run typecheck
+node --import ./scripts/shim/register.mjs --test scripts/test-original-reader.mjs
+npm run test:think-safety
 node --test --test-timeout=180000 scripts/think-rt/workspace.test.mjs scripts/think-rt/timeline.test.mjs
 node scripts/think-rt/workspace-preview.mjs --originals
 ```
 
-Run `npm run test:think-rt` after an SDK change. The focused suite and preview use scripted binary reads. Follow the originals procedure for real library smoke checks in an already provisioned Linux environment and the separate container-compute authorization needed before a live test. Earlier specialist echo, Gate 1 and Gate 2 results are recorded in the decisions log. [Originals procedure](experiments/original-document-owner-test.md) · [Decisions and historical verification](decisions.md)
+Run `npm run test:think-rt` after an SDK change. The focused suite and preview use scripted binary reads. The prepared live runbook specifies the real-library preflight, scope of separate authorization, instance and provider evidence, stop criteria and echo restoration. Earlier specialist echo, Gate 1 and Gate 2 results are recorded in the decisions log. [Live procedure](experiments/original-document-owner-test.md#before-any-live-owner-test) · [Decisions and historical verification](decisions.md)
 
 ## Dev deploy (done 2026-11-27, owner-authorized, echo only)
 `npx wrangler deploy --env dev` -> worker `mira-dev` (https://mira-dev.warwarsn.workers.dev, every route bearer-authed), R2 `mira-files-dev`, secret `MIRA_API_TOKEN` (env dev). No Docker needed: the managed image is built by the platform. Echo-only test routes: `POST /api/echo/<runId>/{state,stop,wake,rerun}` (refused when `MIRA_RUNTIME=claude`). Client: `scripts/cf-echo-test.mjs`. In Git Bash set `MSYS_NO_PATHCONV=1` when passing `/api/...` paths.

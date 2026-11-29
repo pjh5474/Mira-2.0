@@ -388,6 +388,17 @@ export class ProjectAgent extends Think<Env> {
     return { name, sha256: artifact.sha256, size: artifact.size, partial,
       downloadPath: `/api/studio/cases/${this.name}/runs/${runId}/artifacts/${name}` };
   }
+
+  async #availableWorkbook(row: Row) {
+    const artifact = this.timelineArtifact(row.run_id);
+    if (!artifact) return null;
+    const task = taskOf(row) === "workspace" ? "clinical-workspace" : "document-timeline";
+    const study = await this.env.CaseLedger.getByName(this.name).view().catch(() => null);
+    if (!study?.runs.some((run) => run.runId === row.run_id && run.role === "think" && run.task === task &&
+        run.settled && !run.unreconciled && !run.uncertain)) return null;
+    const stored = await readPublishedWorkbook(this.env.MIRA_FILES, this.name, row.run_id, artifact).catch(() => null);
+    return stored?.ok ? artifact : null;
+  }
   #calls(runId: string): (CallRow & { finish: string | null; est_in: number; req: string | null; usageRaw: string | null })[] {
     return this.#sql().exec<{ n: number; state: CallRow["state"]; in_tok: number; out_tok: number; cached_tok: number; write_tok: number | null; finish: string | null; est_in: number; req: string | null; usage_raw: string | null }>(
       "SELECT n, state, in_tok, out_tok, cached_tok, write_tok, finish, est_in, req, usage_raw FROM think_call WHERE run_id = ? ORDER BY n", runId)
@@ -612,7 +623,7 @@ export class ProjectAgent extends Think<Env> {
     let caseBookingSent = false;
     try {
       const X = this.env.CaseLedger.getByName(expName);
-      await X.create(expName, `Think experiment ${this.env.MIRA_THINK_EXPERIMENT_ID}`).catch(() => undefined); // exists after the first request
+      await X.create(expName, `Think experiment ${this.env.MIRA_THINK_EXPERIMENT_ID}`, { ifMissing: true });
       const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...booking }, { perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
       if (!xr.ok) return await refuse(`experiment budget: ${xr.reason}`, false);
       const ledger = this.env.CaseLedger.getByName(this.name);
@@ -751,10 +762,10 @@ export class ProjectAgent extends Think<Env> {
     const submission = row.submission_id ? await this.inspectSubmission(row.submission_id) : null;
     const outcome = await this.#outcome(runId, submission?.messageId);
     const current = this.#row("run_id = ?", runId)!;
-    const artifact = isDocumentTask(row) ? this.timelineArtifact(runId) : null;
+    const artifact = isDocumentTask(row) ? await this.#availableWorkbook(current) : null;
     return {
       state: artifact && (artifact.partial || outcome.state === "empty") ? "partial_completion" : outcome.state,
-      elapsedMs: current.terminal_at === null ? null : Math.max(0, current.terminal_at - current.created_at)
+      elapsedMs: current.terminal_at === null ? null : Math.max(0, current.terminal_at - current.created_at), artifact
     };
   }
 
@@ -823,7 +834,7 @@ export class ProjectAgent extends Think<Env> {
     if (!isDocumentTask(row)) return { ...s, outcome };
     const reply = s.messageId ? this.messages.find((m) => m.id === s.messageId)?.parts
       .flatMap((part) => part.type === "text" ? [part.text] : []).join("\n").slice(0, 4000) : undefined;
-    const artifact = this.timelineArtifact(row.run_id);
+    const artifact = await this.#availableWorkbook(row);
     if (artifact && (artifact.partial || outcome.state === "empty")) {
       return { ...s, outcome: { ...outcome, state: "partial_completion" as const, notice: taskOf(row) === "workspace" ? WORKSPACE_PARTIAL_NOTICE : TIMELINE_PARTIAL_NOTICE }, thinkRunId: row.run_id, reply, artifact };
     }

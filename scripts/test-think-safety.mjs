@@ -14,7 +14,7 @@ const { checkGate } = await imp("src/runtime/gate.ts");
 // ---------------------------------------------------------------------------------------------- mode variables
 test("modes name ALL safety variables explicitly; think never touches the Claude runtime or paid gate", () => {
   const e = modeVars("echo");
-  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false" }, "echo disables both Think and paid execution explicitly");
+  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false" }, "echo disables Think, originals and paid execution explicitly");
   const th = modeVars("think", { experimentId: "e1", capUsd: 0.4 });
   assert.equal(th.MIRA_RUNTIME, "echo"); assert.equal(th.MIRA_PAID_EXECUTION, "false"); assert.equal(th.MIRA_THINK_ENABLED, "true");
   assert.equal(th.MIRA_THINK_EXPERIMENT_ID, "e1"); assert.equal(th.MIRA_THINK_EXPERIMENT_CAP_USD, "0.4");
@@ -47,6 +47,27 @@ test("Timeline mode requires the one-request Luna envelope and exact deployed pr
   assert.deepEqual(violations("think", report, { ...opts, version: report.version }), []);
   assert.ok(violations("think", { ...report, thinkRequestUsd: 0.03 }, opts).some((issue) => /budget/.test(issue)));
   assert.ok(violations("think", { ...report, thinkTimelineProfile: { ...report.thinkTimelineProfile, maxInputTokensPerCall: 16000 } }, opts).some((issue) => /Timeline profile/.test(issue)));
+});
+
+test("originals require a workspace opt-in and exact verification of the reader tool", () => {
+  const options = { experimentId: "sim-dal", capUsd: 0.30, workspace: true, originals: true, model: "openai/gpt-6-luna", byokAlias: "default" };
+  assert.throws(() => modeVars("think", { ...options, workspace: false }), /--originals requires --workspace/);
+  assert.equal(modeVars("think", { ...options, originals: false }).MIRA_THINK_ORIGINALS_ENABLED, "false");
+  assert.equal(modeVars("think", options).MIRA_THINK_ORIGINALS_ENABLED, "true");
+  const status = {
+    runtime: "echo", paidExecution: false, thinkEnabled: true, thinkWorkspaceEnabled: true, thinkOriginalsEnabled: true,
+    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: options.model, thinkRoute: "openai-responses",
+    thinkExperiment: { id: options.experimentId, capUsd: options.capUsd }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 0.10, thinkBudgetUsd: 0.30,
+    thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
+    thinkWorkspaceProfile: { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000,
+      maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false,
+      activeTools: ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook", "readDocument"] }
+  };
+  assert.deepEqual(violations("think", status, options), []);
+  assert.match(violations("think", { ...status, thinkOriginalsEnabled: false }, options).join(), /Originals readiness/);
+  assert.match(violations("think", status, { ...options, originals: false }).join(), /Originals readiness/);
+  const { activeTools, ...profile } = status.thinkWorkspaceProfile;
+  assert.match(violations("think", { ...status, thinkWorkspaceProfile: { ...profile, activeTools: activeTools.filter((tool) => tool !== "readDocument") } }, options).join(), /Workspace profile/);
 });
 
 test("think mode requires a declared experiment and a sane cap", () => {

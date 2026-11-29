@@ -1,7 +1,7 @@
 // Owner-operated runtime mode control for the private dev deployment (mira-dev). The Studio itself can NEVER change the mode.
 //   npm run mode:status            show what is deployed (no secrets)
 //   npm run mode:live -- --confirm enable the real model runtime (paid) for a controlled experiment
-//   npm run mode:think -- --confirm --experiment <id> --cap-usd <n> [--model openai/gpt-6-luna --byok-alias <name>]   enable ONLY the Think Project Agent (Workers AI, billed) inside a declared experiment envelope;
+//   npm run mode:think -- --confirm --experiment <id> --cap-usd <n> [--model openai/gpt-6-luna --byok-alias <name>] [--workspace [--originals]]
 //                                  the runtime is set to echo and paid Claude execution to false EXPLICITLY, then verified
 //   npm run mode:echo              restore echo mode after accounting is established and no run is active
 //   node scripts/mode.mjs shutdown --confirm   emergency intake shutdown with separately verified runtime state
@@ -30,7 +30,7 @@ async function status() {
   console.log(`model credentials configured: ${s.modelCredentialsConfigured}`);
   console.log(`think agent: ${s.thinkEnabled ? "ENABLED (billed)" : "disabled"}   model: ${s.thinkModel}${s.thinkRoute ? " (" + s.thinkRoute + ")" : ""}   reservation per request: $${s.thinkRequestUsd ?? "unknown"}   budget per case: $${s.thinkBudgetUsd}   experiment: ${s.thinkExperiment ? s.thinkExperiment.id + " cap $" + s.thinkExperiment.capUsd : "none"}`);
   console.log(`Timeline profile: ${s.thinkTimelineEnabled === true ? "enabled" : "disabled"}   version: ${s.version ?? "unknown"}`);
-  console.log(`Workspace profile: ${s.thinkWorkspaceEnabled === true ? "enabled" : "disabled"}`);
+  console.log(`Workspace profile: ${s.thinkWorkspaceEnabled === true ? "enabled" : "disabled"}   original reader: ${s.thinkOriginalsEnabled === true ? "enabled" : "disabled"}`);
   return s;
 }
 
@@ -84,7 +84,8 @@ else if (cmd === "live") {
   let vars;
   const timeline = flags.includes("--timeline");
   const workspace = flags.includes("--workspace");
-  try { vars = modeVars("think", { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), timeline, workspace }); } catch (e) { console.error(e.message); process.exit(1); }
+  const originals = flags.includes("--originals");
+  try { vars = modeVars("think", { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), timeline, workspace, originals }); } catch (e) { console.error(e.message); process.exit(1); }
   if (timeline || workspace) {
     const current = await get("/api/studio/status");
     if (current.runtime !== "echo" || current.thinkEnabled !== false || current.paidExecution !== false) throw new Error("start the document experiment from verified echo");
@@ -92,7 +93,7 @@ else if (cmd === "live") {
     if ((await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh document experiment id");
   }
   const version = deploy(vars);
-  await verify("think", { version, experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, timeline, workspace });
+  await verify("think", { version, experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, timeline, workspace, originals });
   console.log("\nTHINK mode is on (runtime echo). Restore the safe configuration when the experiment ends: npm run mode:echo");
 } else if (cmd === "echo") {
   if (flags.includes("--force")) throw new Error("Use the explicitly authorized 'shutdown --confirm' command for emergency runtime shutdown.");

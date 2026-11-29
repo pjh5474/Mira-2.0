@@ -6,6 +6,7 @@ import { runInNewContext } from "node:vm";
 import { strFromU8, unzipSync } from "fflate";
 import { start } from "./harness.mjs";
 import { modeVars, violations } from "../lib/mode-vars.mjs";
+import { dalFixtures, originalPreviewSteps } from "./workspace-preview-script.mjs";
 
 const token = "local-workspace-fixture";
 const mode = { workspace: true, model: "openai/gpt-6-luna", byokAlias: "default", experimentId: "rt", capUsd: 0.30 };
@@ -75,6 +76,7 @@ async function studio(t, variables = {}) {
 
 test("original-only Studio workflow verifies Korean evidence, typed dates, paired settlement and recorded run history", async (t) => {
   const { h, request, json, create, add, submit, history, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  assert.deepEqual(violations("think", await json("/status"), { ...mode, originals: true }), []);
   const { id } = await create("SIM-DAL");
   const path = `/cases/${id}`;
   const originals = ["dal-release-memo.pdf", "dal-handover.docx", "dal-register.xlsx"];
@@ -137,6 +139,61 @@ test("original-only Studio workflow verifies Korean evidence, typed dates, paire
   const readings = (await h.agent(id, "requestRecord", first.thinkRunId)).documentReads;
   assert.deepEqual(readings.map((entry) => entry.initialization_ms), [12, 0, 0]);
   assert.ok(readings.every((entry) => entry.processing_ms === 3));
+});
+
+test("owner preview follows the catalog when Studio batch uploads register the originals alphabetically", async (t) => {
+  const { h, request, json, create, submit, finish, history } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const { id } = await create("SIM-DAL");
+  const path = `/cases/${id}`;
+  const { ackId } = await json(`${path}/ack`, "POST");
+  const originals = Object.values(dalFixtures).sort((a, b) => a.name.localeCompare(b.name));
+  for (const { name } of originals) {
+    const bytes = await readFile(new URL(`../../evals/clinical-originals/${name}`, import.meta.url));
+    await json(`${path}/files?name=${name}&ack=${ackId}&role=reference`, "PUT", bytes, 201);
+  }
+  assert.deepEqual((await json(path)).files.map(({ name, sha256, access }) => ({ name, sha256, access })),
+    originals.map(({ name, sha256 }) => ({ name, sha256, access: "original" })));
+  await h.script(originalPreviewSteps);
+  const first = await finish(path, await submit(path, "Summarize SIM-DAL readiness and cite the original sponsor memo, site handover and register."));
+  assert.equal(first.state, "answered");
+  assert.deepEqual(first.sources.map(({ name, documentId, consulted }) => [name, documentId, consulted]),
+    originals.map(({ name }, i) => [name, `document-0${i + 1}`, true]));
+  assert.ok(first.activity.every((event) => event.ok));
+  assert.match(first.reply, /dal-register\.xlsx/);
+
+  const second = await finish(path, await submit(path, "Create an editable tracker for the items in your previous brief. Include a typed target date and evidence IDs."));
+  assert.equal(second.state, "answered");
+  assert.ok(second.activity.some((event) => event.tool === "buildWorkbook" && event.ok));
+  assert.ok(second.artifact);
+  const route = second.artifact.downloadPath.slice("/api/studio".length);
+  assert.equal((await request(route, "GET", undefined, false)).status, 401);
+  const download = await request(route);
+  assert.equal(download.status, 200);
+  const bytes = Buffer.from(await download.arrayBuffer());
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), second.artifact.sha256);
+  const data = Object.values(unzipSync(bytes)).map((value) => strFromU8(value)).join("\n");
+  for (const value of ["교육기록 확인", "dal-register.xlsx", "개시대장!A2:G2", "yyyy-mm-dd", "E1"]) assert.ok(data.includes(value), value);
+  assert.deepEqual(await history(path), [first, second]);
+  assert.match((await submit(path, "Third request", "third-preview", 403)).reason, /request_limit/);
+});
+
+test("owner preview denies a replacement fixture and reports failure without claiming a tracker", async (t) => {
+  const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const path = `/cases/${(await create("SIM-DAL")).id}`;
+  for (const { name } of [dalFixtures.pdf, dalFixtures.docx]) {
+    await add(path, name, await readFile(new URL(`../../evals/clinical-originals/${name}`, import.meta.url)));
+  }
+  await add(path, dalFixtures.xlsx.name, Buffer.from("replacement bytes"));
+  await h.script(originalPreviewSteps);
+  const first = await finish(path, await submit(path, "Summarize SIM-DAL readiness."));
+  assert.equal(first.state, "answered");
+  assert.equal(first.sources.filter((source) => source.consulted).length, 2);
+  assert.match(first.reply, /could not all be read/);
+  const second = await finish(path, await submit(path, "Create an editable tracker."));
+  assert.equal(second.state, "answered");
+  assert.equal(second.artifact, null);
+  assert.match(second.reply, /No workbook was generated/);
+  assert.ok(!second.activity.some((event) => event.tool === "buildWorkbook"));
 });
 
 test("private Studio preserves case context, original sources and a settled workbook across two pinned SDK turns", async (t) => {
@@ -217,6 +274,10 @@ test("private Studio preserves case context, original sources and a settled work
   assert.equal((await request(route(path), "GET", undefined, false)).status, 401);
   await h.agent(id, "testCorruptWorkspaceWorkbook", second.thinkRunId, bytes.length);
   assert.equal((await request(route(path))).status, 410);
+  const damagedTurn = (await history(path)).find((turn) => turn.runId === second.thinkRunId);
+  assert.equal(damagedTurn.state, "answered");
+  assert.equal(damagedTurn.artifact, null);
+  assert.deepEqual((await json(path)).runs.find((run) => run.runId === second.thinkRunId).artifacts, []);
   await h.agent(id, "testResetAcks", second.thinkRunId);
   assert.equal((await request(route(path))).status, 404);
   assert.equal((await submit(path, followup, "fixed-second-request")).thinkRunId, second.thinkRunId);
@@ -387,4 +448,8 @@ test("Studio resolves an interrupted POST across reload, reusing the original ke
   assert.deepEqual(downloads, [[downloadPath, "workbook.xlsx"]]);
   const wrongRoute = reopened.renderTurn(casePath, { ...draft, artifact: { ...draft.artifact, downloadPath: "/api/studio/cases/unrelated" } });
   assert.equal(reopened.control("button", "XLSX 다운로드", wrongRoute), undefined);
+  const failedWorkbook = reopened.renderTurn(casePath, { ...found, artifact: null, activity: [{ tool: "buildWorkbook", ok: false }] });
+  assert.match(failedWorkbook.textContent, /응답 완료/);
+  assert.match(failedWorkbook.textContent, /다운로드할 워크북이 없습니다/);
+  assert.equal(reopened.control("button", "XLSX 다운로드", failedWorkbook), undefined);
 });

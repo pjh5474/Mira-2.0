@@ -10,6 +10,7 @@ import { timelineKey, workspaceWorkbookName } from "../../src/utilities/timeline
 import { sha256Hex } from "../../src/runtime/workspace";
 import type { DocumentReadRequest } from "../../src/runtime/document-reader";
 import { dalReading } from "./original-fixtures";
+import { resolvePreviewStep } from "./workspace-preview-script.mjs";
 export { CaseLedger };
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
@@ -80,6 +81,7 @@ export { ThinkTestAgent as ProjectAgent };
 /** Responses-route options on text/tool steps: `cached` input tokens, `terminal` (completed|incomplete|failed|none = the stream just ends|dup = the terminal event twice), `reasoning` tokens, `total` (override), `usageRaw` (replace the usage object). `http` = the gateway answers with that status. */
 type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null; delayMs?: number; cached?: number; terminal?: string; reasoning?: number; total?: number; usageRaw?: unknown }
   | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null; cached?: number; terminal?: string; commentary?: string }
+  | { kind: "preview"; action: string }
   | { kind: "error"; message: string } | { kind: "hang" } | { kind: "http"; status: number };
 
 /** Records every inference call (the single source of truth for "how many times was the provider invoked") and serves scripted steps. */
@@ -128,12 +130,12 @@ data: ${JSON.stringify(e)}
 `;
 /** Fake AI Gateway (what `binding.fetch` reaches for the OpenAI Responses route). Records the exact URL, headers and body, then serves a scripted Responses stream. */
 async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiLog> }, req: Request): Promise<Response> {
-  const body = JSON.parse(await req.text()) as { model: string; stream?: boolean };
+  const body = JSON.parse(await req.text()) as { model: string; stream?: boolean; input: unknown[] };
   const step = await env.FAKE_LOG.getByName("log").record(`openai/${body.model}`, { url: req.url, method: req.method, headers: Object.fromEntries(req.headers), body });
   if (step.kind === "error") throw new Error(step.message);
   if (step.kind === "hang") await new Promise(() => undefined);
   if (step.kind === "http") return new Response(JSON.stringify({ error: { message: "provider error", type: "server_error" } }), { status: step.status, headers: { "content-type": "application/json" } });
-  const s = step as Extract<Step, { kind: "text" | "tool" }>;
+  const s = (step.kind === "preview" ? resolvePreviewStep(step.action, body.input) : step) as Extract<Step, { kind: "text" | "tool" }>;
   const p = s.usage === null ? null : (s.usage?.p ?? 100), c = s.usage === null ? 0 : (s.usage?.c ?? 10);
   const reasoning = "reasoning" in s ? s.reasoning : undefined;
   const usage = p === null ? undefined : (s as { usageRaw?: unknown }).usageRaw ?? { input_tokens: p, input_tokens_details: { cached_tokens: s.cached ?? 0 }, output_tokens: c, ...(reasoning !== undefined ? { output_tokens_details: { reasoning_tokens: reasoning } } : {}), total_tokens: (s as { total?: number }).total ?? p + c };

@@ -167,8 +167,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       if (r.role === "think") {
         const think = env.ProjectAgent.getByName(caseId);
         const execution = await think.recordedRun(r.runId).catch(() => null);
-        const art = (r.task === "document-timeline" || r.task === "clinical-workspace") && r.settled && !r.unreconciled && !r.uncertain
-          ? await think.timelineArtifact(r.runId).catch(() => null) : null;
+        const art = execution?.artifact;
         return { runId: r.runId, role: r.role, status: execution?.state ?? "unknown", elapsedMs: execution?.elapsedMs ?? null,
           finished: r.settled, ledger: r, artifacts: art ? [art] : [] };
       }
