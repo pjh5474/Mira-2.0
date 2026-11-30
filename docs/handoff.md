@@ -31,7 +31,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-The active milestone is **delegated document authoring and template-preserving editing**. The focused remediation adds explicit attempt states and confirmed pre-dispatch retry, protects the planned Think review within the shared case budget, and binds Writer inputs and revisions to exact source identities. The SIM-LINDEN owner demonstration is ready for authorization. Live integrated execution and fidelity verification are pending. [Document production owner procedure and allocation](experiments/document-production-owner-test.md)
+The active milestone is **delegated document authoring and template-preserving editing**. The SIM-LINDEN initial Writer draft passed independent inspection and settled. The preserved DOCX and render are under `runs/docprod-sim-linden-01/`. Think review was held before submission when the handoff rejected the normal Writer ledger label `collected`. The compatibility fix accepts that label while still requiring a successful Writer execution record and a verified artifact. Resume the authorized `docprod-review-01` phase against the preserved draft. [Document production owner procedure and allocation](experiments/document-production-owner-test.md)
 
 ## Authorization boundary
 

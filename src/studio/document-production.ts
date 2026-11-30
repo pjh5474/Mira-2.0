@@ -42,7 +42,9 @@ export async function productionResult(env: Env, state: CaseState, proposal: Pro
   const id = entry.runId;
   const attempt = productionAttemptState(entry);
   if (attempt !== "completed") return { state: attempt, runId: id };
-  if (entry.outcome !== "succeeded") return { state: "unavailable" as const, runId: id };
+  // The Writer settles successful collection as "collected". The separate run record
+  // below still has to establish successful execution before the artifact can be reused.
+  if (entry.outcome !== "collected" && entry.outcome !== "succeeded") return { state: "unavailable" as const, runId: id };
   const record = await env.DocumentAgent.getByName(id).status();
   if (!record?.artifactsAvailable || record.caseId !== state.id || outcomeOf(record) !== "succeeded") {
     return { state: "unavailable" as const, runId: id };

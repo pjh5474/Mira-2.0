@@ -47,7 +47,7 @@ export class FakeDocumentAgent extends DurableObject<Env> {
       toolCalls: 0, timings: { createdAt: Date.now(), collectedAt: Date.now() }, judge: null
     };
     await this.ctx.storage.put("run", record);
-    await this.env.CaseLedger.getByName(options.caseId).settle(runId, { started: true, costUsd: 0, outcome: "succeeded" });
+    await this.env.CaseLedger.getByName(options.caseId).settle(runId, { started: true, costUsd: 0, outcome: "collected" });
     return record;
   }
 }
