@@ -31,7 +31,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-The active milestone is **delegated document authoring and template-preserving editing**. Think selects evidence, specifies the document and reviews the result. Claude Code handles creation or editing, template fidelity, rendering and refinement using the existing Writer path. The first handoff is implemented locally. Live integrated execution and fidelity verification require separate authorization. [Document production owner procedure](experiments/document-production-owner-test.md)
+The active milestone is **delegated document authoring and template-preserving editing**. The focused remediation adds explicit attempt states and confirmed pre-dispatch retry, protects the planned Think review within the shared case budget, and binds Writer inputs and revisions to exact source identities. The SIM-LINDEN owner demonstration is ready for authorization. Live integrated execution and fidelity verification are pending. [Document production owner procedure and allocation](experiments/document-production-owner-test.md)
 
 ## Authorization boundary
 

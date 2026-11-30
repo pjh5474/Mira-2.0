@@ -17,7 +17,7 @@ import DIAG_RENDER_PY from "../runtime/diag-render.py";
 import DIAG_ISOLATION_PY from "../runtime/diag-isolation.py";
 import VERIFY_DOCX_PY from "../runtime/verify-docx.py";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../tasks/types";
-import { documentProductionEnabled, productionResult, productionRunId, readyProposal, ThinkProductionRun } from "../studio/document-production";
+import { authorizeProducedArtifact, documentProductionEnabled, ThinkProductionRun, WRITER_INPUT_BYTES } from "../studio/document-production";
 import READ_ORIGINAL from "../runtime/read-original.py";
 import READER_LAUNCH from "../runtime/reader-launch.py";
 import READER_REQUIREMENTS from "../runtime/reader-requirements.txt";
@@ -28,7 +28,7 @@ import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME, originalPreflight
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
 
-const MAX_INPUT_BYTES = 100 * 1024 * 1024;
+const MAX_INPUT_BYTES = WRITER_INPUT_BYTES;
 const MAX_INPUT_FILES = 40;
 const POLL_MS = 500; // staging wait: short so the running-state timestamp is close to the truth
 const STAGE_DEADLINE_MS = 20 * 60 * 1000;
@@ -138,6 +138,7 @@ export class DocumentAgent extends DurableObject<Env> {
       throw new Error("production draft reading is not enabled");
     }
     return this.#readScopedOriginal(req, async () => {
+      if (production) return authorizeProducedArtifact(this.env, { ...req, productionProposalId: production });
       const [study, experiment] = await Promise.all([
         this.env.CaseLedger.getByName(req.caseId).view(),
         this.env.CaseLedger.getByName(`experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`).view()
@@ -147,13 +148,8 @@ export class DocumentAgent extends DurableObject<Env> {
       if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace") || !experiment.runs.some(reserved)) {
         throw new Error("original is outside the booked reader scope");
       }
-      if (!production) return study.files.find((entry) => entry.name === req.sourceName && entry.sha256 === req.sha256);
-      const proposal = (await this.env.CaseLedger.getByName(req.caseId).documentProposals()).find((entry) =>
-        entry.runId === production && readyProposal(study, entry));
-      const result = proposal && await productionResult(this.env, study, proposal);
-      if (result?.state !== "succeeded" || result.file.sha256 !== req.sha256 || result.file.name !== req.sourceName) return undefined;
-      return { key: `runs/${result.runId}/artifacts/${result.file.name}`, size: result.file.size, sha256: result.file.sha256 };
-    }, production ? `runs/${productionRunId(production)}/artifacts/` : undefined);
+      return study.files.find((entry) => entry.name === req.sourceName && entry.sha256 === req.sha256);
+    }, production ? "runs/" : undefined);
   }
 
   async originalPreflightStatus() {
@@ -248,7 +244,8 @@ export class DocumentAgent extends DurableObject<Env> {
       if (!kind) throw new Error("unsupported original format");
       readerSelection(kind, input);
       const source = await authorize();
-      if (!source?.key.startsWith(bucketPrefix) || source.size > ORIGINAL_FILE_BYTES) throw new Error("original is outside the booked reader scope");
+      if (!source?.key.startsWith(bucketPrefix)) throw new Error("original is outside the booked reader scope");
+      if (source.size > ORIGINAL_FILE_BYTES) throw new Error("Original exceeds the 8 MiB inspection limit");
       const lease = await this.ctx.storage.get<{ caseId: string; deadlineAt: number; ordinal: number; image?: string }>("reader:lease");
       if (lease && (lease.caseId !== req.caseId || lease.deadlineAt !== req.deadlineAt || req.ordinal <= lease.ordinal)) throw new Error("reader lease mismatch or reused operation");
       const check = async () => {

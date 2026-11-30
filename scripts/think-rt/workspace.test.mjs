@@ -79,31 +79,33 @@ const newSource = "Response received. Status: Held. Legend: Held means supportin
 const draftRequest = (text = feedback) => ({ task: "workspace", text, key: crypto.randomUUID(), skillDraft: true });
 const instructionsFor = (call) => JSON.stringify(call.inputs.body);
 
-test("document production keeps the exact owner-approved plan and returns a scoped editable draft to Think", async (t) => {
+for (const inspection of ["enabled", "disabled", "oversized"]) test(`document production keeps the exact owner-approved plan with inspection ${inspection}`, async (t) => {
   const { h, create, add, request, json, submit, finish } = await studio(t, {
-    MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true"
+    MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: String(inspection !== "disabled")
   });
   const path = `/cases/${(await create("SIM-LINDEN")).id}`;
   const outside = `/cases/${(await create("Other case")).id}`;
   const tpl = "site-visit-follow-up-template.docx";
   const template = await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url));
-  const fixtureDraft = Buffer.from(zipSync(unzipSync(template), { level: 1 }));
+  const parts = unzipSync(template);
+  if (inspection === "oversized") parts["padding.bin"] = new Uint8Array(8 * 1024 * 1024);
+  const fixtureDraft = Buffer.from(zipSync(parts, { level: inspection === "oversized" ? 0 : 1 }));
   assert.notDeepEqual(fixtureDraft, template);
   const evidence = await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url));
   await add(path, tpl, template, "template");
   await add(path, "visit-evidence.txt", evidence, "evidence");
-  await h.post("/t/production-fixture", { docx: fixtureDraft.toString("base64") });
   const production = { instructions: "Fill the action tracker from the visit evidence and preserve the signature block.", files: [tpl, "visit-evidence.txt"], output: "follow-up-draft.docx", previousProposal: null };
-  await h.script([use("proposeDocument", { ...production, files: ["unbooked.docx"] }), use("proposeDocument", production),
+  await h.script([use("proposeDocument", { ...production, files: ["unbooked.docx"] }), use("read", { path: "source-02.txt" }), use("proposeDocument", production),
     { kind: "text", text: "The production brief is ready for owner review." }]);
   const first = await submit(path, "Prepare a Word draft based on this case material.");
   const draft = await finish(path, first);
   assert.deepEqual(draft.activity.filter((item) => item.tool === "proposeDocument").map((item) => item.ok), [false, true]);
   const route = `${path}/document-production`;
   const proposal = await h.until(async () => (await json(route)).proposals[0]);
-  const { sha256, productionRunId: _run, started: _started, ...content } = proposal;
+  const { sha256, productionRunId: _run, started: _started, state: _state, retryable: _retryable, ...content } = proposal;
   assert.equal(sha256, createHash("sha256").update(JSON.stringify(content)).digest("hex"));
   assert.deepEqual(proposal.files.map((file) => file.role), ["template", "evidence"]);
+  assert.deepEqual(proposal.files.map((file) => file.inspected), [false, true]);
   const payload = { sha256, reviewed: true, confirmPaid: true };
   const start = async (url, body, code) => {
     const r = await h.worker.fetch(`http://t/api/studio${url}`, {
@@ -119,12 +121,21 @@ test("document production keeps the exact owner-approved plan and returns a scop
   await start(`${route}/${proposal.runId}`, { ...payload, sha256: "a".repeat(64) }, 409);
   assert.equal((await start(`${route}/${proposal.runId}`, { ...payload, confirmPaid: false }, 409)).needsConfirmation, true);
   assert.equal((await json(route)).proposals[0].started, false);
-  const writer = await start(`${route}/${proposal.runId}`, payload, 202);
-  assert.equal((await start(`${route}/${proposal.runId}`, payload, 202)).runId, writer.runId);
+  const refused = await start(`${route}/${proposal.runId}`, payload, 403);
+  assert.equal(refused.status, "not_started");
+  assert.equal((await json(route)).proposals[0].retryable, true);
+  await h.post("/t/production-fixture", { docx: fixtureDraft.toString("base64") });
+  const retry = { ...payload, retryFrom: refused.runId };
+  const [writer, replay] = await Promise.all([start(`${route}/${proposal.runId}`, retry, 202), start(`${route}/${proposal.runId}`, retry, 202)]);
+  assert.notEqual(writer.runId, refused.runId);
+  assert.equal(replay.runId, writer.runId);
+  await start(`${route}/${proposal.runId}`, { ...payload, retryFrom: writer.runId }, 409);
   const actual = await request(`${path}/runs/${writer.runId}/artifacts/${production.output}`);
   assert.equal(actual.status, 200);
   assert.deepEqual(Buffer.from(await actual.arrayBuffer()), fixtureDraft);
   assert.equal(actual.headers.get("x-mira-sha256"), createHash("sha256").update(fixtureDraft).digest("hex"));
+  assert.equal((await request(`${path}/runs/${writer.runId}/artifacts/${production.output}`, "GET", undefined, false)).status, 401);
+  assert.equal((await request(`${outside}/runs/${writer.runId}/artifacts/${production.output}`)).status, 404);
   const unchanged = await request(`${path}/files?name=${tpl}`);
   assert.deepEqual(Buffer.from(await unchanged.arrayBuffer()), template);
 
@@ -134,15 +145,20 @@ test("document production keeps the exact owner-approved plan and returns a scop
     { kind: "text", text: "The reviewed draft needs a revision." }]);
   const second = await submit(path, "Inspect the delivered Word draft and request a revision if needed.");
   const review = await finish(path, second);
-  assert.deepEqual(review.activity.map(({tool,ok}) => [tool,ok]), [["getDocumentProduction",true],["getDocumentProduction",true],["proposeDocument",true]]);
+  assert.deepEqual(review.activity.map(({tool,ok}) => [tool,ok]), [["getDocumentProduction",true],["getDocumentProduction",inspection === "enabled"],["proposeDocument",true]]);
   const calls = await h.calls();
-  assert.match(instructionsFor(calls.at(-1)), /Scripted DOCX body inspection/);
+  assert.match(instructionsFor(calls.at(-1)), {
+    enabled: /Scripted DOCX body inspection/, disabled: /originals_disabled/, oversized: /artifact_too_large/
+  }[inspection]);
   assert.match(instructionsFor(calls.at(-1)), /Scripted specialist findings/);
   const next = (await json(route)).proposals.find((entry) => entry.runId === second.thinkRunId);
+  assert.deepEqual(next.priorDraft, { runId: writer.runId, name: production.output, sha256: createHash("sha256").update(fixtureDraft).digest("hex") });
   const revised = await start(`${route}/${next.runId}`, { ...payload, sha256: next.sha256 }, 202);
   const ledger = await h.ledger(path.split("/").at(-1));
   assert.equal(ledger.runs.filter((run) => run.runId === writer.runId).length, 1);
   assert.equal(ledger.runs.find((run) => run.runId === revised.runId).parentRunId, writer.runId);
+  assert.deepEqual(ledger.runs.find((run) => run.runId === revised.runId).productionInputs.at(-1),
+    { name: production.output, originalName: production.output, sha256: next.priorDraft.sha256, role: "previous version to edit", parentRunId: writer.runId });
 });
 
 test("authored Skills are isolated until exact Studio approval and discovered natively in a later task", async (t) => {

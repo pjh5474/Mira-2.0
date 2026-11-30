@@ -62,12 +62,12 @@ export class CaseLedger extends DurableObject<Env> {
     return await this.ctx.storage.get<ProductionProposal[]>("document-proposals") ?? [];
   }
 
-  async proposeDocument(runId: string, input: ProductionInput, snapshot: Pick<CaseFile, "name" | "sha256" | "role">[]) {
+  async proposeDocument(runId: string, input: ProductionInput, snapshot: ProductionProposal["files"], priorDraft?: ProductionProposal["priorDraft"]) {
     const { files: names, ...brief } = ProductionInput.parse(input);
     const unique = [...new Set(names)];
     const files = unique.map((name) => snapshot.find((file) => file.name === name));
     if (files.some((file) => !file)) return { error: "Select only sources in the booked case snapshot" };
-    const content = { runId, ...brief, files: files.map((file) => file!) };
+    const content = { runId, ...brief, files: files.map((file) => file!), ...(priorDraft ? { priorDraft } : {}) };
     const sha256 = await sha256Hex(new TextEncoder().encode(JSON.stringify(content)));
     return this.ctx.storage.transaction(async (txn) => {
       const state = await txn.get<CaseState>("case");
@@ -78,13 +78,21 @@ export class CaseLedger extends DurableObject<Env> {
       }
       const existing = entries.find((item) => item.runId === runId);
       if (existing) return existing.sha256 === sha256 ? { proposalId: runId, sha256 } : { error: "One production proposal per turn" };
-      if (entries.length >= 12) return { error: "Case production proposal limit reached" };
-      if (brief.previousProposal && !entries.some((item) => item.runId === brief.previousProposal && readyProposal(state, item))) {
+      if (brief.previousProposal && (!priorDraft || !entries.some((item) => item.runId === brief.previousProposal && readyProposal(state, item)))) {
         return { error: "Select an earlier production proposal in this case" };
       }
       if (content.files.some((file) => !state.files.some((current) =>
         current.name === file.name && current.sha256 === file.sha256 && current.role === file.role))) {
         return { error: "Selected case sources changed" };
+      }
+      if (entries.length >= 12) {
+        const invalid = entries.findIndex((item) =>
+          state.runs.some((run) => run.runId === item.runId && run.settled) && !readyProposal(state, item));
+        if (invalid < 0) return { error: "Case usable production proposal limit reached" };
+        const [archived] = entries.splice(invalid, 1);
+        const run = state.runs.find((entry) => entry.runId === archived!.runId)!;
+        run.archivedProduction = { sha256: archived!.sha256, output: archived!.output };
+        await txn.put("case", state);
       }
       entries.push({ ...content, sha256 });
       await txn.put("document-proposals", entries);

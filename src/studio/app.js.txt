@@ -537,33 +537,44 @@ async function renderDocumentProposals(caseId) {
   if (host.dataset.proposals === signature) return;
   host.dataset.proposals = signature;
   host.hidden = !proposals.length;
+  const previousCards = new Map(Array.from(host.children, (card) => [card.dataset.proposalKey, card]));
   host.replaceChildren(...proposals.slice().reverse().map((proposal) => {
+    const key = JSON.stringify([proposal.runId, proposal.sha256, proposal.state, proposal.productionRunId, proposal.retryable, STATUS.paidExecution]);
+    const previous = previousCards.get(key);
+    if (previous) return previous;
     const review = h("input", { type: "checkbox" });
     const message = h("p", { role: "status" });
     const confirmation = h("div");
-    const start = h("button", { disabled: true, onclick: () => submit(false) }, "Claude 작성 요청");
+    const start = h("button", { disabled: true, onclick: () => submit(false) }, proposal.retryable ? "다시 시도" : "Claude 작성 요청");
     review.addEventListener("change", () => { start.disabled = !review.checked; });
     let sending = false;
     async function submit(confirmPaid) {
-      if (sending || !review.checked) return;
+      if (sending || !review.checked || !start.isConnected) return;
       sending = true; start.disabled = true;
       clear(confirmation); message.textContent = "";
       try {
-        const response = await apiJson("POST", `${path}/${proposal.runId}`, { sha256: proposal.sha256, reviewed: true, confirmPaid });
+        const response = await apiJson("POST", `${path}/${proposal.runId}`, { sha256: proposal.sha256, reviewed: true, confirmPaid,
+          ...(proposal.retryable ? { retryFrom: proposal.productionRunId } : {}) });
         await handleStart(response, caseId, confirmation, message, () => submit(true));
+        if (response.data?.runId) void renderDocumentProposals(caseId);
       } catch {
         message.textContent = "실행 상태를 확인하려면 케이스를 새로고침하세요.";
       } finally { sending = false; start.disabled = !review.checked; }
     }
-    return h("details", { class: "card", open: !proposal.started },
+    const canStart = proposal.state === "pending" || proposal.retryable;
+    const card = h("details", { class: "card", open: canStart },
       h("summary", null, `문서 제작 제안 · ${proposal.output}`),
       h("p", { class: "muted" }, `제안 ${proposal.runId} · SHA-256 ${proposal.sha256}`),
-      h("ul", null, proposal.files.map((file) => h("li", null, `${file.name} · ${file.role}`))),
+      h("ul", null, proposal.files.map((file) => h("li", null, `${file.name} · ${file.role} · ${file.inspected ? "Think 확인" : "Think 미확인"}`))),
       proposal.previousProposal ? h("p", null, `이전 제작 제안 ${proposal.previousProposal}`) : null,
+      proposal.priorDraft ? h("p", { class: "muted" }, `${proposal.priorDraft.name} · SHA-256 ${proposal.priorDraft.sha256}`) : null,
       h("pre", { class: "conversation-text" }, proposal.instructions),
-      proposal.started ? h("p", null, `실행 이력 · ${proposal.productionRunId}`) :
+      proposal.state !== "pending" ? h("p", null, `${({ not_started: "실행 시작 전 실패", running: "실행 중", uncertain: "실행 또는 사용량 확인 필요", completed: "실행 종료", unavailable: "제안 실행 불가" })[proposal.state]}${proposal.productionRunId ? " · " + proposal.productionRunId : ""}`) : null,
+      !canStart ? null :
         STATUS.paidExecution ? h("div", null, h("label", { class: "row" }, review, "이 지시와 파일을 검토했습니다."), start, confirmation, message) :
           h("p", null, "Claude 작성 모드에서 검토한 제안을 시작할 수 있습니다."));
+    card.dataset.proposalKey = key;
+    return card;
   }));
 }
 

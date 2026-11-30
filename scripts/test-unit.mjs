@@ -14,7 +14,7 @@ import {
   artifactsUsable, classifyOutcome, guardPlan, isTerminal, outcomeOf, paidStartRefusal, settlementFor, startFailureAction
 } from "../src/runtime/lifecycle.ts";
 import { parseBudget, parseDeadlineMs } from "../src/runtime/budget-config.ts";
-import { budgetOf, markUncertain, reconcileRun, releaseRun, reserveRun, settleRun } from "../src/studio/ledger-core.ts";
+import { budgetOf, markUncertain, productionAttemptState, reconcileRun, releaseRun, reserveRun, settleRun } from "../src/studio/ledger-core.ts";
 import { canonicalId, checkJudgeTarget, checkRevisionLineage, unknownIds, validateFindings } from "../src/studio/findings.ts";
 import { summarizeVerification } from "../src/studio/verification.ts";
 import { adminAuthorized, studioAuthorized } from "../src/studio/auth.ts";
@@ -24,6 +24,36 @@ const newCase = () => ({ id: "case-x", title: "t", createdAt: 0, acks: [], files
 const run = (n, extra = {}) => ({ runId: `r-${n}`, role: "writer", label: n, ...extra });
 const GUARD = { tickMs: 15_000, graceMs: 90_000, deadlineMs: 30 * 60_000, forceGraceMs: 300_000 };
 const NOW = 1_000_000_000;
+
+test("document production preserves the Think allocation inside the same case budget", () => {
+  const c = newCase();
+  const brief = run("brief", { role: "think", task: "clinical-workspace", documentProduction: true, fixedLimitUsd: 0.10 });
+  assert.equal(reserveRun(c, brief, LIMITS, NOW).ok, true);
+  settleRun(c, brief.runId, { started: true, costUsd: 0.02, outcome: "answered" });
+  assert.deepEqual(reserveRun(c, run("draft"), LIMITS, NOW), { ok: true, limitUsd: 1 });
+  assert.deepEqual(reserveRun(c, run("revision"), LIMITS, NOW), { ok: true, limitUsd: 0.8 });
+  assert.deepEqual(reserveRun(c, run("review", { role: "think", fixedLimitUsd: 0.10 }), LIMITS, NOW), { ok: true, limitUsd: 0.10 });
+  assert.equal(budgetOf(c, LIMITS.perCaseUsd).reservedUsd, 1.9);
+});
+
+test("document production only retries an explicitly released attempt and bounds the attempt chain", () => {
+  const c = newCase();
+  const production = { productionProposalId: "think-proposal", productionSha256: "digest" };
+  assert.equal(reserveRun(c, run("first", production), LIMITS, NOW).ok, true);
+  const retry = run("retry", { ...production, productionRetryFrom: "r-first" });
+  assert.equal(productionAttemptState(c.runs[0]), "running");
+  assert.equal(reserveRun(c, retry, LIMITS, NOW).reason, "production_attempt_conflict");
+  markUncertain(c, "r-first", "lost acknowledgement");
+  assert.equal(productionAttemptState(c.runs[0]), "uncertain");
+  assert.equal(releaseRun(c, "r-first"), "refused_uncertain");
+  assert.equal(reserveRun(c, retry, LIMITS, NOW).reason, "production_attempt_conflict");
+  settleRun(c, "r-first", { started: false, costUsd: 0, outcome: "not_started" });
+  assert.equal(reserveRun(c, retry, LIMITS, NOW).ok, true);
+  releaseRun(c, "r-retry");
+  assert.equal(reserveRun(c, run("third", { ...production, productionRetryFrom: "r-retry" }), LIMITS, NOW).ok, true);
+  releaseRun(c, "r-third");
+  assert.equal(reserveRun(c, run("fourth", { ...production, productionRetryFrom: "r-third" }), LIMITS, NOW).reason, "production_attempt_conflict");
+});
 
 // ------------------------------------------------------------------------------------------------ finding 1: guard lifecycle
 test("F1: a terminal run with delivered accounting ends the guard (it cannot re-arm forever)", () => {

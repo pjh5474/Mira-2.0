@@ -10,6 +10,7 @@ import { timelineKey, workspaceWorkbookName } from "../../src/utilities/timeline
 import { sha256Hex } from "../../src/runtime/workspace";
 import type { DocumentReadRequest } from "../../src/runtime/document-reader";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../../src/tasks/types";
+import { authorizeProducedArtifact } from "../../src/studio/document-production";
 import { dalReading } from "./original-fixtures";
 import { resolvePreviewStep } from "./workspace-preview-script.mjs";
 export { CaseLedger };
@@ -28,7 +29,7 @@ export class FakeDocumentAgent extends DurableObject<Env> {
       return { name: input.name, size: file.size, sha256, role: input.role };
     }));
     const fixture = await this.env.MIRA_FILES.get("test/document-production/output");
-    if (!fixture) throw new Error("Set the scripted DOCX result first");
+    if (!fixture) return { status: "refused", execution: { reason: "Scripted pre-dispatch refusal" } };
     const outputName = JSON.parse(output) as string;
     const deliverables = [[outputName, new Uint8Array(await fixture.arrayBuffer())],
       ["notes.md", new TextEncoder().encode("Scripted specialist findings. Model and rendering checks were simulated.")]] as const;
@@ -54,7 +55,11 @@ export class FakeDocumentAgent extends DurableObject<Env> {
 export class ThinkTestAgent extends ProjectAgent {
   protected async readBookedOriginal(request: DocumentReadRequest) {
     if (request.productionProposalId) {
-      const artifact = await this.env.MIRA_FILES.get(`runs/${request.productionProposalId.slice(6)}/artifacts/${request.sourceName}`);
+      const scope = { ...request, productionProposalId: request.productionProposalId };
+      const source = await authorizeProducedArtifact(this.env, scope);
+      if (!source) throw new Error("Test production authorization refused");
+      if (await authorizeProducedArtifact(this.env, { ...scope, sha256: "0".repeat(64) })) throw new Error("Wrong digest was authorized");
+      const artifact = await this.env.MIRA_FILES.get(source.key);
       if (!artifact || await sha256Hex(new Uint8Array(await artifact.arrayBuffer())) !== request.sha256) throw new Error("Test production artifact differs");
       return { text: "Scripted DOCX body inspection", location: "Body blocks 1–2", limitations: "Local fixture", truncated: false,
         initializationMs: 0, stagingMs: 0, processingMs: 1 };

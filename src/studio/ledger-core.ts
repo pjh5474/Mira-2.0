@@ -26,6 +26,11 @@ export interface CaseRun {
   /** What the run was given (for lineage and for the Judge/revision to receive the ORIGINAL instructions verbatim). */
   task?: string; instructions?: string; inputNames?: string[];
   productionSha256?: string;
+  productionProposalId?: string;
+  productionRetryFrom?: string;
+  productionInputs?: { name: string; originalName: string; sha256: string; role?: string; parentRunId?: string }[];
+  archivedProduction?: { sha256: string; output: string };
+  documentProduction?: boolean;
 }
 export interface CaseState {
   id: string; title: string; createdAt: number;
@@ -51,6 +56,10 @@ export function budgetOf(c: CaseState, perCaseUsd: number): BudgetView {
 export type ReserveInput = {
   runId: string; role: Role; label: string; parentRunId?: string; task?: string; instructions?: string; inputNames?: string[];
   productionSha256?: string;
+  productionProposalId?: string;
+  productionRetryFrom?: string;
+  productionInputs?: CaseRun["productionInputs"];
+  documentProduction?: boolean;
   /** Exact limit for this run (0 = a run that spends no model money, e.g. a deterministic utility). Skips the per-run default and the minimum-start rule. */
   fixedLimitUsd?: number;
   /** Cumulative cap for this ROLE in this case (spent + reserved), e.g. Think routing $0.10 per case. */
@@ -64,16 +73,40 @@ export const occupiesExecutionSlot = (r: CaseRun) =>
   !(r.settled && r.outcome === "not_started" && r.spentUsd === 0 && !r.uncertain && !r.unreconciled && !r.reconciliations?.length);
 export type ReserveResult = { ok: true; limitUsd: number } | { ok: false; reason: string; remainingUsd: number };
 
+export const productionAttempts = (c: CaseState, proposalId: string, digest: string) => c.runs.filter((run) =>
+  run.role === "writer" && run.productionSha256 === digest &&
+  (run.productionProposalId === proposalId || !run.productionProposalId && run.runId === proposalId.slice(6)));
+export const productionAttemptState = (run?: CaseRun): "pending" | "uncertain" | "running" | "not_started" | "completed" => !run ? "pending"
+  : run.uncertain || run.unreconciled ? "uncertain"
+  : !run.settled ? "running"
+  : run.outcome === "not_started" && run.spentUsd === 0 && !run.reconciliations?.length ? "not_started"
+  : "completed";
+export const MAX_PRODUCTION_ATTEMPTS = 3;
+export function productionBudgetRemaining(c: CaseState, limit: number, role: Role) {
+  const remaining = budgetOf(c, limit).remainingUsd;
+  if (role === "think" || !c.runs.some((r) => r.role === "think" && r.task === "clinical-workspace" && r.documentProduction)) return remaining;
+  const think = c.runs.filter((r) => r.role === "think").reduce((n, r) => n + (r.settled ? r.spentUsd ?? 0 : r.reservedUsd), 0);
+  return round(Math.max(0, remaining - Math.max(0, 0.20 - think)));
+}
+
 /**
  * Reserve budget for one run. Refused when the budget is configured to zero, usage accounting is unreconciled, less than the minimum
  * start amount remains, the run id is already known, or an identical run (same role, parent and label) is still active.
  */
 export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, now: number): ReserveResult {
   const { fixedLimitUsd, roleCapUsd, maxRoleRuns, maxRoleBookings, ...run } = input;
-  const b = budgetOf(c, limits.perCaseUsd);
+  const b = { ...budgetOf(c, limits.perCaseUsd), remainingUsd: productionBudgetRemaining(c, limits.perCaseUsd, run.role) };
   const free = fixedLimitUsd === 0; // deterministic work with no model cost: it must stay possible when paid execution is disabled or exhausted
   if (!free && (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0)) return { ok: false, reason: "budget_zero", remainingUsd: 0 };
   if (c.runs.some((r) => r.runId === run.runId)) return { ok: false, reason: "duplicate_run_id", remainingUsd: b.remainingUsd };
+  if (run.productionProposalId && run.productionSha256) {
+    const attempts = productionAttempts(c, run.productionProposalId, run.productionSha256);
+    const last = attempts.at(-1);
+    if (attempts.length >= MAX_PRODUCTION_ATTEMPTS || last?.runId !== run.productionRetryFrom ||
+        (last && productionAttemptState(last) !== "not_started")) {
+      return { ok: false, reason: "production_attempt_conflict", remainingUsd: b.remainingUsd };
+    }
+  }
   if (maxRoleRuns !== undefined || maxRoleBookings !== undefined) {
     const booked = c.runs.filter((r) => r.role === run.role);
     if (maxRoleRuns !== undefined && booked.filter(occupiesExecutionSlot).length >= maxRoleRuns) {

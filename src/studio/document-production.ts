@@ -1,7 +1,12 @@
 import { z } from "zod";
-import { safeName, sha256Hex } from "../runtime/workspace";
+import { MAX_FILE_BYTES, safeName, sha256Hex } from "../runtime/workspace";
 import { outcomeOf } from "../runtime/lifecycle";
-import type { CaseState } from "./ledger-core";
+import { productionAttempts, productionAttemptState, type CaseFile, type CaseState } from "./ledger-core";
+import { ORIGINAL_FILE_BYTES } from "../runtime/document-reader";
+import { WORKSPACE_PROFILE } from "../runtime/think-accounting";
+
+export const WRITER_ARTIFACT_BYTES = MAX_FILE_BYTES;
+export const WRITER_INPUT_BYTES = 100 * 1024 * 1024;
 
 export const documentProductionEnabled = (env: Env) =>
   (env as Env & { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED?: string }).MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED === "true";
@@ -19,7 +24,8 @@ export const ProductionInput = z.strictObject({
 export type ProductionInput = z.infer<typeof ProductionInput>;
 export type ProductionProposal = Omit<ProductionInput, "files"> & {
   runId: string;
-  files: { name: string; sha256: string; role: string }[];
+  files: { name: string; sha256: string; role: string; inspected?: boolean }[];
+  priorDraft?: { runId: string; name: string; sha256: string };
   sha256: string;
 };
 
@@ -31,12 +37,12 @@ export function readyProposal(state: CaseState, proposal: ProductionProposal) {
 }
 
 export async function productionResult(env: Env, state: CaseState, proposal: ProductionProposal) {
-  const id = productionRunId(proposal.runId);
-  const entry = state.runs.find((run) => run.runId === id && run.role === "writer" && run.task === "custom-document-task" &&
-    run.productionSha256 === proposal.sha256);
+  const entry = productionAttempts(state, proposal.runId, proposal.sha256).at(-1);
   if (!entry) return { state: "pending" as const };
-  if (!entry.settled) return { state: "running" as const, runId: id };
-  if (entry.uncertain || entry.unreconciled || entry.outcome !== "succeeded") return { state: "unavailable" as const, runId: id };
+  const id = entry.runId;
+  const attempt = productionAttemptState(entry);
+  if (attempt !== "completed") return { state: attempt, runId: id };
+  if (entry.outcome !== "succeeded") return { state: "unavailable" as const, runId: id };
   const record = await env.DocumentAgent.getByName(id).status();
   if (!record?.artifactsAvailable || record.caseId !== state.id || outcomeOf(record) !== "succeeded") {
     return { state: "unavailable" as const, runId: id };
@@ -64,4 +70,24 @@ export async function productionResult(env: Env, state: CaseState, proposal: Pro
     downloadPath: `/api/studio/cases/${state.id}/runs/${id}/artifacts/${encodeURIComponent(output.name)}` };
   return { state: "succeeded" as const, runId: id, file, findings, verification: record.verification ?? null,
     previewable: !!output.previewKey, simulated: record.runtime === "echo" };
+}
+
+export async function writerSource(env: Env, caseId: string, file?: Pick<CaseFile, "key" | "size">) {
+  return !!file?.key.startsWith(`studio/${caseId}/inputs/`) && file.size > 0 && file.size <= WRITER_ARTIFACT_BYTES &&
+    (await env.MIRA_FILES.head(file.key))?.size === file.size;
+}
+
+export async function authorizeProducedArtifact(env: Env, req: { caseId: string; runId: string; productionProposalId: string; sourceName: string; sha256: string }) {
+  const ledger = env.CaseLedger.getByName(req.caseId);
+  const [study, experiment, proposals] = await Promise.all([
+    ledger.view(), env.CaseLedger.getByName(`experiment-${env.MIRA_THINK_EXPERIMENT_ID}`).view(), ledger.documentProposals()
+  ]);
+  const reserved = (row: (typeof study.runs)[number]) => row.runId === req.runId && row.role === "think" &&
+    !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === WORKSPACE_PROFILE.requestUsd;
+  if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace" && row.documentProduction) || !experiment.runs.some(reserved)) return undefined;
+  const proposal = proposals.find((entry) => entry.runId === req.productionProposalId && readyProposal(study, entry));
+  const result = proposal && await productionResult(env, study, proposal);
+  if (result?.state !== "succeeded" || result.file.name !== req.sourceName || result.file.sha256 !== req.sha256) return undefined;
+  if (result.file.size > ORIGINAL_FILE_BYTES) throw new Error("Produced DOCX exceeds the 8 MiB inspection limit");
+  return { key: `runs/${result.runId}/artifacts/${result.file.name}`, size: result.file.size, sha256: result.file.sha256 };
 }

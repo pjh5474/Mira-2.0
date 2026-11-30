@@ -17,11 +17,11 @@ import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilitie
 import { startUtility } from "../utilities/service";
 import { clinicalSkillEntries, technicalSkillEntries } from "../utilities/skill-files";
 import { approvedSkillSource, SkillDraftInput } from "../studio/authored-skills";
-import { documentProductionEnabled, ProductionInput, productionResult, readyProposal, ThinkProductionRun } from "../studio/document-production";
+import { documentProductionEnabled, ProductionInput, productionResult, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES } from "../studio/document-production";
 import { TASK_SKILLS } from "../tasks/skills";
 import { makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
-import { normalizeSheetReading, originalKind, readerSelection, ReadDocumentInput, type DocumentReadRequest } from "../runtime/document-reader";
+import { normalizeSheetReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest } from "../runtime/document-reader";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
@@ -290,7 +290,27 @@ export class ProjectAgent extends Think<Env> {
           execute: async (input, options) => {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted ||
                 this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("production proposal is not admitted");
-            return await ledger.proposeDocument(row.run_id, input, sources.map(({ name, sha256, role }) => ({ name, sha256, role })));
+            const activity = this.#sql().exec<{ tool: string; detail: string | null }>(
+              "SELECT tool,detail FROM think_activity WHERE run_id=? AND ok=1", row.run_id).toArray();
+            const selected = sources.filter((source) => input.files.includes(source.name));
+            const files = await Promise.all(selected.map(async (source) => {
+              const file = config.sources?.files.find((item) => item.name === source.name && item.sha256 === source.sha256);
+              if (!await writerSource(this.env, this.name, file)) return null;
+              const inspected = activity.some(({ tool, detail }) =>
+                ((tool === "read" || tool === "grep") && !!source.alias && detail === source.alias) ||
+                (tool === "readDocument" && !!source.documentId && detail === source.documentId));
+              return { name: source.name, sha256: source.sha256, role: source.role, inspected };
+            }));
+            if (files.some((file) => !file) || selected.length !== new Set(input.files).size) return { error: "Selected file is unavailable for Writer processing" };
+            let priorDraft;
+            if (input.previousProposal) {
+              const [state, proposals] = await Promise.all([ledger.view(), ledger.documentProposals()]);
+              const prior = proposals.find((entry) => entry.runId === input.previousProposal && readyProposal(state, entry));
+              const result = prior && await productionResult(this.env, state, prior);
+              if (result?.state !== "succeeded" || result.file.size > WRITER_ARTIFACT_BYTES) return { error: "Earlier editable draft is unavailable for Writer processing" };
+              priorDraft = { runId: result.runId, name: result.file.name, sha256: result.file.sha256 };
+            }
+            return await ledger.proposeDocument(row.run_id, input, files.filter((file) => file !== null), priorDraft);
           }
         });
         publish.getDocumentProduction = tool({
@@ -305,13 +325,15 @@ export class ProjectAgent extends Think<Env> {
             if (!proposal) return { error: "No matching proposal in this case" };
             const result = await productionResult(this.env, state, proposal);
             if (selection && result.state === "succeeded") {
+              if (!this.#originals(row)) return { error: "originals_disabled", detail: "Enable originals to inspect the delivered DOCX", file: result.file };
+              if (result.file.size > ORIGINAL_FILE_BYTES) return { error: "artifact_too_large", detail: "Think can inspect DOCX files up to 8 MiB", file: result.file };
               const selected = await this.#readForTurn(row, { source: "document-00", ...selection }, result.file, options.abortSignal, proposalId);
               return "error" in selected ? selected : { name: result.file.name, sha256: result.file.sha256, ...selected.reading };
             }
             return { proposalId, instructions: proposal.instructions, ...result };
           }
         });
-        context = (context ?? "") + "\nFor high-fidelity Word creation or editing, determine the facts from authorized evidence and save the concrete production brief through proposeDocument. The owner and operator control execution. After production, retrieve the result, compare it with the request and evidence, and propose a new revision only when needed. Keep layout and structural findings separate from clinical conclusions.";
+        context = (context ?? "") + "\nFor high-fidelity Word work, base clinical claims only on original evidence or registered readings you actually inspected and cite exact locations. Label uninspected inputs explicitly and direct the Writer to flag discrepancies for the owner. Authorized templates and other production inputs may be delegated for specialist inspection. Keep layout findings separate from clinical conclusions.";
       }
       if (this.#originals(row)) publish.readDocument = tool({
         description: "Read one authorized original by document ID from sources.txt. Use known selectors directly, or omit them for an outline when needed. PDF: page and optional table number. DOCX: paragraph block or body table number. XLSX: sheet and optional A1 range of at most 48 cells. Use returned locations and evidence references; no OCR or recalculation.",
@@ -719,7 +741,7 @@ export class ProjectAgent extends Think<Env> {
       const ledger = this.env.CaseLedger.getByName(this.name);
       caseBookingSent = true;
       const res = await ledger.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, roleCapUsd: capUsd,
-        ...booking, ...(task ? { task: interactive ? "clinical-workspace" : "document-timeline" } : {}) }, limitsOf(this.env));
+        ...booking, ...(documentProduction ? { documentProduction } : {}), ...(task ? { task: interactive ? "clinical-workspace" : "document-timeline" } : {}) }, limitsOf(this.env));
       if (!res.ok) return await refuse(`budget: ${res.reason}`, true);
     } catch (e) {
       // A reservation call may or may not have landed: the intent flags stay set, so the release below (and any later flush) covers both ledgers.

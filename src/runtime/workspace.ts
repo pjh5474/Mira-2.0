@@ -12,7 +12,7 @@ export const dirs = (runId: string) => ({
   output: `${runDir(runId)}/output` // deliverables: the ONLY directory collected as deliverables
 });
 
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_INTERMEDIATE_FILES = 20;
 
 /** Reject path tricks; allow Unicode (Korean) names. */
