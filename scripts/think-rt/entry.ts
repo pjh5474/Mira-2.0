@@ -25,7 +25,7 @@ export class FakeDocumentAgent extends DurableObject<Env> {
       const file = await this.env.MIRA_FILES.get(input.key);
       if (!file) throw new Error("Missing specialist input");
       const sha256 = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
-      if (input.expectedSha256 !== undefined && sha256 !== input.expectedSha256) throw new Error("Specialist input digest differs");
+      if (sha256 !== input.expectedSha256) throw new Error("Specialist input digest differs");
       return { name: input.name, size: file.size, sha256, role: input.role };
     }));
     const fixture = await this.env.MIRA_FILES.get("test/document-production/output");

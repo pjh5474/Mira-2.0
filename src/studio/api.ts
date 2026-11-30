@@ -413,11 +413,11 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const sourceNames = (target.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
     const prior = priorDraftInputs(c, target, "earlier draft that this run revised");
     const taken = new Set([...sourceNames, ...prior.map((input) => input.name)]);
-    const artifacts = rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key }));
+    const artifacts = rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key, sha256: a.sha256 }));
     const inputs = [
-      ...sourceNames.map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, ...(f.role === "template" ? { role: "template (blank institutional form)" } : { role: "source document" }) }; }),
+      ...sourceNames.map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, expectedSha256: f.sha256, ...(f.role === "template" ? { role: "template (blank institutional form)" } : { role: "source document" }) }; }),
       ...prior,
-      ...artifacts.map((a) => ({ name: a.name, key: a.key, role: "artifact under review" }))
+      ...artifacts.map((a) => ({ name: a.name, key: a.key, expectedSha256: a.sha256, role: "artifact under review" }))
     ];
     const instructions = ["The original task instructions given to the writer, verbatim:", "", target.instructions ?? "(not recorded)", "", "Review the files listed as \"artifact under review\" against these instructions, the source documents and the template, following the document-review Skill."].join("\n");
     return startRun(env, L, c, limits, { role: "judge", task: "document-review", instructions, inputs, label: `judge of ${target.runId.slice(0, 8)}`, parentRunId: target.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name) });
@@ -452,16 +452,17 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const notes = String(body?.notes ?? "").slice(0, MAX_TEXT);
     const sel = { selectedFindings: selected, ownerRejectedFindingIds: [...reject], ownerNotes: notes };
     const selKey = `studio/${caseId}/work/${crypto.randomUUID()}/selected-findings.json`;
-    await env.MIRA_FILES.put(selKey, JSON.stringify(sel, null, 1));
+    const selBytes = new TextEncoder().encode(JSON.stringify(sel, null, 1));
+    await env.MIRA_FILES.put(selKey, selBytes);
     const sourceNames = (base.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
     const evidence = (body?.evidence ?? []).map(String).filter((n) => c.files.some((f) => f.name === n && f.role === "evidence"));
     const prior = priorDraftInputs(c, base, "earlier draft revised by the base run (reference only)");
     const taken = new Set([...sourceNames, ...evidence, ...prior.map((input) => input.name)]);
     const inputs = [
-      ...[...new Set([...sourceNames, ...evidence])].map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, ...(f.role === "template" ? { role: "template (blank institutional form)" } : f.role === "evidence" ? { role: "additional evidence from the owner" } : { role: "source document" }) }; }),
+      ...[...new Set([...sourceNames, ...evidence])].map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, expectedSha256: f.sha256, ...(f.role === "template" ? { role: "template (blank institutional form)" } : f.role === "evidence" ? { role: "additional evidence from the owner" } : { role: "source document" }) }; }),
       ...prior,
-      ...baseRec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: taken.has(a.name) ? `previous__${a.name}` : a.name, key: a.r2Key, role: "previous version" })),
-      { name: "selected-findings.json", key: selKey, role: "owner-selected findings to apply" }
+      ...baseRec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: taken.has(a.name) ? `previous__${a.name}` : a.name, key: a.r2Key, expectedSha256: a.sha256, role: "previous version" })),
+      { name: "selected-findings.json", key: selKey, expectedSha256: await digest(selBytes.buffer), role: "owner-selected findings to apply" }
     ];
     const instructions = ["The original task instructions given to the writer, verbatim:", "", base.instructions ?? "(not recorded)", "", "Revise the files listed as \"previous version\" following the document-revision Skill, applying only the findings in selected-findings.json.", "", "Finding ids in selected-findings.json (JF-nn) are Judge finding ids. They are unrelated to the F-nn ids used in the CRA follow-up list of the documents."].join("\n");
     return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of ${base.runId.slice(0, 8)}`, parentRunId: base.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), originalInstructions: base.instructions });
