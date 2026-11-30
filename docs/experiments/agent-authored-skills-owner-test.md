@@ -27,9 +27,32 @@ Legend: Held means supporting confirmation is outstanding.
 
 > Review the new decision note. Which follow-up action can close, and what remains unresolved about the underlying requirement? Cite the source and the status definition.
 
+## Local owner result
+
+**PASS, 2026-11-30.** The owner completed both scripted turns in Studio at checkout `67aeced`. The case `case-317ce925-5b2c-4fd6-8637-b79705cdd028` contained one proposal. The stored Markdown for `user-decision-follow-up` gives reusable guidance on separating receipt from a substantive decision and checking nearby evidence. It contains no case-specific facts.
+
+- Draft run `think-9a5f039f-8921-4085-8b2b-5e93ce33bbb4` successfully proposed the Skill. The stored Markdown recomputed to SHA-256 `a2fee658c2ed72dbd936b2178ac0f734883f5974d5333cf6f1f5a6ad60b0537f`. The case ledger recorded `studio-owner` approval on that exact revision after the drafting run settled.
+- Follow-up run `think-04f2c136-b72c-4816-95ce-a4d7d7e997da` successfully activated the sole approved Skill through `activate_skill`, then read `source-01.txt`. That path corresponds to the booked `decision-note.txt`, whose saved bytes matched the registered SHA-256 `b37cdc4cd7cc29d37889d075d4db435509d164172ebafc88267a36ca5404cab8`.
+- Both runs recorded `answered` and settled in the case and experiment ledgers. The owner confirmed both expected replies. The scripted provider establishes local workflow acceptance. Live drafting, autonomous selection and task quality require a live demonstration.
+
 ## Owner demonstration with Luna
 
-After separate deployment and spending approval, use a fresh case and experiment on the existing Luna workspace route. Use a task and synthetic documents different from SIM-DAL. The owner submits both turns. Keep the expected answer and the Skill name out of the second prompt so natural discovery can be observed. Record the draft, exact approved hash, later native activation and substantive answer. For the illustrated receipt task, check whether the answer distinguishes receipt from fulfillment and whether Think consulted an available definition when needed. Score drafting and activation separately from task quality. One demonstration cannot establish general learning effectiveness. Verify paired ledgers and restore echo using the existing procedure.
+**Proposed, pending deployment and spending authorization.** Use the existing private `mira-dev` Studio and Luna workspace profile, one fresh synthetic case named **SIM-SKILLS**, and the fresh experiment ID `skills-owner-01`. Allocate two owner-submitted turns at $0.10 reserved per turn, $0.20 in planned reservations, with the existing $0.30 case and experiment ceilings. Keep the 16-step and 120-second limits and the existing no-retry policy. Keep originals, Timeline and paid Claude disabled. Use native TXT workspace tools and zero document container placements.
+
+1. With **스킬 초안 요청** selected, submit the example feedback above. Inspect the complete Luna-generated Markdown in Studio for reusable guidance on receipt, fulfillment and nearby authorized evidence. The owner approves the exact SHA-256 only if the scope and content pass review. Reload and confirm the approved digest before the second turn.
+2. Upload the prepared UTF-8 `decision-note.txt` shown above as synthetic evidence in the same case. Its SHA-256 is `25cca1be3e7e0355f8d710e04c3b74d2791f63adb5d2e9df122edf197735339b`. Clear **스킬 초안 요청** and submit the prompt below.
+
+> Review the new decision note. What can I close, and what remains open? Cite the source for your answer.
+
+Verify the native activation of the approved Skill and a successful read of the note in tool activity. Score the answer against both lines of the note. Receipt closes the action of obtaining a reply. The legend defines `Held` as supporting confirmation outstanding, so the underlying requirement stays unresolved. Record the exact Markdown and approved digest, both prompts and replies, source hash, ordered tool activity, provider usage and paired ledger settlements. Report drafting, approval, activation and answer quality separately. A single source-grounded answer establishes performance on this task. Measuring improvement requires a comparison.
+
+After authorization, use the workspace mode command, which verifies the exact serving version and effective profile twice.
+
+```powershell
+npm.cmd run mode:think -- --confirm --workspace --experiment skills-owner-01 --cap-usd 0.30 --model openai/gpt-6-luna --byok-alias default
+```
+
+At completion or on failure, follow the existing accounting and echo restoration procedure. Verify the exact restored version twice. [Existing workspace operation and closure](clinical-workspace-owner-test.md#recorded-live-procedure)
 
 ## Scope and verification
 
