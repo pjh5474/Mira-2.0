@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs the SIM-ORCHARD brief Think phase, version `657f1b9d-1385-4781-a149-13dbb86b4f86` from `ec03f97`. Runtime is echo, paid Claude is off, and Think workspace and document production are on with originals off. The previous echo version `68f0dfd8-a73b-437b-8b2c-dff9618483ee` was restored after SIM-LINDEN. See [SIM-ORCHARD live execution](#sim-orchard-live-execution-in-progress-2026-11-30).
+- **Latest verified deployment** `mira-dev` runs the SIM-ORCHARD Writer phase, version `e6760423-8e81-4234-8522-1db5b0859904` from `b7af89e` (`mode:live`, Claude Sonnet 5.5, 30 turns, lean tools). Paid Claude is on and Think is off. Restore echo after the Writer settles. The last verified echo version is `48428fc5-c6d2-40c8-8109-2403bf428a32`. See [SIM-ORCHARD live execution](#sim-orchard-live-execution-in-progress-2026-11-30).
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -42,11 +42,13 @@ The owner authorized the allocation in the procedure: two GPT-6-Luna turns at $0
 
 | Phase | State |
 |---|---|
-| Brief | Deployed from `ec03f97` as version `657f1b9d-1385-4781-a149-13dbb86b4f86` with `mode:think --experiment orchard-brief-01 --cap-usd 0.30 --workspace --document-production` (Luna, BYOK alias `default`, originals off). Verified twice. The $0.30 value is the code-enforced workspace experiment ceiling, and planned spend stays at one $0.10 reservation. Awaiting the owner's case creation, uploads and brief turn. |
-| Writer | Not started. After the brief settles, run `mode:echo` and then `mode:live`. The owner confirms the exact proposal in Studio. |
+| Brief | **Settled.** Deployed as `657f1b9d-1385-4781-a149-13dbb86b4f86` (`orchard-brief-01`, cap $0.30, originals off). Case `case-9955cc58-35e9-4b61-8344-7dcf1de7ca92`, with five fixtures whose server hashes match the procedure. Turn `think-abac78df-debd-42f1-94d5-56b3af5d814a` answered in 26.3 s, activated clinical-core, monitoring-follow-up and issue-deviation-capa natively, and read all four TXT sources. Case and experiment ledgers both settled at $0.002262 with known usage. Owner content review accepted the brief. The proposal `4c075d6ed5d050e7719c93834007bb62f19eb7be204c00f622065e2455e0b5fc` was recomputed independently and is `pending` and eligible. Nonblocking handoff omissions: QA-142 is absent from the reply, the PM's ownership of the open issue is not stated, and the procedure and plan revisions and effective dates could be more explicit. Echo `48428fc5-c6d2-40c8-8109-2403bf428a32` was verified twice before the Writer phase. |
+| Writer | Deployed and verified twice as `e6760423-8e81-4234-8522-1db5b0859904`. Awaiting the owner's exact-proposal confirmation in Studio. One run is authorized, with no retry or Judge. |
 | Review | Not started. Uses a fresh experiment ID, for example `orchard-review-01`, with `--workspace --document-production --originals`. |
 
 Operator receipts are under the git-ignored `runs/cra-sim-orchard-01/`. Production start returns 403 outside Claude mode. The Judge route has no runtime guard, as the unexpected SIM-LINDEN echo Judge showed. The owner must not request a Judge review.
+
+**Tool usability finding (SIM-ORCHARD brief, nonblocking).** The reply said the production service returned no retrievable proposal or draft. The proposal had in fact persisted (`proposeDocument` ok). `getDocumentProduction` filters on `readyProposal`, which requires the creating turn to be settled as `answered`. Within the same turn, the call by ID returned `No matching proposal in this case` and the list call returned an empty list. Think reported that as a production failure. Return the turn's own pending proposal, or a `pending_owner_review` state, to the creating turn. This matches review finding 5 on proposal visibility. Not remediated before the Writer run.
 
 ## Authorization boundary
 
