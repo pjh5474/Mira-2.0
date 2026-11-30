@@ -76,7 +76,7 @@ No retries, Judge, revision, diagnostic container or paid comparison. Echo is re
 **Extended profile (`--extended-profile`, ADR-38):**
 - **Limits:** 24 steps, 16 original reads, 4,096 output tokens, 48,000 estimated input tokens per call and a 240 s turn.
 - **Final-response capacity:** the 24th step offers no tools, so it can only write the reply. There is no separate time reserve inside the 240 s turn; the expected turn time leaves the margin.
-- **Cost bound:** the worst case per call is $0.006848 (48,000 × $0.10/M + 4,096 × $0.50/M). Twenty-four such calls would be $0.164, so per-invocation admission against the $0.10 reservation is the binding limit, and spend cannot exceed $0.10 per turn.
+- **Cost bound:** admission prices the next call with no cache-write count reported, and `thinkCostUsd` (`src/runtime/pricing.ts`) then charges all uncached input at the cache-write rate. The worst case per call is therefore $0.008048 (48,000 × $0.125/M + 4,096 × $0.50/M); an earlier draft of this document used $0.10/M. Twenty-four such calls would be $0.193, so per-invocation admission against the $0.10 reservation is the binding limit, and admitted spend cannot exceed $0.10 per turn. A reservation refusal before the final reply is a capacity exhaustion and is recorded as such; the tool-free final step is reserved, not guaranteed.
 - **Expected spend:** SIM-ORCHARD turns cost $0.0023–$0.0026 for 11–12 cached calls, so a full extended turn is expected to stay well under $0.05.
 - **Token ceiling:** the estimated input stays near 35,000 by the final call.
 - **Turn time:** expected at about 135 s, including reader start.
