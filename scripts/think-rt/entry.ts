@@ -61,7 +61,11 @@ export class ThinkTestAgent extends ProjectAgent {
       if (await authorizeProducedArtifact(this.env, { ...scope, sha256: "0".repeat(64) })) throw new Error("Wrong digest was authorized");
       const artifact = await this.env.MIRA_FILES.get(source.key);
       if (!artifact || await sha256Hex(new Uint8Array(await artifact.arrayBuffer())) !== request.sha256) throw new Error("Test production artifact differs");
-      return { text: "Scripted DOCX body inspection", location: "Body blocks 1–2", limitations: "Local fixture", truncated: false,
+      const paragraph = "Monitoring follow-up call held 18 November 2035. On that date the site coordinator sent the updated training register and the CRO reviewer acknowledged receipt. Training completion remained unverified.";
+      const selection = request.input.block
+        ? { text: `Block 6: ${paragraph}`, location: "Body blocks 6–7" }
+        : { text: `Block 6 (Normal): ${paragraph.slice(0, 100)}`, location: "DOCX body outline" };
+      return { ...selection, limitations: "Main document body. Page layout is not included.", truncated: false,
         initializationMs: 0, stagingMs: 0, processingMs: 1 };
     }
     const view = await this.env.CaseLedger.getByName(this.name).view();

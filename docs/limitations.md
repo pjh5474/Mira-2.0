@@ -9,7 +9,7 @@
 
 ## Delegated document production
 
-Production runs in a separate operator-controlled Claude phase. A subsequent Think review uses a separately enabled Think phase and the existing request slots. The bounded reader covers DOCX body content and tables. The specialist's PDF rendering, structural report and independent visual inspection cover layout and protected template regions. The live SIM-LINDEN brief, initial Writer draft and owner-directed formatting revision passed. Think review failed after it inferred visible clipping from an outline excerpt. Autonomous review and revision remain unproven. [SIM-LINDEN closure](experiments/document-production-sim-linden-results.md)
+Production runs in a separate operator-controlled Claude phase. A subsequent Think review uses a separately enabled Think phase and the existing request slots. The bounded reader covers DOCX body content and tables. The specialist's PDF rendering, structural report and independent visual inspection cover layout and protected template regions. The live SIM-LINDEN brief, initial Writer draft and owner-directed formatting revision passed. Think review failed after it inferred visible clipping from an outline excerpt. The local remediation marks the outline as incomplete and gives selection and review guidance. Autonomous review and revision remain unproven. [SIM-LINDEN closure](experiments/document-production-sim-linden-results.md) · [Reader coverage decision](decisions.md#adr-34-explicit-docx-outline-coverage)
 
 ## Agent-authored Skills
 

@@ -283,3 +283,7 @@ Think owns the clinical task, evidence, content, production brief and subsequent
 ## ADR-33 Configurable model roles
 
 Owner direction. Keep GPT-6-Luna as the primary agent and prefer configurable role-based selection using the existing Gateway and Harness. Consider GPT-6.2-Sol or another stronger suitable model for complex reasoning and independent clinical judging. Use Claude Sonnet as the default professional document-production candidate and consider Claude Opus when complex production or visual refinement warrants it. Record the actual model, usage and cost of each execution and recommend higher-capability models when the evidence supports a meaningful quality advantage. This decision records direction only. Model activation and comparative trials need separate authorization.
+
+## ADR-34 Explicit DOCX outline coverage
+
+The SIM-LINDEN review inferred missing text and visible clipping from a 100-character paragraph preview without selecting the block. Treat all DOCX outlines as incomplete and surface the preview limit in the existing response fields. Apply the clarification at the shared Think reading boundary so original and produced DOCX use the same behavior with the existing digest-pinned image. The Technical Skill calls for a direct block or table read for wording and rendered evidence for visual findings. [Review discrepancy](experiments/document-production-review-hold.md)

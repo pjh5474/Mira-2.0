@@ -140,16 +140,35 @@ for (const inspection of ["enabled", "disabled", "oversized"]) test(`document pr
   assert.deepEqual(Buffer.from(await unchanged.arrayBuffer()), template);
 
   await h.script([use("getDocumentProduction", { proposalId: proposal.runId }),
-    use("getDocumentProduction", { proposalId: proposal.runId, selection: { block: 1 } }),
+    ...(inspection === "enabled" ? [use("getDocumentProduction", { proposalId: proposal.runId, selection: {} })] : []),
+    use("getDocumentProduction", { proposalId: proposal.runId, selection: { block: 6 } }),
     use("proposeDocument", { ...production, output: "follow-up-revised.docx", previousProposal: proposal.runId }),
     { kind: "text", text: "The reviewed draft needs a revision." }]);
   const second = await submit(path, "Inspect the delivered Word draft and request a revision if needed.");
   const review = await finish(path, second);
-  assert.deepEqual(review.activity.map(({tool,ok}) => [tool,ok]), [["getDocumentProduction",true],["getDocumentProduction",inspection === "enabled"],["proposeDocument",true]]);
+  assert.deepEqual(review.activity.map(({tool,ok}) => [tool,ok]), [
+    ["getDocumentProduction", true],
+    ...(inspection === "enabled" ? [["getDocumentProduction", true]] : []),
+    ["getDocumentProduction", inspection === "enabled"],
+    ["proposeDocument", true]
+  ]);
   const calls = await h.calls();
   assert.match(instructionsFor(calls.at(-1)), {
-    enabled: /Scripted DOCX body inspection/, disabled: /originals_disabled/, oversized: /artifact_too_large/
+    enabled: /Training completion remained unverified/, disabled: /originals_disabled/, oversized: /artifact_too_large/
   }[inspection]);
+  if (inspection === "enabled") {
+    const outputs = calls.at(-1).inputs.body.input.filter((item) => item.type === "function_call_output")
+      .map((item) => JSON.parse(item.output));
+    const outline = outputs.find((output) => output.location === "DOCX body outline");
+    assert.ok(outline, "the outline reaches the model");
+    assert.match(outline.text, /sent the updated\s*$/);
+    assert.equal(outline.truncated, true);
+    assert.match(outline.limitations, /first 100 characters/);
+    assert.match(outline.limitations, /select a body block/);
+    const block = outputs.find((output) => output.location === "Body blocks 6–7");
+    assert.match(block.text, /training register and the CRO reviewer acknowledged receipt/);
+    assert.equal(block.truncated, false);
+  }
   assert.match(instructionsFor(calls.at(-1)), /Scripted specialist findings/);
   const next = (await json(route)).proposals.find((entry) => entry.runId === second.thinkRunId);
   assert.deepEqual(next.priorDraft, { runId: writer.runId, name: production.output, sha256: createHash("sha256").update(fixtureDraft).digest("hex") });

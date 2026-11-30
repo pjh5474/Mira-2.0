@@ -32,7 +32,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-SIM-LINDEN is closed. The focused follow-up is to mark DOCX outline excerpts explicitly and teach the DOCX Technical Skill to use direct block selection for text and rendered evidence for layout. Keep the pinned reader and original per-turn boundaries. Live confirmation of improved Think review quality requires a separately authorized task. [Review discrepancy and evidence](experiments/document-production-review-hold.md) · [Future model policy](decisions.md#adr-33-configurable-model-roles)
+SIM-LINDEN is closed. The focused local remediation marks DOCX outlines as incomplete and reports the 100-character paragraph preview limit. The DOCX Technical Skill directs Think to use direct block selection for text and rendered evidence for layout. The regression reproduces the original unmarked preview and checks what the model receives on both outline and direct-block reads. The pinned reader image and per-turn limits are unchanged. Live confirmation of improved Think review quality requires a separately authorized task. [Reader coverage decision](decisions.md#adr-34-explicit-docx-outline-coverage) · [Future model policy](decisions.md#adr-33-configurable-model-roles)
 
 ## Authorization boundary
 

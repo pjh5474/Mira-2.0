@@ -21,7 +21,7 @@ import { documentProductionEnabled, ProductionInput, productionResult, readyProp
 import { TASK_SKILLS } from "../tasks/skills";
 import { makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
-import { normalizeSheetReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest } from "../runtime/document-reader";
+import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest } from "../runtime/document-reader";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
@@ -314,7 +314,7 @@ export class ProjectAgent extends Think<Env> {
           }
         });
         publish.getDocumentProduction = tool({
-          description: "Retrieve a DOCX production result by proposal ID, including the draft download, structural checks and specialist notes. Omit the ID to list case proposals. With originals enabled, pass selection {} for the actual DOCX outline or select a body block or table. Review clinical content against the original sources.",
+          description: "Retrieve a DOCX production result by proposal ID, including the draft download, structural checks and specialist notes. Omit the ID to list case proposals. With originals enabled, selection {} returns an abbreviated outline for navigation. Select a body block or table before claiming content is missing. Verify visual layout on a rendered page. Review clinical content against the original sources.",
           inputSchema: z.strictObject({ proposalId: ThinkProductionRun.optional(), selection: ReadDocumentInput.pick({ block: true, table: true }).optional() }),
           execute: async ({ proposalId, selection }, options) => {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("production review is not admitted");
@@ -336,7 +336,7 @@ export class ProjectAgent extends Think<Env> {
         context = (context ?? "") + "\nFor high-fidelity Word work, base clinical claims only on original evidence or registered readings you actually inspected and cite exact locations. Label uninspected inputs explicitly and direct the Writer to flag discrepancies for the owner. Authorized templates and other production inputs may be delegated for specialist inspection. Keep layout findings separate from clinical conclusions.";
       }
       if (this.#originals(row)) publish.readDocument = tool({
-        description: "Read one authorized original by document ID from sources.txt. Use known selectors directly, or omit them for an outline when needed. PDF: page and optional table number. DOCX: paragraph block or body table number. XLSX: sheet and optional A1 range of at most 48 cells. Use returned locations and evidence references; no OCR or recalculation.",
+        description: "Read one authorized original by document ID from sources.txt. Use known selectors directly, or omit them for an outline when needed. PDF: page and optional table number. DOCX: paragraph block or body table number. The DOCX outline contains abbreviated paragraph previews. XLSX: sheet and optional A1 range of at most 48 cells. Use returned locations and evidence references. OCR and recalculation are unavailable.",
         inputSchema: ReadDocumentInput,
         execute: async (input, options) => {
           const source = sources.find((item) => item.documentId === input.source);
@@ -390,7 +390,7 @@ export class ProjectAgent extends Think<Env> {
       if (signal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
       sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
         initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
-      return { reading: normalizeSheetReading(raw), ordinal };
+      return { reading: normalizeDocumentReading(raw), ordinal };
     } catch (error) {
       sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?",
         Date.now(), (error as Error).message.slice(0, 240), row.run_id, ordinal);

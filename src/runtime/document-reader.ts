@@ -35,8 +35,15 @@ export type DocumentReadRequest = {
 };
 export type DocumentReadResult = Reading & { initializationMs: number; stagingMs: number; processingMs: number };
 
-/** Normalize the display of typed cell selections from the pinned reader. */
-export function normalizeSheetReading(reading: Reading): Reading {
+/** Surface excerpt limits and normalize typed cell display from the pinned reader. */
+export function normalizeDocumentReading(reading: Reading): Reading {
+  if (reading.location === "DOCX body outline") {
+    return {
+      ...reading,
+      truncated: true,
+      limitations: `${reading.limitations} Outline only. Paragraph previews contain at most the first 100 characters. To check wording, select a body block or numbered table. Verify visual layout on a rendered page.`
+    };
+  }
   if (!reading.cells?.some((cell) => cell.formula?.startsWith("==") || cell.value === null && cell.type !== "blank" && cell.type !== "formula")) {
     return reading;
   }
