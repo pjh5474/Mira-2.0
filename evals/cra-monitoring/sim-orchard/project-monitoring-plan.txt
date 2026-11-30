@@ -1,0 +1,14 @@
+SIM-ORCHARD | ORC-61 | Monitoring Plan revision 3
+Controlled training copy. Approved 30 July 2036. Effective at OR-12 and OR-19 on 3 August 2036. Applies to the 12 August routine monitoring visit at OR-12.
+
+§1 Scope and contact
+OR-12 is Ashwell Research Site. Send any eventual approved site letter to the OR-12 site study team. The OR-12 site coordinator owns site responses. The CRA checks supplied completion evidence. The project manager manages the internal issue and reviews the site letter before release.
+
+§2 Visit-date discrepancies
+Compare the signed visit worksheet against the eCRF entry. When the entries differ, request the scoped eCRF audit trail showing the corrected field, record identity and timestamp. Review by the CRA is required before closure. A request receipt is evidence that a correction was requested.
+
+§3 Issue routing
+Open discrepancies go to the project manager for tracking. Refer potential deviation classification and clinical impact to the designated investigator. Refer any institutional reporting assessment to the study regulatory lead once applicable institutional criteria are available. The quality lead determines CAPA initiation and effectiveness review when referred through the project manager.
+
+§4 Letter Working File
+Use `site-follow-up-letter-template.docx`, WF-MON-L revision 3. Preserve the letterhead, field labels, action table, signature block, release fields and footer. Keep evidence citations and internal review items in the internal CRA handoff.

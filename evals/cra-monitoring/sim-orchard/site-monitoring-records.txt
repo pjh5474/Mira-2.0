@@ -1,0 +1,14 @@
+SIM-ORCHARD | OR-12 | Routine monitoring visit RM-03 | 12 August 2036
+Authorized synthetic extract from the visit worksheet and dated record views.
+
+[OR12-RM03-A] Visit record
+The CRA performed a routine monitoring visit at Ashwell Research Site on 12 August 2036. The visit scope included source-to-eCRF reconciliation and review of the prior filing action.
+
+[OR12-RM03-B] Source-to-eCRF reconciliation
+The signed source worksheet for internal record E-14 states a visit date of 6 August 2036. The eCRF field inspected on 12 August displays 7 August 2036 for the same record and visit. The CRA asked the OR-12 site coordinator to reconcile the date and provide the scoped eCRF audit trail.
+
+[OR12-RM03-C] Prior action
+The site filed the missing training roster version page from the prior visit. The CRA inspected the complete filed roster and recorded that the prior filing action was closed on 12 August 2036.
+
+[OR12-RM03-D] Internal monitoring entry
+The CRA recorded tracking reference QA-142 for the reconciliation finding. A possible transcription error was noted for internal review. The source comparison establishes the date mismatch. It does not establish how the mismatch occurred or its clinical impact. The visit record contains no determination of deviation classification, institutional reportability or CAPA initiation.

@@ -287,3 +287,7 @@ Owner direction. Keep GPT-6-Luna as the primary agent and prefer configurable ro
 ## ADR-34 Explicit DOCX outline coverage
 
 The SIM-LINDEN review inferred missing text and visible clipping from a 100-character paragraph preview without selecting the block. Treat all DOCX outlines as incomplete and surface the preview limit in the existing response fields. Apply the clarification at the shared Think reading boundary so original and produced DOCX use the same behavior with the existing digest-pinned image. The Technical Skill calls for a direct block or table read for wording and rendered evidence for visual findings. [Review discrepancy](experiments/document-production-review-hold.md)
+
+## ADR-35 General CRA workflow Skills for synthetic evaluation
+
+Register the owner-accepted monitoring and issue-management Skills in the existing native workspace manifest. Skills supply working methods. Controlled SOPs, Working Files, institutional rules and project records supply applicable requirements and evidence. A blank field describes the inspected view. A potentially urgent safety, rights or serious compliance concern calls for prompt handoff to the authorized reviewer under the applicable procedure while final decisions remain with the designated people. The first synthetic demonstration evaluates the site-facing letter, internal CRA handoff and Think review separately. [Knowledge and authority](research/cra-knowledge-integration.md#knowledge-and-authority) · [Owner procedure](experiments/cra-monitoring-owner-test.md)

@@ -62,6 +62,8 @@ The optional specialist path recorded a first Writer run at $0.38 (Gate 2, froze
 
 Technical Skills teach Think how to select document tools, interpret coverage limits and cite exact locations. The Think PDF, DOCX and XLSX adaptations use instructions and notices from the approved Apache-2.0 Anthropic revision `e4bb5d960d87126ff3b3a8af1a104b7db67560ba`. Clinical Skills carry CRA procedures, evidence needs and review boundaries. The owner can turn natural-language feedback into a Markdown Skill proposal through Think. Studio shows its case scope and exact SHA-256 for approval or rejection. The case ledger preserves the draft and its parent identity outside the active root. The native Workspace source exposes only the current approved case revision. Protected Skills retain precedence and existing tool permissions still apply. [Document-tool adoption](experiments/document-tool-adoption-proposal.md) · [Agent-authored Skills procedure](experiments/agent-authored-skills-owner-test.md)
 
+CRA workflow Skills guide evidence discovery and work decisions. Controlled SOPs, regulatory or institutional requirements, and approved project procedures establish applicable rules. Versioned Working Files and templates establish form and preservation requirements. Booked project evidence establishes case facts. Keep those authorities in the authorized workspace and load workflow and technical instructions on demand through native Skills. The owner accepted the monitoring and issue-management Skills for synthetic evaluation. Their local catalog registration uses the existing workspace profile. [CRA knowledge integration](research/cra-knowledge-integration.md)
+
 ## Product direction
 
 Mira's advantage should come from clinical research workflow knowledge, company SOPs and practical CRA experience, persistent project context, autonomous evidence discovery, reusable document capabilities and improvement through owner-reviewed Skills. IRB Watch and future clinical workflow services extend that context. Mira must demonstrate meaningful quality, convenience or project-context advantages over directly using general-purpose ChatGPT or Claude. Compare retrieved work products, the effort to complete the task and the use of authorized context on new tasks.
@@ -72,14 +74,12 @@ For high-fidelity DOCX work, Think authors an evidence-grounded production brief
 
 ### Roadmap
 
-Agent-authored Skills passed the local and live owner demonstrations. Subsequent priorities, in order:
+Agent-authored Skills passed the local and live owner demonstrations. The SIM-LINDEN document-production engineering milestone is closed. The current priority is clinical workflow knowledge and company SOP integration, followed by:
 
-1. Reusable document authoring and template-preserving editing.
-2. Clinical workflow knowledge and company SOP integration.
-3. Evaluation on unseen clinical tasks.
-4. Persistent project intelligence.
-5. Workflow and communication intelligence.
-6. IRB Watch integration and a controlled CRA pilot.
+1. Evaluation on unseen clinical tasks.
+2. Persistent project intelligence.
+3. Workflow and communication intelligence.
+4. IRB Watch integration and a controlled CRA pilot.
 
 Future runtime capabilities include resumable agent execution, adaptive execution capacity, batch document reads and improved context management. Prioritize them against observed workflow needs and preserve case scope, authorization and metering. [Next-session handoff](handoff.md#next-session)
 

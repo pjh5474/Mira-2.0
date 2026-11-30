@@ -1,0 +1,15 @@
+SIM-ORCHARD training material. All procedures, identities and records in this exercise are fictional.
+Northfield Trial Services | Regular Monitoring and Follow-up | SOP-MON-07 revision 2
+Controlled training copy. Approved 20 July 2036. Effective 1 August 2036. Applies to routine site monitoring for SIM-ORCHARD. Revision 1 ended 31 July 2036.
+
+§2 Internal monitoring record
+Record the visit scope, checks completed, evidence, unresolved findings and follow-up actions. For an action, record the responsible role, agreed target date and record that will show completion when known.
+Escalate an unresolved finding to the project manager for the applicable internal route. Keep observations and unverified explanations distinct from authorized classification. The authorized review record establishes any decision on deviation handling or CAPA.
+
+§3 Site follow-up letter
+Use the current monitored-site letter Working File identified in the approved project plan. Include the confirmed visit context, site-facing findings, requested action, target date and expected completion evidence when supported.
+Keep internal issue references, preliminary root-cause discussion, draft grades and sponsor-only deliberations in the internal handoff. Do not include unrelated sites or record identifiers in site correspondence.
+The project manager reviews the draft before release by the designated CRA. Leave review, signature and actual send fields blank in a draft.
+
+§4 Action status
+An acknowledgment, screenshot or statement of completion does not resolve an item that requires an audit record. Apply the closure evidence in the approved project plan and document who verifies it. A decision on institutional reporting requires the applicable institutional criteria and a decision from the designated authority.

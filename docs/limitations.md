@@ -16,6 +16,10 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 - Luna drafting, exact approval, native reuse and answer quality passed on one synthetic live task. Comparative learning effectiveness and performance on unseen clinical tasks remain unmeasured. [Live result](experiments/agent-authored-skills-live-results.md)
 - Approved Skills are scoped to the case under the existing two-slot workspace limit. Review uses the shared Studio owner role, and confidentiality relies on source isolation and human review. Cross-case publication and company-wide, project-wide or personal knowledge management are future work. Broader CRA knowledge, company SOP integration and independent evaluation on unseen clinical tasks remain open. [Roadmap](architecture.md#roadmap)
 
+## CRA Clinical Skills
+
+The accepted monitoring and issue-management Skills cover general CRA methods for synthetic evaluation. Company-specific procedures require review of the applicable controlled sources. SIM-ORCHARD live quality, including intended-audience separation and Think review accuracy, remains unverified. [Research register](research/cra-knowledge-integration.md) · [SIM-ORCHARD owner procedure](experiments/cra-monitoring-owner-test.md)
+
 ## Timeline demonstrations
 
 The first live Timeline run on short synthetic TXT and MD sources staged a workbook and then hit the input cap. The recovered workbook had a study-versus-site scope ambiguity. The engineering confirmation on the same case exercised successful artifact delivery and opened the workbook in Excel. Local licensing blocked an edit-and-save check. Partial publication after a known pre-dispatch capacity refusal is locally exercised. Unclassified failures still withhold the workbook. [First live result](experiments/think-timeline-first-live-results.md) · [Engineering confirmation](experiments/think-timeline-engineering-confirmation.md)

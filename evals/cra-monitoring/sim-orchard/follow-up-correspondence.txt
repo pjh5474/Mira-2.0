@@ -1,0 +1,13 @@
+SIM-ORCHARD | Synthetic follow-up correspondence and audit extracts | As of 16 August 2036
+
+[OR12-MSG-01] 13 August 2036 | OR-12 site coordinator to CRA
+The OR-12 site coordinator acknowledged the reconciliation request and agreed to provide the eCRF audit trail by 19 August 2036.
+
+[OR12-MSG-02] 15 August 2036 | OR-12 site coordinator to CRA
+The coordinator wrote, “I updated the visit date.” The attachment identifies the OR-12 record E-14 and shows a Request received status.
+
+[AUDIT-LEGEND] Export status definitions
+Request received means the edit request was logged. Applied is recorded only after the signed audit trail shows the change, including the field, record and timestamp.
+
+[OR19-AUDIT-01] 15 August 2036 | OR-19 audit record
+An Applied entry with the local reference E-14 belongs to OR-19. It shows a date edit in that site's eCRF.

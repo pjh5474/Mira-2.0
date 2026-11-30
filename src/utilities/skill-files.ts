@@ -6,6 +6,8 @@ import CORE from "../../skills/clinical/core/SKILL.md";
 import TIMELINE from "../../skills/clinical/utilities/document-timeline/SKILL.md";
 import TIMELINE_SCHEMA from "../../skills/clinical/utilities/document-timeline/references/extraction-schema.md";
 import SITE_READINESS from "../../skills/clinical/site-readiness/SKILL.md";
+import MONITORING_FOLLOW_UP from "../../skills/clinical/monitoring-follow-up/SKILL.md";
+import ISSUE_DEVIATION_CAPA from "../../skills/clinical/issue-deviation-capa/SKILL.md";
 import PDF from "../../skills/document/think/pdf/SKILL.md";
 import DOCX from "../../skills/document/think/docx/SKILL.md";
 import XLSX from "../../skills/document/think/xlsx/SKILL.md";
@@ -17,7 +19,9 @@ const FILES: { markdown: string; resources?: { path: string; content: string }[]
 
 /** Manifest entries for Think's `skills.manifest()`. A file that does not parse is a build-time bug: it throws instead of being skipped. */
 export function clinicalSkillEntries(includeWorkspace = false): SkillManifestEntry[] {
-  const files = includeWorkspace ? [...FILES, { markdown: SITE_READINESS }] : FILES;
+  const files = includeWorkspace
+    ? [...FILES, { markdown: SITE_READINESS }, { markdown: MONITORING_FOLLOW_UP }, { markdown: ISSUE_DEVIATION_CAPA }]
+    : FILES;
   return entries(files);
 }
 

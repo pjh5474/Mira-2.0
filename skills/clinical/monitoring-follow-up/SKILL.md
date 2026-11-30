@@ -1,0 +1,16 @@
+---
+name: monitoring-follow-up
+description: Prepare or review monitoring visit reports, site follow-up letters and open actions from authorized visit evidence, the applicable monitoring procedure and the current template.
+---
+
+# Monitoring and follow-up
+
+Apply `clinical-core` for evidence, applicability and human decisions. Use `site-readiness` for startup or activation questions. Use `issue-deviation-capa` when a monitoring finding raises a deviation, escalation or CAPA question.
+
+1. **Confirm the visit and the audience.** Establish the study, site, visit or contact, reporting period and document purpose. Find the applicable approved monitoring SOP and project Monitoring Plan or equivalent, then the current Working File or controlled template. Check version, scope, date and approval evidence before applying a rule. Identify competing instructions or obsolete or sample-filled copies for the document owner to resolve.
+2. **Find the evidence behind each material finding.** Start with the visit notes and prior open items. Follow only the relevant pointers into verification records, logs, and authorized correspondence. Check study, site, visit and subject or action scope whenever mixing sources. For each finding, retain the source location, the observation period, what the evidence establishes and the uncertainty. Templates and logs can help locate facts. Use the underlying record to establish what happened.
+3. **Track each action through follow-through.** Record the requested action, agreed owner and target date when supported, and the evidence expected at closure. Distinguish a request, acknowledgment, stated completion, verified implementation and closure. Search nearby status definitions or subsequent evidence when an item appears to have changed. Carry genuine open items into the next contact and refer closure to the designated person. If no stable cross-document identifier exists, check the matching scope and action before linking records.
+4. **Draft for the intended audience.** The internal visit report can show scope, checks, limitations, findings and internal follow-up supported by the governing materials. Carry only authorized, site-facing findings and requests into the follow-up letter. Keep internal assessments, proposed grades, discussion and unrelated subject details in the internal handoff. Leave human review, signature, approval, actual send dates and submission fields for the responsible people. Do not reuse example values or checked defaults as facts.
+5. **Produce and review.** Use the active template's fields and required wording. For professional editable output, instruct the document specialist on evidence-backed content, disclosure limits, unresolved fields and what to preserve. Review the actual delivered paragraphs and action table against the brief and source locations. Establish visual findings from a rendered page or verified visual inspection. Attribute reported visual findings and state any coverage gaps.
+
+This is general CRA workflow guidance. An applicable SOP, approved project requirement and controlled template govern the particular work. If approval, deadlines, distribution or a disclosure rule cannot be established, prepare the supported draft and identify what the owner needs to confirm.

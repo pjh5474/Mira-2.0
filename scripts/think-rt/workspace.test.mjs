@@ -79,6 +79,26 @@ const newSource = "Response received. Status: Held. Legend: Held means supportin
 const draftRequest = (text = feedback) => ({ task: "workspace", text, key: crypto.randomUUID(), skillDraft: true });
 const instructionsFor = (call) => JSON.stringify(call.inputs.body);
 
+test("workspace discovers and activates the accepted CRA Skills", async (t) => {
+  const { h, create, submit, finish } = await studio(t);
+  const path = `/cases/${(await create("SIM-ORCHARD")).id}`;
+  const skills = ["monitoring-follow-up", "issue-deviation-capa"];
+  await h.script([
+    ...skills.map((name) => use("activate_skill", { name })),
+    { kind: "text", text: "The workflow guidance is available." }
+  ]);
+  const run = await submit(path, "Prepare a site follow-up letter and handoff for a monitoring finding.");
+  const turn = await finish(path, run);
+  assert.equal(turn.state, "answered");
+  assert.deepEqual(turn.activity.filter((item) => item.tool === "activate_skill" && item.ok).map((item) => item.detail), skills);
+
+  const calls = await h.calls();
+  for (const name of skills) assert.ok(instructionsFor(calls[0]).includes(name), `Skill discovery includes ${name}`);
+  assert.match(instructionsFor(calls.at(-1)), /Carry only authorized, site-facing findings and requests/);
+  assert.match(instructionsFor(calls.at(-1)), /no value is recorded in that field within the inspected view/);
+  assert.match(instructionsFor(calls.at(-1)), /Do not delay that handoff solely because final classification/);
+});
+
 for (const inspection of ["enabled", "disabled", "oversized"]) test(`document production keeps the exact owner-approved plan with inspection ${inspection}`, async (t) => {
   const { h, create, add, request, json, submit, finish } = await studio(t, {
     MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: String(inspection !== "disabled")

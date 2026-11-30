@@ -35,3 +35,13 @@ Python: a real Python 3 is required on PATH or in `MIRA_PYTHON` (standard librar
 - Use the installed Cloudflare development Skills (`.claude/skills/*`, pinned by `skills-lock.json`) and Cloudflare documentation for Workers, Durable Objects and Agents work. Keep development Skills and MCP tools separate from Mira's runtime Skills and execution tools. Never expose credentials or clinical data through tools.
 - Prove behaviour that matters with a test that fails on the old code (reproduce, fix, regression test); do not weaken a test to fit a broken environment.
 - Commits: small, factual messages; never commit ignored files. Update `docs/decisions.md` (ADR), `docs/limitations.md` and `docs/architecture.md` when behaviour or claims change.
+
+## Official documentation and SDK verification
+
+- Use OpenAI Developer Docs MCP for OpenAI API and Responses API questions, including model configuration, reasoning settings, token accounting and prompt caching.
+- Use Cloudflare Docs MCP for Think, Agents SDK, AI Gateway, Containers, Workflows and related Cloudflare infrastructure.
+- Use Claude Docs when available for the Claude Agent SDK, Claude Code Harness, Skills and Claude model configuration. Use the provider's official documentation when its documentation MCP server is unavailable.
+- Verify documented behavior against the actual pinned SDK versions and runtime configuration. Distinguish documented capabilities from experimentally verified behavior. Prefer existing official capabilities and mature libraries over unnecessary custom implementations.
+- Reuse previously verified findings. Reopen them only when a dependency, configuration or relevant requirement changes, or when new evidence calls the finding into question.
+- Never send credentials, confidential clinical information or private project documents to public documentation services.
+- Use Cloudflare AI Gateway MCP selectively for concrete operational diagnostics within existing authorization and access. Preserve the [standing Gateway attestation](docs/development.md#standing-mira-dev-ai-gateway-attestation), including required provider credentials through BYOK and disabled payload logging, response caching and Gateway retries. Do not change infrastructure settings merely to enable MCP-based diagnostics.
