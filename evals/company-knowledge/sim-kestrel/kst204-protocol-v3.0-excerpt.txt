@@ -1,0 +1,24 @@
+KST-204 PROTOCOL - EXCERPT (fictional, synthetic training material)
+Kestrel Therapeutics (fictional). KT-81 in adults with uncontrolled hypertension. Phase 2, randomized, double-blind.
+
+[VERSION HISTORY]
+v2.0 (Amendment 1) dated 2036-05-02. Superseded.
+v3.0 (Amendment 2) dated 2036-12-10. Marlow University Hospital IRB approval 2037-01-14.
+     Site KS-07 implementation date: 2037-01-20 (site implementation memo filed in ISF, signed by PI).
+     Change: visit windows for Weeks 4, 8 and 12 narrowed from +/-7 days to +/-3 days. ICF v3.0 introduced; re-consent at the next visit.
+
+[SECTION 6.2 SCHEDULE OF ASSESSMENTS - extract, v3.0]
+Visit     | Study day | Window (v3.0) | Window (v2.0) | Key assessments
+Week 4    | Day 29    | +/-3 days     | +/-7 days     | seated BP, AEs, con meds
+Week 8    | Day 57    | +/-3 days     | +/-7 days     | seated BP, AEs, con meds, labs
+Week 12   | Day 85    | +/-3 days     | +/-7 days     | PRIMARY ENDPOINT: seated systolic BP (triplicate), ECG, AEs, labs
+Day 1 is the day of randomization. Window days are calendar days.
+
+[SECTION 7.3 STUDY STAFF]
+Study procedures may be performed only by staff whose delegated tasks are authorized by the PI on the Delegation Log before the procedure.
+
+[SECTION 9.2 IMPORTANT PROTOCOL DEVIATIONS - examples]
+- Primary endpoint assessment performed outside the protocol window.
+- Study procedure performed by staff not authorized on the Delegation Log at the time of the procedure.
+- Informed consent obtained on a superseded ICF version.
+Classification as important is confirmed by the Sponsor Medical Monitor with PI input. Institutional reporting follows the site's IRB rules.

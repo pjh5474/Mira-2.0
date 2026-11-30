@@ -653,6 +653,37 @@ test("the opt-in extended profile allows 24 steps and 16 original reads within t
   }
 });
 
+test("SIM-KESTREL company fixtures register as one coherent case under the extended profile", async (t) => {
+  const { h, create, add, json, submit, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true",
+    MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const path = `/cases/${(await create("SIM-KESTREL")).id}`;
+  const dir = "../../evals/company-knowledge/sim-kestrel/";
+  const roles = [
+    ["controlled-document-register.txt", "reference"], ["kst204-protocol-v3.0-excerpt.txt", "reference"], ["ks07-rmv04-visit-worksheet.txt", "evidence"],
+    ["ks07-correspondence.txt", "evidence"], ["HCR_SOP_002_SMG_03_V2.1_20360115.pdf", "reference"], ["HCR_SOP_002_PMG_V3.0_20360115.pdf", "reference"],
+    ["HCR_SOP_007_GN_06_V2.1_20360115.pdf", "reference"], ["HCR_SOP_001_SOS_V3.0_20360115.pdf", "reference"], ["HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf", "reference"],
+    ["KST-204_Project_Management_Plan_v2.0.pdf", "reference"], ["Marlow_IRB_Policy_PD-04_v4.pdf", "reference"],
+    ["T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx", "template"], ["T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx", "template"],
+    ["T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx", "template"], ["T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx", "template"], ["T_007_06_02_CAPA_V2.1.docx", "template"]
+  ];
+  for (const [name, role] of roles) await add(path, name, await readFile(new URL(dir + name, import.meta.url)), role);
+  const mvr = "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx";
+  const production = { instructions: "Prepare the RMV-04 Monitoring Visit Report from the brief.", output: "kst204-ks07-rmv04-mvr.docx", previousProposal: null,
+    files: [mvr, "ks07-rmv04-visit-worksheet.txt", "ks07-correspondence.txt", "kst204-protocol-v3.0-excerpt.txt"] };
+  await h.script([use("read", { path: "sources.txt" }), use("read", { path: "source-01.txt" }), ...["clinical-core", "monitoring-follow-up", "issue-deviation-capa"].map((name) => use("activate_skill", { name })),
+    use("read", { path: "source-03.txt" }), use("proposeDocument", production), { kind: "text", text: "Brief saved for review." }]);
+  const turn = await finish(path, await submit(path, "Prepare the internal Monitoring Visit Report for RMV-04 at KS-07."));
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  assert.ok(turn.activity.every((item) => item.ok), JSON.stringify(turn.activity));
+  const byName = Object.fromEntries(turn.sources.map((source) => [source.name, source]));
+  assert.deepEqual(roles.slice(0, 4).map(([name]) => byName[name].alias), ["source-01.txt", "source-02.txt", "source-03.txt", "source-04.txt"]);
+  for (const [name] of roles.slice(4)) assert.equal(byName[name].access, "original", name);
+  assert.equal(byName["HCR_SOP_002_SMG_03_V2.1_20360115.pdf"].documentId, "document-05");
+  const proposal = (await json(`${path}/document-production`)).proposals[0];
+  assert.deepEqual(proposal.files.map((file) => [file.name, file.role, file.inspected]), [
+    [mvr, "template", false], ["ks07-rmv04-visit-worksheet.txt", "evidence", true], ["ks07-correspondence.txt", "evidence", false], ["kst204-protocol-v3.0-excerpt.txt", "reference", false]]);
+});
+
 test("a settled partial workbook is available and supplies verified draft context to the follow-up", async (t) => {
   const { h, request, create, add, register, submit, finish } = await studio(t);
   const { id } = await create();

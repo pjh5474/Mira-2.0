@@ -1,0 +1,22 @@
+KST-204 | Site KS-07 | Correspondence extract (synthetic)
+
+[MSG-01] 2037-02-04 CRA Dae-hyun Oh -> PI Dr. Park, CRC Ha-eun Jo: RMV-03 follow-up letter, action list excerpt
+  A1 Update the Delegation Log for Sub-Investigator Dr. Min-ji Han and file a signed CV and GCP certificate. Due 2037-02-20.
+  A2 File the IRB approval letter for protocol v3.0 in the ISF. Due 2037-02-06.
+
+[MSG-02] 2037-02-19 CRC Ha-eun Jo -> CRA
+  "The delegation log has been updated for Dr. Han. Her CV and GCP certificate are attached."
+  Attachments: GCP certificate (complete); CV (no signature, no date).
+
+[MSG-03] 2037-03-03 09:12 CRC Ha-eun Jo -> CRA
+  "KS07-012's Week 12 visit was on 24 Feb because the subject was travelling. Dr. Han did the BP measurements.
+   Dr. Park was told on 26 Feb. Do we need to report this to the IRB?"
+
+[MSG-04] 2037-03-03 10:05 CRA -> PM Ji-ho Lim
+  "FYI: possible Week 12 window deviation for KS07-012 (visit on 24 Feb). I will verify at RMV-04 on 9 Mar."
+
+[MSG-05] 2037-03-03 11:40 PM Ji-ho Lim -> CRA
+  "Thanks. Log it after you verify it at the visit. I will decide on Sponsor notification when I see the details."
+
+[MSG-06] 2037-03-04 CRA -> CRC
+  "Thank you. The PI decides IRB reportability under the hospital policy. Please keep the source and visit records; I will review them on 9 Mar."

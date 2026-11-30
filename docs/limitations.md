@@ -20,6 +20,10 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 
 The accepted monitoring and issue-management Skills cover general CRA methods for synthetic evaluation. Company-specific procedures require review of the applicable controlled sources. SIM-ORCHARD passed brief, Writer, document production and clinical content on owner review. Its Think review failed because Think did not re-open the registered evidence. Catalog-path guidance and same-turn proposal state are locally exercised only. Live review accuracy, native Word edit-and-save of the produced letter and performance on unseen tasks remain unverified. [Research register](research/cra-knowledge-integration.md) · [SIM-ORCHARD closure](experiments/cra-monitoring-sim-orchard-results.md)
 
+## Company knowledge
+
+Company procedures enter Mira only as registered case sources (ADR-37). A shared company library does not exist. SIM-KESTREL uses fictional documents only. The pinned DOCX reader is expected to omit content-control checkbox states, so Think cannot verify checkbox selections from text reads. Document production outputs DOCX only. XLSX Working Files stay in Think's handoff until ADR-39 is implemented. [SIM-KESTREL procedure](experiments/sim-kestrel-owner-test.md)
+
 ## Timeline demonstrations
 
 The first live Timeline run on short synthetic TXT and MD sources staged a workbook and then hit the input cap. The recovered workbook had a study-versus-site scope ambiguity. The engineering confirmation on the same case exercised successful artifact delivery and opened the workbook in Excel. Local licensing blocked an edit-and-save check. Partial publication after a known pre-dispatch capacity refusal is locally exercised. Unclassified failures still withhold the workbook. [First live result](experiments/think-timeline-first-live-results.md) · [Engineering confirmation](experiments/think-timeline-engineering-confirmation.md)

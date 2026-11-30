@@ -33,12 +33,26 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. [Closure](experiments/cra-monitoring-sim-orchard-results.md)
-- **ADR-36:** catalog paths and same-turn proposal state are locally verified and live-unverified.
-- **Revision provenance:** resolved at `96981a4`. Judge and revise rebuild a production revision's earlier draft from its recorded `productionInputs`, pinned by same-case parent run and digest. At `d1f09f5` every Judge and revise input carries `expectedSha256`. The Judge path is regression-tested. The revise route shares the helper but has no test of its own.
-- **Other 2026-11-30 review findings:** retry, protected Think allocation, `originals_disabled`, `artifact_too_large` and creating-turn visibility are addressed. Still unchecked: proposals selecting catalog entries Think could not read, proposals from turns that settle other than `answered`, the Studio checkbox reset on re-render, and test coverage of the real production-draft read authorization.
+SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths and proposal visibility are locally verified and live-unverified. [Closure](experiments/cra-monitoring-sim-orchard-results.md)
 
-The current milestone is controlled company knowledge integration (ADR-37). Preparation is local only. The draft controlled document register is in the git-ignored `runs/company-knowledge/`. The tracked procedure lists the first SOP and Working File set by research ID, the fresh MVR-plus-deviation task, its probes, and the feasibility limits: steps, a third placement, XLSX output and Writer load. **Next owner decision:** real controlled documents with synthetic evidence or synthetic analogs; confirmation of the register; the step and placement allocation; and whether the Deviation Log stays in the handoff. Do not rerun SIM-ORCHARD. Its review checklist item now applies to the next task: did Think reopen the registered evidence? [Preparation and owner decisions](experiments/company-knowledge-owner-test.md) · [Model-role decision](decisions.md#adr-33-configurable-model-roles)
+**Revision provenance** is complete.
+- At `96981a4` and `d1f09f5`, Judge and revise rebuild a production revision's earlier draft from its recorded `productionInputs` and pin every input digest.
+- At `0899053` the actual revise route is regression-tested against the recorded parent run, name and digest.
+
+**Still-unchecked 2026-11-30 review items:**
+- proposals that select catalog entries Think could not read;
+- proposals from turns that settle other than `answered`;
+- the Studio checkbox reset;
+- coverage of the real production-draft read authorization.
+
+**Current milestone: controlled company knowledge (ADR-37), with the SIM-KESTREL live demonstration prepared and awaiting allocation approval.**
+- **Fixtures:** fully synthetic: five fictional SOPs, a PMP, a hospital IRB policy, five Working Files and four text sources. They live in `evals/company-knowledge/sim-kestrel/` and are built by `scripts/fixtures/`, with the PDFs printed by the installed Edge and the XLSX built with openpyxl. All carry the research-derived conflicts.
+- **Profile:** opt-in extended (ADR-38: 24 steps, 16 reads, same reservations).
+- **Allocation:** $1.20 of model reservations, three placements, 4,500 planned instance-seconds, about $0.275 within a $0.30 compute allowance.
+- **Key:** the separate review key stays out of the case.
+- **XLSX:** extension path recorded (ADR-39).
+
+The real-company register in `runs/company-knowledge/` stays UNCONFIRMED. [Owner procedure](experiments/sim-kestrel-owner-test.md) · [Review key](experiments/sim-kestrel-review-key.md) · [Model roles](decisions.md#adr-33-configurable-model-roles)
 
 ## Authorization boundary
 

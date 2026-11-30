@@ -1,0 +1,31 @@
+HALDEN CLINICAL RESEARCH (fictional) - CONTROLLED DOCUMENT REGISTER (extract)
+Synthetic training register. Navigation aid only: it locates controlled documents and records their control status.
+It does not state procedural requirements. Open the cited document for every rule.
+Register maintained by Document Control (fictional). Extract confirmed 2037-01-05 (fictional confirmation for this exercise).
+
+[PROCEDURES]
+REG-01 | HCR-SOP-003-SMG-03 Regular Monitoring Visit | V2.1 | effective 2036-01-15 | CURRENT | scope: CR projects
+       file: HCR_SOP_002_SMG_03_V2.1_20360115.pdf (filename keeps the pre-2035 number 002; printed number governs)
+       topics: visit conduct; issues and protocol deviations; post-visit report and letter timelines; Working File annex
+REG-02 | HCR-SOP-002-PMG Project Management | V3.0 | effective 2036-01-15 | CURRENT | scope: CR projects
+       topics: PMP; quality; issue management, levels and escalation; CAPA decision; closure
+REG-03 | HCR-SOP-007-GN-06 Quality Management | V2.1 | effective 2036-01-15 | CURRENT | scope: company
+       topics: QC visits, QC findings and corrective action plans
+REG-04 | HCR-SOP-001-SOS SOP on SOP | V3.0 | effective 2036-01-15 | CURRENT | scope: company
+       topics: numbering; internal SOP noncompliance
+REG-05 | HCR-MD-SOP-003-SMG-03 Regular Monitoring Visit (Medical Device) | V1.2 | effective 2036-06-01 | CURRENT | scope: MD projects only
+
+[WORKING FILES]
+WF-01 | T_CR_003_03_01 Regular Monitoring Visit Report | V2.1 | CURRENT | governed by REG-01 | internal and Sponsor report
+WF-02 | T_CR_003_03_01 Regular Monitoring Visit Report | V2.0 | SUPERSEDED 2036-01-15 | do not use for new reports
+WF-03 | T_CR_003_03_02 Protocol Deviation Log | V2.1 | CURRENT | governed by REG-01 | Excel workbook
+WF-04 | T_CR_003_03_04 Regular Monitoring Visit Follow-up Letter | V2.1 | CURRENT | governed by REG-01 | site-facing
+WF-05 | T_007_06_02 Corrective and Preventive Actions | V2.1 | CURRENT | governed by REG-03 and REG-02 (GN titles it Finding & Corrective Action Plan)
+
+[PROJECT AND EXTERNAL DOCUMENTS - not company-controlled]
+EXT-01 | KST-204 Project Management Plan incl. Monitoring Plan | v2.0 | Sponsor approved 2036-11-30 | project-controlled
+EXT-02 | Marlow University Hospital IRB Policy IRB-PD-04 | v4 | effective 2036-07-01 | site-controlled; confirm currency with the site
+EXT-03 | KST-204 Protocol v3.0 excerpt | IRB approved 2037-01-14 | site implementation per site records
+
+Known limits: no company SOP sets institutional IRB reporting criteria or deadlines. Day counts in internal procedures are
+company timelines, not IRB deadlines. Changes to this register require Document Control approval.
