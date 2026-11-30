@@ -7,21 +7,22 @@
 export const EXPERIMENT_ID = /^[a-z0-9-]{1,30}$/;
 
 export function modeVars(mode, opts = {}) {
-  if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false" };
-  if (mode === "live") return { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean" };
+  if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false" };
+  if (mode === "live") return { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean" };
   if (mode === "think") {
     const { experimentId, capUsd } = opts;
     const model = opts.model ?? THINK_MODEL;
     if (!THINK_MODELS.includes(model)) throw new Error(`think mode --model must be one of: ${THINK_MODELS.join(", ")}`);
     const luna = model === LUNA_MODEL;
     if (opts.originals && !opts.workspace) throw new Error("--originals requires --workspace");
+    if (opts.documentProduction && !opts.workspace) throw new Error("--document-production requires --workspace");
     if (opts.timeline && (!luna || Number(capUsd) !== 0.10)) throw new Error("--timeline requires Luna and an experiment cap of $0.10");
     if (opts.workspace && (opts.timeline || !luna || Number(capUsd) !== 0.30)) throw new Error("--workspace requires Luna, an experiment cap of $0.30 and Timeline disabled");
     if (luna && !/^[A-Za-z0-9._-]{1,64}$/.test(opts.byokAlias ?? "")) throw new Error("the Luna model needs --byok-alias <name of the OpenAI key alias stored in the AI Gateway> (a name, never a key)");
     if (!luna && opts.byokAlias) throw new Error("--byok-alias applies only to the openai/gpt-6-luna model");
     if (!EXPERIMENT_ID.test(experimentId ?? "")) throw new Error("think mode needs --experiment <id> (a-z, 0-9, '-', up to 30 characters)");
     if (!(Number(capUsd) > 0) || Number(capUsd) > 5) throw new Error("think mode needs --cap-usd greater than 0 and at most 5 (the experiment-wide cap)");
-    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_TIMELINE_ENABLED: String(!!opts.timeline), MIRA_THINK_WORKSPACE_ENABLED: String(!!opts.workspace), MIRA_THINK_ORIGINALS_ENABLED: String(!!opts.originals), MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, MIRA_THINK_REQUEST_USD: opts.timeline || opts.workspace ? "0.10" : "0.03", MIRA_BUDGET_THINK_USD: opts.workspace ? "0.30" : "0.10", ...(luna ? { MIRA_THINK_BYOK_ALIAS: opts.byokAlias } : {}) };
+    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_TIMELINE_ENABLED: String(!!opts.timeline), MIRA_THINK_WORKSPACE_ENABLED: String(!!opts.workspace), MIRA_THINK_ORIGINALS_ENABLED: String(!!opts.originals), MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: String(!!opts.documentProduction), MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, MIRA_THINK_REQUEST_USD: opts.timeline || opts.workspace ? "0.10" : "0.03", MIRA_BUDGET_THINK_USD: opts.workspace ? "0.30" : "0.10", ...(luna ? { MIRA_THINK_BYOK_ALIAS: opts.byokAlias } : {}) };
   }
   throw new Error(`unknown mode ${mode}`);
 }
@@ -45,11 +46,13 @@ export function violations(mode, s, expect = {}) {
   if (expect.timeline ? s.thinkTimelineEnabled !== true : s.thinkTimelineEnabled === true) out.push("Timeline readiness differs from the requested mode");
   if (expect.workspace ? s.thinkWorkspaceEnabled !== true : s.thinkWorkspaceEnabled === true) out.push("Workspace readiness differs from the requested mode");
   if (expect.originals ? s.thinkOriginalsEnabled !== true : s.thinkOriginalsEnabled === true) out.push("Originals readiness differs from the requested mode");
+  if (expect.documentProduction ? s.thinkDocumentProductionEnabled !== true : s.thinkDocumentProductionEnabled === true) out.push("Document production readiness differs from the requested mode");
   if (expect.timeline || expect.workspace) {
     const p = expect.workspace ? s.thinkWorkspaceProfile : s.thinkTimelineProfile;
     const profile = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000 };
     const tools = expect.workspace ? ["activate_skill", "buildWorkbook", "find", "grep", "ls", "read", "read_skill_resource"] : ["activate_skill", "buildTimelineWorkbook", "find", "grep", "ls", "read", "read_skill_resource"];
     if (expect.originals) tools.push("readDocument");
+    if (expect.documentProduction) tools.push("proposeDocument", "getDocumentProduction");
     if (expect.workspace) Object.assign(profile, { maxSteps: 16, maxOriginalReads: 12, maxRequests: 2, maxBookings: 6,
       requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false });
     if (!p || Object.entries(profile).some(([k,v]) => p[k] !== v) || !Array.isArray(p.activeTools) || JSON.stringify([...p.activeTools].sort()) !== JSON.stringify(tools.sort())) out.push(`${expect.workspace ? "Workspace" : "Timeline"} profile differs from the approved limits or tools`);

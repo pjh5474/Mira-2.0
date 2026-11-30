@@ -17,6 +17,7 @@ import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilitie
 import { startUtility } from "../utilities/service";
 import { clinicalSkillEntries, technicalSkillEntries } from "../utilities/skill-files";
 import { approvedSkillSource, SkillDraftInput } from "../studio/authored-skills";
+import { documentProductionEnabled, ProductionInput, productionResult, readyProposal, ThinkProductionRun } from "../studio/document-production";
 import { TASK_SKILLS } from "../tasks/skills";
 import { makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
@@ -26,7 +27,7 @@ export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
 const timelineEnabled = (env: Env) => (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED === "true";
 type ThinkTask = "timeline" | "workspace";
-type WorkspaceConfig = { userMessageId: string; requestText?: string; sources?: WorkspaceSnapshot; skillDraft?: boolean };
+type WorkspaceConfig = { userMessageId: string; requestText?: string; sources?: WorkspaceSnapshot; skillDraft?: boolean; documentProduction?: boolean };
 const taskOf = (row?: Row): ThinkTask | undefined => row && JSON.parse(row.config).task;
 const isDocumentTask = (row?: Row) => taskOf(row) === "timeline" || taskOf(row) === "workspace";
 const WORKSPACE_INSTRUCTIONS = [
@@ -200,7 +201,7 @@ export class ProjectAgent extends Think<Env> {
         timeout: { totalMs: this.#checkDocumentTurn(row) },
         providerOptions: { openai: { reasoningEffort: TIMELINE_PROFILE.reasoningEffort, reasoningSummary: null, store: false, include: ["reasoning.encrypted_content"] } },
         sendReasoning: false,
-        activeTools: interactive ? workspaceTools(this.#originals(row), drafting) : [...TIMELINE_TOOLS],
+        activeTools: interactive ? workspaceTools(this.#originals(row), drafting, this.#production(row)) : [...TIMELINE_TOOLS],
         instructions: ctx.system.replace(INSTRUCTIONS, drafting ? SKILL_DRAFT_INSTRUCTIONS : interactive ? WORKSPACE_INSTRUCTIONS : TIMELINE_INSTRUCTIONS).replace(/^- You can inspect and edit the agent workspace using the available file tools\.\n?/m, "") + (tools.context ?? ""),
         tools: { ...native, ...tools.publish }
       };
@@ -281,37 +282,51 @@ export class ProjectAgent extends Think<Env> {
         execute: (input, options) => this.#saveWorkbook(row, JSON.stringify(input), options.abortSignal,
           () => makeWorkspaceWorkbook(this.workspace, row.run_id, sources, input, excerpts))
       }) };
+      if (this.#production(row)) {
+        const ledger = this.env.CaseLedger.getByName(this.name);
+        publish.proposeDocument = tool({
+          description: "Save one reviewable DOCX production brief for owner handoff to the Claude specialist. Give evidence-backed content, source locations, targeted changes, preservation and output requirements, and unresolved items. Use exact registered file names. For a revision specify the prior proposal ID, otherwise use null.",
+          inputSchema: ProductionInput,
+          execute: async (input, options) => {
+            if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted ||
+                this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("production proposal is not admitted");
+            return await ledger.proposeDocument(row.run_id, input, sources.map(({ name, sha256, role }) => ({ name, sha256, role })));
+          }
+        });
+        publish.getDocumentProduction = tool({
+          description: "Retrieve a DOCX production result by proposal ID, including the draft download, structural checks and specialist notes. Omit the ID to list case proposals. With originals enabled, pass selection {} for the actual DOCX outline or select a body block or table. Review clinical content against the original sources.",
+          inputSchema: z.strictObject({ proposalId: ThinkProductionRun.optional(), selection: ReadDocumentInput.pick({ block: true, table: true }).optional() }),
+          execute: async ({ proposalId, selection }, options) => {
+            if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("production review is not admitted");
+            const [state, entries] = await Promise.all([ledger.view(), ledger.documentProposals()]);
+            const allowed = entries.filter((entry) => readyProposal(state, entry));
+            if (!proposalId) return { proposals: allowed.map(({ runId, output }) => ({ proposalId: runId, output })) };
+            const proposal = allowed.find((entry) => entry.runId === proposalId);
+            if (!proposal) return { error: "No matching proposal in this case" };
+            const result = await productionResult(this.env, state, proposal);
+            if (selection && result.state === "succeeded") {
+              const selected = await this.#readForTurn(row, { source: "document-00", ...selection }, result.file, options.abortSignal, proposalId);
+              return "error" in selected ? selected : { name: result.file.name, sha256: result.file.sha256, ...selected.reading };
+            }
+            return { proposalId, instructions: proposal.instructions, ...result };
+          }
+        });
+        context = (context ?? "") + "\nFor high-fidelity Word creation or editing, determine the facts from authorized evidence and save the concrete production brief through proposeDocument. The owner and operator control execution. After production, retrieve the result, compare it with the request and evidence, and propose a new revision only when needed. Keep layout and structural findings separate from clinical conclusions.";
+      }
       if (this.#originals(row)) publish.readDocument = tool({
         description: "Read one authorized original by document ID from sources.txt. Use known selectors directly, or omit them for an outline when needed. PDF: page and optional table number. DOCX: paragraph block or body table number. XLSX: sheet and optional A1 range of at most 48 cells. Use returned locations and evidence references; no OCR or recalculation.",
         inputSchema: ReadDocumentInput,
         execute: async (input, options) => {
-          if (options.abortSignal?.aborted || this.#bound().run_id !== row.run_id || !this.#originals(row) ||
-              this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("original read is not admitted");
           const source = sources.find((item) => item.documentId === input.source);
           if (!source) return { error: "document ID is outside this turn's readable originals" };
-          readerSelection(originalKind(source.name)!, input);
-          const sql = this.#sql();
-          const { n } = sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one();
-          if (n >= WORKSPACE_PROFILE.maxOriginalReads) return { error: "original read limit reached" };
-          sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at) VALUES (?,?,?,?)", row.run_id, n + 1, input.source, Date.now());
-          try {
-            const result = await this.readBookedOriginal({ caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256,
-              ordinal: n + 1, deadlineAt: row.created_at + WORKSPACE_PROFILE.durationMs, input });
-            if (options.abortSignal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
-            const { initializationMs, stagingMs, processingMs, ...raw } = result;
-            const reading = normalizeSheetReading(raw);
-            const selected = input.page || input.block || input.table || input.range;
-            const ref = selected && reading.text.trim() && reading.text !== "No text layer content on this page."
-              ? `source-${input.source.slice(-2)}-part-${String(n + 1).padStart(2, "0")}.txt` : null;
-            if (ref) excerpts.set(ref, { source, location: reading.location, text: reading.text, limitations: reading.limitations });
-            sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
-              initializationMs, stagingMs, processingMs, Date.now(), row.run_id, n + 1);
-            return { name: source.name, sha256: source.sha256, reader: "mira-original-v1", ...reading, evidenceReference: ref };
-          } catch (error) {
-            sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?",
-              Date.now(), (error as Error).message.slice(0, 240), row.run_id, n + 1);
-            return { error: "original reader did not complete this selection", detail: (error as Error).message.slice(0, 180) };
-          }
+          const result = await this.#readForTurn(row, input, source, options.abortSignal);
+          if ("error" in result) return result;
+          const { reading, ordinal } = result;
+          const selected = input.page || input.block || input.table || input.range;
+          const ref = selected && reading.text.trim() && reading.text !== "No text layer content on this page."
+            ? `source-${input.source.slice(-2)}-part-${String(ordinal).padStart(2, "0")}.txt` : null;
+          if (ref) excerpts.set(ref, { source, location: reading.location, text: reading.text, limitations: reading.limitations });
+          return { name: source.name, sha256: source.sha256, reader: "mira-original-v1", ...reading, evidenceReference: ref };
         }
       });
       return { messages, context, publish };
@@ -327,6 +342,38 @@ export class ProjectAgent extends Think<Env> {
 
   #originals(row: Row) {
     return taskOf(row) === "workspace" && originalsEnabled(this.env) && !!(JSON.parse(row.config) as WorkspaceConfig).sources?.originals;
+  }
+
+  #production(row: Row) {
+    return taskOf(row) === "workspace" && documentProductionEnabled(this.env) &&
+      (JSON.parse(row.config) as WorkspaceConfig).documentProduction === true;
+  }
+
+  async #readForTurn(row: Row, input: DocumentReadRequest["input"], source: { name: string; sha256: string },
+    signal?: AbortSignal, productionProposalId?: string) {
+    if (signal?.aborted || this.#bound().run_id !== row.run_id || !this.#originals(row) ||
+        this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("original read is not admitted");
+    readerSelection(originalKind(source.name)!, input);
+    const sql = this.#sql();
+    const { n } = sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one();
+    if (n >= WORKSPACE_PROFILE.maxOriginalReads) return { error: "original read limit reached" };
+    const ordinal = n + 1;
+    sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at) VALUES (?,?,?,?)",
+      row.run_id, ordinal, productionProposalId ?? input.source, Date.now());
+    try {
+      const { initializationMs, stagingMs, processingMs, ...raw } = await this.readBookedOriginal({
+        caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
+        deadlineAt: row.created_at + WORKSPACE_PROFILE.durationMs, input, ...(productionProposalId ? { productionProposalId } : {})
+      });
+      if (signal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
+      sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
+        initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
+      return { reading: normalizeSheetReading(raw), ordinal };
+    } catch (error) {
+      sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?",
+        Date.now(), (error as Error).message.slice(0, 240), row.run_id, ordinal);
+      return { error: "original reader did not complete this selection", detail: (error as Error).message.slice(0, 180) };
+    }
   }
 
   protected readBookedOriginal(request: DocumentReadRequest) {
@@ -527,7 +574,7 @@ export class ProjectAgent extends Think<Env> {
     if (typeof real.fetch !== "function") throw new Error("inference refused: the AI binding has no fetch");
     const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "",
       timeline: taskOf(row) === "timeline", workspace: taskOf(row) === "workspace", originals: this.#originals(row),
-      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true });
+      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row) });
     if (!chk.ok) throw new Error(`inference refused: ${chk.reason}`);
     const setCall = this.#dispatch(row, row.model, chk.body, chk.shape as unknown as Record<string, unknown>);
     let res: Response;
@@ -649,9 +696,10 @@ export class ProjectAgent extends Think<Env> {
     const model = this.#modelId();
     const message: UIMessage = { id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text }] };
     const interactive = task === "workspace";
-    const config = { ...(interactive ? { ...WORKSPACE_PROFILE, task, userMessageId: message.id, requestText: text, ...(skillDraft ? { skillDraft: true } : {}) } : task ? { ...TIMELINE_PROFILE, task } :
+    const documentProduction = interactive && !skillDraft && documentProductionEnabled(this.env);
+    const config = { ...(interactive ? { ...WORKSPACE_PROFILE, task, userMessageId: message.id, requestText: text, ...(skillDraft ? { skillDraft: true } : {}), ...(documentProduction ? { documentProduction } : {}) } : task ? { ...TIMELINE_PROFILE, task } :
       { ...THINK_PROFILE, maxInputTokensPerCall: MAX_INPUT_TOKENS_PER_CALL }), route: thinkRoute(model),
-      activeTools: interactive ? workspaceTools(originalsEnabled(this.env), skillDraft) : task ? TIMELINE_TOOLS : ACTIVE_TOOLS, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID };
+      activeTools: interactive ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction) : task ? TIMELINE_TOOLS : ACTIVE_TOOLS, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID };
     // exp_reserved / case_reserved are written as INTENT before the remote reservation; a known refusal clears them.
     s.exec("INSERT INTO think_req (run_id, idem_key, payload_hash, state, exp_name, model, request_usd, created_at, exp_reserved, case_reserved, config) VALUES (?,?,?,?,?,?,?,?,1,1,?)", runId, key, hash, "claimed", expName, model, requestUsd, Date.now(), JSON.stringify(config));
     const label = `request:${runId}`;
@@ -704,7 +752,7 @@ export class ProjectAgent extends Think<Env> {
     const row = this.#activeFor(ctx.requestId ?? this.activeTurn?.requestId);
     if (!row || taskOf(row) !== "workspace") return;
     const drafting = (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true;
-    const allowed = workspaceTools(this.#originals(row), drafting);
+    const allowed = workspaceTools(this.#originals(row), drafting, this.#production(row));
     if (!allowed.includes(ctx.toolName)) return;
     const fields = ctx.input as { name?: unknown; path?: unknown; source?: unknown } | undefined;
     const relativePath = (path: unknown) => typeof path === "string" ? path.replace(`${timelineRoot(row.run_id)}/`, "").replace(/^\.\//, "") : "";

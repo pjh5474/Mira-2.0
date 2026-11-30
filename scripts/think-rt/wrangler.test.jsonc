@@ -7,9 +7,10 @@
   "durable_objects": { "bindings": [
     { "name": "ProjectAgent", "class_name": "ProjectAgent" },
     { "name": "CaseLedger", "class_name": "CaseLedger" },
+    { "name": "DocumentAgent", "class_name": "FakeDocumentAgent" },
     { "name": "FAKE_LOG", "class_name": "FakeAiLog" }
   ] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "CaseLedger", "FakeAiLog"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "CaseLedger", "FakeAiLog", "FakeDocumentAgent"] }],
   "services": [{ "binding": "AI", "service": "mira-think-rt", "entrypoint": "FakeAI" }],
   "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "think-rt-local" }],
   "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],

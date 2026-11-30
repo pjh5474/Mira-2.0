@@ -9,6 +9,8 @@ import {
 export { budgetOf };
 export type { BudgetView, CaseFile, CaseRun, CaseState, Limits, Role } from "./ledger-core";
 import { approvedSkills, draftContent, type SkillDraftInput, type SkillRevision } from "./authored-skills";
+import { ProductionInput, readyProposal, type ProductionProposal } from "./document-production";
+import { sha256Hex } from "../runtime/workspace";
 
 const ACK_TTL_MS = 30 * 60 * 1000;
 const ACK_MAX_FILES = 20;
@@ -54,6 +56,40 @@ export class CaseLedger extends DurableObject<Env> {
 
   async skillRevisions(): Promise<SkillRevision[]> {
     return (await this.ctx.storage.get<SkillRevision[]>(SKILL_REVISIONS_KEY)) ?? [];
+  }
+
+  async documentProposals() {
+    return await this.ctx.storage.get<ProductionProposal[]>("document-proposals") ?? [];
+  }
+
+  async proposeDocument(runId: string, input: ProductionInput, snapshot: Pick<CaseFile, "name" | "sha256" | "role">[]) {
+    const { files: names, ...brief } = ProductionInput.parse(input);
+    const unique = [...new Set(names)];
+    const files = unique.map((name) => snapshot.find((file) => file.name === name));
+    if (files.some((file) => !file)) return { error: "Select only sources in the booked case snapshot" };
+    const content = { runId, ...brief, files: files.map((file) => file!) };
+    const sha256 = await sha256Hex(new TextEncoder().encode(JSON.stringify(content)));
+    return this.ctx.storage.transaction(async (txn) => {
+      const state = await txn.get<CaseState>("case");
+      const entries = await txn.get<ProductionProposal[]>("document-proposals") ?? [];
+      if (state?.protectedCase !== false || !state.runs.some((run) =>
+        run.runId === runId && run.role === "think" && run.task === "clinical-workspace" && !run.settled)) {
+        return { error: "No booked workspace turn in this case" };
+      }
+      const existing = entries.find((item) => item.runId === runId);
+      if (existing) return existing.sha256 === sha256 ? { proposalId: runId, sha256 } : { error: "One production proposal per turn" };
+      if (entries.length >= 12) return { error: "Case production proposal limit reached" };
+      if (brief.previousProposal && !entries.some((item) => item.runId === brief.previousProposal && readyProposal(state, item))) {
+        return { error: "Select an earlier production proposal in this case" };
+      }
+      if (content.files.some((file) => !state.files.some((current) =>
+        current.name === file.name && current.sha256 === file.sha256 && current.role === file.role))) {
+        return { error: "Selected case sources changed" };
+      }
+      entries.push({ ...content, sha256 });
+      await txn.put("document-proposals", entries);
+      return { proposalId: runId, sha256 };
+    });
   }
 
   /** Called only by the booked drafting tool. The original proposal is immutable. */

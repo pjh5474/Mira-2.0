@@ -37,6 +37,8 @@ Legend: Held means supporting confirmation is outstanding.
 
 ## Owner demonstration with Luna
 
+The two-turn run is closed. [Verified live result](agent-authored-skills-live-results.md)
+
 **Proposed, pending deployment and spending authorization.** Use the existing private `mira-dev` Studio and Luna workspace profile, one fresh synthetic case named **SIM-SKILLS**, and the fresh experiment ID `skills-owner-01`. Allocate two owner-submitted turns at $0.10 reserved per turn, $0.20 in planned reservations, with the existing $0.30 case and experiment ceilings. Keep the 16-step and 120-second limits and the existing no-retry policy. Keep originals, Timeline and paid Claude disabled. Use native TXT workspace tools and zero document container placements.
 
 1. With **스킬 초안 요청** selected, submit the example feedback above. Inspect the complete Luna-generated Markdown in Studio for reusable guidance on receipt, fulfillment and nearby authorized evidence. The owner approves the exact SHA-256 only if the scope and content pass review. Reload and confirm the approved digest before the second turn.

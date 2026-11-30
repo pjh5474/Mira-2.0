@@ -9,12 +9,56 @@ import { serveStatic } from "../../src/studio/static";
 import { timelineKey, workspaceWorkbookName } from "../../src/utilities/timeline/think-workbook";
 import { sha256Hex } from "../../src/runtime/workspace";
 import type { DocumentReadRequest } from "../../src/runtime/document-reader";
+import type { ArtifactRecord, RunRecord, TaskRequest } from "../../src/tasks/types";
 import { dalReading } from "./original-fixtures";
 import { resolvePreviewStep } from "./workspace-preview-script.mjs";
 export { CaseLedger };
+
+/** Local-only specialist stand-in. Returns the exact fixture bytes loaded by the test. */
+export class FakeDocumentAgent extends DurableObject<Env> {
+  status() { return this.ctx.storage.get<RunRecord>("run"); }
+  async startStudio(runId: string, request: TaskRequest, options: { caseId: string; parentRunId?: string }) {
+    const output = /Save the editable Word document as the file named ("[^"\n]+")/.exec(request.instructions)?.[1];
+    if (!output) throw new Error("Expected delegated output name");
+    const inputs = await Promise.all(request.inputs.map(async (input) => {
+      const file = await this.env.MIRA_FILES.get(input.key);
+      if (!file) throw new Error("Missing specialist input");
+      const sha256 = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
+      if (sha256 !== input.expectedSha256) throw new Error("Specialist input digest differs");
+      return { name: input.name, size: file.size, sha256, role: input.role };
+    }));
+    const fixture = await this.env.MIRA_FILES.get("test/document-production/output");
+    if (!fixture) throw new Error("Set the scripted DOCX result first");
+    const outputName = JSON.parse(output) as string;
+    const deliverables = [[outputName, new Uint8Array(await fixture.arrayBuffer())],
+      ["notes.md", new TextEncoder().encode("Scripted specialist findings. Model and rendering checks were simulated.")]] as const;
+    const artifacts: ArtifactRecord[] = [];
+    for (const [name, bytes] of deliverables) {
+      const r2Key = `runs/${runId}/artifacts/${name}`;
+      const sha256 = await sha256Hex(bytes);
+      await this.env.MIRA_FILES.put(r2Key, bytes, { customMetadata: { sha256 } });
+      artifacts.push({ name, kind: "deliverable", size: bytes.byteLength, sha256, r2Key, signatureOk: name === outputName ? true : null, verifiedInR2: true });
+    }
+    const record: RunRecord = {
+      runId, caseId: options.caseId, parentRunId: options.parentRunId, role: "writer", task: request.task, runtime: "echo", model: null,
+      outcome: "succeeded", status: "collected", execution: { status: "done" }, artifactsAvailable: true,
+      draftQuality: "not_assessed", submissionReadiness: "not_assessed", inputs, artifacts, usage: { live: null, sessionLog: null },
+      toolCalls: 0, timings: { createdAt: Date.now(), collectedAt: Date.now() }, judge: null
+    };
+    await this.ctx.storage.put("run", record);
+    await this.env.CaseLedger.getByName(options.caseId).settle(runId, { started: true, costUsd: 0, outcome: "succeeded" });
+    return record;
+  }
+}
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
   protected async readBookedOriginal(request: DocumentReadRequest) {
+    if (request.productionProposalId) {
+      const artifact = await this.env.MIRA_FILES.get(`runs/${request.productionProposalId.slice(6)}/artifacts/${request.sourceName}`);
+      if (!artifact || await sha256Hex(new Uint8Array(await artifact.arrayBuffer())) !== request.sha256) throw new Error("Test production artifact differs");
+      return { text: "Scripted DOCX body inspection", location: "Body blocks 1–2", limitations: "Local fixture", truncated: false,
+        initializationMs: 0, stagingMs: 0, processingMs: 1 };
+    }
     const view = await this.env.CaseLedger.getByName(this.name).view();
     const source = view.files.find((f) => f.name === request.sourceName && f.sha256 === request.sha256);
     if (!source || request.caseId !== this.name) throw new Error("test reader scope mismatch");
@@ -169,7 +213,10 @@ export default {
     const asset = serveStatic(req, u.pathname);
     if (asset) return asset;
     if (u.pathname.startsWith("/api/studio/")) {
-      return await studioAuthorized(req, env) ? handleStudio(req, env, u) : new Response("unauthorized", { status: 401 });
+      if (!await studioAuthorized(req, env)) return new Response("unauthorized", { status: 401 });
+      // The explicit test header simulates an operator mode switch for one request. No real specialist binding exists here.
+      const writer = req.headers.get("x-local-production-phase") === "writer" && u.pathname.includes("/document-production/");
+      return handleStudio(req, writer ? { ...env, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", ANTHROPIC_API_KEY: "local-fixture" } : env, u);
     }
     const body = req.method === "POST" ? ((await req.json().catch(() => ({}))) as Record<string, unknown>) : {};
     const log = env.FAKE_LOG.getByName("log");
@@ -179,6 +226,10 @@ export default {
       case "script": await log.push(body.steps as Step[]); return j(true);
       case "reset": await log.reset(); return j(true);
       case "calls": return j(await log.calls());
+      case "production-fixture": {
+        await env.MIRA_FILES.put("test/document-production/output", Uint8Array.from(atob(String(body.docx)), (value) => value.charCodeAt(0)));
+        return j(true);
+      }
       case "case": { const c = env.CaseLedger.getByName(id); if (body.create) await c.create(id, "t"); return j(await c.view()); }
       case "ledger": return j(await env.CaseLedger.getByName(id).view());
       case "file": { const c = env.CaseLedger.getByName(id); const a = await c.ack(); const f = body.file as { name: string; sha256: string }; return j(await c.addFile(a.ackId, { name: f.name, key: `inputs/${f.name}`, size: 100, sha256: f.sha256, role: "evidence" })); }

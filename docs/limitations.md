@@ -7,9 +7,13 @@
 - PDF coverage is limited to text-layer pages and detected tables. DOCX coverage is limited to main body structure. Excel reads return stored values and do not recalculate formulas. Recovery exercised the revised response capacity and showed the normalized uncached formula and explicit blank. OCR, complex layout handling, advanced editing and rendering, and native Office rendering or edit-and-save behavior remain deferred or unverified. [Synthetic originals](../evals/clinical-originals/README.md) · [Recovery result](experiments/sim-dal-recovery-results.md)
 - Think follows up using one eligible previous exchange, including a verified partial artifact reference where available. Broader conversation history and direct CSV, JSON and HTML reading are deferred. The original source snapshot stays associated with each booked turn. Full removal of Think conversation state during case purge is still open.
 
+## Delegated document production
+
+Production runs in a separate operator-controlled Claude phase. A subsequent Think review uses a separately enabled Think phase and the existing request slots. The bounded reader covers DOCX body content and tables. The specialist's PDF rendering, structural report and an independent visual inspection cover layout and protected template regions. Cloudflare execution and live document quality for this integrated path are pending.
+
 ## Agent-authored Skills
 
-- Drafting, review and native discovery are locally exercised with a scripted provider. Live Luna drafting, natural Skill selection and task-quality improvement remain unverified. [Owner procedure](experiments/agent-authored-skills-owner-test.md) · [Milestone evidence](handoff.md#milestones-and-evidence)
+- Luna drafting, exact approval, native reuse and answer quality passed on one synthetic live task. Comparative learning effectiveness and performance on unseen clinical tasks remain unmeasured. [Live result](experiments/agent-authored-skills-live-results.md)
 - Approved Skills are scoped to the case under the existing two-slot workspace limit. Review uses the shared Studio owner role, and confidentiality relies on source isolation and human review. Cross-case publication and company-wide, project-wide or personal knowledge management are future work. Broader CRA knowledge, company SOP integration and independent evaluation on unseen clinical tasks remain open. [Roadmap](architecture.md#roadmap)
 
 ## Timeline demonstrations

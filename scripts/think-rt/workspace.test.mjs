@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, unzipSync, zipSync } from "fflate";
 import { start } from "./harness.mjs";
 import { modeVars, violations } from "../lib/mode-vars.mjs";
 import { dalFixtures, originalPreviewSteps, previewSkill, skillPreviewSteps } from "./workspace-preview-script.mjs";
@@ -40,9 +40,9 @@ async function studio(t, variables = {}) {
     return value;
   };
   const create = (title = "SIM-HARBOR") => json("/cases", "POST", { title }, 201);
-  const add = async (path, name, bytes) => {
+  const add = async (path, name, bytes, role = "reference") => {
     const { ackId } = await json(`${path}/ack`, "POST");
-    return json(`${path}/files?name=${encodeURIComponent(name)}&ack=${ackId}`, "PUT", bytes, 201);
+    return json(`${path}/files?name=${encodeURIComponent(name)}&ack=${ackId}&role=${role}`, "PUT", bytes, 201);
   };
   const attach = async (path, representation, code = 201) => {
     const { ackId } = await json(`${path}/ack`, "POST");
@@ -78,6 +78,72 @@ const feedback = "Draft a Skill from this feedback. Record receipt separately fr
 const newSource = "Response received. Status: Held. Legend: Held means supporting confirmation is outstanding.";
 const draftRequest = (text = feedback) => ({ task: "workspace", text, key: crypto.randomUUID(), skillDraft: true });
 const instructionsFor = (call) => JSON.stringify(call.inputs.body);
+
+test("document production keeps the exact owner-approved plan and returns a scoped editable draft to Think", async (t) => {
+  const { h, create, add, request, json, submit, finish } = await studio(t, {
+    MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true"
+  });
+  const path = `/cases/${(await create("SIM-LINDEN")).id}`;
+  const outside = `/cases/${(await create("Other case")).id}`;
+  const tpl = "site-visit-follow-up-template.docx";
+  const template = await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url));
+  const fixtureDraft = Buffer.from(zipSync(unzipSync(template), { level: 1 }));
+  assert.notDeepEqual(fixtureDraft, template);
+  const evidence = await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url));
+  await add(path, tpl, template, "template");
+  await add(path, "visit-evidence.txt", evidence, "evidence");
+  await h.post("/t/production-fixture", { docx: fixtureDraft.toString("base64") });
+  const production = { instructions: "Fill the action tracker from the visit evidence and preserve the signature block.", files: [tpl, "visit-evidence.txt"], output: "follow-up-draft.docx", previousProposal: null };
+  await h.script([use("proposeDocument", { ...production, files: ["unbooked.docx"] }), use("proposeDocument", production),
+    { kind: "text", text: "The production brief is ready for owner review." }]);
+  const first = await submit(path, "Prepare a Word draft based on this case material.");
+  const draft = await finish(path, first);
+  assert.deepEqual(draft.activity.filter((item) => item.tool === "proposeDocument").map((item) => item.ok), [false, true]);
+  const route = `${path}/document-production`;
+  const proposal = await h.until(async () => (await json(route)).proposals[0]);
+  const { sha256, productionRunId: _run, started: _started, ...content } = proposal;
+  assert.equal(sha256, createHash("sha256").update(JSON.stringify(content)).digest("hex"));
+  assert.deepEqual(proposal.files.map((file) => file.role), ["template", "evidence"]);
+  const payload = { sha256, reviewed: true, confirmPaid: true };
+  const start = async (url, body, code) => {
+    const r = await h.worker.fetch(`http://t/api/studio${url}`, {
+      method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-local-production-phase": "writer" }, body: JSON.stringify(body)
+    });
+    const result = await r.json();
+    assert.equal(r.status, code, JSON.stringify(result));
+    return result;
+  };
+  await json(`${route}/${proposal.runId}`, "POST", payload, 403);
+  assert.equal((await request(route, "GET", undefined, false)).status, 401);
+  await start(`${outside}/document-production/${proposal.runId}`, payload, 409);
+  await start(`${route}/${proposal.runId}`, { ...payload, sha256: "a".repeat(64) }, 409);
+  assert.equal((await start(`${route}/${proposal.runId}`, { ...payload, confirmPaid: false }, 409)).needsConfirmation, true);
+  assert.equal((await json(route)).proposals[0].started, false);
+  const writer = await start(`${route}/${proposal.runId}`, payload, 202);
+  assert.equal((await start(`${route}/${proposal.runId}`, payload, 202)).runId, writer.runId);
+  const actual = await request(`${path}/runs/${writer.runId}/artifacts/${production.output}`);
+  assert.equal(actual.status, 200);
+  assert.deepEqual(Buffer.from(await actual.arrayBuffer()), fixtureDraft);
+  assert.equal(actual.headers.get("x-mira-sha256"), createHash("sha256").update(fixtureDraft).digest("hex"));
+  const unchanged = await request(`${path}/files?name=${tpl}`);
+  assert.deepEqual(Buffer.from(await unchanged.arrayBuffer()), template);
+
+  await h.script([use("getDocumentProduction", { proposalId: proposal.runId }),
+    use("getDocumentProduction", { proposalId: proposal.runId, selection: { block: 1 } }),
+    use("proposeDocument", { ...production, output: "follow-up-revised.docx", previousProposal: proposal.runId }),
+    { kind: "text", text: "The reviewed draft needs a revision." }]);
+  const second = await submit(path, "Inspect the delivered Word draft and request a revision if needed.");
+  const review = await finish(path, second);
+  assert.deepEqual(review.activity.map(({tool,ok}) => [tool,ok]), [["getDocumentProduction",true],["getDocumentProduction",true],["proposeDocument",true]]);
+  const calls = await h.calls();
+  assert.match(instructionsFor(calls.at(-1)), /Scripted DOCX body inspection/);
+  assert.match(instructionsFor(calls.at(-1)), /Scripted specialist findings/);
+  const next = (await json(route)).proposals.find((entry) => entry.runId === second.thinkRunId);
+  const revised = await start(`${route}/${next.runId}`, { ...payload, sha256: next.sha256 }, 202);
+  const ledger = await h.ledger(path.split("/").at(-1));
+  assert.equal(ledger.runs.filter((run) => run.runId === writer.runId).length, 1);
+  assert.equal(ledger.runs.find((run) => run.runId === revised.runId).parentRunId, writer.runId);
+});
 
 test("authored Skills are isolated until exact Studio approval and discovered natively in a later task", async (t) => {
   const { h, create, add, request, json, finish, submit } = await studio(t);

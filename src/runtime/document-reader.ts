@@ -31,6 +31,7 @@ export const Reading = z.strictObject({
 export type Reading = z.infer<typeof Reading>;
 export type DocumentReadRequest = {
   caseId: string; runId: string; sourceName: string; sha256: string; deadlineAt: number; ordinal: number; input: ReadDocumentInput;
+  productionProposalId?: string;
 };
 export type DocumentReadResult = Reading & { initializationMs: number; stagingMs: number; processingMs: number };
 

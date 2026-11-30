@@ -5,7 +5,7 @@ export interface TaskRequest {
   /** Free-form CRA instructions for this run. */
   instructions: string;
   /** Authorized input files, already stored in R2 under the given key. Original bytes are preserved. */
-  inputs: { name: string; key: string; role?: string }[];
+  inputs: { name: string; key: string; role?: string; expectedSha256?: string }[];
   /** Date the task is evaluated as of (ISO). Passed to the agent as a fact, not interpreted here. */
   asOf?: string;
   /** Future: Judge review after the draft. Not implemented in this milestone. */

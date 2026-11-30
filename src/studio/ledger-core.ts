@@ -25,6 +25,7 @@ export interface CaseRun {
   reconciliations?: Reconciliation[];
   /** What the run was given (for lineage and for the Judge/revision to receive the ORIGINAL instructions verbatim). */
   task?: string; instructions?: string; inputNames?: string[];
+  productionSha256?: string;
 }
 export interface CaseState {
   id: string; title: string; createdAt: number;
@@ -49,6 +50,7 @@ export function budgetOf(c: CaseState, perCaseUsd: number): BudgetView {
 
 export type ReserveInput = {
   runId: string; role: Role; label: string; parentRunId?: string; task?: string; instructions?: string; inputNames?: string[];
+  productionSha256?: string;
   /** Exact limit for this run (0 = a run that spends no model money, e.g. a deterministic utility). Skips the per-run default and the minimum-start rule. */
   fixedLimitUsd?: number;
   /** Cumulative cap for this ROLE in this case (spent + reserved), e.g. Think routing $0.10 per case. */

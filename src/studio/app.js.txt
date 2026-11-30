@@ -176,10 +176,11 @@ let HOSTS = null;      // persistent DOM hosts of the current case page
 async function showCase(id) {
   try { sessionStorage.setItem("mira-studio-case", id); } catch { /* storage unavailable */ }
   stopTimer(); clear(MAIN); alertBox("");
-  HOSTS = { files: h("div"), budget: h("div"), runs: h("div"), startForm: h("div"), utilities: h("div") };
+  HOSTS = { files: h("div"), budget: h("div"), runs: h("div"), startForm: h("div"), utilities: h("div"), production: h("div", { hidden: true }) };
   MAIN.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: showCases }, STR.back)), HOSTS.budget,
     h("div", { class: "card" }, h("h2", null, STR.files), HOSTS.files, uploadForm(id), representationForm(id)),
     workspacePanel(id),
+    HOSTS.production,
     h("div", { class: "card" }, h("h2", null, STR.startTask), HOSTS.startForm),
     STATUS.thinkTimelineEnabled ? timelineForm(id) : null,
     h("div", { class: "card" }, h("h2", null, STR.utilities), h("div", { class: "muted" }, STR.utilitiesNote), HOSTS.utilities),
@@ -226,7 +227,7 @@ const turnLabels = {
   in_progress: "진행 중", answered: "응답 완료", partial_completion: "부분 완료", failed: "실패",
   empty: "응답 없음", refused: "거절", uncertain_usage: "사용량 확인 필요"
 };
-const activityLabels = { ls: "목록", find: "파일 검색", grep: "본문 검색", read: "읽기", readDocument: "원본 읽기", activate_skill: "스킬 활성화", read_skill_resource: "스킬 자료 읽기", buildWorkbook: "워크북 생성", proposeSkill: "스킬 초안 저장" };
+const activityLabels = { ls: "목록", find: "파일 검색", grep: "본문 검색", read: "읽기", readDocument: "원본 읽기", activate_skill: "스킬 활성화", read_skill_resource: "스킬 자료 읽기", buildWorkbook: "워크북 생성", proposeSkill: "스킬 초안 저장", proposeDocument: "문서 제작 제안", getDocumentProduction: "제작 문서 확인" };
 
 function skillReviewPanel(path) {
   const list = h("div");
@@ -404,6 +405,9 @@ function workspacePanel(id) {
         history.replaceChildren(...turns.map((turn) => workspaceTurn(path, turn)));
         signature = next;
         if (turns.some((turn) => turn.skillDraft)) void skills.refresh();
+        if (STATUS.thinkDocumentProductionEnabled && turns.some((turn) => turn.activity.some((event) => event.tool === "proposeDocument"))) {
+          void renderDocumentProposals(id);
+        }
         if (!active && count) refreshCase(id, false).catch(() => {});
       }
     } catch {
@@ -497,6 +501,7 @@ async function refreshCase(id, rebuildForms) {
   renderBudget(); renderFiles();
   if (rebuildForms) { renderStartForm(id); renderUtilities(id); }
   renderRuns(id);
+  void renderDocumentProposals(id);
   stopTimer();
   if (CASE.runs.some((x) => !x.finished && x.status !== "unknown")) TIMER = setTimeout(() => refreshCase(id, false), 2500);
 }
@@ -518,6 +523,48 @@ function renderFiles() {
     h("td", null, h("button", { class: "secondary", onclick: () => download(`/cases/${CASE.id}/files?name=${encodeURIComponent(f.name)}`, f.name) }, f.name)),
     h("td", { class: "muted" }, roleName[f.role]), h("td", { class: "muted" }, `${(f.size / 1024).toFixed(1)} KB`),
     h("td", { class: "muted" }, sourceLabels[f.access] || f.access, f.reason ? h("div", null, f.reason) : null))))));
+}
+
+async function renderDocumentProposals(caseId) {
+  const host = HOSTS?.production;
+  if (!host) return;
+  const path = `/cases/${caseId}/document-production`;
+  let result;
+  try { result = await apiJson("GET", path); } catch { return; }
+  if (HOSTS?.production !== host || !host.isConnected || !result.ok) return;
+  const proposals = result.data.proposals;
+  const signature = JSON.stringify(proposals);
+  if (host.dataset.proposals === signature) return;
+  host.dataset.proposals = signature;
+  host.hidden = !proposals.length;
+  host.replaceChildren(...proposals.slice().reverse().map((proposal) => {
+    const review = h("input", { type: "checkbox" });
+    const message = h("p", { role: "status" });
+    const confirmation = h("div");
+    const start = h("button", { disabled: true, onclick: () => submit(false) }, "Claude 작성 요청");
+    review.addEventListener("change", () => { start.disabled = !review.checked; });
+    let sending = false;
+    async function submit(confirmPaid) {
+      if (sending || !review.checked) return;
+      sending = true; start.disabled = true;
+      clear(confirmation); message.textContent = "";
+      try {
+        const response = await apiJson("POST", `${path}/${proposal.runId}`, { sha256: proposal.sha256, reviewed: true, confirmPaid });
+        await handleStart(response, caseId, confirmation, message, () => submit(true));
+      } catch {
+        message.textContent = "실행 상태를 확인하려면 케이스를 새로고침하세요.";
+      } finally { sending = false; start.disabled = !review.checked; }
+    }
+    return h("details", { class: "card", open: !proposal.started },
+      h("summary", null, `문서 제작 제안 · ${proposal.output}`),
+      h("p", { class: "muted" }, `제안 ${proposal.runId} · SHA-256 ${proposal.sha256}`),
+      h("ul", null, proposal.files.map((file) => h("li", null, `${file.name} · ${file.role}`))),
+      proposal.previousProposal ? h("p", null, `이전 제작 제안 ${proposal.previousProposal}`) : null,
+      h("pre", { class: "conversation-text" }, proposal.instructions),
+      proposal.started ? h("p", null, `실행 이력 · ${proposal.productionRunId}`) :
+        STATUS.paidExecution ? h("div", null, h("label", { class: "row" }, review, "이 지시와 파일을 검토했습니다."), start, confirmation, message) :
+          h("p", null, "Claude 작성 모드에서 검토한 제안을 시작할 수 있습니다."));
+  }));
 }
 
 function uploadForm(caseId) {

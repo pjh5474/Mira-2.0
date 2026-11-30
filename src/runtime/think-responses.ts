@@ -149,8 +149,8 @@ function validInput(item: unknown, tools: readonly string[]): boolean {
  * The outbound request must be EXACTLY the declared Luna profile; anything else is refused before it can reach the provider. Checked on what is actually
  * about to be sent (URL, method, headers and body as the SDK built them), not on configuration values.
  */
-export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; timeline?: boolean; workspace?: boolean; originals?: boolean; skillDraft?: boolean }): RequestCheck {
-  const allowedTools: readonly string[] = cfg.workspace ? workspaceTools(!!cfg.originals, cfg.skillDraft) : cfg.timeline ? TIMELINE_TOOLS : ACTIVE_TOOLS;
+export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; timeline?: boolean; workspace?: boolean; originals?: boolean; skillDraft?: boolean; documentProduction?: boolean }): RequestCheck {
+  const allowedTools: readonly string[] = cfg.workspace ? workspaceTools(!!cfg.originals, cfg.skillDraft, cfg.documentProduction) : cfg.timeline ? TIMELINE_TOOLS : ACTIVE_TOOLS;
   const profile = cfg.workspace ? WORKSPACE_PROFILE : cfg.timeline ? TIMELINE_PROFILE : THINK_PROFILE;
   const vendor = thinkVendorModel(model);
   if (!vendor) return { ok: false, reason: "this model has no Responses route" };

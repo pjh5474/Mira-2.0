@@ -11,6 +11,7 @@ evals/clinical-workspace/*.xlsx binary
 evals/clinical-originals/*.pdf  binary
 evals/clinical-originals/*.docx binary
 evals/clinical-originals/*.xlsx binary
+evals/document-production/*.docx binary
 docs/experiments/**    text eol=lf
 docs/reviews/**        text eol=lf
 *.sh                   text eol=lf

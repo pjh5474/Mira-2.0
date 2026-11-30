@@ -66,9 +66,11 @@ Mira's advantage should come from clinical research workflow knowledge, company 
 
 Adopt mature libraries, native SDK capabilities and appropriately licensed Skills. Keep task organization and evidence interpretation with Think. Site Readiness and Follow-up Tracker use shared document capabilities and clinical guidance. A dedicated extraction pipeline or clinical validator needs a concrete justification.
 
+For high-fidelity DOCX work, Think authors an evidence-grounded production brief. Studio records the exact brief and source digests in the case. The owner reviews the brief and confirms the existing Writer reservation in the separately authorized Claude mode. Claude Code uses the generic document task and adopted Document Skills to preserve the template, produce editable files, render them and record production findings. In a later Think turn, the same case can retrieve the result, read the produced Word body through the bounded reader when enabled, and propose a revision from the exact earlier draft. Visual verification and clinical content review have independent acceptance criteria. [Document production procedure](experiments/document-production-owner-test.md)
+
 ### Roadmap
 
-Finish the owner-visible Agent-authored Skills confirmation first. Subsequent priorities, in order:
+Agent-authored Skills passed the local and live owner demonstrations. Subsequent priorities, in order:
 
 1. Reusable document authoring and template-preserving editing.
 2. Clinical workflow knowledge and company SOP integration.

@@ -2,7 +2,7 @@
 
 ## Baseline and deployment
 
-- **Local implementation baseline** Agent-authored Skills at `6fb8768f0d391e92eccb0e7c8665b1da56fb2fcc`. The original-document access milestone closed at `f6eab8b`. Agent-authored Skills are local only.
+- **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. The new document-production delegation is local.
 - **Latest verified deployment** `mira-dev` was restored to echo version `fe4c2904-56de-4292-b0e6-cdb275d627d6` after `skills-owner-01`. Two authenticated status checks verified that exact version. Think, workspace, originals, Timeline and paid Claude are disabled, with no active Think experiment.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
@@ -31,7 +31,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-The active milestone is **reusable document authoring and template-preserving editing**. Think selects source evidence and authors the content. The DOCX tools should provide inspection, creation, targeted edits and authenticated draft delivery. Exercise the workflow locally with a realistic synthetic clinical template and preserve the original. Live deployment and execution require separate authorization.
+The active milestone is **delegated document authoring and template-preserving editing**. Think selects evidence, specifies the document and reviews the result. Claude Code handles creation or editing, template fidelity, rendering and refinement using the existing Writer path. The first handoff is implemented locally. Live integrated execution and fidelity verification require separate authorization. [Document production owner procedure](experiments/document-production-owner-test.md)
 
 ## Authorization boundary
 

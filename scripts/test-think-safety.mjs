@@ -14,7 +14,7 @@ const { checkGate } = await imp("src/runtime/gate.ts");
 // ---------------------------------------------------------------------------------------------- mode variables
 test("modes name ALL safety variables explicitly; think never touches the Claude runtime or paid gate", () => {
   const e = modeVars("echo");
-  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false" }, "echo disables Think, originals and paid execution explicitly");
+  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false" }, "echo disables all Think and paid execution flags explicitly");
   const th = modeVars("think", { experimentId: "e1", capUsd: 0.4 });
   assert.equal(th.MIRA_RUNTIME, "echo"); assert.equal(th.MIRA_PAID_EXECUTION, "false"); assert.equal(th.MIRA_THINK_ENABLED, "true");
   assert.equal(th.MIRA_THINK_EXPERIMENT_ID, "e1"); assert.equal(th.MIRA_THINK_EXPERIMENT_CAP_USD, "0.4");
@@ -23,6 +23,8 @@ test("modes name ALL safety variables explicitly; think never touches the Claude
   assert.equal(live.MIRA_RUNTIME, "claude");
   assert.equal(live.MIRA_THINK_TIMELINE_ENABLED, "false");
   assert.equal(th.MIRA_THINK_TIMELINE_ENABLED, "false");
+  assert.equal(live.MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED, "false");
+  assert.equal(th.MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED, "false");
 });
 
 test("Timeline mode requires the one-request Luna envelope and exact deployed profile", () => {
@@ -68,6 +70,12 @@ test("originals require a workspace opt-in and exact verification of the reader 
   assert.match(violations("think", status, { ...options, originals: false }).join(), /Originals readiness/);
   const { activeTools, ...profile } = status.thinkWorkspaceProfile;
   assert.match(violations("think", { ...status, thinkWorkspaceProfile: { ...profile, activeTools: activeTools.filter((tool) => tool !== "readDocument") } }, options).join(), /Workspace profile/);
+  const production = { ...options, documentProduction: true };
+  assert.throws(() => modeVars("think", { ...production, workspace: false, originals: false }), /--document-production requires --workspace/);
+  assert.equal(modeVars("think", production).MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED, "true");
+  assert.deepEqual(violations("think", { ...status, thinkDocumentProductionEnabled: true,
+    thinkWorkspaceProfile: { ...profile, activeTools: [...activeTools, "proposeDocument", "getDocumentProduction"] } }, production), []);
+  assert.match(violations("think", status, production).join(), /Document production readiness/);
 });
 
 test("think mode requires a declared experiment and a sane cap", () => {
