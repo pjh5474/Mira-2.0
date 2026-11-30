@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` was restored to echo version `68f0dfd8-a73b-437b-8b2c-dff9618483ee` after the SIM-LINDEN formatting revision settled. The exact version was verified twice. Think, workspace, originals, Timeline and paid Claude are disabled, with no active Think experiment.
+- **Latest verified deployment** `mira-dev` runs the SIM-ORCHARD brief Think phase, version `657f1b9d-1385-4781-a149-13dbb86b4f86` from `ec03f97`. Runtime is echo, paid Claude is off, and Think workspace and document production are on with originals off. The previous echo version `68f0dfd8-a73b-437b-8b2c-dff9618483ee` was restored after SIM-LINDEN. See [SIM-ORCHARD live execution](#sim-orchard-live-execution-in-progress-2026-11-30).
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -34,7 +34,19 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 The owner accepted SIM-LINDEN closure at `020a36c` and the local reader and DOCX Technical Skill remediation at `0897544`. Live improvement in Think review quality remains unverified. The next milestone is CRA knowledge integration. The research review located the original analyses and synthetic materials. [Research register and knowledge design](research/cra-knowledge-integration.md)
 
-The owner accepted the monitoring and follow-up Skill unchanged and the issue, deviation and CAPA Skill with narrow blank-field and urgent-handoff refinements. Both are registered in the local native workspace catalog for synthetic evaluation. Company-specific guidance needs human review of applicable controlled sources. SIM-ORCHARD is prepared with a site-facing Word template, a separate internal CRA handoff, review-accuracy criteria and a proposed two-placement compute allocation. Live execution awaits authorization. [Owner procedure](experiments/cra-monitoring-owner-test.md) · [Model-role decision](decisions.md#adr-33-configurable-model-roles)
+The owner accepted the monitoring and follow-up Skill unchanged and the issue, deviation and CAPA Skill with narrow blank-field and urgent-handoff refinements. Both are registered in the local native workspace catalog for synthetic evaluation. Company-specific guidance needs human review of applicable controlled sources. SIM-ORCHARD is prepared with a site-facing Word template, a separate internal CRA handoff, review-accuracy criteria and a two-placement compute allocation. [Owner procedure](experiments/cra-monitoring-owner-test.md) · [Model-role decision](decisions.md#adr-33-configurable-model-roles)
+
+### SIM-ORCHARD live execution (in progress, 2026-11-30)
+
+The owner authorized the allocation in the procedure: two GPT-6-Luna turns at $0.10 each, one Claude Sonnet Writer run under the $1.00 per-run limit, $1.20 of planned reservations within the $2.00 shared case ceiling, two `standard-3` placements up to 4,080 planned instance-seconds, a $0.30 compute allowance, no retries, and echo at closure. No Judge, revision, diagnostic container or comparison run is authorized. Codex had deployed nothing and no SIM-ORCHARD case or ledger existed. The preparation was committed at `ec03f97`.
+
+| Phase | State |
+|---|---|
+| Brief | Deployed from `ec03f97` as version `657f1b9d-1385-4781-a149-13dbb86b4f86` with `mode:think --experiment orchard-brief-01 --cap-usd 0.30 --workspace --document-production` (Luna, BYOK alias `default`, originals off). Verified twice. The $0.30 value is the code-enforced workspace experiment ceiling, and planned spend stays at one $0.10 reservation. Awaiting the owner's case creation, uploads and brief turn. |
+| Writer | Not started. After the brief settles, run `mode:echo` and then `mode:live`. The owner confirms the exact proposal in Studio. |
+| Review | Not started. Uses a fresh experiment ID, for example `orchard-review-01`, with `--workspace --document-production --originals`. |
+
+Operator receipts are under the git-ignored `runs/cra-sim-orchard-01/`. Production start returns 403 outside Claude mode. The Judge route has no runtime guard, as the unexpected SIM-LINDEN echo Judge showed. The owner must not request a Judge review.
 
 ## Authorization boundary
 
