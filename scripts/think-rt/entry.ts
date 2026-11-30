@@ -25,7 +25,7 @@ export class FakeDocumentAgent extends DurableObject<Env> {
       const file = await this.env.MIRA_FILES.get(input.key);
       if (!file) throw new Error("Missing specialist input");
       const sha256 = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
-      if (sha256 !== input.expectedSha256) throw new Error("Specialist input digest differs");
+      if (input.expectedSha256 !== undefined && sha256 !== input.expectedSha256) throw new Error("Specialist input digest differs");
       return { name: input.name, size: file.size, sha256, role: input.role };
     }));
     const fixture = await this.env.MIRA_FILES.get("test/document-production/output");
@@ -224,7 +224,7 @@ export default {
     if (u.pathname.startsWith("/api/studio/")) {
       if (!await studioAuthorized(req, env)) return new Response("unauthorized", { status: 401 });
       // The explicit test header simulates an operator mode switch for one request. No real specialist binding exists here.
-      const writer = req.headers.get("x-local-production-phase") === "writer" && u.pathname.includes("/document-production/");
+      const writer = req.headers.get("x-local-production-phase") === "writer" && (u.pathname.includes("/document-production/") || u.pathname.endsWith("/judge"));
       return handleStudio(req, writer ? { ...env, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", ANTHROPIC_API_KEY: "local-fixture" } : env, u);
     }
     const body = req.method === "POST" ? ((await req.json().catch(() => ({}))) as Record<string, unknown>) : {};

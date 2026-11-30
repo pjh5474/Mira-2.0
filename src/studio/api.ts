@@ -411,10 +411,12 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (!ok.ok) return json({ error: ok.error }, ok.status);
     if (!target || !rec) return json({ error: "unknown run in this case" }, 404);
     const sourceNames = (target.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
-    const taken = new Set(sourceNames);
+    const prior = priorDraftInputs(c, target, "earlier draft that this run revised");
+    const taken = new Set([...sourceNames, ...prior.map((input) => input.name)]);
     const artifacts = rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key }));
     const inputs = [
       ...sourceNames.map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, ...(f.role === "template" ? { role: "template (blank institutional form)" } : { role: "source document" }) }; }),
+      ...prior,
       ...artifacts.map((a) => ({ name: a.name, key: a.key, role: "artifact under review" }))
     ];
     const instructions = ["The original task instructions given to the writer, verbatim:", "", target.instructions ?? "(not recorded)", "", "Review the files listed as \"artifact under review\" against these instructions, the source documents and the template, following the document-review Skill."].join("\n");
@@ -453,9 +455,11 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     await env.MIRA_FILES.put(selKey, JSON.stringify(sel, null, 1));
     const sourceNames = (base.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
     const evidence = (body?.evidence ?? []).map(String).filter((n) => c.files.some((f) => f.name === n && f.role === "evidence"));
-    const taken = new Set([...sourceNames, ...evidence]);
+    const prior = priorDraftInputs(c, base, "earlier draft revised by the base run (reference only)");
+    const taken = new Set([...sourceNames, ...evidence, ...prior.map((input) => input.name)]);
     const inputs = [
       ...[...new Set([...sourceNames, ...evidence])].map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, ...(f.role === "template" ? { role: "template (blank institutional form)" } : f.role === "evidence" ? { role: "additional evidence from the owner" } : { role: "source document" }) }; }),
+      ...prior,
       ...baseRec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: taken.has(a.name) ? `previous__${a.name}` : a.name, key: a.r2Key, role: "previous version" })),
       { name: "selected-findings.json", key: selKey, role: "owner-selected findings to apply" }
     ];
@@ -542,6 +546,15 @@ async function readFindings(env: Env, judgeRunId: string): Promise<FindingsResul
 }
 
 interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"] }
+
+/**
+ * The earlier draft a production revision edited is a run artifact, not a case file, so `inputNames` cannot restage it. Rebuild it from the
+ * run's recorded provenance: a parent run of this case, the staged name and the exact digest the revision was given.
+ */
+function priorDraftInputs(c: CaseState, run: CaseRun, role: string) {
+  return (run.productionInputs ?? []).flatMap((input) => input.parentRunId && c.runs.some((entry) => entry.runId === input.parentRunId)
+    ? [{ name: input.name, key: `runs/${input.parentRunId}/artifacts/${input.originalName}`, expectedSha256: input.sha256, role }] : []);
+}
 
 async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, limits: Limits & { perRunUsd: number }, a: StartArgs): Promise<Response> {
   if (!TASK_SKILLS[a.task]) return json({ error: "unknown task" }, 400);

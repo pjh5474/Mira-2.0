@@ -247,6 +247,14 @@ for (const inspection of ["enabled", "disabled", "oversized"]) test(`document pr
   assert.equal(ledger.runs.find((run) => run.runId === revised.runId).parentRunId, writer.runId);
   assert.deepEqual(ledger.runs.find((run) => run.runId === revised.runId).productionInputs.at(-1),
     { name: production.output, originalName: production.output, sha256: next.priorDraft.sha256, role: "previous version to edit", parentRunId: writer.runId });
+
+  // A Judge of the revision restages the earlier draft from recorded provenance; the specialist stand-in refuses any digest mismatch.
+  await h.until(async () => (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === revised.runId)?.settled || null);
+  const judge = await start(`${path}/judge`, { runId: revised.runId, confirmPaid: true }, 202);
+  const judged = await h.until(async () => (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === judge.runId && run.settled) || null);
+  assert.equal(judged.outcome, "collected");
+  assert.equal(judged.parentRunId, revised.runId);
+  assert.deepEqual(judged.inputNames, [tpl, "visit-evidence.txt", production.output, "follow-up-revised.docx", "notes.md"]);
 });
 
 test("authored Skills are isolated until exact Studio approval and discovered natively in a later task", async (t) => {
