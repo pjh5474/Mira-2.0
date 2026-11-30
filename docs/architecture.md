@@ -92,5 +92,7 @@ The original utility catalog describes frequent CRA tasks and their evidence req
 
 GPT-6-Luna is the working Think model for the current owner workflows. GPT-OSS-120B is the historical comparison baseline, Sonnet 5.5 serves the optional Claude Code workflow, and Jev remains a specialist candidate. Approved experiment profiles determine the model and route. The Luna Responses boundary has live evidence on bounded synthetic tasks. Independent clinical-task quality and E1-L routing acceptance remain open. [Decision record](decisions.md) · [Verification and evidence](handoff.md#milestones-and-evidence)
 
+The owner wants the strongest suitable model selected by role. Candidates are GPT-6-Luna for the primary agent, GPT-6.2-Sol or another stronger suitable model for complex reasoning or an independent clinical Judge, Claude Sonnet for default professional document production, and Claude Opus for complex production or visual refinement when justified. Prefer configurable role profiles through the existing Gateway and Harness. Preserve per-execution model identity, usage and cost attribution. Recommend escalation when task evidence indicates a meaningful quality advantage. This direction records candidates for later authorization and evaluation.
+
 ## Known limitations and backlog
 Current limitations and carried foundation issues are recorded in [limitations](limitations.md).
