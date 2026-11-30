@@ -99,6 +99,55 @@ test("workspace discovers and activates the accepted CRA Skills", async (t) => {
   assert.match(instructionsFor(calls.at(-1)), /Do not delay that handoff solely because final classification/);
 });
 
+test("registered TXT sources stay readable by catalog path in a later review turn that inspects the produced DOCX", async (t) => {
+  const { h, create, add, json, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const path = `/cases/${(await create("SIM-ORCHARD")).id}`;
+  const fixture = (name) => readFile(new URL(`../../evals/cra-monitoring/sim-orchard/${name}`, import.meta.url));
+  const tpl = "site-follow-up-letter-template.docx", records = "site-monitoring-records.txt";
+  const roles = [["monitoring-procedure.txt", "reference"], ["project-monitoring-plan.txt", "reference"], [tpl, "template"],
+    ["follow-up-correspondence.txt", "evidence"], [records, "evidence"]];
+  for (const [name, role] of roles) await add(path, name, await fixture(name), role);
+  const template = await fixture(tpl);
+  const outputsOf = (call) => call.inputs.body.input.filter((item) => item.type === "function_call_output").map((item) => item.output);
+
+  const production = { instructions: "Prepare the OR-12 follow-up letter from the brief.", files: [tpl], output: "orchard-site-follow-up.docx", previousProposal: null };
+  await h.script([use("read", { path: "sources.txt" }), use("read", { path: "source-05.txt" }), use("proposeDocument", production),
+    use("getDocumentProduction", {}), { kind: "text", text: "The production brief is saved for owner review." }]);
+  const first = await submit(path, "Prepare an editable site follow-up letter and an internal CRA handoff.");
+  const brief = await finish(path, first);
+  assert.equal(brief.state, "answered");
+  assert.deepEqual(brief.activity.map(({ tool, ok }) => [tool, ok]), [["read", true], ["read", true], ["proposeDocument", true], ["getDocumentProduction", true]]);
+  const briefOutputs = outputsOf((await h.calls()).at(-1));
+  const catalog = JSON.parse(briefOutputs[0].replace(/^\d+\t/gm, ""));
+  assert.match(catalog.howToOpen, /not a workspace path/);
+  assert.deepEqual(catalog.sources.map((source) => source.path ?? null), ["source-01.txt", "source-02.txt", null, "source-04.txt", "source-05.txt"]);
+  assert.equal(catalog.sources[2].documentId, "document-03");
+  for (const output of briefOutputs.slice(2)) assert.match(output, /awaiting_owner_review/, "the creating turn sees its own saved proposal");
+
+  const route = `${path}/document-production`;
+  const proposal = (await json(route)).proposals[0];
+  assert.equal(proposal.runId, first.thinkRunId);
+  await h.post("/t/production-fixture", { docx: template.toString("base64") });
+  const started = await h.worker.fetch(`http://t/api/studio${route}/${proposal.runId}`, { method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-local-production-phase": "writer" },
+    body: JSON.stringify({ sha256: proposal.sha256, reviewed: true, confirmPaid: true }) });
+  assert.equal(started.status, 202, await started.clone().text());
+  await h.until(async () => (await json(route)).proposals[0].state === "completed" || null);
+
+  await h.script([use("read", { path: records }), use("read", { path: "sources.txt" }), use("read", { path: "source-05.txt" }),
+    use("getDocumentProduction", { proposalId: proposal.runId, selection: { table: 1 } }), { kind: "text", text: "Reviewed against the visit record." }]);
+  const second = await submit(path, "Review the delivered orchard-site-follow-up.docx against the visit evidence.");
+  const review = await finish(path, second);
+  assert.equal(review.state, "answered");
+  assert.deepEqual(review.activity.map(({ tool, ok }) => [tool, ok]), [["read", false], ["read", true], ["read", true], ["getDocumentProduction", true]]);
+  const reviewOutputs = outputsOf((await h.calls()).at(-1));
+  assert.match(reviewOutputs[0], new RegExp(`File not found: ${records}`), "a registered name is a citation label, not a path");
+  assert.match(reviewOutputs[2], /signed source worksheet for internal record E-14 states a visit date of 6 August 2036/);
+  assert.equal(review.sources.find((source) => source.name === records).consulted, true);
+  assert.deepEqual(review.sources.map((source) => source.sha256), brief.sources.map((source) => source.sha256));
+  assert.match(instructionsFor((await h.calls()).at(-1)), /Open a text source by its sources\.txt path, not its registered name/);
+});
+
 for (const inspection of ["enabled", "disabled", "oversized"]) test(`document production keeps the exact owner-approved plan with inspection ${inspection}`, async (t) => {
   const { h, create, add, request, json, submit, finish } = await studio(t, {
     MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: String(inspection !== "disabled")

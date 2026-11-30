@@ -67,7 +67,10 @@ export function sourceAvailability(file: CaseFile, originals = false) {
   return { name, size, sha256, role, at, ackId, access, ...(reason ? { reason } : {}), representation: reading };
 }
 
-export type WorkspaceSource = Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null; documentId?: string };
+/** Registered names are citation labels; only the staged path (or a documentId for originals) opens a source in this turn's workspace. */
+export const SOURCE_ACCESS_NOTE = "Open a text source with read at its path. Open an original with readDocument by its documentId. A registered name identifies the source for citation and is not a workspace path. Paths are assigned per turn, so use this catalog rather than names from earlier messages.";
+
+export type WorkspaceSource =Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null; documentId?: string };
 export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean };
 
 export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[] {
@@ -103,7 +106,8 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
     if (await digest(bytes) !== (rep?.sha256 ?? file.sha256) || value.issue) throw new Error("registered reading bytes are invalid");
     await workspace.fs.writeFile(`${root}/${info.alias}`, value.text);
   }
-  await workspace.fs.writeFile(`${root}/sources.txt`, JSON.stringify({ title: snapshot.title, sources: catalog }, null, 2));
+  await workspace.fs.writeFile(`${root}/sources.txt`, JSON.stringify({ title: snapshot.title, howToOpen: SOURCE_ACCESS_NOTE,
+    sources: catalog.map((info) => info.alias ? { ...info, path: info.alias } : info) }, null, 2));
   return catalog;
 }
 
