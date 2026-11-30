@@ -18,7 +18,7 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 
 ## CRA Clinical Skills
 
-The accepted monitoring and issue-management Skills cover general CRA methods for synthetic evaluation. Company-specific procedures require review of the applicable controlled sources. SIM-ORCHARD live quality, including intended-audience separation and Think review accuracy, remains unverified. [Research register](research/cra-knowledge-integration.md) · [SIM-ORCHARD owner procedure](experiments/cra-monitoring-owner-test.md)
+The accepted monitoring and issue-management Skills cover general CRA methods for synthetic evaluation. Company-specific procedures require review of the applicable controlled sources. SIM-ORCHARD passed brief, Writer, document production and clinical content on owner review. Its Think review failed because Think did not re-open the registered evidence. Catalog-path guidance and same-turn proposal state are locally exercised only. Live review accuracy, native Word edit-and-save of the produced letter and performance on unseen tasks remain unverified. [Research register](research/cra-knowledge-integration.md) · [SIM-ORCHARD closure](experiments/cra-monitoring-sim-orchard-results.md)
 
 ## Timeline demonstrations
 
