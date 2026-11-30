@@ -20,6 +20,17 @@ export const workspaceTools = (originals: boolean, skillDraft = false, productio
 export const originalsEnabled = (env: Env) => (env as Env & { MIRA_THINK_ORIGINALS_ENABLED?: string }).MIRA_THINK_ORIGINALS_ENABLED === "true";
 export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOriginalReads: ORIGINAL_READS_PER_TURN,
   maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
+/**
+ * Opt-in bounded profile for multi-source company-procedure tasks. Same per-request reservation and case/experiment ceilings: admission still
+ * refuses any invocation whose measured prior usage plus this call's worst case would exceed the $0.10 reservation, so more steps cannot raise spend
+ * above it. Selected only by MIRA_THINK_WORKSPACE_PROFILE=extended; every other value is the standard profile.
+ */
+export const WORKSPACE_EXTENDED_PROFILE = { ...WORKSPACE_PROFILE, maxSteps: 24, maxOriginalReads: 16, maxOutputTokens: 4096,
+  maxInputTokensPerCall: 48_000, durationMs: 240_000 } as const;
+export type WorkspaceProfile = { readonly [K in keyof typeof WORKSPACE_PROFILE]: (typeof WORKSPACE_PROFILE)[K] extends number ? number : (typeof WORKSPACE_PROFILE)[K] };
+export const workspaceProfileName = (env: Env) =>
+  (env as Env & { MIRA_THINK_WORKSPACE_PROFILE?: string }).MIRA_THINK_WORKSPACE_PROFILE === "extended" ? "extended" as const : "standard" as const;
+export const workspaceProfile = (env: Env): WorkspaceProfile => workspaceProfileName(env) === "extended" ? WORKSPACE_EXTENDED_PROFILE : WORKSPACE_PROFILE;
 export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_ENABLED?: string }).MIRA_THINK_WORKSPACE_ENABLED === "true";
 export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
   && (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED !== "true"

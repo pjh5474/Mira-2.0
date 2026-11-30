@@ -6,7 +6,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, admitInvocation, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -200,7 +200,8 @@ export class ProjectAgent extends Think<Env> {
       });
       return {
         ...TIMELINE_PROFILE,
-        maxSteps: interactive ? WORKSPACE_PROFILE.maxSteps : TIMELINE_PROFILE.maxSteps,
+        maxSteps: interactive ? workspaceProfile(this.env).maxSteps : TIMELINE_PROFILE.maxSteps,
+        maxOutputTokens: interactive ? workspaceProfile(this.env).maxOutputTokens : TIMELINE_PROFILE.maxOutputTokens,
         messages: tools.messages,
         timeout: { totalMs: this.#checkDocumentTurn(row) },
         providerOptions: { openai: { reasoningEffort: TIMELINE_PROFILE.reasoningEffort, reasoningSummary: null, store: false, include: ["reasoning.encrypted_content"] } },
@@ -386,14 +387,14 @@ export class ProjectAgent extends Think<Env> {
     readerSelection(originalKind(source.name)!, input);
     const sql = this.#sql();
     const { n } = sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one();
-    if (n >= WORKSPACE_PROFILE.maxOriginalReads) return { error: "original read limit reached" };
+    if (n >= workspaceProfile(this.env).maxOriginalReads) return { error: "original read limit reached" };
     const ordinal = n + 1;
     sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at) VALUES (?,?,?,?)",
       row.run_id, ordinal, productionProposalId ?? input.source, Date.now());
     try {
       const { initializationMs, stagingMs, processingMs, ...raw } = await this.readBookedOriginal({
         caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
-        deadlineAt: row.created_at + WORKSPACE_PROFILE.durationMs, input, ...(productionProposalId ? { productionProposalId } : {})
+        deadlineAt: row.created_at + workspaceProfile(this.env).durationMs, input, ...(productionProposalId ? { productionProposalId } : {})
       });
       if (signal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
       sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
@@ -448,7 +449,7 @@ export class ProjectAgent extends Think<Env> {
     });
     // Think forwards these AI SDK step overrides despite its narrower pinned StepConfig type.
     const step: Exclude<Awaited<ReturnType<Think<Env>["beforeStep"]>>, void> & { messages: typeof messages; activeTools?: string[] } = { messages };
-    if (task === "workspace" && ctx.stepNumber === WORKSPACE_PROFILE.maxSteps - 1) step.activeTools = [];
+    if (task === "workspace" && ctx.stepNumber === workspaceProfile(this.env).maxSteps - 1) step.activeTools = [];
     return step;
   }
 
@@ -548,7 +549,7 @@ export class ProjectAgent extends Think<Env> {
     if (!enabled || this.#modelId() !== row.model || row.exp_name !== `experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}` || this.unavailableReason()) {
       throw new Error("Timeline task is unavailable");
     }
-    const remaining = row.created_at + TIMELINE_PROFILE.durationMs - Date.now();
+    const remaining = row.created_at + (taskOf(row) === "workspace" ? workspaceProfile(this.env) : TIMELINE_PROFILE).durationMs - Date.now();
     if (remaining <= 0) throw new Error("Timeline task deadline exceeded");
     return remaining;
   }
@@ -557,9 +558,9 @@ export class ProjectAgent extends Think<Env> {
   #dispatch(row: Row, model: string, inputs: unknown, shape: Record<string, unknown>) {
     const calls = this.#calls(row.run_id);
     const document = isDocumentTask(row);
-    const profile = taskOf(row) === "workspace" ? WORKSPACE_PROFILE : document ? TIMELINE_PROFILE : THINK_PROFILE;
+    const profile = taskOf(row) === "workspace" ? workspaceProfile(this.env) : document ? TIMELINE_PROFILE : THINK_PROFILE;
     const adm = admitInvocation({ model, rowModel: row.model, requestUsd: row.request_usd, calls, maxCalls: profile.maxSteps,
-      maxOutputTokens: profile.maxOutputTokens, maxInputTokensPerCall: document ? TIMELINE_PROFILE.maxInputTokensPerCall : MAX_INPUT_TOKENS_PER_CALL, inputs });
+      maxOutputTokens: profile.maxOutputTokens, maxInputTokensPerCall: document ? (taskOf(row) === "workspace" ? workspaceProfile(this.env) : TIMELINE_PROFILE).maxInputTokensPerCall : MAX_INPUT_TOKENS_PER_CALL, inputs });
     if (!adm.ok) {
       // Record only ordinary capacity refusals after verified staging. Other failures do not authorize publication.
       if (document && adm.limit && this.#artifactRow(row.run_id)?.sha256) {
@@ -604,7 +605,8 @@ export class ProjectAgent extends Think<Env> {
     if (typeof real.fetch !== "function") throw new Error("inference refused: the AI binding has no fetch");
     const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "",
       timeline: taskOf(row) === "timeline", workspace: taskOf(row) === "workspace", originals: this.#originals(row),
-      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row) });
+      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row),
+      workspaceProfile: taskOf(row) === "workspace" ? workspaceProfile(this.env) : undefined });
     if (!chk.ok) throw new Error(`inference refused: ${chk.reason}`);
     const setCall = this.#dispatch(row, row.model, chk.body, chk.shape as unknown as Record<string, unknown>);
     let res: Response;
@@ -669,7 +671,7 @@ export class ProjectAgent extends Think<Env> {
 
   /** Deliver every finished-but-undelivered settlement (bounded). Called on admission, on status reads and by the operator. */
   async flushSettlements(): Promise<{ delivered: number; pending: number }> {
-    const active = this.#row("settle_kind IS NULL AND state = 'submitted' AND created_at <= ?", Date.now() - TIMELINE_PROFILE.durationMs);
+    const active = this.#row("settle_kind IS NULL AND state = 'submitted' AND created_at <= ?", Date.now() - (workspaceFlag(this.env) ? workspaceProfile(this.env) : TIMELINE_PROFILE).durationMs);
     if (active && isDocumentTask(active) && this.#finalize(active.run_id, "stale", "Timeline deadline passed without a terminal event")) {
       await this.#clearTimeline(active);
     }
@@ -727,7 +729,7 @@ export class ProjectAgent extends Think<Env> {
     const message: UIMessage = { id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text }] };
     const interactive = task === "workspace";
     const documentProduction = interactive && !skillDraft && documentProductionEnabled(this.env);
-    const config = { ...(interactive ? { ...WORKSPACE_PROFILE, task, userMessageId: message.id, requestText: text, ...(skillDraft ? { skillDraft: true } : {}), ...(documentProduction ? { documentProduction } : {}) } : task ? { ...TIMELINE_PROFILE, task } :
+    const config = { ...(interactive ? { ...workspaceProfile(this.env), task, userMessageId: message.id, requestText: text, ...(skillDraft ? { skillDraft: true } : {}), ...(documentProduction ? { documentProduction } : {}) } : task ? { ...TIMELINE_PROFILE, task } :
       { ...THINK_PROFILE, maxInputTokensPerCall: MAX_INPUT_TOKENS_PER_CALL }), route: thinkRoute(model),
       activeTools: interactive ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction) : task ? TIMELINE_TOOLS : ACTIVE_TOOLS, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID };
     // exp_reserved / case_reserved are written as INTENT before the remote reservation; a known refusal clears them.
@@ -739,7 +741,7 @@ export class ProjectAgent extends Think<Env> {
       await this.#deliver(runId);
       return { accepted: false as const, reason };
     };
-    const booking = interactive ? { maxRoleRuns: WORKSPACE_PROFILE.maxRequests, maxRoleBookings: WORKSPACE_PROFILE.maxBookings } : {};
+    const booking = interactive ? { maxRoleRuns: workspaceProfile(this.env).maxRequests, maxRoleBookings: workspaceProfile(this.env).maxBookings } : {};
     let caseBookingSent = false;
     try {
       const X = this.env.CaseLedger.getByName(expName);
@@ -800,7 +802,7 @@ export class ProjectAgent extends Think<Env> {
   }
 
   onStepFinish(ctx: Parameters<Think<Env>["onStepFinish"]>[0]) {
-    if (ctx.stepNumber !== WORKSPACE_PROFILE.maxSteps - 1 || (ctx.finishReason !== "tool-calls" && (ctx.finishReason !== "stop" || ctx.text.trim()))) return;
+    if (ctx.stepNumber !== workspaceProfile(this.env).maxSteps - 1 || (ctx.finishReason !== "tool-calls" && (ctx.finishReason !== "stop" || ctx.text.trim()))) return;
     const row = this.#activeFor(this.activeTurn?.requestId);
     if (row && taskOf(row) === "workspace") {
       this.#sql().exec("UPDATE think_req SET continuation_limit = 'steps' WHERE run_id = ?", row.run_id);
@@ -811,8 +813,8 @@ export class ProjectAgent extends Think<Env> {
     if (status === "completed" && taskOf(row) === "workspace") {
       const empty = !messageText(message).trim();
       const calls = empty ? this.#calls(row.run_id) : [];
-      if (row.continuation_limit === "steps" || calls.length === WORKSPACE_PROFILE.maxSteps && calls.at(-1)?.finish === "completed") {
-        return this.#finalize(row.run_id, "step_limit", `Think reached ${WORKSPACE_PROFILE.maxSteps} steps without a final response`);
+      if (row.continuation_limit === "steps" || calls.length === workspaceProfile(this.env).maxSteps && calls.at(-1)?.finish === "completed") {
+        return this.#finalize(row.run_id, "step_limit", `Think reached ${workspaceProfile(this.env).maxSteps} steps without a final response`);
       }
       if (empty) return this.#finalize(row.run_id, "empty", "model execution completed without a final response");
     }
@@ -918,7 +920,7 @@ export class ProjectAgent extends Think<Env> {
     const activity = this.#sql().exec<{ tool: string; detail: string | null; ok: number }>("SELECT tool,detail,ok FROM think_activity WHERE run_id = ? ORDER BY id", row.run_id).toArray();
     const status = row.submission_id ? await this.submission(row.submission_id) : null;
     if (!status) {
-      if (!row.settle_kind && Date.now() - row.created_at >= (row.state === "submitted" ? WORKSPACE_PROFILE.durationMs : STALE_REQUEST_MS)) {
+      if (!row.settle_kind && Date.now() - row.created_at >= (row.state === "submitted" ? workspaceProfile(this.env).durationMs : STALE_REQUEST_MS)) {
         this.#finalize(row.run_id, "stale", "no native submission was established");
       }
       await this.#deliver(row.run_id);
@@ -969,7 +971,7 @@ export class ProjectAgent extends Think<Env> {
     if (["completed", "aborted", "skipped", "error"].includes(String(s.status)) && !row.settle_kind) {
       this.#finalizeSubmission(row, s.status, this.messages.find((m) => m.id === s.messageId));
       await this.#clearTimeline(row);
-    } else if (isDocumentTask(row) && !row.settle_kind && Date.now() >= row.created_at + TIMELINE_PROFILE.durationMs) {
+    } else if (isDocumentTask(row) && !row.settle_kind && Date.now() >= row.created_at + (taskOf(row) === "workspace" ? workspaceProfile(this.env) : TIMELINE_PROFILE).durationMs) {
       await this.flushSettlements();
     }
     await this.#deliver(row.run_id).catch(() => undefined);

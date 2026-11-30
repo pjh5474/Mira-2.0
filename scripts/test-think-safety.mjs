@@ -14,7 +14,7 @@ const { checkGate } = await imp("src/runtime/gate.ts");
 // ---------------------------------------------------------------------------------------------- mode variables
 test("modes name ALL safety variables explicitly; think never touches the Claude runtime or paid gate", () => {
   const e = modeVars("echo");
-  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false" }, "echo disables all Think and paid execution flags explicitly");
+  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" }, "echo disables all Think and paid execution flags explicitly");
   const th = modeVars("think", { experimentId: "e1", capUsd: 0.4 });
   assert.equal(th.MIRA_RUNTIME, "echo"); assert.equal(th.MIRA_PAID_EXECUTION, "false"); assert.equal(th.MIRA_THINK_ENABLED, "true");
   assert.equal(th.MIRA_THINK_EXPERIMENT_ID, "e1"); assert.equal(th.MIRA_THINK_EXPERIMENT_CAP_USD, "0.4");
@@ -25,6 +25,8 @@ test("modes name ALL safety variables explicitly; think never touches the Claude
   assert.equal(th.MIRA_THINK_TIMELINE_ENABLED, "false");
   assert.equal(live.MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED, "false");
   assert.equal(th.MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED, "false");
+  assert.equal(live.MIRA_THINK_WORKSPACE_PROFILE, "standard");
+  assert.equal(th.MIRA_THINK_WORKSPACE_PROFILE, "standard");
 });
 
 test("Timeline mode requires the one-request Luna envelope and exact deployed profile", () => {
@@ -62,7 +64,7 @@ test("originals require a workspace opt-in and exact verification of the reader 
     thinkExperiment: { id: options.experimentId, capUsd: options.capUsd }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 0.10, thinkBudgetUsd: 0.30,
     thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
     thinkWorkspaceProfile: { maxSteps: 16, maxOriginalReads: 12, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000,
-      maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false,
+      maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30, approvalExecution: false, name: "standard",
       activeTools: ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook", "readDocument"] }
   };
   assert.deepEqual(violations("think", status, options), []);
@@ -76,6 +78,20 @@ test("originals require a workspace opt-in and exact verification of the reader 
   assert.deepEqual(violations("think", { ...status, thinkDocumentProductionEnabled: true,
     thinkWorkspaceProfile: { ...profile, activeTools: [...activeTools, "proposeDocument", "getDocumentProduction"] } }, production), []);
   assert.match(violations("think", status, production).join(), /Document production readiness/);
+
+  // The extended profile is opt-in, needs the workspace, and must be verified exactly; the reservation and ceilings are unchanged.
+  const extended = { ...options, extendedProfile: true };
+  assert.throws(() => modeVars("think", { ...extended, workspace: false, originals: false }), /--extended-profile requires --workspace/);
+  const vars = modeVars("think", extended);
+  assert.equal(vars.MIRA_THINK_WORKSPACE_PROFILE, "extended");
+  assert.equal(vars.MIRA_THINK_REQUEST_USD, "0.10");
+  assert.equal(vars.MIRA_BUDGET_THINK_USD, "0.30");
+  const wide = { ...status, thinkWorkspaceProfile: { ...status.thinkWorkspaceProfile, name: "extended", maxSteps: 24, maxOriginalReads: 16,
+    maxOutputTokens: 4096, maxInputTokensPerCall: 48000, durationMs: 240000 } };
+  assert.deepEqual(violations("think", wide, extended), []);
+  assert.match(violations("think", status, extended).join(), /Workspace profile/);
+  assert.match(violations("think", wide, options).join(), /Workspace profile/);
+  assert.match(violations("think", { ...wide, thinkWorkspaceProfile: { ...wide.thinkWorkspaceProfile, requestUsd: 0.2 } }, extended).join(), /Workspace profile/);
 });
 
 test("think mode requires a declared experiment and a sane cap", () => {

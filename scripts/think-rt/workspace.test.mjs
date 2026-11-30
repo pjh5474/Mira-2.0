@@ -606,6 +606,38 @@ test("workspace completes after twelve reads, protects the final step and reject
   }
 });
 
+test("the opt-in extended profile allows 24 steps and 16 original reads within the same reservation and protects its final step", async (t) => {
+  const { h, json, create, add, submit, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const status = await json("/status");
+  assert.equal(status.thinkWorkspaceProfile.name, "extended");
+  assert.deepEqual([status.thinkWorkspaceProfile.maxSteps, status.thinkWorkspaceProfile.maxOriginalReads, status.thinkWorkspaceProfile.maxOutputTokens,
+    status.thinkWorkspaceProfile.durationMs, status.thinkRequestUsd, status.thinkBudgetUsd], [24, 16, 4096, 240000, 0.10, 0.30]);
+  const { id } = await create("Synthetic extended capacity exercise");
+  const path = `/cases/${id}`;
+  const name = "dal-release-memo.pdf";
+  await add(path, name, await readFile(new URL(`../../evals/clinical-originals/${name}`, import.meta.url)));
+  const reads = (n) => Array.from({ length: n }, () => use("readDocument", { source: "document-01", page: 1 }));
+  const plan = [use("activate_skill", { name: "clinical-core" }), use("read", { path: "sources.txt" }), use("activate_skill", { name: "pdf-original" }), ...reads(17)];
+  await h.script([...plan, { kind: "text", text: "The PDF documents a written release requirement." }]);
+  const submitted = await submit(path, "Use the source and send the final brief.");
+  const turn = await finish(path, submitted);
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  assert.deepEqual(turn.activity.filter((event) => event.tool === "readDocument").map((event) => event.ok), [...Array(16).fill(true), false]);
+  const calls = await h.calls();
+  assert.equal(calls.length, 21);
+  assert.equal(calls[0].inputs.body.max_output_tokens, 4096);
+
+  await h.script([...plan.slice(0, 3), ...Array.from({ length: 21 }, () => use("read", { path: "sources.txt" })), { kind: "text", text: "late" }]);
+  const capped = await submit(path, "Check the same source once more and send the brief.");
+  const incomplete = await finish(path, capped);
+  const record = await h.agent(id, "requestRecord", capped.thinkRunId);
+  assert.equal(record.calls.length, 24, JSON.stringify(incomplete));
+  assert.deepEqual((await h.calls()).at(-1).inputs.body.tools ?? [], [], "the 24th step has no tools");
+  for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
+    assert.ok(ledger.runs.every((r) => r.reservedUsd === 0.1));
+  }
+});
+
 test("a settled partial workbook is available and supplies verified draft context to the follow-up", async (t) => {
   const { h, request, create, add, register, submit, finish } = await studio(t);
   const { id } = await create();

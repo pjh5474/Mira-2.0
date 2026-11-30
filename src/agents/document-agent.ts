@@ -23,7 +23,7 @@ import READER_LAUNCH from "../runtime/reader-launch.py";
 import READER_REQUIREMENTS from "../runtime/reader-requirements.txt";
 import READER_SYSTEM from "../runtime/reader-system.txt";
 import { ORIGINAL_FILE_BYTES, ORIGINAL_INIT_MS, ORIGINAL_OUTPUT_BYTES, ORIGINAL_PROCESS_MS, ORIGINAL_READS_PER_TURN, originalKind, readerSelection, Reading, ReadDocumentInput, type DocumentReadRequest, type DocumentReadResult } from "../runtime/document-reader";
-import { originalsEnabled, workspaceProfileReady, WORKSPACE_PROFILE } from "../runtime/think-accounting";
+import { originalsEnabled, workspaceProfile, workspaceProfileReady, WORKSPACE_PROFILE } from "../runtime/think-accounting";
 import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId, type OriginalPreflightRecord } from "../runtime/original-reader-preflight";
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
@@ -171,8 +171,8 @@ export class DocumentAgent extends DurableObject<Env> {
       if (await txn.get(PREFLIGHT_RECORD)) return null;
       const startedAt = Date.now();
       const claim: OriginalPreflightRecord = {
-        caseId, instanceId: this.ctx.id.toString(), startedAt, deadlineAt: startedAt + WORKSPACE_PROFILE.durationMs,
-        maxAllocationSeconds: WORKSPACE_PROFILE.durationMs / 1000 + 1, outcome: "running", reads: []
+        caseId, instanceId: this.ctx.id.toString(), startedAt, deadlineAt: startedAt + workspaceProfile(this.env).durationMs,
+        maxAllocationSeconds: workspaceProfile(this.env).durationMs / 1000 + 1, outcome: "running", reads: []
       };
       await txn.put(PREFLIGHT_RECORD, claim);
       return claim;
@@ -237,8 +237,8 @@ export class DocumentAgent extends DurableObject<Env> {
     if (this.#readingOriginal) throw new Error("read one original selection at a time");
     this.#readingOriginal = true;
     try {
-      if (!Number.isInteger(req.ordinal) || req.ordinal < 1 || req.ordinal > ORIGINAL_READS_PER_TURN || !Number.isSafeInteger(req.deadlineAt) ||
-          req.deadlineAt <= Date.now() || req.deadlineAt > Date.now() + WORKSPACE_PROFILE.durationMs) throw new Error("invalid reader limits");
+      if (!Number.isInteger(req.ordinal) || req.ordinal < 1 || req.ordinal > workspaceProfile(this.env).maxOriginalReads || !Number.isSafeInteger(req.deadlineAt) ||
+          req.deadlineAt <= Date.now() || req.deadlineAt > Date.now() + workspaceProfile(this.env).durationMs) throw new Error("invalid reader limits");
       const input = ReadDocumentInput.parse(req.input);
       const kind = originalKind(req.sourceName);
       if (!kind) throw new Error("unsupported original format");
