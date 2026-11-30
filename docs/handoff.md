@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs the SIM-KESTREL brief phase, version `5fa21795-2d14-48bb-b4a3-e96c844f3930` from `446f6ab` (`kestrel-brief-01`, cap $0.30, workspace, originals and document production on, extended profile). Verified twice. Runtime is echo and paid Claude is off. The last verified echo version is `b8c3b374-d519-4e98-8833-bb69be1324f7`.
+- **Latest verified deployment** `mira-dev` was restored to echo version `dc4640e4-4a63-4cb1-8938-510d41a68b02` after the SIM-KESTREL brief turn and verified twice. Think and paid Claude are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -45,7 +45,11 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 - the Studio checkbox reset;
 - coverage of the real production-draft read authorization.
 
-**Current milestone: controlled company knowledge (ADR-37). SIM-KESTREL live execution is in progress (allocation approved 2026-11-30).** The brief phase is deployed and awaits the owner's case setup and brief turn. Then: settle, echo, `mode:live` for one Writer run, settle, echo, and the review phase `kestrel-review-01` with the same flags. Receipts go in the git-ignored `runs/sim-kestrel-01/`.
+**Current milestone: controlled company knowledge (ADR-37). SIM-KESTREL live execution is paused after the brief turn (FAIL on overall acceptance).** Both ledgers settled $0.004993. The reader is inactive. The proposal (`9f0faf78…`) authorizes only the MVR V2.1 template as Writer input. Confirmed platform defects, not yet fixed:
+- parallel `readDocument` calls refused by the single-selection reader still consume the read budget;
+- the Studio reply view truncates at 4,000 characters.
+
+The Writer run awaits the owner's decision. The review phase `kestrel-review-01` is not deployed. [Brief results](experiments/sim-kestrel-results.md)
 - **Fixtures:** fully synthetic: five fictional SOPs, a PMP, a hospital IRB policy, five Working Files and four text sources. They live in `evals/company-knowledge/sim-kestrel/` and are built by `scripts/fixtures/`, with the PDFs printed by the installed Edge and the XLSX built with openpyxl. All carry the research-derived conflicts.
 - **Profile:** opt-in extended (ADR-38: 24 steps, 16 reads, same reservations).
 - **Allocation:** $1.20 of model reservations, three placements, 4,500 planned instance-seconds, about $0.275 within a $0.30 compute allowance.
