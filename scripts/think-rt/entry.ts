@@ -32,7 +32,9 @@ export class FakeDocumentAgent extends DurableObject<Env> {
     if (!fixture) return { status: "refused", execution: { reason: "Scripted pre-dispatch refusal" } };
     const outputName = JSON.parse(output) as string;
     const deliverables = [[outputName, new Uint8Array(await fixture.arrayBuffer())],
-      ["notes.md", new TextEncoder().encode("Scripted specialist findings. Model and rendering checks were simulated.")]] as const;
+      ["notes.md", new TextEncoder().encode("Scripted specialist findings. Model and rendering checks were simulated.")],
+      ...(request.task === "document-review" ? [["findings.json", new TextEncoder().encode(JSON.stringify({ findings: [
+        { id: "F-01", category: "format_defect", severity: "minor", problem: "Scripted Judge finding for the revision route." }] }))]] : [])] as const;
     const artifacts: ArtifactRecord[] = [];
     for (const [name, bytes] of deliverables) {
       const r2Key = `runs/${runId}/artifacts/${name}`;
@@ -224,7 +226,7 @@ export default {
     if (u.pathname.startsWith("/api/studio/")) {
       if (!await studioAuthorized(req, env)) return new Response("unauthorized", { status: 401 });
       // The explicit test header simulates an operator mode switch for one request. No real specialist binding exists here.
-      const writer = req.headers.get("x-local-production-phase") === "writer" && (u.pathname.includes("/document-production/") || u.pathname.endsWith("/judge"));
+      const writer = req.headers.get("x-local-production-phase") === "writer" && (u.pathname.includes("/document-production/") || u.pathname.endsWith("/judge") || u.pathname.endsWith("/revise"));
       return handleStudio(req, writer ? { ...env, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", ANTHROPIC_API_KEY: "local-fixture" } : env, u);
     }
     const body = req.method === "POST" ? ((await req.json().catch(() => ({}))) as Record<string, unknown>) : {};
@@ -241,6 +243,7 @@ export default {
       }
       case "case": { const c = env.CaseLedger.getByName(id); if (body.create) await c.create(id, "t"); return j(await c.view()); }
       case "ledger": return j(await env.CaseLedger.getByName(id).view());
+      case "specialist": return j(await env.DocumentAgent.getByName(id).status());
       case "file": { const c = env.CaseLedger.getByName(id); const a = await c.ack(); const f = body.file as { name: string; sha256: string }; return j(await c.addFile(a.ackId, { name: f.name, key: `inputs/${f.name}`, size: 100, sha256: f.sha256, role: "evidence" })); }
       case "agent": {
         const a = env.ProjectAgent.getByName(id) as unknown as Record<string, (...x: unknown[]) => Promise<unknown>>;

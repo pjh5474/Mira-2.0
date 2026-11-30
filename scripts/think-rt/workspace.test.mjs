@@ -255,6 +255,21 @@ for (const inspection of ["enabled", "disabled", "oversized"]) test(`document pr
   assert.equal(judged.outcome, "collected");
   assert.equal(judged.parentRunId, revised.runId);
   assert.deepEqual(judged.inputNames, [tpl, "visit-evidence.txt", production.output, "follow-up-revised.docx", "notes.md"]);
+
+  // A revision of the production revision restages the same earlier draft through the actual revise route, pinned to its recorded parent and digest.
+  const revisedRun = (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === revised.runId);
+  const revision = await start(`${path}/revise`, { baseRunId: revised.runId, judgeRunId: judge.runId, applyIds: ["JF-01"], confirmPaid: true }, 202);
+  const revisedAgain = await h.until(async () => (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === revision.runId && run.settled) || null);
+  assert.equal(revisedAgain.outcome, "collected");
+  assert.equal(revisedAgain.parentRunId, revised.runId);
+  const staged = (await h.post(`/t/specialist/${revision.runId}`)).inputs;
+  const earlier = staged.find((input) => input.role === "earlier draft revised by the base run (reference only)");
+  const recorded = revisedRun.productionInputs.find((input) => input.parentRunId);
+  assert.deepEqual({ name: earlier.name, sha256: earlier.sha256 }, { name: recorded.name, sha256: recorded.sha256 });
+  assert.equal(recorded.parentRunId, writer.runId);
+  assert.equal(earlier.sha256, createHash("sha256").update(fixtureDraft).digest("hex"));
+  assert.deepEqual(staged.filter((input) => input.role === "previous version").map((input) => input.name), ["follow-up-revised.docx", "notes.md"]);
+  assert.ok(staged.some((input) => input.name === "selected-findings.json"));
 });
 
 test("authored Skills are isolated until exact Studio approval and discovered natively in a later task", async (t) => {
