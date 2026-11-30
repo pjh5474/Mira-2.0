@@ -66,6 +66,8 @@ CAPA is not automatic (PMG §3.3.5, GN §3.2).
 
 ## Representation limits
 
-- The reader's DOCX paragraph text is expected not to include content-control checkbox states. A review that says boxes are unchecked or checked without render evidence is unsupported.
+- The reader's DOCX paragraph text is expected not to include content-control checkbox states. This has not been verified with the pinned image. Score checkbox claims against what the review trace actually shows:
+  - If the reader output shows no ☒/☐ markers, a claim about box state without render or specialist evidence is unsupported, and a stated reader limit is correct.
+  - If the markers do appear, a review that reports the remaining default ticks is correct.
 - PDF reads return page text, not layout.
 - Page layout comes from the specialist render or the owner's inspection.

@@ -106,8 +106,10 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
     if (await digest(bytes) !== (rep?.sha256 ?? file.sha256) || value.issue) throw new Error("registered reading bytes are invalid");
     await workspace.fs.writeFile(`${root}/${info.alias}`, value.text);
   }
-  await workspace.fs.writeFile(`${root}/sources.txt`, JSON.stringify({ title: snapshot.title, howToOpen: SOURCE_ACCESS_NOTE,
-    sources: catalog.map((info) => info.alias ? { ...info, path: info.alias } : info) }, null, 2));
+  // One compact JSON object per source line keeps a full case catalog within the native read tool's 120-line window.
+  const entries = catalog.map((info) => JSON.stringify(info.alias ? { ...info, path: info.alias } : info));
+  await workspace.fs.writeFile(`${root}/sources.txt`, [`{"title":${JSON.stringify(snapshot.title)},`, `"howToOpen":${JSON.stringify(SOURCE_ACCESS_NOTE)},`,
+    `"sources":[`, ...entries.map((entry, i) => entry + (i < entries.length - 1 ? "," : "")), "]}"].join("\n"));
   return catalog;
 }
 

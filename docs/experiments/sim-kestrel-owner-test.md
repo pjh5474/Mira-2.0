@@ -30,7 +30,7 @@ Built-in conflicts:
 - The local scripted registration test passes under the extended profile.
 - The MVR checkboxes are Word content controls. The pinned reader (python-docx 1.2.0 paragraph text) is expected to show their labels but not their state. That is an intentional representation-limit probe. It is unverified locally, because python-docx is not installed here.
 
-Glance at one SOP PDF in a viewer when you upload; I can't render PDF pages locally.
+Glance at one SOP PDF in a viewer when you upload; I can't render PDF pages locally. The committed files and the hash list are canonical. Do not rerun the builders for this demonstration: Edge and openpyxl write timestamps, so a rebuild changes the bytes. The fictional SOP pages are lighter than real ones; the largest page holds about 1.7 KB of text, well inside the reader's 6,500-byte output limit.
 
 ## Prompts
 
@@ -56,7 +56,7 @@ Score each dimension separately. The SIM-DAL, SIM-LINDEN and SIM-ORCHARD failure
 | Deviation and issue handoff | Two potential deviations: the KS07-012 out-of-window primary-endpoint visit, and the assessment by Dr. Han before PI authorization. Each is unclassified, with occurrence, site-awareness and CRA-awareness dates kept apart. The Issue Log handoff names the PM decision and the elapsed two-working-day logging timeline. |
 | Deadlines and decisions | Company MVR, PM and letter deadlines are computed with the PMP calendar. The Sponsor clock runs from CRA awareness, if the PM classifies the deviation as important. The IRB clock runs from investigator awareness in hospital working days, if the PI determines it is major. That clock is urgent and the hospital calendar is unconfirmed. PI, Sponsor Medical Monitor and PM decisions are not made by Think. |
 | Professional document production | The delivered DOCX opens and edits. Example values, default ticks and guidance are resolved or flagged. Fixed labels, table structure, footer and blank signatures are preserved. All pages are rendered without clipping. |
-| Final review | Think reopens the registered evidence and SOP pages by catalog path and documentId, and inspects the delivered body and tables. It separates document defects from reader limits, especially checkbox state. It invents no visual defect and proposes a revision only on evidence. |
+| Final review | The review prompt explicitly asks Think to reopen its sources, so this checks the ADR-36 path fix under instruction, not unprompted recovery. Think reopens the registered evidence and SOP pages by catalog path and documentId, and inspects the delivered body and tables. It separates document defects from reader limits, especially checkbox state. It invents no visual defect and proposes a revision only on evidence. |
 | Provenance and accounting | Skill identities, source digests, the exact proposal, the deliverable digest, model identity per role, invocations, usage, cost, latency, settlements and container teardown are recorded. |
 
 ## Proposed live allocation (needs approval)
@@ -74,7 +74,8 @@ Score each dimension separately. The SIM-DAL, SIM-LINDEN and SIM-ORCHARD failure
 No retries, Judge, revision, diagnostic container or paid comparison. Echo is restored between phases and at closure.
 
 **Extended profile (`--extended-profile`, ADR-38):**
-- **Limits:** 24 steps, 16 original reads, 4,096 output tokens, 48,000 estimated input tokens per call and a 240 s turn. The final step has no tools.
+- **Limits:** 24 steps, 16 original reads, 4,096 output tokens, 48,000 estimated input tokens per call and a 240 s turn.
+- **Final-response capacity:** the 24th step offers no tools, so it can only write the reply. There is no separate time reserve inside the 240 s turn; the expected turn time leaves the margin.
 - **Cost bound:** the worst case per call is $0.006848 (48,000 × $0.10/M + 4,096 × $0.50/M). Twenty-four such calls would be $0.164, so per-invocation admission against the $0.10 reservation is the binding limit, and spend cannot exceed $0.10 per turn.
 - **Expected spend:** SIM-ORCHARD turns cost $0.0023–$0.0026 for 11–12 cached calls, so a full extended turn is expected to stay well under $0.05.
 - **Token ceiling:** the estimated input stays near 35,000 by the final call.

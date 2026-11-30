@@ -675,6 +675,10 @@ test("SIM-KESTREL company fixtures register as one coherent case under the exten
   const turn = await finish(path, await submit(path, "Prepare the internal Monitoring Visit Report for RMV-04 at KS-07."));
   assert.equal(turn.state, "answered", JSON.stringify(turn));
   assert.ok(turn.activity.every((item) => item.ok), JSON.stringify(turn.activity));
+  const catalogText = (await h.calls()).at(-1).inputs.body.input.filter((item) => item.type === "function_call_output")[0].output;
+  for (const [name] of roles) assert.ok(catalogText.includes(name), `the model sees ${name} in sources.txt`);
+  assert.match(catalogText, /"documentId":"document-16"/);
+  assert.match(catalogText, /howToOpen/);
   const byName = Object.fromEntries(turn.sources.map((source) => [source.name, source]));
   assert.deepEqual(roles.slice(0, 4).map(([name]) => byName[name].alias), ["source-01.txt", "source-02.txt", "source-03.txt", "source-04.txt"]);
   for (const [name] of roles.slice(4)) assert.equal(byName[name].access, "original", name);
