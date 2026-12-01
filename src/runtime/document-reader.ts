@@ -40,7 +40,7 @@ export type DocumentReadResult = Reading & { initializationMs: number; stagingMs
  * counts as executed. A thrown or unanswered call is not an outcome: its execution state is unknown.
  */
 export type TurnReadOutcome =
-  | { executed: false; refusal: "reader_closed" | "deadline" | "reader_busy" }
+  | { executed: false; refusal: "reader_closed" | "deadline" | "reader_busy" | "reader_refused"; detail?: string }
   | { executed: true; reading: DocumentReadResult }
   | { executed: true; error: string; readerClosed: boolean };
 

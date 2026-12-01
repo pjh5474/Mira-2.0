@@ -446,9 +446,10 @@ export class ProjectAgent extends Think<Env> {
     // The durable request record is the single source of the turn deadline.
     const deadlineAt = (this.#row("run_id = ?", row.run_id) ?? row).created_at + profile.durationMs;
     const executed = () => sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one().n;
-    const refuse = (refusal: "read_limit" | "deadline" | "turn_ended" | "reader_closed" | "reader_busy") => ({
+    const refuse = (refusal: "read_limit" | "deadline" | "turn_ended" | "reader_closed" | "reader_busy" | "reader_refused") => ({
       error: { read_limit: "original read limit reached", deadline: "reader turn has ended", turn_ended: "the turn ended before this selection ran",
-        reader_closed: "the reader closed before this selection ran", reader_busy: "the reader was still processing another selection" }[refusal],
+        reader_closed: "the reader closed before this selection ran", reader_busy: "the reader was still processing another selection",
+        reader_refused: "the reader refused this selection before it ran" }[refusal],
       executed: false as const, refusal, detail: "Refused before execution. It did not use the original-read allowance." });
     // Admission never throws once the deadline has passed: #bound() rejects an expired turn, which is reported as the deadline refusal.
     const admission = (): "ok" | "deadline" | "turn_ended" => {

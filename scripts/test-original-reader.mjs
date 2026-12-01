@@ -20,7 +20,7 @@ const source = { name: "source.pdf", key: `studio/${caseId}/inputs/source.pdf`, 
   sha256: createHash("sha256").update(original).digest("hex") };
 
 function reader({ image = approvedImage, inspectedImage = image, toolchainHashes = probeHashes, bytes = original, exitCode = 0,
-  holdParserOutput = false, preflightFiles, preflightFlags = {}, refuseTeardown = false, stagedDigestMismatch = false } = {}) {
+  holdParserOutput = false, authorizationGate, preflightFiles, preflightFlags = {}, refuseTeardown = false, stagedDigestMismatch = false } = {}) {
   const storage = new Map(), starts = [], commands = [], writes = [];
   let parserOutput;
   const container = {
@@ -58,7 +58,10 @@ function reader({ image = approvedImage, inspectedImage = image, toolchainHashes
   const env = {
     ...modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "stub", capUsd: 0.30, experimentId: "test" }),
     MIRA_THINK_ORIGINALS_ENABLED: "true",
-    CaseLedger: { getByName: (name) => ({ view: async () => name === caseId ? { files: [source], runs: [run] } : { runs: [run] } }) },
+    CaseLedger: { getByName: (name) => ({ view: async () => {
+      if (authorizationGate) await authorizationGate;
+      return name === caseId ? { files: [source], runs: [run] } : { runs: [run] };
+    } }) },
     MIRA_FILES: { get: async () => ({ size: bytes.length, arrayBuffer: async () => Uint8Array.from(bytes).buffer }) }
   };
   if (preflightFiles) Object.assign(env, modeVars("echo"), {
@@ -74,7 +77,7 @@ function reader({ image = approvedImage, inspectedImage = image, toolchainHashes
   });
   const request = { caseId, runId, sourceName: source.name, sha256: source.sha256, ordinal: 1, deadlineAt: Date.now() + 30_000,
     input: { source: "document-01", page: 1 } };
-  return { agent: new DocumentAgent(ctx, env), request, starts, commands, writes, container };
+  return { agent: new DocumentAgent(ctx, env), request, starts, commands, writes, container, storage };
 }
 
 test("reader refuses absent or unpinned named images before startup", async () => {
@@ -358,5 +361,64 @@ test("readOriginalForTurn reports an executed parser failure with the reader's o
     assert.equal(outcome.executed, true);
     assert.equal(outcome.reading.text, "synthetic");
     await agent.stopOriginalReader(runId);
+  }
+});
+
+// Independent verification of 0789880: authorization paused, the reader closed, then authorization completed before the deadline.
+// The reader had confirmed closure before any lease, container or parser work, yet reported the selection as executed.
+const gate = () => { let open; const promise = new Promise((resolve) => { open = resolve; }); return { promise, open }; };
+const untouched = ({ starts, commands, writes, storage }) => {
+  assert.equal(starts.length, 0, "no container start");
+  assert.equal(commands.length, 0, "no container command or parser");
+  assert.equal(writes.length, 0, "nothing staged");
+  assert.equal(storage.get("reader:lease"), undefined, "no lease written");
+};
+
+test("closure during pending authorization is a refusal: authorization that completes later cannot execute", async () => {
+  const pause = gate();
+  const r = reader({ authorizationGate: pause.promise });
+  const pending = r.agent.readOriginalForTurn(r.request);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await r.agent.stopOriginalReader(runId); // what turn cleanup does on closure or cancellation
+  pause.open();
+  assert.deepEqual(await pending, { executed: false, refusal: "reader_closed" });
+  untouched(r);
+});
+
+test("deadline expiry during pending authorization returns a refusal at the deadline and a late completion cannot execute", { timeout: 3000 }, async () => {
+  const pause = gate();
+  const r = reader({ authorizationGate: pause.promise });
+  r.request.deadlineAt = Date.now() + 200;
+  const keepAlive = setTimeout(() => {}, 3000);
+  try {
+    const startedAt = Date.now();
+    assert.deepEqual(await r.agent.readOriginalForTurn(r.request), { executed: false, refusal: "deadline" });
+    assert.ok(Date.now() - startedAt < 600, "the reader returns at the deadline while authorization is still pending");
+    pause.open();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    untouched(r);
+  } finally { clearTimeout(keepAlive); }
+});
+
+test("a refusal by any pre-execution stage is not executed; failures after the boundary stay executed", async () => {
+  {
+    const r = reader({ image: null });
+    const outcome = await r.agent.readOriginalForTurn(r.request);
+    assert.deepEqual([outcome.executed, outcome.refusal], [false, "reader_refused"]);
+    assert.match(outcome.detail, /reader image is unavailable/);
+    untouched(r);
+  }
+  {
+    const r = reader();
+    const outcome = await r.agent.readOriginalForTurn({ ...r.request, sha256: "c".repeat(64) });
+    assert.deepEqual([outcome.executed, outcome.refusal], [false, "reader_refused"], "an unauthorized source is refused before execution");
+    assert.match(outcome.detail, /outside the booked reader scope/);
+    untouched(r);
+  }
+  {
+    const r = reader({ inspectedImage: "different" });
+    const outcome = await r.agent.readOriginalForTurn(r.request);
+    assert.deepEqual([outcome.executed, outcome.readerClosed], [true, true], "a startup failure after the lease write is executed");
+    assert.match(outcome.error, /image identity/);
   }
 });

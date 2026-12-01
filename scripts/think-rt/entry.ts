@@ -80,6 +80,9 @@ export class ThinkTestAgent extends ProjectAgent {
       if (fault === "throw") throw new Error("simulated reader RPC failure");
       return new Promise<never>(() => undefined);
     }
+    const refusal = this.#nextRefusal;
+    this.#nextRefusal = null;
+    if (refusal) { this.#readerCalls++; return { executed: false, refusal, detail: "refused by a pre-execution stage" }; }
     if (request.productionProposalId) {
       try { return { executed: true, reading: await this.#producedRead(request) }; }
       catch (error) { return { executed: true, error: (error as Error).message, readerClosed: false }; }
@@ -101,6 +104,9 @@ export class ThinkTestAgent extends ProjectAgent {
     if (this.#scopeFault === "null") return null;
     return super.proposalEvidenceScope(...args);
   }
+  #nextRefusal: "reader_refused" | null = null;
+  /** The next reader call is refused by a pre-execution stage, as DocumentAgent.readOriginalForTurn reports it. */
+  testReaderRefusal(refusal: "reader_refused") { this.#nextRefusal = refusal; }
   #rpcFault: "throw" | "stall" | null = null;
   /** The next reader call fails in transport ("throw") or never answers ("stall"). */
   testReaderRpc(fault: "throw" | "stall") { this.#rpcFault = fault; }

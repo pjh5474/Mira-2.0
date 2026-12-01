@@ -84,6 +84,9 @@ const TEMPLATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // platform snapshots expir
  * container; this object owns the durable record, stages inputs, and retrieves artifacts. Files cross the
  * boundary only through ctx.container.exec() (binary streams); no storage credential enters the container.
  */
+/** Set immediately before a selection's first side effect; errors before it are refusals, errors after it are executed failures. */
+type ExecutionBoundary = { started: boolean };
+
 export class DocumentAgent extends DurableObject<Env> {
   readonly harness = new ContainerHarness({
     container: containerOf(this.ctx),
@@ -129,6 +132,11 @@ export class DocumentAgent extends DurableObject<Env> {
 
   /** Internal capability. The named object and its container belong to one already-booked Think turn. */
   async readOriginal(req: DocumentReadRequest): Promise<DocumentReadResult> {
+    return this.#readTurnOriginal(req, { started: false });
+  }
+
+  /** `boundary.started` becomes true immediately before the selection's first side effect; see #readScopedOriginal. */
+  async #readTurnOriginal(req: DocumentReadRequest, boundary: ExecutionBoundary): Promise<DocumentReadResult> {
     const named = `reader-${req.runId}`;
     if (this.ctx.id.name !== named || !/^think-[0-9a-f-]{36}$/.test(req.runId) || !/^case-[0-9a-f-]{36}$/.test(req.caseId) || !/^[0-9a-f]{64}$/.test(req.sha256) ||
         !originalsEnabled(this.env) || !workspaceProfileReady(this.env) || this.env.MIRA_RUNTIME !== "echo" ||
@@ -149,7 +157,7 @@ export class DocumentAgent extends DurableObject<Env> {
         throw new Error("original is outside the booked reader scope");
       }
       return study.files.find((entry) => entry.name === req.sourceName && entry.sha256 === req.sha256);
-    }, production ? "runs/" : undefined);
+    }, production ? "runs/" : undefined, boundary);
   }
 
   async originalPreflightStatus() {
@@ -231,9 +239,15 @@ export class DocumentAgent extends DurableObject<Env> {
     return record;
   }
 
+  /**
+   * One selection. The execution boundary is the first side effect: the lease write for a new reader, or, for a running reader, the
+   * lease update (or the stop after a failed image check). Every check before it, including asynchronous authorization, only reads
+   * state; a failure there is a refusal the caller can treat as not executed. Authorization is bounded by the turn deadline, and the
+   * closure and deadline are checked again after it, so a late authorization cannot start a container, write a lease or run the parser.
+   */
   async #readScopedOriginal(req: Omit<DocumentReadRequest, "runId">,
     authorize: () => Promise<Pick<CaseFile, "key" | "size" | "sha256"> | undefined>,
-    bucketPrefix = `studio/${req.caseId}/inputs/`): Promise<DocumentReadResult> {
+    bucketPrefix = `studio/${req.caseId}/inputs/`, boundary: ExecutionBoundary = { started: false }): Promise<DocumentReadResult> {
     if (this.#readingOriginal) throw new Error("read one original selection at a time");
     this.#readingOriginal = true;
     try {
@@ -243,7 +257,10 @@ export class DocumentAgent extends DurableObject<Env> {
       const kind = originalKind(req.sourceName);
       if (!kind) throw new Error("unsupported original format");
       readerSelection(kind, input);
-      const source = await authorize();
+      let authorizationTimer: ReturnType<typeof setTimeout> | undefined;
+      const source = await Promise.race([authorize(), new Promise<never>((_, reject) => {
+        authorizationTimer = setTimeout(() => reject(new Error("reader turn has ended")), Math.max(0, req.deadlineAt - Date.now()));
+      })]).finally(() => clearTimeout(authorizationTimer));
       if (!source?.key.startsWith(bucketPrefix)) throw new Error("original is outside the booked reader scope");
       if (source.size > ORIGINAL_FILE_BYTES) throw new Error("Original exceeds the 8 MiB inspection limit");
       const lease = await this.ctx.storage.get<{ caseId: string; deadlineAt: number; ordinal: number; image?: string }>("reader:lease");
@@ -261,6 +278,7 @@ export class DocumentAgent extends DurableObject<Env> {
           throw new Error("approved reader image is unavailable");
         }
         await check();
+        boundary.started = true;
         await this.ctx.storage.put("reader:lease", { caseId: req.caseId, deadlineAt: req.deadlineAt, ordinal: req.ordinal });
         await check();
         const startupDeadline = Math.min(req.deadlineAt, started + ORIGINAL_INIT_MS);
@@ -299,10 +317,12 @@ export class DocumentAgent extends DurableObject<Env> {
         }
       } else {
         if (!lease.image || lease.image !== image) {
+          boundary.started = true;
           await this.#stopReader();
           throw new Error("reader image verification is unavailable for this turn");
         }
         if (!c.running) throw new Error("reader container ended; no restart is permitted for this turn");
+        boundary.started = true;
         await this.ctx.storage.put("reader:lease", { ...lease, ordinal: req.ordinal });
       }
       await check();
@@ -365,18 +385,23 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 
   /**
-   * Think's entry for one booked selection. Refusals confirmed before any side effect return `executed: false`; anything after that,
-   * including a failure, returns `executed: true` with the reader's own closure state, so the caller never needs a separate status call.
+   * Think's entry for one booked selection, classified by one rule: a selection is executed once it crosses the execution boundary
+   * (see #readScopedOriginal). An error before the boundary, from any admission or authorization stage, returns `executed: false`
+   * with the reason; anything after it, including a failure, returns `executed: true` with the reader's own closure state.
    */
   async readOriginalForTurn(req: DocumentReadRequest): Promise<TurnReadOutcome> {
     if (this.ctx.id.name !== `reader-${req.runId}` || !/^think-[0-9a-f-]{36}$/.test(req.runId)) throw new Error("reader identity mismatch");
-    if ((await this.ctx.storage.get<boolean>("reader:closed")) === true) return { executed: false, refusal: "reader_closed" };
-    if (!Number.isSafeInteger(req.deadlineAt) || req.deadlineAt <= Date.now()) return { executed: false, refusal: "deadline" };
-    if (this.#readingOriginal) return { executed: false, refusal: "reader_busy" };
+    const boundary: ExecutionBoundary = { started: false };
     try {
-      return { executed: true, reading: await this.readOriginal(req) };
+      return { executed: true, reading: await this.#readTurnOriginal(req, boundary) };
     } catch (error) {
-      return { executed: true, error: (error as Error).message.slice(0, 240), readerClosed: (await this.ctx.storage.get<boolean>("reader:closed")) === true };
+      const message = (error as Error).message.slice(0, 240);
+      const closed = (await this.ctx.storage.get<boolean>("reader:closed")) === true;
+      if (boundary.started) return { executed: true, error: message, readerClosed: closed };
+      if (closed) return { executed: false, refusal: "reader_closed" };
+      if (!Number.isSafeInteger(req.deadlineAt) || Date.now() >= req.deadlineAt) return { executed: false, refusal: "deadline" };
+      if (message === "read one original selection at a time") return { executed: false, refusal: "reader_busy" };
+      return { executed: false, refusal: "reader_refused", detail: message };
     }
   }
 

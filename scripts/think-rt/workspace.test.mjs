@@ -779,6 +779,23 @@ test("at the turn deadline queued reads get the structured refusal and the unans
   assert.ok(lane === null || (lane.closed && lane.holders === 0), `the lane is closed, or removed by turn cleanup: ${JSON.stringify(lane)}`);
 });
 
+test("a selection the reader refuses before its execution boundary is not charged and the next selection runs", async (t) => {
+  const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const { id } = await create("Synthetic pre-execution refusal");
+  const path = `/cases/${id}`;
+  await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  await h.agent(id, "testReaderRefusal", "reader_refused");
+  const args = { source: "document-01", page: 1 };
+  await h.script([use("readDocument", args), use("readDocument", args), { kind: "text", text: "Read once." }]);
+  const submitted = await submit(path, "Read the memo.");
+  assert.equal((await finish(path, submitted)).state, "answered");
+  const results = (await h.agent(id, "testReadResults")).map((result) => result.output);
+  assert.deepEqual([results[0].executed, results[0].refusal], [false, "reader_refused"]);
+  assert.equal(results[1].text, "Site DAL-021 requires written sponsor release.");
+  const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.deepEqual(record.documentReads.map((read) => read.ordinal), [1], "only the executed selection is charged, and it reuses the unused ordinal");
+});
+
 // Independent review of 25ecc67, scenario 1: the reader stops itself and the separate status call then fails. 25ecc67 treated the
 // failure as "open", booked the next read and charged it although the reader refused it. The corrected build makes no status call.
 test("after reader self-closure a failing status call cannot cause a second charge", async (t) => {
