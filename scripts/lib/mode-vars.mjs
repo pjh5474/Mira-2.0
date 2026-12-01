@@ -11,7 +11,8 @@ export function modeVars(mode, opts = {}) {
   if (mode === "live") return { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean" };
   if (mode === "think") {
     const { experimentId, capUsd } = opts;
-    const model = opts.model ?? THINK_MODEL;
+    // Luna is the default primary agent for workspace turns; routing-only experiments keep the Workers AI default.
+    const model = opts.model ?? (opts.workspace ? LUNA_MODEL : THINK_MODEL);
     if (!THINK_MODELS.includes(model)) throw new Error(`think mode --model must be one of: ${THINK_MODELS.join(", ")}`);
     const luna = model === LUNA_MODEL;
     const responses = ROUTE[model] === "openai-responses";

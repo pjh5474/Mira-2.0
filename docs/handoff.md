@@ -92,7 +92,11 @@ Compute is outside these model figures:
 - one reader placement per Think turn, at most 240 s;
 - one Writer placement per run, bounded by `MIRA_RUN_DEADLINE_MIN`.
 
-`TASK_USD` is a deployment variable, so set it per arm. The Writer model stays `MIRA_MODEL` (Sonnet).
+**Blocker for the Sol arm.** `TASK_USD` (`MIRA_BUDGET_TASK_USD`) is a deployment variable. The mode scripts never set it, so it stays at the $2.00 default. At $2.00:
+- **Sol:** the first request reserves the full budget, the second is refused, and no Writer can start.
+- **Luna:** one $1.00 Writer and one $0.80 Writer.
+
+Each arm's hard ceiling equals its `TASK_USD`, which must be set identically for that arm's Think and Writer deployments. How to set it (a model-tied mode flag, or an explicit value) is an owner decision. The Sol smoke has a planned exposure of $2.00. Its ceiling is the $4.00 experiment cap, or $2.00 under the default case budget. The Writer model stays `MIRA_MODEL` (Sonnet).
 
 Direct Claude and ChatGPT baselines run outside Mira and need only a shared input pack and a capture protocol. Deployment, paid execution, the Sol smoke and any historical proposal execution each need separate authorization.
 

@@ -234,7 +234,11 @@ test("the primary agent allow-list is Luna (default) and Sol, each with its own 
   const { THINK_REQUESTS_PER_CASE } = await imp("src/studio/ledger-core.ts");
   const { hasThinkPrice, thinkRoute, thinkVendorModel, thinkCostUsd } = await imp("src/runtime/pricing.ts");
   assert.deepEqual({ ...ta.PRIMARY_MODELS }, { ...PRIMARY_MODELS });
-  assert.deepEqual(Object.keys(ta.PRIMARY_MODELS), [LUNA_MODEL, SOL_MODEL], "Luna first: the default");
+  assert.deepEqual(Object.keys(ta.PRIMARY_MODELS).sort(), [LUNA_MODEL, SOL_MODEL].sort());
+  const fallback = modeVars("think", { experimentId: "cmp-luna", capUsd: 0.30, workspace: true, byokAlias: "default" });
+  assert.deepEqual([fallback.MIRA_THINK_MODEL, fallback.MIRA_THINK_REQUEST_USD, fallback.MIRA_BUDGET_THINK_USD], [LUNA_MODEL, "0.10", "0.30"], "Luna is the default primary agent");
+  assert.throws(() => modeVars("think", { experimentId: "cmp-luna", capUsd: 0.30, workspace: true }), /--byok-alias/);
+  assert.equal(modeVars("think", { experimentId: "routing", capUsd: 0.1 }).MIRA_THINK_MODEL, "@cf/openai/gpt-oss-120b", "routing keeps its default");
   assert.equal(THINK_REQUESTS_PER_CASE, ta.WORKSPACE_PROFILE.maxRequests);
   for (const model of Object.keys(PRIMARY_MODELS)) {
     assert.ok(hasThinkPrice(model) && thinkRoute(model) === "openai-responses" && ta.isPrimaryModel(model), model);
@@ -303,4 +307,7 @@ test("Writers cannot use the Think allocation of a case: two requests at the cas
   assert.equal(productionBudgetRemaining(c([think(2)]), 6, "writer"), 2, "Sol: $6.00 less $4.00 protected for two requests");
   assert.equal(productionBudgetRemaining(c([think(2, { settled: true, spentUsd: 0.25 })]), 6, "writer"), 2, "Sol after a $0.25 turn: the second request stays protected");
   assert.equal(productionBudgetRemaining(c([think(2)]), 6, "think"), 4, "the Think role itself is not limited by the protection");
+  // At the deployed default case budget ($2.00) a Sol case has no Writer pool: comparison needs MIRA_BUDGET_TASK_USD raised for that arm.
+  assert.equal(productionBudgetRemaining(c([think(2)]), 2, "writer"), 0);
+  assert.equal(productionBudgetRemaining(c([think(0.10)]), 2, "writer"), 1.8, "Luna at $2.00: one $1.00 Writer and one $0.80 Writer");
 });
