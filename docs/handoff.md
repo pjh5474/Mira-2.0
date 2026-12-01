@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs echo version `5b736c12-acd7-4888-aa3c-316b6e83b74c`, built from `3d484c4` and deployed with owner authorization for the SIM-KESTREL reply recovery only (2026-12-01). It was verified twice by version. Think, paid Claude and document production are disabled. The later ADR-42 corrections are **not deployed**.
+- **Latest verified deployment** `mira-dev` runs echo version `de7e3c9e-96d0-4c82-8487-96f92b4ae6f7`, built from `2fa7062` and restored after the owner-authorized GPT-6.2-Sol compatibility smoke (2026-12-01). It was verified twice by version. Think, paid Claude and document production are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -64,7 +64,9 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 
 **Full SIM-KESTREL brief reply recovered (echo, no model call).** It is 5,057 characters, SHA-256 `0ba0c7c5…81dd7`, message `abf5afa1-e87a-4c98-94bb-5ac6c34e53ca`, and all recovery checks passed. Both ledgers and the 18-call model record are byte-identical before and after. Only the display-truncation deficiency is resolved, and the overall FAIL stands. [Recovery result](experiments/sim-kestrel-results.md#full-brief-reply-recovery-2026-12-01-echo-only-pass) · [Hashes](experiments/sim-kestrel-recovery-evidence.sha256)
 
-**Comparative Evaluation Enablement (local only; nothing deployed or run).** Two capabilities, from baseline `02e1f87`:
+**GPT-6.2-Sol compatibility smoke: PASS (2026-12-01).** One request with no Reader, Writer or retry. The Gateway log shows `openai/gpt-6.2-sol` through BYOK. Usage was 2,051 input tokens (2,048 of them 30-minute cache writes) and 10 output tokens, costing $0.005226. That amount is known and settled identically in the case ledger and the `sol-smoke-01` experiment ledger. Echo was restored. [Result](experiments/sol-smoke-results.md) · [Hashes](experiments/sol-smoke-evidence.sha256)
+
+**Comparative Evaluation Enablement (implemented locally; only the Sol smoke has run).** Two capabilities, from baseline `02e1f87`:
 - **ADR-45:** up to three production proposals per Think turn. One turn can propose the site-facing letter and the internal handoff separately.
 - **ADR-46:** a configurable primary model, `openai/gpt-6-luna` (default) or `openai/gpt-6.2-sol`, through the same Responses, Gateway, BYOK and ledger path.
 
