@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs echo version `ccb321b6-da3f-4966-85e3-a2f00daa58ca` (code `99f582d`; case budget at the $2.00 default), restored after the first Task A comparison attempt (2026-12-01). It was verified twice by version. Think, paid Claude and document production are disabled.
+- **Latest verified deployment** `mira-dev` runs echo version `3aa50c2c-22dd-4ce2-9a9f-a7a915aa6bc1` (code `37787f6`; case budget at the $2.00 default), restored after Task A comparison 2 (2026-12-01). It was verified twice by version. Think, paid Claude and document production are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -63,6 +63,13 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 - ADR-43 (local, not deployed): the reader classifies each booked read itself, and the separate status call is removed. Confirmed pre-execution refusals are uncharged. Transport failures and unanswered calls stay charged as uncertain and close the turn's lane. Every reader call is bounded by the deadline and cancellation. Writer admission fails closed: if the evidence-scope lookup throws or finds no turn record, the start is refused with 503 `evidence_scope_unverified` before any reservation.
 
 **Full SIM-KESTREL brief reply recovered (echo, no model call).** It is 5,057 characters, SHA-256 `0ba0c7c5…81dd7`, message `abf5afa1-e87a-4c98-94bb-5ac6c34e53ca`, and all recovery checks passed. Both ledgers and the 18-call model record are byte-identical before and after. Only the display-truncation deficiency is resolved, and the overall FAIL stands. [Recovery result](experiments/sim-kestrel-results.md#full-brief-reply-recovery-2026-12-01-echo-only-pass) · [Hashes](experiments/sim-kestrel-recovery-evidence.sha256)
+
+**Task A comparison 2 (2026-12-01): both arms produced Writer drafts.** Both ran on `37787f6`.
+- **Luna:** one combined proposal; the Writer produced three DOCX files (letter, handoff and the requested combined file).
+- **Sol:** two separate proposals, each producing its own DOCX.
+- **Spend:** $1.279453 total, settled and known; every container stopped.
+- **Confirmed and deferred:** the run-level template association in `#postprocess` verified Luna's handoff against the letter template. The owner deferred the design to an explicit per-deliverable output contract, and there is no one-template-per-proposal restriction. The next step is the comparative quality assessment.
+[Results](experiments/taska-comparison-2-results.md) · [Hashes](experiments/taska-comparison-2-evidence.sha256)
 
 **Task A comparison, first attempt (2026-12-01): no Writer-ready proposal in either arm.** One Think submission per arm, no Writer run. Both turns stopped at the 48,000-token per-call input limit after all 16 reads.
 - **Luna:** proposals rejected by the 8-file limit (17 and 21 files); $0.003988 spent.

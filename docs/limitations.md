@@ -88,6 +88,7 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
   - **Legacy Writer runs:** the fallback for runs without `productionProposalId` is unchanged and not separately exercised.
   - **SIM-KESTREL digest:** it was recomputed once against git-ignored evidence, not by a committed regression.
   - **Prompt change:** the `proposeDocument` description now states the up-to-three capability. This is a general capability statement and names no task.
+- **Writer verification uses one template per run (confirmed 2026-12-01; design deferred).** With two DOCX templates in one Writer run, every output is verified against the first template, so a correct output can fail the hard footer check (Task A Luna handoff). The original report stays as recorded; revalidate offline against the correct template. The fix is deferred to an explicit per-deliverable output and template contract.
 - **Production proposals per turn (ADR-45).** At most three per turn and twelve usable per case. Archiving beyond twelve records one archived proposal per run; with two requests per case it is effectively unreachable. Writer runs start one owner confirmation at a time; there is no combined multi-output Writer run.
 - **Studio paths with empty segments return 404 (ADR-42),** including a trailing `/`. The Studio client does not use such paths.
 - **Refusals are visible in tool output, not in a separate count.** Studio activity marks reads refused before execution and reader failures both as failed. The executed count is the number of `think_reader` rows.
