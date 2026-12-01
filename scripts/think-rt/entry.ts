@@ -9,7 +9,7 @@ import { serveStatic } from "../../src/studio/static";
 import { timelineKey, workspaceWorkbookName } from "../../src/utilities/timeline/think-workbook";
 import { sha256Hex } from "../../src/runtime/workspace";
 import { workspaceProfile } from "../../src/runtime/think-accounting";
-import type { DocumentReadRequest } from "../../src/runtime/document-reader";
+import type { DocumentReadRequest, TurnReadOutcome } from "../../src/runtime/document-reader";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../../src/tasks/types";
 import { authorizeProducedArtifact } from "../../src/studio/document-production";
 import { dalReading } from "./original-fixtures";
@@ -67,8 +67,48 @@ export class FakeDocumentAgent extends DurableObject<Env> {
 }
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
-  protected async readBookedOriginal(request: DocumentReadRequest) {
+  /**
+   * Stand-in for DocumentAgent.readOriginalForTurn with the same classification: refusals confirmed before any work return
+   * executed: false; a selection that ran returns its reading or its failure with the reader's closure state.
+   */
+  protected async readBookedOriginal(request: DocumentReadRequest): Promise<TurnReadOutcome> {
+    const fault = this.#rpcFault;
+    this.#rpcFault = null;
+    if (fault) {
+      this.#readerCalls++;
+      // The transport failed or never answered: the caller cannot know whether the selection ran.
+      if (fault === "throw") throw new Error("simulated reader RPC failure");
+      return new Promise<never>(() => undefined);
+    }
     if (request.productionProposalId) {
+      try { return { executed: true, reading: await this.#producedRead(request) }; }
+      catch (error) { return { executed: true, error: (error as Error).message, readerClosed: false }; }
+    }
+    if (this.#stoppedReaders.has(request.runId)) { this.#closedReaderCalls++; return { executed: false, refusal: "reader_closed" }; }
+    if (request.deadlineAt <= Date.now()) return { executed: false, refusal: "deadline" };
+    if (this.#readerBusy) return { executed: false, refusal: "reader_busy" };
+    this.#readerBusy = true;
+    this.#readerCalls++;
+    try { return { executed: true, reading: await this.#testRead(request) }; }
+    catch (error) { return { executed: true, error: (error as Error).message, readerClosed: this.#stoppedReaders.has(request.runId) }; }
+    finally { this.#readerBusy = false; }
+  }
+  #rpcFault: "throw" | "stall" | null = null;
+  /** The next reader call fails in transport ("throw") or never answers ("stall"). */
+  testReaderRpc(fault: "throw" | "stall") { this.#rpcFault = fault; }
+  #statusFault: "throw" | "stall" | null = null;
+  /**
+   * Fault for the reader status call that 25ecc67 made before each booking (`originalReaderClosed`). The corrected build makes no such
+   * call, so this hook only lets the same scenario run against both builds.
+   */
+  testReaderStatus(fault: "throw" | "stall") { this.#statusFault = fault; }
+  protected async originalReaderClosed(runId: string) {
+    if (this.#statusFault === "throw") throw new Error("simulated status RPC failure");
+    if (this.#statusFault === "stall") return new Promise<boolean>(() => undefined);
+    return this.#stoppedReaders.has(runId);
+  }
+  async #producedRead(request: DocumentReadRequest) {
+    {
       const scope = { ...request, productionProposalId: request.productionProposalId };
       const source = await authorizeProducedArtifact(this.env, scope);
       if (!source) throw new Error("Test production authorization refused");
@@ -82,13 +122,6 @@ export class ThinkTestAgent extends ProjectAgent {
       return { ...selection, limitations: "Main document body. Page layout is not included.", truncated: false,
         initializationMs: 0, stagingMs: 0, processingMs: 1 };
     }
-    // The real reader Durable Object admits one selection at a time ("read one original selection at a time").
-    if (this.#readerBusy) throw new Error("read one original selection at a time");
-    this.#readerBusy = true;
-    this.#readerCalls++;
-    // A closed reader refuses before parser execution ("reader turn has ended"); count those calls separately.
-    if (this.#stoppedReaders.has(request.runId)) this.#closedReaderCalls++;
-    try { return await this.#testRead(request); } finally { this.#readerBusy = false; }
   }
   #readerBusy = false;
   #readerCalls = 0;
@@ -141,7 +174,6 @@ export class ThinkTestAgent extends ProjectAgent {
     return { ...dalReading(request), initializationMs: request.ordinal === 1 ? 12 : 0, stagingMs: 2, processingMs: 3 };
   }
   protected async stopBookedOriginal(runId: string) { this.#stoppedReaders.add(runId); /* The local test has no container; each run has its own reader. */ }
-  protected async originalReaderClosed(runId: string) { return this.#stoppedReaders.has(runId); }
   #probe: "run" | "fetch" | undefined;
   #probeResult: string | undefined;
   #ageNextStep = false;

@@ -302,3 +302,61 @@ test("the processing deadline closes the container even if a parser child holds 
     clearTimeout(keepAlive);
   }
 });
+
+test("readOriginalForTurn reports refusals confirmed before any side effect as not executed", async () => {
+  {
+    const { agent, request, starts, commands } = reader();
+    await agent.stopOriginalReader(runId);
+    assert.deepEqual(await agent.readOriginalForTurn(request), { executed: false, refusal: "reader_closed" });
+    assert.equal(starts.length, 0);
+    assert.equal(commands.length, 0);
+  }
+  {
+    const { agent, request, starts } = reader();
+    assert.deepEqual(await agent.readOriginalForTurn({ ...request, deadlineAt: Date.now() - 1 }), { executed: false, refusal: "deadline" });
+    assert.equal(starts.length, 0);
+  }
+  {
+    const { agent, request } = reader();
+    await assert.rejects(agent.readOriginalForTurn({ ...request, runId: "think-00000000-0000-0000-0000-000000000009" }), /identity mismatch/);
+  }
+});
+
+test("readOriginalForTurn refuses a concurrent selection as busy without touching the one in progress", { timeout: 3000 }, async () => {
+  const { agent, request, commands } = reader({ holdParserOutput: true });
+  request.deadlineAt = Date.now() + 400;
+  const keepAlive = setTimeout(() => {}, 3000);
+  try {
+    const first = agent.readOriginalForTurn(request);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.deepEqual(await agent.readOriginalForTurn({ ...request, ordinal: 2 }), { executed: false, refusal: "reader_busy" });
+    const outcome = await first;
+    assert.equal(outcome.executed, true);
+    assert.match(outcome.error, /processing did not complete/);
+    assert.equal(outcome.readerClosed, true, "the overrunning selection stopped the reader");
+    assert.equal(commands.filter(({ command }) => isParser(command)).length, 1);
+  } finally { clearTimeout(keepAlive); }
+});
+
+test("readOriginalForTurn reports an executed parser failure with the reader's own closure state, and success as a reading", async () => {
+  {
+    const { agent, request } = reader({ exitCode: 1 });
+    const outcome = await agent.readOriginalForTurn(request);
+    assert.deepEqual([outcome.executed, outcome.readerClosed], [true, true]);
+    assert.match(outcome.error, /processing did not complete/);
+    assert.deepEqual(await agent.readOriginalForTurn({ ...request, ordinal: 2 }), { executed: false, refusal: "reader_closed" });
+  }
+  {
+    const { agent, request } = reader({ bytes: Buffer.alloc(original.length) });
+    const outcome = await agent.readOriginalForTurn(request);
+    assert.deepEqual([outcome.executed, outcome.readerClosed], [true, false], "a failure after the reader started stays executed");
+    assert.match(outcome.error, /original integrity/);
+  }
+  {
+    const { agent, request } = reader();
+    const outcome = await agent.readOriginalForTurn(request);
+    assert.equal(outcome.executed, true);
+    assert.equal(outcome.reading.text, "synthetic");
+    await agent.stopOriginalReader(runId);
+  }
+});

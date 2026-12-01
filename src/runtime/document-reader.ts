@@ -34,6 +34,15 @@ export type DocumentReadRequest = {
   productionProposalId?: string;
 };
 export type DocumentReadResult = Reading & { initializationMs: number; stagingMs: number; processingMs: number };
+/**
+ * What the reader reports for one booked Think selection. `executed: false` is a refusal the reader confirms before its first side
+ * effect (lease write, container start, staging or parser), so the selection did not run. Every other result, including a failure,
+ * counts as executed. A thrown or unanswered call is not an outcome: its execution state is unknown.
+ */
+export type TurnReadOutcome =
+  | { executed: false; refusal: "reader_closed" | "deadline" | "reader_busy" }
+  | { executed: true; reading: DocumentReadResult }
+  | { executed: true; error: string; readerClosed: boolean };
 
 /** Surface excerpt limits and normalize typed cell display from the pinned reader. */
 export function normalizeDocumentReading(reading: Reading): Reading {

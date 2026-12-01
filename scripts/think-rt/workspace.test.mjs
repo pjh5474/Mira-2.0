@@ -749,39 +749,113 @@ test("a reader that stops itself after a failed selection is not charged for que
   }
 });
 
-test("queued reads woken by the turn deadline get the structured refusal and never release the selection in progress", async (t) => {
+test("at the turn deadline queued reads get the structured refusal and the unanswered selection stays charged with the lane closed", async (t) => {
   const { h, create, add, submit } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
   const { id } = await create("Synthetic read deadline");
   const path = `/cases/${id}`;
   await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  // The first selection would take 3 s; the turn deadline falls about 600 ms after the model step that queues three reads.
   await h.agent(id, "testReadDelay", 3000);
-  // The independent review reproduced this with a deadline about 100 ms after the reads were queued; the margin here also covers the model step.
   await h.agent(id, "testDeadlineNextStep", 600);
   const page = { name: "readDocument", args: { source: "document-01", page: 1 } };
   await h.script([{ kind: "tools", calls: Array(3).fill(page) }, { kind: "text", text: "never sent" }]);
+  const startedAt = Date.now();
   const submitted = await submit(path, "Read the memo three times.");
-  // Probe while the first selection is provably still with the reader (booked, not finished) and the deadline has passed.
-  await h.until(async () => (await h.agent(id, "requestRecord", submitted.thinkRunId))?.documentReads.length === 1 || null);
-  await h.sleep(1200);
-  const lane = await h.agent(id, "testReadLane", submitted.thinkRunId);
-  const pending = await h.agent(id, "requestRecord", submitted.thinkRunId);
-  assert.equal(pending.documentReads[0].finished_at, null, "the selection is still outstanding when the lane is probed");
-  const refused = (await h.until(async () => {
-    const results = await h.agent(id, "testReadResults");
-    return results.length >= 3 ? results : null;
-  })).filter((result) => result.output?.executed !== true);
-  assert.equal(refused.length, 2, JSON.stringify(refused));
-  for (const result of refused) {
-    assert.deepEqual([result.output?.executed, result.output?.refusal], [false, "deadline"], JSON.stringify(result));
-  }
-  // Both queued requests returned while the first selection is still with the reader: the lane and its active handle remain.
-  assert.deepEqual(lane, { holders: 1, queued: 0, active: true, closed: false });
-  const all = await h.agent(id, "testReadResults");
-  assert.equal(all.filter((result) => result.output?.executed === true).length, 1, "the selection handed to the reader before the deadline still counts");
+  const results = await h.until(async () => {
+    const all = await h.agent(id, "testReadResults");
+    return all.length >= 3 ? all : null;
+  });
+  assert.ok(Date.now() - startedAt < 2500, "every read returned at the deadline, not when the 3 s selection would have finished");
+  assert.ok(results.every((result) => result.output), "no read threw through the turn admission");
+  const refused = results.filter((result) => result.output.executed === false);
+  assert.deepEqual(refused.map((result) => result.output.refusal), ["deadline", "deadline"], JSON.stringify(results));
+  const unanswered = results.find((result) => result.output.executed === true).output;
+  assert.equal(unanswered.uncertain, true, JSON.stringify(unanswered));
   const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
-  assert.equal(record.documentReads.length, 1);
+  assert.equal(record.documentReads.length, 1, "the selection handed to the reader stays charged");
+  assert.match(record.documentReads[0].failure, /did not answer before the turn deadline/);
   assert.equal(await h.agent(id, "testReaderCalls"), 1);
-  assert.equal(await h.agent(id, "testReadLane", submitted.thinkRunId), null, "the last holder removes the lane");
+  const lane = await h.agent(id, "testReadLane", submitted.thinkRunId);
+  assert.ok(lane === null || (lane.closed && lane.holders === 0), `the lane is closed, or removed by turn cleanup: ${JSON.stringify(lane)}`);
+});
+
+// Independent review of 25ecc67, scenario 1: the reader stops itself and the separate status call then fails. 25ecc67 treated the
+// failure as "open", booked the next read and charged it although the reader refused it. The corrected build makes no status call.
+test("after reader self-closure a failing status call cannot cause a second charge", async (t) => {
+  const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const { id } = await create("Synthetic status failure");
+  const path = `/cases/${id}`;
+  await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  await h.agent(id, "testReaderSelfCloseOn", 1);
+  await h.agent(id, "testReaderStatus", "throw");
+  const page = { name: "readDocument", args: { source: "document-01", page: 1 } };
+  await h.script([{ kind: "tools", calls: Array(2).fill(page) }, { kind: "text", text: "The reader stopped." }]);
+  const submitted = await submit(path, "Read the memo twice.");
+  assert.equal((await finish(path, submitted)).state, "answered");
+  const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.equal(record.documentReads.length, 1, "one parser invocation, one charge");
+  assert.equal(await h.agent(id, "testClosedReaderCalls"), 0, "nothing is handed to the stopped reader");
+  const results = await h.agent(id, "testReadResults");
+  assert.deepEqual(results.map((result) => [result.output?.executed, result.output?.refusal ?? null]).sort(), [[false, "reader_closed"], [true, null]]);
+});
+
+// Scenario 2: the same, with a status call that never answers. 25ecc67 held the queued tool past the turn deadline.
+test("after reader self-closure a stalled status call cannot hold a read past the turn deadline", async (t) => {
+  const { h, create, add, submit } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const { id } = await create("Synthetic status stall");
+  const path = `/cases/${id}`;
+  await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  await h.agent(id, "testReaderSelfCloseOn", 1);
+  await h.agent(id, "testReaderStatus", "stall");
+  await h.agent(id, "testDeadlineNextStep", 1500);
+  const page = { name: "readDocument", args: { source: "document-01", page: 1 } };
+  await h.script([{ kind: "tools", calls: Array(2).fill(page) }, { kind: "text", text: "never sent" }]);
+  const startedAt = Date.now();
+  const submitted = await submit(path, "Read the memo twice.");
+  const results = await h.until(async () => {
+    const all = await h.agent(id, "testReadResults");
+    return all.length >= 2 ? all : null;
+  }, 6000);
+  assert.ok(Date.now() - startedAt < 2500, "both reads returned before the turn deadline plus polling margin");
+  assert.deepEqual(results.map((result) => [result.output?.executed, result.output?.refusal ?? null]).sort(), [[false, "reader_closed"], [true, null]]);
+  assert.equal((await h.agent(id, "requestRecord", submitted.thinkRunId)).documentReads.length, 1);
+});
+
+for (const fault of ["throw", "stall"]) test(`a reader call that ${fault === "throw" ? "fails in transport" : "never answers"} stays charged as uncertain and nothing else runs in the turn`, async (t) => {
+  const { h, create, add, submit } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const { id } = await create(`Synthetic reader ${fault}`);
+  const path = `/cases/${id}`;
+  await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  await h.agent(id, "testReaderRpc", fault);
+  if (fault === "stall") await h.agent(id, "testDeadlineNextStep", 1000);
+  const page = { name: "readDocument", args: { source: "document-01", page: 1 } };
+  await h.script([{ kind: "tools", calls: Array(3).fill(page) }, { kind: "tools", calls: [page] }, { kind: "text", text: "Evidence is incomplete." }]);
+  const startedAt = Date.now();
+  const submitted = await submit(path, "Read the memo three times.");
+  const results = await h.until(async () => {
+    const all = await h.agent(id, "testReadResults");
+    return all.length >= 3 ? all : null;
+  }, 8000);
+  if (fault === "stall") assert.ok(Date.now() - startedAt < 2500, "the unanswered call is released at the turn deadline");
+  const first = results.slice(0, 3).map((result) => result.output);
+  const uncertain = first.filter((output) => output?.executed === true);
+  assert.equal(uncertain.length, 1, JSON.stringify(first));
+  assert.equal(uncertain[0].uncertain, true);
+  assert.match(uncertain[0].detail, /execution state unknown/);
+  // A transport failure closes the lane at once; an unanswered call is released at the deadline, which is then the refusal reason.
+  assert.deepEqual(first.filter((output) => output?.executed === false).map((output) => output.refusal), fault === "throw" ? ["reader_closed", "reader_closed"] : ["deadline", "deadline"]);
+  assert.equal(await h.agent(id, "testReaderCalls"), 1, "nothing else is handed to the reader");
+  if (fault === "throw") {
+    // The next model step's read finds the lane still closed and is refused uncharged.
+    const later = await h.until(async () => {
+      const all = await h.agent(id, "testReadResults");
+      return all.length >= 4 ? all : null;
+    });
+    assert.deepEqual([later[3].output.executed, later[3].output.refusal], [false, "reader_closed"]);
+  }
+  const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.equal(record.documentReads.length, 1, "the uncertain selection stays charged");
+  assert.match(record.documentReads[0].failure, /execution state unknown/);
 });
 
 test("cancellation while reads are queued charges only the started selection and a partial reply is never served as complete", async (t) => {

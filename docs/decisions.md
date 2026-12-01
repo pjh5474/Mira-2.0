@@ -341,3 +341,19 @@ The independent closure verification of `3d484c4` closed F1 and F3 and passed th
   - a template-only proposal without `formattingOnly` that cites or inspected withheld evidence.
   Stored proposals, their digests and the Writer instruction wrapper (`2026-12-01.2`) are unchanged. The check uses every inspection recorded in the proposing turn, including reads made after the proposal was saved, so it can refuse a template-only proposal whose saved scope showed nothing withheld. **Consequence:** once deployed, the historical SIM-KESTREL proposal `9f0faf78…` (template-only, brief citing sources by name) is expected to be refused at Writer start. The owner resolves it with a new proposal. This is expected by construction and not verified against the deployed case.
 - **F5 Empty segments.** A Studio path with an empty segment (`//` or a trailing `/`) returns 404 before routing. `/ask//reply` and `/ask//transcript` no longer collapse into valid routes. Authentication still precedes routing.
+
+## ADR-43 Final execution-boundary corrections for reader accounting and Writer admission
+
+The independent verification of `25ecc67` closed F1, F3 and F5. It reproduced two failure paths in ADR-42: one in reader accounting (F2) and one in Writer admission (F4). Both are corrected locally (2026-12-01). Neither is deployed. The full verification report was not in the workspace; the scenarios below were reconstructed from its summary.
+
+**F2 Reader accounting and deadline.** ADR-42's separate reader status call is removed. A status-call failure was treated as "reader open", and the next read was booked and charged although the reader refused it. A stalled status call held the tool past the turn deadline.
+- **The reader reports the outcome itself.** Think now calls `DocumentAgent.readOriginalForTurn`, which returns one of three outcomes:
+  - `executed: false` for a refusal it confirms before its first side effect: reader closed, deadline passed, or another selection in progress. ProjectAgent removes the booked row in the same tick, so the read is not charged and never counts as an inspection.
+  - `executed: true` with the reading, when the selection succeeds.
+  - `executed: true` with the error and the reader's own closure flag, for a failure after it started. The read stays charged, and a closed reader closes the lane before the next waiter wakes.
+  Preflight and `readOriginal` are unchanged.
+- **Uncertain state stays charged.** A read call that throws, or does not answer before the turn deadline or cancellation, has an unknown execution state. It stays charged, is labelled `uncertain`, and closes the lane, so nothing else is handed to that reader in the turn. A late answer is ignored. The read call is bounded by the deadline and the abort signal.
+- **Closed lanes persist.** A closed lane is never removed by its last holder, so no later request opens a fresh lane. Turn cleanup removes it after the bounded wait.
+- **Bounded cleanup.** Turn cleanup's reader stop is now bounded like the wait for the active selection.
+- **Refusal reason.** A request woken when the deadline has passed is refused as `deadline`, even if the same deadline also closed the lane.
+- **Unchanged:** lane ownership, authorization, digest checks, the hard execution deadline and all limits.

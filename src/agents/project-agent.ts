@@ -21,7 +21,7 @@ import { documentProductionEnabled, ProductionInput, productionResult, productio
 import { TASK_SKILLS } from "../tasks/skills";
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
-import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest } from "../runtime/document-reader";
+import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
@@ -446,9 +446,9 @@ export class ProjectAgent extends Think<Env> {
     // The durable request record is the single source of the turn deadline.
     const deadlineAt = (this.#row("run_id = ?", row.run_id) ?? row).created_at + profile.durationMs;
     const executed = () => sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one().n;
-    const refuse = (refusal: "read_limit" | "deadline" | "turn_ended" | "reader_closed") => ({
+    const refuse = (refusal: "read_limit" | "deadline" | "turn_ended" | "reader_closed" | "reader_busy") => ({
       error: { read_limit: "original read limit reached", deadline: "reader turn has ended", turn_ended: "the turn ended before this selection ran",
-        reader_closed: "the reader closed before this selection ran" }[refusal],
+        reader_closed: "the reader closed before this selection ran", reader_busy: "the reader was still processing another selection" }[refusal],
       executed: false as const, refusal, detail: "Refused before execution. It did not use the original-read allowance." });
     // Admission never throws once the deadline has passed: #bound() rejects an expired turn, which is reported as the deadline refusal.
     const admission = (): "ok" | "deadline" | "turn_ended" => {
@@ -481,34 +481,63 @@ export class ProjectAgent extends Think<Env> {
         new Promise<void>((resolve) => { onAbort = resolve; signal?.addEventListener("abort", onAbort, { once: true }); })]);
       lane.queued--;
       waiting = false;
-      // A reader stops itself after a failed or overrunning selection without closing this lane. Ask it before booking, so a request
-      // that could never reach parser execution is refused uncharged, and close the lane so later requests are refused at once.
-      if (!lane.closed && admission() === "ok" && await this.originalReaderClosed(row.run_id).catch(() => false)) this.#closeLane(lane);
       // Woken by closure, cancellation or the deadline while an earlier selection may still run: never book in that case.
       // Everything from here to the booking runs in one tick.
-      if (lane.closed) return refuse("reader_closed");
+      // An expired turn is reported as the deadline even when the deadline also closed the lane.
       const state = admission();
+      if (state === "deadline") return refuse(state);
+      if (lane.closed) return refuse("reader_closed");
       if (state !== "ok") return refuse(state);
       const n = executed();
       if (n >= profile.maxOriginalReads) return refuse("read_limit");
       const ordinal = n + 1;
       sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at) VALUES (?,?,?,?)",
         row.run_id, ordinal, productionProposalId ?? input.source, Date.now());
+      const fail = (detail: string, uncertain = false) => {
+        sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?", Date.now(), detail.slice(0, 240), row.run_id, ordinal);
+        return { error: "original reader did not complete this selection", executed: true as const, detail: detail.slice(0, 180), ...(uncertain ? { uncertain: true as const } : {}) };
+      };
       const run = (async () => {
+        // The reader call is bounded by the turn deadline and cancellation. A call that throws or does not answer in time has an unknown
+        // execution state: it stays charged and the lane closes, so nothing else is handed to this reader in the turn. A late answer is ignored.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let onStop: (() => void) | undefined;
+        const call = this.readBookedOriginal({ caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
+          deadlineAt, input, ...(productionProposalId ? { productionProposalId } : {}) });
+        call.catch(() => undefined);
+        let outcome: TurnReadOutcome | "unanswered";
         try {
-          const { initializationMs, stagingMs, processingMs, ...raw } = await this.readBookedOriginal({
-            caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
-            deadlineAt, input, ...(productionProposalId ? { productionProposalId } : {})
-          });
-          if (admission() !== "ok") throw new Error("reader turn has ended");
-          sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
-            initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
-          return { reading: normalizeDocumentReading(raw), ordinal };
+          outcome = await Promise.race([call, new Promise<"unanswered">((resolve) => {
+            timer = setTimeout(() => resolve("unanswered"), Math.max(0, deadlineAt - Date.now()));
+            onStop = () => resolve("unanswered");
+            signal?.addEventListener("abort", onStop, { once: true });
+          })]);
         } catch (error) {
-          sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?",
-            Date.now(), (error as Error).message.slice(0, 240), row.run_id, ordinal);
-          return { error: "original reader did not complete this selection", executed: true as const, detail: (error as Error).message.slice(0, 180) };
+          this.#closeLane(lane);
+          return fail(`reader call failed; execution state unknown: ${(error as Error).message}`, true);
+        } finally {
+          clearTimeout(timer);
+          if (onStop) signal?.removeEventListener("abort", onStop);
         }
+        if (outcome === "unanswered") {
+          this.#closeLane(lane);
+          return fail("reader did not answer before the turn deadline or cancellation; execution state unknown", true);
+        }
+        if (!outcome.executed) {
+          // Confirmed by the reader before any side effect: un-book in the same tick, so the allowance and inspections never see it.
+          sql.exec("DELETE FROM think_reader WHERE run_id=? AND ordinal=?", row.run_id, ordinal);
+          if (outcome.refusal === "reader_closed") this.#closeLane(lane);
+          return refuse(outcome.refusal);
+        }
+        if ("error" in outcome) {
+          if (outcome.readerClosed) this.#closeLane(lane);
+          return fail(outcome.error);
+        }
+        if (admission() !== "ok") return fail("reader turn has ended");
+        const { initializationMs, stagingMs, processingMs, ...raw } = outcome.reading;
+        sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
+          initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
+        return { reading: normalizeDocumentReading(raw), ordinal };
       })();
       lane.active = run;
       try { return await run; } finally { if (lane.active === run) lane.active = null; }
@@ -518,18 +547,14 @@ export class ProjectAgent extends Think<Env> {
       clearTimeout(timer);
       if (onAbort) signal?.removeEventListener("abort", onAbort);
       release();
-      // Only the last holder removes the lane, so the selection in progress stays reachable for closure until it returns.
-      if (lane.holders === 0 && this.#readLanes.get(row.run_id) === lane) this.#readLanes.delete(row.run_id);
+      // Only the last holder removes an open lane, so the selection in progress stays reachable for closure until it returns.
+      // A closed lane stays for the rest of the turn, so no later request can open a fresh one; turn cleanup removes it.
+      if (lane.holders === 0 && !lane.closed && this.#readLanes.get(row.run_id) === lane) this.#readLanes.delete(row.run_id);
     }
   }
 
-  protected readBookedOriginal(request: DocumentReadRequest) {
-    return this.env.DocumentAgent.getByName(`reader-${request.runId}`).readOriginal(request);
-  }
-
-  /** Whether the turn's reader has closed itself. Reads only the reader's own record and never starts a container. */
-  protected originalReaderClosed(runId: string) {
-    return this.env.DocumentAgent.getByName(`reader-${runId}`).originalReaderClosed(runId);
+  protected readBookedOriginal(request: DocumentReadRequest): Promise<TurnReadOutcome> {
+    return this.env.DocumentAgent.getByName(`reader-${request.runId}`).readOriginalForTurn(request);
   }
 
   protected async stopBookedOriginal(runId: string) {
@@ -609,9 +634,12 @@ export class ProjectAgent extends Think<Env> {
     // Close the lane first so no queued selection is booked while the reader is destroyed. The selection in progress is interrupted
     // by the stop and keeps its booked, failed record; wait boundedly for it so that record is final.
     const active = taskOf(row) === "workspace" ? this.closeReadLane(row.run_id) : null;
+    const bounded = (work: Promise<unknown>) => Promise.race([work, new Promise((resolve) => setTimeout(resolve, READER_CLOSE_WAIT_MS))]).catch(() => undefined);
     if (taskOf(row) === "workspace" && this.#sql().exec("SELECT 1 FROM think_reader WHERE run_id=? LIMIT 1", row.run_id).toArray().length)
-      await this.stopBookedOriginal(row.run_id).catch(() => undefined);
-    if (active) await Promise.race([active, new Promise((resolve) => setTimeout(resolve, READER_CLOSE_WAIT_MS))]).catch(() => undefined);
+      await bounded(this.stopBookedOriginal(row.run_id));
+    if (active) await bounded(active);
+    const lane = this.#readLanes.get(row.run_id);
+    if (lane?.closed && lane.holders === 0) this.#readLanes.delete(row.run_id);
   }
   timelineArtifact(runId: string) {
     const row = this.#row("run_id = ?", runId);

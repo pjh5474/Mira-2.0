@@ -22,7 +22,7 @@ import READ_ORIGINAL from "../runtime/read-original.py";
 import READER_LAUNCH from "../runtime/reader-launch.py";
 import READER_REQUIREMENTS from "../runtime/reader-requirements.txt";
 import READER_SYSTEM from "../runtime/reader-system.txt";
-import { ORIGINAL_FILE_BYTES, ORIGINAL_INIT_MS, ORIGINAL_OUTPUT_BYTES, ORIGINAL_PROCESS_MS, ORIGINAL_READS_PER_TURN, originalKind, readerSelection, Reading, ReadDocumentInput, type DocumentReadRequest, type DocumentReadResult } from "../runtime/document-reader";
+import { ORIGINAL_FILE_BYTES, ORIGINAL_INIT_MS, ORIGINAL_OUTPUT_BYTES, ORIGINAL_PROCESS_MS, ORIGINAL_READS_PER_TURN, originalKind, readerSelection, Reading, ReadDocumentInput, type DocumentReadRequest, type DocumentReadResult, type TurnReadOutcome } from "../runtime/document-reader";
 import { originalsEnabled, workspaceProfile, workspaceProfileReady, WORKSPACE_PROFILE } from "../runtime/think-accounting";
 import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId, type OriginalPreflightRecord } from "../runtime/original-reader-preflight";
 
@@ -364,10 +364,20 @@ export class DocumentAgent extends DurableObject<Env> {
     }
   }
 
-  /** Reports whether this turn's reader has stopped itself. Reads only durable state; it never starts or inspects a container. */
-  async originalReaderClosed(runId: string) {
-    if (this.ctx.id.name !== `reader-${runId}` || !/^think-[0-9a-f-]{36}$/.test(runId)) throw new Error("reader identity mismatch");
-    return (await this.ctx.storage.get<boolean>("reader:closed")) === true;
+  /**
+   * Think's entry for one booked selection. Refusals confirmed before any side effect return `executed: false`; anything after that,
+   * including a failure, returns `executed: true` with the reader's own closure state, so the caller never needs a separate status call.
+   */
+  async readOriginalForTurn(req: DocumentReadRequest): Promise<TurnReadOutcome> {
+    if (this.ctx.id.name !== `reader-${req.runId}` || !/^think-[0-9a-f-]{36}$/.test(req.runId)) throw new Error("reader identity mismatch");
+    if ((await this.ctx.storage.get<boolean>("reader:closed")) === true) return { executed: false, refusal: "reader_closed" };
+    if (!Number.isSafeInteger(req.deadlineAt) || req.deadlineAt <= Date.now()) return { executed: false, refusal: "deadline" };
+    if (this.#readingOriginal) return { executed: false, refusal: "reader_busy" };
+    try {
+      return { executed: true, reading: await this.readOriginal(req) };
+    } catch (error) {
+      return { executed: true, error: (error as Error).message.slice(0, 240), readerClosed: (await this.ctx.storage.get<boolean>("reader:closed")) === true };
+    }
   }
 
   async stopOriginalReader(runId: string) {
