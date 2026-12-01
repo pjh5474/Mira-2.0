@@ -62,12 +62,15 @@ export class CaseLedger extends DurableObject<Env> {
     return await this.ctx.storage.get<ProductionProposal[]>("document-proposals") ?? [];
   }
 
-  async proposeDocument(runId: string, input: ProductionInput, snapshot: ProductionProposal["files"], priorDraft?: ProductionProposal["priorDraft"]) {
+  async proposeDocument(runId: string, input: ProductionInput, snapshot: ProductionProposal["files"], priorDraft?: ProductionProposal["priorDraft"],
+    scope?: ProductionProposal["scope"]) {
     const { files: names, ...brief } = ProductionInput.parse(input);
     const unique = [...new Set(names)];
     const files = unique.map((name) => snapshot.find((file) => file.name === name));
     if (files.some((file) => !file)) return { error: "Select only sources in the booked case snapshot" };
-    const content = { runId, ...brief, files: files.map((file) => file!), ...(priorDraft ? { priorDraft } : {}) };
+    // Optional fields enter the hashed content only when present, so earlier proposals keep their exact digests.
+    const content = { runId, ...brief, files: files.map((file) => file!), ...(priorDraft ? { priorDraft } : {}),
+      ...(scope && Object.keys(scope).length ? { scope } : {}) };
     const sha256 = await sha256Hex(new TextEncoder().encode(JSON.stringify(content)));
     return this.ctx.storage.transaction(async (txn) => {
       const state = await txn.get<CaseState>("case");

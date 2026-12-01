@@ -289,6 +289,10 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     if (m === "GET" && subId === "usage") return json({ usage: await think.lastUsage() });
     if (m === "GET" && subId === "transcript") return json({ transcript: await think.transcript(Number(url.searchParams.get("last")) || 10) });
     if (m === "GET" && subId === "history" && parts.length === 6) return json({ turns: await think.workspaceHistory() });
+    if (m === "GET" && parts.length === 7 && parts[6] === "reply" && subId && /^think-[0-9a-f-]{36}$/.test(subId)) {
+      const reply = c.runs.some((run) => run.runId === subId && run.role === "think" && run.settled) ? await think.fullReply(subId) : null;
+      return reply ? json(reply) : json({ error: "No settled reply for this run in this case" }, 404);
+    }
     if (m === "GET" && subId === "request-status" && parts.length === 6) {
       const key = url.searchParams.get("key");
       if (!key || key.length > 80) return json({ error: "invalid request key" }, 400);
@@ -378,6 +382,10 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
         ...(parentRunId ? ["Make the requested changes to a copy of the staged previous version. Use the original template as the structural reference when supplied."] : []),
         "Think inspection status for the selected inputs: " + JSON.stringify(proposal.files.map(({ name, inspected }) => ({ name, inspected: inspected === true }))) +
           ". Inspect supplied inputs as needed. Treat any claim without inspected support as unresolved and flag discrepancies for the owner.",
+        proposal.formattingOnly ? "Think declared this a formatting-only task. Do not add or change source-derived content."
+          : "Verify the brief's facts against the supplied evidence, complete the document from it and report omissions or conflicts. Do not merely transfer the brief's conclusions into the template.",
+        ...(proposal.scope?.citedNotAuthorized?.length ? ["Sources cited in the brief but not supplied to you: " + JSON.stringify(proposal.scope.citedNotAuthorized) +
+          ". Mark content that depends only on them as unverified."] : []),
         `Save the editable Word document as the file named ${JSON.stringify(proposal.output)}. Save notes.md separately with changes, pages rendered and checked, layout or structural issues, and unresolved content or evidence discrepancies. Flag discrepancies for Think and the owner without independently deciding clinical facts.`,
         proposal.instructions
       ].join("\n\n");

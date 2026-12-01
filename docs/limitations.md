@@ -66,3 +66,11 @@ The tested Responses path is Cloudflare runtime verified and paid model verified
 - **Approval execution is disabled** (P2-05 open): approvals are not yet bound to immutable source versions, actor, expiry and execution identity. Required before any execution-capable Think test.
 - **Shared Studio trust domain and Think state retention** (P2-09): no per-actor access; purge does not clear Think messages/approvals; the case list now hides internal ledgers.
 - **Legacy deterministic Timeline utility.** Study separation refuses mixed studies. Quote grounding is syntactic and document-level metadata is ungrounded. The utility lacks span/hash references and staged verification, paired settlement and download re-hashing used by the later Think artifact flow.
+
+## Added by the SIM-KESTREL remediation (2026-12-01; ADR-40)
+
+All three changes are locally exercised in the real Think SDK test worker. None is deployed or live verified.
+- **Read serialization is per Durable Object instance.** The lane is in memory and lives as long as the turn. Queued reads run one after another, so many parallel reads in one step can use more of the turn deadline. A read refused at the deadline is reported as not executed.
+- **Follow-up context still truncates.** The next workspace turn receives at most 4,000 characters of the previous reply. Only the Studio retrieval route returns the complete text.
+- **Scope classification is lexical.** A source counts as cited only when the brief names its registered name, `source-NN.txt` path or `document-NN` identifier. Paraphrased references are not detected. Only template-only proposals are refused. Whether the selected originals are sufficient remains the agent's and the owner's judgement.
+- **Model-level SIM-KESTREL deficiencies are not addressed by platform changes.** Merged deviations, cross-applied awareness dates and missing deadline calculations need separate evaluation on the recovered full response.

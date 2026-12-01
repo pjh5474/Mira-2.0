@@ -19,15 +19,42 @@ export const ProductionInput = z.strictObject({
   instructions: z.string().trim().min(1).max(12000),
   files: z.array(name).max(8),
   output: name.refine((value) => /\.docx$/i.test(value)),
-  previousProposal: ThinkProductionRun.nullable()
+  previousProposal: ThinkProductionRun.nullable(),
+  /** Declares a layout or formatting task that needs no original evidence. Absent on evidence-dependent production. */
+  formattingOnly: z.literal(true).optional()
 }).refine((value) => value.files.length > 0 || value.previousProposal !== null, "Select sources or an earlier draft");
 export type ProductionInput = z.infer<typeof ProductionInput>;
+/** Non-template sources the brief names or Think read in the proposing turn, but which the Writer will not receive. Shown to the owner and the Writer. */
+export type ProductionScope = { citedNotAuthorized?: string[]; inspectedNotAuthorized?: string[] };
 export type ProductionProposal = Omit<ProductionInput, "files"> & {
   runId: string;
   files: { name: string; sha256: string; role: string; inspected?: boolean }[];
   priorDraft?: { runId: string; name: string; sha256: string };
+  scope?: ProductionScope;
   sha256: string;
 };
+
+/**
+ * Classifies a production proposal's inputs. Evidence-dependent production must give the Writer at least one original beyond the templates
+ * when the brief cites, or Think inspected, non-template sources. Which originals to include stays the agent's choice.
+ */
+export function productionScope(input: Pick<ProductionInput, "instructions" | "files" | "formattingOnly">,
+  sources: { name: string; role?: string; alias?: string | null; documentId?: string; inspected: boolean }[]) {
+  // Catalog identifiers are "source-NN.txt" and "document-NN"; match them as whole tokens so "document-01" does not match "document-010".
+  const token = (id: string) => new RegExp(String.raw`(?<![\w.-])` + id.replace(/\./g, String.raw`\.`) + String.raw`(?![\w-])`);
+  const mentioned = (source: (typeof sources)[number]) => input.instructions.includes(source.name) ||
+    [source.alias, source.documentId].some((id) => !!id && token(id).test(input.instructions));
+  const evidence = sources.filter((source) => source.role !== "template");
+  const authorized = new Set(input.files);
+  const citedNotAuthorized = evidence.filter((source) => !authorized.has(source.name) && mentioned(source)).map((source) => source.name);
+  const inspectedNotAuthorized = evidence.filter((source) => !authorized.has(source.name) && source.inspected).map((source) => source.name);
+  const templateOnly = !evidence.some((source) => authorized.has(source.name));
+  const refused = templateOnly && input.formattingOnly !== true && (citedNotAuthorized.length > 0 || inspectedNotAuthorized.length > 0);
+  const scope: ProductionScope = {
+    ...(citedNotAuthorized.length ? { citedNotAuthorized } : {}), ...(inspectedNotAuthorized.length ? { inspectedNotAuthorized } : {})
+  };
+  return { scope, refused, templateOnly };
+}
 
 export const productionRunId = (proposalId: string) => proposalId.slice("think-".length);
 

@@ -110,23 +110,35 @@ test("registered TXT sources stay readable by catalog path in a later review tur
   const template = await fixture(tpl);
   const outputsOf = (call) => call.inputs.body.input.filter((item) => item.type === "function_call_output").map((item) => item.output);
 
-  const production = { instructions: "Prepare the OR-12 follow-up letter from the brief.", files: [tpl], output: "orchard-site-follow-up.docx", previousProposal: null };
-  await h.script([use("read", { path: "sources.txt" }), use("read", { path: "source-05.txt" }), use("proposeDocument", production),
+  // The SIM-ORCHARD pattern: Think read the visit records, then authorized only the template. That proposal is refused unsaved and the agent
+  // chooses the evidence the Writer needs.
+  const templateOnly = { instructions: "Prepare the OR-12 follow-up letter from the brief.", files: [tpl], output: "orchard-site-follow-up.docx", previousProposal: null };
+  const production = { ...templateOnly, files: [tpl, records] };
+  await h.script([use("read", { path: "sources.txt" }), use("read", { path: "source-05.txt" }), use("proposeDocument", templateOnly), use("proposeDocument", production),
     use("getDocumentProduction", {}), { kind: "text", text: "The production brief is saved for owner review." }]);
   const first = await submit(path, "Prepare an editable site follow-up letter and an internal CRA handoff.");
   const brief = await finish(path, first);
   assert.equal(brief.state, "answered");
-  assert.deepEqual(brief.activity.map(({ tool, ok }) => [tool, ok]), [["read", true], ["read", true], ["proposeDocument", true], ["getDocumentProduction", true]]);
+  assert.deepEqual(brief.activity.map(({ tool, ok }) => [tool, ok]), [["read", true], ["read", true], ["proposeDocument", false], ["proposeDocument", true], ["getDocumentProduction", true]]);
   const briefOutputs = outputsOf((await h.calls()).at(-1));
   const catalog = JSON.parse(briefOutputs[0].replace(/^\d+\t/gm, ""));
   assert.match(catalog.howToOpen, /not a workspace path/);
   assert.deepEqual(catalog.sources.map((source) => source.path ?? null), ["source-01.txt", "source-02.txt", null, "source-04.txt", "source-05.txt"]);
   assert.equal(catalog.sources[2].documentId, "document-03");
-  for (const output of briefOutputs.slice(2)) assert.match(output, /awaiting_owner_review/, "the creating turn sees its own saved proposal");
+  const refused = JSON.parse(briefOutputs[2]);
+  assert.equal(refused.error, "evidence_not_authorized");
+  assert.deepEqual(refused.inputScope.inspectedByThinkNotGiven, [records]);
+  assert.deepEqual(refused.inputScope.writerInputs, [{ name: tpl, role: "template", inspectedByThink: false }]);
+  assert.deepEqual(JSON.parse(briefOutputs[3]).inputScope.writerInputs.map((file) => [file.name, file.inspectedByThink]), [[tpl, false], [records, true]]);
+  for (const output of briefOutputs.slice(3)) assert.match(output, /awaiting_owner_review/, "the creating turn sees its own saved proposal");
 
   const route = `${path}/document-production`;
   const proposal = (await json(route)).proposals[0];
   assert.equal(proposal.runId, first.thinkRunId);
+  assert.deepEqual(proposal.files.map((file) => file.name), [tpl, records]);
+  assert.equal("scope" in proposal, false, "a proposal without scope findings keeps the earlier hashed shape");
+  const { sha256: digest, productionRunId: _run, started: _started, state: _state, retryable: _retryable, ...content } = proposal;
+  assert.equal(createHash("sha256").update(JSON.stringify(content)).digest("hex"), digest);
   await h.post("/t/production-fixture", { docx: template.toString("base64") });
   const started = await h.worker.fetch(`http://t/api/studio${route}/${proposal.runId}`, { method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-local-production-phase": "writer" },
@@ -651,6 +663,90 @@ test("the opt-in extended profile allows 24 steps and 16 original reads within t
   for (const ledger of [await h.ledger(id), await h.ledger("experiment-rt")]) {
     assert.ok(ledger.runs.every((r) => r.reservedUsd === 0.1));
   }
+});
+
+test("parallel readDocument calls in one model step are serialized and only executed reads use the allowance", async (t) => {
+  const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const { id } = await create("Synthetic parallel reads");
+  const path = `/cases/${id}`;
+  const name = "dal-release-memo.pdf";
+  await add(path, name, await readFile(new URL(`../../evals/clinical-originals/${name}`, import.meta.url)));
+  const page = { name: "readDocument", args: { source: "document-01", page: 1 } };
+  // SIM-KESTREL step 6: nine native calls in one step against a reader that admits one selection at a time.
+  await h.script([use("read", { path: "sources.txt" }), { kind: "tools", calls: Array(9).fill(page) },
+    // 9 executed + 7 more = the 16-read limit; then three in one step are refused before execution.
+    { kind: "tools", calls: Array(7).fill(page) }, { kind: "tools", calls: Array(3).fill(page) },
+    { kind: "text", text: "Written sponsor release is required." }]);
+  const submitted = await submit(path, "Read the memo and send the brief.");
+  const turn = await finish(path, submitted);
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  const reads = turn.activity.filter((event) => event.tool === "readDocument");
+  assert.equal(reads.length, 19);
+  assert.deepEqual(reads.map((event) => event.ok), [...Array(16).fill(true), ...Array(3).fill(false)], JSON.stringify(reads));
+  const calls = await h.calls();
+  const outputs = (n) => calls[n].inputs.body.input.filter((item) => item.type === "function_call_output").slice(-({ 2: 9, 3: 7, 4: 3 })[n]).map((item) => JSON.parse(item.output));
+  assert.ok(outputs(2).every((output) => output.text === "Site DAL-021 requires written sponsor release."), JSON.stringify(outputs(2)));
+  for (const output of outputs(4)) {
+    assert.equal(output.error, "original read limit reached");
+    assert.equal(output.executed, false);
+  }
+  const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.equal(record.outcome, "answered");
+  assert.equal(calls.length, 5);
+});
+
+test("a settled reply longer than the preview is labelled as a preview and retrievable in full without a model call", async (t) => {
+  const { h, request, json, create, add, submit, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const { id } = await create("Synthetic long reply");
+  const path = `/cases/${id}`;
+  await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  const long = Array.from({ length: 120 }, (_, i) => `Line ${String(i + 1).padStart(3, "0")}: synthetic follow-up detail for the evaluator.`).join("\n") + "\nFinal sentence of the full reply.";
+  assert.ok(long.length > 6000);
+  await h.script([use("read", { path: "sources.txt" }), { kind: "text", text: long }]);
+  const submitted = await submit(path, "Send the full brief.");
+  const turn = await finish(path, submitted);
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  await h.until(async () => (await h.ledger(id)).runs.find((run) => run.runId === submitted.thinkRunId)?.settled || null);
+  assert.equal(turn.reply.length, 4000);
+  assert.equal(turn.replyTruncated, true);
+  assert.equal(turn.replyChars, long.length);
+  const before = (await h.calls()).length;
+  const full = await json(`${path}/ask/${submitted.thinkRunId}/reply`);
+  assert.equal(full.text, long);
+  assert.ok(full.text.startsWith(turn.reply));
+  assert.equal(full.chars, long.length);
+  assert.equal(full.sha256, createHash("sha256").update(long).digest("hex"));
+  assert.deepEqual([full.runId, full.submissionId, full.outcome], [submitted.thinkRunId, turn.submissionId, "answered"]);
+  assert.match(full.messageId, /./);
+  assert.equal((await h.calls()).length, before, "retrieval makes no model call");
+  // Authorization and case isolation: the route needs the Studio token and the run must belong to this case.
+  const other = (await create("Other case")).id;
+  assert.equal((await request(`${path}/ask/${submitted.thinkRunId}/reply`, "GET", undefined, false)).status, 401);
+  assert.equal((await request(`/cases/${other}/ask/${submitted.thinkRunId}/reply`)).status, 404);
+  assert.equal((await request(`${path}/ask/think-00000000-0000-4000-8000-000000000000/reply`)).status, 404);
+});
+
+test("formatting-only production stays template-only and cited sources the Writer will not receive are recorded for owner review", async (t) => {
+  const { h, create, add, json, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const path = `/cases/${(await create("Synthetic production scope")).id}`;
+  const tpl = "site-visit-follow-up-template.docx";
+  await add(path, tpl, await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url)), "template");
+  await add(path, "visit-evidence.txt", await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url)), "evidence");
+  const cites = { instructions: "Apply the house heading style. Dates come from visit-evidence.txt (source-01.txt).", files: [tpl], output: "styled.docx", previousProposal: null };
+  await h.script([use("read", { path: "sources.txt" }), use("proposeDocument", cites), use("proposeDocument", { ...cites, formattingOnly: true }),
+    { kind: "text", text: "Formatting brief saved." }]);
+  const turn = await finish(path, await submit(path, "Restyle the follow-up template headings."));
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  assert.deepEqual(turn.activity.filter((event) => event.tool === "proposeDocument").map((event) => event.ok), [false, true]);
+  const outputs = (await h.calls()).at(-1).inputs.body.input.filter((item) => item.type === "function_call_output").map((item) => item.output);
+  assert.deepEqual(JSON.parse(outputs[1]).inputScope.citedInBriefNotGiven, ["visit-evidence.txt"]);
+  assert.equal(JSON.parse(outputs[2]).inputScope.formattingOnly, true);
+  const [proposal] = (await json(`${path}/document-production`)).proposals;
+  assert.equal(proposal.formattingOnly, true);
+  assert.deepEqual(proposal.scope, { citedNotAuthorized: ["visit-evidence.txt"] });
+  assert.deepEqual(proposal.files.map((file) => file.name), [tpl]);
+  const { sha256: digest, productionRunId: _run, started: _started, state: _state, retryable: _retryable, ...content } = proposal;
+  assert.equal(createHash("sha256").update(JSON.stringify(content)).digest("hex"), digest, "the owner approves the scope annotation inside the digest");
 });
 
 test("SIM-KESTREL company fixtures register as one coherent case under the extended profile", async (t) => {

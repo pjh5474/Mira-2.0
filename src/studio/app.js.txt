@@ -424,6 +424,21 @@ function workspacePanel(id) {
   return card;
 }
 
+const withoutSandboxLinks = (value) => value.replace(/\[([^\]\n]+)\]\(sandbox:[^)\n]+\)|sandbox:\/[^\s)]+/g, "");
+// The history view carries a 4,000-character preview. The complete settled reply is fetched from its own authorized route on request.
+function replyPreview(path, turn, body) {
+  const note = h("p", { class: "muted" }, `미리보기 · 전체 ${turn.replyChars.toLocaleString()}자 중 앞 4,000자만 표시합니다.`);
+  const show = h("button", { class: "secondary", onclick: async () => {
+    show.disabled = true;
+    const r = await apiJson("GET", `${path}/ask/${turn.runId}/reply`);
+    if (!r.ok || r.data?.runId !== turn.runId || typeof r.data.text !== "string") { note.textContent = `전체 답변을 불러오지 못했습니다 (${r.status}).`; show.disabled = false; return; }
+    body.textContent = withoutSandboxLinks(r.data.text);
+    note.textContent = `전체 답변 · ${r.data.chars.toLocaleString()}자 · SHA-256 ${r.data.sha256}`;
+    show.remove();
+  } }, "전체 답변 보기");
+  return h("div", null, body, note, show);
+}
+
 function workspaceTurn(path, turn) {
   const text = (value) => h("p", { class: "conversation-text" }, value);
   const sources = h("details", null, h("summary", null, `요청 당시 문서 · 읽은 문서 ${turn.sources.filter((s) => s.consulted).length}/${turn.sources.length}`),
@@ -437,12 +452,12 @@ function workspaceTurn(path, turn) {
   const artifact = turn.artifact;
   const artifactPath = artifact && artifact.downloadPath === `/api/studio${path}/runs/${turn.runId}/artifacts/${artifact.name}` ? artifact.downloadPath.slice("/api/studio".length) : null;
   const workbookUnavailable = !artifactPath && turn.state !== "in_progress" && !turn.settling && turn.activity.some((event) => event.tool === "buildWorkbook");
-  const reply = turn.reply?.replace(/\[([^\]\n]+)\]\(sandbox:[^)\n]+\)|sandbox:\/[^\s)]+/g, "");
+  const reply = turn.reply && withoutSandboxLinks(turn.reply);
   return h("article", { class: "card" },
     h("div", { class: "row" }, h("strong", null, "사용자"), turn.skillDraft ? h("span", { class: "pill" }, "스킬 초안") : null,
       h("span", { class: "pill" }, turnLabels[turn.state] || turn.state),
       turn.settling ? h("span", { class: "pill" }, "정산 확인 중") : null), text(turn.request),
-    reply ? h("div", null, h("strong", null, "Think"), text(reply)) : null,
+    reply ? h("div", null, h("strong", null, "Think"), turn.replyTruncated ? replyPreview(path, turn, text(reply)) : text(reply)) : null,
     turn.notice ? h("p", { class: "muted" }, turn.notice) : null,
     workbookUnavailable ? h("p", { class: "muted" }, "다운로드할 워크북이 없습니다.") : null,
     h("details", null, h("summary", null, `도구 활동 · ${turn.activity.length}`),
@@ -566,6 +581,9 @@ async function renderDocumentProposals(caseId) {
       h("summary", null, `문서 제작 제안 · ${proposal.output}`),
       h("p", { class: "muted" }, `제안 ${proposal.runId} · SHA-256 ${proposal.sha256}`),
       h("ul", null, proposal.files.map((file) => h("li", null, `${file.name} · ${file.role} · ${file.inspected ? "Think 확인" : "Think 미확인"}`))),
+      proposal.formattingOnly ? h("p", { class: "muted" }, "Think가 원본 근거가 필요 없는 서식 작업으로 표시했습니다.") : null,
+      proposal.scope?.citedNotAuthorized?.length ? h("p", { class: "muted" }, `지시문에 인용되었지만 Writer에게 제공되지 않는 문서: ${proposal.scope.citedNotAuthorized.join(", ")}`) : null,
+      proposal.scope?.inspectedNotAuthorized?.length ? h("p", { class: "muted" }, `Think가 읽었지만 Writer에게 제공되지 않는 문서: ${proposal.scope.inspectedNotAuthorized.join(", ")}`) : null,
       proposal.previousProposal ? h("p", null, `이전 제작 제안 ${proposal.previousProposal}`) : null,
       proposal.priorDraft ? h("p", { class: "muted" }, `${proposal.priorDraft.name} · SHA-256 ${proposal.priorDraft.sha256}`) : null,
       h("pre", { class: "conversation-text" }, proposal.instructions),

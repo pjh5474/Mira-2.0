@@ -102,7 +102,8 @@ test("emergency shutdown acts before status verification and preserves the disti
   const deploy = async (flags) => { calls.push(flags); return "version"; };
   await assert.rejects(emergencyEcho(deploy, async () => { throw new Error("status unavailable"); }), /status unavailable/);
   assert.deepEqual(calls, [{ MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false",
-    MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false" }]);
+    MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false",
+    MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" }]);
   assert.equal(await emergencyEcho(deploy, async (mode, expect) => {
     assert.equal(mode, "echo");
     assert.equal(expect.version, "version");

@@ -17,7 +17,7 @@ import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilitie
 import { startUtility } from "../utilities/service";
 import { clinicalSkillEntries, technicalSkillEntries } from "../utilities/skill-files";
 import { approvedSkillSource, SkillDraftInput } from "../studio/authored-skills";
-import { documentProductionEnabled, ProductionInput, productionResult, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES } from "../studio/document-production";
+import { documentProductionEnabled, ProductionInput, productionResult, productionScope, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES } from "../studio/document-production";
 import { TASK_SKILLS } from "../tasks/skills";
 import { makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
@@ -69,8 +69,10 @@ type TurnCtx = Parameters<Think<Env>["beforeTurn"]>[0];
 export type RequestState = "pending_approval" | "answered" | "empty" | "refused" | "failed" | "in_progress" | "uncertain_usage" | "partial_completion";
 type RequestOutcome = { state: RequestState; notice: string; proposals: { executionId: string; input: unknown }[] };
 type SubmissionView = NonNullable<Awaited<ReturnType<Think<Env>["inspectSubmission"]>>> & {
-  outcome?: RequestOutcome; thinkRunId?: string; reply?: string; artifact?: ReturnType<ProjectAgent["timelineArtifact"]>;
+  outcome?: RequestOutcome; thinkRunId?: string; reply?: string; replyChars?: number; replyTruncated?: boolean; artifact?: ReturnType<ProjectAgent["timelineArtifact"]>;
 };
+/** Studio views and follow-up context show at most this many reply characters. The complete settled reply has its own route. */
+const REPLY_PREVIEW_CHARS = 4000;
 const TIMELINE_PARTIAL_NOTICE = "타임라인 초안은 저장되었지만 최종 답변을 완료하지 못했습니다. 실행 이력에서 초안을 다운로드할 수 있습니다.";
 const WORKSPACE_PARTIAL_NOTICE = "워크북 초안은 저장되었지만 최종 답변을 완료하지 못했습니다. 초안을 다운로드할 수 있습니다.";
 
@@ -290,23 +292,34 @@ export class ProjectAgent extends Think<Env> {
       if (this.#production(row)) {
         const ledger = this.env.CaseLedger.getByName(this.name);
         publish.proposeDocument = tool({
-          description: "Save one reviewable DOCX production brief for owner handoff to the Claude specialist. Give evidence-backed content, source locations, targeted changes, preservation and output requirements, and unresolved items. Use exact registered file names. For a revision specify the prior proposal ID, otherwise use null.",
+          description: "Save one reviewable DOCX production brief for owner handoff to the Claude specialist. Give evidence-backed content, source locations, targeted changes, preservation and output requirements, and unresolved items. Use exact registered file names. For a revision specify the prior proposal ID, otherwise use null. " +
+            "files is the complete set the specialist can open: it cannot open sources you only cite in the brief or inspected yourself. Templates give structure, not evidence. " +
+            "For evidence-dependent content, include the originals the specialist needs to verify the facts, find omissions and complete the document; choose them by relevance, not all case files. " +
+            "Set formattingOnly to true only for layout or formatting work that needs no source evidence.",
           inputSchema: ProductionInput,
           execute: async (input, options) => {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted ||
                 this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("production proposal is not admitted");
             const activity = this.#sql().exec<{ tool: string; detail: string | null }>(
               "SELECT tool,detail FROM think_activity WHERE run_id=? AND ok=1", row.run_id).toArray();
+            const inspectedSource = (source: (typeof sources)[number]) => activity.some(({ tool, detail }) =>
+              ((tool === "read" || tool === "grep") && !!source.alias && detail === source.alias) ||
+              (tool === "readDocument" && !!source.documentId && detail === source.documentId));
             const selected = sources.filter((source) => input.files.includes(source.name));
             const files = await Promise.all(selected.map(async (source) => {
               const file = config.sources?.files.find((item) => item.name === source.name && item.sha256 === source.sha256);
               if (!await writerSource(this.env, this.name, file)) return null;
-              const inspected = activity.some(({ tool, detail }) =>
-                ((tool === "read" || tool === "grep") && !!source.alias && detail === source.alias) ||
-                (tool === "readDocument" && !!source.documentId && detail === source.documentId));
-              return { name: source.name, sha256: source.sha256, role: source.role, inspected };
+              return { name: source.name, sha256: source.sha256, role: source.role, inspected: inspectedSource(source) };
             }));
             if (files.some((file) => !file) || selected.length !== new Set(input.files).size) return { error: "Selected file is unavailable for Writer processing" };
+            const { scope, refused } = productionScope(input, sources.map((source) => ({ ...source, inspected: inspectedSource(source) })));
+            const inputScope = {
+              writerInputs: files.map((file) => ({ name: file!.name, role: file!.role, inspectedByThink: file!.inspected })),
+              citedInBriefNotGiven: scope.citedNotAuthorized ?? [], inspectedByThinkNotGiven: scope.inspectedNotAuthorized ?? [],
+              ...(input.formattingOnly ? { formattingOnly: true } : {})
+            };
+            if (refused) return { error: "evidence_not_authorized", inputScope,
+              detail: "Not saved. The Writer would receive only templates, but this brief cites or you inspected source evidence. Add the originals the specialist needs to verify and complete the document, or set formattingOnly to true if the task needs no source evidence." };
             let priorDraft;
             if (input.previousProposal) {
               const [state, proposals] = await Promise.all([ledger.view(), ledger.documentProposals()]);
@@ -315,8 +328,8 @@ export class ProjectAgent extends Think<Env> {
               if (result?.state !== "succeeded" || result.file.size > WRITER_ARTIFACT_BYTES) return { error: "Earlier editable draft is unavailable for Writer processing" };
               priorDraft = { runId: result.runId, name: result.file.name, sha256: result.file.sha256 };
             }
-            const saved = await ledger.proposeDocument(row.run_id, input, files.filter((file) => file !== null), priorDraft);
-            return "proposalId" in saved ? { ...saved, ...PENDING_PROPOSAL } : saved;
+            const saved = await ledger.proposeDocument(row.run_id, input, files.filter((file) => file !== null), priorDraft, scope);
+            return "proposalId" in saved ? { ...saved, ...PENDING_PROPOSAL, inputScope } : saved;
           }
         });
         publish.getDocumentProduction = tool({
@@ -342,10 +355,10 @@ export class ProjectAgent extends Think<Env> {
             return { proposalId, instructions: proposal.instructions, ...result };
           }
         });
-        context = (context ?? "") + "\nFor high-fidelity Word work, base clinical claims only on original evidence or registered readings you actually inspected and cite exact locations. Label uninspected inputs explicitly and direct the Writer to flag discrepancies for the owner. Authorized templates and other production inputs may be delegated for specialist inspection. Keep layout findings separate from clinical conclusions.";
+        context = (context ?? "") + "\nFor high-fidelity Word work, base clinical claims only on original evidence or registered readings you actually inspected and cite exact locations. Label uninspected inputs explicitly and direct the Writer to flag discrepancies for the owner. The specialist opens only the files listed in the proposal. Templates may be delegated for specialist inspection, and evidence-dependent content needs the relevant originals listed too. Keep layout findings separate from clinical conclusions.";
       }
       if (this.#originals(row)) publish.readDocument = tool({
-        description: "Read one authorized original by document ID from sources.txt. Use known selectors directly, or omit them for an outline when needed. PDF: page and optional table number. DOCX: paragraph block or body table number. The DOCX outline contains abbreviated paragraph previews. XLSX: sheet and optional A1 range of at most 48 cells. Use returned locations and evidence references. OCR and recalculation are unavailable.",
+        description: "Read one authorized original by document ID from sources.txt. Use known selectors directly, or omit them for an outline when needed. PDF: page and optional table number. DOCX: paragraph block or body table number. The DOCX outline contains abbreviated paragraph previews. XLSX: sheet and optional A1 range of at most 48 cells. Use returned locations and evidence references. Several selections requested together are read one at a time; only executed selections count toward the turn's read limit. OCR and recalculation are unavailable.",
         inputSchema: ReadDocumentInput,
         execute: async (input, options) => {
           const source = sources.find((item) => item.documentId === input.source);
@@ -380,30 +393,62 @@ export class ProjectAgent extends Think<Env> {
       (JSON.parse(row.config) as WorkspaceConfig).documentProduction === true;
   }
 
+  /**
+   * Native parallel tool calls can request several originals in one model step, while the turn's reader admits one selection at a time.
+   * Reads of a turn therefore wait in one bounded in-memory lane. A request takes a queue slot only while executed and queued reads stay
+   * within the profile limit. It books a reader ordinal only when its selection is handed to the reader, after the turn, abort signal and
+   * deadline are checked again. Requests refused before execution never consume the original-read allowance.
+   */
+  #readLanes = new Map<string, { tail: Promise<void>; queued: number }>();
+
   async #readForTurn(row: Row, input: DocumentReadRequest["input"], source: { name: string; sha256: string },
     signal?: AbortSignal, productionProposalId?: string) {
-    if (signal?.aborted || this.#bound().run_id !== row.run_id || !this.#originals(row) ||
-        this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("original read is not admitted");
+    const admitted = () => !signal?.aborted && this.#bound().run_id === row.run_id && this.#originals(row) &&
+      !this.#calls(row.run_id).some((call) => call.state !== "usage");
+    if (!admitted()) throw new Error("original read is not admitted");
     readerSelection(originalKind(source.name)!, input);
     const sql = this.#sql();
-    const { n } = sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one();
-    if (n >= workspaceProfile(this.env).maxOriginalReads) return { error: "original read limit reached" };
-    const ordinal = n + 1;
-    sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at) VALUES (?,?,?,?)",
-      row.run_id, ordinal, productionProposalId ?? input.source, Date.now());
+    const profile = workspaceProfile(this.env);
+    const deadlineAt = row.created_at + profile.durationMs;
+    const executed = () => sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one().n;
+    const lane = this.#readLanes.get(row.run_id) ?? { tail: Promise.resolve(), queued: 0 };
+    if (executed() + lane.queued >= profile.maxOriginalReads) {
+      return { error: "original read limit reached", executed: false, detail: "Refused before execution. It did not use the original-read allowance." };
+    }
+    this.#readLanes.set(row.run_id, lane);
+    lane.queued++;
+    const prior = lane.tail;
+    let release!: () => void;
+    const mine = new Promise<void>((resolve) => { release = resolve; });
+    const next = prior.then(() => mine);
+    lane.tail = next;
     try {
-      const { initializationMs, stagingMs, processingMs, ...raw } = await this.readBookedOriginal({
-        caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
-        deadlineAt: row.created_at + workspaceProfile(this.env).durationMs, input, ...(productionProposalId ? { productionProposalId } : {})
-      });
-      if (signal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
-      sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
-        initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
-      return { reading: normalizeDocumentReading(raw), ordinal };
-    } catch (error) {
-      sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?",
-        Date.now(), (error as Error).message.slice(0, 240), row.run_id, ordinal);
-      return { error: "original reader did not complete this selection", detail: (error as Error).message.slice(0, 180) };
+      await prior;
+      lane.queued--;
+      if (!admitted()) throw new Error("original read is not admitted");
+      if (Date.now() >= deadlineAt) return { error: "reader turn has ended", executed: false, detail: "Refused before execution. It did not use the original-read allowance." };
+      const n = executed();
+      if (n >= profile.maxOriginalReads) return { error: "original read limit reached", executed: false, detail: "Refused before execution. It did not use the original-read allowance." };
+      const ordinal = n + 1;
+      sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at) VALUES (?,?,?,?)",
+        row.run_id, ordinal, productionProposalId ?? input.source, Date.now());
+      try {
+        const { initializationMs, stagingMs, processingMs, ...raw } = await this.readBookedOriginal({
+          caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
+          deadlineAt, input, ...(productionProposalId ? { productionProposalId } : {})
+        });
+        if (signal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
+        sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
+          initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
+        return { reading: normalizeDocumentReading(raw), ordinal };
+      } catch (error) {
+        sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?",
+          Date.now(), (error as Error).message.slice(0, 240), row.run_id, ordinal);
+        return { error: "original reader did not complete this selection", executed: true, detail: (error as Error).message.slice(0, 180) };
+      }
+    } finally {
+      release();
+      if (lane.tail === next && this.#readLanes.get(row.run_id) === lane) this.#readLanes.delete(row.run_id);
     }
   }
 
@@ -934,7 +979,7 @@ export class ProjectAgent extends Think<Env> {
       elapsedMs: current.terminal_at === null ? null : Math.max(0, current.terminal_at - current.created_at),
       settling, occupiesSlot: current.settle_kind !== "release" || settling,
       ...(config.skillDraft ? { skillDraft: true } : {}),
-      reply: status?.reply, artifact: status?.artifact,
+      reply: status?.reply, replyChars: status?.replyChars, replyTruncated: status?.replyTruncated, artifact: status?.artifact,
       activity: activity.map((event) => ({ tool: event.tool, ok: !!event.ok,
         detail: sources.find((file) => event.detail && (file.alias === event.detail || file.documentId === event.detail))?.name ?? event.detail })),
       sources: sources.map((source) => ({ ...source, consulted: activity.some((event) => event.ok &&
@@ -978,15 +1023,32 @@ export class ProjectAgent extends Think<Env> {
     const outcome = await this.#outcome(row.run_id, s.messageId);
     if (!isDocumentTask(row)) return { ...s, outcome };
     const current = this.#row("run_id = ?", row.run_id)!;
-    const reply = current.outcome === "step_limit" ? "" : s.messageId
-      ? messageText(this.messages.find((m) => m.id === s.messageId)).slice(0, 4000) : undefined;
+    const full = current.outcome === "step_limit" ? "" : s.messageId ? messageText(this.messages.find((m) => m.id === s.messageId)) : undefined;
+    const reply = full?.slice(0, REPLY_PREVIEW_CHARS);
+    const preview = full === undefined ? {} : { replyChars: full.length, replyTruncated: full.length > REPLY_PREVIEW_CHARS };
     const artifact = await this.#availableWorkbook(current);
     if (artifact && (artifact.partial || outcome.state === "empty")) {
       const notice = current.outcome === "step_limit" ? `${outcome.notice} 저장된 워크북 초안을 다운로드할 수 있습니다.`
         : taskOf(row) === "workspace" ? WORKSPACE_PARTIAL_NOTICE : TIMELINE_PARTIAL_NOTICE;
-      return { ...s, outcome: { ...outcome, state: "partial_completion" as const, notice }, thinkRunId: row.run_id, reply, artifact };
+      return { ...s, outcome: { ...outcome, state: "partial_completion" as const, notice }, thinkRunId: row.run_id, reply, ...preview, artifact };
     }
-    return { ...s, outcome, thinkRunId: row.run_id, reply, artifact };
+    return { ...s, outcome, thinkRunId: row.run_id, reply, ...preview, artifact };
+  }
+
+  /**
+   * The complete stored reply of one settled document-task run, for authorized owners and evaluators. Read-only: it never finalizes,
+   * settles, delivers or dispatches anything, and works while Think is disabled (echo), so an earlier run can be recovered without a model call.
+   */
+  async fullReply(runId: string) {
+    const row = this.#row("run_id = ?", runId);
+    if (!row || !isDocumentTask(row) || !row.submission_id || row.settle_kind !== "settle" || !row.cost_known || !row.exp_ack || !row.case_ack ||
+        row.outcome === "step_limit") return null;
+    const submission = await this.inspectSubmission(row.submission_id);
+    const message = submission?.messageId ? this.messages.find((m) => m.id === submission.messageId && m.role === "assistant") : undefined;
+    if (!message) return null;
+    const text = messageText(message);
+    return { runId: row.run_id, submissionId: row.submission_id, messageId: message.id, outcome: row.outcome, chars: text.length,
+      previewChars: REPLY_PREVIEW_CHARS, sha256: await sha256(text), text };
   }
 
   /** Deterministic outcome for the user, derived from records (never from the model's prose): a parked proposal, an answer, an empty completion, a refusal or a failure. */

@@ -45,9 +45,24 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 - the Studio checkbox reset;
 - coverage of the real production-draft read authorization.
 
-**Current milestone: controlled company knowledge (ADR-37). SIM-KESTREL live execution is paused after the brief turn (FAIL on overall acceptance).** Both ledgers settled $0.004993. The reader is inactive. The proposal (`9f0faf78…`) authorizes only the MVR V2.1 template as Writer input. Confirmed platform defects, not yet fixed:
-- parallel `readDocument` calls refused by the single-selection reader still consume the read budget;
-- the Studio reply view truncates at 4,000 characters.
+**Current milestone: controlled company knowledge (ADR-37). SIM-KESTREL live execution is paused after the brief turn (FAIL on overall acceptance).** Both ledgers settled $0.004993. The reader is inactive. The proposal (`9f0faf78…`) authorizes only the MVR V2.1 template as Writer input and is not approved for execution.
+
+**Platform remediation (ADR-40) is locally exercised only.** It is not deployed and needs independent code review first.
+- Parallel `readDocument` calls are serialized per turn. Refused requests no longer consume reads.
+- A read-only route returns the complete settled reply. Studio labels the preview.
+- Template-only proposals are refused when the brief cites, or Think inspected, source evidence, unless they are declared formatting-only.
+
+Recovering the full SIM-KESTREL brief reply needs an authorized echo deploy, then `scripts/recover-reply.mjs`. [Remediation and recovery](experiments/sim-kestrel-results.md#platform-remediation-after-the-brief-turn-2026-12-01-local-only)
+
+**Comparative evaluation readiness:**
+- Mira's Think path accepts only `openai/gpt-6-luna` for workspace turns: `ask`, `workspaceProfileReady` and `mode-vars`.
+- A GPT-6.2-Sol primary agent would need these changes:
+  - a verified price row in `pricing.ts`;
+  - removal of the hard Luna checks in favour of the priced Responses model;
+  - recomputed request, case and experiment reservations;
+  - a Sol compatibility smoke.
+- The Claude Writer model is already configurable through `MIRA_MODEL` (Sonnet and Opus are priced).
+- Direct Claude and ChatGPT baselines run outside Mira and need only a shared input pack and a capture protocol.
 
 The Writer run awaits the owner's decision. The review phase `kestrel-review-01` is not deployed. [Brief results](experiments/sim-kestrel-results.md)
 - **Fixtures:** fully synthetic: five fictional SOPs, a PMP, a hospital IRB policy, five Working Files and four text sources. They live in `evals/company-knowledge/sim-kestrel/` and are built by `scripts/fixtures/`, with the PDFs printed by the installed Edge and the XLSX built with openpyxl. All carry the research-derived conflicts.

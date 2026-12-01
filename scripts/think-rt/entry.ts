@@ -70,6 +70,14 @@ export class ThinkTestAgent extends ProjectAgent {
       return { ...selection, limitations: "Main document body. Page layout is not included.", truncated: false,
         initializationMs: 0, stagingMs: 0, processingMs: 1 };
     }
+    // The real reader Durable Object admits one selection at a time ("read one original selection at a time").
+    if (this.#readerBusy) throw new Error("read one original selection at a time");
+    this.#readerBusy = true;
+    try { return await this.#testRead(request); } finally { this.#readerBusy = false; }
+  }
+  #readerBusy = false;
+  async #testRead(request: DocumentReadRequest) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
     const view = await this.env.CaseLedger.getByName(this.name).view();
     const source = view.files.find((f) => f.name === request.sourceName && f.sha256 === request.sha256);
     if (!source || request.caseId !== this.name) throw new Error("test reader scope mismatch");
@@ -136,6 +144,7 @@ export { ThinkTestAgent as ProjectAgent };
 /** Responses-route options on text/tool steps: `cached` input tokens, `terminal` (completed|incomplete|failed|none = the stream just ends|dup = the terminal event twice), `reasoning` tokens, `total` (override), `usageRaw` (replace the usage object). `http` = the gateway answers with that status. */
 type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null; delayMs?: number; cached?: number; terminal?: string; reasoning?: number; total?: number; usageRaw?: unknown }
   | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null; cached?: number; terminal?: string; commentary?: string }
+  | { kind: "tools"; calls: { name: string; args: unknown }[]; usage?: { p: number; c: number } | null; cached?: number; terminal?: string }
   | { kind: "preview"; action: string }
   | { kind: "error"; message: string } | { kind: "hang" } | { kind: "http"; status: number };
 
@@ -190,7 +199,7 @@ async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiL
   if (step.kind === "error") throw new Error(step.message);
   if (step.kind === "hang") await new Promise(() => undefined);
   if (step.kind === "http") return new Response(JSON.stringify({ error: { message: "provider error", type: "server_error" } }), { status: step.status, headers: { "content-type": "application/json" } });
-  const s = (step.kind === "preview" ? resolvePreviewStep(step.action, body.input) : step) as Extract<Step, { kind: "text" | "tool" }>;
+  const s = (step.kind === "preview" ? resolvePreviewStep(step.action, body.input) : step) as Extract<Step, { kind: "text" | "tool" | "tools" }>;
   const p = s.usage === null ? null : (s.usage?.p ?? 100), c = s.usage === null ? 0 : (s.usage?.c ?? 10);
   const reasoning = "reasoning" in s ? s.reasoning : undefined;
   const usage = p === null ? undefined : (s as { usageRaw?: unknown }).usageRaw ?? { input_tokens: p, input_tokens_details: { cached_tokens: s.cached ?? 0 }, output_tokens: c, ...(reasoning !== undefined ? { output_tokens_details: { reasoning_tokens: reasoning } } : {}), total_tokens: (s as { total?: number }).total ?? p + c };
@@ -204,6 +213,13 @@ async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiL
   }
   if (s.kind === "text") events.push({ type: "response.output_item.added", output_index: 0, item: { type: "message", id: "m1" } }, { type: "response.output_text.delta", item_id: "m1", output_index: 0, content_index: 0, delta: s.text },
     { type: "response.output_item.done", output_index: 0, item: { type: "message", id: "m1", status: "completed", content: [{ type: "output_text", text: s.text, annotations: [] }] } });
+  else if (s.kind === "tools") s.calls.forEach((call, i) => {
+    // One model step with several native function calls, as GPT-6-Luna issued in SIM-KESTREL.
+    const args = JSON.stringify(call.args), id = `fc${i + 1}`, item = { type: "function_call", id, call_id: `call_${i + 1}`, name: call.name };
+    events.push({ type: "response.output_item.added", output_index: i, item: { ...item, arguments: "" } },
+      { type: "response.function_call_arguments.delta", item_id: id, output_index: i, delta: args }, { type: "response.function_call_arguments.done", item_id: id, output_index: i, arguments: args },
+      { type: "response.output_item.done", output_index: i, item: { ...item, arguments: args, status: "completed" } });
+  });
   else { const args = JSON.stringify(s.args); events.push({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "fc1", call_id: "call_1", name: s.name, arguments: "" } },
     { type: "response.function_call_arguments.delta", item_id: "fc1", output_index: 0, delta: args }, { type: "response.function_call_arguments.done", item_id: "fc1", output_index: 0, arguments: args },
     { type: "response.output_item.done", output_index: 0, item: { type: "function_call", id: "fc1", call_id: "call_1", name: s.name, arguments: args, status: "completed" } }); }

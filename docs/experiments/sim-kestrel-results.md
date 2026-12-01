@@ -64,3 +64,24 @@ The model finished normally (`completed`, 1,260 output tokens). Studio's submiss
 - The 4,080-character brief cites those sources by name, but the Writer could not open them.
 
 SIM-ORCHARD showed the same template-only pattern. It is now a repeated proposal-scoping weakness.
+
+## Platform remediation after the brief turn (2026-12-01, local only)
+
+The results above are preserved as recorded. ADR-40 fixes the three platform defects locally:
+- Parallel `readDocument` calls are serialized within the turn. Refusals before execution no longer consume the read allowance.
+- Studio labels the 4,000-character reply as a preview. A read-only authenticated route returns the complete settled reply with its SHA-256.
+- Template-only production proposals are refused when the brief cites, or Think inspected, source evidence and the task is not declared formatting-only.
+
+The existing proposal `9f0faf78…` remains template-only and unapproved. It was not modified or re-scoped.
+
+**Recovering the full brief reply (not yet performed).** This needs an owner-authorized echo deployment of the remediation build. No model call is involved. Then run:
+
+`node scripts/recover-reply.mjs https://mira-dev.warwarsn.workers.dev case-6d3845dd-a1ba-489f-b80f-7d8bd4962bb3 think-bae21a72-ea2e-44cc-9b75-98c9dfe22d1a runs/sim-kestrel-01 runs/sim-kestrel-01/brief-history.json`
+
+The script refuses to overwrite and checks:
+- run identity;
+- the text's SHA-256 and length;
+- the submission ID;
+- that the recovered text begins with the preserved 4,000-character preview.
+
+The recovered response is then assessed separately against the owner's criteria.
