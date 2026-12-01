@@ -87,8 +87,10 @@ test("originals require a workspace opt-in and exact verification of the reader 
   assert.equal(vars.MIRA_THINK_REQUEST_USD, "0.10");
   assert.equal(vars.MIRA_BUDGET_THINK_USD, "0.30");
   const wide = { ...status, thinkWorkspaceProfile: { ...status.thinkWorkspaceProfile, name: "extended", maxSteps: 24, maxOriginalReads: 16,
-    maxOutputTokens: 4096, maxInputTokensPerCall: 48000, durationMs: 240000 } };
+    maxOutputTokens: 4096, maxInputTokensPerCall: 80000, durationMs: 240000 } };
   assert.deepEqual(violations("think", wide, extended), []);
+  assert.match(violations("think", { ...wide, thinkWorkspaceProfile: { ...wide.thinkWorkspaceProfile, maxInputTokensPerCall: 48000 } }, extended).join(), /Workspace profile/,
+    "a deployment still on the earlier 48,000 cap fails the post-deploy check");
   assert.match(violations("think", status, extended).join(), /Workspace profile/);
   assert.match(violations("think", wide, options).join(), /Workspace profile/);
   assert.match(violations("think", { ...wide, thinkWorkspaceProfile: { ...wide.thinkWorkspaceProfile, requestUsd: 0.2 } }, extended).join(), /Workspace profile/);
@@ -256,7 +258,7 @@ test("the primary agent allow-list is Luna (default) and Sol, each with its own 
   assert.equal(ta.workspaceProfileReady(sol), true);
   const p = ta.workspaceProfile(sol);
   assert.deepEqual([p.requestUsd, p.maxSteps, p.maxOriginalReads, p.maxInputTokensPerCall, p.maxOutputTokens, p.durationMs, p.reasoningEffort],
-    [2, 24, 16, 48000, 4096, 240000, "low"], "same profile limits, Sol reservation");
+    [2, 24, 16, 80000, 4096, 240000, "low"], "same profile limits, Sol reservation");
   assert.equal(ta.workspaceProfileReady({ ...sol, MIRA_THINK_REQUEST_USD: "0.10" }), false, "Sol cannot run on the Luna reservation");
   assert.equal(ta.workspaceProfileReady(env(LUNA_MODEL, { MIRA_THINK_REQUEST_USD: "2.00", MIRA_BUDGET_THINK_USD: "4.00", MIRA_THINK_EXPERIMENT_CAP_USD: "4" })), false, "Luna cannot run on the Sol reservation");
   assert.equal(ta.workspaceProfileReady(env("openai/gpt-6.2-astra", { MIRA_THINK_REQUEST_USD: "2.00", MIRA_BUDGET_THINK_USD: "4.00", MIRA_THINK_EXPERIMENT_CAP_USD: "4" })), false);
@@ -287,7 +289,7 @@ test("mode variables select Sol only as a workspace primary agent, with its rese
     runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: SOL_MODEL, thinkRoute: "openai-responses",
     thinkExperiment: { id: options.experimentId, capUsd: 4 }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 2, thinkBudgetUsd: 4,
     thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
-    thinkWorkspaceProfile: { maxSteps: 24, maxOriginalReads: 16, maxOutputTokens: 4096, reasoningEffort: "low", maxRetries: 0, durationMs: 240000, maxInputTokensPerCall: 48000,
+    thinkWorkspaceProfile: { maxSteps: 24, maxOriginalReads: 16, maxOutputTokens: 4096, reasoningEffort: "low", maxRetries: 0, durationMs: 240000, maxInputTokensPerCall: 80000,
       maxRequests: 2, maxBookings: 6, ...PRIMARY_MODELS[SOL_MODEL], approvalExecution: false, name: "extended",
       activeTools: ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook", "readDocument", "proposeDocument", "getDocumentProduction"] }
   };
@@ -311,3 +313,48 @@ test("Writers cannot use the Think allocation of a case: two requests at the cas
   assert.equal(productionBudgetRemaining(c([think(2)]), 2, "writer"), 0);
   assert.equal(productionBudgetRemaining(c([think(0.10)]), 2, "writer"), 1.8, "Luna at $2.00: one $1.00 Writer and one $0.80 Writer");
 });
+
+test("the shared extended cap admits up to 80,000 estimated input tokens per call for both models, and the reservation guard still binds", async () => {
+  const ta = await imp("src/runtime/think-accounting.ts");
+  const { LUNA_MODEL, SOL_MODEL } = await import("./lib/mode-vars.mjs");
+  const cap = ta.WORKSPACE_EXTENDED_PROFILE.maxInputTokensPerCall;
+  assert.equal(cap, 80000);
+  assert.equal(ta.WORKSPACE_PROFILE.maxInputTokensPerCall, 32000, "the standard profile is unchanged");
+  for (const [key, value] of Object.entries({ maxSteps: 24, maxOriginalReads: 16, maxOutputTokens: 4096, durationMs: 240000, reasoningEffort: "low", maxRetries: 0 })) {
+    assert.equal(ta.WORKSPACE_EXTENDED_PROFILE[key], value, key);
+  }
+  // Inputs whose estimate (JSON characters / 2) is exactly at, or one token over, the cap.
+  const sized = (tokens) => {
+    const base = JSON.stringify([{ role: "user", content: "" }]).length;
+    const inputs = [{ role: "user", content: "x".repeat(tokens * 2 - base) }];
+    assert.equal(ta.estimateInputTokens(inputs), tokens);
+    return inputs;
+  };
+  const usage = (n, inTok, outTok, cachedTok, writeTok) => ({ n, state: "usage", inTok, outTok, cachedTok, writeTok });
+  const admit = (model, requestUsd, calls, tokens) => ta.admitInvocation({ model, rowModel: model, requestUsd, calls, maxCalls: 24,
+    maxOutputTokens: 4096, maxInputTokensPerCall: cap, inputs: sized(tokens) });
+  for (const [model, requestUsd] of [[LUNA_MODEL, 0.10], [SOL_MODEL, 2.00]]) {
+    assert.equal(admit(model, requestUsd, [], 52810).ok, true, `${model}: the Task A refusal point is now admitted`);
+    assert.equal(admit(model, requestUsd, [], cap).ok, true, `${model}: admitted at the cap`);
+    const over = admit(model, requestUsd, [], cap + 1);
+    assert.deepEqual([over.ok, over.limit], [false, "input"], `${model}: refused one token over the cap`);
+    assert.match(over.reason, /input too large \(about 80001 tokens; limit 80000\)/);
+  }
+  // The reservation guard: measured prior spend plus this call's worst case must stay within the request reservation.
+  // Worst case at the cap: Luna 80,000 x $0.125/M + 4,096 x $0.50/M = $0.012048; Sol 80,000 x $2.50/M + 4,096 x $10/M = $0.24096.
+  // $0.088 spent: 7 calls x 100,000 written tokens ($0.0125 each) + 4,000 written tokens ($0.0005).
+  const lunaPrior = [...Array.from({ length: 7 }, (_, i) => usage(i + 1, 100_000, 0, 0, 100_000)), usage(8, 4_000, 0, 0, 4_000)];
+  assert.equal(admit(LUNA_MODEL, 0.10, lunaPrior, 1000).ok, true, "a small call still fits after $0.088");
+  const lunaRefused = admit(LUNA_MODEL, 0.10, lunaPrior, cap);
+  assert.deepEqual([lunaRefused.ok, lunaRefused.limit], [false, "reservation"], "a call at the cap is refused once it would exceed $0.10");
+  // $1.76 spent: 10 calls x 70,000 written tokens ($0.175 each) + 4,000 written tokens ($0.01).
+  const solPrior = [...Array.from({ length: 10 }, (_, i) => usage(i + 1, 70_000, 0, 0, 70_000)), usage(11, 4_000, 0, 0, 4_000)];
+  const solRefused = admit(SOL_MODEL, 2.00, solPrior, cap);
+  assert.deepEqual([solRefused.ok, solRefused.limit], [false, "reservation"], "Sol at the cap is refused once it would exceed $2.00");
+  assert.equal(admit(SOL_MODEL, 2.00, solPrior.slice(0, 7), cap).ok, true, "and admitted while the reservation has room");
+  // The Task A observed spend leaves room for seven worst-case calls at the cap in each arm.
+  const observed = (spent, worst, reservation) => Math.floor((reservation - spent) / worst);
+  assert.equal(observed(0.003988, 0.012048, 0.10), 7);
+  assert.equal(observed(0.076417, 0.24096, 2.00), 7);
+});
+

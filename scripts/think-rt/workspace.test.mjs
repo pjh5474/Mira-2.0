@@ -1263,7 +1263,7 @@ test("a Sol primary-agent turn uses Sol for every call, records its settings, se
   assert.equal(record.model, "openai/gpt-6.2-sol");
   const config = typeof record.config === "string" ? JSON.parse(record.config) : record.config;
   assert.deepEqual([config.vendorModel, config.route, config.requestUsd, config.maxSteps, config.maxOriginalReads, config.maxInputTokensPerCall, config.maxOutputTokens, config.durationMs, config.reasoningEffort],
-    ["gpt-6.2-sol", "openai-responses", 2, 24, 16, 48000, 4096, 240000, "low"]);
+    ["gpt-6.2-sol", "openai-responses", 2, 24, 16, 80000, 4096, 240000, "low"]);
   assert.match(config.cacheRetention, /^30m/);
   assert.equal(record.documentReads.length, 1, "the reader authorized the read against the $2.00 Sol reservation");
   assert.equal(record.documentReads[0].failure, null);

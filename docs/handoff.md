@@ -69,6 +69,7 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 - **Sol:** two 8-file proposals saved but ineligible, because Writer admission requires an `answered` turn; $0.076417 spent.
 - **Closure:** both ledgers settled, readers stopped, echo restored at the $2.00 case budget.
 - **Open item:** "proposals from turns that settle other than `answered`" is now observed live.
+- **Follow-up (local, not deployed):** the shared extended input cap is now 80,000 estimated tokens per call (ADR-38 amendment). Reservations, Reader limits, the 8-file proposal limit and the answered-turn requirement are unchanged. A new owner-operated comparison needs separate authorization.
 [Results](experiments/taska-first-attempt-results.md) · [Hashes](experiments/taska-first-attempt-evidence.sha256)
 
 **GPT-6.2-Sol compatibility smoke: PASS (2026-12-01).** One request with no Reader, Writer or retry. The Gateway log shows `openai/gpt-6.2-sol` through BYOK. Usage was 2,051 input tokens (2,048 of them 30-minute cache writes) and 10 output tokens, costing $0.005226. That amount is known and settled identically in the case ledger and the `sol-smoke-01` experiment ledger. Echo was restored. [Result](experiments/sol-smoke-results.md) · [Hashes](experiments/sol-smoke-evidence.sha256)

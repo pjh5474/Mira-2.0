@@ -26,7 +26,7 @@ export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOrigina
  * above it. Selected only by MIRA_THINK_WORKSPACE_PROFILE=extended; every other value is the standard profile.
  */
 export const WORKSPACE_EXTENDED_PROFILE = { ...WORKSPACE_PROFILE, maxSteps: 24, maxOriginalReads: 16, maxOutputTokens: 4096,
-  maxInputTokensPerCall: 48_000, durationMs: 240_000 } as const;
+  maxInputTokensPerCall: 80_000, durationMs: 240_000 } as const;
 export type WorkspaceProfile = { readonly [K in keyof typeof WORKSPACE_PROFILE]: (typeof WORKSPACE_PROFILE)[K] extends number ? number : (typeof WORKSPACE_PROFILE)[K] };
 export const workspaceProfileName = (env: Env) =>
   (env as Env & { MIRA_THINK_WORKSPACE_PROFILE?: string }).MIRA_THINK_WORKSPACE_PROFILE === "extended" ? "extended" as const : "standard" as const;

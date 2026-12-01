@@ -69,7 +69,7 @@ export function violations(mode, s, expect = {}) {
     if (expect.workspace) Object.assign(profile, { maxSteps: 16, maxOriginalReads: 12, maxRequests: 2, maxBookings: 6,
       ...(PRIMARY_MODELS[expect.model ?? LUNA_MODEL] ?? { requestUsd: NaN }), approvalExecution: false, name: "standard" });
     if (expect.workspace && expect.extendedProfile) Object.assign(profile, { name: "extended", maxSteps: 24, maxOriginalReads: 16,
-      maxOutputTokens: 4096, maxInputTokensPerCall: 48000, durationMs: 240000 });
+      maxOutputTokens: 4096, maxInputTokensPerCall: 80000, durationMs: 240000 });
     if (!p || Object.entries(profile).some(([k,v]) => p[k] !== v) || !Array.isArray(p.activeTools) || JSON.stringify([...p.activeTools].sort()) !== JSON.stringify(tools.sort())) out.push(`${expect.workspace ? "Workspace" : "Timeline"} profile differs from the approved limits or tools`);
   }
   if (s.runtime !== want.runtime) out.push(`runtime is ${s.runtime}, expected ${want.runtime}`);
