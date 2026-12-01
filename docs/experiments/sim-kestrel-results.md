@@ -74,7 +74,7 @@ The results above are preserved as recorded. ADR-40 fixes the three platform def
 
 The existing proposal `9f0faf78…` remains template-only and unapproved. It was not modified or re-scoped.
 
-**Recovering the full brief reply (not yet performed).** This needs an owner-authorized echo deployment of the remediation build. No model call is involved. Then run:
+**Recovering the full brief reply (performed 2026-12-01; see the next section).** This needs an owner-authorized echo deployment of the remediation build. No model call is involved. Then run:
 
 `node scripts/recover-reply.mjs https://mira-dev.warwarsn.workers.dev case-6d3845dd-a1ba-489f-b80f-7d8bd4962bb3 think-bae21a72-ea2e-44cc-9b75-98c9dfe22d1a runs/sim-kestrel-01 runs/sim-kestrel-01/brief-history.json`
 
@@ -87,3 +87,30 @@ Before writing anything, the script checks:
 It publishes exclusively: the metadata file is the only completion marker. It never overwrites, and it reports a text file without metadata as an incomplete recovery (ADR-41).
 
 The recovered response is then assessed separately against the owner's criteria.
+
+## Full brief reply recovery (2026-12-01, echo only): PASS
+
+The owner authorized an echo-only deployment of `3d484c4` for this recovery. The deployed tree was confirmed identical to `3d484c4` (`src`, `scripts`, `skills`, `wrangler.jsonc` and the lockfile) before `npm run mode:echo`.
+
+| Item | Value |
+| --- | --- |
+| Deployment | `5b736c12-acd7-4888-aa3c-316b6e83b74c` (`mode:echo`, verified twice by version), replacing `dc4640e4…` |
+| Effective configuration | runtime `echo`, paid Claude execution off, Think off, Workspace/originals/Timeline off, document production off, no experiment envelope |
+| Pending execution | None. `mode:echo` found no open accounting in any case ledger; the `kestrel-brief-01` experiment ledger was read separately (one settled run). SDK chat recovery is limited to one attempt and `shouldKeepRecovering` is false; any provider call needs a booked request bound to the turn and Think enabled. |
+| Case / run | `case-6d3845dd-a1ba-489f-b80f-7d8bd4962bb3` / `think-bae21a72-ea2e-44cc-9b75-98c9dfe22d1a` |
+| Submission / message | `bae21a72-ea2e-44cc-9b75-98c9dfe22d1a` / `abf5afa1-e87a-4c98-94bb-5ac6c34e53ca` |
+| Outcome | `answered` |
+| Recovered text | **5,057 characters**, SHA-256 `0ba0c7c597091e463738d7097597a2e82ae2bcd4d8167d58f93003f8db181dd7` |
+| Checks before writing | shape, run ID, submission ID, outcome, SHA-256, length, archived-preview prefix, strict extension of the 4,000-character preview: all passed |
+| Evidence | `runs/sim-kestrel-01/think-bae21a72-…-full-reply.md` and `.json` (completion marker), three snapshots `recovery-pre-deploy-*`, `recovery-post-deploy-*`, `recovery-post-*`, and the deploy output. [Hashes](sim-kestrel-recovery-evidence.sha256) |
+
+**No model invocation and unchanged ledgers.** The case ledger, the `experiment-kestrel-brief-01` ledger, the model-request record (18 calls, all with usage, 176,937 input and 2,864 output tokens, $0.004992525 known) and the proposal list are byte-identical across the three snapshots and semantically identical to the archived brief evidence. Both ledgers still show $0.004993 settled for the one run. Only the history view changed after the deploy, because the new build adds the `replyChars` and `replyTruncated` labels.
+
+**Engineering reading (the owner's assessment governs).** The recovered reply resolves deficiency 5 only: the text did not end mid-sentence. It was a 4,000-character display preview of a 5,057-character reply. Deficiencies 1–4 stand on the full text:
+- One Deviation Log entry still combines the window event and the delegation event.
+- The awareness dates are given once for both.
+- No company deadline dates are calculated; the IRB due date is explicitly left open.
+- The obsolete PMG reference is not reconciled.
+- The template was not inspected.
+
+**SIM-KESTREL overall acceptance remains FAIL.** Proposal `9f0faf78…` is unchanged and unapproved.

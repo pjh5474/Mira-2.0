@@ -722,6 +722,65 @@ test("reader closure during a live turn charges the started selection and refuse
   for (const output of outputs.slice(1)) assert.deepEqual([output.executed, output.refusal], [false, "reader_closed"], JSON.stringify(output));
 });
 
+test("a reader that stops itself after a failed selection is not charged for queued requests that never reach parser execution", async (t) => {
+  const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const { id } = await create("Synthetic reader self-closure");
+  const path = `/cases/${id}`;
+  await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  // The first selection's parser run fails and the reader stops itself. ProjectAgent is not told; it does not close the lane here.
+  await h.agent(id, "testReaderSelfCloseOn", 1);
+  const page = { name: "readDocument", args: { source: "document-01", page: 1 } };
+  await h.script([{ kind: "tools", calls: Array(4).fill(page) }, { kind: "tools", calls: Array(2).fill(page) },
+    { kind: "text", text: "The reader stopped; evidence is incomplete." }]);
+  const submitted = await submit(path, "Read the memo four times.");
+  const turn = await finish(path, submitted);
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.equal(record.documentReads.length, 1, "only the selection that entered parser execution is charged");
+  assert.match(record.documentReads[0].failure, /original processing did not complete/);
+  assert.equal(await h.agent(id, "testReaderCalls"), 1);
+  assert.equal(await h.agent(id, "testClosedReaderCalls"), 0, "no request is handed to a reader that already stopped");
+  const calls = await h.calls();
+  const outputs = (n) => calls[n].inputs.body.input.filter((item) => item.type === "function_call_output").map((item) => JSON.parse(item.output));
+  const first = outputs(1);
+  assert.equal(first.filter((output) => output.executed === true).length, 1, JSON.stringify(first));
+  for (const output of [...first.filter((output) => output.executed !== true), ...outputs(2).slice(-2)]) {
+    assert.deepEqual([output.executed, output.refusal], [false, "reader_closed"], JSON.stringify(output));
+  }
+});
+
+test("queued reads woken by the turn deadline get the structured refusal and never release the selection in progress", async (t) => {
+  const { h, create, add, submit } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
+  const { id } = await create("Synthetic read deadline");
+  const path = `/cases/${id}`;
+  await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  await h.agent(id, "testReadDelay", 3000);
+  // The independent review reproduced this with a deadline about 100 ms after the reads were queued; the margin here also covers the model step.
+  await h.agent(id, "testDeadlineNextStep", 600);
+  const page = { name: "readDocument", args: { source: "document-01", page: 1 } };
+  await h.script([{ kind: "tools", calls: Array(3).fill(page) }, { kind: "text", text: "never sent" }]);
+  const submitted = await submit(path, "Read the memo three times.");
+  const refused = await h.until(async () => {
+    const results = await h.agent(id, "testReadResults");
+    return results.length >= 2 ? results : null;
+  });
+  const lane = await h.agent(id, "testReadLane", submitted.thinkRunId);
+  for (const result of refused) {
+    assert.deepEqual([result.output?.executed, result.output?.refusal], [false, "deadline"], JSON.stringify(result));
+  }
+  // Both queued requests returned while the first selection is still with the reader: the lane and its active handle remain.
+  assert.deepEqual(lane, { holders: 1, queued: 0, active: true, closed: false });
+  const all = await h.until(async () => {
+    const results = await h.agent(id, "testReadResults");
+    return results.length >= 3 ? results : null;
+  });
+  assert.equal(all[2].output?.executed, true, "the selection handed to the reader before the deadline still counts");
+  const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.equal(record.documentReads.length, 1);
+  assert.equal(await h.agent(id, "testReaderCalls"), 1);
+  assert.equal(await h.agent(id, "testReadLane", submitted.thinkRunId), null, "the last holder removes the lane");
+});
+
 test("cancellation while reads are queued charges only the started selection and a partial reply is never served as complete", async (t) => {
   const { h, request, create, add, submit, history } = await studio(t, { MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended" });
   const { id } = await create("Synthetic cancellation");
@@ -776,13 +835,17 @@ test("a settled reply longer than the preview is labelled as a preview and retri
   assert.equal((await request(`/cases/${other}/ask/${submitted.thinkRunId}/reply`)).status, 404);
   assert.equal((await request(`${path}/ask/think-00000000-0000-4000-8000-000000000000/reply`)).status, 404);
   // Exact routes: malformed reply paths never fall through to the transcript, usage or submission views.
+  // Empty segments are malformed: "/ask//reply" and "/ask//transcript" never collapse into "/ask/reply" or "/ask/transcript".
   for (const bad of ["transcript/reply", "usage/reply", "history/reply", "think-bad/reply", `${submitted.thinkRunId}/other`,
-    `${submitted.thinkRunId}/reply/extra`, "transcript/x", "usage/x"]) {
+    `${submitted.thinkRunId}/reply/extra`, "transcript/x", "usage/x", "/reply", "/transcript", "/usage", "/history",
+    `/${submitted.thinkRunId}/reply`, `${submitted.thinkRunId}//reply`, `${submitted.thinkRunId}/reply/`, "transcript/"]) {
     const response = await request(`${path}/ask/${bad}`);
     assert.equal(response.status, 404, bad);
     assert.doesNotMatch(await response.text(), /transcript|usage|Final sentence/, bad);
   }
   assert.equal((await request(`${path}/ask/transcript`)).status, 200, "the exact transcript route still works");
+  assert.equal((await request(`${path}/ask//reply`, "GET", undefined, false)).status, 401, "authentication still precedes routing");
+  assert.equal((await request(`/cases//${id}/ask/transcript`)).status, 404);
   // A later turn pushes this reply out of the hydrated in-memory view; the durable session store still returns it exactly.
   await h.script([{ kind: "text", text: "A later, short reply." }]);
   const later = await submit(path, "Anything else?");
@@ -848,6 +911,90 @@ for (const order of ["before", "after"]) test(`a read issued in the same native 
   const proposal = JSON.parse(outputs.find((output) => output.includes("inputScope")));
   assert.equal(proposal.error, "evidence_not_authorized", JSON.stringify(proposal));
   assert.deepEqual(proposal.inputScope.inspectedByThinkNotGiven, ["visit-evidence.txt"]);
+});
+
+for (const alias of ["././source-02.txt", "sub/../source-02.txt", ".//source-02.txt"]) test(`an evidence read through the equivalent path ${alias} counts as inspecting its canonical source`, async (t) => {
+  const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const path = `/cases/${(await create("Synthetic path scope")).id}`;
+  const tpl = "site-visit-follow-up-template.docx";
+  await add(path, tpl, await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url)), "template");
+  await add(path, "visit-evidence.txt", await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url)), "evidence");
+  await h.script([use("read", { path: alias }),
+    use("proposeDocument", { instructions: "Complete the follow-up letter.", files: [tpl], output: "letter.docx", previousProposal: null }), { kind: "text", text: "done" }]);
+  const turn = await finish(path, await submit(path, "Prepare the follow-up letter."));
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  const outputs = (await h.calls()).at(-1).inputs.body.input.filter((item) => item.type === "function_call_output").map((item) => item.output);
+  assert.doesNotMatch(outputs[0], /outside|not found|ENOENT/i, "the equivalent path was accepted and read");
+  const output = JSON.parse(outputs[1]);
+  assert.equal(output.error, "evidence_not_authorized", JSON.stringify(output));
+  assert.deepEqual(output.inputScope.inspectedByThinkNotGiven, ["visit-evidence.txt"]);
+});
+
+test("a read refused outside the turn's own root never counts as an inspection", async (t) => {
+  const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const path = `/cases/${(await create("Synthetic path isolation")).id}`;
+  const tpl = "site-visit-follow-up-template.docx";
+  await add(path, tpl, await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url)), "template");
+  await add(path, "visit-evidence.txt", await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url)), "evidence");
+  await h.script([use("read", { path: "/workspace/timeline-inputs/think-00000000-0000-4000-8000-000000000000/source-02.txt" }),
+    use("read", { path: "../source-02.txt" }),
+    use("proposeDocument", { instructions: "Complete the follow-up letter.", files: [tpl], output: "letter.docx", previousProposal: null }), { kind: "text", text: "done" }]);
+  const turn = await finish(path, await submit(path, "Prepare the follow-up letter."));
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  const outputs = (await h.calls()).at(-1).inputs.body.input.filter((item) => item.type === "function_call_output").map((item) => item.output);
+  assert.match(outputs[0], /outside/i, "another run's root is refused by the confined tool");
+  assert.match(outputs[1], /outside/i, "a path escaping the root is refused by the confined tool");
+  const output = JSON.parse(outputs[2]);
+  assert.ok(output.proposalId, JSON.stringify(output));
+  assert.deepEqual(output.inputScope.inspectedByThinkNotGiven, []);
+});
+
+test("a saved proposal that withholds cited evidence cannot start the Writer and keeps its digest; a valid formatting-only proposal still starts", async (t) => {
+  const { h, create, add, json, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const { id } = await create("Synthetic execution scope");
+  const path = `/cases/${id}`;
+  const tpl = "site-visit-follow-up-template.docx";
+  await add(path, tpl, await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url)), "template");
+  await add(path, "visit-evidence.txt", await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url)), "evidence");
+  const styleOnly = { instructions: "Apply the house heading style to every heading. Change no text.", files: [tpl], output: "styled.docx", previousProposal: null, formattingOnly: true };
+  await h.script([use("read", { path: "sources.txt" }), use("read", { path: "source-02.txt" }), use("proposeDocument", styleOnly), { kind: "text", text: "Formatting brief saved." }]);
+  const turn = await finish(path, await submit(path, "Restyle the follow-up template headings."));
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  await h.until(async () => (await h.ledger(id)).runs.find((run) => run.runId === turn.runId)?.settled || null);
+  const route = `${path}/document-production`;
+  const start = async (proposal, code) => {
+    const r = await h.worker.fetch(`http://t/api/studio${route}/${proposal.runId}`, { method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-local-production-phase": "writer" },
+      body: JSON.stringify({ sha256: proposal.sha256, reviewed: true, confirmPaid: true }) });
+    const result = await r.json();
+    assert.equal(r.status, code, JSON.stringify(result));
+    return result;
+  };
+  const digestOf = ({ sha256: _sha, productionRunId: _run, started: _started, state: _state, retryable: _retryable, ...content }) =>
+    createHash("sha256").update(JSON.stringify(content)).digest("hex");
+  // Valid formatting-only work passes the evidence-scope check and reaches the specialist start (refused there only because no fixture exists).
+  const [valid] = (await json(route)).proposals;
+  assert.deepEqual(valid.scope, { inspectedNotAuthorized: ["visit-evidence.txt"] });
+  assert.equal((await start(valid, 403)).status, "not_started");
+  // Proposals as an earlier build stored them, before the save-time check: no scope annotation and a brief citing withheld evidence.
+  for (const [brief, reason] of [
+    [{ instructions: "Apply the house style. Visit dates come from visit-evidence.txt (source-02.txt).", output: "styled.docx", previousProposal: null, formattingOnly: true }, "formatting_only_cites_evidence"],
+    [{ instructions: "Complete the letter. Visit dates come from visit-evidence.txt.", output: "styled.docx", previousProposal: null }, "evidence_not_authorized"]
+  ]) {
+    const sha256 = await h.post(`/t/ledger-proposal/${id}`, { runId: valid.runId, brief });
+    const [legacy] = (await json(route)).proposals;
+    assert.equal(legacy.sha256, sha256);
+    assert.equal(digestOf(legacy), sha256, "the legacy digest rule is reproduced");
+    assert.equal(legacy.scope, undefined);
+    const refused = await start(legacy, 409);
+    assert.equal(refused.reason, reason, JSON.stringify(refused));
+    assert.deepEqual(refused.citedInBriefNotGiven, ["visit-evidence.txt"]);
+    assert.deepEqual(refused.inspectedByThinkNotGiven, ["visit-evidence.txt"]);
+    const [after] = (await json(route)).proposals;
+    assert.deepEqual(after, legacy, "the stored proposal and its digest are unchanged");
+    assert.equal(after.started, false);
+    assert.equal((await h.ledger(id)).runs.filter((run) => run.role === "writer" && run.productionSha256 === sha256).length, 0, "nothing was reserved");
+  }
 });
 
 test("inspections beyond the 40-row activity log still count toward the evidence scope", async (t) => {

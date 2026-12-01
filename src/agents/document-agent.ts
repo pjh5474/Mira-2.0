@@ -364,6 +364,12 @@ export class DocumentAgent extends DurableObject<Env> {
     }
   }
 
+  /** Reports whether this turn's reader has stopped itself. Reads only durable state; it never starts or inspects a container. */
+  async originalReaderClosed(runId: string) {
+    if (this.ctx.id.name !== `reader-${runId}` || !/^think-[0-9a-f-]{36}$/.test(runId)) throw new Error("reader identity mismatch");
+    return (await this.ctx.storage.get<boolean>("reader:closed")) === true;
+  }
+
   async stopOriginalReader(runId: string) {
     if (this.ctx.id.name !== `reader-${runId}` || !/^think-[0-9a-f-]{36}$/.test(runId)) throw new Error("reader identity mismatch");
     await this.#stopReader();

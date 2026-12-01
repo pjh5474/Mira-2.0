@@ -19,7 +19,7 @@ import { clinicalSkillEntries, technicalSkillEntries } from "../utilities/skill-
 import { approvedSkillSource, SkillDraftInput } from "../studio/authored-skills";
 import { documentProductionEnabled, ProductionInput, productionResult, productionScope, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES } from "../studio/document-production";
 import { TASK_SKILLS } from "../tasks/skills";
-import { makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
+import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest } from "../runtime/document-reader";
 
@@ -71,7 +71,8 @@ type RequestOutcome = { state: RequestState; notice: string; proposals: { execut
 type SubmissionView = NonNullable<Awaited<ReturnType<Think<Env>["inspectSubmission"]>>> & {
   outcome?: RequestOutcome; thinkRunId?: string; reply?: string; replyChars?: number; replyTruncated?: boolean; artifact?: ReturnType<ProjectAgent["timelineArtifact"]>;
 };
-type ReadLane = { tail: Promise<void>; queued: number; active: Promise<unknown> | null; closed: boolean; closing: Promise<void>; close: () => void };
+/** `holders` counts every request between its queue slot and its return, so no waiter can remove the lane while an earlier selection runs. */
+type ReadLane = { tail: Promise<void>; queued: number; holders: number; active: Promise<unknown> | null; closed: boolean; closing: Promise<void>; close: () => void };
 /** Bounded wait for an interrupted selection to record its failure after the reader stops. */
 const READER_CLOSE_WAIT_MS = 5000;
 /** Tools whose successful result counts as Think inspecting a source. */
@@ -307,13 +308,7 @@ export class ProjectAgent extends Think<Env> {
                 this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("production proposal is not admitted");
             await this.#settleInspections(row.run_id, options.abortSignal, row.created_at + workspaceProfile(this.env).durationMs);
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("production proposal is not admitted");
-            // The inspection record is separate from the capped activity log; executed original reads also come from the reader record.
-            const inspected = new Set([
-              ...this.#sql().exec<{ source: string }>("SELECT source FROM think_inspected WHERE run_id=?", row.run_id).toArray(),
-              ...this.#sql().exec<{ source: string }>("SELECT source FROM think_reader WHERE run_id=? AND failure IS NULL AND finished_at IS NOT NULL", row.run_id).toArray()
-            ].map((entry) => entry.source));
-            const inspectedSource = (source: (typeof sources)[number]) =>
-              (!!source.alias && inspected.has(source.alias)) || (!!source.documentId && inspected.has(source.documentId));
+            const inspectedSource = this.#inspectedSources(row.run_id);
             const selected = sources.filter((source) => input.files.includes(source.name));
             const files = await Promise.all(selected.map(async (source) => {
               const file = config.sources?.files.find((item) => item.name === source.name && item.sha256 === source.sha256);
@@ -418,7 +413,7 @@ export class ProjectAgent extends Think<Env> {
     if (!lane) {
       let close!: () => void;
       const closing = new Promise<void>((resolve) => { close = resolve; });
-      lane = { tail: Promise.resolve(), queued: 0, active: null, closed: false, closing, close };
+      lane = { tail: Promise.resolve(), queued: 0, holders: 0, active: null, closed: false, closing, close };
       this.#readLanes.set(runId, lane);
     }
     return lane;
@@ -428,29 +423,50 @@ export class ProjectAgent extends Think<Env> {
   protected closeReadLane(runId: string) {
     const lane = this.#readLanes.get(runId);
     if (!lane) return null;
+    this.#closeLane(lane);
+    return lane.active;
+  }
+
+  /** Read-only view of a run's lane for diagnostics: null once the last holder has returned. */
+  protected readLaneState(runId: string) {
+    const lane = this.#readLanes.get(runId);
+    return lane ? { holders: lane.holders, queued: lane.queued, active: lane.active !== null, closed: lane.closed } : null;
+  }
+
+  #closeLane(lane: ReadLane) {
+    if (lane.closed) return;
     lane.closed = true;
     lane.close();
-    return lane.active;
   }
 
   async #readForTurn(row: Row, input: DocumentReadRequest["input"], source: { name: string; sha256: string },
     signal?: AbortSignal, productionProposalId?: string) {
-    const admitted = () => !signal?.aborted && this.#bound().run_id === row.run_id && this.#originals(row) &&
-      !this.#calls(row.run_id).some((call) => call.state !== "usage");
-    if (!admitted()) throw new Error("original read is not admitted");
-    readerSelection(originalKind(source.name)!, input);
     const sql = this.#sql();
     const profile = workspaceProfile(this.env);
-    const deadlineAt = row.created_at + profile.durationMs;
+    // The durable request record is the single source of the turn deadline.
+    const deadlineAt = (this.#row("run_id = ?", row.run_id) ?? row).created_at + profile.durationMs;
     const executed = () => sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one().n;
     const refuse = (refusal: "read_limit" | "deadline" | "turn_ended" | "reader_closed") => ({
       error: { read_limit: "original read limit reached", deadline: "reader turn has ended", turn_ended: "the turn ended before this selection ran",
         reader_closed: "the reader closed before this selection ran" }[refusal],
       executed: false as const, refusal, detail: "Refused before execution. It did not use the original-read allowance." });
+    // Admission never throws once the deadline has passed: #bound() rejects an expired turn, which is reported as the deadline refusal.
+    const admission = (): "ok" | "deadline" | "turn_ended" => {
+      if (Date.now() >= deadlineAt) return "deadline";
+      try {
+        return !signal?.aborted && this.#bound().run_id === row.run_id && this.#originals(row) &&
+          !this.#calls(row.run_id).some((call) => call.state !== "usage") ? "ok" : "turn_ended";
+      } catch { return Date.now() >= deadlineAt ? "deadline" : "turn_ended"; }
+    };
+    const entry = admission();
+    if (entry === "deadline") return refuse("deadline");
+    if (entry !== "ok") throw new Error("original read is not admitted");
+    readerSelection(originalKind(source.name)!, input);
     const lane = this.#readLane(row.run_id);
     if (lane.closed) return refuse("reader_closed");
     if (executed() + lane.queued >= profile.maxOriginalReads) return refuse("read_limit");
     lane.queued++;
+    lane.holders++;
     const prior = lane.tail;
     let release!: () => void;
     const mine = new Promise<void>((resolve) => { release = resolve; });
@@ -465,10 +481,14 @@ export class ProjectAgent extends Think<Env> {
         new Promise<void>((resolve) => { onAbort = resolve; signal?.addEventListener("abort", onAbort, { once: true }); })]);
       lane.queued--;
       waiting = false;
+      // A reader stops itself after a failed or overrunning selection without closing this lane. Ask it before booking, so a request
+      // that could never reach parser execution is refused uncharged, and close the lane so later requests are refused at once.
+      if (!lane.closed && admission() === "ok" && await this.originalReaderClosed(row.run_id).catch(() => false)) this.#closeLane(lane);
       // Woken by closure, cancellation or the deadline while an earlier selection may still run: never book in that case.
+      // Everything from here to the booking runs in one tick.
       if (lane.closed) return refuse("reader_closed");
-      if (!admitted()) return refuse("turn_ended");
-      if (Date.now() >= deadlineAt) return refuse("deadline");
+      const state = admission();
+      if (state !== "ok") return refuse(state);
       const n = executed();
       if (n >= profile.maxOriginalReads) return refuse("read_limit");
       const ordinal = n + 1;
@@ -480,7 +500,7 @@ export class ProjectAgent extends Think<Env> {
             caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
             deadlineAt, input, ...(productionProposalId ? { productionProposalId } : {})
           });
-          if (signal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
+          if (admission() !== "ok") throw new Error("reader turn has ended");
           sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
             initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
           return { reading: normalizeDocumentReading(raw), ordinal };
@@ -494,15 +514,22 @@ export class ProjectAgent extends Think<Env> {
       try { return await run; } finally { if (lane.active === run) lane.active = null; }
     } finally {
       if (waiting) lane.queued--;
+      lane.holders--;
       clearTimeout(timer);
       if (onAbort) signal?.removeEventListener("abort", onAbort);
       release();
-      if (lane.tail === next && this.#readLanes.get(row.run_id) === lane) this.#readLanes.delete(row.run_id);
+      // Only the last holder removes the lane, so the selection in progress stays reachable for closure until it returns.
+      if (lane.holders === 0 && this.#readLanes.get(row.run_id) === lane) this.#readLanes.delete(row.run_id);
     }
   }
 
   protected readBookedOriginal(request: DocumentReadRequest) {
     return this.env.DocumentAgent.getByName(`reader-${request.runId}`).readOriginal(request);
+  }
+
+  /** Whether the turn's reader has closed itself. Reads only the reader's own record and never starts a container. */
+  protected originalReaderClosed(runId: string) {
+    return this.env.DocumentAgent.getByName(`reader-${runId}`).originalReaderClosed(runId);
   }
 
   protected async stopBookedOriginal(runId: string) {
@@ -891,7 +918,7 @@ export class ProjectAgent extends Think<Env> {
     const allowed = workspaceTools(this.#originals(row), drafting, this.#production(row));
     if (!allowed.includes(ctx.toolName)) return;
     const fields = ctx.input as { name?: unknown; path?: unknown; source?: unknown } | undefined;
-    const relativePath = (path: unknown) => typeof path === "string" ? path.replace(`${timelineRoot(row.run_id)}/`, "").replace(/^\.\//, "") : "";
+    const relativePath = (path: unknown) => typeof path === "string" ? canonicalSourcePath(timelineRoot(row.run_id), path) ?? "" : "";
     const path = relativePath(fields?.path);
     const detail = ctx.toolName === "read" && /^(sources|source-[0-9]{2})\.txt$/.test(path) ? path
       : (ctx.toolName === "activate_skill" || ctx.toolName === "proposeSkill") && typeof fields?.name === "string" && /^[a-z0-9-]{1,64}$/.test(fields.name) ? fields.name
@@ -1142,6 +1169,32 @@ export class ProjectAgent extends Think<Env> {
    * The complete stored reply of one settled document-task run, for authorized owners and evaluators. Read-only: it never finalizes,
    * settles, delivers or dispatches anything, and works while Think is disabled (echo), so an earlier run can be recovered without a model call.
    */
+  /**
+   * Catalog identities Think inspected in a turn. The inspection record is separate from the capped activity log; executed original
+   * reads come from the reader record.
+   */
+  #inspectedSources(runId: string) {
+    const inspected = new Set([
+      ...this.#sql().exec<{ source: string }>("SELECT source FROM think_inspected WHERE run_id=?", runId).toArray(),
+      ...this.#sql().exec<{ source: string }>("SELECT source FROM think_reader WHERE run_id=? AND failure IS NULL AND finished_at IS NOT NULL", runId).toArray()
+    ].map((entry) => entry.source));
+    return (source: { alias?: string | null; documentId?: string }) =>
+      (!!source.alias && inspected.has(source.alias)) || (!!source.documentId && inspected.has(source.documentId));
+  }
+
+  /**
+   * Re-evaluates a saved proposal's evidence scope against the proposing turn's booked catalog and recorded inspections, for the Writer
+   * start. Read-only: no model, reader or ledger call. Returns null when the turn or its catalog is not recorded here.
+   */
+  async proposalEvidenceScope(runId: string, input: Pick<ProductionInput, "instructions" | "files" | "formattingOnly">) {
+    const row = this.#row("run_id = ?", runId);
+    if (!row || taskOf(row) !== "workspace") return null;
+    const config = JSON.parse(row.config) as WorkspaceConfig;
+    if (!config.sources) return null;
+    const inspected = this.#inspectedSources(runId);
+    return productionScope(input, workspaceCatalog(config.sources).map((source) => ({ ...source, inspected: inspected(source) })));
+  }
+
   async fullReply(runId: string) {
     const row = this.#row("run_id = ?", runId);
     // Only an answered run whose native submission completed has a complete reply. Aborted or failed turns may hold partial text.

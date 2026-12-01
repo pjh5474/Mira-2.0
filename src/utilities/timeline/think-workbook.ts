@@ -20,6 +20,24 @@ export function workbookIdentity(input: WorkbookInput): string {
   return JSON.stringify([input.rows.map((r) => [r.family, r.version, r.site, r.role, r.date, r.qualification, r.evidence.source, lf(r.evidence.quote)]), input.questions]);
 }
 export const timelineRoot = (runId: string) => `/workspace/timeline-inputs/${runId}`;
+/**
+ * The path a confined workspace tool actually opened, relative to the run's root, or null when it lies outside that root. Same
+ * resolution as the pinned @cloudflare/computer confinement (normalizeRootedPath): empty and "." segments drop, ".." pops, a relative
+ * path resolves against the root. "././source-02.txt" and "${root}/x/../source-02.txt" are therefore "source-02.txt"; another run's root is null.
+ */
+export function canonicalSourcePath(root: string, input: string) {
+  const normalize = (path: string) => {
+    const parts: string[] = [];
+    for (const part of path.split("/")) {
+      if (part === "" || part === ".") continue;
+      if (part === "..") parts.pop(); else parts.push(part);
+    }
+    return `/${parts.join("/")}`;
+  };
+  const base = normalize(root);
+  const absolute = normalize(input.startsWith("/") ? input : `${base}/${input}`);
+  return absolute.startsWith(`${base}/`) ? absolute.slice(base.length + 1) : null;
+}
 export const timelineName = "document-timeline.xlsx";
 export const workspaceWorkbookName = "workbook.xlsx";
 export const timelineKey = (caseId: string, runId: string, name = timelineName) => `studio/${caseId}/think/${runId}/${name}`;

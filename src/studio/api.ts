@@ -21,7 +21,7 @@ import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, typ
 import { digest, readPublishedWorkbook, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
 import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
 import { approvedSkills } from "./authored-skills";
-import { documentProductionEnabled, productionResult, productionRunId, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
+import { documentProductionEnabled, productionResult, productionRunId, productionScope, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -126,7 +126,10 @@ const TYPES: Record<string, string> = {
 };
 
 export async function handleStudio(req: Request, env: Env, url: URL): Promise<Response> {
-  const parts = url.pathname.split("/").filter(Boolean); // ["api","studio",...]
+  // Routes match exact segments. An empty segment ("//" or a trailing "/") is malformed and never collapses into a valid route.
+  const raw = url.pathname.split("/");
+  if (raw[0] !== "" || raw.slice(1).some((segment) => segment === "")) return json({ error: "not found" }, 404);
+  const parts = raw.slice(1); // ["api","studio",...]
   const [, , route, caseId, sub, subId, sub2, sub3] = parts;
   const m = req.method;
 
@@ -348,6 +351,19 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       const attempts = productionAttempts(c, proposal.runId, proposal.sha256);
       const recorded = attempts.find((run) => run.productionRetryFrom === body.retryFrom);
       if (recorded) return json({ runId: recorded.runId, role: "writer", status: productionAttemptState(recorded) }, 202);
+      // The evidence-scope contract also holds here, before any reservation: a proposal saved before it was enforced at save time
+      // cannot reach the Writer with cited or inspected evidence withheld. The stored proposal and its digest are left unchanged.
+      const brief = { instructions: proposal.instructions, files: proposal.files.map((file) => file.name), formattingOnly: proposal.formattingOnly };
+      const recomputed = await env.ProjectAgent.getByName(caseId).proposalEvidenceScope(proposal.runId, brief).catch(() => null)
+        ?? productionScope(brief, c.files.map((file) => ({ name: file.name, role: file.role, inspected: false })));
+      const cited = [...new Set([...(proposal.scope?.citedNotAuthorized ?? []), ...(recomputed.scope.citedNotAuthorized ?? [])])];
+      const inspected = [...new Set([...(proposal.scope?.inspectedNotAuthorized ?? []), ...(recomputed.scope.inspectedNotAuthorized ?? [])])];
+      const scopeRefusal = proposal.formattingOnly === true ? (cited.length ? "formatting_only_cites_evidence" : null)
+        : recomputed.templateOnly && (cited.length || inspected.length) ? "evidence_not_authorized" : null;
+      if (scopeRefusal) {
+        return json({ error: "Proposal evidence scope is unresolved", reason: scopeRefusal, citedInBriefNotGiven: cited, inspectedByThinkNotGiven: inspected,
+          detail: "Not started. The Writer would not receive evidence this brief cites or Think inspected. Resolve it with a new proposal." }, 409);
+      }
       const last = attempts.at(-1);
       if (attempts.length >= MAX_PRODUCTION_ATTEMPTS || last?.runId !== body.retryFrom ||
           (last && productionAttemptState(last) !== "not_started")) return json({ error: "Writer attempt is not eligible for retry" }, 409);

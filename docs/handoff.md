@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` was restored to echo version `dc4640e4-4a63-4cb1-8938-510d41a68b02` after the SIM-KESTREL brief turn and verified twice. Think and paid Claude are disabled.
+- **Latest verified deployment** `mira-dev` runs echo version `5b736c12-acd7-4888-aa3c-316b6e83b74c`, built from `3d484c4` and deployed with owner authorization for the SIM-KESTREL reply recovery only (2026-12-01). It was verified twice by version. Think, paid Claude and document production are disabled. The later ADR-42 corrections are **not deployed**.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -49,12 +49,16 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 
 **Current milestone: controlled company knowledge (ADR-37). SIM-KESTREL live execution is paused after the brief turn (FAIL on overall acceptance).** Both ledgers settled $0.004993. The reader is inactive. The proposal (`9f0faf78…`) authorizes only the MVR V2.1 template as Writer input and is not approved for execution.
 
-**Platform remediation (ADR-40, corrected by ADR-41) is locally exercised only and not deployed.** The independent review of `625fbb3` and `7af69e3` granted a conditional echo-only pass. All five findings (F1–F5) are corrected; closure verification is limited to those findings.
+**Platform remediation (ADR-40, ADR-41, ADR-42).** The closure verification of `3d484c4` closed F1 and F3 and authorized it for echo-only deployment; it is deployed as `5b736c12…`. The residual F2, F4 and F5 defects are corrected locally in ADR-42, with regressions that fail on `3d484c4`. ADR-42 is not deployed, and its deployment is not authorized. The next independent verification covers only the residual F2, F4 and F5 defects, before live comparative execution.
 - Parallel `readDocument` calls are serialized per turn. Requests refused before execution (allowance, deadline, cancellation, reader closure) are uncharged and labelled.
 - A read-only route returns the complete reply of an answered, completed and settled run from the durable session store. Studio labels the preview. Routes match exactly.
 - Template-only proposals are refused when the brief cites, or Think inspected, source evidence. `formattingOnly` cannot waive cited, withheld evidence. Writer runs record the effective instruction version and SHA-256.
 
-Recovering the full SIM-KESTREL brief reply needs an authorized echo deploy, then `scripts/recover-reply.mjs` with the archived `brief-history.json`. [Remediation and recovery](experiments/sim-kestrel-results.md#platform-remediation-after-the-brief-turn-2026-12-01-local-only)
+- ADR-42: a reader that stops itself no longer causes queued reads to be charged. Queued refusals cannot drop the lane or the active selection's cleanup handle. An expired deadline returns the structured `deadline` refusal.
+- ADR-42: inspections are recorded under their canonical path. The Writer start re-checks the evidence-scope contract against the proposing turn's record. Studio paths with empty segments return 404.
+- **Once ADR-42 is deployed, the SIM-KESTREL proposal `9f0faf78…` is expected to be refused at Writer start.** It is template-only and its brief cites sources. It is unchanged in storage and in digest; the owner resolves it with a new proposal.
+
+**Full SIM-KESTREL brief reply recovered (echo, no model call).** It is 5,057 characters, SHA-256 `0ba0c7c5…81dd7`, message `abf5afa1-e87a-4c98-94bb-5ac6c34e53ca`, and all recovery checks passed. Both ledgers and the 18-call model record are byte-identical before and after. Only the display-truncation deficiency is resolved, and the overall FAIL stands. [Recovery result](experiments/sim-kestrel-results.md#full-brief-reply-recovery-2026-12-01-echo-only-pass) · [Hashes](experiments/sim-kestrel-recovery-evidence.sha256)
 
 **Comparative evaluation readiness:**
 - Mira's Think path accepts only `openai/gpt-6-luna` for workspace turns: `ask`, `workspaceProfileReady` and `mode-vars`.

@@ -2,18 +2,30 @@
 // the Workers AI binding is a service binding to FakeAI below, so no model, network or billable resource is ever touched.
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { ProjectAgent } from "../../src/agents/project-agent";
-import { CaseLedger } from "../../src/studio/case";
+import { CaseLedger as RealCaseLedger } from "../../src/studio/case";
 import { handleStudio } from "../../src/studio/api";
 import { studioAuthorized } from "../../src/studio/auth";
 import { serveStatic } from "../../src/studio/static";
 import { timelineKey, workspaceWorkbookName } from "../../src/utilities/timeline/think-workbook";
 import { sha256Hex } from "../../src/runtime/workspace";
+import { workspaceProfile } from "../../src/runtime/think-accounting";
 import type { DocumentReadRequest } from "../../src/runtime/document-reader";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../../src/tasks/types";
 import { authorizeProducedArtifact } from "../../src/studio/document-production";
 import { dalReading } from "./original-fixtures";
 import { resolvePreviewStep } from "./workspace-preview-script.mjs";
-export { CaseLedger };
+/** The REAL CaseLedger plus one test-only hook that writes a proposal as an earlier build stored it, with that build's digest rule. */
+export class CaseLedger extends RealCaseLedger {
+  async testStoreLegacyProposal(runId: string, brief: Record<string, unknown>) {
+    const entries = await this.ctx.storage.get<{ runId: string; files: unknown[] }[]>("document-proposals") ?? [];
+    const prior = entries.find((entry) => entry.runId === runId);
+    if (!prior) throw new Error("no proposal to replace");
+    const content = { runId, ...brief, files: prior.files };
+    const sha256 = await sha256Hex(new TextEncoder().encode(JSON.stringify(content)));
+    await this.ctx.storage.put("document-proposals", entries.map((entry) => entry.runId === runId ? { ...content, sha256 } : entry));
+    return sha256;
+  }
+}
 
 /** Local-only specialist stand-in. Returns the exact fixture bytes loaded by the test. */
 export class FakeDocumentAgent extends DurableObject<Env> {
@@ -74,10 +86,29 @@ export class ThinkTestAgent extends ProjectAgent {
     if (this.#readerBusy) throw new Error("read one original selection at a time");
     this.#readerBusy = true;
     this.#readerCalls++;
+    // A closed reader refuses before parser execution ("reader turn has ended"); count those calls separately.
+    if (this.#stoppedReaders.has(request.runId)) this.#closedReaderCalls++;
     try { return await this.#testRead(request); } finally { this.#readerBusy = false; }
   }
   #readerBusy = false;
   #readerCalls = 0;
+  #closedReaderCalls = 0;
+  #selfCloseOnOrdinal = 0;
+  #readResults: unknown[] = [];
+  /** The fake reader fails this ordinal's parser run and stops itself, as the real reader does after a failed or overrunning selection. */
+  testReaderSelfCloseOn(ordinal: number) { this.#selfCloseOnOrdinal = ordinal; }
+  testClosedReaderCalls() { return this.#closedReaderCalls; }
+  /** readDocument results as Think's tool layer received them: a returned value, or the thrown error. */
+  testReadResults() { return this.#readResults; }
+  afterToolCall(ctx: Parameters<ProjectAgent["afterToolCall"]>[0]) {
+    if (ctx.toolName === "readDocument") this.#readResults.push(ctx.success ? { output: ctx.output } : { thrown: String((ctx as { error?: unknown }).error ?? "error") });
+    return super.afterToolCall(ctx);
+  }
+  /** Whether the run's read lane still holds the selection in progress (without closing it). */
+  testReadLane(runId: string) { return this.readLaneState(runId); }
+  #deadlineNextStepMs: number | null = null;
+  /** Before the next model step, moves the request's creation time so that only remainingMs of the turn deadline is left. */
+  testDeadlineNextStep(remainingMs: number) { this.#deadlineNextStepMs = remainingMs; }
   #readDelayMs = 20;
   #stoppedReaders = new Set<string>();
   testReadDelay(ms: number) { this.#readDelayMs = ms; }
@@ -92,6 +123,10 @@ export class ThinkTestAgent extends ProjectAgent {
     return this.messages.map((message) => message.id);
   }
   async #testRead(request: DocumentReadRequest) {
+    if (request.ordinal === this.#selfCloseOnOrdinal) {
+      this.#stoppedReaders.add(request.runId);
+      throw new Error("original processing did not complete");
+    }
     const until = Date.now() + this.#readDelayMs;
     while (Date.now() < until) {
       if (this.#stoppedReaders.has(request.runId)) throw new Error("reader turn has ended");
@@ -106,6 +141,7 @@ export class ThinkTestAgent extends ProjectAgent {
     return { ...dalReading(request), initializationMs: request.ordinal === 1 ? 12 : 0, stagingMs: 2, processingMs: 3 };
   }
   protected async stopBookedOriginal(runId: string) { this.#stoppedReaders.add(runId); /* The local test has no container; each run has its own reader. */ }
+  protected async originalReaderClosed(runId: string) { return this.#stoppedReaders.has(runId); }
   #probe: "run" | "fetch" | undefined;
   #probeResult: string | undefined;
   #ageNextStep = false;
@@ -125,6 +161,11 @@ export class ThinkTestAgent extends ProjectAgent {
   testProbeNextStep(kind: "run" | "fetch") { this.#probe = kind; }
   testProbeResult() { return this.#probeResult; }
   async beforeStep(ctx: Parameters<ProjectAgent["beforeStep"]>[0]) {
+    if (this.#deadlineNextStepMs !== null) {
+      const duration = workspaceProfile(this.env).durationMs;
+      this.ctx.storage.sql.exec("UPDATE think_req SET created_at = ? WHERE request_id = ?", Date.now() - duration + this.#deadlineNextStepMs, this.activeTurn?.requestId ?? "");
+      this.#deadlineNextStepMs = null;
+    }
     if (this.#ageNextStep) {
       this.#ageNextStep = false;
       this.ctx.storage.sql.exec("UPDATE think_req SET created_at = created_at - 121000 WHERE request_id = ?", this.activeTurn?.requestId ?? "");
@@ -279,6 +320,7 @@ export default {
       }
       case "case": { const c = env.CaseLedger.getByName(id); if (body.create) await c.create(id, "t"); return j(await c.view()); }
       case "ledger": return j(await env.CaseLedger.getByName(id).view());
+      case "ledger-proposal": return j(await (env.CaseLedger.getByName(id) as unknown as CaseLedger).testStoreLegacyProposal(String(body.runId), body.brief as Record<string, unknown>));
       case "specialist": return j(await env.DocumentAgent.getByName(id).status());
       case "file": { const c = env.CaseLedger.getByName(id); const a = await c.ack(); const f = body.file as { name: string; sha256: string }; return j(await c.addFile(a.ackId, { name: f.name, key: `inputs/${f.name}`, size: 100, sha256: f.sha256, role: "evidence" })); }
       case "agent": {
