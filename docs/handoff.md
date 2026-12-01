@@ -64,15 +64,37 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 
 **Full SIM-KESTREL brief reply recovered (echo, no model call).** It is 5,057 characters, SHA-256 `0ba0c7c5…81dd7`, message `abf5afa1-e87a-4c98-94bb-5ac6c34e53ca`, and all recovery checks passed. Both ledgers and the 18-call model record are byte-identical before and after. Only the display-truncation deficiency is resolved, and the overall FAIL stands. [Recovery result](experiments/sim-kestrel-results.md#full-brief-reply-recovery-2026-12-01-echo-only-pass) · [Hashes](experiments/sim-kestrel-recovery-evidence.sha256)
 
-**Comparative evaluation readiness:**
-- Mira's Think path accepts only `openai/gpt-6-luna` for workspace turns: `ask`, `workspaceProfileReady` and `mode-vars`.
-- A GPT-6.2-Sol primary agent would need these changes:
-  - a verified price row in `pricing.ts`;
-  - removal of the hard Luna checks in favour of the priced Responses model;
-  - recomputed request, case and experiment reservations;
-  - a Sol compatibility smoke.
-- The Claude Writer model is already configurable through `MIRA_MODEL` (Sonnet and Opus are priced).
-- Direct Claude and ChatGPT baselines run outside Mira and need only a shared input pack and a capture protocol.
+**Comparative Evaluation Enablement (local only; nothing deployed or run).** Two capabilities, from baseline `02e1f87`:
+- **ADR-45:** up to three production proposals per Think turn. One turn can propose the site-facing letter and the internal handoff separately.
+- **ADR-46:** a configurable primary model, `openai/gpt-6-luna` (default) or `openai/gpt-6.2-sol`, through the same Responses, Gateway, BYOK and ledger path.
+
+The comparison keeps these settings identical for both models:
+- the extended profile: 24 steps, 16 reads, 48,000 estimated input and 4,096 output tokens per call, 240 s, low effort;
+- Sonnet as the Writer;
+- all other limits.
+
+**The eight-file Writer cap** is `ProductionInput.files.max(8)`, enforced twice: by the `proposeDocument` tool schema and again in `CaseLedger.proposeDocument`. A revision adds its prior draft at Writer start. Each deliverable can therefore give its Writer a template plus at most seven originals. Think chooses those from the 23 non-request inputs, and that choice is part of what the comparison measures.
+
+**Proposed allocations** (planning candidates; one case and one experiment per arm; nested limits counted once, at the limit that binds first):
+
+| Allocation | Luna arm | Sol arm |
+| --- | --- | --- |
+| Sol compatibility smoke (own experiment, one request, no Writer) | n/a | exposure $2.00 (request reservation); expected cost cents |
+| Initial comparison: one Think turn proposing both deliverables, then two Sonnet Writers | $0.10 + 2 × $1.00 = $2.10 | $2.00 + 2 × $1.00 = $4.00 |
+| Optional review: second Think turn, within the same 2-request cap | + $0.10 | + $2.00 |
+| Optional revision: up to two Writer revisions | + up to $2.00 | + up to $2.00 |
+| Think ceiling: min(2 requests × reservation, Think case cap, experiment cap) | $0.20 | $4.00 |
+| Writer pool: `TASK_USD` − protected Think allocation (2 × request) | needs `TASK_USD` ≥ $2.20 (initial) or ≥ $4.20 (with revisions) | needs `TASK_USD` ≥ $6.00 (initial) or ≥ $8.00 (with revisions) |
+
+Exposure, initial comparison: $2.10 + $4.00 = $6.10, plus $2.00 for the separate Sol smoke. Optional review and revisions add up to $2.10 (Luna) and $4.00 (Sol). For reference, SIM-KESTREL's 18 Luna calls cost $0.0050; re-priced at Sol rates they would cost about $0.084.
+
+Compute is outside these model figures:
+- one reader placement per Think turn, at most 240 s;
+- one Writer placement per run, bounded by `MIRA_RUN_DEADLINE_MIN`.
+
+`TASK_USD` is a deployment variable, so set it per arm. The Writer model stays `MIRA_MODEL` (Sonnet).
+
+Direct Claude and ChatGPT baselines run outside Mira and need only a shared input pack and a capture protocol. Deployment, paid execution, the Sol smoke and any historical proposal execution each need separate authorization.
 
 The Writer run awaits the owner's decision. The review phase `kestrel-review-01` is not deployed. [Brief results](experiments/sim-kestrel-results.md)
 - **Fixtures:** fully synthetic: five fictional SOPs, a PMP, a hospital IRB policy, five Working Files and four text sources. They live in `evals/company-knowledge/sim-kestrel/` and are built by `scripts/fixtures/`, with the PDFs printed by the installed Edge and the XLSX built with openpyxl. All carry the research-derived conflicts.

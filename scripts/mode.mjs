@@ -1,7 +1,7 @@
 // Owner-operated runtime mode control for the private dev deployment (mira-dev). The Studio itself can NEVER change the mode.
 //   npm run mode:status            show what is deployed (no secrets)
 //   npm run mode:live -- --confirm enable the real model runtime (paid) for a controlled experiment
-//   npm run mode:think -- --confirm --experiment <id> --cap-usd <n> [--model openai/gpt-6-luna --byok-alias <name>] [--workspace [--originals] [--document-production] [--extended-profile]]
+//   npm run mode:think -- --confirm --experiment <id> --cap-usd <n> [--model openai/gpt-6-luna|openai/gpt-6.2-sol --byok-alias <name>] [--workspace [--originals] [--document-production] [--extended-profile]]
 //                                  the runtime is set to echo and paid Claude execution to false EXPLICITLY, then verified
 //   npm run mode:echo              restore echo mode after accounting is established and no run is active
 //   node scripts/mode.mjs shutdown --confirm   emergency intake shutdown with separately verified runtime state

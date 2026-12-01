@@ -147,3 +147,26 @@ test("a `run`-only binding cannot carry the Responses path (the reason the agent
   await assert.rejects(generateText({ model: lunaOn({ run: upstream.run }), prompt: "hi", maxRetries: 0 }));
   assert.equal(upstream.seen.length, 0);
 });
+
+// ---- GPT-6.2-Sol through the same pinned stack (ADR-46). Same caveat: this proves the request shape built by the installed SDK, not provider acceptance.
+test("Sol wire shape: the pinned SDK sends gpt-6.2-sol with low effort and no cache-retention or sampling fields, and Mira's boundary accepts it", async () => {
+  const { checkResponsesRequest, responsesUrl } = await imp("src/runtime/think-responses.ts");
+  const { WORKSPACE_EXTENDED_PROFILE } = await imp("src/runtime/think-accounting.ts");
+  const b = fakeBinding(() => sseOk(USAGE));
+  const sol = createAI({ binding: b, ...GATEWAY })(createOpenAI({ apiKey: "unused", headers: { "cf-aig-collect-log-payload": "false", "cf-aig-no-wholesale": "true" } }).responses("gpt-6.2-sol"));
+  await drain(streamText({ model: sol, prompt: "hi", maxOutputTokens: WORKSPACE_EXTENDED_PROFILE.maxOutputTokens, maxRetries: 0, tools: TOOLS(),
+    providerOptions: { openai: { ...PO.openai, reasoningEffort: WORKSPACE_EXTENDED_PROFILE.reasoningEffort } } }));
+  const q = b.seen[0];
+  assert.equal(q.body.model, "gpt-6.2-sol");
+  assert.deepEqual(q.body.reasoning, { effort: "low" });
+  assert.equal(q.body.max_output_tokens, 4096);
+  assert.equal(q.body.store, false);
+  for (const field of ["prompt_cache_options", "prompt_cache_retention", "temperature", "top_p", "service_tier", "instructions"]) assert.equal(Object.hasOwn(q.body, field), false, field);
+  // The Worker's outbound check (routing tool profile here) accepts exactly this request for the Sol model and refuses it for Luna.
+  // Built as ProjectAgent.getModel builds it (same provider headers), then checked by the Worker boundary.
+  const init = { method: "POST", headers: q.headers, body: JSON.stringify({ ...q.body, max_output_tokens: THINK_PROFILE.maxOutputTokens }) };
+  const cfg = { gatewayId: "gw-test", byokAlias: "openai-main" };
+  assert.equal(checkResponsesRequest("openai/gpt-6.2-sol", responsesUrl("gw-test"), init, cfg).ok, true,
+    JSON.stringify(checkResponsesRequest("openai/gpt-6.2-sol", responsesUrl("gw-test"), init, cfg)));
+  assert.equal(checkResponsesRequest("openai/gpt-6-luna", responsesUrl("gw-test"), init, cfg).ok, false);
+});

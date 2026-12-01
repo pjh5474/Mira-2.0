@@ -23,7 +23,7 @@ import READER_LAUNCH from "../runtime/reader-launch.py";
 import READER_REQUIREMENTS from "../runtime/reader-requirements.txt";
 import READER_SYSTEM from "../runtime/reader-system.txt";
 import { ORIGINAL_FILE_BYTES, ORIGINAL_INIT_MS, ORIGINAL_OUTPUT_BYTES, ORIGINAL_PROCESS_MS, ORIGINAL_READS_PER_TURN, originalKind, readerSelection, Reading, ReadDocumentInput, type DocumentReadRequest, type DocumentReadResult, type TurnReadOutcome } from "../runtime/document-reader";
-import { originalsEnabled, workspaceProfile, workspaceProfileReady, WORKSPACE_PROFILE } from "../runtime/think-accounting";
+import { originalsEnabled, workspaceProfile, workspaceProfileReady } from "../runtime/think-accounting";
 import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId, type OriginalPreflightRecord } from "../runtime/original-reader-preflight";
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
@@ -152,7 +152,7 @@ export class DocumentAgent extends DurableObject<Env> {
         this.env.CaseLedger.getByName(`experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`).view()
       ]);
       const reserved = (row: { runId: string; role: string; settled: boolean; reservedUsd: number; uncertain?: boolean; unreconciled: boolean }) =>
-        row.runId === req.runId && row.role === "think" && !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === WORKSPACE_PROFILE.requestUsd;
+        row.runId === req.runId && row.role === "think" && !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === workspaceProfile(this.env).requestUsd;
       if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace") || !experiment.runs.some(reserved)) {
         throw new Error("original is outside the booked reader scope");
       }

@@ -226,3 +226,81 @@ test("ledger errors and incomplete views cannot stand in for a proven missing le
   }
   assert.throws(() => accountingRuns(404, { error: "ledger_not_found", id }, id), /accounting unavailable/);
 });
+
+// ---------------------------------------------------------------------------------------------- primary agent models (ADR-33, ADR-46)
+test("the primary agent allow-list is Luna (default) and Sol, each with its own reservations, mirrored in the mode script", async () => {
+  const ta = await imp("src/runtime/think-accounting.ts");
+  const { PRIMARY_MODELS, SOL_MODEL, LUNA_MODEL } = await import("./lib/mode-vars.mjs");
+  const { THINK_REQUESTS_PER_CASE } = await imp("src/studio/ledger-core.ts");
+  const { hasThinkPrice, thinkRoute, thinkVendorModel, thinkCostUsd } = await imp("src/runtime/pricing.ts");
+  assert.deepEqual({ ...ta.PRIMARY_MODELS }, { ...PRIMARY_MODELS });
+  assert.deepEqual(Object.keys(ta.PRIMARY_MODELS), [LUNA_MODEL, SOL_MODEL], "Luna first: the default");
+  assert.equal(THINK_REQUESTS_PER_CASE, ta.WORKSPACE_PROFILE.maxRequests);
+  for (const model of Object.keys(PRIMARY_MODELS)) {
+    assert.ok(hasThinkPrice(model) && thinkRoute(model) === "openai-responses" && ta.isPrimaryModel(model), model);
+  }
+  for (const model of ["@cf/openai/gpt-oss-120b", "openai/gpt-6.2-astra", "openai/gpt-6.1-sol", "gpt-6.2-sol", "toString", undefined]) assert.equal(ta.isPrimaryModel(model), false, String(model));
+  assert.equal(thinkVendorModel(SOL_MODEL), "gpt-6.2-sol");
+  // Official Standard short-context rates (2026-12-01): $2.00 input, $0.10 cached, $2.50 30-minute write, $10.00 output per 1M tokens.
+  assert.equal(thinkCostUsd(SOL_MODEL, { inputTokens: 100_000, outputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0 }), 0.2);
+  assert.equal(thinkCostUsd(SOL_MODEL, { inputTokens: 100_000, outputTokens: 100_000, cachedInputTokens: 100_000, cacheWriteTokens: 0 }), 1.01);
+  assert.equal(thinkCostUsd(SOL_MODEL, { inputTokens: 100_000, outputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 100_000 }), 0.25);
+  assert.equal(thinkCostUsd(SOL_MODEL, { inputTokens: 100_000, outputTokens: 0 }), 0.25, "an unreported write count prices uncached input at the write rate");
+  assert.equal(thinkCostUsd(SOL_MODEL, { inputTokens: 272_001, outputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0 }), null, "the long-context tier is unknown spend");
+  const env = (model, vars) => ({ MIRA_THINK_WORKSPACE_ENABLED: "true", MIRA_THINK_WORKSPACE_PROFILE: "extended", MIRA_THINK_MODEL: model, ...vars });
+  const sol = env(SOL_MODEL, { MIRA_THINK_REQUEST_USD: "2.00", MIRA_BUDGET_THINK_USD: "4.00", MIRA_THINK_EXPERIMENT_CAP_USD: "4" });
+  assert.equal(ta.workspaceProfileReady(sol), true);
+  const p = ta.workspaceProfile(sol);
+  assert.deepEqual([p.requestUsd, p.maxSteps, p.maxOriginalReads, p.maxInputTokensPerCall, p.maxOutputTokens, p.durationMs, p.reasoningEffort],
+    [2, 24, 16, 48000, 4096, 240000, "low"], "same profile limits, Sol reservation");
+  assert.equal(ta.workspaceProfileReady({ ...sol, MIRA_THINK_REQUEST_USD: "0.10" }), false, "Sol cannot run on the Luna reservation");
+  assert.equal(ta.workspaceProfileReady(env(LUNA_MODEL, { MIRA_THINK_REQUEST_USD: "2.00", MIRA_BUDGET_THINK_USD: "4.00", MIRA_THINK_EXPERIMENT_CAP_USD: "4" })), false, "Luna cannot run on the Sol reservation");
+  assert.equal(ta.workspaceProfileReady(env("openai/gpt-6.2-astra", { MIRA_THINK_REQUEST_USD: "2.00", MIRA_BUDGET_THINK_USD: "4.00", MIRA_THINK_EXPERIMENT_CAP_USD: "4" })), false);
+  // A Sol request is admitted call by call against its own reservation: 48,000 uncached input tokens and 4,096 output cost at most about $0.161.
+  const admit = (requestUsd) => ta.admitInvocation({ model: SOL_MODEL, rowModel: SOL_MODEL, requestUsd, calls: [], maxCalls: 24, maxOutputTokens: 4096, maxInputTokensPerCall: 48000,
+    inputs: [{ role: "user", content: "x".repeat(90_000) }] });
+  assert.equal(admit(2).ok, true);
+  assert.equal(admit(0.10).ok, false, "a Sol call does not fit the Luna reservation");
+  assert.match(ta.admitInvocation({ model: LUNA_MODEL, rowModel: SOL_MODEL, requestUsd: 2, calls: [], maxCalls: 24, inputs: [] }).reason, /model of this request is fixed/);
+});
+
+test("mode variables select Sol only as a workspace primary agent, with its reservation, cap and BYOK alias", async () => {
+  const { PRIMARY_MODELS, SOL_MODEL } = await import("./lib/mode-vars.mjs");
+  const options = { experimentId: "cmp-sol", capUsd: 4, workspace: true, originals: true, documentProduction: true, extendedProfile: true, model: SOL_MODEL, byokAlias: "default" };
+  const vars = modeVars("think", options);
+  assert.deepEqual([vars.MIRA_THINK_MODEL, vars.MIRA_THINK_REQUEST_USD, vars.MIRA_BUDGET_THINK_USD, vars.MIRA_THINK_EXPERIMENT_CAP_USD, vars.MIRA_THINK_BYOK_ALIAS, vars.MIRA_THINK_WORKSPACE_PROFILE],
+    [SOL_MODEL, "2.00", "4.00", "4", "default", "extended"]);
+  assert.deepEqual([vars.MIRA_RUNTIME, vars.MIRA_PAID_EXECUTION], ["echo", "false"]);
+  const bare = { ...options, workspace: false, originals: false, documentProduction: false, extendedProfile: false };
+  assert.throws(() => modeVars("think", bare), /requires --workspace/);
+  assert.throws(() => modeVars("think", { ...bare, timeline: true, capUsd: 0.10 }), /requires --workspace/);
+  assert.throws(() => modeVars("think", { ...options, capUsd: 0.30 }), /experiment cap/);
+  assert.throws(() => modeVars("think", { ...options, byokAlias: undefined }), /--byok-alias/);
+  const luna = modeVars("think", { ...options, model: "openai/gpt-6-luna", capUsd: 0.30 });
+  assert.deepEqual([luna.MIRA_THINK_REQUEST_USD, luna.MIRA_BUDGET_THINK_USD], ["0.10", "0.30"], "Luna keeps its verified reservation");
+  const status = {
+    runtime: "echo", paidExecution: false, thinkEnabled: true, thinkWorkspaceEnabled: true, thinkOriginalsEnabled: true, thinkDocumentProductionEnabled: true,
+    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: SOL_MODEL, thinkRoute: "openai-responses",
+    thinkExperiment: { id: options.experimentId, capUsd: 4 }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 2, thinkBudgetUsd: 4,
+    thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
+    thinkWorkspaceProfile: { maxSteps: 24, maxOriginalReads: 16, maxOutputTokens: 4096, reasoningEffort: "low", maxRetries: 0, durationMs: 240000, maxInputTokensPerCall: 48000,
+      maxRequests: 2, maxBookings: 6, ...PRIMARY_MODELS[SOL_MODEL], approvalExecution: false, name: "extended",
+      activeTools: ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook", "readDocument", "proposeDocument", "getDocumentProduction"] }
+  };
+  assert.deepEqual(violations("think", status, options), []);
+  assert.match(violations("think", { ...status, thinkRequestUsd: 0.10 }, options).join(), /request or case budget/);
+  assert.match(violations("think", { ...status, thinkModel: "openai/gpt-6-luna" }, options).join(), /Think model/);
+  assert.match(violations("think", { ...status, thinkWorkspaceProfile: { ...status.thinkWorkspaceProfile, requestUsd: 0.10 } }, options).join(), /Workspace profile/);
+  assert.match(violations("think", { ...status, thinkOpenAiRouteConfigured: false }, options).join(), /OpenAI route/);
+});
+
+test("Writers cannot use the Think allocation of a case: two requests at the case's own Think reservation", async () => {
+  const { productionBudgetRemaining } = await imp("src/studio/ledger-core.ts");
+  const think = (reservedUsd, extra = {}) => ({ runId: `think-${reservedUsd}`, role: "think", task: "clinical-workspace", documentProduction: true, reservedUsd, spentUsd: null, settled: false, unreconciled: false, ...extra });
+  const c = (runs) => ({ id: "case-x", runs, files: [], acks: [] });
+  assert.equal(productionBudgetRemaining(c([think(0.10)]), 2.50, "writer"), 2.30, "Luna: $2.50 less $0.20 protected for two requests (one open)");
+  assert.equal(productionBudgetRemaining(c([think(0.10, { settled: true, spentUsd: 0.01 })]), 2.50, "writer"), 2.30);
+  assert.equal(productionBudgetRemaining(c([think(2)]), 6, "writer"), 2, "Sol: $6.00 less $4.00 protected for two requests");
+  assert.equal(productionBudgetRemaining(c([think(2, { settled: true, spentUsd: 0.25 })]), 6, "writer"), 2, "Sol after a $0.25 turn: the second request stays protected");
+  assert.equal(productionBudgetRemaining(c([think(2)]), 6, "think"), 4, "the Think role itself is not limited by the protection");
+});

@@ -3,7 +3,7 @@ import { MAX_FILE_BYTES, safeName, sha256Hex } from "../runtime/workspace";
 import { outcomeOf } from "../runtime/lifecycle";
 import { productionAttempts, productionAttemptState, type CaseFile, type CaseState } from "./ledger-core";
 import { ORIGINAL_FILE_BYTES } from "../runtime/document-reader";
-import { WORKSPACE_PROFILE } from "../runtime/think-accounting";
+import { workspaceProfile } from "../runtime/think-accounting";
 
 export const WRITER_ARTIFACT_BYTES = MAX_FILE_BYTES;
 export const WRITER_INPUT_BYTES = 100 * 1024 * 1024;
@@ -135,7 +135,7 @@ export async function authorizeProducedArtifact(env: Env, req: { caseId: string;
     ledger.view(), env.CaseLedger.getByName(`experiment-${env.MIRA_THINK_EXPERIMENT_ID}`).view(), ledger.documentProposals()
   ]);
   const reserved = (row: (typeof study.runs)[number]) => row.runId === req.runId && row.role === "think" &&
-    !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === WORKSPACE_PROFILE.requestUsd;
+    !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === workspaceProfile(env).requestUsd;
   if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace" && row.documentProduction) || !experiment.runs.some(reserved)) return undefined;
   const proposal = proposals.find((entry) => proposalIdOf(entry) === req.productionProposalId && readyProposal(study, entry));
   const result = proposal && await productionResult(env, study, proposal);

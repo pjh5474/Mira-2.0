@@ -1,5 +1,5 @@
 // Pure rules for metering Think/Workers AI inference at the model boundary (no Cloudflare imports; unit-tested under plain Node).
-import { thinkCostUsd } from "./pricing";
+import { hasThinkPrice, thinkCostUsd, thinkRoute } from "./pricing";
 import { SseFrames } from "./sse-frames";
 import { ORIGINAL_READS_PER_TURN } from "./document-reader";
 
@@ -30,14 +30,29 @@ export const WORKSPACE_EXTENDED_PROFILE = { ...WORKSPACE_PROFILE, maxSteps: 24, 
 export type WorkspaceProfile = { readonly [K in keyof typeof WORKSPACE_PROFILE]: (typeof WORKSPACE_PROFILE)[K] extends number ? number : (typeof WORKSPACE_PROFILE)[K] };
 export const workspaceProfileName = (env: Env) =>
   (env as Env & { MIRA_THINK_WORKSPACE_PROFILE?: string }).MIRA_THINK_WORKSPACE_PROFILE === "extended" ? "extended" as const : "standard" as const;
-export const workspaceProfile = (env: Env): WorkspaceProfile => workspaceProfileName(env) === "extended" ? WORKSPACE_EXTENDED_PROFILE : WORKSPACE_PROFILE;
+/**
+ * Primary agent models for workspace turns (an explicit allow-list, Luna the default). Each is a priced OpenAI Responses model with its own
+ * reservations: per request, per case (Think role) and per experiment. The limits of the profile itself are the same for every model.
+ */
+export const LUNA_MODEL = "openai/gpt-6-luna";
+export const SOL_MODEL = "openai/gpt-6.2-sol";
+export const PRIMARY_MODELS: Readonly<Record<string, { requestUsd: number; caseUsd: number; experimentUsd: number }>> = Object.freeze({
+  [LUNA_MODEL]: { requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 },
+  [SOL_MODEL]: { requestUsd: 2.00, caseUsd: 4.00, experimentUsd: 4.00 }
+});
+export const isPrimaryModel = (model: string | undefined): model is string => !!model && Object.hasOwn(PRIMARY_MODELS, model) &&
+  hasThinkPrice(model) && thinkRoute(model) === "openai-responses";
+export const workspaceProfile = (env: Env): WorkspaceProfile => {
+  const base = workspaceProfileName(env) === "extended" ? WORKSPACE_EXTENDED_PROFILE : WORKSPACE_PROFILE;
+  return isPrimaryModel(env.MIRA_THINK_MODEL) ? { ...base, ...PRIMARY_MODELS[env.MIRA_THINK_MODEL] } : base;
+};
 export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_ENABLED?: string }).MIRA_THINK_WORKSPACE_ENABLED === "true";
 export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
   && (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED !== "true"
-  && env.MIRA_THINK_MODEL === "openai/gpt-6-luna"
-  && Number(env.MIRA_THINK_REQUEST_USD) === WORKSPACE_PROFILE.requestUsd
-  && Number(env.MIRA_BUDGET_THINK_USD) === WORKSPACE_PROFILE.caseUsd
-  && Number(env.MIRA_THINK_EXPERIMENT_CAP_USD) === WORKSPACE_PROFILE.experimentUsd;
+  && isPrimaryModel(env.MIRA_THINK_MODEL)
+  && Number(env.MIRA_THINK_REQUEST_USD) === workspaceProfile(env).requestUsd
+  && Number(env.MIRA_BUDGET_THINK_USD) === workspaceProfile(env).caseUsd
+  && Number(env.MIRA_THINK_EXPERIMENT_CAP_USD) === workspaceProfile(env).experimentUsd;
 /** Routing ceiling for the estimated input of one invocation. */
 export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
 

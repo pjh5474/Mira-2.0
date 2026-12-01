@@ -1242,6 +1242,53 @@ test("overlapping Writer starts for two proposals are admitted against one case 
   assert.equal(runs[0].reservedUsd, 1);
 });
 
+test("a Sol primary-agent turn uses Sol for every call, records its settings, settles at Sol rates and stays recoverable after a Luna deployment", async (t) => {
+  const solMode = { workspace: true, originals: true, extendedProfile: true, model: "openai/gpt-6.2-sol", byokAlias: "default", experimentId: "rt-sol", capUsd: 4 };
+  const { h, json, create, add, submit, finish } = await studio(t, modeVars("think", solMode));
+  const status = await json("/status");
+  assert.deepEqual([status.thinkModel, status.thinkWorkspaceEnabled, status.thinkRequestUsd, status.thinkBudgetUsd, status.thinkWorkspaceProfile.requestUsd],
+    ["openai/gpt-6.2-sol", true, 2, 4, 2]);
+  const { id } = await create("Synthetic Sol turn");
+  const path = `/cases/${id}`;
+  await add(path, "dal-release-memo.pdf", await readFile(new URL("../../evals/clinical-originals/dal-release-memo.pdf", import.meta.url)));
+  await h.script([use("read", { path: "sources.txt" }), use("readDocument", { source: "document-01", page: 1 }),
+    { kind: "text", text: "Written sponsor release is required." }]);
+  const submitted = await submit(path, "Read the memo and send the brief.");
+  const turn = await finish(path, submitted);
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  const calls = await h.calls();
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every((call) => call.inputs.body.model === "gpt-6.2-sol" && call.inputs.body.reasoning?.effort === "low"), "the selected model throughout");
+  const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.equal(record.model, "openai/gpt-6.2-sol");
+  const config = typeof record.config === "string" ? JSON.parse(record.config) : record.config;
+  assert.deepEqual([config.vendorModel, config.route, config.requestUsd, config.maxSteps, config.maxOriginalReads, config.maxInputTokensPerCall, config.maxOutputTokens, config.durationMs, config.reasoningEffort],
+    ["gpt-6.2-sol", "openai-responses", 2, 24, 16, 48000, 4096, 240000, "low"]);
+  assert.match(config.cacheRetention, /^30m/);
+  assert.equal(record.documentReads.length, 1, "the reader authorized the read against the $2.00 Sol reservation");
+  assert.equal(record.documentReads[0].failure, null);
+  // Settlement at Sol rates from each call's own usage; the ledgers hold the same known cost.
+  const sol = { input: 2, cached: 0.1, write: 2.5, output: 10 };
+  const expected = record.calls.reduce((n, c) => n + ((c.inputTokens - c.cachedInputTokens - (c.cacheWriteTokens ?? 0)) * (c.cacheWriteTokens === null || c.cacheWriteTokens === undefined ? sol.write : sol.input)
+    + c.cachedInputTokens * sol.cached + (c.cacheWriteTokens ?? 0) * sol.write + c.outputTokens * sol.output) / 1e6, 0);
+  assert.equal(record.cost_known, 1);
+  assert.ok(Math.abs(record.cost_usd - expected) < 1e-12, `${record.cost_usd} vs ${expected}`);
+  const settled = await h.until(async () => (await h.ledger(id)).runs.find((run) => run.runId === submitted.thinkRunId && run.settled) || null);
+  assert.deepEqual([settled.reservedUsd, settled.outcome], [2, "answered"]);
+  const reply = await json(`${path}/ask/${submitted.thinkRunId}/reply`);
+  // A later deployment with Luna configured: the settled Sol run, its record and its full reply are unchanged and need no model call.
+  await h.stop();
+  const luna = await start({ ...modeVars("think", { ...solMode, model: "openai/gpt-6-luna", capUsd: 0.30, experimentId: "rt-sol" }), MIRA_STUDIO_TOKEN: token, AI_GATEWAY_ID: "gw-rt" }, h.persist);
+  t.after(() => luna.stop());
+  const get = async (p) => (await luna.worker.fetch(`http://t/api/studio${p}`, { headers: { authorization: `Bearer ${token}` } })).json();
+  assert.equal((await get("/status")).thinkModel, "openai/gpt-6-luna");
+  const again = await get(`${path}/ask/${submitted.thinkRunId}/reply`);
+  assert.deepEqual([again.text, again.sha256], [reply.text, reply.sha256]);
+  const kept = await luna.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.deepEqual([kept.model, kept.cost_usd, kept.settle_kind], ["openai/gpt-6.2-sol", record.cost_usd, "settle"]);
+  assert.equal((await luna.calls()).length, calls.length, "recovery makes no model call (the fake log persists across the restart)");
+});
+
 test("inspections beyond the 40-row activity log still count toward the evidence scope", async (t) => {
   const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
   const path = `/cases/${(await create("Synthetic activity cap")).id}`;

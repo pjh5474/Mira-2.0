@@ -208,3 +208,31 @@ test("gate: the Luna route needs the gateway id AND an explicit BYOK alias, besi
   assert.equal(thinkUnavailableReason(env, "@cf/openai/gpt-oss-120b", name), null, "the Workers AI route needs neither");
   assert.match(thinkUnavailableReason({ ...env, AI_GATEWAY_ID: "gw-1", MIRA_THINK_BYOK_ALIAS: "a" }, "openai/gpt-6-luna-pro", name), /no price known/);
 });
+
+// ---- GPT-6.2-Sol as the primary agent (ADR-46) ----------------------------------------------------------------------------
+test("Sol: the outbound check requires the Sol vendor id, low effort and no cache-retention or sampling fields", () => {
+  const S = "openai/gpt-6.2-sol";
+  const solChk = (mut = {}) => {
+    const body = { ...goodBody(), model: "gpt-6.2-sol", ...mut };
+    for (const k of Object.keys(mut)) if (mut[k] === undefined) delete body[k];
+    return checkResponsesRequest(S, responsesUrl("gw-1"), { method: "POST", headers: goodHeaders(), body: JSON.stringify(body) }, CFG);
+  };
+  assert.equal(solChk().ok, true);
+  assert.equal(solChk({ model: "gpt-6-luna" }).ok, false, "a Sol run cannot send another model");
+  assert.equal(checkResponsesRequest(L, responsesUrl("gw-1"), { method: "POST", headers: goodHeaders(), body: JSON.stringify({ ...goodBody(), model: "gpt-6.2-sol" }) }, CFG).ok, false,
+    "a Luna run cannot send Sol");
+  for (const mut of [{ prompt_cache_options: { ttl: "12h" } }, { prompt_cache_retention: "24h" }, { temperature: 0.2 }, { top_p: 0.5 },
+    { reasoning: { effort: "medium" } }, { reasoning: { effort: "none" } }, { service_tier: "priority" }]) {
+    assert.equal(solChk(mut).ok, false, JSON.stringify(mut));
+  }
+});
+
+test("Sol usage: the documented cache fields parse, a 12-hour cache write stays unestablished, and cost follows the Sol rates", () => {
+  const usage = (writes) => ({ input_tokens: 12000, output_tokens: 900, total_tokens: 12900,
+    input_tokens_details: { cached_tokens: 4000, cache_write_tokens: 7000, cache_write_tokens_details: writes }, output_tokens_details: { reasoning_tokens: 300 } });
+  const parsed = parseResponsesUsage(usage({ ttl_30m_tokens: 7000, ttl_12h_tokens: 0 }));
+  assert.deepEqual(parsed, { inTok: 12000, outTok: 900, cachedTok: 4000, writeTok: 7000, reasoningTok: 300 });
+  assert.equal(parseResponsesUsage(usage({ ttl_30m_tokens: 3000, ttl_12h_tokens: 4000 })), null, "a 12-hour write was never requested: unknown spend, never priced low");
+  // 1,000 ordinary x $2.00 + 4,000 cached x $0.10 + 7,000 written x $2.50 + 900 output x $10.00, per 1M tokens.
+  assert.equal(thinkCostUsd("openai/gpt-6.2-sol", { inputTokens: 12000, outputTokens: 900, cachedInputTokens: 4000, cacheWriteTokens: 7000 }), (2000 + 400 + 17500 + 9000) / 1e6);
+});

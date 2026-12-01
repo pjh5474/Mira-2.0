@@ -51,7 +51,7 @@ export const studioConfig = (env: Env) => ({
     && thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL, "case-00000000-0000-0000-0000-000000000000") === null,
   thinkTimelineProfile: { ...TIMELINE_PROFILE, activeTools: [...TIMELINE_TOOLS] },
   thinkWorkspaceEnabled: workspaceProfileReady(env)
-    && thinkUnavailableReason(env as ThinkGateEnv, "openai/gpt-6-luna", "case-00000000-0000-0000-0000-000000000000") === null,
+    && thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL ?? "", "case-00000000-0000-0000-0000-000000000000") === null,
   thinkOriginalsEnabled: originalsEnabled(env) && workspaceProfileReady(env),
   thinkDocumentProductionEnabled: documentProductionEnabled(env) && workspaceProfileReady(env),
   thinkWorkspaceProfile: { ...workspaceProfile(env), name: workspaceProfileName(env), activeTools: workspaceTools(originalsEnabled(env), false, documentProductionEnabled(env)), approvalExecution: false },

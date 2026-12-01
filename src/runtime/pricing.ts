@@ -38,12 +38,18 @@ export function guardDecision(costUsd: number | null, limitUsd: number, msSinceS
 // - openai/gpt-6-luna: OpenAI model page read 2026-11-28 (Standard processing): input 0.10, cached input 0.01, cache writes 0.125, output 0.50. Prompts above 272K
 //   input tokens are billed at 2x input / 1.5x output: that tier is NOT priced here (Mira caps input far below it), so a larger reported input is UNKNOWN spend.
 //   Batch/Flex (50%) and Fast (2x) are never requested; the boundary refuses a request that names a service tier.
+// - openai/gpt-6.2-sol: OpenAI pricing page read 2026-12-01 (Standard, short context <= 272K input): input 2.00, cached input 0.10, 30-minute
+//   cache writes 2.50, output 10.00. Above 272K input every rate changes (2x input and cache, 1.5x output): not priced, so UNKNOWN spend.
+// Cache writes (both models): the prompt-caching guide (read 2026-12-01) makes "30m" the default lifetime at 1.25x input; "12h" (2.5x) only when
+// a request sets prompt_cache_options.ttl. The outbound request check never allows prompt_cache_options, and the usage parser treats any
+// reported ttl_12h_tokens as unestablished usage. A call without a reported write count prices all uncached input at the write rate.
 export type ThinkRoute = "workers-ai" | "openai-responses";
 interface ThinkPrice { route: ThinkRoute; input: number; output: number; cachedInput?: number; cacheWrite?: number; maxPricedInput?: number; vendorModel?: string }
 const THINK_PRICES: Record<string, ThinkPrice> = {
   "@cf/openai/gpt-oss-120b": { route: "workers-ai", input: 0.35, output: 0.75 },
   "@cf/openai/gpt-oss-20b": { route: "workers-ai", input: 0.2, output: 0.3 },
-  "openai/gpt-6-luna": { route: "openai-responses", vendorModel: "gpt-6-luna", input: 0.1, output: 0.5, cachedInput: 0.01, cacheWrite: 0.125, maxPricedInput: 272_000 }
+  "openai/gpt-6-luna": { route: "openai-responses", vendorModel: "gpt-6-luna", input: 0.1, output: 0.5, cachedInput: 0.01, cacheWrite: 0.125, maxPricedInput: 272_000 },
+  "openai/gpt-6.2-sol": { route: "openai-responses", vendorModel: "gpt-6.2-sol", input: 2, output: 10, cachedInput: 0.1, cacheWrite: 2.5, maxPricedInput: 272_000 }
 };
 export const hasThinkPrice = (model: string) => Object.hasOwn(THINK_PRICES, model);
 export const thinkRoute = (model: string): ThinkRoute | null => (hasThinkPrice(model) ? THINK_PRICES[model]!.route : null);

@@ -85,11 +85,17 @@ export const productionAttemptState = (run?: CaseRun): "pending" | "uncertain" |
   : run.outcome === "not_started" && run.spentUsd === 0 && !run.reconciliations?.length ? "not_started"
   : "completed";
 export const MAX_PRODUCTION_ATTEMPTS = 3;
+/** Admissible Think requests per case: WORKSPACE_PROFILE.maxRequests (kept local so this module stays importable by plain Node; test:think-safety asserts equality). */
+export const THINK_REQUESTS_PER_CASE = 2;
+
 export function productionBudgetRemaining(c: CaseState, limit: number, role: Role) {
   const remaining = budgetOf(c, limit).remainingUsd;
   if (role === "think" || !c.runs.some((r) => r.role === "think" && r.task === "clinical-workspace" && r.documentProduction)) return remaining;
   const think = c.runs.filter((r) => r.role === "think").reduce((n, r) => n + (r.settled ? r.spentUsd ?? 0 : r.reservedUsd), 0);
-  return round(Math.max(0, remaining - Math.max(0, 0.20 - think)));
+  // Writers cannot use the Think allocation: the case's admissible Think requests at the reservation its own Think runs were booked with
+  // ($0.20 for Luna, as before; $4.00 for Sol).
+  const request = Math.max(0, ...c.runs.filter((r) => r.role === "think" && r.task === "clinical-workspace").map((r) => r.reservedUsd));
+  return round(Math.max(0, remaining - Math.max(0, THINK_REQUESTS_PER_CASE * request - think)));
 }
 
 /**

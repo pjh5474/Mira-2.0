@@ -6,7 +6,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -848,7 +848,8 @@ export class ProjectAgent extends Think<Env> {
     const why = this.unavailableReason();
     if (why) return { accepted: false as const, reason: why };
     const configured = workspaceFlag(this.env) ? "workspace" : timelineEnabled(this.env) ? "timeline" : undefined;
-    if (task !== configured || (task && this.#modelId() !== "openai/gpt-6-luna") || (configured === "workspace" && !workspaceProfileReady(this.env))) {
+    if (task !== configured || (task === "workspace" ? !isPrimaryModel(this.#modelId()) : task && this.#modelId() !== LUNA_MODEL) ||
+        (configured === "workspace" && !workspaceProfileReady(this.env))) {
       return { accepted: false as const, reason: "request does not match the enabled Think profile" };
     }
     if (skillDraft && task !== "workspace") return { accepted: false as const, reason: "Skill drafting requires the workspace profile" };
@@ -890,6 +891,8 @@ export class ProjectAgent extends Think<Env> {
     const documentProduction = interactive && !skillDraft && documentProductionEnabled(this.env);
     const config = { ...(interactive ? { ...workspaceProfile(this.env), task, userMessageId: message.id, requestText: text, ...(skillDraft ? { skillDraft: true } : {}), ...(documentProduction ? { documentProduction } : {}) } : task ? { ...TIMELINE_PROFILE, task } :
       { ...THINK_PROFILE, maxInputTokensPerCall: MAX_INPUT_TOKENS_PER_CALL }), route: thinkRoute(model),
+      // The effective model and settings of this run, fixed at booking (the model column is checked on every invocation).
+      vendorModel: thinkVendorModel(model), ...(thinkRoute(model) === "openai-responses" ? { cacheRetention: "30m (provider default; prompt_cache_options is never sent)" } : {}),
       activeTools: interactive ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction) : task ? TIMELINE_TOOLS : ACTIVE_TOOLS, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID };
     // exp_reserved / case_reserved are written as INTENT before the remote reservation; a known refusal clears them.
     s.exec("INSERT INTO think_req (run_id, idem_key, payload_hash, state, exp_name, model, request_usd, created_at, exp_reserved, case_reserved, config) VALUES (?,?,?,?,?,?,?,?,1,1,?)", runId, key, hash, "claimed", expName, model, requestUsd, Date.now(), JSON.stringify(config));
