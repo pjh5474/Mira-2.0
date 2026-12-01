@@ -21,7 +21,7 @@ import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, typ
 import { digest, readPublishedWorkbook, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
 import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
 import { approvedSkills } from "./authored-skills";
-import { documentProductionEnabled, productionResult, productionRunId, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
+import { documentProductionEnabled, productionResult, productionRunId, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -332,7 +332,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const proposals = all.filter((proposal) => readyProposal(c, proposal));
     if (m === "GET" && !subId) {
       return json({ proposals: all.map((proposal) => {
-        const attempts = productionAttempts(c, proposal.runId, proposal.sha256);
+        const attempts = productionAttempts(c, proposalIdOf(proposal), proposal.sha256);
         const run = attempts.at(-1);
         const state = readyProposal(c, proposal) ? productionAttemptState(run) : "unavailable";
         return { ...proposal, productionRunId: run?.runId ?? null, started: !!run, state,
@@ -345,10 +345,12 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
         return json({ error: "Document production requires separately authorized Claude mode" }, 403);
       }
       const body = (await req.json().catch(() => null)) as { sha256?: string; reviewed?: boolean; confirmPaid?: boolean; retryFrom?: string } | null;
-      const proposal = proposals.find((item) => item.runId === subId && item.sha256 === body?.sha256);
+      // Approval binds to one exact proposal: its ID and its digest (which covers output name, files, scope and brief).
+      const proposal = proposals.find((item) => proposalIdOf(item) === subId && item.sha256 === body?.sha256);
       if (!proposal || body?.reviewed !== true) return json({ error: "Review the exact production proposal before starting" }, 409);
       if (body.retryFrom !== undefined && (typeof body.retryFrom !== "string" || !/^[0-9a-f-]{36}$/.test(body.retryFrom))) return json({ error: "Invalid retry attempt" }, 400);
-      const attempts = productionAttempts(c, proposal.runId, proposal.sha256);
+      const proposalId = proposalIdOf(proposal);
+      const attempts = productionAttempts(c, proposalId, proposal.sha256);
       const recorded = attempts.find((run) => run.productionRetryFrom === body.retryFrom);
       if (recorded) return json({ runId: recorded.runId, role: "writer", status: productionAttemptState(recorded) }, 202);
       // The evidence-scope contract also holds here, before any reservation: a proposal saved before it was enforced at save time
@@ -373,7 +375,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       const last = attempts.at(-1);
       if (attempts.length >= MAX_PRODUCTION_ATTEMPTS || last?.runId !== body.retryFrom ||
           (last && productionAttemptState(last) !== "not_started")) return json({ error: "Writer attempt is not eligible for retry" }, 409);
-      const runId = body.retryFrom ? crypto.randomUUID() : productionRunId(proposal.runId);
+      const runId = body.retryFrom ? crypto.randomUUID() : await productionRunId(proposalId);
       const inputs: StartArgs["inputs"] = [];
       const provenance: NonNullable<StartArgs["productionInputs"]> = [];
       let total = 0;
@@ -387,7 +389,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       }
       let parentRunId: string | undefined;
       if (proposal.previousProposal) {
-        const previous = proposals.find((entry) => entry.runId === proposal.previousProposal);
+        const previous = proposals.find((entry) => proposalIdOf(entry) === proposal.previousProposal);
         const result = previous && await productionResult(env, c, previous);
         if (result?.state !== "succeeded" || result.runId !== proposal.priorDraft?.runId ||
             result.file.name !== proposal.priorDraft.name || result.file.sha256 !== proposal.priorDraft.sha256) {
@@ -419,8 +421,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       const writerInstructions = { version: WRITER_INSTRUCTIONS_VERSION,
         sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(instructions)))].map((b) => b.toString(16).padStart(2, "0")).join("") };
       return startRun(env, L, c, limits, { role: "writer", task: "custom-document-task", instructions, inputs, writerInstructions,
-        label: `document production from ${proposal.runId}`, parentRunId, confirmPaid: body.confirmPaid === true,
-        runId, productionSha256: proposal.sha256, productionProposalId: proposal.runId, productionRetryFrom: body.retryFrom,
+        label: `document production from ${proposalId}`, parentRunId, confirmPaid: body.confirmPaid === true,
+        runId, productionSha256: proposal.sha256, productionProposalId: proposalId, productionRetryFrom: body.retryFrom,
         productionInputs: provenance, inputNames: proposal.files.map((file) => file.name) });
     }
     return json({ error: "not found" }, 404);

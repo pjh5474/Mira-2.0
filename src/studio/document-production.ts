@@ -14,7 +14,12 @@ export const documentProductionEnabled = (env: Env) =>
 const name = z.string().min(1).max(180).refine((value) => {
   try { safeName(value); return true; } catch { return false; }
 });
-export const ThinkProductionRun = z.string().regex(/^think-[0-9a-f-]{36}$/);
+/**
+ * A production proposal ID. The first proposal of a Think turn uses the turn's run ID, exactly as every earlier proposal did; the second
+ * and third use the run ID with "-p2" or "-p3".
+ */
+export const ThinkProductionRun = z.string().regex(/^think-[0-9a-f-]{36}(-p[23])?$/);
+export const MAX_PROPOSALS_PER_TURN = 3;
 export const ProductionInput = z.strictObject({
   instructions: z.string().trim().min(1).max(12000),
   files: z.array(name).max(8),
@@ -27,6 +32,8 @@ export type ProductionInput = z.infer<typeof ProductionInput>;
 /** Non-template sources the brief names or Think read in the proposing turn, but which the Writer will not receive. Shown to the owner and the Writer. */
 export type ProductionScope = { citedNotAuthorized?: string[]; inspectedNotAuthorized?: string[] };
 export type ProductionProposal = Omit<ProductionInput, "files"> & {
+  /** Present only for the second and third proposal of a turn; it is part of the hashed content. */
+  proposalId?: string;
   runId: string;
   files: { name: string; sha256: string; role: string; inspected?: boolean }[];
   priorDraft?: { runId: string; name: string; sha256: string };
@@ -61,7 +68,18 @@ export function productionScope(input: Pick<ProductionInput, "instructions" | "f
 /** Version of the platform's Writer instruction wrapper. A proposal digest pins the brief, not this wrapper. */
 export const WRITER_INSTRUCTIONS_VERSION = "2026-12-01.2";
 
-export const productionRunId = (proposalId: string) => proposalId.slice("think-".length);
+export const proposalIdOf = (proposal: Pick<ProductionProposal, "runId" | "proposalId">) => proposal.proposalId ?? proposal.runId;
+
+/**
+ * The Writer run ID of a proposal's first attempt. The first proposal of a turn keeps the historical rule (the turn's UUID). Later
+ * proposals get a UUID derived from the proposal ID, so a repeated start resolves to the same run and the ledger refuses a duplicate.
+ */
+export async function productionRunId(proposalId: string) {
+  if (!/-p[23]$/.test(proposalId)) return proposalId.slice("think-".length);
+  const hex = await sha256Hex(new TextEncoder().encode(`mira-writer-run:${proposalId}`));
+  const v = `8${hex.slice(13, 16)}`, variant = ((parseInt(hex[16]!, 16) & 0x3) | 0x8).toString(16) + hex.slice(17, 20);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${v}-${variant}-${hex.slice(20, 32)}`;
+}
 
 export function readyProposal(state: CaseState, proposal: ProductionProposal) {
   return state.runs.some((run) => run.runId === proposal.runId && run.role === "think" &&
@@ -69,7 +87,7 @@ export function readyProposal(state: CaseState, proposal: ProductionProposal) {
 }
 
 export async function productionResult(env: Env, state: CaseState, proposal: ProductionProposal) {
-  const entry = productionAttempts(state, proposal.runId, proposal.sha256).at(-1);
+  const entry = productionAttempts(state, proposalIdOf(proposal), proposal.sha256).at(-1);
   if (!entry) return { state: "pending" as const };
   const id = entry.runId;
   const attempt = productionAttemptState(entry);
@@ -119,7 +137,7 @@ export async function authorizeProducedArtifact(env: Env, req: { caseId: string;
   const reserved = (row: (typeof study.runs)[number]) => row.runId === req.runId && row.role === "think" &&
     !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === WORKSPACE_PROFILE.requestUsd;
   if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace" && row.documentProduction) || !experiment.runs.some(reserved)) return undefined;
-  const proposal = proposals.find((entry) => entry.runId === req.productionProposalId && readyProposal(study, entry));
+  const proposal = proposals.find((entry) => proposalIdOf(entry) === req.productionProposalId && readyProposal(study, entry));
   const result = proposal && await productionResult(env, study, proposal);
   if (result?.state !== "succeeded" || result.file.name !== req.sourceName || result.file.sha256 !== req.sha256) return undefined;
   if (result.file.size > ORIGINAL_FILE_BYTES) throw new Error("Produced DOCX exceeds the 8 MiB inspection limit");

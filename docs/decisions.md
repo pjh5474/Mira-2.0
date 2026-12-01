@@ -373,3 +373,18 @@ The independent verification of `0789880` closed F4. It left one F2 defect in th
   Each selection carries a flag that is set immediately before that point. `readOriginalForTurn` classifies by this flag alone. Any error before it returns `executed: false`, whatever stage raised it: closure, deadline, busy, identity or enablement, format, authorization, size or lease mismatch. The reason is `reader_closed`, `deadline`, `reader_busy` or `reader_refused` with a detail. Any error after it returns `executed: true` with the reader's closure flag, so executed failures stay charged. ProjectAgent's handling of thrown or unanswered calls is unchanged (ADR-43): they stay charged as uncertain.
 - **Bounded authorization.** Reader-side authorization is raced against the turn deadline. Closure and the deadline are checked again after it, before the boundary. A late completion therefore cannot write a lease, start a container or run the parser. Turn cancellation reaches the reader as a stop, which is the closure case.
 - **Unchanged:** `readOriginal` and preflight keep their contract (errors are thrown), as do authorization, case isolation, digest checks, lane ownership and cleanup.
+
+## ADR-45 Up to three production proposals per Think turn
+
+Comparative evaluation needs two editable deliverables for different audiences from one request: a site-facing letter and an internal CRA handoff. One Think turn can now save up to three independent production proposals. Each proposal has one output and one Writer run, and Writer execution stays sequential and owner-confirmed. `maxRequests` is unchanged (2 per case), so the second turn stays available for review. Local only, not deployed (2026-12-01).
+
+- **Identity.** The first proposal of a turn keeps the historical identity: its ID is the turn's run ID, and its record and digest content are exactly as before. The second and third get `<runId>-p2` and `<runId>-p3`, and that ID is part of their hashed content, so a digest binds to one slot. Historical proposals, their digests (SIM-KESTREL `9f0faf78…` recomputes unchanged) and their Writer run IDs are unaffected.
+- **Writer run IDs.** The first slot keeps the turn's UUID. Later slots use a UUID derived from the proposal ID, so a repeated start resolves to the same run. Retries keep random IDs.
+- **Binding.** Approval requires the proposal ID and that proposal's exact digest, which covers output name, files, inspection flags, scope and brief. Another proposal's digest is refused. Within a turn:
+  - output names must differ (ignoring case);
+  - an identical repeat returns the saved proposal;
+  - a fourth proposal is refused.
+- **Admission.** Each Writer start keeps the evidence-scope check (ADR-42/43), the attempt and replay rules, and the case budget. Admission happens in the CaseLedger Durable Object, which processes one reservation at a time. Overlapping starts of different proposals therefore cannot together exceed the budget, and racing confirmations of one proposal resolve to one Writer run.
+- **Independence.** Each proposal has its own state, retry eligibility and artifact. A sibling's failure does not affect retrieval of another's draft.
+- **Tool and Studio.** The `proposeDocument` description states the capability: up to three per turn, one per deliverable, each approved separately. `getDocumentProduction` lists all of the turn's pending proposals. Studio shows one card per proposal and posts to that proposal's ID.
+

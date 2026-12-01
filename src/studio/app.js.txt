@@ -554,7 +554,8 @@ async function renderDocumentProposals(caseId) {
   host.hidden = !proposals.length;
   const previousCards = new Map(Array.from(host.children, (card) => [card.dataset.proposalKey, card]));
   host.replaceChildren(...proposals.slice().reverse().map((proposal) => {
-    const key = JSON.stringify([proposal.runId, proposal.sha256, proposal.state, proposal.productionRunId, proposal.retryable, STATUS.paidExecution]);
+    const proposalId = proposal.proposalId || proposal.runId;
+    const key = JSON.stringify([proposalId, proposal.sha256, proposal.state, proposal.productionRunId, proposal.retryable, STATUS.paidExecution]);
     const previous = previousCards.get(key);
     if (previous) return previous;
     const review = h("input", { type: "checkbox" });
@@ -568,7 +569,7 @@ async function renderDocumentProposals(caseId) {
       sending = true; start.disabled = true;
       clear(confirmation); message.textContent = "";
       try {
-        const response = await apiJson("POST", `${path}/${proposal.runId}`, { sha256: proposal.sha256, reviewed: true, confirmPaid,
+        const response = await apiJson("POST", `${path}/${proposalId}`, { sha256: proposal.sha256, reviewed: true, confirmPaid,
           ...(proposal.retryable ? { retryFrom: proposal.productionRunId } : {}) });
         await handleStart(response, caseId, confirmation, message, () => submit(true));
         if (response.data?.runId) void renderDocumentProposals(caseId);
@@ -579,7 +580,7 @@ async function renderDocumentProposals(caseId) {
     const canStart = proposal.state === "pending" || proposal.retryable;
     const card = h("details", { class: "card", open: canStart },
       h("summary", null, `문서 제작 제안 · ${proposal.output}`),
-      h("p", { class: "muted" }, `제안 ${proposal.runId} · SHA-256 ${proposal.sha256}`),
+      h("p", { class: "muted" }, `제안 ${proposalId} · SHA-256 ${proposal.sha256}`),
       h("ul", null, proposal.files.map((file) => h("li", null, `${file.name} · ${file.role} · ${file.inspected ? "Think 확인" : "Think 미확인"}`))),
       proposal.formattingOnly ? h("p", { class: "muted" }, "Think가 원본 근거가 필요 없는 서식 작업으로 표시했습니다.") : null,
       proposal.scope?.citedNotAuthorized?.length ? h("p", { class: "muted" }, `지시문에 인용되었지만 Writer에게 제공되지 않는 문서: ${proposal.scope.citedNotAuthorized.join(", ")}`) : null,

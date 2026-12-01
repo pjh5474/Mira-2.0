@@ -1146,6 +1146,102 @@ test("Writer admission fails closed when the evidence-scope lookup cannot comple
   }
 });
 
+async function productionCase(t, title, variables = {}) {
+  const s = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true", ...variables });
+  const { id } = await s.create(title);
+  const path = `/cases/${id}`;
+  const tpl = "site-visit-follow-up-template.docx";
+  await s.add(path, tpl, await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url)), "template");
+  await s.add(path, "visit-evidence.txt", await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url)), "evidence");
+  const route = `${path}/document-production`;
+  const start = async (proposal, code, extra = {}) => {
+    const r = await s.h.worker.fetch(`http://t/api/studio${route}/${proposal.proposalId ?? proposal.runId}`, { method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-local-production-phase": "writer" },
+      body: JSON.stringify({ sha256: proposal.sha256, reviewed: true, confirmPaid: true, ...extra }) });
+    const result = await r.json();
+    if (code !== undefined) assert.equal(r.status, code, JSON.stringify(result));
+    return { ...result, http: r.status };
+  };
+  const digestOf = ({ sha256: _sha, productionRunId: _run, started: _started, state: _state, retryable: _retryable, ...content }) =>
+    createHash("sha256").update(JSON.stringify(content)).digest("hex");
+  const writers = async () => (await s.h.ledger(id)).runs.filter((run) => run.role === "writer");
+  return { ...s, id, path, tpl, route, start, digestOf, writers };
+}
+
+test("one Think turn saves up to three independent proposals, each bound to its own output, files and digest", async (t) => {
+  const { h, json, submit, finish, request, path, tpl, route, start, digestOf, writers } = await productionCase(t, "Synthetic multiple proposals");
+  const letter = { instructions: "Draft the site-facing follow-up letter from the visit evidence.", files: [tpl, "visit-evidence.txt"], output: "site-letter.docx", previousProposal: null };
+  const handoff = { instructions: "Draft the internal CRA handoff from the visit evidence.", files: ["visit-evidence.txt"], output: "cra-handoff.docx", previousProposal: null };
+  const summary = { instructions: "Draft a one-page internal summary from the visit evidence.", files: [tpl, "visit-evidence.txt"], output: "summary.docx", previousProposal: null };
+  await h.script([use("read", { path: "source-02.txt" }), use("proposeDocument", letter), use("proposeDocument", handoff),
+    use("proposeDocument", { ...summary, output: "SITE-LETTER.docx" }), use("proposeDocument", letter), use("proposeDocument", summary),
+    use("proposeDocument", { ...summary, output: "fourth.docx" }), { kind: "text", text: "Three production briefs are ready for owner review." }]);
+  const turn = await finish(path, await submit(path, "Prepare the site letter and the internal handoff."));
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  const outputs = (await h.calls()).at(-1).inputs.body.input.filter((item) => item.type === "function_call_output").slice(1).map((item) => JSON.parse(item.output));
+  const [first, second, conflict, repeat, third, fourth] = outputs;
+  assert.equal(first.proposalId, turn.runId, "the first proposal keeps the historical identity");
+  assert.equal(second.proposalId, `${turn.runId}-p2`);
+  assert.equal(conflict.error, "Another proposal in this turn already uses this output name");
+  assert.deepEqual([repeat.proposalId, repeat.sha256], [first.proposalId, first.sha256], "an identical repeat returns the saved proposal");
+  assert.equal(third.proposalId, `${turn.runId}-p3`);
+  assert.equal(fourth.error, "At most 3 production proposals per turn");
+  await h.until(async () => (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === turn.runId)?.settled || null);
+  const proposals = (await json(route)).proposals;
+  assert.deepEqual(proposals.map((proposal) => proposal.output), ["site-letter.docx", "cra-handoff.docx", "summary.docx"]);
+  assert.equal(Object.hasOwn(proposals[0], "proposalId"), false, "the first slot has exactly the historical record shape");
+  assert.deepEqual(proposals.slice(1).map((proposal) => proposal.proposalId), [`${turn.runId}-p2`, `${turn.runId}-p3`]);
+  for (const proposal of proposals) assert.equal(digestOf(proposal), proposal.sha256, "each digest recomputes from the owner's view");
+  assert.equal(new Set(proposals.map((proposal) => proposal.sha256)).size, 3);
+  // Approval binds to the exact proposal: another proposal's digest is refused.
+  await start({ ...proposals[1], sha256: proposals[0].sha256 }, 409);
+  await h.post("/t/production-fixture", { docx: (await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url))).toString("base64") });
+  await h.post("/t/production-refuse", { output: "summary.docx" });
+  // Duplicate confirmations of one proposal race: one Writer run, and both callers see it.
+  const [a1, a2] = await Promise.all([start(proposals[0]), start(proposals[0])]);
+  assert.deepEqual([a1.http, a2.http], [202, 202], JSON.stringify([a1, a2]));
+  assert.equal(a1.runId, turn.runId.slice("think-".length), "the first slot keeps the historical Writer run ID");
+  assert.equal(a2.runId, a1.runId);
+  const b = await start(proposals[1], 202);
+  assert.match(b.runId, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(b.runId, a1.runId);
+  assert.equal((await start(proposals[1], 202)).runId, b.runId, "a repeated confirmation replays the recorded Writer run");
+  const c = await start(proposals[2], 403);
+  assert.equal(c.status, "not_started", "a sibling's failure is its own");
+  const runs = await writers();
+  assert.deepEqual(runs.map((run) => run.productionProposalId).sort(), [turn.runId, `${turn.runId}-p2`, `${turn.runId}-p3`].sort());
+  assert.equal(runs.filter((run) => run.productionProposalId === turn.runId).length, 1, "one Writer run for the duplicated confirmation");
+  const after = (await json(route)).proposals;
+  assert.deepEqual(after.map((proposal) => proposal.state), ["completed", "completed", "not_started"]);
+  assert.equal(after[2].retryable, true);
+  for (const [proposal, run] of [[after[0], a1], [after[1], b]]) {
+    assert.equal(proposal.productionRunId, run.runId);
+    const artifact = await request(`${path}/runs/${run.runId}/artifacts/${proposal.output}`);
+    assert.equal(artifact.status, 200, `${proposal.output} is retrievable on its own`);
+  }
+  assert.deepEqual(after.map(digestOf), after.map((proposal) => proposal.sha256), "digests are unchanged by execution");
+});
+
+test("overlapping Writer starts for two proposals are admitted against one case budget", async (t) => {
+  // $1.40 per case less the $0.20 protected for Think leaves room for one $1.00 Writer run, not two.
+  const { h, json, submit, finish, path, tpl, route, start, writers } = await productionCase(t, "Synthetic production budget", { MIRA_BUDGET_TASK_USD: "1.40" });
+  const brief = (output) => ({ instructions: `Draft ${output} from the visit evidence.`, files: [tpl, "visit-evidence.txt"], output, previousProposal: null });
+  await h.script([use("proposeDocument", brief("one.docx")), use("proposeDocument", brief("two.docx")), { kind: "text", text: "Two briefs saved." }]);
+  const turn = await finish(path, await submit(path, "Prepare two documents."));
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  await h.until(async () => (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === turn.runId)?.settled || null);
+  await h.post("/t/production-fixture", { docx: (await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url))).toString("base64") });
+  const proposals = (await json(route)).proposals;
+  assert.equal(proposals.length, 2);
+  await h.post("/t/production-hold");
+  const results = await Promise.all(proposals.map((proposal) => start(proposal)));
+  assert.deepEqual(results.map((result) => result.http).sort(), [202, 402], JSON.stringify(results));
+  assert.equal(results.find((result) => result.http === 402).reason, "budget_exhausted");
+  const runs = await writers();
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].reservedUsd, 1);
+});
+
 test("inspections beyond the 40-row activity log still count toward the evidence scope", async (t) => {
   const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
   const path = `/cases/${(await create("Synthetic activity cap")).id}`;

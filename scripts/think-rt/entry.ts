@@ -40,9 +40,12 @@ export class FakeDocumentAgent extends DurableObject<Env> {
       if (sha256 !== input.expectedSha256) throw new Error("Specialist input digest differs");
       return { name: input.name, size: file.size, sha256, role: input.role };
     }));
-    const fixture = await this.env.MIRA_FILES.get("test/document-production/output");
-    if (!fixture) return { status: "refused", execution: { reason: "Scripted pre-dispatch refusal" } };
     const outputName = JSON.parse(output) as string;
+    const fixture = await this.env.MIRA_FILES.get("test/document-production/output");
+    // A scripted refusal for one output name, so sibling proposals of a turn can have different outcomes.
+    if (!fixture || await this.env.MIRA_FILES.head(`test/document-production/refuse/${outputName}`)) {
+      return { status: "refused", execution: { reason: "Scripted pre-dispatch refusal" } };
+    }
     const deliverables = [[outputName, new Uint8Array(await fixture.arrayBuffer())],
       ["notes.md", new TextEncoder().encode("Scripted specialist findings. Model and rendering checks were simulated.")],
       ...(request.task === "document-review" ? [["findings.json", new TextEncoder().encode(JSON.stringify({ findings: [
@@ -61,7 +64,8 @@ export class FakeDocumentAgent extends DurableObject<Env> {
       toolCalls: 0, timings: { createdAt: Date.now(), collectedAt: Date.now() }, judge: null
     };
     await this.ctx.storage.put("run", record);
-    await this.env.CaseLedger.getByName(options.caseId).settle(runId, { started: true, costUsd: 0, outcome: "collected" });
+    // A held Writer keeps its reservation open, as a real run does while it executes.
+    if (!await this.env.MIRA_FILES.head("test/document-production/hold")) await this.env.CaseLedger.getByName(options.caseId).settle(runId, { started: true, costUsd: 0, outcome: "collected" });
     return record;
   }
 }
@@ -360,6 +364,11 @@ export default {
       case "script": await log.push(body.steps as Step[]); return j(true);
       case "reset": await log.reset(); return j(true);
       case "calls": return j(await log.calls());
+      case "production-hold": { await env.MIRA_FILES.put("test/document-production/hold", "hold"); return j(true); }
+      case "production-refuse": {
+        await env.MIRA_FILES.put(`test/document-production/refuse/${String(body.output)}`, "refuse");
+        return j(true);
+      }
       case "production-fixture": {
         await env.MIRA_FILES.put("test/document-production/output", Uint8Array.from(atob(String(body.docx)), (value) => value.charCodeAt(0)));
         return j(true);

@@ -9,7 +9,7 @@ import {
 export { budgetOf };
 export type { BudgetView, CaseFile, CaseRun, CaseState, Limits, Role } from "./ledger-core";
 import { approvedSkills, draftContent, type SkillDraftInput, type SkillRevision } from "./authored-skills";
-import { ProductionInput, readyProposal, type ProductionProposal } from "./document-production";
+import { ProductionInput, readyProposal, type ProductionProposal, MAX_PROPOSALS_PER_TURN, proposalIdOf } from "./document-production";
 import { sha256Hex } from "../runtime/workspace";
 
 const ACK_TTL_MS = 30 * 60 * 1000;
@@ -68,10 +68,10 @@ export class CaseLedger extends DurableObject<Env> {
     const unique = [...new Set(names)];
     const files = unique.map((name) => snapshot.find((file) => file.name === name));
     if (files.some((file) => !file)) return { error: "Select only sources in the booked case snapshot" };
-    // Optional fields enter the hashed content only when present, so earlier proposals keep their exact digests.
-    const content = { runId, ...brief, files: files.map((file) => file!), ...(priorDraft ? { priorDraft } : {}),
+    // Optional fields enter the hashed content only when present, so earlier proposals keep their exact digests. The first proposal of a
+    // turn has exactly the historical content; later ones also carry their proposal ID, which binds the digest to that slot.
+    const base = { runId, ...brief, files: files.map((file) => file!), ...(priorDraft ? { priorDraft } : {}),
       ...(scope && Object.keys(scope).length ? { scope } : {}) };
-    const sha256 = await sha256Hex(new TextEncoder().encode(JSON.stringify(content)));
     return this.ctx.storage.transaction(async (txn) => {
       const state = await txn.get<CaseState>("case");
       const entries = await txn.get<ProductionProposal[]>("document-proposals") ?? [];
@@ -79,12 +79,20 @@ export class CaseLedger extends DurableObject<Env> {
         run.runId === runId && run.role === "think" && run.task === "clinical-workspace" && !run.settled)) {
         return { error: "No booked workspace turn in this case" };
       }
-      const existing = entries.find((item) => item.runId === runId);
-      if (existing) return existing.sha256 === sha256 ? { proposalId: runId, sha256 } : { error: "One production proposal per turn" };
-      if (brief.previousProposal && (!priorDraft || !entries.some((item) => item.runId === brief.previousProposal && readyProposal(state, item)))) {
+      const turn = entries.filter((item) => item.runId === runId);
+      const same = turn.find((item) => {
+        const { sha256: _digest, proposalId: _id, ...content } = item;
+        return JSON.stringify(content) === JSON.stringify(base);
+      });
+      if (same) return { proposalId: proposalIdOf(same), sha256: same.sha256 };
+      if (turn.length >= MAX_PROPOSALS_PER_TURN) return { error: `At most ${MAX_PROPOSALS_PER_TURN} production proposals per turn` };
+      if (turn.some((item) => item.output.toLowerCase() === brief.output.toLowerCase())) {
+        return { error: "Another proposal in this turn already uses this output name" };
+      }
+      if (brief.previousProposal && (!priorDraft || !entries.some((item) => proposalIdOf(item) === brief.previousProposal && readyProposal(state, item)))) {
         return { error: "Select an earlier production proposal in this case" };
       }
-      if (content.files.some((file) => !state.files.some((current) =>
+      if (base.files.some((file) => !state.files.some((current) =>
         current.name === file.name && current.sha256 === file.sha256 && current.role === file.role))) {
         return { error: "Selected case sources changed" };
       }
@@ -97,9 +105,12 @@ export class CaseLedger extends DurableObject<Env> {
         run.archivedProduction = { sha256: archived!.sha256, output: archived!.output };
         await txn.put("case", state);
       }
+      const proposalId = turn.length ? `${runId}-p${turn.length + 1}` : runId;
+      const content = turn.length ? { proposalId, ...base } : base;
+      const sha256 = await sha256Hex(new TextEncoder().encode(JSON.stringify(content)));
       entries.push({ ...content, sha256 });
       await txn.put("document-proposals", entries);
-      return { proposalId: runId, sha256 };
+      return { proposalId, sha256 };
     });
   }
 

@@ -17,7 +17,7 @@ import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilitie
 import { startUtility } from "../utilities/service";
 import { clinicalSkillEntries, technicalSkillEntries } from "../utilities/skill-files";
 import { approvedSkillSource, SkillDraftInput } from "../studio/authored-skills";
-import { documentProductionEnabled, ProductionInput, productionResult, productionScope, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES } from "../studio/document-production";
+import { documentProductionEnabled, ProductionInput, productionResult, productionScope, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES } from "../studio/document-production";
 import { TASK_SKILLS } from "../tasks/skills";
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
@@ -301,7 +301,8 @@ export class ProjectAgent extends Think<Env> {
           description: "Save one reviewable DOCX production brief for owner handoff to the Claude specialist. Give evidence-backed content, source locations, targeted changes, preservation and output requirements, and unresolved items. Use exact registered file names. For a revision specify the prior proposal ID, otherwise use null. " +
             "files is the complete set the specialist can open: it cannot open sources you only cite in the brief or inspected yourself. Templates give structure, not evidence. " +
             "For evidence-dependent content, include the originals the specialist needs to verify the facts, find omissions and complete the document; choose them by relevance, not all case files. " +
-            "Set formattingOnly to true only for layout or formatting work that needs no source evidence.",
+            "Set formattingOnly to true only for layout or formatting work that needs no source evidence. " +
+            "A turn can save up to three proposals, one per deliverable, each with its own output name and files; the owner approves each separately.",
           inputSchema: ProductionInput,
           execute: async (input, options) => {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted ||
@@ -329,7 +330,7 @@ export class ProjectAgent extends Think<Env> {
             let priorDraft;
             if (input.previousProposal) {
               const [state, proposals] = await Promise.all([ledger.view(), ledger.documentProposals()]);
-              const prior = proposals.find((entry) => entry.runId === input.previousProposal && readyProposal(state, entry));
+              const prior = proposals.find((entry) => proposalIdOf(entry) === input.previousProposal && readyProposal(state, entry));
               const result = prior && await productionResult(this.env, state, prior);
               if (result?.state !== "succeeded" || result.file.size > WRITER_ARTIFACT_BYTES) return { error: "Earlier editable draft is unavailable for Writer processing" };
               priorDraft = { runId: result.runId, name: result.file.name, sha256: result.file.sha256 };
@@ -345,11 +346,13 @@ export class ProjectAgent extends Think<Env> {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("production review is not admitted");
             const [state, entries] = await Promise.all([ledger.view(), ledger.documentProposals()]);
             const allowed = entries.filter((entry) => readyProposal(state, entry));
-            const own = entries.find((entry) => entry.runId === row.run_id);
-            const pending = own && { proposalId: own.runId, output: own.output, sha256: own.sha256, ...PENDING_PROPOSAL };
-            if (!proposalId) return { proposals: [...allowed.map(({ runId, output }) => ({ proposalId: runId, output })), ...(pending ? [pending] : [])] };
-            if (pending && proposalId === own?.runId) return pending;
-            const proposal = allowed.find((entry) => entry.runId === proposalId);
+            // This turn's own proposals are visible as pending; they cannot run before the turn settles and the owner approves each one.
+            const pending = entries.filter((entry) => entry.runId === row.run_id)
+              .map((entry) => ({ proposalId: proposalIdOf(entry), output: entry.output, sha256: entry.sha256, ...PENDING_PROPOSAL }));
+            if (!proposalId) return { proposals: [...allowed.map((entry) => ({ proposalId: proposalIdOf(entry), output: entry.output })), ...pending] };
+            const own = pending.find((entry) => entry.proposalId === proposalId);
+            if (own) return own;
+            const proposal = allowed.find((entry) => proposalIdOf(entry) === proposalId);
             if (!proposal) return { error: "No matching proposal in this case" };
             const result = await productionResult(this.env, state, proposal);
             if (selection && result.state === "succeeded") {
