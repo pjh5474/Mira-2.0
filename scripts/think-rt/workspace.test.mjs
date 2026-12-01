@@ -1074,6 +1074,61 @@ test("a saved proposal that withholds cited evidence cannot start the Writer and
   }
 });
 
+test("Writer admission fails closed when the evidence-scope lookup cannot complete, including for alias and inspection contradictions", async (t) => {
+  const { h, create, add, json, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const { id } = await create("Synthetic fail-closed admission");
+  const path = `/cases/${id}`;
+  const tpl = "site-visit-follow-up-template.docx";
+  await add(path, tpl, await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url)), "template");
+  await add(path, "visit-evidence.txt", await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url)), "evidence");
+  const styleOnly = { instructions: "Apply the house heading style to every heading. Change no text.", files: [tpl], output: "styled.docx", previousProposal: null, formattingOnly: true };
+  await h.script([use("read", { path: "sources.txt" }), use("read", { path: "source-02.txt" }), use("proposeDocument", styleOnly), { kind: "text", text: "Formatting brief saved." }]);
+  const turn = await finish(path, await submit(path, "Restyle the follow-up template headings."));
+  assert.equal(turn.state, "answered", JSON.stringify(turn));
+  await h.until(async () => (await h.ledger(id)).runs.find((run) => run.runId === turn.runId)?.settled || null);
+  const route = `${path}/document-production`;
+  const start = async (proposal, code) => {
+    const r = await h.worker.fetch(`http://t/api/studio${route}/${proposal.runId}`, { method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-local-production-phase": "writer" },
+      body: JSON.stringify({ sha256: proposal.sha256, reviewed: true, confirmPaid: true }) });
+    const result = await r.json();
+    assert.equal(r.status, code, JSON.stringify(result));
+    return result;
+  };
+  const writers = async () => (await h.ledger(id)).runs.filter((run) => run.role === "writer").length;
+  const unverified = async (proposal, fault) => {
+    await h.agent(id, "testScopeLookup", fault);
+    const before = await writers();
+    const refused = await start(proposal, 503);
+    assert.equal(refused.reason, "evidence_scope_unverified", JSON.stringify(refused));
+    assert.match(refused.error, /could not be verified/);
+    assert.equal(await writers(), before, `nothing is reserved when the lookup ${fault === "null" ? "finds no record" : "throws"}`);
+    await h.agent(id, "testScopeLookup", null);
+  };
+  // A legitimate formatting-only proposal is refused only while validation cannot complete, and starts once it can.
+  const [valid] = (await json(route)).proposals;
+  for (const fault of ["throw", "null"]) await unverified(valid, fault);
+  assert.equal((await start(valid, 403)).status, "not_started", "validated formatting-only work reaches the specialist start");
+  // Contradictions a filename-only check would miss: the brief names only the catalog alias, or names nothing while the turn inspected evidence.
+  for (const [brief, reason, cited] of [
+    [{ instructions: "Apply the house style. Visit dates come from source-02.txt.", output: "styled.docx", previousProposal: null, formattingOnly: true }, "formatting_only_cites_evidence", ["visit-evidence.txt"]],
+    [{ instructions: "Complete the follow-up letter.", output: "styled.docx", previousProposal: null }, "evidence_not_authorized", []]
+  ]) {
+    const sha256 = await h.post(`/t/ledger-proposal/${id}`, { runId: valid.runId, brief });
+    const [legacy] = (await json(route)).proposals;
+    assert.equal(legacy.sha256, sha256);
+    for (const fault of ["throw", "null"]) await unverified(legacy, fault);
+    const before = await writers();
+    const refused = await start(legacy, 409);
+    assert.equal(refused.reason, reason, JSON.stringify(refused));
+    assert.deepEqual(refused.citedInBriefNotGiven, cited);
+    assert.deepEqual(refused.inspectedByThinkNotGiven, ["visit-evidence.txt"], "the recorded inspection is found");
+    assert.equal(await writers(), before);
+    const [after] = (await json(route)).proposals;
+    assert.deepEqual(after, legacy, "the stored proposal and its digest are unchanged");
+  }
+});
+
 test("inspections beyond the 40-row activity log still count toward the evidence scope", async (t) => {
   const { h, create, add, submit, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
   const path = `/cases/${(await create("Synthetic activity cap")).id}`;

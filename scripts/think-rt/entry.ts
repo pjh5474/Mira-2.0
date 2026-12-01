@@ -93,6 +93,14 @@ export class ThinkTestAgent extends ProjectAgent {
     catch (error) { return { executed: true, error: (error as Error).message, readerClosed: this.#stoppedReaders.has(request.runId) }; }
     finally { this.#readerBusy = false; }
   }
+  #scopeFault: "throw" | "null" | null = null;
+  /** The Writer-start evidence-scope lookup fails ("throw") or finds no record of the proposing turn ("null") until reset with null. */
+  testScopeLookup(fault: "throw" | "null" | null) { this.#scopeFault = fault; }
+  async proposalEvidenceScope(...args: Parameters<ProjectAgent["proposalEvidenceScope"]>) {
+    if (this.#scopeFault === "throw") throw new Error("simulated scope lookup failure");
+    if (this.#scopeFault === "null") return null;
+    return super.proposalEvidenceScope(...args);
+  }
   #rpcFault: "throw" | "stall" | null = null;
   /** The next reader call fails in transport ("throw") or never answers ("stall"). */
   testReaderRpc(fault: "throw" | "stall") { this.#rpcFault = fault; }

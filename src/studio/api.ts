@@ -21,7 +21,7 @@ import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, typ
 import { digest, readPublishedWorkbook, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
 import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
 import { approvedSkills } from "./authored-skills";
-import { documentProductionEnabled, productionResult, productionRunId, productionScope, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
+import { documentProductionEnabled, productionResult, productionRunId, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -354,8 +354,14 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       // The evidence-scope contract also holds here, before any reservation: a proposal saved before it was enforced at save time
       // cannot reach the Writer with cited or inspected evidence withheld. The stored proposal and its digest are left unchanged.
       const brief = { instructions: proposal.instructions, files: proposal.files.map((file) => file.name), formattingOnly: proposal.formattingOnly };
-      const recomputed = await env.ProjectAgent.getByName(caseId).proposalEvidenceScope(proposal.runId, brief).catch(() => null)
-        ?? productionScope(brief, c.files.map((file) => ({ name: file.name, role: file.role, inspected: false })));
+      // Admission requires the complete check against the proposing turn's catalog and recorded inspections. If it cannot run,
+      // nothing is reserved or started; a weaker filename-only check would miss catalog aliases and inspections.
+      let recomputed: Awaited<ReturnType<ReturnType<typeof env.ProjectAgent.getByName>["proposalEvidenceScope"]>> = null;
+      try { recomputed = await env.ProjectAgent.getByName(caseId).proposalEvidenceScope(proposal.runId, brief); } catch { recomputed = null; }
+      if (!recomputed) {
+        return json({ error: "The proposal's evidence scope could not be verified. Nothing was reserved or started; try again later.",
+          reason: "evidence_scope_unverified" }, 503);
+      }
       const cited = [...new Set([...(proposal.scope?.citedNotAuthorized ?? []), ...(recomputed.scope.citedNotAuthorized ?? [])])];
       const inspected = [...new Set([...(proposal.scope?.inspectedNotAuthorized ?? []), ...(recomputed.scope.inspectedNotAuthorized ?? [])])];
       const scopeRefusal = proposal.formattingOnly === true ? (cited.length ? "formatting_only_cites_evidence" : null)
