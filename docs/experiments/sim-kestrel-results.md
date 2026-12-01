@@ -78,10 +78,12 @@ The existing proposal `9f0faf78…` remains template-only and unapproved. It was
 
 `node scripts/recover-reply.mjs https://mira-dev.warwarsn.workers.dev case-6d3845dd-a1ba-489f-b80f-7d8bd4962bb3 think-bae21a72-ea2e-44cc-9b75-98c9dfe22d1a runs/sim-kestrel-01 runs/sim-kestrel-01/brief-history.json`
 
-The script refuses to overwrite and checks:
-- run identity;
+Before writing anything, the script checks:
+- run and submission identity;
+- an `answered` outcome;
 - the text's SHA-256 and length;
-- the submission ID;
-- that the recovered text begins with the preserved 4,000-character preview.
+- that the recovered text strictly extends the archived 4,000-character preview.
+
+It publishes exclusively: the metadata file is the only completion marker. It never overwrites, and it reports a text file without metadata as an incomplete recovery (ADR-41).
 
 The recovered response is then assessed separately against the owner's criteria.

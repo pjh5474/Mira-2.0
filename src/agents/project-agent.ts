@@ -71,6 +71,11 @@ type RequestOutcome = { state: RequestState; notice: string; proposals: { execut
 type SubmissionView = NonNullable<Awaited<ReturnType<Think<Env>["inspectSubmission"]>>> & {
   outcome?: RequestOutcome; thinkRunId?: string; reply?: string; replyChars?: number; replyTruncated?: boolean; artifact?: ReturnType<ProjectAgent["timelineArtifact"]>;
 };
+type ReadLane = { tail: Promise<void>; queued: number; active: Promise<unknown> | null; closed: boolean; closing: Promise<void>; close: () => void };
+/** Bounded wait for an interrupted selection to record its failure after the reader stops. */
+const READER_CLOSE_WAIT_MS = 5000;
+/** Tools whose successful result counts as Think inspecting a source. */
+const INSPECTION_TOOLS = new Set(["read", "grep", "readDocument"]);
 /** Studio views and follow-up context show at most this many reply characters. The complete settled reply has its own route. */
 const REPLY_PREVIEW_CHARS = 4000;
 const TIMELINE_PARTIAL_NOTICE = "타임라인 초안은 저장되었지만 최종 답변을 완료하지 못했습니다. 실행 이력에서 초안을 다운로드할 수 있습니다.";
@@ -300,15 +305,15 @@ export class ProjectAgent extends Think<Env> {
           execute: async (input, options) => {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted ||
                 this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("production proposal is not admitted");
-            const activity = this.#sql().exec<{ tool: string; detail: string | null }>(
-              "SELECT tool,detail FROM think_activity WHERE run_id=? AND ok=1", row.run_id).toArray();
-            // think_activity keeps at most 40 rows per run; executed original reads are also taken from the uncapped reader record.
-            const readOriginals = new Set(this.#sql().exec<{ source: string }>(
-              "SELECT source FROM think_reader WHERE run_id=? AND failure IS NULL AND finished_at IS NOT NULL", row.run_id).toArray().map((entry) => entry.source));
-            const inspectedSource = (source: (typeof sources)[number]) => activity.some(({ tool, detail }) =>
-              ((tool === "read" || tool === "grep") && !!source.alias && detail === source.alias) ||
-              (tool === "readDocument" && !!source.documentId && detail === source.documentId)) ||
-              (!!source.documentId && readOriginals.has(source.documentId));
+            await this.#settleInspections(row.run_id, options.abortSignal, row.created_at + workspaceProfile(this.env).durationMs);
+            if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("production proposal is not admitted");
+            // The inspection record is separate from the capped activity log; executed original reads also come from the reader record.
+            const inspected = new Set([
+              ...this.#sql().exec<{ source: string }>("SELECT source FROM think_inspected WHERE run_id=?", row.run_id).toArray(),
+              ...this.#sql().exec<{ source: string }>("SELECT source FROM think_reader WHERE run_id=? AND failure IS NULL AND finished_at IS NOT NULL", row.run_id).toArray()
+            ].map((entry) => entry.source));
+            const inspectedSource = (source: (typeof sources)[number]) =>
+              (!!source.alias && inspected.has(source.alias)) || (!!source.documentId && inspected.has(source.documentId));
             const selected = sources.filter((source) => input.files.includes(source.name));
             const files = await Promise.all(selected.map(async (source) => {
               const file = config.sources?.files.find((item) => item.name === source.name && item.sha256 === source.sha256);
@@ -316,7 +321,7 @@ export class ProjectAgent extends Think<Env> {
               return { name: source.name, sha256: source.sha256, role: source.role, inspected: inspectedSource(source) };
             }));
             if (files.some((file) => !file) || selected.length !== new Set(input.files).size) return { error: "Selected file is unavailable for Writer processing" };
-            const { scope, refused } = productionScope(input, sources.map((source) => ({ ...source, inspected: inspectedSource(source) })));
+            const { scope, refused, contradiction } = productionScope(input, sources.map((source) => ({ ...source, inspected: inspectedSource(source) })));
             const inputScope = {
               writerInputs: files.map((file) => ({ name: file!.name, role: file!.role, inspectedByThink: file!.inspected })),
               citedInBriefNotGiven: scope.citedNotAuthorized ?? [], inspectedByThinkNotGiven: scope.inspectedNotAuthorized ?? [],
@@ -324,6 +329,8 @@ export class ProjectAgent extends Think<Env> {
             };
             if (refused) return { error: "evidence_not_authorized", inputScope,
               detail: "Not saved. The Writer would receive only templates, but this brief cites or you inspected source evidence. Add the originals the specialist needs to verify and complete the document, or set formattingOnly to true if the task needs no source evidence." };
+            if (contradiction) return { error: "formatting_only_cites_evidence", inputScope,
+              detail: "Not saved. formattingOnly cannot apply while the brief cites source evidence the Writer will not receive. Revise the brief so it needs no omitted evidence, or include the cited originals and remove formattingOnly. The owner can resolve this in a later request." };
             let priorDraft;
             if (input.previousProposal) {
               const [state, proposals] = await Promise.all([ledger.view(), ledger.documentProposals()]);
@@ -400,10 +407,31 @@ export class ProjectAgent extends Think<Env> {
   /**
    * Native parallel tool calls can request several originals in one model step, while the turn's reader admits one selection at a time.
    * Reads of a turn therefore wait in one bounded in-memory lane. A request takes a queue slot only while executed and queued reads stay
-   * within the profile limit. It books a reader ordinal only when its selection is handed to the reader, after the turn, abort signal and
-   * deadline are checked again. Requests refused before execution never consume the original-read allowance.
+   * within the profile limit. It books a reader ordinal only when its selection is handed to the reader, after the turn, abort signal,
+   * deadline and lane state are checked again in the same tick. A queued request wakes early when the turn is cancelled, the deadline
+   * passes or the reader is closed, and is then refused without using the allowance. A selection handed to the reader always counts.
    */
-  #readLanes = new Map<string, { tail: Promise<void>; queued: number }>();
+  #readLanes = new Map<string, ReadLane>();
+
+  #readLane(runId: string) {
+    let lane = this.#readLanes.get(runId);
+    if (!lane) {
+      let close!: () => void;
+      const closing = new Promise<void>((resolve) => { close = resolve; });
+      lane = { tail: Promise.resolve(), queued: 0, active: null, closed: false, closing, close };
+      this.#readLanes.set(runId, lane);
+    }
+    return lane;
+  }
+
+  /** Stops admitting reads for a run before its reader is destroyed. Returns the selection in progress, if any. */
+  protected closeReadLane(runId: string) {
+    const lane = this.#readLanes.get(runId);
+    if (!lane) return null;
+    lane.closed = true;
+    lane.close();
+    return lane.active;
+  }
 
   async #readForTurn(row: Row, input: DocumentReadRequest["input"], source: { name: string; sha256: string },
     signal?: AbortSignal, productionProposalId?: string) {
@@ -415,42 +443,59 @@ export class ProjectAgent extends Think<Env> {
     const profile = workspaceProfile(this.env);
     const deadlineAt = row.created_at + profile.durationMs;
     const executed = () => sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one().n;
-    const lane = this.#readLanes.get(row.run_id) ?? { tail: Promise.resolve(), queued: 0 };
-    if (executed() + lane.queued >= profile.maxOriginalReads) {
-      return { error: "original read limit reached", executed: false, detail: "Refused before execution. It did not use the original-read allowance." };
-    }
-    this.#readLanes.set(row.run_id, lane);
+    const refuse = (refusal: "read_limit" | "deadline" | "turn_ended" | "reader_closed") => ({
+      error: { read_limit: "original read limit reached", deadline: "reader turn has ended", turn_ended: "the turn ended before this selection ran",
+        reader_closed: "the reader closed before this selection ran" }[refusal],
+      executed: false as const, refusal, detail: "Refused before execution. It did not use the original-read allowance." });
+    const lane = this.#readLane(row.run_id);
+    if (lane.closed) return refuse("reader_closed");
+    if (executed() + lane.queued >= profile.maxOriginalReads) return refuse("read_limit");
     lane.queued++;
     const prior = lane.tail;
     let release!: () => void;
     const mine = new Promise<void>((resolve) => { release = resolve; });
     const next = prior.then(() => mine);
     lane.tail = next;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let onAbort: (() => void) | undefined;
+    let waiting = true;
     try {
-      await prior;
+      await Promise.race([prior, lane.closing,
+        new Promise<void>((resolve) => { timer = setTimeout(resolve, Math.max(0, deadlineAt - Date.now())); }),
+        new Promise<void>((resolve) => { onAbort = resolve; signal?.addEventListener("abort", onAbort, { once: true }); })]);
       lane.queued--;
-      if (!admitted()) throw new Error("original read is not admitted");
-      if (Date.now() >= deadlineAt) return { error: "reader turn has ended", executed: false, detail: "Refused before execution. It did not use the original-read allowance." };
+      waiting = false;
+      // Woken by closure, cancellation or the deadline while an earlier selection may still run: never book in that case.
+      if (lane.closed) return refuse("reader_closed");
+      if (!admitted()) return refuse("turn_ended");
+      if (Date.now() >= deadlineAt) return refuse("deadline");
       const n = executed();
-      if (n >= profile.maxOriginalReads) return { error: "original read limit reached", executed: false, detail: "Refused before execution. It did not use the original-read allowance." };
+      if (n >= profile.maxOriginalReads) return refuse("read_limit");
       const ordinal = n + 1;
       sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at) VALUES (?,?,?,?)",
         row.run_id, ordinal, productionProposalId ?? input.source, Date.now());
-      try {
-        const { initializationMs, stagingMs, processingMs, ...raw } = await this.readBookedOriginal({
-          caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
-          deadlineAt, input, ...(productionProposalId ? { productionProposalId } : {})
-        });
-        if (signal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
-        sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
-          initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
-        return { reading: normalizeDocumentReading(raw), ordinal };
-      } catch (error) {
-        sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?",
-          Date.now(), (error as Error).message.slice(0, 240), row.run_id, ordinal);
-        return { error: "original reader did not complete this selection", executed: true, detail: (error as Error).message.slice(0, 180) };
-      }
+      const run = (async () => {
+        try {
+          const { initializationMs, stagingMs, processingMs, ...raw } = await this.readBookedOriginal({
+            caseId: this.name, runId: row.run_id, sourceName: source.name, sha256: source.sha256, ordinal,
+            deadlineAt, input, ...(productionProposalId ? { productionProposalId } : {})
+          });
+          if (signal?.aborted || this.#bound().run_id !== row.run_id) throw new Error("reader turn has ended");
+          sql.exec("UPDATE think_reader SET initialization_ms=?, staging_ms=?, processing_ms=?, finished_at=? WHERE run_id=? AND ordinal=?",
+            initializationMs, stagingMs, processingMs, Date.now(), row.run_id, ordinal);
+          return { reading: normalizeDocumentReading(raw), ordinal };
+        } catch (error) {
+          sql.exec("UPDATE think_reader SET finished_at=?, failure=? WHERE run_id=? AND ordinal=?",
+            Date.now(), (error as Error).message.slice(0, 240), row.run_id, ordinal);
+          return { error: "original reader did not complete this selection", executed: true as const, detail: (error as Error).message.slice(0, 180) };
+        }
+      })();
+      lane.active = run;
+      try { return await run; } finally { if (lane.active === run) lane.active = null; }
     } finally {
+      if (waiting) lane.queued--;
+      clearTimeout(timer);
+      if (onAbort) signal?.removeEventListener("abort", onAbort);
       release();
       if (lane.tail === next && this.#readLanes.get(row.run_id) === lane) this.#readLanes.delete(row.run_id);
     }
@@ -517,6 +562,8 @@ export class ProjectAgent extends Think<Env> {
       s.exec(`CREATE TABLE IF NOT EXISTS think_call (run_id TEXT NOT NULL, n INTEGER NOT NULL, state TEXT NOT NULL, est_in INTEGER NOT NULL, in_tok INTEGER NOT NULL DEFAULT 0, out_tok INTEGER NOT NULL DEFAULT 0, finish TEXT, req TEXT, at INTEGER NOT NULL, PRIMARY KEY (run_id, n))`);
       s.exec("CREATE TABLE IF NOT EXISTS think_artifact (run_id TEXT PRIMARY KEY, input_hash TEXT NOT NULL, sha256 TEXT, size INTEGER)");
       s.exec("CREATE TABLE IF NOT EXISTS think_activity (id INTEGER PRIMARY KEY, run_id TEXT NOT NULL, tool TEXT NOT NULL, detail TEXT, ok INTEGER NOT NULL)");
+      // Successful source inspections, separate from the 40-row user-facing activity log. One row per inspected source.
+      s.exec("CREATE TABLE IF NOT EXISTS think_inspected (run_id TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(run_id, source))");
       s.exec("CREATE TABLE IF NOT EXISTS think_reader (run_id TEXT NOT NULL, ordinal INTEGER NOT NULL, source TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, initialization_ms INTEGER, staging_ms INTEGER, processing_ms INTEGER, failure TEXT, PRIMARY KEY(run_id, ordinal))");
       // Columns added for the Responses route; tables created by earlier versions are migrated in place (new columns default to "not reported").
       const have = s.exec<{ name: string }>("PRAGMA table_info(think_call)").toArray().map((c) => c.name);
@@ -532,8 +579,12 @@ export class ProjectAgent extends Think<Env> {
   }
   async #clearTimeline(row: Row) {
     if (isDocumentTask(row)) await this.workspace.fs.rm(timelineRoot(row.run_id), { recursive: true, force: true }).catch(() => undefined);
+    // Close the lane first so no queued selection is booked while the reader is destroyed. The selection in progress is interrupted
+    // by the stop and keeps its booked, failed record; wait boundedly for it so that record is final.
+    const active = taskOf(row) === "workspace" ? this.closeReadLane(row.run_id) : null;
     if (taskOf(row) === "workspace" && this.#sql().exec("SELECT 1 FROM think_reader WHERE run_id=? LIMIT 1", row.run_id).toArray().length)
       await this.stopBookedOriginal(row.run_id).catch(() => undefined);
+    if (active) await Promise.race([active, new Promise((resolve) => setTimeout(resolve, READER_CLOSE_WAIT_MS))]).catch(() => undefined);
   }
   timelineArtifact(runId: string) {
     const row = this.#row("run_id = ?", runId);
@@ -829,6 +880,10 @@ export class ProjectAgent extends Think<Env> {
   }
 
   afterToolCall(ctx: Parameters<Think<Env>["afterToolCall"]>[0]) {
+    try { this.#recordToolCall(ctx); } finally { this.#finishInspection(ctx.toolCallId); }
+  }
+
+  #recordToolCall(ctx: Parameters<Think<Env>["afterToolCall"]>[0]) {
     if (!workspaceFlag(this.env)) return;
     const row = this.#activeFor(ctx.requestId ?? this.activeTurn?.requestId);
     if (!row || taskOf(row) !== "workspace") return;
@@ -847,7 +902,51 @@ export class ProjectAgent extends Think<Env> {
     for (const entry of grepSources.length ? grepSources : [detail]) {
       this.#sql().exec("INSERT INTO think_activity (run_id, tool, detail, ok) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM think_activity WHERE run_id = ?) < 40",
         row.run_id, ctx.toolName, entry, ok ? 1 : 0, row.run_id);
+      if (ok && entry && /^(source-[0-9]{2}\.txt|document-[0-9]{2})$/.test(entry)) {
+        this.#sql().exec("INSERT OR IGNORE INTO think_inspected (run_id, source) VALUES (?,?)", row.run_id, entry);
+      }
     }
+  }
+
+  /**
+   * Inspection calls in flight, by run. A native step may issue reads together with proposeDocument; the proposal waits for them so
+   * its evidence scope reflects the same batch.
+   */
+  #inspecting = new Map<string, Map<string, { done: Promise<void>; finish: () => void }>>();
+
+  beforeToolCall(ctx: Parameters<Think<Env>["beforeToolCall"]>[0]): ReturnType<Think<Env>["beforeToolCall"]> {
+    if (!INSPECTION_TOOLS.has(ctx.toolName) || !workspaceFlag(this.env)) return;
+    const row = this.#activeFor(ctx.requestId ?? this.activeTurn?.requestId);
+    if (!row || taskOf(row) !== "workspace") return;
+    const calls = this.#inspecting.get(row.run_id) ?? new Map();
+    this.#inspecting.set(row.run_id, calls);
+    let finish!: () => void;
+    calls.set(ctx.toolCallId, { done: new Promise<void>((resolve) => { finish = resolve; }), finish });
+  }
+
+  #finishInspection(toolCallId: string) {
+    for (const [runId, calls] of this.#inspecting) {
+      calls.get(toolCallId)?.finish();
+      calls.delete(toolCallId);
+      if (!calls.size) this.#inspecting.delete(runId);
+    }
+  }
+
+  /** Lets sibling calls of the same step start, then waits for in-flight inspections, bounded by cancellation and the turn deadline. */
+  async #settleInspections(runId: string, signal: AbortSignal | undefined, deadlineAt: number) {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, Math.max(0, deadlineAt - Date.now()));
+      signal?.addEventListener("abort", () => resolve(), { once: true });
+    });
+    try {
+      for (;;) {
+        const pending = [...(this.#inspecting.get(runId)?.values() ?? [])].map((call) => call.done);
+        if (!pending.length || signal?.aborted || Date.now() >= deadlineAt) return;
+        await Promise.race([Promise.all(pending), stop]);
+      }
+    } finally { clearTimeout(timer); }
   }
 
   onStepFinish(ctx: Parameters<Think<Env>["onStepFinish"]>[0]) {
@@ -1045,12 +1144,15 @@ export class ProjectAgent extends Think<Env> {
    */
   async fullReply(runId: string) {
     const row = this.#row("run_id = ?", runId);
+    // Only an answered run whose native submission completed has a complete reply. Aborted or failed turns may hold partial text.
     if (!row || !isDocumentTask(row) || !row.submission_id || row.settle_kind !== "settle" || !row.cost_known || !row.exp_ack || !row.case_ack ||
-        row.outcome === "step_limit") return null;
+        row.outcome !== "answered") return null;
     const submission = await this.inspectSubmission(row.submission_id);
-    const message = submission?.messageId ? this.messages.find((m) => m.id === submission.messageId && m.role === "assistant") : undefined;
-    if (!message) return null;
-    const text = messageText(message);
+    if (submission?.submissionId !== row.submission_id || submission.status !== "completed" || !submission.messageId) return null;
+    // The durable session store, not the in-memory view, which Think hydrates under a byte budget and may omit older messages.
+    const message = await this.session.getMessage(submission.messageId);
+    if (!message || message.id !== submission.messageId || message.role !== "assistant") return null;
+    const text = message.parts.flatMap((part) => part.type === "text" && typeof (part as { text?: unknown }).text === "string" ? [(part as { text: string }).text] : []).join("\n");
     return { runId: row.run_id, submissionId: row.submission_id, messageId: message.id, outcome: row.outcome, chars: text.length,
       previewChars: REPLY_PREVIEW_CHARS, sha256: await sha256(text), text };
   }

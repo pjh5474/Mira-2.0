@@ -21,7 +21,7 @@ import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, typ
 import { digest, readPublishedWorkbook, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
 import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
 import { approvedSkills } from "./authored-skills";
-import { documentProductionEnabled, productionResult, productionRunId, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES } from "./document-production";
+import { documentProductionEnabled, productionResult, productionRunId, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -286,10 +286,14 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       return r.accepted ? json({ accepted: true, thinkRunId: r.thinkRunId, submission: r.submission }, 202) : json({ error: "think_unavailable", reason: r.reason }, 403);
     }
     if (m === "GET" && !subId) return json({ approvals: await think.approvals() });
-    if (m === "GET" && subId === "usage") return json({ usage: await think.lastUsage() });
-    if (m === "GET" && subId === "transcript") return json({ transcript: await think.transcript(Number(url.searchParams.get("last")) || 10) });
+    if (m === "GET" && subId === "usage" && parts.length === 6) return json({ usage: await think.lastUsage() });
+    if (m === "GET" && subId === "transcript" && parts.length === 6) return json({ transcript: await think.transcript(Number(url.searchParams.get("last")) || 10) });
     if (m === "GET" && subId === "history" && parts.length === 6) return json({ turns: await think.workspaceHistory() });
-    if (m === "GET" && parts.length === 7 && parts[6] === "reply" && subId && /^think-[0-9a-f-]{36}$/.test(subId)) {
+    // Every route below is exact: no deeper path, and only a well-formed Think run ID may precede "/reply".
+    if (parts.length > 7 || (parts.length === 7 && (m !== "GET" || parts[6] !== "reply" || !/^think-[0-9a-f-]{36}$/.test(subId ?? "")))) {
+      return json({ error: "not found" }, 404);
+    }
+    if (m === "GET" && parts.length === 7) {
       const reply = c.runs.some((run) => run.runId === subId && run.role === "think" && run.settled) ? await think.fullReply(subId) : null;
       return reply ? json(reply) : json({ error: "No settled reply for this run in this case" }, 404);
     }
@@ -389,7 +393,10 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
         `Save the editable Word document as the file named ${JSON.stringify(proposal.output)}. Save notes.md separately with changes, pages rendered and checked, layout or structural issues, and unresolved content or evidence discrepancies. Flag discrepancies for Think and the owner without independently deciding clinical facts.`,
         proposal.instructions
       ].join("\n\n");
-      return startRun(env, L, c, limits, { role: "writer", task: "custom-document-task", instructions, inputs,
+      // The proposal digest pins the brief only. Record the effective wrapper so later Writer comparisons can tell prompts apart.
+      const writerInstructions = { version: WRITER_INSTRUCTIONS_VERSION,
+        sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(instructions)))].map((b) => b.toString(16).padStart(2, "0")).join("") };
+      return startRun(env, L, c, limits, { role: "writer", task: "custom-document-task", instructions, inputs, writerInstructions,
         label: `document production from ${proposal.runId}`, parentRunId, confirmPaid: body.confirmPaid === true,
         runId, productionSha256: proposal.sha256, productionProposalId: proposal.runId, productionRetryFrom: body.retryFrom,
         productionInputs: provenance, inputNames: proposal.files.map((file) => file.name) });
@@ -554,7 +561,7 @@ async function readFindings(env: Env, judgeRunId: string): Promise<FindingsResul
   } catch { return { ok: false, errors: ["findings.json is not readable JSON"] }; }
 }
 
-interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"] }
+interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"]; writerInstructions?: CaseRun["writerInstructions"] }
 
 /**
  * The earlier draft a production revision edited is a run artifact, not a case file, so `inputNames` cannot restage it. Rebuild it from the
@@ -579,7 +586,7 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
   const runId = a.runId ?? (a.role === "judge" ? `judge-${crypto.randomUUID()}` : a.role === "revision" ? `rev-${crypto.randomUUID()}` : crypto.randomUUID());
   const reservation = await L.reserve({ runId, role: a.role, label: a.label, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name),
     ...(a.productionProposalId ? { productionSha256: a.productionSha256, productionProposalId: a.productionProposalId,
-      productionRetryFrom: a.productionRetryFrom, productionInputs: a.productionInputs } : {}) }, limits);
+      productionRetryFrom: a.productionRetryFrom, productionInputs: a.productionInputs, ...(a.writerInstructions ? { writerInstructions: a.writerInstructions } : {}) } : {}) }, limits);
   if (!reservation.ok && a.productionProposalId && a.productionSha256 &&
       ["duplicate_run_id", "production_attempt_conflict"].includes(reservation.reason)) {
     const existing = productionAttempts(await L.view(), a.productionProposalId, a.productionSha256)

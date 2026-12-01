@@ -50,11 +50,16 @@ export function productionScope(input: Pick<ProductionInput, "instructions" | "f
   const inspectedNotAuthorized = evidence.filter((source) => !authorized.has(source.name) && source.inspected).map((source) => source.name);
   const templateOnly = !evidence.some((source) => authorized.has(source.name));
   const refused = templateOnly && input.formattingOnly !== true && (citedNotAuthorized.length > 0 || inspectedNotAuthorized.length > 0);
+  // A formatting-only declaration never waives evidence the brief itself cites but withholds from the Writer.
+  const contradiction = input.formattingOnly === true && citedNotAuthorized.length > 0;
   const scope: ProductionScope = {
     ...(citedNotAuthorized.length ? { citedNotAuthorized } : {}), ...(inspectedNotAuthorized.length ? { inspectedNotAuthorized } : {})
   };
-  return { scope, refused, templateOnly };
+  return { scope, refused, contradiction, templateOnly };
 }
+
+/** Version of the platform's Writer instruction wrapper. A proposal digest pins the brief, not this wrapper. */
+export const WRITER_INSTRUCTIONS_VERSION = "2026-12-01.2";
 
 export const productionRunId = (proposalId: string) => proposalId.slice("think-".length);
 

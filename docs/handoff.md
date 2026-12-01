@@ -31,6 +31,8 @@ SIM-DAL initially lacked a bounded no-model path to the private reader. The firs
 
 Current Skill authoring starts from explicit natural-language feedback. The owner reviews Markdown, case scope and the revision SHA-256. Drafts stay outside native discovery until approval, revisions keep their parent identity and approval grants no runtime permissions. Protected core Skills retain precedence. Company-wide, project-wide and personal knowledge management remain future scope. [Skill layers](architecture.md#skill-layers) · [Owner procedure](experiments/agent-authored-skills-owner-test.md#scope-and-verification)
 
+**Clinical project knowledge (research only, 2026-12-01).** Cloudflare AI Search is recorded as a discovery index beside the existing reader and controlled register. It is not adopted, not deployed and not authorized to index. [Research](research/clinical-project-knowledge-architecture.md)
+
 ## Next session
 
 SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths and proposal visibility are locally verified and live-unverified. [Closure](experiments/cra-monitoring-sim-orchard-results.md)
@@ -47,12 +49,12 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 
 **Current milestone: controlled company knowledge (ADR-37). SIM-KESTREL live execution is paused after the brief turn (FAIL on overall acceptance).** Both ledgers settled $0.004993. The reader is inactive. The proposal (`9f0faf78…`) authorizes only the MVR V2.1 template as Writer input and is not approved for execution.
 
-**Platform remediation (ADR-40) is locally exercised only.** It is not deployed and needs independent code review first.
-- Parallel `readDocument` calls are serialized per turn. Refused requests no longer consume reads.
-- A read-only route returns the complete settled reply. Studio labels the preview.
-- Template-only proposals are refused when the brief cites, or Think inspected, source evidence, unless they are declared formatting-only.
+**Platform remediation (ADR-40, corrected by ADR-41) is locally exercised only and not deployed.** The independent review of `625fbb3` and `7af69e3` granted a conditional echo-only pass. All five findings (F1–F5) are corrected; closure verification is limited to those findings.
+- Parallel `readDocument` calls are serialized per turn. Requests refused before execution (allowance, deadline, cancellation, reader closure) are uncharged and labelled.
+- A read-only route returns the complete reply of an answered, completed and settled run from the durable session store. Studio labels the preview. Routes match exactly.
+- Template-only proposals are refused when the brief cites, or Think inspected, source evidence. `formattingOnly` cannot waive cited, withheld evidence. Writer runs record the effective instruction version and SHA-256.
 
-Recovering the full SIM-KESTREL brief reply needs an authorized echo deploy, then `scripts/recover-reply.mjs`. [Remediation and recovery](experiments/sim-kestrel-results.md#platform-remediation-after-the-brief-turn-2026-12-01-local-only)
+Recovering the full SIM-KESTREL brief reply needs an authorized echo deploy, then `scripts/recover-reply.mjs` with the archived `brief-history.json`. [Remediation and recovery](experiments/sim-kestrel-results.md#platform-remediation-after-the-brief-turn-2026-12-01-local-only)
 
 **Comparative evaluation readiness:**
 - Mira's Think path accepts only `openai/gpt-6-luna` for workspace turns: `ask`, `workspaceProfileReady` and `mode-vars`.

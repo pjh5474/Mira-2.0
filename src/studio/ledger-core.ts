@@ -29,6 +29,8 @@ export interface CaseRun {
   productionProposalId?: string;
   productionRetryFrom?: string;
   productionInputs?: { name: string; originalName: string; sha256: string; role?: string; parentRunId?: string }[];
+  /** Version and SHA-256 of the effective Writer instructions (platform wrapper plus brief) used for this production attempt. */
+  writerInstructions?: { version: string; sha256: string };
   archivedProduction?: { sha256: string; output: string };
   documentProduction?: boolean;
 }
@@ -59,6 +61,7 @@ export type ReserveInput = {
   productionProposalId?: string;
   productionRetryFrom?: string;
   productionInputs?: CaseRun["productionInputs"];
+  writerInstructions?: CaseRun["writerInstructions"];
   documentProduction?: boolean;
   /** Exact limit for this run (0 = a run that spends no model money, e.g. a deterministic utility). Skips the per-run default and the minimum-start rule. */
   fixedLimitUsd?: number;
