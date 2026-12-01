@@ -69,8 +69,10 @@ The tested Responses path is Cloudflare runtime verified and paid model verified
 
 ## Added by the SIM-KESTREL remediation (2026-12-01; ADR-40)
 
-All three changes are locally exercised in the real Think SDK test worker. None is deployed or live verified.
+All three changes are locally exercised in the real Think SDK test worker, including full-reply retrieval from an echo-mode worker over the same persisted state. None is deployed or live verified.
 - **Read serialization is per Durable Object instance.** The lane is in memory and lives as long as the turn. Queued reads run one after another, so many parallel reads in one step can use more of the turn deadline. A read refused at the deadline is reported as not executed.
 - **Follow-up context still truncates.** The next workspace turn receives at most 4,000 characters of the previous reply. Only the Studio retrieval route returns the complete text.
 - **Scope classification is lexical.** A source counts as cited only when the brief names its registered name, `source-NN.txt` path or `document-NN` identifier. Paraphrased references are not detected. Only template-only proposals are refused. Whether the selected originals are sufficient remains the agent's and the owner's judgement.
 - **Model-level SIM-KESTREL deficiencies are not addressed by platform changes.** Merged deviations, cross-applied awareness dates and missing deadline calculations need separate evaluation on the recovered full response.
+- **Inspection evidence for text sources is capped.** Executed original reads are taken from the uncapped reader record. Registered TXT reads are known only from tool activity, which keeps at most 40 rows per run, so later TXT reads in a very long turn may be missing from the inspection flags.
+- **Refusals are visible in tool output, not in a separate count.** Studio activity marks reads refused before execution and reader failures both as failed. The executed count is the number of `think_reader` rows.

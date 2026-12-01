@@ -4,14 +4,15 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export async function start(vars = {}) {
-  const persist = mkdtempSync(join(tmpdir(), "think-rt-"));
+export async function start(vars = {}, persistTo) {
+  const persist = persistTo ?? mkdtempSync(join(tmpdir(), "think-rt-"));
   const worker = await unstable_dev("scripts/think-rt/entry.ts", {
     config: "scripts/think-rt/wrangler.test.jsonc", local: true, persistTo: persist, ip: "127.0.0.1", port: 0,
     vars, experimental: { disableExperimentalWarning: true, disableDevRegistry: true, testMode: false, enableContainers: false }, logLevel: "error"
   });
   const post = async (path, body = {}) => (await worker.fetch(`http://t${path}`, { method: "POST", body: JSON.stringify(body) })).json();
   const get = async (path) => (await worker.fetch(`http://t${path}`)).json();
+  let stopped;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   return {
     worker, post, get, sleep,
@@ -23,6 +24,7 @@ export async function start(vars = {}) {
     ledger: (id) => get(`/t/ledger/${id}`),
     agent: (id, m, ...args) => post(`/t/agent/${id}?m=${m}`, { args }),
     until: async (f, ms = 20000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error("timeout"); await sleep(250); } },
-    stop: () => worker.stop()
+    persist,
+    stop: () => (stopped ??= worker.stop())
   };
 }

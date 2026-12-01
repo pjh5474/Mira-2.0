@@ -724,6 +724,17 @@ test("a settled reply longer than the preview is labelled as a preview and retri
   assert.equal((await request(`${path}/ask/${submitted.thinkRunId}/reply`, "GET", undefined, false)).status, 401);
   assert.equal((await request(`/cases/${other}/ask/${submitted.thinkRunId}/reply`)).status, 404);
   assert.equal((await request(`${path}/ask/think-00000000-0000-4000-8000-000000000000/reply`)).status, 404);
+  // Recovery path: the same persisted state served by an echo deployment (Think disabled) returns the identical reply.
+  await h.stop();
+  const echo = await start({ ...modeVars("echo"), MIRA_STUDIO_TOKEN: token, AI_GATEWAY_ID: "gw-rt" }, h.persist);
+  t.after(() => echo.stop());
+  const status = await (await echo.worker.fetch("http://t/api/studio/status", { headers: { authorization: `Bearer ${token}` } })).json();
+  assert.equal(status.thinkEnabled, false, JSON.stringify(status));
+  const recovered = await echo.worker.fetch(`http://t/api/studio${path}/ask/${submitted.thinkRunId}/reply`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(recovered.status, 200, await recovered.clone().text());
+  const again = await recovered.json();
+  assert.deepEqual([again.text, again.sha256, again.messageId], [long, full.sha256, full.messageId]);
+  assert.equal((await echo.calls()).length, before, "the echo deployment makes no model call");
 });
 
 test("formatting-only production stays template-only and cited sources the Writer will not receive are recorded for owner review", async (t) => {

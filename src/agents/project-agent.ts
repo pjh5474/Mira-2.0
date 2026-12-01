@@ -302,9 +302,13 @@ export class ProjectAgent extends Think<Env> {
                 this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("production proposal is not admitted");
             const activity = this.#sql().exec<{ tool: string; detail: string | null }>(
               "SELECT tool,detail FROM think_activity WHERE run_id=? AND ok=1", row.run_id).toArray();
+            // think_activity keeps at most 40 rows per run; executed original reads are also taken from the uncapped reader record.
+            const readOriginals = new Set(this.#sql().exec<{ source: string }>(
+              "SELECT source FROM think_reader WHERE run_id=? AND failure IS NULL AND finished_at IS NOT NULL", row.run_id).toArray().map((entry) => entry.source));
             const inspectedSource = (source: (typeof sources)[number]) => activity.some(({ tool, detail }) =>
               ((tool === "read" || tool === "grep") && !!source.alias && detail === source.alias) ||
-              (tool === "readDocument" && !!source.documentId && detail === source.documentId));
+              (tool === "readDocument" && !!source.documentId && detail === source.documentId)) ||
+              (!!source.documentId && readOriginals.has(source.documentId));
             const selected = sources.filter((source) => input.files.includes(source.name));
             const files = await Promise.all(selected.map(async (source) => {
               const file = config.sources?.files.find((item) => item.name === source.name && item.sha256 === source.sha256);
