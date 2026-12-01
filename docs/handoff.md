@@ -64,6 +64,32 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 
 **Full SIM-KESTREL brief reply recovered (echo, no model call).** It is 5,057 characters, SHA-256 `0ba0c7c5…81dd7`, message `abf5afa1-e87a-4c98-94bb-5ac6c34e53ca`, and all recovery checks passed. Both ledgers and the 18-call model record are byte-identical before and after. Only the display-truncation deficiency is resolved, and the overall FAIL stands. [Recovery result](experiments/sim-kestrel-results.md#full-brief-reply-recovery-2026-12-01-echo-only-pass) · [Hashes](experiments/sim-kestrel-recovery-evidence.sha256)
 
+**Current status (end of 2026-12-01).** Task A comparison closed. [Blind evaluation](experiments/taska-blind-evaluation-results.md) · [ADR-47](decisions.md#adr-47-task-a-comparative-outcome-and-improvement-priorities) · [Daily report](daily/2026-12-01.md)
+
+| Arm | Grok | GPT | Minimum clinical acceptance |
+| --- | ---: | ---: | --- |
+| Independent Claude | 96 | 96 | met |
+| Independent GPT | 96 | 96 | met |
+| Mira Luna | 61 | 40 | not met |
+| Mira Sol | 96 | 84 | met |
+
+- The two evaluations are kept separately, with no averaged score. They disagree on S1-03 for arm C and on A-false for arms C and D.
+- Mira has not shown better document quality than direct general-purpose AI.
+- Sol decomposed the task and used the evidence better than Luna.
+- The Claude Harness Writer preserved the templates well.
+- Still outstanding:
+  - independent CRA validation of the answer key;
+  - human correction time.
+
+**Next session:** the prepared "Task A Comparative Evaluation Closure and Targeted Improvement Planning" request. Implementation is not authorized.
+- **Priorities:**
+  - P0-A Evidence Accessibility
+  - P0-B Post-production Semantic Review
+  - P1 Explicit Output Contract (includes the deferred template-association finding)
+  - P2 Model Selection
+  - P3 Presentation Quality
+- **Code and deployment:** `37787f6` (docs to `7f8166c` and later). `mira-dev` runs echo `3aa50c2c` at the $2.00 case budget.
+
 **Task A comparison 2 (2026-12-01): both arms produced Writer drafts.** Both ran on `37787f6`.
 - **Luna:** one combined proposal; the Writer produced three DOCX files (letter, handoff and the requested combined file).
 - **Sol:** two separate proposals, each producing its own DOCX.
