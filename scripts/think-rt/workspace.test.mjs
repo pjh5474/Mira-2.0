@@ -760,21 +760,24 @@ test("queued reads woken by the turn deadline get the structured refusal and nev
   const page = { name: "readDocument", args: { source: "document-01", page: 1 } };
   await h.script([{ kind: "tools", calls: Array(3).fill(page) }, { kind: "text", text: "never sent" }]);
   const submitted = await submit(path, "Read the memo three times.");
-  const refused = await h.until(async () => {
-    const results = await h.agent(id, "testReadResults");
-    return results.length >= 2 ? results : null;
-  });
+  // Probe while the first selection is provably still with the reader (booked, not finished) and the deadline has passed.
+  await h.until(async () => (await h.agent(id, "requestRecord", submitted.thinkRunId))?.documentReads.length === 1 || null);
+  await h.sleep(1200);
   const lane = await h.agent(id, "testReadLane", submitted.thinkRunId);
+  const pending = await h.agent(id, "requestRecord", submitted.thinkRunId);
+  assert.equal(pending.documentReads[0].finished_at, null, "the selection is still outstanding when the lane is probed");
+  const refused = (await h.until(async () => {
+    const results = await h.agent(id, "testReadResults");
+    return results.length >= 3 ? results : null;
+  })).filter((result) => result.output?.executed !== true);
+  assert.equal(refused.length, 2, JSON.stringify(refused));
   for (const result of refused) {
     assert.deepEqual([result.output?.executed, result.output?.refusal], [false, "deadline"], JSON.stringify(result));
   }
   // Both queued requests returned while the first selection is still with the reader: the lane and its active handle remain.
   assert.deepEqual(lane, { holders: 1, queued: 0, active: true, closed: false });
-  const all = await h.until(async () => {
-    const results = await h.agent(id, "testReadResults");
-    return results.length >= 3 ? results : null;
-  });
-  assert.equal(all[2].output?.executed, true, "the selection handed to the reader before the deadline still counts");
+  const all = await h.agent(id, "testReadResults");
+  assert.equal(all.filter((result) => result.output?.executed === true).length, 1, "the selection handed to the reader before the deadline still counts");
   const record = await h.agent(id, "requestRecord", submitted.thinkRunId);
   assert.equal(record.documentReads.length, 1);
   assert.equal(await h.agent(id, "testReaderCalls"), 1);
