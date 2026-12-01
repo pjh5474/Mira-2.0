@@ -265,8 +265,12 @@ export class DocumentAgent extends DurableObject<Env> {
       if (source.size > ORIGINAL_FILE_BYTES) throw new Error("Original exceeds the 8 MiB inspection limit");
       const lease = await this.ctx.storage.get<{ caseId: string; deadlineAt: number; ordinal: number; image?: string }>("reader:lease");
       if (lease && (lease.caseId !== req.caseId || lease.deadlineAt !== req.deadlineAt || req.ordinal <= lease.ordinal)) throw new Error("reader lease mismatch or reused operation");
+      // The deadline is checked again after the awaited closure lookup: a lookup that starts in time but resolves after the deadline
+      // must not let the caller cross the execution boundary.
       const check = async () => {
-        if (Date.now() >= req.deadlineAt || await this.ctx.storage.get("reader:closed")) throw new Error("reader turn has ended");
+        if (Date.now() >= req.deadlineAt) throw new Error("reader turn has ended");
+        const closed = await this.ctx.storage.get("reader:closed");
+        if (closed || Date.now() >= req.deadlineAt) throw new Error("reader turn has ended");
       };
       await check();
       const c = containerOf(this.ctx);

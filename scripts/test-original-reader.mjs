@@ -47,7 +47,17 @@ function reader({ image = approvedImage, inspectedImage = image, toolchainHashes
     }
   };
   let transaction = Promise.resolve();
-  const kv = { get: async (key) => structuredClone(storage.get(key)), put: async (key, value) => storage.set(key, structuredClone(value)) };
+  // A controllable gate on one later `reader:closed` lookup: skip that many lookups, then pause the next until the promise resolves.
+  let closedGate = null;
+  const gateClosedLookup = (skip, promise) => { closedGate = { skip, promise }; };
+  const kv = { get: async (key) => {
+    if (key === "reader:closed" && closedGate && closedGate.skip-- <= 0) {
+      const { promise } = closedGate;
+      closedGate = null;
+      await promise;
+    }
+    return structuredClone(storage.get(key));
+  }, put: async (key, value) => storage.set(key, structuredClone(value)) };
   const ctx = { id: { name: preflightFiles ? ORIGINAL_PREFLIGHT_NAME : `reader-${runId}`, toString: () => "a".repeat(64) },
     container, exports: {}, waitUntil() {}, storage: { ...kv, transaction(fn) {
       const run = transaction.then(() => fn(kv));
@@ -77,7 +87,7 @@ function reader({ image = approvedImage, inspectedImage = image, toolchainHashes
   });
   const request = { caseId, runId, sourceName: source.name, sha256: source.sha256, ordinal: 1, deadlineAt: Date.now() + 30_000,
     input: { source: "document-01", page: 1 } };
-  return { agent: new DocumentAgent(ctx, env), request, starts, commands, writes, container, storage };
+  return { agent: new DocumentAgent(ctx, env), request, starts, commands, writes, container, storage, gateClosedLookup };
 }
 
 test("reader refuses absent or unpinned named images before startup", async () => {
@@ -422,3 +432,44 @@ test("a refusal by any pre-execution stage is not executed; failures after the b
     assert.match(outcome.error, /image identity/);
   }
 });
+
+// Independent verification of 22e0781: check() tested the deadline before awaiting the reader:closed lookup. A lookup that started in
+// time and resolved after the deadline let the selection write or update the lease and return executed: true.
+const afterDeadline = async (deadlineAt, open) => { await new Promise((resolve) => setTimeout(resolve, Math.max(0, deadlineAt - Date.now()) + 50)); open(); };
+
+test("new reader: a closure lookup that resolves after the deadline is a deadline refusal and writes no lease", { timeout: 3000 }, async () => {
+  const r = reader();
+  r.request.deadlineAt = Date.now() + 300;
+  const pause = gate();
+  r.gateClosedLookup(1, pause.promise); // the second lookup is the last one before the lease write
+  const keepAlive = setTimeout(() => {}, 3000);
+  try {
+    const pending = r.agent.readOriginalForTurn(r.request);
+    await afterDeadline(r.request.deadlineAt, pause.open);
+    assert.deepEqual(await pending, { executed: false, refusal: "deadline" });
+    untouched(r);
+  } finally { clearTimeout(keepAlive); }
+});
+
+test("reused reader: a closure lookup that resolves after the deadline leaves the lease and ordinal intact", { timeout: 3000 }, async () => {
+  const r = reader();
+  r.request.deadlineAt = Date.now() + 500;
+  const first = await r.agent.readOriginalForTurn(r.request);
+  assert.equal(first.reading.text, "synthetic");
+  const lease = structuredClone(r.storage.get("reader:lease"));
+  assert.equal(lease.ordinal, 1);
+  const counts = () => [r.starts.length, r.commands.length, r.writes.length];
+  const before = counts();
+  const pause = gate();
+  r.gateClosedLookup(0, pause.promise); // on a running reader the first lookup is the last one before the lease update
+  const keepAlive = setTimeout(() => {}, 3000);
+  try {
+    const pending = r.agent.readOriginalForTurn({ ...r.request, ordinal: 2 });
+    await afterDeadline(r.request.deadlineAt, pause.open);
+    assert.deepEqual(await pending, { executed: false, refusal: "deadline" });
+    assert.deepEqual(r.storage.get("reader:lease"), lease, "the existing lease and ordinal are unchanged");
+    assert.deepEqual(counts(), before, "no additional container start, command, staging or parser call");
+  } finally { clearTimeout(keepAlive); }
+  await r.agent.stopOriginalReader(runId);
+});
+
