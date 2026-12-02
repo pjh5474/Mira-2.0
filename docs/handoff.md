@@ -81,7 +81,10 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
     - an independent Think validation (S0);
     - four validation tiers.
   - **Sequence:** S0 Think baseline (no code), S1 review of any uploaded document (the **first owner-visible milestone**), S2 approve, revise and re-review, S3 Direct Evidence in the Think flow, S4 held-out evaluation.
-  - **Next:** the owner authorizes a specific phase. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
+  - **The plan is accepted.** S0 preparation is done: see the [S0 procedure](experiments/s0-think-baseline-procedure.md).
+    - Three fresh SIM-KESTREL copies with two turns each, because of the limit of 2 Think requests per case.
+    - Luna on the extended profile, worst case $0.30.
+  - **Next:** the owner's go for the S0 Think deployment. S1 is not authorized. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
 - **Pending:**
   - Experiment 2 report files for preservation;
   - the owner's adjudication;
