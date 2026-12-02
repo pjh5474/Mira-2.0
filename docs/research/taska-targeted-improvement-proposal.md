@@ -121,7 +121,7 @@ The owner accepted the evidence-loss investigation as the basis for the next des
 
 | Difference | Effect | Handling |
 | --- | --- | --- |
-| Input set: 22 references plus one template instead of 8 files. The 22 include the A-00 request document and A-MANIFEST. | The intended variable. | None |
+| Input set: 22 references plus one template instead of 8 files. The 22 include the A-00 request document and A-MANIFEST. | The intended variable. **Second confound:** A-00 holds the task request, so evidence access and request delivery change together. | Recorded. The experiment cannot separate the two. |
 | The brief and wrapper describe the original attachments (the statements above). | May suppress use of the newly attached files, or still yield "not supplied" text. | **Primary arm: verbatim**, the cleanest single-variable test. An optional second pair adds one owner sentence outside the brief: "All packet references are attached to this run; statements in the brief about files not attached describe an earlier proposal." It changes the instruction hash, so it is recorded as its own arm. Run it only if the owner wants to separate this effect. |
 | Role labels. On the direct route, non-template inputs carry no role; production labelled them `reference`. The template label is identical. | Minor. | Recorded |
 | No `expectedSha256` pin. The direct route does not pass approved digests. The Writer still computes and records each staged input's SHA-256 (`src/agents/document-agent.ts:471–473`). | Integrity is checked before and after the run instead of being enforced at start. | Compare the case file hashes with `prepared/packet-expected.sha256` before start, and the run's recorded input hashes after it. |
@@ -136,7 +136,10 @@ The owner accepted the evidence-loss investigation as the basis for the next des
    - about 2 × 3,900 planned instance-seconds of compute;
    - echo restoration afterwards.
 2. Owner choice: the verbatim arm only (recommended), or also the addendum arm (another $2.00 in a second fresh case).
-3. Blind scoring arranged by the owner with both evaluators on the frozen rubric, the outputs anonymized as a new arm.
+3. **Scoring design (owner decision).** In each evaluator's new blind session, score the new arm together with a re-anonymized arm D. This separates the treatment from session variance: one evaluator's D score already moved 12 points (96 versus 84) on a single judgment.
+   - The original scores stay unchanged.
+   - The new sessions are recorded as new evaluations, each evaluator separately, never averaged.
+   - One run per deliverable shows direction only.
 4. Claude Code setup: done locally, no cost (section 9).
 
 ## 6. Experiment 2: Standalone Judge review (prepared, not run)
@@ -156,8 +159,7 @@ The owner accepted the evidence-loss investigation as the basis for the next des
   - It reviews only a Writer run in the same case (`src/studio/api.ts:446`).
   - It receives that run's input subset and the Writer's instructions, not the user's request.
   - It includes the run's `notes.md`, which Decision 3 prefers to withhold.
-  - It requires outcome `succeeded`, and both Sol runs are `collected`.
-  - The admin `import-run` route (`src/index.ts:200`) can register a preserved run in a new case, but it has the same notes, outcome and one-run-per-review limits, so it cannot review the two documents together.
+  - The admin `import-run` route (`src/index.ts:200`) can register a preserved run in a new case, but the notes and one-run-per-review limits remain. Each Sol document is a separate run, so one Judge cannot review the two documents together.
 - **Recommended for the first experiment (no code):** the Claude Harness on the owner-direct route, following the existing `document-review` Skill. The Skill is already installed in the harness image (`src/tasks/skills.ts`). It is the Judge's own method and output schema (`findings.json` with location, claim, problem, evidence quotes, recommendation and category), and it suits Decision 3's required fields.
 
 **Differences from a true Judge run (recorded):**
@@ -173,9 +175,26 @@ The owner accepted the evidence-loss investigation as the basis for the next des
 - **Instructions:** `prepared/review-instructions.txt` (2,037 characters, SHA-256 `05cfe068…`). It holds the verbatim 870-character Task A request, the two document names, the template note, and the required finding fields: location, original evidence, reason, proposed correction, and remaining verification. It ends with "review only, no document changes, no clinical decisions".
 - **Withheld:** Writer notes, Think's reply, both briefs, the answer key, both evaluations and the known-deficiency reference.
 
+**Review instructions for owner approval.** They are the contamination control. The verbatim request text goes in front of this wording:
+
+> Documents under review (do not edit, regenerate or copy them into new deliverables):
+> - NLX-441-202_Site104_Follow-up_DRAFT.docx: draft site follow-up letter
+> - NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx: draft internal handoff
+>
+> A-16g-wf-let-01.docx and A-16h-wf-ho-02.docx are the blank institutional templates for the letter and the handoff. Use them only to check template preservation; do not complete them. Every other input file is the original task packet.
+>
+> Follow the document-review Skill. Review both documents against the request, the original source documents, the templates and each other. Write only findings.json and findings.md to output/, using that Skill's schema. For every finding give the document location, the original evidence (file, location and a short exact quote), the reason, a proposed correction or who must confirm what, and what still has to be verified. List what you checked and found correct, and what you could not check.
+>
+> Do not create, modify or regenerate any document. Make no clinical or organizational decisions. Never sign, send or submit anything.
+
 ### Limits to know before execution
 
-- **Turns:** 30-turn lean profile.
+- **Turns:** 30-turn lean profile. The preserved records show `usage.tokens.messages` of:
+  - Sol Writers: 11 and 10 (8 files each, $0.34 each);
+  - Luna Writer: 15 (8 files, three outputs, $0.51);
+  - Gate 2 Judge: 7 (14 sources, 3 artifacts, $0.23; `runs/judge-eval/run-view.json`).
+
+  That suggests room under the cap, but how this counter relates to the harness turn counter is not verified. Turns are a stated risk, not a blocker.
 - **Budget:** $1.00 per run, against 2 drafts and 26 files. The historical Gate 2 Judge cost $0.19–0.23 for 14 sources and 3 artifacts; this review is larger. Estimated $0.3–0.9, which is a hypothesis. If the run stops on the turn or budget limit, its partial findings are recorded as such. A rerun at a temporary $2.00 per-run override is a separate owner decision. Raising the limit up front would break parity with the Writer runs in the same deployment.
 - **Rendering:** a LibreOffice render does not prove Word layout. Layout findings are labelled accordingly.
 
@@ -194,7 +213,11 @@ After scoring, the overlap with the withheld Writer notes is computed as informa
 
 ### P0-A Evidence access, including 1b
 
-1. **Default authorized evidence.** At submission, the user-provided case files, plus project documents the user explicitly selects, are recorded as the task's evidence set, pinned by name and SHA-256 (ADR-48 change 1). For today's single-case model that is the case's uploaded references. The authorized task scope is the case.
+1. **Default authorized evidence.** At submission, the user-provided documents, plus project documents the user explicitly selects for the task, are recorded as the task's evidence set, pinned by name and SHA-256 (ADR-48 change 1).
+   - **Not every case upload is user evidence.** In ADR-37 cases, SOPs, the PMP and the controlled register are ordinary case `reference` uploads, but they are organizational knowledge (layer 3). Sending all of them to the Writer by default would cross the "not every project document" boundary.
+   - **Design target:** a per-request selection or an origin field (ADR-48 open decisions 1–2).
+   - **Interim option:** "all case uploads are user evidence" is a default the owner may choose explicitly. Task A is unaffected, because its 22 references are all the user's packet.
+   - **Overflow rule:** when user evidence plus Think's additions exceed the Writer limits (40 inputs, 100 MiB), the proposal is refused or the owner selects. Files are never trimmed silently.
 2. **Proposals carry the evidence set automatically, within the Writer limits.** Think adds context files on top. The proposal digest covers both groups (ADR-48 change 2). The eight-file cap then applies only to Think's additions, or is replaced by the Writer limits.
 3. **Disclose what Think read but did not attach,** using `inspectedNotAuthorized`.
 4. **Keep statements about attached files in `notes.md`, never in the deliverable.** Label three kinds of content:
@@ -264,7 +287,7 @@ P2 model selection and P3 presentation follow.
 
 ### Claude Code setup (done 2026-12-02, local, no cost)
 
-Prepared under git-ignored `runs/`, with hashes in `runs/taska-direct-evidence-01/prepared.sha256` and `runs/taska-review-01/prepared.sha256`.
+Prepared under git-ignored `runs/`, together with the scripts that produced the files. Hashes are committed in [`taska-direct-evidence-01-prepared.sha256`](../experiments/taska-direct-evidence-01-prepared.sha256) and [`taska-review-01-prepared.sha256`](../experiments/taska-review-01-prepared.sha256), and both verify with `sha256sum -c`.
 
 | File | Purpose |
 | --- | --- |
@@ -322,5 +345,6 @@ The existing `runs/taska-*` evidence is used read-only.
 4. **Blockers for Experiment 2:**
    - the Grok evaluation preserved, and the known-deficiency reference frozen outside the workspace, each with its hash;
    - pass thresholds recorded before the run.
-5. **Blocker for Experiment 1 scoring:** blind scoring arranged with both evaluators.
+5. **Blocker for Experiment 1 scoring:** blind scoring arranged with both evaluators, using the paired design (the new arm together with a re-anonymized D).
 6. **Runs stopped by the budget or turn limit:** whether a stopped run may be rerun under a temporary $2.00 per-run override.
+7. **1b evidence scope:** a per-request selection or an origin field, or the interim "all case uploads" default (section 7). This is needed before the P0-A design is approved, not before the experiments.

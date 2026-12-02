@@ -496,7 +496,7 @@ Owner decision, 2026-12-02, on the [targeted improvement proposal](research/task
   - The same principle applies to Review.
   - Authorization, integrity, version pinning, digests, privacy and resource boundaries are preserved.
 
-  This adopts the direction of ADR-48; its implementation design still needs approval.
+  This adopts the direction of ADR-48; its implementation design still needs approval. Which case uploads count as user evidence stays open (ADR-48 decisions 1–2): SOPs and registers uploaded as case references are organizational knowledge, not user evidence. Inputs beyond the Writer limits are refused or selected by the owner, never trimmed silently.
 - **Direct Evidence runs before implementation changes.**
   - It uses the owner-direct Writer route with the byte-identical Sol production instructions (letter `868b4286…`, handoff `b47ad828…`).
   - Each run gets the full reference set and its own template.
