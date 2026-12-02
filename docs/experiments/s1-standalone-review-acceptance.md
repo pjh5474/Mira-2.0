@@ -206,3 +206,96 @@ A file's upload role does not decide its review role, because targets and source
 - **(b)** add a second target: a multi-page synthetic document that is not a benchmark draft, for a coverage check. This is one more paid review at about the same cost.
 
 **Tier 2 (owner):** usability in Studio, and whether the findings are correct, useful and actionable. **This is the owner's judgement, not held-out quality evidence.**
+
+## Code review of `c0ccde5..8d98d37` (2026-12-02, read-only; no correction made)
+
+Run with `/code-review`. Claude Code confirmed findings 1, 3, 4 and 5 against the code.
+
+| # | Severity | Finding | Proposed correction |
+| --- | --- | --- | --- |
+| 1 | important | **Unrelated upload reviews collide.** The ledger's `duplicate_active` rule matches on role, label and parent. Upload reviews have no parent and the label `review of N uploaded document(s)`, so two concurrent reviews of different files with the same target count are refused with 409. | Make the label or dedup key reflect the selection, for example with a short digest of the sorted targets, sources and scope. |
+| 2 | important | **Author notes from revision runs.** A revision run's `revision-notes.md` is still staged by default, and `includeWriterNotes` is silently ignored for revision targets. | **Owner decision on 2026-12-02:** keep the existing behaviour in S1 and settle it in S2 (see the revision-notes distinction below). **Proposed for S1:** reject `includeWriterNotes` on a non-writer target instead of ignoring it. |
+| 3 | important | **`reviewBasis` is trusted from the model.** A document-only review whose output claims `source_verification` would be shown as a sourced review. | Record the selection (targets and sources) on the ledger entry at start, and override or flag a review basis that contradicts it. |
+| 4 | important | **`null` in a new optional field rejects the whole file.** This covers `page`, `kind`, `reviewPriority`, `basis`, `relatedArtifacts`, `affectedLocations`, `coverage` and `reviewBasis`. Only `sopClassification: null` counts as absent. | Treat `null` as absent for every optional field, with tests. This does not weaken validation: present values are still strictly checked. |
+| 5 | important | **On run reviews, `scope` is validated, then silently dropped** (202, never applied). | Either add the scope to the run-review instructions, or return 400. |
+| 6 | nit | **The ledger cannot tell targets from sources** for an upload review (only a flat `inputNames`). | Same remedy as 3: store targets and sources with their digests, and show them in the run view. |
+| 7 | nit | **A failed findings read appears as "no findings"** in the case view (`.catch(() => null)`). | Map the failure to a visible `findingsError`. |
+| 8 | nit | **The case view shows findings of failed or aborted Judge runs without a partial marker.** | Attach findings only when `artifactsUsable`, or label them as partial. |
+| 9 | pre-existing | **The run-review and revise routes do not check the 40-file and 100 MiB limits before reservation.** The DocumentAgent refuses afterwards and the reservation is released, so no money is lost, but the message is opaque. | Apply the same limit checks before `startRun` on both routes. |
+| 10 | nit | **`docs/limitations.md` was not updated** for review-only upload reviews, internal-only reviews, and model-reported coverage and basis. | Add these limitations. |
+
+**Checked without a finding:**
+- **No cross-case access:** names resolve only against this case's records.
+- **Digest pinning:** each staged file carries the case record's SHA-256, which the agent verifies at staging, and a case file cannot be replaced under the same name.
+- **Refusals happen before reservation** on the upload path.
+- **Review-only enforcement:** server-side, by the existing lineage rule.
+- **Compatibility:** v1 findings and the existing run review and revision behave as before.
+- **Budget and ledger lifecycle:** unchanged.
+- **Preservation:** the original findings file is kept in R2 and diagnostics are returned.
+
+**Container isolation** still depends on the deployed `studio-e2e` check.
+
+**Recommendation:** correct findings 1, 3, 4 and 5 (plus the S1 part of 2) before the paid acceptance, and 6–10 in the same small change.
+- **Why 4 matters most:** it is the most likely cause of a rejected paid output that is not a genuine contract violation.
+- **What does not change:** the strict validator stays (owner decision). Treating `null` as absent loosens no rule on present values.
+
+## Parsing versus compliance with the S1 contract
+
+Two tests are kept apart:
+- **Parsing (Studio):** the file is accepted, and old outputs may omit the new fields.
+- **S1 output compliance (acceptance):** the paid acceptance criteria still require the new fields (`kind`, `reviewPriority`, one artifact, `affectedLocations` with a correction or `noChange`, `coverage`, `reviewBasis`).
+
+A run whose findings parse but omit them **fails compliance**. A rejected file is preserved with its diagnostics, and it is neither repaired nor retried.
+
+## Revision notes: a distinction to settle in S2
+
+| Review | Should the revision's notes go to the reviewer? |
+| --- | --- |
+| **Correction-closure review** (did the accepted corrections get made?) | Yes. `revision-notes.md` is relevant evidence of what the reviser claims to have applied, and each claim is checked against the document. |
+| **Independent review of a revised artifact** | No. The author's earlier analysis may bias the reviewer, as with Writer notes. |
+
+S1 keeps the existing behaviour (revision notes passed) and adds no review mode.
+
+## Record: think-rt timing test
+
+- **First full `test:think-rt` run:** 4 failures.
+  - Three were the deliberate D3 change. The test asserted that `notes.md` reached the Judge, and was updated.
+  - The fourth was "at the turn deadline queued reads get the structured refusal…".
+- **Evidence that this is an existing timing-sensitive test, not an S1 regression:**
+  - **S1 did not touch the reader path.** Its only changes in `document-agent.ts` are the echo findings builder and the 40-file constant, whose value is unchanged.
+  - **The test asserts wall-clock bounds:** a turn deadline about 600 ms after a model step, with all reads returned within 2.5 s.
+  - **It passed 3 of 3 in isolation** and in the full rerun (84 of 84).
+- **No change was made** to limits, deadlines or the test.
+
+## Updated acceptance proposal
+
+**Sequence** (each step separately authorized):
+1. Corrections (above).
+2. An echo deployment, with the deployed technical checks: `studio-auth`, `studio-e2e` (including upload-review isolation) and `integration-echo`. Then the owner's Studio echo acceptance (procedure A).
+3. Paid envelope 1: SIM-LINDEN (procedure B), then echo restored and verified.
+4. **Only if envelope 1 establishes the basic execution and output contract,** paid envelope 2: the multi-page case. Then echo restored and verified.
+
+**Budget:** at most $1 per review and $2 in total.
+
+**Multi-page case (owner choice (b)).**
+- **No existing document fits.** The repository's synthetic DOCX and PDF files are one-page forms or memos. The only multi-page documents are the SIM-KESTREL report templates, which are blank forms and S0 baseline material, so they are excluded.
+- **Proposed new fixture, for owner approval:** `SIM-ALDER`, fictional and unrelated to any benchmark.
+  - **Target:** a completed 4-page synthetic site visit report (DOCX), built by a small generator script in `scripts/fixtures/`, like the existing fixture builders.
+  - **Sources:** one short evidence text (visit record) and the blank template it was filled from.
+  - **Seeded issues** (types only; the exact content is chosen when the fixture is built):
+    - (i) a table row on page 2 whose fixed row height clips its text. The full text extracts normally, so this is visible only when rendered.
+    - (ii) a footer page label that is wrong on a later page, for example "Page 2 of 3" on page 3.
+    - (iii) a date on page 3 that contradicts the evidence.
+    - (iv) a blank signature and date block on page 4 (a finalization check, not a defect).
+    - (v) one plausible non-defect, a value that looks unusual but matches the evidence, to test false positives.
+    - (vi) one statement the evidence does not support (an unsupported finding, as opposed to a confirmed defect).
+  - **Where the reference lives:** the expected-findings reference is written by the fixture builder into the owner-only folder outside the repository. It is never staged for the Judge and never placed in Skills or production code.
+- **What the run checks:**
+  - `coverage.pagesInspected` = [1, 2, 3, 4], with 4 page-image reads in the trace;
+  - (i) and (ii) reported as `render` findings that cite inspected pages;
+  - (iii) as a confirmed defect, with an evidence quote;
+  - (iv) as a finalization check, with `noChange`;
+  - (v) not reported as a defect;
+  - (vi) as a risk or verification request, not as a confirmed defect.
+
+This is targeted integration and coverage validation, not held-out quality evidence.
