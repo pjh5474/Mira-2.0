@@ -51,8 +51,8 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
   - only page 2 of each document was viewed as a render.
 - **Experiment 1 blind bundle:** built at `C:\Users\user\Documents\Codex\2026-12-02\mira-task-a-direct-evidence-blind\`, with the mapping and the blinding notes owner-only.
   - **Blinding limitation:** one arm's text names Mira and its brief, which reveals the treatment.
+- **Evaluation prompt frozen** in the owner-only folder: the recovered original is `ce9e948c…` and the two-arm copy is `4c243c1d…`, the one given to evaluators.
 - **Pending:**
-  - the owner supplies the original evaluation prompt, which Claude Code then substitutes and freezes;
   - the independent Grok and GPT assessments for both experiments, run separately;
   - document quality and review capability remain unassessed.
 - **Deployment:** `mira-dev` is echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`).

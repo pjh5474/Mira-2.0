@@ -69,10 +69,12 @@ This record makes no quality or capability claim. Background: [proposal, section
 - **Owner-only folder:** `C:\Users\user\Documents\Codex\2026-12-02\mira-task-a-owner-only\` holds the arm mapping (`DIRECT-EVIDENCE-ARM-MAPPING.json`, `d3e07702…`) and the blinding notes (`DIRECT-EVIDENCE-BLINDING-NOTES.md`, `931ccd89…`).
   - This repository does not record which label is which arm.
 - **Not in the bundle:** Writer notes, records, costs, earlier scores, the reference and arms A and B.
-- **Evaluation prompt:** **PENDING.** The original 2026-12-01 evaluation prompt is not in the repository or the developer workspace.
-  - The owner supplies its path and SHA-256.
-  - Claude Code then applies only the authorized substitutions (arm identifiers, the count of 2 and the file references), shows the diff and freezes the copy by SHA-256.
-  - The substitution table is in the owner-only notes.
+- **Evaluation prompt: frozen on 2026-12-02 at 13:33:35 +09:00, before any evaluator session.** Both files are in the owner-only folder.
+  - **Original:** `TASKA-EVAL-PROMPT-ORIGINAL-RECOVERED.md`, SHA-256 `ce9e948c5f8a164f036fea2156998f503d53a36f7c5393fc36395ea762856abe`. The owner recovered it; its historical byte identity is unverified, and the hash is of the text as saved.
+  - **Two-arm copy:** `TASKA-EVAL-PROMPT-TWO-ARM.md`, SHA-256 `4c243c1dda3e0f81b3a5af816c2ccfe41b5289242a29b41b4180a73f812e8b4a`.
+    - It changes only the four owner-authorized substitutions (four sets, the arm labels, "four systems" and "four arms"), on three lines.
+    - Only this copy is given to the Experiment 1 evaluators.
+  - **Freeze manifest:** `TASKA-EVAL-PROMPT-FREEZE.sha256` (`4e352bb7…`).
 
 ## Limitations and deviations
 
@@ -97,5 +99,5 @@ This record makes no quality or capability claim. Background: [proposal, section
 
 ## Pending
 
-- **Experiment 1:** the owner supplies the original evaluation prompt, Claude Code freezes the substituted copy, and the owner runs fresh, independent Grok and GPT sessions. Each arm is scored on its own first, and the mapping is revealed only after both assessments are preserved. Human correction time is not measured.
+- **Experiment 1:** with the two-arm prompt frozen, the owner runs fresh, independent Grok and GPT sessions. Each arm is scored on its own first, and the mapping is revealed only after both assessments are preserved. Human correction time is not measured.
 - **Experiment 2:** the owner runs separate Grok and GPT sessions with the frozen findings, the original evidence, the reviewed documents, the single reference file and the predefined criteria. The two assessments are never averaged, and the owner decides.
