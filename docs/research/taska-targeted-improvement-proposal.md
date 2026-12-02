@@ -78,11 +78,11 @@ The packet has 24 files: 22 references and 2 templates. All 24 total about 0.45 
 - **Instructions:** the A-00 request, the production wrapper of version `2026-12-01.2` copied verbatim, and Sol's original brief for that deliverable, unchanged.
 - **What it isolates:** the effect of access, holding the brief and the Writer model constant.
 - **Cost:** about 2 × $0.35–0.70 of Sonnet, planning only, plus two Writer placements.
-- **Decision value:** it tells us whether raising the cap is worth building and what the value should be.
+- **Decision value:** it measures the *ceiling*, a Writer holding every reference, together with its cost. That shows whether access improvements are worth building, and how much of the gain depends on 1b rather than on 1. It does not measure what change 1 delivers, because under change 1 Think still chooses the files.
 
 **Minimum changes, if the check confirms the benefit.** One change set and one wrapper-version bump. New fields are optional, so historical digests are unchanged.
 
-1. **Raise `ProductionInput.files.max`** from 8 to a value set from the check, for example 24, still within the Writer's 40 inputs and 100 MiB. Update the `proposeDocument` description from "choose by relevance" to "attach every original the deliverable depends on, including those you summarized". About 2 lines plus tests.
+1. **Raise `ProductionInput.files.max`** from 8 to a value derived from the Writer's limits (40 inputs, 100 MiB) and the measured Writer cost, not from this packet's size. Update the `proposeDocument` description from "choose by relevance" to "attach every original the deliverable depends on, including those you summarized". About 2 lines plus tests.
 2. **Tell the Writer which inspected sources exist but are not attached.** Pass `scope.inspectedNotAuthorized` alongside `citedNotAuthorized` with this wording: "exists in the case and was read by Think; not attached to this run". About 3 lines.
 3. **Keep availability out of the deliverable.** Add one wrapper rule: statements about which files this run received belong only in `notes.md`. In the document, content that depends on an unattached source is either supported by Think's verified excerpt with its location, or marked for owner confirmation. The document must never say a record does not exist or was not provided to the project. About 1 line.
 4. **Label three kinds of content in the wrapper:**
@@ -96,11 +96,14 @@ The packet has 24 files: 22 references and 2 templates. All 24 total about 0.45 
 
 | | Benefit | Risk |
 | --- | --- | --- |
-| 1 | Removes the confirmed causes 1–2 and 4–7 in the Writer's view. | More Sonnet input only for files the Writer opens; a less focused Writer; an unchanged reservation that may bind. All are measured by the check. |
+| 1 | Closes causes 5–7, where Think read the source but withheld it. **It does not reliably close causes 1, 2 and 4**, which involve sources Think never read successfully (A-08, A-04–A-06 and A-14 for Luna; A-02 in both arms): Think cannot attach a file it does not know it needs. | More Sonnet input; a less focused Writer; an unchanged reservation that may bind. |
+| 1b (owner option) | **Platform default:** attach the case's user-provided references within the Writer limits, whatever Think read. This is the only change here that reliably closes causes 1, 2 and 4. It is ADR-48 layer 1, and its scope is ADR-48 open decision 2. | The same as 1, plus the scope question, so that the default does not become "send every project document". |
 | 2–4 | Removes cause 5, the false claims about availability, even when files are withheld. | Too little on its own: the content is still missing (D would still lack the SOP basis). |
 | 5 | Restores the user's own wording, for example the A-00 drafting requirements. | Benefit is a hypothesis (cause 3). |
 
-**Acceptance experiment** (paid, needs authorization): one Sol rerun of Task A on the frozen packet with changes 1–5, then blind scoring by the same two evaluators. Report the two evaluations separately.
+**Acceptance experiment** (paid, needs authorization): one Sol rerun of Task A on the frozen packet with changes 1–5 (and 1b if chosen), then blind scoring by the same two evaluators. Report the two evaluations separately.
+
+The changes were derived from Task A's findings, so this rerun is a **regression check on known failure modes, not evidence of quality**. A quality claim needs the held-out task (ADR-48).
 
 Pass criteria:
 - no draft states that a packet record is unavailable;
@@ -145,6 +148,10 @@ The architecture supports multi-draft review **without** a Judge or a new orches
   - whether findings stay separate from corrections and clinical decisions.
 - **Pass threshold:** owner-set before the run. Suggested: detects cause 5 and at least half of the reference items, with at most one unsupported finding.
 - **Optional control:** a Luna turn on the same inputs, about $0.01 at a $0.10 reservation, separates the model effect.
+- **Limits of the design:**
+  - It reads uploaded copies through `readDocument`, not `getDocumentProduction`, so it measures review capability, not the product tool path.
+  - Use the extended profile (24 steps, 16 reads).
+  - Record read use, because 16 reads must cover both drafts and the source checks.
 
 **Interpretation:**
 - **If the review mostly relays the Writer's own notes** (several D issues are already listed there), the value lies in surfacing the notes to the owner, not in a new review step.
@@ -172,8 +179,10 @@ The architecture supports multi-draft review **without** a Judge or a new orches
 
 **Acceptance (local, no paid call):**
 - a regression test on a two-template fixture: the output is bound to the second template and is verified against it (this fails on the old code), and an extra DOCX is reported as uncontracted;
-- an offline replay of the preserved Luna run, which reproduces the recorded revalidation result;
-- all preserved digests recompute unchanged.
+- all preserved digests recompute unchanged;
+- a legacy-path test: a proposal without `template` keeps today's behaviour.
+
+The preserved Luna proposal has no contract and covered only the combined output, so it cannot reproduce the revalidation result and is not used as a replay.
 
 ## 7. Proposed order
 
