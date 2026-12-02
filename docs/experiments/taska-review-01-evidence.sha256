@@ -1,0 +1,13 @@
+def894da08a93a3aacfe9292588653d5be5bddb7cc159313bca76359a182e7c5 *runs/taska-review-01/artifacts/review/findings.json
+bbcd71be64ba919a9f1f9e6273a8c17a5f77246b85b7ddd48fb3c2654e66ff1e *runs/taska-review-01/artifacts/review/findings.md
+2ba74bcfd9d19244ab53c4307aee7d748e3354f671724759dbf0f5ce993e3a93 *runs/taska-review-01/final-container-inventory.json
+206ed6b709044b61d31d5600aecb13ac4003e8fca70748ba21e134b8be0dff0e *runs/taska-review-01/final-echo-status.txt
+32a24e678871322063edb1fbf4f088a21708ecef5f6801250059942ae261454c *runs/taska-review-01/pre-run-case.json
+79daefffc7a30faad6b1a0f6a1106634dd83c1d6f3f6372c8a05cce3350f5495 *runs/taska-review-01/review-brief.md
+175e6cca70db7ad55fa2f35111e5f539a3169917020021c7fefcd41b5e775e2f *runs/taska-review-01/review-case-ledger.json
+4230a241edb11c4c31e6c949c6e026c2fb9d375f13a6a6177b3d163661b9e8be *runs/taska-review-01/review-case-view.json
+2ba74bcfd9d19244ab53c4307aee7d748e3354f671724759dbf0f5ce993e3a93 *runs/taska-review-01/review-container-inventory.json
+cabdefdb4a1dd1817cf4d2da1f592859ac3a7d372a487fa3ff0c6dfdece6bf84 *runs/taska-review-01/review-expected.sha256
+11469cde323b4055a811e9d77516b7b6d36db00d6fef21e7c3f4f44dba377cf2 *runs/taska-review-01/review-run-record.json
+f0299c7646f5c52eee2c63c497272d8d357311f96ddee0f783771d13397325c9 *runs/taska-review-01/review-run-view.json
+83e16f53ca6c77ee4480c05a313fea6734ee87c8015a1a9bfb7be13e95720e92 *runs/taska-review-01/review-trace.jsonl
