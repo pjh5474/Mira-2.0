@@ -276,18 +276,25 @@ await scenario("F7 reconciling a run: what the baseline allowed vs the audited r
   return { activeRefused: active.reason, noEvidenceRefused: noEv.reason, applied: ok.ok && ok.applied, audit: run.reconciliations?.length === 1 && run.reconciliations[0].previous.uncertain === true, repeat: again.applied === false ? "noop" : "applied" };
 });
 
-// ---- S1: standalone review of uploaded documents (per-request targets and sources), Writer notes, findings in the case view
+// ---- S1: standalone review of uploaded documents (per-request targets and sources), Writer notes, findings in the case view,
+//      and the code-review corrections F1-F9 (execution identity, notes opt-in, lineage and claimed basis, nulls, scope, statuses, limits)
 if (VARIANT === "fixed") {
-  const s1Env = (findingsText) => {
+  const lim = { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.25 };
+  const JID = "judge-11111111-1111-4111-8111-111111111111";
+  const RID = "rev-22222222-2222-4222-8222-222222222222";
+  // recs: runId -> overrides; objects: R2 key -> text (null = missing object)
+  const s1Env = ({ findings, recs = {}, objects = {} } = {}) => {
     const env = studioEnv({ MIRA_JUDGE_ENABLED: "true" });
-    env.__objects = findingsText ? { fkey: findingsText } : {};
+    env.__objects = { ...(findings !== undefined ? { fkey: findings } : {}), ...objects };
     const started = [];
-    const isJudge = (id) => id.startsWith("judge-") || id === "J";
-    const rec = (id) => ({ runId: id, status: "collected", artifactsAvailable: true, outcome: "succeeded", execution: { status: "done" }, role: isJudge(id) ? "judge" : "writer",
+    const isJudge = (id) => id.startsWith("judge-");
+    const rec = (id) => ({ runId: id, status: "collected", artifactsAvailable: true, outcome: "succeeded", execution: { status: "done" }, role: isJudge(id) ? "judge" : id.startsWith("rev-") ? "revision" : "writer",
       artifacts: isJudge(id)
-        ? [{ name: "findings.json", kind: "deliverable", r2Key: "fkey", size: (findingsText ?? "").length, sha256: "f", verifiedInR2: true }]
-        : [{ name: "draft.docx", kind: "deliverable", r2Key: "dkey", size: 10, sha256: "d", verifiedInR2: true }, { name: "notes.md", kind: "deliverable", r2Key: "nkey", size: 5, sha256: "n", verifiedInR2: true }],
-      usage: { live: null, sessionLog: null }, timings: { createdAt: 1, submittedAt: 2, collectedAt: 3 }, runtime: "echo" });
+        ? [{ name: "findings.json", kind: "deliverable", r2Key: "fkey", size: (findings ?? "").length, sha256: "f", verifiedInR2: true }]
+        : id.startsWith("rev-")
+          ? [{ name: "draft.docx", kind: "deliverable", r2Key: "rkey", size: 10, sha256: "r", verifiedInR2: true }, { name: "revision-notes.md", kind: "deliverable", r2Key: "rnkey", size: 5, sha256: "rn", verifiedInR2: true }]
+          : [{ name: "draft.docx", kind: "deliverable", r2Key: "dkey", size: 10, sha256: "d", verifiedInR2: true }, { name: "notes.md", kind: "deliverable", r2Key: "nkey", size: 5, sha256: "n", verifiedInR2: true }],
+      usage: { live: null, sessionLog: null }, timings: { createdAt: 1, submittedAt: 2, collectedAt: 3 }, runtime: "echo", ...(recs[id] ?? {}) });
     env.DocumentAgent.getByName = (id) => ({ startStudio: async (runId, req, opts) => { started.push({ runId, req, opts }); return { status: "staging" }; }, status: async () => rec(id), abort: async () => false });
     return { env, started };
   };
@@ -300,76 +307,185 @@ if (VARIANT === "fixed") {
     await L.addFile(ack.ackId, { name: "huge.pdf", key: "kh", size: 101 * 1024 * 1024, sha256: "sha-h", role: "reference" });
     return { id, L };
   };
-  const lim = { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.25 };
-  const runCase = async (env) => {
+  const runCase = async (env, inputNames = ["a.docx", "tpl.docx"]) => {
     const { id, L } = await s1Case(env);
-    await L.reserve({ runId: "W", role: "writer", label: "w", task: "custom-document-task", instructions: "write it", inputNames: ["a.docx", "tpl.docx"] }, lim);
+    await L.reserve({ runId: "W", role: "writer", label: "w", task: "custom-document-task", instructions: "write it", inputNames }, lim);
     await L.settle("W", { costUsd: 0.1, started: true, outcome: "collected" });
     return { id, L };
   };
+  const post = (env, path, body) => call(env, "POST", path, body);
+  const get = async (env, path) => (await call(env, "GET", path)).json();
+
   await scenario("S1 upload review: only the selected files are staged, pinned by digest, with target and source roles; no run lineage",
     { fixed: { http: 202, inputs: [["tpl.docx", "sha-t", "template (blank institutional form)"], ["ev.txt", "sha-e", "source document"], ["a.docx", "0", "artifact under review"], ["b.docx", "sha-b", "artifact under review"]],
       parentRunId: null, task: "document-review", judgeRunId: true, scopeQuoted: true, internalOnlyNote: false, authorshipClaim: false, ledgerInputs: ["tpl.docx", "ev.txt", "a.docx", "b.docx"] } }, async () => {
     const { env, started } = s1Env();
     const { id, L } = await s1Case(env);
-    const r = await call(env, "POST", `/api/studio/cases/${id}/judge`, { targets: ["a.docx", "b.docx"], sources: ["tpl.docx", "ev.txt"], scope: "Check section 3 dates" });
+    const r = await post(env, `/api/studio/cases/${id}/judge`, { targets: ["a.docx", "b.docx"], sources: ["tpl.docx", "ev.txt"], scope: "Check section 3 dates" });
     const st = started[0];
     const entry = (await L.view()).runs[0];
     return { http: r.status, inputs: st.req.inputs.map((i) => [i.name, i.expectedSha256, i.role]), parentRunId: st.opts.parentRunId ?? null, task: st.req.task,
-      judgeRunId: /^judge-/.test(st.runId), scopeQuoted: st.req.instructions.includes("Check section 3 dates"), internalOnlyNote: /internal document review/.test(st.req.instructions), authorshipClaim: /written by|not written|author is (?!not stated)/i.test(st.req.instructions), ledgerInputs: entry.inputNames };
+      judgeRunId: /^judge-/.test(st.runId), scopeQuoted: st.req.instructions.includes("Check section 3 dates"), internalOnlyNote: /internal document review/.test(st.req.instructions),
+      authorshipClaim: /written by|not written|author is (?!not stated)/i.test(st.req.instructions), ledgerInputs: entry.inputNames };
   });
   await scenario("S1 document-only review is allowed and is labelled an internal review, not source verification", { fixed: { http: 202, staged: ["a.docx"], internalOnlyNote: true } }, async () => {
     const { env, started } = s1Env();
     const { id } = await s1Case(env);
-    const r = await call(env, "POST", `/api/studio/cases/${id}/judge`, { targets: ["a.docx"] });
+    const r = await post(env, `/api/studio/cases/${id}/judge`, { targets: ["a.docx"] });
     return { http: r.status, staged: started[0]?.req.inputs.map((i) => i.name), internalOnlyNote: /internal document review/.test(started[0]?.req.instructions ?? "") };
   });
   await scenario("S1 invalid selections are refused before any reservation (overlap, unknown, both modes, notes on uploads, size limit)",
     { fixed: { overlap: 400, unknown: 400, both: 400, notesOnUpload: 400, noTarget: 400, badScope: 400, tooLarge: 409, reservations: 0, started: 0 } }, async () => {
     const { env, started } = s1Env();
     const { id, L } = await s1Case(env);
-    const go = (b) => call(env, "POST", `/api/studio/cases/${id}/judge`, b).then((r) => r.status);
+    const go = (b) => post(env, `/api/studio/cases/${id}/judge`, b).then((r) => r.status);
     const out = { overlap: await go({ targets: ["a.docx"], sources: ["a.docx"] }), unknown: await go({ targets: ["a.docx"], sources: ["../other-case.docx"] }),
       both: await go({ runId: "W", targets: ["a.docx"] }), notesOnUpload: await go({ targets: ["a.docx"], includeWriterNotes: true }), noTarget: await go({ targets: [], sources: ["a.docx"] }),
       badScope: await go({ targets: ["a.docx"], scope: 7 }), tooLarge: await go({ targets: ["a.docx"], sources: ["huge.pdf"] }) };
     return { ...out, reservations: (await L.view()).runs.length, started: started.length };
   });
-  await scenario("S1 run review: the Writer notes.md is excluded by default and included only on explicit opt-in",
-    { fixed: { byDefault: ["a.docx", "tpl.docx", "draft.docx"], optIn: ["a.docx", "tpl.docx", "draft.docx", "notes.md"], notBoolean: 400, parent: "W" } }, async () => {
+
+  // F1: execution identity
+  await scenario("F1 unrelated upload reviews run side by side; an equivalent (reordered) selection is refused while active; scope is part of the identity; budget unchanged",
+    { fixed: { first: 202, unrelatedSameCount: 202, reordered: 409, reorderedReason: "duplicate_active", otherScope: 202, active: 3, reservedUsd: 3 } }, async () => {
+    const { env } = s1Env();
+    env.MIRA_BUDGET_TASK_USD = "5.00";   // room for three concurrent reviews: this scenario tests identity, the next one the budget cap
+    const { id, L } = await s1Case(env);
+    const go = (b) => post(env, `/api/studio/cases/${id}/judge`, b);
+    const first = await go({ targets: ["a.docx"], sources: ["tpl.docx", "ev.txt"], scope: "s" });
+    const unrelated = await go({ targets: ["b.docx"], sources: ["tpl.docx"], scope: "s" });
+    const reordered = await go({ targets: ["a.docx"], sources: ["ev.txt", "tpl.docx"], scope: " s " });
+    const otherScope = await go({ targets: ["a.docx"], sources: ["tpl.docx", "ev.txt"], scope: "layout only" });
+    const v = await L.view();
+    return { first: first.status, unrelatedSameCount: unrelated.status, reordered: reordered.status, reorderedReason: (await reordered.json()).reason, otherScope: otherScope.status,
+      active: v.runs.filter((r) => !r.settled).length, reservedUsd: round(v.runs.reduce((n, r) => n + (r.settled ? 0 : r.reservedUsd), 0)) };
+  });
+  await scenario("F1 the case budget still bounds concurrent reviews (no new admission path)", { fixed: { statuses: [202, 202, 402], reason: "budget_exhausted" } }, async () => {
+    const { env } = s1Env();
+    const { id } = await s1Case(env);
+    const out = [];
+    let last;
+    for (const t of ["a.docx", "b.docx", "tpl.docx"]) { last = await post(env, `/api/studio/cases/${id}/judge`, { targets: [t] }); out.push(last.status); }
+    return { statuses: out, reason: (await last.json()).reason };
+  });
+
+  // F2: notes opt-in only where supported
+  await scenario("F2 notes: excluded by default; included on opt-in; refused for a revision run, for a Writer run without notes.md, and when not boolean",
+    { fixed: { byDefault: ["a.docx", "tpl.docx", "draft.docx"], optIn: ["a.docx", "tpl.docx", "draft.docx", "notes.md"], revisionOptIn: 400, revisionDefaultKeepsRevisionNotes: true, noNotesOptIn: 400, notBoolean: 400 } }, async () => {
     const one = s1Env();
     const c1 = await runCase(one.env);
-    await call(one.env, "POST", `/api/studio/cases/${c1.id}/judge`, { runId: "W" });
+    await post(one.env, `/api/studio/cases/${c1.id}/judge`, { runId: "W" });
     const two = s1Env();
     const c2 = await runCase(two.env);
-    await call(two.env, "POST", `/api/studio/cases/${c2.id}/judge`, { runId: "W", includeWriterNotes: true });
-    const bad = await call(one.env, "POST", `/api/studio/cases/${c1.id}/judge`, { runId: "W", includeWriterNotes: "yes" });
-    return { byDefault: one.started[0].req.inputs.map((i) => i.name), optIn: two.started[0].req.inputs.map((i) => i.name), notBoolean: bad.status, parent: one.started[0].opts.parentRunId };
+    await post(two.env, `/api/studio/cases/${c2.id}/judge`, { runId: "W", includeWriterNotes: true });
+    const bad = await post(one.env, `/api/studio/cases/${c1.id}/judge`, { runId: "W", includeWriterNotes: "yes" });
+    const three = s1Env();
+    const c3 = await runCase(three.env);
+    await c3.L.reserve({ runId: RID, role: "revision", label: "rev", parentRunId: "W", instructions: "write it", inputNames: ["a.docx"] }, lim);
+    await c3.L.settle(RID, { costUsd: 0.1, started: true, outcome: "collected" });
+    const revOptIn = await post(three.env, `/api/studio/cases/${c3.id}/judge`, { runId: RID, includeWriterNotes: false });
+    await post(three.env, `/api/studio/cases/${c3.id}/judge`, { runId: RID });
+    const four = s1Env({ recs: { W: { artifacts: [{ name: "draft.docx", kind: "deliverable", r2Key: "dkey", size: 10, sha256: "d", verifiedInR2: true }] } } });
+    const c4 = await runCase(four.env);
+    const noNotes = await post(four.env, `/api/studio/cases/${c4.id}/judge`, { runId: "W", includeWriterNotes: true });
+    return { byDefault: one.started[0].req.inputs.map((i) => i.name), optIn: two.started[0].req.inputs.map((i) => i.name), revisionOptIn: revOptIn.status,
+      revisionDefaultKeepsRevisionNotes: three.started[0]?.req.inputs.some((i) => i.name === "revision-notes.md") === true, noNotesOptIn: noNotes.status, notBoolean: bad.status };
   });
-  const S1F = JSON.stringify({ reviewBasis: "internal_document_review", coverage: [{ artifact: "a.docx", pagesTotal: 2, pagesInspected: [1] }],
-    findings: [{ id: "F-01", kind: "finalization_check", reviewPriority: "P2", category: "human_confirmation", severity: "minor", problem: "p", evidence: [{ file: "a.docx", location: "p1", observation: "blank signature", page: 1 }],
-      affectedLocations: [{ location: "signature block", noChange: "the signer completes it; no document change proposed" }] }] });
-  const JID = "judge-11111111-1111-4111-8111-111111111111";
-  const withUploadReview = async (env) => {
+
+  // F3/F6: authoritative lineage and the claimed basis
+  await scenario("F3/F6 the ledger records which files were reviewed and which were sources, with digests (upload and run reviews)",
+    { fixed: { upload: { mode: "uploaded", targets: [["a.docx", "0"]], sources: [["ev.txt", "sha-e", "evidence"], ["tpl.docx", "sha-t", "template"]], scope: "x" },
+      run: { mode: "run", targets: [["draft.docx", "d"]], sources: [["a.docx", "0", "reference"], ["tpl.docx", "sha-t", "template"]] } } }, async () => {
+    const { env } = s1Env();
     const { id, L } = await runCase(env);
-    await L.reserve({ runId: JID, role: "judge", label: "review of 1 uploaded document(s)" }, lim);
+    await post(env, `/api/studio/cases/${id}/judge`, { targets: ["a.docx"], sources: ["ev.txt", "tpl.docx"], scope: "x" });
+    await post(env, `/api/studio/cases/${id}/judge`, { runId: "W" });
+    const judges = (await L.view()).runs.filter((r) => r.role === "judge");
+    const shape = (ri) => ({ mode: ri.mode, targets: ri.targets.map((x) => [x.name, x.sha256]), sources: ri.sources.map((x) => [x.name, x.sha256, x.role]), ...(ri.scope ? { scope: ri.scope } : {}) });
+    return { upload: shape(judges.find((r) => r.reviewInputs.mode === "uploaded").reviewInputs), run: shape(judges.find((r) => r.reviewInputs.mode === "run").reviewInputs) };
+  });
+  const S1F = (extra = {}) => JSON.stringify({ reviewBasis: "internal_document_review", coverage: [{ artifact: "a.docx", pagesTotal: 2, pagesInspected: [1] }],
+    findings: [{ id: "F-01", kind: "finalization_check", reviewPriority: "P2", category: "human_confirmation", severity: "minor", problem: "p", evidence: [{ file: "a.docx", location: "p1", observation: "blank signature", page: 1 }],
+      affectedLocations: [{ location: "signature block", noChange: "the signer completes it; no document change proposed" }] }], ...extra });
+  const withUploadReview = async (env, L, sources = []) => {
+    await L.reserve({ runId: JID, role: "judge", label: "review of 1 uploaded document(s) · k", reviewInputs: { mode: "uploaded", targets: [{ name: "a.docx", sha256: "0" }], sources } }, lim);
     await L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" });
-    return id;
   };
+  await scenario("F3 a claimed source verification with no supplied sources is flagged, and is not flagged when sources were supplied",
+    { fixed: { noSources: { claimed: "source_verification", flagged: true, cited: [] }, withSources: { claimed: "source_verification", flagged: false, cited: ["ev.txt"] } } }, async () => {
+    const claim = S1F({ reviewBasis: "source_verification" });
+    const a = s1Env({ findings: claim }); const ca = await runCase(a.env); await withUploadReview(a.env, ca.L);
+    const viewA = (await get(a.env, `/api/studio/cases/${ca.id}`)).runs.find((r) => r.runId === JID);
+    const cited = JSON.stringify({ ...JSON.parse(claim), findings: [{ ...JSON.parse(claim).findings[0], evidence: [{ file: "ev.txt", location: "line 2", quote: "q" }] }] });
+    const b = s1Env({ findings: cited }); const cb = await runCase(b.env); await withUploadReview(b.env, cb.L, [{ name: "ev.txt", sha256: "sha-e", role: "evidence" }]);
+    const viewB = await get(b.env, `/api/studio/cases/${cb.id}/runs/${JID}`);
+    const pick = (v) => ({ claimed: v.reviewBasisClaimed, flagged: !!v.reviewBasisConflict, cited: v.citedSources });
+    return { noSources: pick(viewA), withSources: pick(viewB) };
+  });
+
+  // F5: scope on run reviews
+  await scenario("F5 a run review carries the owner's scope into the Judge instructions; without scope the instructions are unchanged",
+    { fixed: { withScope: true, recorded: "Only section 3 dates", withoutScopeHasFocus: false } }, async () => {
+    const { env, started } = s1Env();
+    const { id, L } = await runCase(env);
+    await post(env, `/api/studio/cases/${id}/judge`, { runId: "W", scope: "Only section 3 dates" });
+    const two = s1Env(); const c2 = await runCase(two.env);
+    await post(two.env, `/api/studio/cases/${c2.id}/judge`, { runId: "W" });
+    const entry = (await L.view()).runs.find((r) => r.role === "judge");
+    return { withScope: started[0].req.instructions.includes("Only section 3 dates"), recorded: entry.reviewInputs.scope, withoutScopeHasFocus: /Review focus requested/.test(two.started[0].req.instructions) };
+  });
+
+  // F4 at the API: nulls in optional fields no longer hide a valid review
+  await scenario("F4 optional nulls are absent; a present invalid value still rejects the file with diagnostics",
+    { fixed: { nullsStatus: "complete", nullsKinds: ["finalization_check"], invalidStatus: "invalid", invalidError: true } }, async () => {
+    const withNulls = JSON.stringify({ reviewBasis: null, coverage: null, findings: [{ id: "F-01", kind: "finalization_check", reviewPriority: null, basis: null, category: "human_confirmation", severity: "minor", problem: "p",
+      relatedArtifacts: null, sopClassification: null, evidence: [{ file: "a.docx", location: "p1", observation: "blank", page: null, quote: null }], affectedLocations: [{ location: "sig", noChange: "n", correction: null }] }] });
+    const a = s1Env({ findings: withNulls }); const ca = await runCase(a.env); await withUploadReview(a.env, ca.L);
+    const va = await get(a.env, `/api/studio/cases/${ca.id}/runs/${JID}`);
+    const b = s1Env({ findings: S1F().replace('"finalization_check"', '"big_problem"') }); const cb = await runCase(b.env); await withUploadReview(b.env, cb.L);
+    const vb = await get(b.env, `/api/studio/cases/${cb.id}/runs/${JID}`);
+    return { nullsStatus: va.findingsStatus, nullsKinds: (va.findings ?? []).map((x) => x.kind), invalidStatus: vb.findingsStatus, invalidError: (vb.findingsError ?? []).some((e) => /invalid kind/.test(e)) };
+  });
+
+  // F7/F8: statuses
+  await scenario("F7/F8 findings statuses: complete, none, missing, unreadable, invalid and partial are distinguished; partial findings cannot be revised",
+    { fixed: { complete: "complete", none: "none", missingObject: "missing", notJson: "unreadable", invalid: "invalid", partial: "partial", partialFindingsShown: true, partialRevise: 409 } }, async () => {
+    const status = async (opts) => { const e = s1Env(opts); const c = await runCase(e.env); await withUploadReview(e.env, c.L); return { e, c, v: (await get(e.env, `/api/studio/cases/${c.id}`)).runs.find((r) => r.runId === JID) }; };
+    const complete = await status({ findings: S1F() });
+    const none = await status({ findings: JSON.stringify({ findings: [] }) });
+    const missing = await status({});
+    const notJson = await status({ findings: "{not json" });
+    const invalid = await status({ findings: JSON.stringify({ findings: [{ id: "F-01" }] }) });
+    const partial = await status({ findings: S1F(), recs: { [JID]: { outcome: "aborted", status: "settled" } } });
+    // a partial Judge of a real run: the existing revise rule refuses it
+    const e = s1Env({ findings: S1F(), recs: { [JID]: { outcome: "aborted", status: "settled" } } }); const c = await runCase(e.env);
+    await c.L.reserve({ runId: JID, role: "judge", label: "judge of W", parentRunId: "W" }, lim); await c.L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" });
+    const rv = await post(e.env, `/api/studio/cases/${c.id}/revise`, { baseRunId: "W", judgeRunId: JID, applyIds: ["JF-01"], rejectIds: [] });
+    return { complete: complete.v.findingsStatus, none: none.v.findingsStatus, missingObject: missing.v.findingsStatus, notJson: notJson.v.findingsStatus, invalid: invalid.v.findingsStatus,
+      partial: partial.v.findingsStatus, partialFindingsShown: Array.isArray(partial.v.findings), partialRevise: rv.status };
+  });
   await scenario("S1 an upload review cannot be revised (review only): the existing lineage rule refuses it", { fixed: { http: 409 } }, async () => {
-    const { env } = s1Env(S1F);
-    const id = await withUploadReview(env);
-    const r = await call(env, "POST", `/api/studio/cases/${id}/revise`, { baseRunId: "W", judgeRunId: JID, applyIds: ["JF-01"], rejectIds: [] });
+    const { env } = s1Env({ findings: S1F() });
+    const { id, L } = await runCase(env);
+    await withUploadReview(env, L);
+    const r = await post(env, `/api/studio/cases/${id}/revise`, { baseRunId: "W", judgeRunId: JID, applyIds: ["JF-01"], rejectIds: [] });
     return { http: r.status };
   });
-  await scenario("S1 findings reach Studio: the case view and the run view carry findings, coverage and review basis",
-    { fixed: { caseKinds: ["finalization_check"], caseCoverage: [1], caseBasis: "internal_document_review", runKinds: ["finalization_check"], runCoverage: [1], noChange: true } }, async () => {
-    const { env } = s1Env(S1F);
-    const id = await withUploadReview(env);
-    const caseView = await (await call(env, "GET", `/api/studio/cases/${id}`)).json();
-    const j = caseView.runs.find((r) => r.runId === JID);
-    const runView = await (await call(env, "GET", `/api/studio/cases/${id}/runs/${JID}`)).json();
-    return { caseKinds: (j.findings ?? []).map((x) => x.kind), caseCoverage: j.reviewCoverage?.[0]?.pagesInspected, caseBasis: j.reviewBasis,
-      runKinds: (runView.findings ?? []).map((x) => x.kind), runCoverage: runView.reviewCoverage?.[0]?.pagesInspected, noChange: !!runView.findings?.[0]?.affectedLocations?.[0]?.noChange };
+
+  // F9: limits before reservation on the run-review and revise paths
+  await scenario("F9 run review and revise refuse an assembled input set over 40 files before any reservation or stored selection",
+    { fixed: { judge: 409, revise: 409, newRuns: 0, started: 0, storedSelections: 0 } }, async () => {
+    const big = Array.from({ length: 39 }, (_, i) => `f${String(i).padStart(2, "0")}.txt`);
+    const { env, started } = s1Env({ findings: S1F() });
+    const { id, L } = await s1Case(env);
+    for (let k = 0; k < big.length; k += 15) { const ack = await L.ack(); for (const n of big.slice(k, k + 15)) await L.addFile(ack.ackId, { name: n, key: `k-${n}`, size: 1, sha256: `s-${n}`, role: "reference" }); }
+    await L.reserve({ runId: "W", role: "writer", label: "w", task: "custom-document-task", instructions: "i", inputNames: big }, lim);
+    await L.settle("W", { costUsd: 0.1, started: true, outcome: "collected" });
+    await L.reserve({ runId: JID, role: "judge", label: "judge of W", parentRunId: "W" }, lim); await L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" });
+    const before = (await L.view()).runs.length;
+    const jd = await post(env, `/api/studio/cases/${id}/judge`, { runId: "W", includeWriterNotes: true });   // 39 sources + 2 deliverables = 41
+    const rv = await post(env, `/api/studio/cases/${id}/revise`, { baseRunId: "W", judgeRunId: JID, applyIds: ["JF-01"], rejectIds: [] });   // 39 + 2 + selected-findings = 42
+    return { judge: jd.status, revise: rv.status, newRuns: (await L.view()).runs.length - before, started: started.length, storedSelections: (env.__puts ?? []).filter((k) => /selected-findings/.test(k)).length };
   });
 }
 

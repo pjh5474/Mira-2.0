@@ -117,19 +117,25 @@ check("revision without a selected finding is refused", noSel.status === 400);
   const uEntry = (await ledger()).find((r) => r.runId === ur.data.runId);
   check("upload review staged exactly the selected files", JSON.stringify([...uEntry.inputNames].sort()) === JSON.stringify([target, ...sources].sort()));
   const cv = (await api("GET", `/cases/${cid}`)).data.runs.find((r) => r.runId === ur.data.runId);
-  check("case view carries typed findings, coverage and review basis", Array.isArray(cv.findings) && cv.findings.every((f) => f.kind) && Array.isArray(cv.reviewCoverage) && cv.reviewBasis === (sources.length ? "source_verification" : "internal_document_review"));
+  check("case view carries typed findings, coverage, the claimed basis and the recorded inputs", Array.isArray(cv.findings) && cv.findings.every((f) => f.kind) && Array.isArray(cv.reviewCoverage)
+    && cv.reviewBasisClaimed === (sources.length ? "source_verification" : "internal_document_review") && cv.findingsStatus === "complete"
+    && JSON.stringify(cv.reviewInputs?.targets.map((x) => x.name)) === JSON.stringify([target]) && cv.reviewInputs?.sources.length === sources.length);
   const noRev = await api("POST", `/cases/${cid}/revise`, { baseRunId: rid, judgeRunId: ur.data.runId, applyIds: [cv.findings[0].id] });
   check("upload review cannot be revised (review only)", noRev.status === 409, `(${noRev.status})`);
   const ud = await (await fetch(`${B}/api/echo/${ur.data.runId}/diag/skills`, { method: "POST", headers: { authorization: `Bearer ${adm}`, "content-type": "application/json" }, body: "{}" })).text();
   check("upload review container: document-review + document Skills, no writer task Skill", /document-review/.test(ud) && /docx/.test(ud) && !["protocol-deviation-report", "document-revision", "custom-document-task", "document-edit-smoke"].some((w) => ud.includes(w)));
   const only = await api("POST", `/cases/${cid}/judge`, { targets: [target] });
   const o = await waitRun(cid, only.data.runId);
-  check("document-only upload review is labelled internal review", o.status === "collected" && (await api("GET", `/cases/${cid}/runs/${only.data.runId}`)).data.reviewBasis === "internal_document_review");
+  const ov = (await api("GET", `/cases/${cid}/runs/${only.data.runId}`)).data;
+  check("document-only upload review is labelled internal review, with no basis conflict", o.status === "collected" && ov.reviewBasisClaimed === "internal_document_review" && ov.reviewBasisConflict === null && ov.reviewInputs?.sources.length === 0);
+  const sc = await api("POST", `/cases/${cid}/judge`, { runId: rid, scope: "e2e: section 1 only" });
+  check("run review with a scope is accepted and the scope is recorded", sc.status === 202 && (await ledger()).find((r) => r.runId === sc.data.runId)?.reviewInputs?.scope === "e2e: section 1 only", `(${sc.status})`);
+  await waitRun(cid, sc.data.runId);
 }
 
 // history preserved
 const view = (await api("GET", `/cases/${cid}`)).data;
-check("case keeps every run (writer, judge, revision) and the original artifacts", view.runs.length >= 6 && view.runs.some((r) => r.runId === rid && r.artifacts.length > 0));
+check("case keeps every run (writer, judge, revision) and the original artifacts", view.runs.length >= 7 && view.runs.some((r) => r.runId === rid && r.artifacts.length > 0));
 check("budget view present (estimate, spent/reserved/remaining)", view.budget.estimate === true && view.budget.perCaseUsd === status.budget.perCaseUsd && typeof view.budget.remainingUsd === "number");
 check("acknowledgements recorded with timestamps", view.acks.length >= 1 && view.acks[0].at > 0);
 const list = (await api("GET", "/cases")).data;

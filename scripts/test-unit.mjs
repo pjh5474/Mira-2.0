@@ -15,7 +15,7 @@ import {
 } from "../src/runtime/lifecycle.ts";
 import { parseBudget, parseDeadlineMs } from "../src/runtime/budget-config.ts";
 import { budgetOf, markUncertain, productionAttemptState, reconcileRun, releaseRun, reserveRun, settleRun } from "../src/studio/ledger-core.ts";
-import { canonicalId, checkJudgeTarget, checkRevisionLineage, checkUploadReview, simulatedFindings, unknownIds, validateFindings } from "../src/studio/findings.ts";
+import { canonicalId, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, simulatedFindings, unknownIds, uploadReviewKey, validateFindings } from "../src/studio/findings.ts";
 import { summarizeVerification } from "../src/studio/verification.ts";
 import { adminAuthorized, studioAuthorized } from "../src/studio/auth.ts";
 
@@ -485,7 +485,7 @@ test("S1 upload review selection: targets and sources are case files, disjoint, 
 });
 test("S1 benchmark hygiene: production code and Skills carry no benchmark identifiers or answer-key content", () => {
   const roots = ["src", "skills"];
-  const banned = [/NLX-441/i, /KST-204/i, /KS07-/i, /Kestrel/i, /Marlow/i, /Ortega/i, /Denise Cho/i, /104-002-Q3/i, /Judge-Known-Deficiencies/i, /SIM-KESTREL/i, /A-16[a-h]/];
+  const banned = [/NLX-441/i, /KST-204/i, /KS07-/i, /Kestrel/i, /Marlow/i, /Ortega/i, /Denise Cho/i, /104-002-Q3/i, /Judge-Known-Deficiencies/i, /SIM-KESTREL/i, /A-16[a-h]/, /SIM-ALDER/i, /ALD-310/i, /Riverbend/i, /Omar Velez/i, /Imogen Hart/i];
   const hits = [];
   const walk = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|md|txt|js|py|json|mjs)$/.test(e.name)) { const t = readFileSync(p, "utf8"); for (const b of banned) if (b.test(t)) hits.push(`${p}: ${b}`); } } };
   for (const r of roots) walk(r);
@@ -498,5 +498,46 @@ test("S1 document-review Skill: the findings.json example is itself a valid inst
   const r = validateFindings(JSON.parse(m[1]));
   assert.equal(r.ok, true, JSON.stringify(r.errors));
   assert.equal(r.reviewBasis, "source_verification");
+});
+
+// ------------------------------------------------------------------------------------------------ S1 code-review corrections
+test("F4: null in an optional field is absent; required fields and present values stay strict", () => {
+  const ok = validateFindings({ reviewBasis: null, coverage: null, findings: [F("F-01", { confidence: null, kind: null, reviewPriority: null, basis: null, relatedArtifacts: null,
+    affectedLocations: null, sopClassification: null, artifact: null, evidence: [{ file: "a", location: "b", quote: null, observation: null, page: null }] })] });
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.deepEqual(ok.findings[0].evidence[0], { file: "a", location: "b" });
+  assert.equal(ok.findings[0].kind, undefined); assert.equal(ok.reviewBasis, undefined); assert.equal(ok.coverage, undefined);
+  assert.equal(validateFindings({ findings: [F("F-01", { evidence: null })] }).ok, true, "evidence: null is no evidence");
+  assert.equal(validateFindings({ findings: [F("F-01")], coverage: [{ artifact: "a", pagesTotal: null, pagesInspected: null }] }).ok, true);
+  assert.equal(validateFindings({ findings: [F("F-01", { affectedLocations: [{ location: "x", correction: null, noChange: "n" }] })] }).ok, true);
+  // still strict
+  assert.equal(validateFindings({ findings: [F("F-01", { category: null })] }).ok, false, "category is required");
+  assert.equal(validateFindings({ findings: [F("F-01", { severity: null })] }).ok, false, "severity is required");
+  assert.equal(validateFindings({ findings: [F("F-01", { problem: null })] }).ok, false, "problem is required");
+  assert.equal(validateFindings({ findings: [F("F-01", { affectedLocations: [{ location: "x", correction: null }] })] }).ok, false, "neither a correction nor a no-change reason");
+  assert.equal(validateFindings({ findings: [F("F-01", { affectedLocations: [{ location: null, noChange: "n" }] })] }).ok, false, "a location is required in each entry");
+  assert.equal(validateFindings({ findings: [F("F-01", { sopClassification: { label: "Major", source: null } })] }).ok, false);
+  assert.equal(validateFindings({ findings: [F("F-01", { kind: "" })] }).ok, false, "an empty string is a present, invalid value");
+  assert.equal(validateFindings({ findings: [F("F-01")], coverage: [{ artifact: null }] }).ok, false);
+  const bad = validateFindings({ findings: [F("F-01", { kind: "huge" })] });
+  assert.equal(bad.ok, false); assert.equal(bad.reason, "invalid"); assert.match(bad.errors.join(), /invalid kind/);
+});
+test("F9: the assembled input set is checked against the run limits; unknown sizes are not guessed", () => {
+  const L = { maxFiles: 40, maxBytes: 100 };
+  assert.deepEqual(checkInputLimits(Array.from({ length: 40 }, (_, i) => ({ name: `f${i}`, size: 1 })), L), { ok: true });
+  const many = checkInputLimits(Array.from({ length: 41 }, (_, i) => ({ name: `f${i}`, size: 1 })), L);
+  assert.equal(many.ok, false); assert.equal(many.status, 409);
+  assert.equal(checkInputLimits([{ name: "a", size: 60 }, { name: "b", size: 41 }], L).ok, false);
+  assert.equal(checkInputLimits([{ name: "a", size: 60 }, { name: "b" }], L).ok, true, "an unknown size is left to the staging check");
+});
+test("F1: the review execution identity follows the pinned selection and scope, not its order", async () => {
+  const a = await uploadReviewKey([{ name: "a", sha256: "1" }], [{ name: "s", sha256: "2" }, { name: "t", sha256: "3" }], "check dates");
+  assert.equal(a, await uploadReviewKey([{ name: "a", sha256: "1" }], [{ name: "t", sha256: "3" }, { name: "s", sha256: "2" }], " check dates "), "order and surrounding spaces do not matter");
+  assert.notEqual(a, await uploadReviewKey([{ name: "b", sha256: "1" }], [{ name: "s", sha256: "2" }, { name: "t", sha256: "3" }], "check dates"), "another target");
+  assert.notEqual(a, await uploadReviewKey([{ name: "a", sha256: "9" }], [{ name: "s", sha256: "2" }, { name: "t", sha256: "3" }], "check dates"), "same name, other content");
+  assert.notEqual(a, await uploadReviewKey([{ name: "a", sha256: "1" }], [{ name: "s", sha256: "2" }], "check dates"), "fewer sources");
+  assert.notEqual(a, await uploadReviewKey([{ name: "a", sha256: "1" }], [{ name: "s", sha256: "2" }, { name: "t", sha256: "3" }], "layout"), "another scope");
+  assert.notEqual(await uploadReviewKey([{ name: "a", sha256: "1" }], [{ name: "s", sha256: "2" }], ""), await uploadReviewKey([{ name: "s", sha256: "2" }], [{ name: "a", sha256: "1" }], ""), "swapping target and source is a different review");
+  assert.match(a, /^[0-9a-f]{16}$/);
 });
 

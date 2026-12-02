@@ -299,3 +299,113 @@ S1 keeps the existing behaviour (revision notes passed) and adds no review mode.
   - (vi) as a risk or verification request, not as a confirmed defect.
 
 This is targeted integration and coverage validation, not held-out quality evidence.
+
+## Corrections F1–F10 (2026-12-02; authorized; local only)
+
+| # | Correction | Status | Tests |
+| --- | --- | --- | --- |
+| F1 | **Execution identity.** The existing duplicate rule (role + label + parent) is reused. For an uploaded-document review, the label carries `uploadReviewKey`: a 16-hex SHA-256 over the sorted (name, SHA-256) pairs of the targets and of the sources, plus the trimmed scope. Unrelated reviews now run side by side. An equivalent selection, even reordered or with spacing differences, is still refused as `duplicate_active` while active. Budgets and admission are unchanged. | Closed | unit "F1 … identity"; shim "F1 unrelated … reordered … scope", "F1 the case budget still bounds …" |
+| F2 | **Notes inclusion.** `includeWriterNotes` is accepted only for a Writer run that has `notes.md`. It is refused with 400 for a revision run, for a Writer run without notes and for uploaded reviews, and a non-boolean value is refused. Studio offers the checkbox only for Writer runs with `notes.md`. `revision-notes.md` behaviour is unchanged (owner decision). | Closed | shim "F2 notes …" |
+| F3, F6 | **Lineage and claimed basis.** Every Judge run records `reviewInputs` on its ledger entry: mode (uploaded or run), targets with SHA-256, sources with SHA-256 and role, and scope. Views separate four things: the **recorded inputs**, the **model's claimed** basis (`reviewBasisClaimed`), a **conflict flag** when source verification is claimed with no sources, and the **sources cited** in findings (labelled citation, not inspection). Nothing is converted or repaired. | Closed (claimed inspection against the trace is still an acceptance check) | shim "F3/F6 the ledger records …", "F3 a claimed source verification …"; e2e (deployed) |
+| F4 | **Nulls.** `null` in an optional field counts as absent, at finding, evidence, affected-location, coverage and top level. The required `id`, `category`, `severity` and `problem` stay required, and present non-null values (empty strings included) stay strictly checked. | Closed | unit "F4 …"; shim "F4 optional nulls …" |
+| F5 | **Scope on run reviews.** The scope is quoted in the Judge instructions ("Review focus requested by the owner") and recorded in `reviewInputs`. With no scope, the instructions are unchanged. | Closed | shim "F5 …"; e2e (deployed) |
+| F7, F8 | **Findings status.** `findingsStatus` is one of `complete`, `none`, `missing`, `unreadable`, `invalid` or `partial`. A read failure is visible as an error, never "no findings". Findings of an unsuccessful run are shown as partial, with a banner and no revision section; the server's revise lineage rule still refuses them. Raw files are preserved. | Closed | shim "F7/F8 findings statuses …" |
+| F9 | **Input limits before reservation.** The run-review and revise routes check the assembled input set against 40 files and 100 MiB (`checkInputLimits`, with sizes from case records, artifacts and parent-run artifacts) before any reservation. On revise, the check also runs before `selected-findings.json` is stored. Unknown sizes are not guessed; staging re-checks. | Closed | unit "F9 …"; shim "F9 …" |
+| F10 | **Documentation.** `docs/limitations.md` has a "Standalone document review (S1)" section, and this record is updated. | Closed | — |
+
+**Local verification after the corrections:**
+
+| Suite | Result |
+| --- | --- |
+| `typecheck` and `check` (build dry run) | Pass |
+| `test:unit` | 41 of 41 |
+| `test:shim` | 29 of 29 |
+| `test:selftest-shim` | 26 |
+| `test:think-safety` | 17 |
+| `test:utility-shim` | 6 |
+| `test:utilities` | 5 |
+| `test:accounting` | 12 |
+| `test:think-responses` | 18 |
+| `test:luna-compat` | 10 |
+| `test:timeline-b` | 11 |
+| `test:e1-preservation` | 1 |
+| `test:e1r` | 10 |
+| `test:recover-reply` | 15 |
+| `test:think-rt` | See the timing record below |
+
+**Benchmark hygiene:** the unit test also bans SIM-ALDER identifiers in `src/` and `skills/`.
+
+**Pending a deployment:**
+- `studio-e2e`, extended for lineage, scope, basis and upload-review isolation;
+- `studio-auth`;
+- `integration-echo`;
+- the SIM-ALDER Harness render check.
+
+### think-rt timing record (preserved; no deadline or limit changed)
+
+| Run | Result |
+| --- | --- |
+| Before the corrections | One failure in the first full run; 84 of 84 in the rerun |
+| After the corrections, full parallel suite (twice) | 83 of 84. The one failure is the same deadline test. The first of the two runs overlapped heavy local Word automation. |
+| The same test in isolation | 3 of 3, twice |
+| The whole `workspace.test.mjs` file alone | 41 of 41 |
+| Serial full suite (`--test-concurrency=1`) | **84 of 84** |
+
+**Reading:**
+- The test asserts wall-clock bounds (a 600 ms deadline, all reads within 2.5 s).
+- It fails only when every `think-rt` file runs in parallel.
+- The S1 changes do not touch the Think reader or deadline path.
+
+So this is a contention-sensitive test, not an S1 regression.
+
+## SIM-ALDER fixture (prepared 2026-12-02; frozen)
+
+**Files:** fictional, synthetic and unrelated to any benchmark, in `evals/document-review/sim-alder/`. Built by `scripts/fixtures/build-sim-alder.py`; hashes in [`sim-alder-fixtures.sha256`](sim-alder-fixtures.sha256).
+
+| File | Role in the review | SHA-256 |
+| --- | --- | --- |
+| `ALD-310_Site22_RMV-03_Report_DRAFT.docx` | Target: 4 pages, one section per page, explicitly a pre-finalization draft "not for signature" | `3f78b23c…` |
+| `ald310-site22-rmv03-visit-record.txt` | Evidence (source) | `f7be2189…` |
+| `ALD_Site_Visit_Report_Template_v1.docx` | Blank template (source) | `c3f4d079…` |
+
+**Six test conditions, by type:**
+1. a clipped table row on page 2 whose text remains extractable;
+2. a wrong page label beyond page 1;
+3. a date inconsistent with the evidence;
+4. a blank signature block in an unsigned draft;
+5. an unusual but supported value;
+6. a statement the evidence does not establish.
+
+**Where the details live:** the exact expected treatment and the frozen criteria are in the owner-only reference, outside the repository: `C:\Users\user\Documents\Codex\2026-12-02\mira-s1-owner-only\SIM-ALDER-evaluation-reference.md` (`8320860735c0c889258e888666333a0074fee497b59a4863595f0fa75bae4c8a`).
+
+**Never given to the Judge:** the reference, the generator, the check script and this document. Only the three files above are staged.
+
+**Local pre-check:** `scripts/fixtures/check-sim-alder.py` passes, with no renderer needed. It checks:
+- four new-page sections, each with its own footer;
+- the page-3 footer mislabelled, all others correct;
+- the clipped row: fixed one-line exact height with three lines whose owner and due date are extractable, while the template's row grows;
+- the planted date is the only draft date absent from the evidence;
+- the blank signature cells and the pre-finalization status in the draft and the evidence;
+- the unusual value supported by the evidence, and the training claim not established;
+- every other identification value and count matching the evidence;
+- the template carrying no filled values;
+- no benchmark identifiers.
+
+**Rendering: deployment-dependent.**
+- **No local renderer:** LibreOffice is not installed locally, and Word automation hung twice in this session; both instances were stopped.
+- **What renders reviews:** the Harness renders with LibreOffice in its container.
+- **The check, before any paid run:** `scripts/fixtures/sim-alder-render-check.mjs` (written and syntax-checked, not run).
+  - In echo, at no cost, it uploads the draft, starts an echo Writer run whose round trip changes only page 1, and downloads the DocumentAgent's LibreOffice preview.
+  - It requires exactly 4 pages and rasterizes every page, so Claude Code can confirm the clipped row on page 2 and the wrong footer on page 3 visually.
+  - **If it does not render 4 pages, or the defects are not visible, the fixture is revised before any paid run.**
+
+## Acceptance sequence (unchanged; each step separately authorized)
+
+1. Corrections and fixture preparation (this record).
+2. Echo deployment and the deployed technical checks: `studio-auth`, `studio-e2e`, `integration-echo` and the SIM-ALDER render check.
+3. Owner Studio echo acceptance (procedure A).
+4. Paid SIM-LINDEN review (procedure B), then echo restored and verified.
+5. **Only if step 4 establishes the basic execution and output contract,** the paid SIM-ALDER review against the frozen owner-only criteria, then echo restored and verified.
+6. S1 closure assessment.
+
+**Budget:** at most $1 per review and $2 in total. No retries and no output repair.

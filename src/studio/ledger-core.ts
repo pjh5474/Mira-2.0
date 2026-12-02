@@ -33,7 +33,10 @@ export interface CaseRun {
   writerInstructions?: { version: string; sha256: string };
   archivedProduction?: { sha256: string; output: string };
   documentProduction?: boolean;
+  /** Judge runs: the authoritative split of what was reviewed (targets) and what was supplied as reference (sources), with pinned digests. */
+  reviewInputs?: ReviewInputs;
 }
+export interface ReviewInputs { mode: "uploaded" | "run"; targets: { name: string; sha256: string }[]; sources: { name: string; sha256: string; role: string }[]; scope?: string }
 export interface CaseState {
   id: string; title: string; createdAt: number;
   acks: { id: string; at: number; expiresAt: number; remaining: number; text: string }[];
@@ -71,6 +74,7 @@ export type ReserveInput = {
   maxRoleRuns?: number;
   /** Bound all booking attempts, including confirmed zero-dispatch releases. */
   maxRoleBookings?: number;
+  reviewInputs?: ReviewInputs;
 };
 export const occupiesExecutionSlot = (r: CaseRun) =>
   !(r.settled && r.outcome === "not_started" && r.spentUsd === 0 && !r.uncertain && !r.unreconciled && !r.reconciliations?.length);

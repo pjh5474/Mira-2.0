@@ -13,7 +13,8 @@ export { limitsOf };
 import { isTerminal, outcomeOf, startFailureAction } from "../runtime/lifecycle";
 import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
 import type { RunRecord } from "../tasks/types";
-import { checkJudgeTarget, checkRevisionLineage, checkUploadReview, unknownIds, validateFindings, type FindingsResult } from "./findings";
+import { checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, unknownIds, uploadReviewKey, validateFindings, type FindingsResult } from "./findings";
+import type { ReviewInputs } from "./ledger-core";
 import { summarizeVerification } from "./verification";
 import { UTILITIES, unavailableReason } from "../utilities/contracts";
 import { readUtilityRecord, startUtility, type UtilityRecord } from "../utilities/service";
@@ -182,7 +183,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       if (!rec) return { runId: r.runId, role: r.role, status: "unknown", ledger: r };
       const view = runView(rec, r);
       // A finished Judge run carries its validated findings, so the case page can show them (the same reader as the single-run view).
-      return r.role === "judge" && view.finished && rec.artifactsAvailable ? { ...view, ...findingsView(await readFindings(env, r.runId).catch(() => null)) } : view;
+      if (r.role !== "judge" || !view.finished) return view;
+      return { ...view, ...findingsView(rec.artifactsAvailable ? await readFindings(env, r.runId) : null, r, view.artifactsUsable) };
     }));
     c = await L.view();
     const files = (await checkLegacyText(env.MIRA_FILES, caseId, c.files)).map((file) => sourceAvailability(file, originalsEnabled(env) && workspaceProfileReady(env)));
@@ -453,7 +455,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     // ---- review of uploaded case files, chosen per request (no run lineage; review only, so revision is not available for it)
     if (body?.targets !== undefined || body?.sources !== undefined) {
       if (body.runId !== undefined) return json({ error: "choose either a run to review or uploaded documents, not both" }, 400);
-      if (body.includeWriterNotes !== undefined) return json({ error: "Writer notes apply only to the review of a run" }, 400);
+      if (body.includeWriterNotes !== undefined) return json({ error: "Writer notes apply only to the review of a Writer run" }, 400);
       const sel = checkUploadReview(c.files, body.targets, body.sources, { maxFiles: WRITER_INPUT_FILES, maxBytes: WRITER_INPUT_BYTES });
       if (!sel.ok) return json({ error: sel.error, ...(sel.names ? { files: sel.names.slice(0, 20) } : {}) }, sel.status);
       const pick = (n: string) => c.files.find((f) => f.name === n)!;
@@ -469,28 +471,47 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
           : "No reference sources were supplied. Review the files listed as \"artifact under review\" on their own, following the document-review Skill: this is an internal document review. Do not present any finding as factual, procedural or compliance verification against sources you were not given.",
         "These documents were uploaded for review; their author is not stated. Review only: never modify, regenerate or re-issue them."
       ].join("\n");
-      return startRun(env, L, c, limits, { role: "judge", task: "document-review", instructions, inputs, label: `review of ${sel.targets.length} uploaded document(s)`,
-        confirmPaid: body.confirmPaid === true, inputNames: inputs.map((i) => i.name) });
+      const reviewInputs = { mode: "uploaded" as const, targets: sel.targets.map((n) => ({ name: n, sha256: pick(n).sha256 })),
+        sources: sel.sources.map((n) => ({ name: n, sha256: pick(n).sha256, role: pick(n).role })), ...(scope ? { scope } : {}) };
+      // The ledger refuses a concurrent duplicate by role + label + parent. The label carries the review's execution identity (pinned targets,
+      // pinned sources, scope; order-independent), so unrelated reviews run side by side and an identical one is still refused while active.
+      const key = await uploadReviewKey(reviewInputs.targets, reviewInputs.sources, scope);
+      return startRun(env, L, c, limits, { role: "judge", task: "document-review", instructions, inputs, label: `review of ${sel.targets.length} uploaded document(s) · ${key}`,
+        confirmPaid: body.confirmPaid === true, inputNames: inputs.map((i) => i.name), reviewInputs });
     }
     const target = c.runs.find((r) => r.runId === body?.runId);
     const rec = target && target.role !== "utility" && target.role !== "think" ? await agent(env, target.runId).status() : null; // never wake an agent for a non-container run
     const ok = checkJudgeTarget(target, rec ? { outcome: outcomeOf(rec), artifactsAvailable: rec.artifactsAvailable } : null);
     if (!ok.ok) return json({ error: ok.error }, ok.status);
     if (!target || !rec) return json({ error: "unknown run in this case" }, 404);
+    // Notes opt-in exists only for a Writer run that has notes.md; any other request for it is refused, never ignored.
+    const isWriterNotes = (a: { name: string }) => target.role === "writer" && a.name.toLowerCase() === "notes.md";
+    const deliverables = rec.artifacts.filter((a) => a.kind === "deliverable");
+    if (body?.includeWriterNotes !== undefined && (target.role !== "writer" || !deliverables.some(isWriterNotes))) {
+      return json({ error: target.role !== "writer" ? "Writer notes can be included only when reviewing a Writer run" : "this Writer run has no notes.md to include" }, 400);
+    }
     const sourceNames = (target.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
     const prior = priorDraftInputs(c, target, "earlier draft that this run revised");
     const taken = new Set([...sourceNames, ...prior.map((input) => input.name)]);
     // The Writer's own notes are excluded by default so the review does not anchor on the author's account; the owner can opt in.
-    const writerNotes = (a: { name: string }) => target.role === "writer" && a.name.toLowerCase() === "notes.md";
-    const artifacts = rec.artifacts.filter((a) => a.kind === "deliverable" && (body?.includeWriterNotes === true || !writerNotes(a)))
-      .map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key, sha256: a.sha256 }));
+    const artifacts = deliverables.filter((a) => body?.includeWriterNotes === true || !isWriterNotes(a))
+      .map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key, sha256: a.sha256, size: a.size }));
     const inputs = [
       ...sourceNames.map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, expectedSha256: f.sha256, ...(f.role === "template" ? { role: "template (blank institutional form)" } : { role: "source document" }) }; }),
       ...prior,
       ...artifacts.map((a) => ({ name: a.name, key: a.key, expectedSha256: a.sha256, role: "artifact under review" }))
     ];
-    const instructions = ["The original task instructions given to the writer, verbatim:", "", target.instructions ?? "(not recorded)", "", "Review the files listed as \"artifact under review\" against these instructions, the source documents and the template, following the document-review Skill."].join("\n");
-    return startRun(env, L, c, limits, { role: "judge", task: "document-review", instructions, inputs, label: `judge of ${target.runId.slice(0, 8)}`, parentRunId: target.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name) });
+    const limit = checkInputLimits([...sourceNames.map((n) => ({ name: n, size: c.files.find((f) => f.name === n)!.size })), ...await priorDraftSizes(env, c, target), ...artifacts],
+      { maxFiles: WRITER_INPUT_FILES, maxBytes: WRITER_INPUT_BYTES });
+    if (!limit.ok) return json({ error: limit.error }, limit.status);
+    const scope = typeof body?.scope === "string" ? body.scope.trim() : "";
+    const instructions = ["The original task instructions given to the writer, verbatim:", "", target.instructions ?? "(not recorded)", "",
+      ...(scope ? ["Review focus requested by the owner, verbatim:", "", scope, ""] : []),
+      "Review the files listed as \"artifact under review\" against these instructions, the source documents and the template, following the document-review Skill."].join("\n");
+    const reviewInputs = { mode: "run" as const, targets: artifacts.map((a) => ({ name: a.name, sha256: a.sha256 })),
+      sources: [...sourceNames.map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, sha256: f.sha256, role: f.role }; }),
+        ...prior.map((p) => ({ name: p.name, sha256: p.expectedSha256, role: "earlier draft" }))], ...(scope ? { scope } : {}) };
+    return startRun(env, L, c, limits, { role: "judge", task: "document-review", instructions, inputs, label: `judge of ${target.runId.slice(0, 8)}`, parentRunId: target.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), reviewInputs });
   }
 
   // ---- start a revision --------------------------------------------------------------------------------------
@@ -523,10 +544,15 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const sel = { selectedFindings: selected, ownerRejectedFindingIds: [...reject], ownerNotes: notes };
     const selKey = `studio/${caseId}/work/${crypto.randomUUID()}/selected-findings.json`;
     const selBytes = new TextEncoder().encode(JSON.stringify(sel, null, 1));
-    await env.MIRA_FILES.put(selKey, selBytes);
     const sourceNames = (base.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
     const evidence = (body?.evidence ?? []).map(String).filter((n) => c.files.some((f) => f.name === n && f.role === "evidence"));
     const prior = priorDraftInputs(c, base, "earlier draft revised by the base run (reference only)");
+    // The assembled input set must fit one run before anything is stored or reserved (the DocumentAgent re-checks at staging).
+    const limit = checkInputLimits([...[...new Set([...sourceNames, ...evidence])].map((n) => ({ name: n, size: c.files.find((f) => f.name === n)!.size })),
+      ...await priorDraftSizes(env, c, base), ...baseRec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: a.name, size: a.size })),
+      { name: "selected-findings.json", size: selBytes.byteLength }], { maxFiles: WRITER_INPUT_FILES, maxBytes: WRITER_INPUT_BYTES });
+    if (!limit.ok) return json({ error: limit.error }, limit.status);
+    await env.MIRA_FILES.put(selKey, selBytes);
     const taken = new Set([...sourceNames, ...evidence, ...prior.map((input) => input.name)]);
     const inputs = [
       ...[...new Set([...sourceNames, ...evidence])].map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, expectedSha256: f.sha256, ...(f.role === "template" ? { role: "template (blank institutional form)" } : f.role === "evidence" ? { role: "additional evidence from the owner" } : { role: "source document" }) }; }),
@@ -573,8 +599,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       const rec = await stub.status();
       if (!rec) return json({ error: "unknown run" }, 404);
       const view = runView(rec, (await L.view()).runs.find((r) => r.runId === subId));
-      const fr = entry.role === "judge" && rec.artifactsAvailable ? await readFindings(env, subId) : null;
-      return json({ ...view, ...findingsView(fr), caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
+      const fr = entry.role === "judge" && view.finished && rec.artifactsAvailable ? await readFindings(env, subId) : null;
+      return json({ ...view, ...(entry.role === "judge" && view.finished ? findingsView(fr, entry, view.artifactsUsable) : { findings: null }), caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
     }
     if (m === "POST" && sub2 === "abort") return json({ aborted: await stub.abort() });
     if (m === "GET" && (sub2 === "artifacts" || sub2 === "previews") && sub3) {
@@ -606,27 +632,58 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
 }
 
 /** Findings the Judge wrote, schema-validated. Missing, oversize, malformed, duplicate-id or unknown-category files are reported, never partially accepted. */
-function findingsView(fr: FindingsResult | null) {
-  return { findings: fr?.ok ? fr.findings : null, findingsError: fr && !fr.ok ? fr.errors : null,
-    reviewCoverage: fr?.ok ? fr.coverage ?? null : null, reviewBasis: fr?.ok ? fr.reviewBasis ?? null : null };
+/**
+ * What Studio may say about a Judge run's findings. Four states are kept apart: a completed review (with or without findings), findings that are
+ * missing or unreadable, findings that fail the contract (raw file kept, diagnostics returned), and partial findings of a run that did not
+ * succeed (shown, never as a completed review; revision stays refused by checkRevisionLineage). The review basis is the MODEL'S CLAIM; it is
+ * shown next to the recorded inputs and flagged when it contradicts them. Sources cited in findings show citation, not inspection.
+ */
+function findingsView(fr: FindingsResult | null, entry: CaseRun | undefined, usable: boolean) {
+  const status = !fr ? "missing" : !fr.ok ? fr.reason ?? "invalid" : !usable ? "partial" : fr.findings.length ? "complete" : "none";
+  const recorded = entry?.reviewInputs ?? null;
+  const claimed = fr?.ok ? fr.reviewBasis ?? null : null;
+  const sourceNames = new Set((recorded?.sources ?? []).map((x) => x.name));
+  const cited = fr?.ok ? [...new Set(fr.findings.flatMap((x) => x.evidence.map((e) => e.file ?? "")).filter((n) => sourceNames.has(n)))] : [];
+  const conflict = recorded && claimed === "source_verification" && recorded.sources.length === 0
+    ? "The review claims source verification, but no reference sources were supplied: treat it as an internal document review." : null;
+  return { findingsStatus: status, findings: fr?.ok ? fr.findings : null, findingsError: fr && !fr.ok ? fr.errors : null,
+    reviewCoverage: fr?.ok ? fr.coverage ?? null : null, reviewBasisClaimed: claimed, reviewBasisConflict: conflict, reviewInputs: recorded, citedSources: cited };
 }
 
 async function readFindings(env: Env, judgeRunId: string): Promise<FindingsResult> {
-  const rec = await agent(env, judgeRunId).status();
-  const art = rec?.artifacts.find((a) => a.name === "findings.json" && a.kind === "deliverable");
-  if (!art) return { ok: false, errors: ["findings.json was not collected"] };
-  if (art.size > 500_000) return { ok: false, errors: ["findings.json is too large"] };
   try {
-    return validateFindings(JSON.parse(await (await env.MIRA_FILES.get(art.r2Key))!.text()));
-  } catch { return { ok: false, errors: ["findings.json is not readable JSON"] }; }
+    const rec = await agent(env, judgeRunId).status();
+    const art = rec?.artifacts.find((a) => a.name === "findings.json" && a.kind === "deliverable");
+    if (!art) return { ok: false, errors: ["findings.json was not collected"], reason: "missing" };
+    if (art.size > 500_000) return { ok: false, errors: ["findings.json is too large"], reason: "invalid" };
+    const obj = await env.MIRA_FILES.get(art.r2Key);
+    if (!obj) return { ok: false, errors: ["the stored findings.json is missing"], reason: "missing" };
+    let parsed: unknown;
+    try { parsed = JSON.parse(await obj.text()); } catch { return { ok: false, errors: ["findings.json is not readable JSON"], reason: "unreadable" }; }
+    return validateFindings(parsed);
+  } catch (e) {
+    return { ok: false, errors: [`findings could not be read: ${String((e as Error)?.message ?? e).slice(0, 120)}`], reason: "unreadable" };
+  }
 }
 
-interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"]; writerInstructions?: CaseRun["writerInstructions"] }
+interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"]; writerInstructions?: CaseRun["writerInstructions"]; reviewInputs?: ReviewInputs }
 
 /**
  * The earlier draft a production revision edited is a run artifact, not a case file, so `inputNames` cannot restage it. Rebuild it from the
  * run's recorded provenance: a parent run of this case, the staged name and the exact digest the revision was given.
  */
+/** Sizes of the earlier drafts a run restages (from the parent run's collected artifact). An unknown size is left out: staging re-checks. */
+async function priorDraftSizes(env: Env, c: CaseState, run: CaseRun): Promise<{ name: string; size?: number }[]> {
+  const out: { name: string; size?: number }[] = [];
+  for (const input of run.productionInputs ?? []) {
+    if (!input.parentRunId || !c.runs.some((entry) => entry.runId === input.parentRunId)) continue;
+    const rec = await agent(env, input.parentRunId).status().catch(() => null);
+    const art = rec?.artifacts.find((a) => a.name === input.originalName && a.kind === "deliverable");
+    out.push({ name: input.name, ...(art ? { size: art.size } : {}) });
+  }
+  return out;
+}
+
 function priorDraftInputs(c: CaseState, run: CaseRun, role: string) {
   return (run.productionInputs ?? []).flatMap((input) => input.parentRunId && c.runs.some((entry) => entry.runId === input.parentRunId)
     ? [{ name: input.name, key: `runs/${input.parentRunId}/artifacts/${input.originalName}`, expectedSha256: input.sha256, role }] : []);
@@ -644,7 +701,7 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
     }
   }
   const runId = a.runId ?? (a.role === "judge" ? `judge-${crypto.randomUUID()}` : a.role === "revision" ? `rev-${crypto.randomUUID()}` : crypto.randomUUID());
-  const reservation = await L.reserve({ runId, role: a.role, label: a.label, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name),
+  const reservation = await L.reserve({ runId, role: a.role, label: a.label, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), ...(a.reviewInputs ? { reviewInputs: a.reviewInputs } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name),
     ...(a.productionProposalId ? { productionSha256: a.productionSha256, productionProposalId: a.productionProposalId,
       productionRetryFrom: a.productionRetryFrom, productionInputs: a.productionInputs, ...(a.writerInstructions ? { writerInstructions: a.writerInstructions } : {}) } : {}) }, limits);
   if (!reservation.ok && a.productionProposalId && a.productionSha256 &&

@@ -11,6 +11,19 @@
 
 Production runs in a separate operator-controlled Claude phase. A subsequent Think review uses a separately enabled Think phase and the existing request slots. The bounded reader covers DOCX body content and tables. The specialist's PDF rendering, structural report and independent visual inspection cover layout and protected template regions. The live SIM-LINDEN brief, initial Writer draft and owner-directed formatting revision passed. Think review failed after it inferred visible clipping from an outline excerpt. The local remediation marks the outline as incomplete and gives selection and review guidance. Autonomous review and revision remain unproven. [SIM-LINDEN closure](experiments/document-production-sim-linden-results.md) · [Reader coverage decision](decisions.md#adr-34-explicit-docx-outline-coverage)
 
+## Standalone document review (S1, implemented 2026-12-02; deployed acceptance pending)
+
+- **Review-only uploaded-document reviews.** A review of uploaded case files has no base run, so the existing lineage rule refuses revision. Revising uploaded documents is S2 scope.
+- **Internal review without sources.** With no reference sources, the review is an internal document review only. It is not factual, procedural or compliance verification, and the instructions and Studio say so.
+- **Coverage and review basis are model-reported.** `coverage` (pages inspected) and `reviewBasis` come from the model's `findings.json`.
+  - The server records which files were reviewed and which were supplied as sources (`reviewInputs`), and flags a claimed source verification when no sources were supplied.
+  - The server does not check claimed page inspection against the trace. That is an acceptance check and a deferred deterministic verifier (D8).
+  - Sources cited in findings show citation, not inspection.
+- **Revision notes still reach the Judge.** When a revision run is reviewed, the reviser's `revision-notes.md` is passed (existing behaviour). Separating a correction-closure review from an independent review of a revised artifact is S2 scope.
+- **Strict findings contract.** A present but malformed optional value rejects the whole file. The raw file is kept and the diagnostics are shown. `null` in an optional field counts as absent. Parsing success is not compliance with the S1 acceptance contract.
+- **Partial results.** Findings of a Judge run that did not succeed are shown as partial, and are never offered or accepted for revision.
+- **LibreOffice rendering.** Review rendering uses LibreOffice in the Harness container and does not show Word layout.
+
 ## Agent-authored Skills
 
 - Luna drafting, exact approval, native reuse and answer quality passed on one synthetic live task. Comparative learning effectiveness and performance on unseen clinical tasks remain unmeasured. [Live result](experiments/agent-authored-skills-live-results.md)

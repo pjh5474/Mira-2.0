@@ -39,18 +39,48 @@ export interface ValidFinding {
   affectedLocations?: { location: string; correction?: string; noChange?: string }[];
 }
 export interface ReviewCoverage { artifact: string; pagesTotal?: number; pagesInspected?: number[]; notes?: string }
-export type FindingsResult = { ok: true; findings: ValidFinding[]; coverage?: ReviewCoverage[]; reviewBasis?: (typeof REVIEW_BASES)[number] } | { ok: false; errors: string[] };
+export type FindingsResult = { ok: true; findings: ValidFinding[]; coverage?: ReviewCoverage[]; reviewBasis?: (typeof REVIEW_BASES)[number] }
+  | { ok: false; errors: string[]; /** missing: no findings.json collected or stored; unreadable: not JSON or not readable; invalid: fails the contract */ reason?: "missing" | "unreadable" | "invalid" };
+
+/**
+ * A JSON null in a genuinely optional field means "not given" (models often write null for a field that does not apply). Only optional keys
+ * are dropped; required fields (id, category, severity, problem) and every present non-null value keep their strict checks.
+ */
+const OPTIONAL_FINDING_KEYS = ["confidence", "artifact", "location", "claim", "recommendation", "evidence", "kind", "reviewPriority", "basis", "sopClassification", "relatedArtifacts", "affectedLocations"];
+const OPTIONAL_EVIDENCE_KEYS = ["file", "location", "quote", "observation", "page"];
+const OPTIONAL_COVERAGE_KEYS = ["pagesTotal", "pagesInspected", "notes"];
+const OPTIONAL_AFFECTED_KEYS = ["correction", "noChange"];
+const dropNull = (v: unknown, keys: string[]) => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return v;
+  const o = { ...(v as Record<string, unknown>) };
+  for (const k of keys) if (o[k] === null) delete o[k];
+  return o;
+};
+function normalizeNulls(raw: unknown): unknown {
+  const top = dropNull(raw, ["coverage", "reviewBasis"]) as Record<string, unknown>;
+  if (!top || typeof top !== "object" || Array.isArray(top)) return raw;
+  return { ...top,
+    ...(Array.isArray(top.coverage) ? { coverage: top.coverage.map((c) => dropNull(c, OPTIONAL_COVERAGE_KEYS)) } : {}),
+    ...(Array.isArray(top.findings) ? { findings: top.findings.map((f) => {
+      const x = dropNull(f, OPTIONAL_FINDING_KEYS) as Record<string, unknown>;
+      if (!x || typeof x !== "object") return x;
+      return { ...x,
+        ...(Array.isArray(x.evidence) ? { evidence: x.evidence.map((e) => dropNull(e, OPTIONAL_EVIDENCE_KEYS)) } : {}),
+        ...(Array.isArray(x.affectedLocations) ? { affectedLocations: x.affectedLocations.map((a) => dropNull(a, OPTIONAL_AFFECTED_KEYS)) } : {}) };
+    }) } : {}) };
+}
 
 const isPage = (v: unknown) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10_000;
 
 const str = (v: unknown, max: number): string | undefined => (typeof v === "string" ? v.slice(0, max) : undefined);
 
 /** Strict schema check of the Judge's findings.json. Any malformed, duplicate or unknown-category finding rejects the whole file. */
-export function validateFindings(raw: unknown): FindingsResult {
+export function validateFindings(input: unknown): FindingsResult {
+  const raw = normalizeNulls(input);
   const errors: string[] = [];
-  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { findings?: unknown }).findings)) return { ok: false, errors: ["findings.json has no findings array"] };
+  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { findings?: unknown }).findings)) return { ok: false, errors: ["findings.json has no findings array"], reason: "invalid" };
   const list = (raw as { findings: unknown[] }).findings;
-  if (list.length > 200) return { ok: false, errors: ["too many findings (limit 200)"] };
+  if (list.length > 200) return { ok: false, errors: ["too many findings (limit 200)"], reason: "invalid" };
   const out: ValidFinding[] = [];
   const seen = new Set<string>();
   list.forEach((f, i) => {
@@ -131,7 +161,7 @@ export function validateFindings(raw: unknown): FindingsResult {
     }
   }
   if (top.reviewBasis !== undefined && !(REVIEW_BASES as readonly unknown[]).includes(top.reviewBasis)) errors.push("invalid reviewBasis");
-  return errors.length ? { ok: false, errors: errors.slice(0, 10) } : { ok: true, findings: out, ...(coverage ? { coverage } : {}),
+  return errors.length ? { ok: false, errors: errors.slice(0, 10), reason: "invalid" } : { ok: true, findings: out, ...(coverage ? { coverage } : {}),
     ...(top.reviewBasis !== undefined ? { reviewBasis: top.reviewBasis as (typeof REVIEW_BASES)[number] } : {}) };
 }
 
@@ -211,3 +241,26 @@ export function simulatedFindings(names: string[], roles: Record<string, string>
             ...(reviewed.length > 1 ? { relatedArtifacts: reviewed.slice(1) } : {}), affectedLocations: [{ location: "(simulated) page 1", correction: "(simulated) adjust the layout" }] }
         ], verifiedOk: ["(simulated)"], notChecked: ["Word pagination (not observable in the container)"] };
 }
+
+/**
+ * Input limits of one specialist run, checked on the assembled input list before any reservation (the DocumentAgent re-checks at staging).
+ * A size that cannot be known before staging is reported, never guessed: the route then relies on the staging check.
+ */
+export function checkInputLimits(inputs: { name: string; size?: number }[], limits: { maxFiles: number; maxBytes: number }): { ok: true } | { ok: false; error: string; status: number } {
+  if (inputs.length > limits.maxFiles) return { ok: false, error: `too many inputs for one run (${inputs.length} of at most ${limits.maxFiles})`, status: 409 };
+  const bytes = inputs.reduce((n, i) => n + (typeof i.size === "number" ? i.size : 0), 0);
+  if (bytes > limits.maxBytes) return { ok: false, error: "inputs exceed the combined size limit", status: 409 };
+  return { ok: true };
+}
+
+/**
+ * Execution identity of an uploaded-document review: the pinned targets, the pinned sources and the scope. Order is not meaningful, so names
+ * are sorted. Two requests with the same identity are the same review (the ledger refuses a concurrent duplicate); different selections differ.
+ */
+export async function uploadReviewKey(targets: { name: string; sha256: string }[], sources: { name: string; sha256: string }[], scope: string): Promise<string> {
+  const canon = (xs: { name: string; sha256: string }[]) => [...xs].map((x) => JSON.stringify([x.name, x.sha256])).sort();
+  const text = JSON.stringify({ t: canon(targets), s: canon(sources), scope: scope.trim() });
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
+

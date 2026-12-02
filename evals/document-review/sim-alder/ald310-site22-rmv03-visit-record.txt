@@ -1,0 +1,30 @@
+ALDER BIOTHERAPEUTICS (fictional) - Study ALD-310 - Site 22 Riverbend General Hospital (fictional)
+CRA visit record (synthetic training material). Recorded by Tomas Reyes, CRA, on 2038-06-11.
+
+[VISIT]
+Routine monitoring visit RMV-03 on 2038-06-11, on site 09:30-15:00.
+Attendees: Dr. Imogen Hart (Principal Investigator), Leo Park (study coordinator), Tomas Reyes (CRA).
+
+[SUBJECTS AS OF 2038-06-11]
+Screened 7 | screen failures 0 | randomized 7 | ongoing 7.
+All 7 screened subjects met the eligibility criteria; the screen failure count is 0.
+
+[CONSENT]
+ICF version 2.0, IRB approved 2038-03-02, in use at the site since 2038-03-09.
+All 7 signed consent forms were checked: version 2.0, signed and dated before any study procedure.
+
+[INVESTIGATIONAL PRODUCT]
+Temperature log complete for the period; no excursions recorded. Accountability reconciled.
+
+[OPEN ITEMS AGREED AT WRAP-UP]
+1. Query QX-17 (subject 22-004, laboratory sample date): answer in EDC. Owner: Leo Park. Due 2038-06-18.
+2. File the signed and dated CV for sub-investigator Dr. Omar Velez. Owner: Leo Park. Due 2038-06-25.
+
+[TRAINING]
+Protocol Amendment 2 training records were not reviewed at this visit. To be checked at the next visit.
+
+[NEXT VISIT]
+Next routine monitoring visit scheduled for 2038-08-06.
+
+[REPORT STATUS]
+The visit report is a draft for CRA lead review. Signatures and dates are applied only at finalization.

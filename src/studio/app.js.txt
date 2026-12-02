@@ -64,7 +64,11 @@ Object.assign(STR, {
   related: "관련 문서", observation: "관찰", page: "페이지", basis: { text: "텍스트", structure: "구조", render: "렌더링 화면" },
   coverage: "시각 검토 범위", pagesInspected: "실제로 본 페이지", pagesTotal: "전체 페이지", noCoverage: "시각 검토 기록이 없습니다.",
   reviewBasis: { internal_document_review: "내부 문서 검토 — 근거 자료 대조 검증이 아닙니다", source_verification: "근거 자료 대조 검토" },
-  uploadReviewNoRevision: "업로드 문서 검토 결과입니다. 이 단계에서는 수정 요청을 지원하지 않습니다(검토 전용)."
+  uploadReviewNoRevision: "업로드 문서 검토 결과입니다. 이 단계에서는 수정 요청을 지원하지 않습니다(검토 전용).",
+  findingsStatus: { missing: "검토 결과 파일이 없습니다.", unreadable: "검토 결과 파일을 읽을 수 없습니다.", invalid: "검토 결과 파일이 형식 검사를 통과하지 못했습니다. 원본 파일은 보존되어 있습니다.",
+    partial: "정상 완료되지 않은 검토의 부분 결과입니다. 완료된 검토가 아니며 수정 요청에 사용할 수 없습니다.", none: "검토가 완료되었고 보고된 발견 사항이 없습니다." },
+  basisClaimed: "검토 방식(모델 보고)", recordedInputs: "실제로 제공된 입력", reviewedFiles: "검토 대상", sourceFiles: "참고 자료", noSourceFiles: "없음 (내부 문서 검토)",
+  citedSources: "발견 사항에 인용된 참고 자료 (인용 기록이며 실제 열람의 증거는 아님)"
 });
 
 const app = document.getElementById("app");
@@ -835,11 +839,17 @@ const NEEDS_HUMAN = ["human_confirmation", "missing_evidence", "unresolved_contr
 function findingsPanel(caseId, run, byId) {
   const f = run.findings;
   const box = h("div", null, h("h3", null, STR.findings), run.simulated ? h("div", { class: "pill" }, STR.simulatedFindings) : null);
+  const st = run.findingsStatus;
+  // the inputs the server actually staged, next to what the model says about its own review basis
+  const ri = run.reviewInputs;
+  if (ri) box.append(h("div", { class: "muted" }, `${STR.recordedInputs}: ${STR.reviewedFiles} ${ri.targets.map((x) => x.name).join(", ")} · ${STR.sourceFiles} ${ri.sources.length ? ri.sources.map((x) => x.name).join(", ") : STR.noSourceFiles}`));
   if (!Array.isArray(f)) {
-    box.append(h("div", { class: run.findingsError ? "err" : "muted" }, run.findingsError ? STR.findingsInvalid : STR.noFindings));
+    box.append(h("div", { class: "err" }, (st && STR.findingsStatus[st]) || (run.findingsError ? STR.findingsInvalid : STR.noFindings)));
     if (run.findingsError) box.append(h("ul", null, run.findingsError.map((x) => h("li", { class: "muted" }, x))));
     return box;
   }
+  if (st === "partial") box.append(h("div", { class: "err" }, STR.findingsStatus.partial));
+  if (st === "none") box.append(h("div", { class: "muted" }, STR.findingsStatus.none));
   const sel = (SEL[run.runId] ||= { apply: new Set(), reject: new Set(), notes: "", evidence: new Set() });
   const row = (x) => {
     const cbA = h("input", { type: "checkbox", checked: sel.apply.has(x.id), onchange: (e) => { if (e.target.checked) { sel.apply.add(x.id); sel.reject.delete(x.id); } else sel.apply.delete(x.id); } });
@@ -856,7 +866,9 @@ function findingsPanel(caseId, run, byId) {
   };
   const human = f.filter((x) => NEEDS_HUMAN.includes(x.category));
   if (human.length) box.append(h("h3", null, STR.craConfirm), h("ul", null, human.map((x) => h("li", null, `${x.id} · ${STR.cat[x.category] || x.category} · ${x.problem || x.claim || ""} → ${x.recommendation || ""}`))));
-  if (run.reviewBasis) box.append(h("div", { class: run.reviewBasis === "internal_document_review" ? "err" : "muted" }, STR.reviewBasis[run.reviewBasis] || run.reviewBasis));
+  if (run.reviewBasisClaimed) box.append(h("div", { class: run.reviewBasisClaimed === "internal_document_review" ? "err" : "muted" }, `${STR.basisClaimed}: ${STR.reviewBasis[run.reviewBasisClaimed] || run.reviewBasisClaimed}`));
+  if (run.reviewBasisConflict) box.append(h("div", { class: "err" }, run.reviewBasisConflict));
+  if (Array.isArray(run.citedSources) && run.citedSources.length) box.append(h("div", { class: "muted" }, `${STR.citedSources}: ${run.citedSources.join(", ")}`));
   box.append(h("h3", null, STR.coverage), Array.isArray(run.reviewCoverage) && run.reviewCoverage.length
     ? h("ul", null, run.reviewCoverage.map((c) => h("li", null, `${c.artifact}: ${STR.pagesInspected} ${Array.isArray(c.pagesInspected) && c.pagesInspected.length ? c.pagesInspected.join(", ") : "—"}${c.pagesTotal ? ` / ${STR.pagesTotal} ${c.pagesTotal}` : ""}${c.notes ? ` — ${c.notes}` : ""}`)))
     : h("div", { class: "muted" }, STR.noCoverage));
@@ -867,6 +879,7 @@ function findingsPanel(caseId, run, byId) {
   // revision request for the reviewed run; an upload review has no base run and is review only
   const base = run.parentRunId;
   if (!base) { box.append(h("div", { class: "muted" }, STR.uploadReviewNoRevision)); return box; }
+  if (st && st !== "complete") return box;   // partial or empty results are not offered for revision (the server refuses them too)
   const notes = h("textarea", { "aria-label": STR.revisionNotes, placeholder: STR.revisionNotes }); notes.value = sel.notes; notes.addEventListener("input", () => { sel.notes = notes.value; });
   const evBoxes = CASE.files.filter((x) => x.role === "evidence").map((x) => h("label", { class: "row" }, h("input", { type: "checkbox", checked: sel.evidence.has(x.name), onchange: (e) => { if (e.target.checked) sel.evidence.add(x.name); else sel.evidence.delete(x.name); } }), h("span", null, x.name)));
   const confirmHost = h("div"), msg = h("div", { class: "err" });
