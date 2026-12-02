@@ -56,9 +56,12 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
   - the packet source verified (24/24);
   - all manifests verified;
   - deployment confirmed at echo `3aa50c2c`.
-- **Pending from the owner:**
-  - the explicit go;
-  - for the review run: the owner-only reference path, SHA-256 and freeze time, and the Grok evaluation's preservation details.
+- **Owner prerequisites recorded and hash-verified (2026-12-02):**
+  - the owner-only reference (`4c3bd950…`, frozen `2026-12-02T09:56:14+09:00`);
+  - the Grok evaluation (`c1f36773…`);
+  - the GPT evaluation (`de4a0af9…`).
+- **Readiness checks passed.** A Word lock file for `A-16g` sits in the packet folder; don't upload it.
+- **Pending from the owner:** only the explicit Phase 1 go.
 
 **Design of the two experiments (below; the open choices are now decided):** [Execution plan](research/taska-targeted-improvement-proposal.md#9-execution-plan-for-the-owner)
 - **Experiment 1, Direct Evidence:**

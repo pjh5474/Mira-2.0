@@ -429,9 +429,11 @@ A run that execution limits prevent from reviewing meaningfully is **inconclusiv
 
 **Historical overlap (owner decision).** Repository analysis written before the reference was frozen (section 2 and the blind evaluation results) stays untouched. It is reported as an experimental limitation in the review results. The contamination boundary covers the review agent's accessible files, instructions, runtime context and tools, and is verified through the input manifest and the execution trace.
 
-**Pending, from the owner:**
-- the owner-only reference: path, full SHA-256 and freeze timestamp;
-- the Grok evaluation's preservation path and SHA-256;
-- the explicit Phase 1 go.
+**Owner prerequisites recorded (2026-12-02).**
+- **Owner-only reference:** path, SHA-256 `4c3bd950…` and freeze time `2026-12-02T09:56:14+09:00`.
+- **Grok evaluation:** `c1f36773…`.
+- **GPT evaluation:** `de4a0af9…`.
 
-The review run cannot start without the first two. Experiment 1 needs only the go.
+All hashes are verified without the files being opened, and the thresholds are unchanged. The full values and the readiness checks are in `runs/taska-review-01/pre-execution-record.md`.
+
+**Pending:** only the explicit Phase 1 go.
