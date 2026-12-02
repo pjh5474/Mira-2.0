@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs echo version `3aa50c2c-22dd-4ce2-9a9f-a7a915aa6bc1` (code `37787f6`; case budget at the $2.00 default), restored after Task A comparison 2 (2026-12-01). It was verified twice by version. Think, paid Claude and document production are disabled.
+- **Latest verified deployment** `mira-dev` runs echo version `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -40,28 +40,22 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - **Document Review** is a core feature: Judge proposes corrections, the user approves each one, the Harness revises, and Judge re-reviews.
 - **P1** is redesigned as a per-deliverable output binding, with no fallback to the first template.
 - **Main cause (confirmed):** evidence access. Every confirmed Luna deficiency, and most of Sol's residual ones, trace to a source one agent read and the other did not receive, or that neither saw. Sol's remaining drafting errors were made with the source in hand.
-- **Code:** unchanged at `37787f6`. `mira-dev` is echo `3aa50c2c` at the $2.00 case budget.
+- **Code:** unchanged at `37787f6`. `mira-dev` is echo `c1aeb6f7` at the $2.00 case budget.
 
-**Status (2026-12-02, Phase 0 complete): authorized, waiting for the owner's Phase 1 go.** [Decisions and Phase 0](research/taska-targeted-improvement-proposal.md#10-execution-decisions-and-phase-0-2026-12-02) · [Owner Studio procedure](experiments/taska-direct-evidence-review-owner-procedure.md)
-- **Authorized:**
-  - one `mode:live` deployment;
-  - at most $3.00 in reservations;
-  - the verbatim Direct Evidence pair (letter, then handoff);
-  - one Standalone Review run on the direct route, which is not a Judge runtime test;
-  - echo restoration.
-- **Not authorized:** retries, other arms, budget increases and code changes.
-- **Done:**
-  - pre-execution records in `runs/taska-direct-evidence-01/` and `runs/taska-review-01/`;
-  - the owner procedure;
-  - the packet source verified (24/24);
-  - all manifests verified;
-  - deployment confirmed at echo `3aa50c2c`.
-- **Owner prerequisites recorded and hash-verified (2026-12-02):**
-  - the owner-only reference (`4c3bd950…`, frozen `2026-12-02T09:56:14+09:00`);
-  - the Grok evaluation (`c1f36773…`);
-  - the GPT evaluation (`de4a0af9…`).
-- **Readiness checks passed.** A Word lock file for `A-16g` sits in the packet folder; don't upload it.
-- **Pending from the owner:** only the explicit Phase 1 go.
+**Status (2026-12-02): Phase 1 executed, Phase 2 offline work complete; independent evaluation pending.** [Results](experiments/taska-direct-evidence-review-01-results.md)
+- **Execution PASS:** three runs (letter, handoff, review) passed every gate, with $1.48 total estimated spend and no retries. Echo was restored at `c1aeb6f7` and verified. Evidence manifests were frozen before assessment.
+- **Experiment 2 mechanical verification frozen:**
+  - schema met, with one minor deviation (F-10 names two artifacts);
+  - 24 of 26 quotes exact and 2 composite, all found;
+  - integrity preserved, review-only compliant, no boundary flag;
+  - only page 2 of each document was viewed as a render.
+- **Experiment 1 blind bundle:** built at `C:\Users\user\Documents\Codex\2026-12-02\mira-task-a-direct-evidence-blind\`, with the mapping and the blinding notes owner-only.
+  - **Blinding limitation:** one arm's text names Mira and its brief, which reveals the treatment.
+- **Pending:**
+  - the owner supplies the original evaluation prompt, which Claude Code then substitutes and freezes;
+  - the independent Grok and GPT assessments for both experiments, run separately;
+  - document quality and review capability remain unassessed.
+- **Deployment:** `mira-dev` is echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`).
 
 **Design of the two experiments (below; the open choices are now decided):** [Execution plan](research/taska-targeted-improvement-proposal.md#9-execution-plan-for-the-owner)
 - **Experiment 1, Direct Evidence:**

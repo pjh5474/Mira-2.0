@@ -525,3 +525,14 @@ Owner decision, 2026-12-02, on the [targeted improvement proposal](research/task
 - **Experiment execution decisions:** recorded in the [proposal, section 10](research/taska-targeted-improvement-proposal.md#10-execution-decisions-and-phase-0-2026-12-02).
 - **Owner-only reference:** recorded by path, hash and freeze time only, with the mandatory finding as the opaque ID `J-01`.
 
+**Amendment (2026-12-02): Phase 1 executed and Phase 2 offline work completed.**
+- **Execution:** three runs passed every gate ($1.48 total estimated spend, no retries) and echo was restored (`c1aeb6f7`). This is execution success only. Document quality (Experiment 1) and review capability (Experiment 2) remain pending the independent assessments.
+- **Experiment 2:** the mechanical verification is frozen. The developer session does no semantic scoring.
+- **Experiment 1:** the blind bundle is prepared, with the mapping owner-only. The evaluation prompt is pending from the owner.
+- **Recorded limitations:**
+  - the historical-analysis overlap;
+  - treatment-revealing text in one arm, not redacted;
+  - the review documents are identical to one Experiment 1 arm, so the two evaluations stay separate.
+
+[Results](experiments/taska-direct-evidence-review-01-results.md)
+
