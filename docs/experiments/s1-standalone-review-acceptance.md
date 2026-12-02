@@ -519,3 +519,27 @@ So this is a contention-sensitive test, not an S1 regression.
 - **Not a blocker** for the echo deployment.
 - **Unchanged:** deadlines, limits and assertions.
 - **Future requirement:** concurrent execution and load verification before multi-user internal testing.
+
+### Owner Studio echo acceptance: result (2026-12-02)
+
+**What happened:** the owner performed every step in Studio and reported "All test is done" with no issues. Claude Code then checked, read-only, case `case-2104ad4c-f7bc-4d84-a696-f4a67ddc30b2` (evidence: `runs/s1-acceptance/linden-echo-*.json`).
+
+**Uploads:** all 3 files match their names, roles and SHA-256.
+
+**Review with sources** (`judge-29512d2d…`):
+- collected and succeeded, simulated, with no lineage;
+- `findingsStatus` complete;
+- kinds and priorities: verification request P1, confirmed defect P2, editorial suggestion P3;
+- claimed basis `source_verification`, with no conflict;
+- recorded inputs: target = the draft; sources = `visit-evidence.txt` and the template; the scope recorded.
+
+**Document-only review** (`judge-0e5f6c94…`):
+- collected and succeeded, simulated;
+- claimed basis `internal_document_review`, with no conflict;
+- recorded sources empty.
+
+**Identity and cost:** the two reviews have distinct execution identities (`ce5b614f…` and `034bfd74…`). Both settled at $0, and the case budget is untouched.
+
+**Not visible in records:** target/source exclusivity is a UI behaviour; it is covered by the owner's report.
+
+**Result: echo acceptance PASS.** The next step is the separately authorized paid SIM-LINDEN review.
