@@ -1,6 +1,11 @@
 # Architecture
 
-Mira is a project-aware, Skill-driven CRA Agent Platform. Think with GPT-6-Luna is the primary working agent. It discovers sources in the booked case, interprets evidence, selects Skills, invokes tools and generates replies and artifacts. The Claude Code Harness is an optional specialist for Writer, Judge and Revision workflows. Use synthetic data only. The [session handoff](handoff.md) records implementation and verification by milestone, and [ADRs](decisions.md) preserve the history.
+Mira is a project-aware, Skill-driven CRA Agent Platform built from three composable capabilities ([ADR-50](decisions.md#adr-50-native-capability-first-and-capability-based-architecture)):
+- **Think (project intelligence).** GPT-6-Luna by default. It discovers and examines original evidence in the booked case, connects documents and history, advises, and coordinates document tasks.
+- **Judge (independent review).** It reviews any uploaded document against authorized originals and proposes corrections. It never applies them.
+- **Claude Code Harness (execution).** It creates, analyses, reviews and revises documents through the document Skills.
+
+Features are compositions of these with authorized project context, not new runtimes. Use synthetic data only. The [session handoff](handoff.md) records implementation and verification by milestone, and [ADRs](decisions.md) preserve the history.
 
 ```
 Studio (Studio token) -> /api/studio/* -> CaseLedger DO (case, sources, budgets, lineage)

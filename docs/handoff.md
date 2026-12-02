@@ -64,7 +64,14 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
   - The complete reports still need to be preserved.
   - [Section](experiments/taska-direct-evidence-review-01-results.md#experiment-2-independent-assessments-2026-12-02)
 - **Unresolved evaluator discrepancies (Experiment 1):** A2 and S1-03 (both arms), and A-false (Arm-H). Clinical acceptance waits for adjudication.
-- **Proposal for owner review:** [Mira 2.0 implementation proposal](research/mira-2-implementation-proposal.md). Not adopted.
+- **Permanent principles recorded (2026-12-02):**
+  - [ADR-50](decisions.md#adr-50-native-capability-first-and-capability-based-architecture): Native Capability First; Think, Judge and Claude Harness as composable capabilities; a feature assessment before implementation; deterministic controls versus agent reasoning.
+  - Summary rules are in [AGENTS.md](../AGENTS.md#principles).
+- **Proposal for owner review:** the [Mira 2.0 implementation proposal](research/mira-2-implementation-proposal.md), revised under ADR-50.
+  - **Already available with no code:** Direct Evidence and standalone review, both through the owner-direct route.
+  - **Small changes:** extending the Judge route, Skill text and validator pass-through, input assembly, binding and audit fields.
+  - **Deferred** until held-out evidence shows a need: the deterministic verifiers and the cross-case library.
+  - Not adopted.
 - **Pending:**
   - Experiment 2 report files for preservation;
   - the owner's adjudication;

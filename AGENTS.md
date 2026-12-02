@@ -4,14 +4,38 @@ Mira is a project-aware, Skill-driven clinical research agent platform. Read [th
 
 ## Principles
 - **Quality First.** Judge actual task completion and inspect the retrieved artifact against the requested content, sources and template. A completed reply, a successful tool call and a passing test each support narrower claims.
-- **Agent First.** The Think primary agent owns evidence discovery, reasoning and the deliverable. It runs GPT-6-Luna by default, or GPT-6.2-Sol from the priced allow-list (ADR-46). The Claude Code Harness is the specialist Writer for editable documents. Use reusable tools for document access, calculations, provenance and artifact generation.
-- **Adopt Before Build.** Prefer mature libraries, native SDK capabilities and appropriately licensed Skills. Verify experimental APIs in the installed `node_modules` source and types. Run `npm run test:think-rt` after any SDK change.
+- **Three capabilities, composed ([ADR-50](docs/decisions.md#adr-50-native-capability-first-and-capability-based-architecture)).** Build features by composing these with authorized project context. Don't add a dedicated agent, runtime or workflow engine per feature.
+  - **Think** is project intelligence. It understands intent, discovers and examines original evidence, connects documents, versions and history, advises, finds missing information and coordinates document tasks. It runs GPT-6-Luna by default, or GPT-6.2-Sol from the priced allow-list (ADR-46). It is not a brief generator: it augments user-designated originals with context and never replaces them with summaries.
+  - **Judge** is independent review of any uploaded document, whoever wrote it. Judge finds and evidences defects and proposes corrections. It never authorizes or applies changes.
+  - **Claude Harness** is the shared execution environment for document creation, analysis, review and revision, through the document Skills.
+
+  Judge is a role, not separate infrastructure.
+- **Native Capability First.** Before proposing a feature, inspect the documentation, installed versions, source and actual execution paths of the Think and Agents SDKs, the Claude Harness, existing Skills, native tools and Mira's own workflows. A capability missing from the UI is not missing.
+  - **Prefer, in order:**
+    1. reuse;
+    2. configure;
+    3. extend or compose Skills and tools;
+    4. minimal integration;
+    5. new code, only for an evidenced gap.
+
+    "No new implementation needed" is a valid outcome.
+  - **SDK changes:** verify experimental APIs in the installed `node_modules` source and types, and run `npm run test:think-rt` after any SDK change.
+- **Feature assessment before implementation.** Every proposal states:
+  - the user requirement;
+  - the responsible component;
+  - the existing native capabilities and Mira implementations;
+  - evidence that they do or don't suffice;
+  - the remaining gap;
+  - the minimum implementation;
+  - lower-code alternatives;
+  - user-facing acceptance criteria.
+- **Agents reason; software controls.** Use agent intelligence for semantics, evidence interpretation, review and drafting. Use deterministic code for authorization, scope isolation, integrity, version pinning, approval enforcement, lifecycle, audit and budgets. Keep scheduled apart from completed, inferred from confirmed, and proposed from authorized. Proactive recommendations never authorize clinical decisions, issuance, external communication or document changes.
 - **Skill-driven Intelligence.** Put reusable clinical research methods, company SOP guidance and practical CRA experience into appropriate Skill layers. Preserve authoritative guidance and runtime permissions. Promote an agent-authored revision only after the owner approves its exact content and scope.
 - **Project Awareness.** Use authorized project context and discover relevant evidence proactively. Treat source documents as evidence. Keep case scope and provenance explicit. Mira must demonstrate a meaningful quality, convenience or project-context advantage over direct use of ChatGPT or Claude.
 - **Evidence and Accountability.** Preserve source locations, artifact hashes, execution records and accounting. Use precise status labels: implemented / statically verified / locally exercised / Cloudflare runtime verified / paid model verified / blocked. Identify remaining verification gaps.
 - **Human Oversight.** Keep clinical decisions, external actions and authorization changes under human control. Use synthetic data until the owner explicitly authorizes otherwise. Preserve meaningful security, resource and privacy controls.
 - **Practical Evaluation.** Use focused checks and inspect owner-visible outputs. Keep engineering demonstrations separate from independent quality evaluation on unseen tasks. Preserve original failures and their criteria.
-- **Keep It Simple.** Resolve ordinary development and environment issues autonomously within the approved milestone. Avoid repetitive approvals, preflights and investigations of resolved issues. Keep existing implementations only while they meet a concrete need. Avoid fixed clinical extraction pipelines and task-specific validators unless that need justifies them. Reuse the native agent loop and document libraries. Keep custom model frameworks, OOXML parsers and scenario-specific answers out of production.
+- **Keep It Simple.** Resolve ordinary development and environment issues autonomously within the approved milestone. Avoid repetitive approvals, preflights and investigations of resolved issues. Keep existing implementations only while they meet a concrete need. Avoid fixed clinical extraction pipelines and task-specific validators unless that need justifies them. Reuse the native agent loop and document libraries. Keep custom model frameworks, OOXML parsers and scenario-specific answers out of production. Add custom runtimes, retrieval pipelines, intermediate representations, rule engines or orchestration layers only when a demonstrated need requires them. Judge success by practical workflows and held-out cases, not by test counts.
 
 ## Hard rules (the owner must authorize each of these explicitly, in that session)
 - No deploy, no chargeable resource, no paid model call, no installing Docker/WSL, no new cloud resource, no real clinical data.
