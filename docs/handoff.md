@@ -81,7 +81,16 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
   - independent CRA validation of the answer key;
   - human correction time.
 
-**Next session:** the prepared "Task A Comparative Evaluation Closure and Targeted Improvement Planning" request. Implementation is not authorized.
+**Targeted improvement proposal prepared (2026-12-02; awaiting owner decision, nothing implemented).** [Proposal](research/taska-targeted-improvement-proposal.md)
+- **Main cause (confirmed):** evidence access. Every confirmed Luna deficiency, and most of Sol's residual ones, trace to a source that one agent read and the other did not receive, or that neither saw. Both the 16-read allowance and the 8-file cap bind.
+- **Drafting errors:** Sol's remaining errors were made with the source in hand.
+- **Proposed order:**
+  1. P1 output contract (local only);
+  2. the no-code Direct Evidence check (owner-direct Writer route) and the Semantic Review experiment (fresh case), each paid and needing authorization;
+  3. the P0-A change set (raise the cap, disclose withheld inspected sources, keep availability statements in `notes.md`, pass the original request) with one blind-scored Sol rerun;
+  4. the P0-B product change only if the review finds new issues.
+
+**Next session (previous):** the prepared "Task A Comparative Evaluation Closure and Targeted Improvement Planning" request (done above). Implementation is not authorized.
 - **Priorities:**
   - P0-A Evidence Accessibility
   - P0-B Post-production Semantic Review
