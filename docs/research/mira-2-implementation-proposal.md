@@ -1,6 +1,6 @@
 # Mira 2.0 implementation proposal: evidence, review and revision
 
-**Status:** proposed for owner review on 2026-12-02. **Not adopted, not authorized.** Revised the same day under [ADR-50](../decisions.md#adr-50-native-capability-first-and-capability-based-architecture), Native Capability First. Every feature now has a capability assessment that separates what existing functionality delivers from the remaining gaps.
+**Status:** proposed for owner review on 2026-12-02. **Not adopted, not authorized.** Revised the same day under [ADR-50](../decisions.md#adr-50-native-capability-first-and-capability-based-architecture), Native Capability First. Every feature now has a capability assessment that separates what existing functionality delivers from the remaining gaps. **Second revision, same day:** it applies the owner's decisions D1–D10 and the required adjustments. See [section 7](#7-owner-review-outcome-and-implementation-sequence-2026-12-02).
 
 **What follows from this document:** no code change, deployment, paid call or Studio operation. Every phase below needs its own owner authorization.
 
@@ -58,45 +58,57 @@ Each row follows the ADR-50 assessment. The minimum implementation is the smalle
 
 ### F1. User-designated originals reach document tasks (Direct Evidence)
 
-- **Requirement:** files the user uploads or selects go to the Writer as originals. Think adds context and never replaces the originals.
+- **Requirement:** files the user designates **for a request** go to the Writer as originals. Think adds context and never replaces them. Designated evidence is not the same thing as the whole case library.
 - **Responsible component:** a deterministic control (server input assembly), with Think augmenting.
 - **What exists:**
-  - The owner-direct route already does this: E1 used it with no code change.
-  - The Think proposal path caps the set at 8 and lists only those 8 in the wrapper.
+  - The owner-direct route takes a per-request file selection (E1 used it with no code change).
+  - The Think path is narrower:
+    - a Think request (`POST /ask`, `api.ts:277`) carries no file selection;
+    - its booked snapshot is every case file (`project-agent.ts:925`);
+    - a proposal caps the Writer set at 8, and the wrapper lists only those.
+- **Existing records for each evidence state.** Reuse them, with no new manifest:
+
+  | State | Existing record |
+  | --- | --- |
+  | Available | the booked source snapshot (Think) or the staged inputs (Harness run record, SHA-256) |
+  | Inspected | Think's `readDocument` and `read` events and the proposal's `files[].inspected`; the Harness session trace |
+  | Used | the brief's citations, recorded as `scope.citedNotAuthorized` when withheld, and the Writer's `notes.md` |
+
 - **Evidence:** E1 shows the improvement. The 8-file cap and the contradictory wrapper are confirmed in code.
-- **Deliverable now with no code:** owner-direct runs with all files ticked. The user writes the instructions, or pastes Think's brief.
-- **Gap:** the Think-coordinated path, the normal user flow, still narrows the evidence.
+- **Deliverable now with no code:** owner-direct runs with a per-request selection.
+- **Gap:** the Think-coordinated path cannot carry a user's per-request designation through to the Writer.
 - **Minimum implementation:**
-  1. In the proposal start path, the server adds every case file the user designated for the request, with Think's `files` as *additional* items. The `max(8)` is removed in favour of the Writer's existing 40-input and 100 MiB limits. Overflow is refused with a list and never trimmed.
-  2. The wrapper states the full staged inventory as authoritative.
-  3. The verbatim user request is passed as `request.md`.
-- **Where:** `document-production.ts:25`, `case.ts:67`, `api.ts:390–418`.
-- **Lower-code alternative:** keep the cap and raise it to 40. This still leaves the selection with Think, against the owner's direction.
+  1. An optional `designated: string[]` (case file names) on the Think request body. It is stored with the booked request and shown back in the proposal.
+  2. The proposal start path stages the designated files plus Think's additional `files`. The `max(8)` gives way to the Writer's existing 40-input and 100 MiB limits. Overflow is refused with a list and never trimmed.
+  3. The wrapper lists the staged inventory as authoritative. For each file it gives the origin (designated or Think-added) and whether Think inspected it.
+  4. The verbatim user request is staged as `request.md`.
+- **Where:** `api.ts:277`, the booked request config in `project-agent.ts`, `document-production.ts:25`, `case.ts:67`, `api.ts:390–418`.
+- **Lower-code alternative:** raise the cap to 40 without a designation. Rejected: the selection would still sit with Think.
 - **Acceptance criteria:**
-  - a Think-coordinated draft's input manifest contains every user-designated file;
+  - a Think-coordinated draft's staged inputs contain every designated file;
   - no Writer output claims that a staged file was unavailable;
   - overflow produces a listed refusal before any reservation.
 
 ### F2. Independent review of any uploaded document (Judge)
 
-- **Requirement:** review documents from any author against authorized originals, templates, SOPs and project context.
+- **Requirement:** review documents from any author against authorized originals, templates, SOPs and project context. A document can be a review target in one request and reference evidence in another.
 - **Responsible component:** Judge, a role on the Harness.
 - **What exists:**
   - The `document-review` Skill on the Harness. E2 found 4 of 4 core findings on the owner-direct route.
   - The Judge route accepts only run targets and passes `notes.md`.
-- **Evidence:** E2 shows capability (one run). The target restriction is confirmed in code. E5 means the Judge runtime itself is unvalidated.
-- **Deliverable now with no code:** an owner-direct run with the documents as references and review instructions, exactly as in E2. Limits: Writer conventions apply, and findings are not parsed into the Studio panel.
-- **Gap:** no first-class route that applies `JUDGE_CONVENTIONS` and parses findings for the panel and for revision.
+- **Evidence:** E2 shows capability from one run. The target restriction is confirmed in code. E5 means the Judge runtime itself is unvalidated.
+- **Deliverable now with no code:** the E2 pattern. Limits: Writer conventions apply, and the findings are not parsed into the panel.
+- **Gap:** no route that applies `JUDGE_CONVENTIONS` to uploaded documents and parses the findings.
 - **Minimum implementation:**
-  - Extend the existing Judge route to accept uploaded case files as targets, through a new file role `under-review`.
-  - Pass the case's selected sources.
-  - Exclude `notes.md` unless the owner opts in.
-  - **No new runtime or Skill.** `startRun`, `JUDGE_CONVENTIONS`, `readFindings` and the panel are reused.
-- **Lower-code alternative:** run E2's direct-route pattern as the documented workflow, then import the findings. This needs findings parsing on non-Judge runs, which is about the same code.
+  - The existing Judge route accepts a **per-request** body of `{ targets: string[], sources: string[], scope?: string, includeWriterNotes?: boolean }` for uploaded case files.
+  - There is **no permanent file role**; targets and sources are chosen per request.
+  - Targets are staged as `artifact under review` and sources with their existing roles.
+  - Run targets keep the current path. Writer `notes.md` is excluded unless the owner opts in.
+  - The request's `scope` text (for example "full layout review" or "content check of section 3") goes into the instructions.
+  - **Reused:** `startRun`, `JUDGE_CONVENTIONS`, `readFindings` and the panel. No new runtime or Skill.
 - **Acceptance criteria:**
-  - the owner uploads a document, starts a review and sees parsed findings in the panel;
-  - the trace shows only review and document Skills;
-  - validation on a held-out case (H-REV-1).
+  - the owner uploads documents, selects targets and sources for one request, starts a review and sees parsed findings;
+  - the trace shows only the review and document Skills.
 
 ### F3. Findings that separate defects, risks, verification requests and editorial suggestions
 
@@ -111,7 +123,7 @@ Each row follows the ADR-50 assessment. The minimum implementation is the smalle
   - **Skill text in `document-review`:**
     - add `kind`, `reviewPriority`, a citation-only `sopClassification`, `affectedLocations[]` with one correction or no-change reason each, one artifact per finding plus `relatedArtifacts`, and one quote per evidence item;
     - require a self-check that every quote is copied exactly from the cited file, using the Harness's own tools.
-  - **Validator:** pass the new fields through, with a `schemaVersion: 2` branch so v1 runs still parse.
+  - **Validator (existing `validateFindings`):** pass the new fields through as optional typed fields, with enumerations checked when present. v1 files keep parsing unchanged, so no schema-version branch is needed.
   - **Panel:** group by `kind` and show priority and SOP classification separately.
 - **Deferred:** a server-side deterministic quote verifier. E2's quotes were 24 of 26 exact and 0 not found. The citation problem was composite and overbroad citations, which the Skill rule addresses. Reconsider only if held-out cases show unfound quotes.
 - **Acceptance criteria:**
@@ -122,53 +134,63 @@ Each row follows the ADR-50 assessment. The minimum implementation is the smalle
 
 ### F4. Visual coverage
 
-- **Requirement:** visual defects are found on every page, and visual claims rest on pages actually viewed.
+- **Requirement:** visual coverage follows the requested review scope.
+  - A full layout review covers every page of the requested document.
+  - A semantic review may inspect only the relevant pages.
+  - Visual findings cite pages that were actually inspected, and uninspected pages are never described as verified.
 - **Responsible component:** Judge on the Harness.
-- **What exists:** the Skill already says to render pages and look at them. The Harness can read images.
-- **Evidence:** in E2 all 7 pages were rasterized, but only 2 were viewed, and J-10 could not be assessed.
-- **Gap:** this is behaviour, not capability.
-- **Minimum implementation:**
-  - Skill text: view every page and record a `coverage` block (pages, pages viewed, structural-only checks).
-  - A visual finding must cite a viewed page.
-- **Deferred:** a deterministic check of declared coverage against the trace's Read calls. Add it only if held-out runs show declared coverage diverging from the trace.
-- **Acceptance criteria:** on H-REV-2, the render-only defects beyond page 1 are detected, and coverage equals the page count.
+- **What exists:**
+  - The Skill currently says to render pages and look at them.
+  - In E2 all 7 pages were rasterized, but only 2 were viewed, so J-10 could not be assessed.
+- **Gap:** behaviour and reporting, not capability.
+- **Minimum implementation (Skill text only):**
+  - Derive the pages to inspect from the request's scope.
+  - Record a `coverage` block per artifact: pages inspected, and what was checked only structurally or textually.
+  - Visual findings must cite an inspected page.
+  - Report anything outside the coverage as "not inspected".
+- **Deferred:** checking declared coverage against the trace.
+- **Acceptance criteria:**
+  - a full layout review lists every page as inspected;
+  - a scoped review lists its pages;
+  - no finding or `verifiedOk` entry relies on an uninspected page.
 
 ### F5. Owner-approved revision through the Harness
 
-- **Requirement:** the user approves each proposal, and the Harness revises. Judge never edits.
+- **Requirement:** two owner decisions are kept apart: accepting that a finding is valid, and approving a specific document modification.
+  - A verification request or finalization check may need no document change.
+  - Accepting one never means the verification is done or that a clinical approval was given.
 - **Responsible component:** deterministic approval enforcement, with the Harness executing.
 - **What exists:**
-  - the revise route with Apply and Reject per finding, owner notes, extra evidence and lineage checks;
-  - the `document-revision` Skill.
+  - the revise route, with Apply and Reject per finding, owner notes, extra evidence and lineage checks;
+  - the `document-revision` Skill, whose `revision-notes.md` records applied, partially applied or not applied per finding.
 
-  These were paid verified once.
-- **Evidence:** the route works. `applyMode` is derived from the category (`api.ts:489`), not from the owner's decision. There is no "defer".
-- **Deliverable now with no code:** the whole loop, for Judge-route reviews.
+  These were paid verified once. `applyMode` is derived from the category (`api.ts:489`).
 - **Minimum implementation:**
-  - derive `applyMode` from the owner's decision plus `kind`;
-  - add a "defer" state, which is kept but not sent to the revision;
-  - have the Skill also write `revision.json` (per finding: status and changed locations) beside `revision-notes.md`.
+  - **Per finding, the owner records:**
+    - `decision`: `accepted`, `rejected` or `deferred`;
+    - for accepted findings only, `modify`: approve the document change, with an optional note on the exact change wanted.
+  - **What reaches the revision:** only findings with `modify` approved. An accepted `verification_request` or `finalization_check` without `modify` stays open as a tracked item, labelled "accepted, verification pending" and never "verified".
+  - **Mechanism:** the decisions extend the existing `selected-findings.json`. No new store.
+- **No `revision.json`.** The existing `revision-notes.md` already records per-finding status for the owner and for re-review (F6). Structured output is added only if a concrete consumer needs it.
 - **Acceptance criteria:**
-  - on H-RVS, only the accepted findings are changed;
-  - every affected location of each accepted finding is addressed or explicitly declined;
+  - only `modify`-approved findings are changed;
+  - accepted verification items appear as pending, not completed;
   - unrelated text is unchanged.
 
 ### F6. Independent re-review and closure verification
 
-- **Requirement:** a revised document is re-reviewed, and the correction's completeness and each finding's closure are verified.
+- **Requirement:** a revised document is re-reviewed. The re-review verifies correction completeness and each finding's closure.
 - **Responsible component:** Judge, with deterministic lineage.
 - **What exists:**
-  - the Judge can already target a revision run and receives the earlier draft;
-  - `checkRevisionLineage` pins the base.
-- **Gap:** the re-review does not receive the accepted findings, so it cannot report closure per finding. No closure state exists.
+  - The Judge can target a revision run.
+  - It receives the earlier draft and all the revision's deliverables, which include `revision-notes.md`.
+- **Gap:** the revision's `selected-findings.json` is not a case file, so the re-review never receives it and cannot report closure per finding.
 - **Minimum implementation:**
-  - When the target is a revision run, the Judge route also passes the parent review's accepted findings and the revision's `revision.json`.
-  - The `document-review` Skill gains a closure section: per finding and location, report `closed`, `partially_closed` or `not_closed`, and report new issues separately.
-  - The panel shows finding status from proposed to closed or reopened.
-- **Deferred:** a deterministic DOCX diff outside the changed locations. The existing `verify-docx.py` already compares structure against the template. Add a text diff only if H-RVS shows unreported edits.
-- **Acceptance criteria:**
-  - on H-RVS, the closure status matches the owner's adjudication;
-  - unreported changes are surfaced.
+  - When the target is a revision run, the existing Judge route also stages that run's `selected-findings.json`.
+  - The `document-review` Skill gains a short closure section: per finding and affected location, report `closed`, `partially_closed` or `not_closed`, and report new issues separately.
+  - The panel shows the status.
+- **Deferred:** a deterministic diff outside the changed locations.
+- **Acceptance criteria:** closure statuses match the owner's own check, and unreported changes are surfaced as new findings.
 
 ### F7. Explicit document and template binding (P1)
 
@@ -190,19 +212,29 @@ Each row follows the ADR-50 assessment. The minimum implementation is the smalle
 - **Minimum implementation:** expose `instructionsSha256` and the request's SHA-256 in the ledger view. The text stays hidden.
 - **Acceptance criteria:** a post-run gate verifies instructions without downloading a trace.
 
-### F9. Project Context augmentation (layer 2)
+### F9. Think as project intelligence (independent capability validation)
 
-- **Requirement:** Think adds relevant project documents the user did not attach, such as SOP versions, registers and earlier decisions, as originals with provenance.
+- **Requirement:** Think is validated as a capability of its own, not only as context for document tasks:
+  - project-aware conversational Q&A;
+  - relevant source discovery and grounded answers;
+  - reasoning about document versions and applicability;
+  - understanding of open issues, previous activities and upcoming work;
+  - advice on appropriate next actions;
+  - recognition of uncertainty and missing evidence.
 - **Responsible component:** Think.
 - **What exists:**
-  - Think already discovers and reads every file in the booked case (`listCaseFiles`, `readDocument`, `grep`);
-  - protected Skills and approved case Skills;
-  - company procedures uploaded as case files (ADR-37).
-- **Evidence:** no cross-case project library exists. The case's file set is the current project scope.
-- **Deliverable now with no code:** within a case, Think can already find and cite any uploaded SOP or register. Under F1, Think's additional `files` reach the Writer as originals.
-- **Gap:** context shared across cases in one project.
-- **Minimum implementation:** deferred until H-CTX shows a need. When needed, the first step is a project-scoped file set reused by cases, not a retrieval pipeline. AI Search stays research.
-- **Acceptance criteria:** on H-CTX, the required SOP version is supplied and the superseded distractor is not used.
+  - the workspace profile: 16 native steps, up to 12 original reads, `listCaseFiles`, `read`, `grep` and `readDocument`;
+  - protected and case Skills;
+  - the Document Timeline utility;
+  - Studio history with consulted sources and tool activity.
+
+  This is paid verified on SIM-HARBOR and SIM-DAL. E1-L (lookup) failed, and the Think review of a draft failed in SIM-LINDEN and SIM-ORCHARD.
+- **Gap:** unknown. It is measured first with the existing implementation within a case.
+- **Minimum implementation:** none to start. The owner runs a Studio check with question sets built for each capability above. Claude Code reads the recorded turns (sources consulted, reads used, steps, refusals).
+- **Read limits:** reassessed from that observed performance: hitting step or read limits, missed sources, and answers that should have read more.
+- **Not built for validation:** a retrieval system, project memory, a timeline engine or scheduling.
+- **Deferred:** cross-case context and proactive notifications.
+- **Acceptance criteria:** pre-stated per question set. Answers cite the sources they consulted, state uncertainty where evidence is missing, and distinguish scheduled from completed and recommended from authorized.
 
 ### F10. Capability-based project features (next actions, deadlines, follow-up)
 
@@ -225,8 +257,8 @@ Each row follows the ADR-50 assessment. The minimum implementation is the smalle
 
 | Bucket | Items |
 | --- | --- |
-| **Available now, no code** | Direct Evidence through the owner-direct route (F1); standalone review through the owner-direct route with `document-review` instructions (F2); within-case context discovery by Think (F9); the revise route and a Judge re-review of a revision run (F5, partial F6) |
-| **Small changes (M0–M1)** | F1 server-side designated inputs, wrapper and request; F2 uploaded-document targets on the Judge route and notes excluded; F7 binding; F8 audit fields; F3 and F4 Skill text and validator pass-through; F5 decision-based `applyMode`, defer and `revision.json`; F6 findings passed to re-review and the closure section |
+| **Available now, no code** | Direct Evidence through the owner-direct route (F1); standalone review through the owner-direct route with `document-review` instructions (F2); Think project Q&A within a case (F9, to be validated); the revise route and a Judge re-review of a revision run (F5, partial F6) |
+| **Small changes** | F1 per-request designation, cap and wrapper, and `request.md`; F2 per-request targets and sources on the Judge route, with notes excluded; F3 and F4 Skill text and validator pass-through; F5 decision and modify flags in `selected-findings.json`; F6 `selected-findings.json` staged for re-review and the closure section; F7 binding; F8 audit fields |
 | **Deferred, pending held-out evidence** | Deterministic quote verifier, coverage-to-trace check, DOCX text diff, cross-case project library, proactive scheduling (F10) |
 | **Not proposed** | A new review runtime, a clinical rule engine, a retrieval pipeline, a separate verification service |
 
@@ -253,8 +285,8 @@ Each row follows the ADR-50 assessment. The minimum implementation is the smalle
 | **H-CTX** | Project Context | A request needing an SOP or register the user did not attach, plus a superseded distractor |
 
 **Protocol:**
-- **Runs:** at least 3 per arm.
-- **Evaluators:** at least 2 independent evaluators, one of whom repeats a pass on the same bytes (E6).
+- **Runs:** one per arm for Tier 3. Three or more only when Tier 4 is justified (section 7).
+- **Evaluators:** two independent evaluators for Tier 3. A repeated pass on the same bytes only when E6-type variance would change the conclusion.
 - **Rubrics:** adjudicated on a calibration case before freezing.
 - **Comparator:** a general-purpose model used directly on the same originals and request.
 - **Metrics:**
@@ -265,7 +297,7 @@ Each row follows the ADR-50 assessment. The minimum implementation is the smalle
   - page coverage;
   - cost and turns.
 
-## 6. Owner decisions requested
+## 6. Owner decisions requested (decided 2026-12-02; see section 7)
 
 Each decision has a recommended default.
 
@@ -281,3 +313,62 @@ Each decision has a recommended default.
 | D8 | Deterministic verifiers | Deferred until held-out evidence shows a need |
 | D9 | Order | M0 → M1 → V1 → M2. F10 is assessed separately later. |
 | D10 | Held-out authorship and adjudication | Owner or independent session. Adjudicate A2/S1-03 and A-false through a calibration case before V1. |
+
+## 7. Owner review outcome and implementation sequence (2026-12-02)
+
+**Decisions:**
+
+| # | Outcome |
+| --- | --- |
+| D1, D2, D3, D5, D7, D8 | Accepted as recommended |
+| D4 | Modified: coverage follows the requested scope (F4) |
+| D6 | Accepted within the case, plus an independent Think capability validation (F9) |
+| D9 | Modified: the sequence below |
+| D10 | Accepted. Historical adjudication (Task A A2/S1-03 and A-false) stays separate from future rubric calibration. |
+
+### Validation tiers
+
+| Tier | Purpose | Who | Cost |
+| --- | --- | --- | --- |
+| 1. Capability check | Does the feature work end to end? | One paid run (or echo); Claude Code's mechanical checks of manifest, trace and output | Lowest |
+| 2. Owner Studio acceptance | Is it usable, and does it do what the owner asked? | The owner in Studio, on a synthetic case | Owner time |
+| 3. Held-out quality evaluation | Is the output good on unseen material? | Independent evaluators on owner-authored held-out cases | Once per capability, when stable |
+| 4. Repeated robustness | Is the quality reliable? | Several runs and evaluator passes | Only for reliability or release conclusions, or where E6-type variance would change the decision |
+
+Repetition is justified by risk and by the intended conclusion. It is not required for early checks.
+
+### Implementation sequence
+
+Each step needs its own owner authorization. The owner performs every Studio operation.
+
+| Step | Capability delivered | Minimum changes | Validation |
+| --- | --- | --- | --- |
+| **S0** (no code) | Baseline of Think project intelligence | None. Owner question sets on an existing synthetic case. | Tier 2, with Claude Code reading the turn records |
+| **S1** | **Review any uploaded document in Studio** | Judge route: per-request `targets` and `sources`, `scope`, notes opt-in (F2). `document-review` Skill: kinds, priority and SOP classification, affected locations, one artifact and one quote per item, scoped coverage (F3, F4). `validateFindings` pass-through. Panel grouping. | Echo tests; Tier 1 (one paid review); Tier 2 |
+| **S2** | **Approve, revise and re-review** | Decision and `modify` flags in `selected-findings.json` and the panel (F5); `selected-findings.json` staged for re-review, plus the closure section in the Skill (F6) | Echo tests; Tier 1; Tier 2 |
+| **S3** | **Direct Evidence in the Think-coordinated flow** | Per-request `designated` files, cap and wrapper, `request.md` (F1); output and template binding (F7); audit fields (F8) | Echo tests; Tier 1; Tier 2 |
+| **S4** | Quality on unseen material | Held-out cases authored independently (section 5) | Tier 3; Tier 4 only where justified |
+
+**First owner-visible acceptance milestone: S1, "Review any uploaded document".** In Studio, the owner:
+1. uploads one or more documents and their sources to a synthetic case;
+2. picks the review targets, sources and scope for one request;
+3. starts a Judge review;
+4. sees findings grouped by kind, with review priority, any cited SOP classification, affected locations, evidence quotes and the pages inspected.
+
+**Acceptance:**
+- the trace shows only the review and document Skills;
+- no Writer notes are passed unless the owner opted in;
+- the findings parse;
+- visual findings cite inspected pages.
+
+S2 follows on the same case.
+
+### Experimental closure
+
+- **Experiment 2 reports:** supplied separately; they will be preserved with their original assessments and hashes.
+- **Experiment 1 clinical acceptance:** stays unresolved until the owner explicitly confirms the adjudication.
+- **Limitations that stay attached to both experiments:**
+  - single-case, single-run scope;
+  - different execution routes (owner-direct Writer route; Writer conventions for the review);
+  - incomplete blinding.
+

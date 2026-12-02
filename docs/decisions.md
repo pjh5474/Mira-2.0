@@ -618,3 +618,9 @@ The earlier proposals leaned toward new pipelines, schemas and verifiers before 
 **Consequences.**
 - The [Mira 2.0 proposal](research/mira-2-implementation-proposal.md) was revised under these rules on 2026-12-02. It now separates what existing functionality delivers from the remaining gaps.
 - Earlier ADRs that call Think the owner of the deliverable (the AGENTS.md "Agent First" wording) are superseded on component responsibilities only.
+
+**Amendment (2026-12-02): the owner accepted ADR-50 and decided D1–D10 on the proposal.**
+- **Validation tiers:** capability check, owner Studio acceptance, held-out quality and repeated robustness. Repetition is scaled to risk and to the intended conclusion.
+- **Sequence:** S0 to S4. The first owner-visible milestone is S1, "Review any uploaded document".
+- **Authorization:** implementation starts only when the owner authorizes a specific phase.
+- [Proposal, section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
