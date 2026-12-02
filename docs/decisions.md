@@ -708,3 +708,29 @@ Owner direction, 2026-12-02, after S0 closure. **Refines [ADR-50](#adr-50-native
   - **What follows:** any Judge consultation must keep this isolation verifiable, for example by recording consultation as a labelled input or with an independent-only mode, before ADR-49's Document Review workflow relies on it.
 - **Two-request limits** (per case and per experiment, S0): an experimental constraint. They must be revisited before Think serves as an always-available consultation or Q&A capability.
 - **The Mira 2.0 proposal:** F9 (Think validation) is closed by S0. The S1–S4 sequence is unchanged, and S1 does not depend on consultation or on this workstream.
+
+**Amendment (2026-12-02, end of day): status of the direction items.** No new infrastructure is authorized.
+
+- **Adopted:**
+  - Native Capability First (ADR-50);
+  - the unified capability architecture: Think as the centre of Clinical and Project Intelligence, Judge for independent review, the Claude Harness for professional document execution;
+  - periodic roadmap refresh based on observed results.
+- **Architectural candidates (investigation only; not decisions):**
+  - Think Consultation from Writer, Judge and Revision;
+  - conversation-scoped Think identity;
+  - separating private conversation memory from shared project and site context;
+  - agent identity, context scope, authorization and memory architecture;
+  - reusable company SOP and Working File knowledge;
+  - composition through native Skills, sub-agents, scheduling and workflows.
+- **Deferred product and infrastructure ideas:**
+  - NAS and external document-source integration;
+  - event-driven Project Intelligence;
+  - a Living Status Report;
+  - project health checks and multi-site intelligence;
+  - operational analytics;
+  - K2 Streams and Basin, only if future requirements justify them.
+- **Studio (owner decision):**
+  - Mira Studio stays a development and capability-validation environment. Assessments prioritize reasoning, evidence, document quality and execution integrity over product UX, and Studio usability work is not added to the current scope.
+  - A user-facing product UI is developed before internal CRA user testing.
+  - Before multi-user testing, the following are verified: authentication, authorization, data isolation, concurrency, load behaviour and operational safety.
+  - The internal demo date depends on actual product readiness, not a fixed milestone.

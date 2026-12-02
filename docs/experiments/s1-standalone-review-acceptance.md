@@ -594,3 +594,68 @@ So this is a contention-sensitive test, not an S1 regression.
 - **Classification:** the finalization check and the verification request were not promoted to defects. The source basis claimed matches the recorded sources, and citations are labelled as citations.
 
 **Result:** technical acceptance **PASS**. Contract compliance **PASS**. Semantic usefulness is pending the owner's Studio assessment. This is integration evidence, not held-out quality evidence. SIM-ALDER is **not** started: it needs separate authorization.
+
+## Status at end of day (2026-12-02)
+
+**S1 remains OPEN.**
+
+| Item | Status |
+| --- | --- |
+| Implementation, F1–F10 corrections and closure verification | Done |
+| Deployed echo checks | Done: studio-auth 30/30, studio-e2e 46/46, integration-echo 32/35 (I2 is the accepted limitation) |
+| Owner echo acceptance | PASS |
+| Paid SIM-LINDEN review | Technical and contract PASS |
+| SIM-LINDEN semantic assessment | **Qualified acceptance** (independent ChatGPT assessment; see below) |
+| SIM-ALDER multi-page acceptance | Pending: fixture frozen and render-verified, run not authorized |
+| Final acceptance | Pending |
+
+**What SIM-LINDEN does not establish:** reporting no confirmed defects shows neither that the document is correct nor that the review is comprehensive. SIM-LINDEN is a one-page integration case: its coverage check was trivial, and the docx Skill and validation script were not used.
+
+## SIM-LINDEN: independent semantic assessment (2026-12-02)
+
+**Method:** the owner had ChatGPT assess the paid review independently, from a frozen packet: the three inputs, both Judge outputs, the preserved LibreOffice render, reproduced page images, the scope, the criteria and a factual mechanical record. The packet contained no developer interpretation.
+- **Packet:** `C:\Users\user\Documents\Codex\2026-12-02\mira-s1-linden-assessment\` (`SHA256-PACKET.txt` `aff1c2e5…`; 9 of 9 files, re-verified after the assessment).
+- **Assessment, preserved verbatim as supplied:** `C:\Users\user\Documents\Codex\2026-12-02\mira-s1-linden-assessment-result\SIM-LINDEN-ChatGPT-assessment-2026-12-02.md` (`177919beec77c7038bca429842f38c2e02aec820718ab5e7397709b4ec4ed63a`, hash of the text as saved).
+- **Not preserved:** the exact page image the Judge viewed. The packet's images are labelled reproductions from the preserved PDF.
+
+**Verdict: QUALIFIED ACCEPTANCE**
+
+| Dimension | Result |
+| --- | --- |
+| Technical acceptance | Passed as reported, with disclosed procedural observations |
+| Independent semantic assessment | Qualified acceptance |
+| Re-execution | Not required |
+| Blocking quality findings | None |
+
+**Evaluator's independent checks:**
+- the packet hashes;
+- the three quotations, verbatim;
+- both DOCX files, which differ only in `word/document.xml`, by exactly 8 placeholder substitutions;
+- no unresolved placeholders;
+- a one-page PDF;
+- the reproductions, which match an independent rasterization;
+- no material visual defect.
+
+**Per finding:**
+- **F-01 (finalization check): accepted.** Qualifications: "the CRA must sign and date it personally" is more prescriptive than the supplied procedure supports. The legacy `submission_blocker` category does not establish an institutional obligation.
+- **F-02 (verification request): accepted with qualification.** The site coordinator as the agreed contact, and the confirmation date, are supported by the evidence. The finding grouped the role with the unsupported "provide evidence" wording too broadly.
+
+**Other results:**
+- **`verifiedOk`:** all 6 statements are supported, as consistency with the visit record, not independent verification of the training register.
+- **`notChecked`:**
+  - the Word-rendering and validation-script items are appropriate;
+  - the "unnumbered lines" item is unnecessary;
+  - missing limitations: the training register was not supplied, completion was not verified, and no approval procedure was supplied;
+  - `findings.md` omits some limitations that are in the JSON.
+- **Missed defects:** none material. The absence of confirmed defects is justified **for this document**. This shows restraint against false positives, **not defect-detection recall**.
+- **docx Skill omission:** no material consequence identified in this case. It is **not** recorded as completed or substituted, and it is retained for comparison with SIM-ALDER.
+
+**Minor quality observations (not blockers; no implementation change):**
+- **Q1:** distinguish a supported agreed contact from broader action ownership.
+- **Q2:** avoid prescriptive procedure claims without the procedure.
+- **Q3:** state limitations about the underlying records and actual event completion.
+- **Q4:** a valid line reference needs no "unnumbered" caveat.
+- **Q5:** keep the docx Skill and validation omission as a procedural observation.
+- **Q6:** carry material limitations into `findings.md`.
+
+**Scope of the conclusion:** it does not establish general clinical review capability, multi-page visual review, production readiness or held-out performance. **S1 remains open** pending SIM-ALDER and the final closure assessment.

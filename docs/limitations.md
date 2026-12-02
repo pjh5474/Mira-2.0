@@ -1,5 +1,22 @@
 # Known limitations
 
+## Open observations (end of day 2026-12-02)
+
+Classified as **confirmed defect**, **accepted limitation** or **to investigate**. None is being fixed now.
+
+| Observation | Class | Evidence and note |
+| --- | --- | --- |
+| The Think-reader deadline test fails when every `think-rt` file runs in parallel | To investigate (load sensitivity) | It passes in isolation and serially (84 of 84). It is not an echo deployment blocker. Concurrency and load verification is required before multi-user testing. [S1 record](experiments/s1-standalone-review-acceptance.md) |
+| A container interrupted during setup is detected only at the 20-minute stage deadline | Accepted limitation (foundation 1, below) | integration I2 on 2026-12-02 settled at $0 after 20.1 minutes |
+| The I2 ledger outcome reads `failed`, while the limitation text says `not_started` | To investigate (description discrepancy) | Recorded as observed; nothing changed |
+| A single paid Claude switch, with no per-role control: live mode enables Writer and Revision as well as the Judge | Accepted limitation (operational) | The owner starts only the authorized role, and gates are checked after each run |
+| The Writer `notes.md` default exclusion is verified only locally | To investigate (deployed coverage gap) | The echo Writer produced no `notes.md`, so the deployed e2e check passed without anything to exclude. The shim covers it. |
+| The SIM-ALDER render-check script needs `pdfinfo` and `pdftoppm`, which are not installed locally | Confirmed defect (script portability) | The check was completed manually with pypdf and PyMuPDF; the script is unchanged |
+| The SIM-LINDEN paid review neither invoked the docx Skill nor ran its validation script | To investigate (Skill adherence) | The Judge disclosed it in `notChecked`. The independent assessment found no material consequence in this case. It is not recorded as substituted, and is to be compared in SIM-ALDER. |
+| The experimental request limits are 2 per case and per experiment envelope | Accepted limitation (experimental) | Revisit before always-available Think Q&A or consultation |
+| Experiment 1 evaluator disagreements (A2, S1-03 and A-false); GPT inconsistency on byte-identical drafts | Unresolved (owner adjudication) | [Results](experiments/taska-direct-evidence-review-01-results.md) |
+
+
 ## Original-document workspace
 
 - Original PDF, DOCX and XLSX reading is implemented. The owner-confirmed standalone preview passed all seven local acceptance items. The prebuilt reader's image, parser privilege drop, staged hashes, real selections, reuse and termination are Cloudflare runtime verified on SIM-DAL. Recovery verified Luna usage, a source-linked brief and authenticated workbook delivery. The workbook omitted the required typed target date and failed clinical acceptance. [Originals owner procedure](experiments/original-document-owner-test.md) · [Recovery result](experiments/sim-dal-recovery-results.md)

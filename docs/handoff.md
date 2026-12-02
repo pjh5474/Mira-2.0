@@ -35,6 +35,39 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Resume here (end of day 2026-12-02).** No implementation, experiment or deployment is in progress.
+
+**Environment:**
+- `main` at the end-of-day documentation commit, ahead of `origin/main`, not pushed.
+- `mira-dev` runs echo `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` (code `8cfae31`). Paid Claude, Think and document production are off.
+- All of today's ledgers are settled (14 cases, 26 runs; three S0 experiment envelopes), and no container is live.
+
+**Proposed sequence:**
+1. **Done:** SIM-LINDEN independent semantic assessment, **qualified acceptance** (ChatGPT, 2026-12-02). No re-execution and no blocking findings. Observations Q1–Q6 are recorded in the [S1 record](experiments/s1-standalone-review-acceptance.md).
+2. **Start here:** separate owner authorization for one SIM-ALDER paid review, capped at $1.
+3. SIM-ALDER multi-page visual and semantic acceptance, against the frozen owner-only reference.
+4. Echo restoration and verification.
+5. Final S1 acceptance assessment.
+6. Roadmap refresh based on the S1 results.
+7. S2 preparation and owner review.
+
+**Open owner decisions:**
+- SIM-ALDER authorization;
+- Experiment 1 adjudication (A2, S1-03 and A-false; clinical acceptance stays unresolved until then);
+- supplying the two complete Experiment 2 assessment reports for preservation.
+
+**Evidence and records:**
+
+| Topic | Record |
+| --- | --- |
+| S1 implementation, code review, F1–F10, deployment, echo and paid acceptance, SIM-ALDER | [S1 record](experiments/s1-standalone-review-acceptance.md), with evidence in `runs/s1-acceptance/` and [paid hashes](experiments/s1-linden-paid-evidence.sha256) |
+| SIM-ALDER fixture | [hashes](experiments/sim-alder-fixtures.sha256). Owner-only reference: `C:\Users\user\Documents\Codex\2026-12-02\mira-s1-owner-only\SIM-ALDER-evaluation-reference.md` (`83208607…`) |
+| S0 | [results](experiments/s0-think-baseline-results.md) · [hashes](experiments/s0-think-01-evidence.sha256) |
+| Experiments 1 and 2 | [results](experiments/taska-direct-evidence-review-01-results.md) |
+| Direction | [ADR-50](decisions.md#adr-50-native-capability-first-and-capability-based-architecture), [ADR-51](decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence), [proposal, sections 7–8](research/mira-2-implementation-proposal.md#8-direction-refresh-and-s1-preparation-2026-12-02) |
+| Open observations | [limitations](limitations.md#open-observations-end-of-day-2026-12-02) |
+
+
 **Current state (2026-12-02).** The owner accepted the evidence-loss investigation and decided Decisions 1–6. [ADR-49](decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts) · [Proposal, revised](research/taska-targeted-improvement-proposal.md)
 - **Evidence access (1b):** user-provided and explicitly selected documents go to the Writer as originals by default. The same applies to Review.
 - **Document Review** is a core feature: Judge proposes corrections, the user approves each one, the Harness revises, and Judge re-reviews.
