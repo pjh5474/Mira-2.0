@@ -52,9 +52,15 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - **Experiment 1 blind bundle:** built at `C:\Users\user\Documents\Codex\2026-12-02\mira-task-a-direct-evidence-blind\`, with the mapping and the blinding notes owner-only.
   - **Blinding limitation:** one arm's text names Mira and its brief, which reveals the treatment.
 - **Evaluation prompt frozen** in the owner-only folder: the recovered original is `ce9e948c…` and the two-arm copy is `4c243c1d…`, the one given to evaluators.
+- **Experiment 1 assessed** ([section](experiments/taska-direct-evidence-review-01-results.md#experiment-1-independent-assessments-2026-12-02)). Arm-H is the original Sol drafts and Arm-R is Direct Evidence.
+  - **Grok:** 96 and 96, both Met.
+  - **GPT:** 66 and 78, both Not met on A2 and S1-03.
+  - GPT's 12-point gap is all A-false: the evidence-access errors are gone in Direct Evidence.
+  - **Acceptance:** unresolved pending adjudication of A2 and S1-03.
+  - GPT scored the byte-identical Sol draft 84 (Met) on 2026-12-01 and 66 (Not met) now.
 - **Pending:**
-  - the independent Grok and GPT assessments for both experiments, run separately;
-  - document quality and review capability remain unassessed.
+  - the owner's A2 and S1-03 adjudication;
+  - the Experiment 2 semantic assessments (Grok and GPT, separate).
 - **Deployment:** `mira-dev` is echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`).
 
 **Design of the two experiments (below; the open choices are now decided):** [Execution plan](research/taska-targeted-improvement-proposal.md#9-execution-plan-for-the-owner)

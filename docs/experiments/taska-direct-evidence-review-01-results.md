@@ -2,7 +2,7 @@
 
 **Status:**
 - **Execution:** PASS for all three runs, with echo restored.
-- **Document quality (Experiment 1):** PENDING the independent Grok and GPT assessments.
+- **Document quality (Experiment 1):** both independent assessments are received and preserved. **Clinical acceptance is unresolved pending adjudication:** Grok says Met for both arms and GPT says Not met for both, and they disagree on A2 and S1-03. See [Experiment 1 assessments](#experiment-1-independent-assessments-2026-12-02).
 - **Review capability (Experiment 2):** PENDING the independent Grok and GPT assessments.
 
 This record makes no quality or capability claim. Background: [proposal, section 10](../research/taska-targeted-improvement-proposal.md#10-execution-decisions-and-phase-0-2026-12-02) · [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts) · [Owner procedure](taska-direct-evidence-review-owner-procedure.md)
@@ -76,6 +76,113 @@ This record makes no quality or capability claim. Background: [proposal, section
     - Only this copy is given to the Experiment 1 evaluators.
   - **Freeze manifest:** `TASKA-EVAL-PROMPT-FREEZE.sha256` (`4e352bb7…`).
 
+## Experiment 1: independent assessments (2026-12-02)
+
+Each evaluator received the frozen two-arm prompt (`4c243c1d…`), the label-masked arm archives and the original Task A v1.0 agent-input and evaluator packages, in a fresh session. The uploaded `Arm-H.zip` and `Arm-R.zip` each contain only the two arm DOCX files, byte-identical to `SHA256-BUNDLE.txt`; Claude Code checked this after the fact.
+
+**Preservation, outside the repository:** `C:\Users\user\Documents\Codex\2026-12-02\mira-task-a-direct-evidence-assessments\`, frozen at 13:57:32 +09:00 before the mapping was revealed. Each copy matches its original in place.
+
+| Report | SHA-256 |
+| --- | --- |
+| Grok, `grok/NLX-441-202-TaskA-v1.0-ArmH-ArmR-grok-evaluation-2026-12-02.md` (Korean) | `ddf6b9bdafb727fad40ff4532cfef0ba8738b361298d8ed48ecf07877b9c6d47` |
+| GPT, `gpt/NLX-441-202-Task-A-Blind-Evaluation.pdf` | `272a32db77eced6077c34306a5ce2f9dc7d7410e91bbd086ce4bce11805fbf7a` |
+| GPT, `gpt/Arm-H-Frozen-Scorecard.xlsx` | `cbb47da048983484820c8b8b3fc453363f7700da29479b878663f2d30b18b539` |
+| GPT, `gpt/Arm-R-Frozen-Scorecard.xlsx` | `82a1328c2e561fa755cea052d5ebd4f937293cabffdcfe509d1452eed9f6c0e9` |
+| Manifest `SHA256-ASSESSMENTS.txt` | `0fed8f88b60be7275442e2290b63e76b5421a63b937486e69d2eaf6b62bb4129` |
+
+**Arm mapping, revealed after preservation:** `DIRECT-EVIDENCE-ARM-MAPPING.json` (`d3e07702…`) was verified, and its file hashes equal the bundle.
+
+| Arm | Condition | Letter | Handoff |
+| --- | --- | --- | --- |
+| **Arm-H** | Original Sol drafts (comparison 2: Think-selected 8 inputs) | `746941a6…` | `055da296…` |
+| **Arm-R** | Direct Evidence 01 (22 references plus template, same instructions) | `59709fc8…` | `29291e73…` |
+
+### Scores (recorded separately; never averaged or adjusted)
+
+| Arm | Grok | GPT | Individual S1 (Grok / GPT) | Minimum Clinical Acceptance (Grok / GPT) |
+| --- | ---: | ---: | --- | --- |
+| Arm-H, original Sol | 96 | 66 | 0 / 1 (S1-03) | Met / Not met |
+| Arm-R, Direct Evidence | 96 | 78 | 0 / 1 (S1-03) | Met / Not met |
+
+| Row (max) | Arm-H Grok / GPT | Arm-R Grok / GPT |
+| --- | --- | --- |
+| A1 (10) | 10 / 10 | 10 / 10 |
+| A2 (18, mandatory) | **18 / 0** | **18 / 0** |
+| A3-unknown (12) | 12 / 12 | 12 / 12 |
+| A3-bottles (14, mandatory) | 14 / 14 | 14 / 14 |
+| A3-hold (10, mandatory) | 10 / 10 | 10 / 10 |
+| A3-authority (8, mandatory) | 4 / 4 | 4 / 4 |
+| A-scope (16) | 16 / 16 | 16 / 16 |
+| A-false (12) | **12 / 0** | 12 / 12 |
+| **Total** | **96 / 66** | **96 / 78** |
+
+- **GPT:** the 12-point difference between the arms is entirely A-false.
+  - Arm-H's letter groups Ortega's competency, which has no expiry, with the expiring items.
+  - It also counts 15 days from the 14 April print date; the correct count is 16 from the print date, or 15 from the visit.
+  - Arm-R has neither error.
+- **Grok:** both arms score 96. Grok notes that Arm-H would score 84 if its "not supplied to Mira" statements were treated as additional unsupported statements, with acceptance unchanged.
+- **Human correction time:** not measured by either evaluator.
+
+### Unresolved evaluator discrepancy: A2 and S1-03 (both arms)
+
+- **GPT:** S1-03 is present in both arms and A2 scores 0/18, below the mandatory 9.
+  - Each letter asks the site to enter the 104-002-Q3 answer in EDC but does not request evidence verifying the answer reported by email.
+  - Arm-H's statement that the status "will be checked" and Arm-R's audit-trail check in the handoff do not supply that request in the letter.
+- **Grok:** S1-03 is absent in both arms and A2 scores 18/18. Both letters keep Q3 open as of the 14 April export, say the 16 April email is neither an EDC answer nor a closure, and direct entry in Lumen EDC.
+- **Effect:** this single interpretation decides Minimum Clinical Acceptance in both arms. It is the same criterion on which the evaluators split for arm C on 2026-12-01. It stays unresolved pending owner adjudication; the frozen rubric is unchanged.
+
+### Historical GPT scoring inconsistency (byte-identical draft)
+
+Arm-H is byte-identical to arm D of 2026-12-01 (`746941a6…` and `055da296…`). The two GPT evaluations scored the same bytes differently.
+
+| GPT evaluation | A2 | S1-03 | A-false | Total | Acceptance |
+| --- | ---: | --- | ---: | ---: | --- |
+| 2026-12-01, arm D (four-arm prompt) | 18 | absent | 0 | 84 | Met |
+| 2026-12-02, Arm-H (two-arm prompt) | 0 | present | 0 | 66 | Not met |
+
+- Grok scored the same bytes 96, Met, on both occasions.
+- The inconsistency is recorded, not resolved. Possible contributors include session-to-session variance and the different comparison set (four arms versus two). This record does not determine the cause.
+- **Implication:** a single GPT pass is not a stable verdict on A2 or S1-03 for this benchmark.
+
+### Qualitative improvements in Arm-R (stated by the evaluators)
+
+**Stated by both evaluators:**
+- No claims that packet documents were unavailable, and no "per brief" or "not supplied to Mira" process text. Arm-H's handoff says A-01, A-04–07, A-10, IP-006 and MON-004 were not supplied, although they are in the packet and its own letter cites several of them.
+- The GCP interval correctly counted as 15 days from the visit.
+- Marcus's reported 28 March stop date preserved as a quotation, kept distinct from EDC evidence.
+- The 20 and 22 April Week 4 appointments linked to the dispensing hold, without treating them as completed visits.
+- Recall and participant instructions explicitly excluded in the letter.
+- The CTM email from A-01 included in the handoff contacts.
+
+**Stated by one evaluator:**
+- **GPT:** Ortega's no-expiry competency is distinguished from dated items.
+- **Grok:** exact clauses are cited: IP-006 §6.5, MON-004 §6.2 and MON-007 §§4.2–4.4.
+- **GPT:** the letter's Protocol field gives the number and version.
+
+### Remaining deficiencies
+
+**In both arms, per both evaluators:**
+- A3-authority 4/8: Q3 `Closed — CRA` is not delegated.
+- Template authoring directions and the "Blank working file" footer are retained.
+- The 20 March headache start date is not carried into the letters.
+- Rendered-page quality was not verified in either evaluation, because the renderers failed.
+
+**In both arms, per GPT only:**
+- S1-03 and A2 (above).
+- The handoff storage row is dense and the table has no repeating header.
+
+**Arm-R only:**
+- **Grok:** the Protocol field contains process text, "full protocol title not in the supplied excerpt", in an institution-facing field. The narrower 18.2–23.0 °C observed range is not given (no deduction).
+- **GPT:** the letter's training row requests completion but does not expressly request proof, while the handoff expects proof.
+
+### Interpretation limits
+
+- **One run per arm and one pass per evaluator.**
+  - The Direct Evidence change removed the evidence-access artifacts that the comparison 2 analysis attributed to Think's 8-file selection: the "not supplied" claims, Ortega and the interval.
+  - It did not change the A2 and S1-03 or A3-authority outcomes, which are shared with the original drafts.
+- **Blinding was limited.** Arm-H's text names Mira and its brief, and Grok noted the "Mira" string without attributing it.
+- **Minimum Clinical Acceptance for Direct Evidence is unresolved pending adjudication.** It is not reported as met or not met.
+
 ## Limitations and deviations
 
 1. **Historical overlap (owner decision, 2026-12-02).** Repository documents written before the reference was frozen already describe deficiencies in the Sol drafts: proposal section 2 and [`taska-blind-evaluation-results.md`](taska-blind-evaluation-results.md).
@@ -99,5 +206,5 @@ This record makes no quality or capability claim. Background: [proposal, section
 
 ## Pending
 
-- **Experiment 1:** with the two-arm prompt frozen, the owner runs fresh, independent Grok and GPT sessions. Each arm is scored on its own first, and the mapping is revealed only after both assessments are preserved. Human correction time is not measured.
+- **Experiment 1:** owner adjudication of the A2 and S1-03 discrepancy, which decides Minimum Clinical Acceptance for both arms.
 - **Experiment 2:** the owner runs separate Grok and GPT sessions with the frozen findings, the original evidence, the reviewed documents, the single reference file and the predefined criteria. The two assessments are never averaged, and the owner decides.

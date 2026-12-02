@@ -536,3 +536,13 @@ Owner decision, 2026-12-02, on the [targeted improvement proposal](research/task
 
 [Results](experiments/taska-direct-evidence-review-01-results.md)
 
+**Amendment (2026-12-02): Experiment 1 assessed.**
+- Arm-H is the original Sol drafts and Arm-R is Direct Evidence.
+  - **Grok:** 96 and 96, Met.
+  - **GPT:** 66 and 78, Not met on A2 and S1-03.
+- **Recorded separately, not averaged.**
+- **Minimum Clinical Acceptance:** unresolved pending owner adjudication of the A2 and S1-03 discrepancy.
+- **The GPT result for the byte-identical Sol draft changed** from 84 (Met) on 2026-12-01 to 66 (Not met). It is recorded as an evaluator inconsistency.
+- **What Direct Evidence changed:** it removed the evidence-access defects attributed to the 8-file selection. It did not resolve A3-authority or the A2 and S1-03 question.
+- **No design decision is taken from this single run.**
+
