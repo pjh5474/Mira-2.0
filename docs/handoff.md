@@ -40,7 +40,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - **Document Review** is a core feature: Judge proposes corrections, the user approves each one, the Harness revises, and Judge re-reviews.
 - **P1** is redesigned as a per-deliverable output binding, with no fallback to the first template.
 - **Main cause (confirmed):** evidence access. Every confirmed Luna deficiency, and most of Sol's residual ones, trace to a source one agent read and the other did not receive, or that neither saw. Sol's remaining drafting errors were made with the source in hand.
-- **Code:** unchanged at `37787f6`. `mira-dev` is echo `c1aeb6f7` at the $2.00 case budget.
+- **Code:** unchanged at `37787f6`. `mira-dev` is echo `e89a5f0e` (after S0) at the $2.00 case budget.
 
 **Status (2026-12-02): Phase 1 executed, Phase 2 offline work complete; independent evaluation pending.** [Results](experiments/taska-direct-evidence-review-01-results.md)
 - **Execution PASS:** three runs (letter, handoff, review) passed every gate, with $1.48 total estimated spend and no retries. Echo was restored at `c1aeb6f7` and verified. Evidence manifests were frozen before assessment.
