@@ -35,6 +35,39 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Current state (2026-12-02).** The owner accepted the evidence-loss investigation and decided Decisions 1–6. [ADR-49](decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts) · [Proposal, revised](research/taska-targeted-improvement-proposal.md)
+- **Evidence access (1b):** user-provided and explicitly selected documents go to the Writer as originals by default. The same applies to Review.
+- **Document Review** is a core feature: Judge proposes corrections, the user approves each one, the Harness revises, and Judge re-reviews.
+- **P1** is redesigned as a per-deliverable output binding, with no fallback to the first template.
+- **Main cause (confirmed):** evidence access. Every confirmed Luna deficiency, and most of Sol's residual ones, trace to a source one agent read and the other did not receive, or that neither saw. Sol's remaining drafting errors were made with the source in hand.
+- **Code:** unchanged at `37787f6`. `mira-dev` is echo `3aa50c2c` at the $2.00 case budget.
+
+**Next step: two prepared experiments, awaiting owner authorization.** [Execution plan](research/taska-targeted-improvement-proposal.md#9-execution-plan-for-the-owner)
+- **Experiment 1, Direct Evidence:**
+  - two owner-direct Writer runs (`custom-document-task`) in a fresh case;
+  - each run gets the 22 references plus its own template and Sol's byte-identical production instructions (`868b4286…`, `b47ad828…`);
+  - $2.00 of reservations, blind scoring afterwards.
+- **Experiment 2, Standalone Judge review:**
+  - one Claude Harness run following the `document-review` Skill in a fresh case;
+  - inputs: the 24-file packet, checked copies of Sol's two drafts and the verbatim request;
+  - no Writer notes, briefs, Think reply or evaluation material;
+  - $1.00 of reservations.
+
+  Think as reviewer is infeasible within 16 reads. The existing Judge route cannot target uploaded documents.
+- **Shared setup:** one `mode:live` deployment, then echo restoration. Prepared inputs and hashes are under `runs/taska-direct-evidence-01/prepared/` and `runs/taska-review-01/prepared/`.
+- **Blockers:**
+  - owner authorization;
+  - the Grok evaluation and the known-deficiency reference frozen outside the workspace, with hashes and pass thresholds;
+  - blind scoring arranged;
+  - an owner choice on the optional addendum arm and on the no-code review runtime.
+- **Afterwards:**
+  1. design approval;
+  2. one change set: P1 plus the P0-A evidence set and wrapper;
+  3. the Document Review route gaps (standalone target, full evidence and request, explicit defer, file base, re-review inputs);
+  4. paid acceptance, as a regression check only, because quality claims need the held-out task.
+
+**Earlier proposal (2026-12-02, superseded by the revision above).** Proposed order: P1 first, then the no-code experiments, then the P0-A change set, then P0-B only if the review found new issues.
+
 SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths and proposal visibility are locally verified and live-unverified. [Closure](experiments/cra-monitoring-sim-orchard-results.md)
 
 **Revision provenance** is complete.
@@ -80,15 +113,6 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
 - Still outstanding:
   - independent CRA validation of the answer key;
   - human correction time.
-
-**Targeted improvement proposal prepared (2026-12-02; awaiting owner decision, nothing implemented).** [Proposal](research/taska-targeted-improvement-proposal.md)
-- **Main cause (confirmed):** evidence access. Every confirmed Luna deficiency, and most of Sol's residual ones, trace to a source that one agent read and the other did not receive, or that neither saw. Both the 16-read allowance and the 8-file cap bind.
-- **Drafting errors:** Sol's remaining errors were made with the source in hand.
-- **Proposed order:**
-  1. P1 output contract (local only);
-  2. the no-code Direct Evidence check (owner-direct Writer route) and the Semantic Review experiment (fresh case), each paid and needing authorization;
-  3. the P0-A change set (raise the cap, disclose withheld inspected sources, keep availability statements in `notes.md`, pass the original request) with one blind-scored Sol rerun;
-  4. the P0-B product change only if the review finds new issues.
 
 **Next session (previous):** the prepared "Task A Comparative Evaluation Closure and Targeted Improvement Planning" request (done above). Implementation is not authorized.
 - **Priorities:**

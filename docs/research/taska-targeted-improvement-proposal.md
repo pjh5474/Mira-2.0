@@ -1,6 +1,6 @@
 # Task A targeted improvement proposal (P0-A, P0-B, P1)
 
-Proposal only, prepared 2026-12-02. **Nothing here is implemented, deployed or authorized.** No paid call, Studio operation or benchmark change was made.
+Prepared 2026-12-02 and revised the same day for owner decisions 1–6 (section 4). **Nothing here is implemented, deployed or authorized.** No paid call, Studio operation or benchmark change was made. The two experiments are prepared, not run.
 
 Scope:
 - It covers ADR-47 P0-A, P0-B and P1 for Task A.
@@ -9,7 +9,7 @@ Scope:
 
 **Sources:**
 - **GPT evaluation:** `Documents/Codex/2026-12-01/mira-task-a-blind-comparative-evaluation/outputs/NLX-441-202-Task-A-v1.0-Blind-Evaluation.md`, SHA-256 `de4a0af9…dd16`, re-verified 2026-12-02.
-- **Grok evaluation:** supplied as text by the owner. It has no file or hash yet, and the owner should save it outside the workspace before it is used as reference material.
+- **Grok evaluation:** supplied as text by the owner. The owner preserves it outside the workspace (Decision 6). It is not copied here.
 - **Preserved run evidence:** `runs/taska-luna-02/` and `runs/taska-sol-02/`, in particular `think-model-requests.json` (`documentReads`), `think-proposals.json`, and the Writer `notes.md` files.
 - **Summaries:** [Comparison 2](../experiments/taska-comparison-2-results.md) · [Blind evaluation](../experiments/taska-blind-evaluation-results.md) · [ADR-47](../decisions.md#adr-47-task-a-comparative-outcome-and-improvement-priorities) · [ADR-48](../decisions.md#adr-48-proposed-direct-evidence-and-context-augmentation-not-authorized)
 
@@ -66,136 +66,261 @@ The packet has 24 files: 22 references and 2 templates. All 24 total about 0.45 
   - read draft blocks and tables through the reader.
 
   One turn can review several proposals together. Draft reads share the turn's 16-read allowance with source re-reads. `maxRequests` is 2 per case, so the review is the case's last turn. It is never triggered automatically.
-- **Judge and revise:** an owner-triggered Judge exists for any finished Writer run (`src/studio/api.ts:444`) and reviews only that run's inputs. It is not needed for P0-B (see section 5).
+- **Judge and revise:** an owner-triggered Judge exists for any finished Writer run (`src/studio/api.ts:444`) and reviews only that run's inputs. With the revise route, it is the base for Document Review (sections 6 and 7).
 - **Revision path:** a new proposal with `previousProposal` re-runs the Writer on the prior draft with a newly chosen file set, under the same owner approval. It is the correction path that keeps review separate from changes.
 - **Records already pinned:** proposal digests, `productionInputs` and the Writer wrapper version and SHA-256.
 
-## 4. P0-A Evidence accessibility
+## 4. Owner decisions (2026-12-02)
 
-**No-implementation alternative (run first): the Direct Evidence check.**
-- **Runs:** two owner-started Writer runs through the owner-direct route, in a fresh experiment case with the same frozen 24-file packet. One run is the letter and one the handoff.
-- **Inputs:** all 22 references plus only that deliverable's template. One template per run, so the P1 defect cannot occur.
-- **Instructions:** the A-00 request, the production wrapper of version `2026-12-01.2` copied verbatim, and Sol's original brief for that deliverable, unchanged.
-- **What it isolates:** the effect of access, holding the brief and the Writer model constant.
-- **Cost:** about 2 × $0.35–0.70 of Sonnet, planning only, plus two Writer placements.
-- **Decision value:** it measures the *ceiling*, a Writer holding every reference, together with its cost. That shows whether access improvements are worth building, and how much of the gain depends on 1b rather than on 1. It does not measure what change 1 delivers, because under change 1 Think still chooses the files.
+The owner accepted the evidence-loss investigation as the basis for the next design iteration and decided the following. [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts)
 
-**Minimum changes, if the check confirms the benefit.** One change set and one wrapper-version bump. New fields are optional, so historical digests are unchanged.
+1. **Option 1b is included.** Files the user uploaded, and project documents the user explicitly selected for the task, go to the Writer as originals by default, within the authorized task scope. Raising the file-count limit alone is not enough. Think supplements this evidence with project context, organizational guidance, SOPs and retrieved knowledge; it is not a mandatory selection bottleneck. The same principle applies to Review. Authorization, input integrity, version pinning, approval digests, privacy and resource boundaries are preserved.
+2. **Direct Evidence runs before any implementation change.** Prepare only; the owner authorizes paid execution and performs the Studio operations.
+3. **Semantic Review becomes a Standalone Judge experiment.** Document Review is a core product feature: standalone review of CRA-authored or external documents, and integrated review of Mira artifacts.
+4. **Review and revision responsibilities:**
+   1. Think understands the task and retrieves context.
+   2. Judge reviews and proposes evidence-grounded corrections.
+   3. The user approves, rejects or defers each proposed revision.
+   4. The Claude Harness applies the approved revisions to the pinned version.
+   5. Judge re-reviews for implementation accuracy and unintended changes.
 
-1. **Raise `ProductionInput.files.max`** from 8 to a value derived from the Writer's limits (40 inputs, 100 MiB) and the measured Writer cost, not from this packet's size. Update the `proposeDocument` description from "choose by relevance" to "attach every original the deliverable depends on, including those you summarized". About 2 lines plus tests.
-2. **Tell the Writer which inspected sources exist but are not attached.** Pass `scope.inspectedNotAuthorized` alongside `citedNotAuthorized` with this wording: "exists in the case and was read by Think; not attached to this run". About 3 lines.
-3. **Keep availability out of the deliverable.** Add one wrapper rule: statements about which files this run received belong only in `notes.md`. In the document, content that depends on an unattached source is either supported by Think's verified excerpt with its location, or marked for owner confirmation. The document must never say a record does not exist or was not provided to the project. About 1 line.
-4. **Label three kinds of content in the wrapper:**
-   - attached originals, which the Writer verifies;
-   - Think-verified excerpts with locations, which the Writer treats as verified by Think and does not re-verify;
-   - Think's interpretation, which is unverified.
+   Judge never modifies the original. Whether review is worth having does not depend on it finding errors absent from the Writer notes.
+5. **P1 is redesigned** as per-deliverable output-to-template binding. Ambiguous multi-template associations must not fall back silently to the first template. Implementation waits for approval of the revised design.
+6. **Evaluation reference.** The owner preserves the Grok evaluation and prepares the known-deficiency reference outside the execution workspace. The review agent never receives it. Both evaluations stay separate, including their disagreements.
 
-   No schema change: the proposal already carries `inspected` flags and the brief carries locations. About 2 lines.
-5. **Pass the booked request text and its SHA-256 to the Writer** as a labelled section (ADR-48 change 3), recorded through `writerInstructions`. About 5 lines.
-6. **Optional, low priority: report available sheets on a bad sheet name.** An unknown `sheet` should return the workbook inventory instead of only failing. That would have recovered Luna's 3 failed reads. Hypothesis only; it is a small reader change.
+## 5. Experiment 1: Direct Evidence (prepared, not run)
 
-| | Benefit | Risk |
+**Question:** with the brief, Writer model and execution conditions held constant, how do Sol's two drafts change when the Writer receives every reference in the packet instead of Think's eight-file selection?
+
+### Route inspection (confirmed in code at `37787f6`; `src/` is unchanged since)
+
+- **Full reference set without the eight-file limit: yes.** The owner-direct route `POST /api/studio/cases/:id/runs` (Studio "작업 시작" form, task `custom-document-task`) takes any uploaded case files. The only limits are the Writer's 40 inputs and 100 MiB (`src/agents/document-agent.ts:32`, `:469`) and 20,000 characters of instructions (`src/studio/api.ts:32`). Each run here has 23 inputs of about 0.45 MB.
+- **Each Sol brief against its own template: yes.** Production Writers already ran with task `custom-document-task` and the same `startRun` path (`src/studio/api.ts:423`), so the task Skill, conventions and harness are the same. The effective production instructions (platform wrapper plus brief) were rebuilt offline from the preserved proposals and match the SHA-256 values recorded in the case ledger:
+  - letter `868b4286…83f4` (4,243 characters);
+  - handoff `b47ad828…c882` (5,645 characters).
+
+  Pasted verbatim, the Writer receives byte-identical instructions. One template per run, so the P1 defect cannot occur.
+- **Writer model and conditions unchanged: yes,** by redeploying `mode:live` as in comparison 2:
+  - `claude-sonnet-5-5`;
+  - lean tool profile, 30 turns;
+  - $1.00 per run (`MIRA_BUDGET_RUN_USD`);
+  - 30-minute deadline.
+
+  A fresh case with no Think runs has no protected Think allocation (`src/studio/ledger-core.ts:93`), so both $1.00 runs fit the default $2.00 case budget without an override.
+- **Statements in the briefs about unavailable documents: yes, and they conflict with the expanded input set.** The briefs are not modified. Recorded conflicts:
+  - **Letter:**
+    - "sources not attached to this proposal (likewise A-01 and A-04–07) are available to owner only; use evidence summaries above";
+    - "A-08–10 and A-12–14 original contents not inspected by Mira beyond inventories".
+  - **Handoff:**
+    - "Contacts A-16b p1 §5.5 (inspected; not attached)";
+    - "Sample A-01 p1 (inspected not attached)";
+    - "Calibration cert and other packet originals not provided to specialist; do not assert unverified details".
+  - **Wrapper (both):** "Think inspection status for the selected inputs" lists only the original eight files.
+
+### Unavoidable differences (recorded, not hidden)
+
+| Difference | Effect | Handling |
 | --- | --- | --- |
-| 1 | Closes causes 5–7, where Think read the source but withheld it. **It does not reliably close causes 1, 2 and 4**, which involve sources Think never read successfully (A-08, A-04–A-06 and A-14 for Luna; A-02 in both arms): Think cannot attach a file it does not know it needs. | More Sonnet input; a less focused Writer; an unchanged reservation that may bind. |
-| 1b (owner option) | **Platform default:** attach the case's user-provided references within the Writer limits, whatever Think read. This is the only change here that reliably closes causes 1, 2 and 4. It is ADR-48 layer 1, and its scope is ADR-48 open decision 2. | The same as 1, plus the scope question, so that the default does not become "send every project document". |
-| 2–4 | Removes cause 5, the false claims about availability, even when files are withheld. | Too little on its own: the content is still missing (D would still lack the SOP basis). |
-| 5 | Restores the user's own wording, for example the A-00 drafting requirements. | Benefit is a hypothesis (cause 3). |
+| Input set: 22 references plus one template instead of 8 files. The 22 include the A-00 request document and A-MANIFEST. | The intended variable. | None |
+| The brief and wrapper describe the original attachments (the statements above). | May suppress use of the newly attached files, or still yield "not supplied" text. | **Primary arm: verbatim**, the cleanest single-variable test. An optional second pair adds one owner sentence outside the brief: "All packet references are attached to this run; statements in the brief about files not attached describe an earlier proposal." It changes the instruction hash, so it is recorded as its own arm. Run it only if the owner wants to separate this effect. |
+| Role labels. On the direct route, non-template inputs carry no role; production labelled them `reference`. The template label is identical. | Minor. | Recorded |
+| No `expectedSha256` pin. The direct route does not pass approved digests. The Writer still computes and records each staged input's SHA-256 (`src/agents/document-agent.ts:471–473`). | Integrity is checked before and after the run instead of being enforced at start. | Compare the case file hashes with `prepared/packet-expected.sha256` before start, and the run's recorded input hashes after it. |
+| No proposal, digest, approval card or `productionInputs`; the run is labelled `custom-document-task`. | Experiment path only, not the product path. | Recorded |
+| New deployment and version IDs. | None expected. | Recorded |
 
-**Acceptance experiment** (paid, needs authorization): one Sol rerun of Task A on the frozen packet with changes 1–5 (and 1b if chosen), then blind scoring by the same two evaluators. Report the two evaluations separately.
+### Prerequisites
 
-The changes were derived from Task A's findings, so this rerun is a **regression check on known failure modes, not evidence of quality**. A quality claim needs the held-out task (ADR-48).
+1. Owner authorization:
+   - a `mode:live` deployment of the unchanged code;
+   - up to $2.00 of Writer reservations (2 × $1.00);
+   - about 2 × 3,900 planned instance-seconds of compute;
+   - echo restoration afterwards.
+2. Owner choice: the verbatim arm only (recommended), or also the addendum arm (another $2.00 in a second fresh case).
+3. Blind scoring arranged by the owner with both evaluators on the frozen rubric, the outputs anonymized as a new arm.
+4. Claude Code setup: done locally, no cost (section 9).
 
-Pass criteria:
-- no draft states that a packet record is unavailable;
-- no deficiency of the access type (causes 1–7) recurs;
-- no new S1 error;
-- Writer spend within its reservation.
+## 6. Experiment 2: Standalone Judge review (prepared, not run)
 
-Local checks before that run:
-- regression tests that fail on the old code, for the cap and the wrapper content;
-- all preserved proposal digests (SIM-KESTREL `9f0faf78…` and the Task A proposals `6c264715…`, `faf6e704…`, `14f60084…`) recompute unchanged.
+**Question:** can Mira's review capability independently identify omissions, factual inconsistencies and cross-document discrepancies in two finished documents? Can it ground each finding in the original evidence and propose usable corrections, without making clinical decisions?
 
-## 5. P0-B Post-production semantic review
+### Which runtime to use
 
-**What exists already** is in section 3: a later Think turn can review all completed proposals together with `getDocumentProduction` and the reader.
+- **Think as reviewer: not feasible within existing limits.**
+  - Review through Think shares one turn's 16 original reads between the drafts and the sources.
+  - A DOCX needs an outline read plus block or table reads.
+  - A workbook needs an inventory read plus ranges of at most 48 cells; A-09 alone has 46 dated rows, about five range reads.
+  - Checking two drafts against the ~20 sources they cite needs well over 16 reads.
 
-**Limits** (confirmed):
-- **Owner-initiated only.** Nothing runs automatically.
-- **Shared read allowance.** The review shares 16 reads between the drafts and the sources.
-- **Last turn.** It is the case's last turn.
-- **Not possible in the closed Sol case.** The case budget is back at $2.00, with $0.77 spent, which is below Sol's $2.00 request reservation.
+  This matches Decision 4, in which Judge reviews and Think retrieves context.
+- **The existing Judge route: not usable for this design without code.**
+  - It reviews only a Writer run in the same case (`src/studio/api.ts:446`).
+  - It receives that run's input subset and the Writer's instructions, not the user's request.
+  - It includes the run's `notes.md`, which Decision 3 prefers to withhold.
+  - It requires outcome `succeeded`, and both Sol runs are `collected`.
+  - The admin `import-run` route (`src/index.ts:200`) can register a preserved run in a new case, but it has the same notes, outcome and one-run-per-review limits, so it cannot review the two documents together.
+- **Recommended for the first experiment (no code):** the Claude Harness on the owner-direct route, following the existing `document-review` Skill. The Skill is already installed in the harness image (`src/tasks/skills.ts`). It is the Judge's own method and output schema (`findings.json` with location, claim, problem, evidence quotes, recommendation and category), and it suits Decision 3's required fields.
 
-The architecture supports multi-draft review **without** a Judge or a new orchestrator.
+**Differences from a true Judge run (recorded):**
+- **Role:** it runs as role `writer` with the Writer conventions (`RUN_CONVENTIONS`), not `JUDGE_CONVENTIONS`. The Skill's description says "Use for a Judge review run only".
+- **Findings:** they are not parsed into the Studio findings panel. Claude Code validates `findings.json` against the Skill schema offline.
+- **Contamination check:** `judge:contamination` accepts only `judge-` run IDs. Claude Code applies the same check to this run's trace offline, with the task Skill `custom-document-task` expected and `document-revision` flagged.
+- **Model, tool profile, limits and harness:** identical to the Judge's (both Sonnet).
 
-**Smallest experiment** (Semantic Review; one paid Sol turn, about $0.1–0.3 expected against a $2.00 reservation):
-- **Fresh experiment case.** The closed Task A case and the `runs/` evidence stay untouched.
-- **Inputs:**
-  - the frozen 24-file packet;
-  - Sol's two delivered DOCX drafts and two `notes.md` files, uploaded as copies with each SHA-256 checked against `runs/taska-sol-02/artifacts/`;
-  - nothing from either evaluation.
-- **Fits the default limits.**
-  - That is 28 files, within the 40-file case limit.
-  - The notes (3,016 and 4,379 bytes) are direct text sources within the 6,144-byte limit, so reading them does not use any of the 16 original reads.
-  - A single Sol request fits the default $2.00 case budget, so no override is needed.
-- **Request:** a generic one that names no Task A facts:
+### Inputs (fresh case, all uploaded with role `reference`)
 
-  > Two drafts were produced for the attached request (A-00). Review both against the original sources and against each other. Report omissions, factual inconsistencies and cross-document discrepancies with source locations. Do not revise the drafts and make no clinical decisions.
-- **Reference set:** the owner builds the reference deficiency list for arm D from both evaluations, **outside the workspace, before the run**, recording its SHA-256. The code author does not tune the prompt to it.
-- **Scoring:**
-  - recall against the reference set, split into items already in the Writer notes and newly detected;
-  - unsupported findings, checked by the owner against the sources;
-  - whether the cross-document provenance inconsistency (cause 5) is detected;
-  - whether findings stay separate from corrections and clinical decisions.
-- **Pass threshold:** owner-set before the run. Suggested: detects cause 5 and at least half of the reference items, with at most one unsupported finding.
-- **Optional control:** a Luna turn on the same inputs, about $0.01 at a $0.10 reservation, separates the model effect.
-- **Limits of the design:**
-  - It reads uploaded copies through `readDocument`, not `getDocumentProduction`, so it measures review capability, not the product tool path.
-  - Use the extended profile (24 steps, 16 reads).
-  - Record read use, because 16 reads must cover both drafts and the source checks.
+- **The 24-file packet, with hashes checked against `prepared/inputs.txt`.** The two blank templates are uploaded as `reference` because the direct route would otherwise label them "template to complete". The instructions name them as templates for the preservation check only.
+- **Checked copies of Sol's two standalone drafts:** letter `746941a6…`, handoff `055da296…`. They were copied byte for byte from `runs/taska-sol-02/artifacts/` and verified.
+- **Instructions:** `prepared/review-instructions.txt` (2,037 characters, SHA-256 `05cfe068…`). It holds the verbatim 870-character Task A request, the two document names, the template note, and the required finding fields: location, original evidence, reason, proposed correction, and remaining verification. It ends with "review only, no document changes, no clinical decisions".
+- **Withheld:** Writer notes, Think's reply, both briefs, the answer key, both evaluations and the known-deficiency reference.
 
-**Interpretation:**
-- **If the review mostly relays the Writer's own notes** (several D issues are already listed there), the value lies in surfacing the notes to the owner, not in a new review step.
-- **If it finds the drafting errors (cause 8) and the cross-document issue,** the minimum product change is an owner-visible "Review all drafts" action after a turn's Writer runs complete. It books one Think turn with the same generic request. Whether that needs a third request per case or its own read allowance is decided from the measured read use.
+### Limits to know before execution
 
-**Separation:**
-- Review produces findings only.
-- Corrections go through a new proposal with `previousProposal`, approved by the owner.
-- Clinical approval stays human.
+- **Turns:** 30-turn lean profile.
+- **Budget:** $1.00 per run, against 2 drafts and 26 files. The historical Gate 2 Judge cost $0.19–0.23 for 14 sources and 3 artifacts; this review is larger. Estimated $0.3–0.9, which is a hypothesis. If the run stops on the turn or budget limit, its partial findings are recorded as such. A rerun at a temporary $2.00 per-run override is a separate owner decision. Raising the limit up front would break parity with the Writer runs in the same deployment.
+- **Rendering:** a LibreOffice render does not prove Word layout. Layout findings are labelled accordingly.
 
-## 6. P1 Explicit output contract
+### Assessment (by the owner, against the reference held outside the workspace)
 
-**Problem (confirmed):** run-level template selection (cause 11). The owner rejected reverse identification from the generated OOXML package.
+- **Confirmed findings:** match a reference item.
+- **Valid additional findings:** not in the reference but verified by the owner against the sources. These count as independent confirmation.
+- **Missed reference items.**
+- **False positives.**
+- **Unsupported judgments:** clinical or organizational decisions, or findings without source evidence.
+- **Usefulness of each proposed correction:** applicable as written, needs editing, or wrong.
 
-**Minimum change:**
-- **Add an optional `template` field to `ProductionInput`.** It must name a `files` entry with role `template`. It is required when `files` contains more than one template; with exactly one template, Think fills it explicitly. It is part of the digest only when present, so historical digests are unchanged.
-- **Pass the contract to the Writer.** Writer start passes `{ output, template }`. `#postprocess` verifies the contracted output against its bound template.
-- **Report other DOCX deliverables separately.** Any other DOCX deliverable (such as Luna's extra files) is reported as an "uncontracted output" with no template verdict.
-- **Keep legacy runs as they are.** Runs without a contract keep the current behaviour and are labelled as such.
-- **No other restrictions.** There is no one-template-per-proposal rule and no new approval step. Several deliverables per task stay possible through separate proposals (ADR-45).
+After scoring, the overlap with the withheld Writer notes is computed as information, not as a gate (Decision 4). Pass thresholds are set by the owner before the run and recorded with the reference hash.
 
-**Alternative requiring no implementation:** offline revalidation against the correct template, as already done for Luna. Think already tends to use one template per proposal (Sol did so on its own), but that is behaviour, not a contract.
+## 7. Design changes, after the experiments (not authorized)
 
-**Benefit:** removes a false hard failure on correct output, and verification reflects the deliverable that was authorized. **Risk:** small; the main risk is a schema mistake, which the digest-compatibility tests catch.
+### P0-A Evidence access, including 1b
 
-**Acceptance (local, no paid call):**
-- a regression test on a two-template fixture: the output is bound to the second template and is verified against it (this fails on the old code), and an extra DOCX is reported as uncontracted;
-- all preserved digests recompute unchanged;
-- a legacy-path test: a proposal without `template` keeps today's behaviour.
+1. **Default authorized evidence.** At submission, the user-provided case files, plus project documents the user explicitly selects, are recorded as the task's evidence set, pinned by name and SHA-256 (ADR-48 change 1). For today's single-case model that is the case's uploaded references. The authorized task scope is the case.
+2. **Proposals carry the evidence set automatically, within the Writer limits.** Think adds context files on top. The proposal digest covers both groups (ADR-48 change 2). The eight-file cap then applies only to Think's additions, or is replaced by the Writer limits.
+3. **Disclose what Think read but did not attach,** using `inspectedNotAuthorized`.
+4. **Keep statements about attached files in `notes.md`, never in the deliverable.** Label three kinds of content:
+   - attached originals;
+   - Think-verified excerpts with locations;
+   - Think's interpretation.
+5. **Pass the original request text and its SHA-256 to the Writer.**
+6. **Optional:** report available sheet names on a bad sheet name.
 
-The preserved Luna proposal has no contract and covered only the combined output, so it cannot reproduce the revalidation result and is not used as a replay.
+Changes 3–5 are wrapper changes, recorded under a new `WRITER_INSTRUCTIONS_VERSION`. Existing proposal digests recompute unchanged.
 
-## 7. Proposed order
+### P0-B Document Review (Decision 4 mapped to what exists)
 
-1. **P1 output contract.** Local only and fully verifiable without spend. It touches the same schema as P0-A, so land it first.
-2. **The two no-implementation experiments**, after authorization and independent of each other:
-   - the Direct Evidence check (section 4);
-   - the Semantic Review experiment (section 5).
+| Step | Existing | Gap (smallest change) |
+| --- | --- | --- |
+| 1 Think: task and context | Workspace turn, project sources | Context retrieval is the ADR-48 direction |
+| 2 Judge: review and propose corrections | Judge route, `document-review` Skill, schema-validated `findings.json` (`src/studio/findings.ts`) | (a) **Standalone target:** review pinned case files, not only a same-case Writer run. (b) **Inputs:** the task's authorized evidence set (1b) and the original request, not the Writer's subset and instructions. (c) **Writer notes:** not given to the Judge by default; an owner option for integrated review. |
+| 3 User: approve, reject or defer each finding | Studio per-finding apply/reject with owner notes; unselected findings stay open | Record **defer** explicitly. Today it is implicit. |
+| 4 Harness applies approved revisions to the pinned version | Revise route: `document-revision` Skill, `selected-findings.json`, base artifacts pinned by `expectedSha256` | Allow a pinned **case file** as the base, for standalone documents |
+| 5 Judge re-reviews for implementation accuracy and unintended changes | The Judge may target a revision run | Give that Judge the previous version and `selected-findings.json`, and a re-review instruction. Today it receives only case files, so it cannot check what was meant to change. |
 
-   They decide the cap value and whether P0-B needs any product change.
-3. **P0-A changes 1–5.** One change set and one wrapper-version bump, with local tests. Then the single acceptance rerun with blind scoring.
-4. **P0-B product change**, only if step 2 shows meaningful new findings.
-5. **ADR-48 layering and Context Augmentation on a held-out task**, which is a larger change outside this proposal.
+No new runtime, orchestrator or Skill is needed. Changes (a)–(c), defer, the file base and the re-review inputs are route and input changes in `src/studio/api.ts`, plus Studio controls. The scope is set after Experiment 2.
 
-P2 model selection and P3 presentation follow. The Sol-versus-Luna gap in decomposition (cause 9) is noted, not addressed here.
+### P1 Per-deliverable output contract (redesigned; implementation deferred)
 
-Each paid step needs explicit owner authorization, including deployment, any case-budget override and Studio operation. The benchmark, the rubric and the original artifacts stay unchanged.
+- **Contract.** A new proposal field `outputs: [{ name, template }]` replaces the single `output` for new proposals.
+  - `template` names a `files` entry with role `template`, or is `null` for an output declared to have no template.
+  - Every DOCX output is listed.
+  - A template may serve several outputs.
+  - The proposal digest and the owner's approval cover the binding. The Studio card shows it per output.
+  - Several proposals per turn (ADR-45) remain possible.
+- **Writer instructions** name each output with its bound template.
+- **Validation scope:**
+  - Each contracted output is verified against its bound template.
+  - A contracted output that is missing fails the run.
+  - A DOCX deliverable not in the contract is reported as **uncontracted**, gets no template verdict, and never counts as passing.
+- **Legacy and uncontracted runs** (historical proposals, the owner-direct route and revisions without a contract):
+  - with exactly one template input, the association is unambiguous and kept;
+  - with more than one, verification reports **"ambiguous template association, not verified"** instead of using the first template.
+
+  Historical verification reports stay as recorded.
+- **Revisions and the Judge** inherit the parent output's binding.
+- **Acceptance (local):**
+  - a two-template fixture fails on the old code;
+  - uncontracted and ambiguous cases are reported;
+  - all preserved digests recompute unchanged.
+
+## 8. Revised implementation order
+
+1. **Experiment 1, Direct Evidence,** and **Experiment 2, Standalone Judge review.** No code, one `mode:live` deployment, paid and owner-authorized, then echo restoration. Scoring follows: blind scoring for Experiment 1, owner assessment against the reference for Experiment 2.
+2. **Design approval** of P0-A (section 7), the Document Review gaps, and P1, adjusted by the experiment results.
+3. **One implementation change set:**
+   - P1 output contract;
+   - P0-A evidence set and wrapper changes;
+
+   Both touch the proposal schema and digest. Implementation includes local regression tests and digest-compatibility checks.
+4. **Document Review route changes,** with local echo tests.
+5. **Acceptance, paid, separately authorized:**
+   - one Sol Task A rerun, a regression check on the known failure modes, with blind scoring;
+   - one integrated Review, Revise and Re-review cycle.
+
+   Quality claims need the held-out task (ADR-48).
+
+P2 model selection and P3 presentation follow.
+
+## 9. Execution plan for the owner
+
+### Claude Code setup (done 2026-12-02, local, no cost)
+
+Prepared under git-ignored `runs/`, with hashes in `runs/taska-direct-evidence-01/prepared.sha256` and `runs/taska-review-01/prepared.sha256`.
+
+| File | Purpose |
+| --- | --- |
+| `runs/taska-direct-evidence-01/prepared/packet-expected.sha256` | The 24 files with role and SHA-256, from the comparison 2 case record |
+| `…/letter-instructions.txt`, `…/handoff-instructions.txt` | Byte-identical production instructions (`868b4286…`, `b47ad828…`) |
+| `…/letter-inputs.txt`, `…/handoff-inputs.txt` | Allowlists: 22 references plus that deliverable's template |
+| `runs/taska-review-01/prepared/inputs.txt` | The 26 files to upload, all as `reference` |
+| `…/documents-under-review/` and `.sha256` | Verified copies of Sol's two drafts |
+| `…/request.txt`, `…/review-instructions.txt` | The verbatim request (`b787afa4…`) and the review instructions (`05cfe068…`) |
+
+The preserved comparison 2 evidence was re-verified: 78 of 78 manifest entries OK.
+
+**Remaining Claude Code steps, after authorization:**
+- **Before deployment:** pre-execution records.
+- **Deployment:** `npm run mode:live -- --confirm` and mode verification.
+- **After each run:**
+  - capture the case ledger, run records and artifacts into the run folder;
+  - verify the recorded instruction SHA-256 (it must equal the prepared hash, or the paste deviated and is recorded);
+  - verify the recorded input hashes against the allowlist.
+- **Experiment 2 only:** the offline `findings.json` schema and contamination checks.
+- **Closure:** `npm run mode:echo` and verification; evidence manifests and result documents.
+
+The existing `runs/taska-*` evidence is used read-only.
+
+### Studio operations for the owner
+
+**Experiment 1** (case "Task A Direct Evidence 01"):
+1. Create the case, acknowledge it, and upload the 24 packet files with the comparison 2 roles: `A-16g` and `A-16h` as template, the rest as reference.
+2. **Letter run.** In the start form, choose "사용자 지정 요청" (`custom-document-task`). Paste `letter-instructions.txt` exactly. Keep all references checked and **uncheck `A-16h-wf-ho-02.docx`**. Confirm the paid run.
+3. **Handoff run.** Wait for the letter run to finish, then do the same with `handoff-instructions.txt`, **unchecking `A-16g-wf-let-01.docx`**.
+4. Do not judge, revise or retry.
+
+**Experiment 2** (case "Document Review 01", a separate fresh case):
+1. Create, acknowledge, and upload the 26 files in `inputs.txt`, all as **reference**.
+2. Start one "사용자 지정 요청" run with `review-instructions.txt` pasted exactly, with all files checked. Confirm the paid run.
+3. Do not start a revision.
+
+### Proposed budget
+
+| Item | Reservation | Expected | Compute (planned) |
+| --- | --- | --- | --- |
+| Experiment 1, verbatim arm (2 Writer runs) | $2.00 | $0.6–1.6 (comparison 2: $0.34 per run with 8 files) | 2 × 3,900 instance-seconds |
+| Experiment 1, optional addendum arm | +$2.00 | $0.6–1.6 | +2 × 3,900 instance-seconds |
+| Experiment 2 (1 run) | $1.00 | $0.3–0.9 (hypothesis) | 3,900 instance-seconds |
+| **Total without the optional arm** | **$3.00** | **$0.9–2.5** | 11,700 instance-seconds, about $0.71 at the SIM-ORCHARD rate |
+
+- Both cases stay at the default $2.00 case budget, with no `wrangler.jsonc` override.
+- Every run is confirmed by the owner.
+
+### Remaining decisions and blockers
+
+1. **Authorization:** the `mode:live` deployment, up to $3.00 of reservations ($5.00 with the addendum arm), the compute allowance, and echo restoration.
+2. **Experiment 1 arm:** verbatim only, or also the addendum arm.
+3. **Experiment 2 runtime:** confirm the no-code direct-route review and its recorded differences from a Judge run. The alternative is to first authorize the small standalone-Judge route change (section 7, P0-B (a)–(c)) and run the review as a true `judge-` run.
+4. **Blockers for Experiment 2:**
+   - the Grok evaluation preserved, and the known-deficiency reference frozen outside the workspace, each with its hash;
+   - pass thresholds recorded before the run.
+5. **Blocker for Experiment 1 scoring:** blind scoring arranged with both evaluators.
+6. **Runs stopped by the budget or turn limit:** whether a stopped run may be rerun under a temporary $2.00 per-run override.

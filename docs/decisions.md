@@ -486,3 +486,35 @@ Proposed owner direction, 2026-12-01. **Investigation and design only. Not adopt
 
   Each paid run needs separate authorization.
 
+## ADR-49 Owner decisions on evidence access, Document Review and output contracts
+
+Owner decision, 2026-12-02, on the [targeted improvement proposal](research/taska-targeted-improvement-proposal.md). The evidence-loss investigation is accepted as the basis for the next design iteration. **Implementation, deployment and paid execution are not authorized.**
+
+- **Option 1b adopted as a principle.** User-uploaded documents and project documents explicitly selected for the task go to the Writer as originals by default, within the authorized task scope.
+  - Raising the file cap alone is not enough.
+  - Think supplements this evidence with context and guidance rather than acting as a selection bottleneck.
+  - The same principle applies to Review.
+  - Authorization, integrity, version pinning, digests, privacy and resource boundaries are preserved.
+
+  This adopts the direction of ADR-48; its implementation design still needs approval.
+- **Direct Evidence runs before implementation changes.**
+  - It uses the owner-direct Writer route with the byte-identical Sol production instructions (letter `868b4286…`, handoff `b47ad828…`).
+  - Each run gets the full reference set and its own template.
+  - Differences from production are recorded, and the briefs are not modified.
+  - It is prepared only: the owner authorizes and operates.
+- **Document Review is a core product feature.** It covers standalone review of CRA-authored or external documents and integrated review of Mira artifacts.
+  - **First experiment:** a standalone review of checked copies of Sol's drafts in a fresh case.
+  - **Its inputs:** the original request and the packet.
+  - **Withheld from it:** Writer notes, Think's reply, the briefs, the answer key, the evaluations and the known-deficiency reference.
+  - **Scope:** review only.
+- **Responsibilities:**
+  1. Think understands the task and retrieves context.
+  2. Judge reviews and proposes evidence-grounded corrections.
+  3. The user approves, rejects or defers each one.
+  4. The Claude Harness applies approved revisions to the pinned version.
+  5. Judge re-reviews for implementation accuracy and unintended changes.
+
+  Judge never modifies the original. Existing capabilities (the Judge route, `document-review`, revise, `document-revision`) are reused; no separate runtime is assumed. The value of Review does not depend on it finding errors absent from the Writer notes.
+- **P1 redesigned** as a per-deliverable output-to-template binding covered by the approval digest. An ambiguous multi-template association reports "not verified" and never falls back to the first template. Implementation is deferred until the design is approved.
+- **Evaluation reference.** The owner preserves the Grok evaluation and prepares the known-deficiency reference outside the execution workspace. The review agent never receives it. Both evaluations stay separate.
+
