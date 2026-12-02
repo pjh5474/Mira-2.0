@@ -93,7 +93,7 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
   - Think discovers and supplements context, delegates and reviews.
   - Three information layers are kept distinct.
   - Today the snapshot has no layers, Writers get Think's ≤8 files, and the original request reaches neither the Writer nor the Judge.
-  - Proposed experiments: Direct Evidence (Task A ablation), Context Augmentation (held-out task) and Semantic Review (preserved drafts).
+  - Proposed experiments: Direct Evidence (Task A ablation), Context Augmentation (held-out task) and Semantic Review (copies of the preserved drafts in a fresh case).
   - Take these into the planning task. [Design note](research/direct-evidence-and-context-augmentation.md)
 - **Code and deployment:** `37787f6` (docs to `7f8166c` and later). `mira-dev` runs echo `3aa50c2c` at the $2.00 case budget.
 

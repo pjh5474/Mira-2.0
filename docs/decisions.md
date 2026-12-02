@@ -482,7 +482,7 @@ Proposed owner direction, 2026-12-01. **Investigation and design only. Not adopt
 - **Evaluation before adoption:**
   - **Direct Evidence:** a within-task ablation on Task A.
   - **Context Augmentation:** a held-out task, authored and frozen outside the workspace; it needs the layer distinction first.
-  - **Semantic Review:** on the preserved Task A drafts, with reference findings from the independent evaluations kept outside the workspace.
+  - **Semantic Review:** on copies of the preserved Task A drafts in a fresh case, never in the preserved cases, with reference findings from the independent evaluations kept outside the workspace.
 
   Each paid run needs separate authorization.
 
