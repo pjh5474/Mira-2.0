@@ -42,7 +42,25 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - **Main cause (confirmed):** evidence access. Every confirmed Luna deficiency, and most of Sol's residual ones, trace to a source one agent read and the other did not receive, or that neither saw. Sol's remaining drafting errors were made with the source in hand.
 - **Code:** unchanged at `37787f6`. `mira-dev` is echo `3aa50c2c` at the $2.00 case budget.
 
-**Next step: two prepared experiments, awaiting owner authorization.** [Execution plan](research/taska-targeted-improvement-proposal.md#9-execution-plan-for-the-owner)
+**Status (2026-12-02, Phase 0 complete): authorized, waiting for the owner's Phase 1 go.** [Decisions and Phase 0](research/taska-targeted-improvement-proposal.md#10-execution-decisions-and-phase-0-2026-12-02) · [Owner Studio procedure](experiments/taska-direct-evidence-review-owner-procedure.md)
+- **Authorized:**
+  - one `mode:live` deployment;
+  - at most $3.00 in reservations;
+  - the verbatim Direct Evidence pair (letter, then handoff);
+  - one Standalone Review run on the direct route, which is not a Judge runtime test;
+  - echo restoration.
+- **Not authorized:** retries, other arms, budget increases and code changes.
+- **Done:**
+  - pre-execution records in `runs/taska-direct-evidence-01/` and `runs/taska-review-01/`;
+  - the owner procedure;
+  - the packet source verified (24/24);
+  - all manifests verified;
+  - deployment confirmed at echo `3aa50c2c`.
+- **Pending from the owner:**
+  - the explicit go;
+  - for the review run: the owner-only reference path, SHA-256 and freeze time, and the Grok evaluation's preservation details.
+
+**Design of the two experiments (below; the open choices are now decided):** [Execution plan](research/taska-targeted-improvement-proposal.md#9-execution-plan-for-the-owner)
 - **Experiment 1, Direct Evidence:**
   - two owner-direct Writer runs (`custom-document-task`) in a fresh case;
   - each run gets the 22 references plus its own template and Sol's byte-identical production instructions (`868b4286…`, `b47ad828…`);

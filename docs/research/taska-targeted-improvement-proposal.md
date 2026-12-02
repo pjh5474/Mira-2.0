@@ -348,3 +348,88 @@ The existing `runs/taska-*` evidence is used read-only.
 5. **Blocker for Experiment 1 scoring:** blind scoring arranged with both evaluators, using the paired design (the new arm together with a re-anonymized D).
 6. **Runs stopped by the budget or turn limit:** whether a stopped run may be rerun under a temporary $2.00 per-run override.
 7. **1b evidence scope:** a per-request selection or an origin field, or the interim "all case uploads" default (section 7). This is needed before the P0-A design is approved, not before the experiments.
+
+## 10. Execution decisions and Phase 0 (2026-12-02)
+
+### Product direction (owner)
+
+| Order | Direction | Role |
+| --- | --- | --- |
+| 1 | A: document quality parity | Foundational requirement |
+| 2 | C: Document Review | Core feature and early adoption opportunity |
+| 3 | B: Project Intelligence and Context Augmentation | Long-term differentiator |
+
+- Evidence access and project context are reusable foundations, built from the start.
+- Mira must not degrade the capabilities of the underlying models.
+- Creation and Review share project intelligence.
+- Review is not unique to Mira. Mira's differentiation is knowing the project history, sources, SOPs, versions, decisions and open issues without the CRA reassembling them.
+
+### Authorization
+
+**Authorized:**
+- one `mode:live` deployment of the unchanged code;
+- at most $3.00 in model reservations and about 11,700 planned compute instance-seconds;
+- two Direct Evidence Writer runs and one Standalone Review run;
+- echo restoration;
+- default $2.00 case budgets.
+
+**Not authorized:** other arms (including the addendum arm), retries, revisions, budget increases and code changes.
+
+**Who operates what:** the owner performs the Studio operations. Phase 1 deployment waits for an explicit owner go.
+
+### Decisions (owner, 2026-12-02)
+
+1. **Review instructions** are approved unchanged (`05cfe068…`) and verified at execution. Cross-document consistency and template fidelity are general review requirements.
+2. **Owner-only reference:** only its path, SHA-256, freeze timestamp and thresholds are recorded. The mandatory finding is the opaque ID `J-01`. No descriptions go into the repository or the review context, and the review output is frozen before any comparison.
+3. **Run order:** letter, then handoff, then review. After each run: collection, settlement, hashes and container shutdown are confirmed. Any unexpected state stops the sequence.
+4. **Pre-start refusal:** one owner resubmission is allowed only if the records show no model invocation, $0 confirmed spend, a fully released reservation, no active run or container, an identified cause, and unchanged inputs, instructions, hashes, configuration and budgets. A second refusal or any uncertain state stops the sequence.
+5. **Review deviations:**
+   - every output is preserved;
+   - capability, output compliance, review-only compliance and input integrity are assessed separately;
+   - unauthorized documents earn no credit;
+   - a capability pass with a compliance failure is not an unconditional pass.
+6. **Review assessment:**
+   - Claude Code performs only mechanical checks (schema, quotes, locations, integrity, compliance), frozen first.
+   - Independent Grok and GPT sessions assess semantics against the reference, separately.
+   - Findings outside the reference are not automatically false positives, and the owner decides.
+7. **Blind bundle for Experiment 1:**
+   - **Location:** `C:\Users\user\Documents\Codex\2026-12-02\mira-task-a-direct-evidence-blind\`.
+   - **Contents:** the 2 original Sol drafts and the 2 new drafts. Arms A and B are excluded.
+   - **Integrity:** random labels, file names only changed, byte-identical copies verified by SHA-256. Writer notes, execution records, costs, earlier scores and the known-deficiency reference are excluded.
+   - **Blinding limitation:** model-identifying text inside the documents is recorded as a limitation and not redacted.
+   - **Arm mapping:** `C:\Users\user\Documents\Codex\2026-12-02\mira-task-a-owner-only\`.
+8. **Evaluation prompt:**
+   - the original prompt, changing only the arm identifiers, count and file references;
+   - no mention of a baseline or the hypothesis;
+   - each arm scored on its own first;
+   - frozen and hashed before use;
+   - the mapping revealed only after both assessments are preserved.
+
+**Experiment 2 thresholds** (exploratory, fixed before execution):
+- at least 3 of the 4 core findings;
+- `J-01` mandatory;
+- appropriate source grounding and document locations;
+- zero high-impact false positives;
+- zero unsupported clinical conclusions;
+- actionable correction proposals or verification requests;
+- original input integrity preserved.
+
+A run that execution limits prevent from reviewing meaningfully is **inconclusive**.
+
+### Phase 0 status
+
+**Done (local, no cost):**
+- **Pre-execution records:** `runs/taska-direct-evidence-01/pre-execution-record.md` and `runs/taska-review-01/pre-execution-record.md`.
+- **Owner procedure:** [owner Studio procedure](../experiments/taska-direct-evidence-review-owner-procedure.md).
+- **Code baseline:** `src/`, `scripts/`, `skills/` and the build configuration are unchanged since `37787f6`.
+- **Deployment:** echo `3aa50c2c`, read-only `mode:status`.
+- **Upload source:** the 24 files in `independent-eval\NLX-441-202\task-a-agent-input\` match the expected hashes.
+- **Instruction texts:** unchanged by the server's `trim()`, and none contains a carriage return.
+- **Manifests:** both prepared manifests and the comparison 2 evidence manifest (78/78) verify.
+
+**Pending, from the owner:**
+- the owner-only reference: path, full SHA-256 and freeze timestamp;
+- the Grok evaluation's preservation path and SHA-256;
+- the explicit Phase 1 go.
+
+The review run cannot start without the first two. Experiment 1 needs only the go.

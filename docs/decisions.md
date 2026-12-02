@@ -518,3 +518,10 @@ Owner decision, 2026-12-02, on the [targeted improvement proposal](research/task
 - **P1 redesigned** as a per-deliverable output-to-template binding covered by the approval digest. An ambiguous multi-template association reports "not verified" and never falls back to the first template. Implementation is deferred until the design is approved.
 - **Evaluation reference.** The owner preserves the Grok evaluation and prepares the known-deficiency reference outside the execution workspace. The review agent never receives it. Both evaluations stay separate.
 
+**Amendment (2026-12-02): execution authorized, with deployment pending an explicit go.**
+- **Product order:** A (quality parity), then C (Document Review), then B (Project Intelligence, the long-term differentiator), on shared evidence-access and project-context foundations.
+- **Authorized:** one `mode:live` deployment of the unchanged code, at most $3.00 in reservations, two Direct Evidence Writer runs (verbatim instructions only), one Standalone Review run on the direct route (explicitly not a Judge runtime test), echo restoration, and default case budgets.
+- **Not authorized:** retries, other arms, revisions, budget increases and code changes.
+- **Experiment execution decisions:** recorded in the [proposal, section 10](research/taska-targeted-improvement-proposal.md#10-execution-decisions-and-phase-0-2026-12-02).
+- **Owner-only reference:** recorded by path, hash and freeze time only, with the mandatory finding as the opaque ID `J-01`.
+
