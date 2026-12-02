@@ -82,19 +82,25 @@ Also keep the existing fields: `category` (as listed below), `severity` (`blocke
 - **`basis`:** `text`, `structure` or `render`. A `render` finding must cite a page you actually inspected.
 
 ## Deliverables (write only into output/)
-1. **`findings.json`:**
+1. **`findings.json`.** This example shows the shape with sample values; use your own. The allowed values are:
+   - `reviewBasis`: one of `source_verification` or `internal_document_review`;
+   - `kind`: one of the five kinds above;
+   - `reviewPriority`: `P1`, `P2` or `P3`;
+   - `basis`: one of `text`, `structure` or `render`;
+   - `pagesTotal` and `pagesInspected`: page numbers (integers).
 ```
-{ "reviewedArtifacts": ["file", ...],
-  "reviewBasis": "source_verification | internal_document_review",
-  "coverage": [ { "artifact": "file", "pagesTotal": 3, "pagesInspected": [1, 2, 3], "notes": "what was checked only as text or structure" } ],
-  "findings": [ { "id": "F-01", "kind": "...", "reviewPriority": "P1", "category": "...", "severity": "...", "confidence": "...",
-     "artifact": "file", "relatedArtifacts": ["file"], "location": "field / section / cell / page",
-     "affectedLocations": [ { "location": "...", "correction": "..." }, { "location": "...", "noChange": "..." } ],
+{ "reviewedArtifacts": ["site-letter.docx"],
+  "reviewBasis": "source_verification",
+  "coverage": [ { "artifact": "site-letter.docx", "pagesTotal": 3, "pagesInspected": [1, 2, 3], "notes": "tables checked as structure as well" } ],
+  "findings": [ { "id": "F-01", "kind": "confirmed_defect", "reviewPriority": "P1", "category": "evidence_correction", "severity": "major", "confidence": "high",
+     "artifact": "site-letter.docx", "relatedArtifacts": ["internal-summary.docx"], "location": "Section 2, visit date",
+     "affectedLocations": [ { "location": "Section 2, visit date", "correction": "state the visit date given in the visit record" },
+                            { "location": "Section 4, summary sentence", "noChange": "the same date is repeated here; it changes with Section 2, so no separate edit is proposed" } ],
      "claim": "what the artifact says", "problem": "why it is wrong, unsupported, incomplete or worth checking",
-     "basis": "text | structure | render",
-     "evidence": [ { "file": "source file", "location": "page / section / row", "quote": "short exact quote" },
-                   { "file": "artifact", "location": "page 2, signature block", "observation": "signature line is empty", "page": 2 } ],
-     "sopClassification": { "label": "as the procedure states it", "source": { "file": "...", "location": "...", "quote": "..." } },
+     "basis": "text",
+     "evidence": [ { "file": "visit-record.pdf", "location": "page 1, header", "quote": "short exact quote copied from that place" },
+                   { "file": "site-letter.docx", "location": "page 3, signature block", "observation": "signature line is empty", "page": 3 } ],
+     "sopClassification": { "label": "the classification exactly as the procedure names it", "source": { "file": "procedure.pdf", "location": "section 5.1", "quote": "short exact quote" } },
      "recommendation": "the specific correction, or who must confirm what" } ],
   "verifiedOk": ["short statements of what you checked and found correct"],
   "notChecked": ["what you could not check and why"] }

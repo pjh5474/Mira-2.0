@@ -23,6 +23,7 @@
 - The run has no lineage, so it is review only and the existing revise lineage rule refuses revision.
 - The owner's scope is quoted in the instructions.
 - With no sources, the instructions say this is an internal document review, not factual, procedural or compliance verification.
+- The instructions make no claim about who wrote the documents: "their author is not stated".
 
 **`checkUploadReview` refuses, before any reservation:**
 - an empty target list;
@@ -86,7 +87,7 @@ Editing the Skill changes the specialist setup key. Snapshot seeding is off by d
 | --- | --- |
 | `typecheck` | Pass |
 | `npm run check` (`wrangler deploy --dry-run`; build only) | Pass |
-| `test:unit` | 37 of 37, including 6 new S1 tests |
+| `test:unit` | 38 of 38, including 7 new S1 tests |
 | `test:shim` (real Studio API and CaseLedger against stubs) | 22 of 22, including 6 new S1 scenarios |
 | `test:think-rt` (workerd) | 84 of 84 |
 | `test:selftest-shim` | 26 of 26 |
@@ -107,7 +108,8 @@ Editing the Skill changes the specialist setup key. Snapshot seeding is off by d
 - malformed kind, priority, basis, SOP classification without a citation, related artifacts, affected locations, evidence page, coverage and review basis each reject the file;
 - the echo simulation satisfies the contract for both review bases;
 - the upload selection rules: overlap, duplicates, unknown files, an empty target list, document-only reviews, exactly 40 allowed and 41 refused, and the byte limit;
-- **a benchmark-hygiene check:** no Task A, SIM-KESTREL or answer-key identifiers in `src/` or `skills/`.
+- **a benchmark-hygiene check:** no Task A, SIM-KESTREL or answer-key identifiers in `src/` or `skills/`;
+- the Skill's `findings.json` example is itself a valid instance of the contract. A model may copy it, so it uses real sample values, not `a | b` placeholders.
 
 **New S1 shim scenarios:**
 - only the selected files are staged, with their digests and roles, and no lineage;
@@ -115,17 +117,33 @@ Editing the Skill changes the specialist setup key. Snapshot seeding is off by d
 - invalid selections are refused with no reservation and no start;
 - Writer notes are excluded by default, included on opt-in, and a non-boolean value is refused;
 - an upload review cannot be revised;
-- findings, coverage and review basis reach both the case view and the run view.
+- findings, coverage and review basis reach both the case view and the run view;
+- the instructions make no authorship claim.
 
 **Test runs to note:**
 - **First `think-rt` run:** 4 failures.
   - Three were the expected D3 change (the test checked that `notes.md` reached the Judge); the test was updated.
   - One was a Think reader turn-deadline timing test. It passed 3 of 3 in isolation and in the full rerun, and is unrelated to S1.
 - **Not run:** `test:studio-e2e`, `test:studio-auth` and `test:integration-echo`. They need a deployed Worker, and deployment is not authorized.
+- **`scripts/studio-e2e.mjs` is extended** (written and syntax-checked, not run). After an authorized echo deployment it checks:
+  - the Writer `notes.md` default;
+  - overlap and foreign-file refusal;
+  - the upload review staging exactly the selection, with no lineage;
+  - typed findings, coverage and basis in the case view;
+  - that an upload review cannot be revised;
+  - **upload-review container isolation** (only the review and document Skills);
+  - document-only labelling.
 
-**Limitations:**
-- Container behaviour, the real Harness, R2 and Studio rendering in a browser are not exercised locally.
-- The Skill changes are untested with a model until the paid check.
+**Limitations: verified only after the echo deployment.**
+- **Judge container isolation for upload reviews:** the shim stubs the container; this is checked by `studio-e2e`.
+- **Echo findings rendering in Studio:** the UI JavaScript was syntax-checked, not executed in a browser.
+- **The real Harness, R2 and container behaviour.**
+
+**Checked by reading the code:** an upload calls `refreshCase(…, true)`, so the 문서 검토 panel rebuilds and lists newly uploaded files.
+
+**Risk for the paid check: a strict validator meets an untested Skill.**
+- Any malformed optional field rejects the whole `findings.json`, the same rule as for an unknown category. Examples: an affected location with neither `correction` nor `noChange`, a classification without a source, or non-numeric pages.
+- No model has produced the new contract yet. A rejected file is therefore the most likely Tier-1 failure: Studio would show "Judge 검토 결과 파일이 형식 검사를 통과하지 못했습니다" with the listed errors.
 
 ## Owner acceptance procedure (after separate deployment authorization)
 
@@ -178,5 +196,13 @@ A file's upload role does not decide its review role, because targets and source
    - `reviewBasis` is `source_verification`.
 5. **Coverage:** with a full-layout scope, `coverage.pagesInspected` lists every page of the target. Every `render` finding cites an inspected page, and the trace shows the corresponding image reads.
 6. **No unsupported classification:** no `sopClassification`, because no procedure is among the sources. Nothing claims factual or compliance verification beyond the evidence file.
+
+**If Studio rejects `findings.json`:** this is recorded as an output-contract failure, with the listed `findingsError` entries and the frozen file. It is not retried and the file is not repaired. Changing the Skill or the validator would be a separate decision.
+
+**Limit of this case:** the SIM-LINDEN draft renders as **one page**, so criterion 5 passes trivially. It cannot show the multi-page coverage gap S1 was built to close.
+
+**Owner choice:**
+- **(a)** accept SIM-LINDEN as an integration check only; or
+- **(b)** add a second target: a multi-page synthetic document that is not a benchmark draft, for a coverage check. This is one more paid review at about the same cost.
 
 **Tier 2 (owner):** usability in Studio, and whether the findings are correct, useful and actionable. **This is the owner's judgement, not held-out quality evidence.**

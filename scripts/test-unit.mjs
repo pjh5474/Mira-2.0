@@ -491,4 +491,12 @@ test("S1 benchmark hygiene: production code and Skills carry no benchmark identi
   for (const r of roots) walk(r);
   assert.deepEqual(hits, []);
 });
+test("S1 document-review Skill: the findings.json example is itself a valid instance of the contract (a model may copy it)", () => {
+  const t = readFileSync("skills/tasks/document-review/SKILL.md", "utf8");
+  const m = t.match(/```\r?\n(\{ "reviewedArtifacts"[\s\S]*?)\r?\n```/);
+  assert.ok(m, "example block present");
+  const r = validateFindings(JSON.parse(m[1]));
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.equal(r.reviewBasis, "source_verification");
+});
 

@@ -97,9 +97,39 @@ check("server refuses finding ids the owner was never shown (Judge ids are JF-nn
 const noSel = await api("POST", `/cases/${cid}/revise`, { baseRunId: rid, judgeRunId: j.data.runId, applyIds: [] });
 check("revision without a selected finding is refused", noSel.status === 400);
 
+// S1: standalone review of uploaded documents chosen per request (echo; simulated findings), Writer notes default, review-only lineage
+{
+  const { readFileSync } = await import("node:fs");
+  const adm = readFileSync("runs/.admin-token", "utf8").trim();
+  const ledger = async () => (await (await fetch(`${B}/api/admin/ledger/${cid}`, { headers: { authorization: `Bearer ${adm}` } })).json()).runs;
+  const writerNotes = run.artifacts.some((a) => a.name === "notes.md");
+  const jEntry = (await ledger()).find((r) => r.runId === j.data.runId);
+  check("run review: the Writer's notes.md is not staged for the Judge by default", !jEntry.inputNames.includes("notes.md"), `(writer produced notes.md: ${writerNotes})`);
+  const target = names[0], sources = names.slice(1);
+  const overlap = await api("POST", `/cases/${cid}/judge`, { targets: [target], sources: [target] });
+  check("upload review: a file cannot be both target and source", overlap.status === 400, `(${overlap.status})`);
+  const foreign = await api("POST", `/cases/${cid}/judge`, { targets: ["not-in-this-case.docx"] });
+  check("upload review: files outside the case are refused", foreign.status === 400, `(${foreign.status})`);
+  const ur = await api("POST", `/cases/${cid}/judge`, { targets: [target], sources, scope: "e2e: full layout and content review (synthetic)" });
+  check("upload review accepted", ur.status === 202 && /^judge-/.test(ur.data?.runId ?? ""), `(${ur.status} ${JSON.stringify(ur.data).slice(0, 100)})`);
+  const u = await waitRun(cid, ur.data.runId);
+  check("upload review collected, no lineage", u.status === "collected" && u.role === "judge" && u.parentRunId === null, `status=${u.status}`);
+  const uEntry = (await ledger()).find((r) => r.runId === ur.data.runId);
+  check("upload review staged exactly the selected files", JSON.stringify([...uEntry.inputNames].sort()) === JSON.stringify([target, ...sources].sort()));
+  const cv = (await api("GET", `/cases/${cid}`)).data.runs.find((r) => r.runId === ur.data.runId);
+  check("case view carries typed findings, coverage and review basis", Array.isArray(cv.findings) && cv.findings.every((f) => f.kind) && Array.isArray(cv.reviewCoverage) && cv.reviewBasis === (sources.length ? "source_verification" : "internal_document_review"));
+  const noRev = await api("POST", `/cases/${cid}/revise`, { baseRunId: rid, judgeRunId: ur.data.runId, applyIds: [cv.findings[0].id] });
+  check("upload review cannot be revised (review only)", noRev.status === 409, `(${noRev.status})`);
+  const ud = await (await fetch(`${B}/api/echo/${ur.data.runId}/diag/skills`, { method: "POST", headers: { authorization: `Bearer ${adm}`, "content-type": "application/json" }, body: "{}" })).text();
+  check("upload review container: document-review + document Skills, no writer task Skill", /document-review/.test(ud) && /docx/.test(ud) && !["protocol-deviation-report", "document-revision", "custom-document-task", "document-edit-smoke"].some((w) => ud.includes(w)));
+  const only = await api("POST", `/cases/${cid}/judge`, { targets: [target] });
+  const o = await waitRun(cid, only.data.runId);
+  check("document-only upload review is labelled internal review", o.status === "collected" && (await api("GET", `/cases/${cid}/runs/${only.data.runId}`)).data.reviewBasis === "internal_document_review");
+}
+
 // history preserved
 const view = (await api("GET", `/cases/${cid}`)).data;
-check("case keeps every run (writer, judge, revision) and the original artifacts", view.runs.length >= 4 && view.runs.some((r) => r.runId === rid && r.artifacts.length > 0));
+check("case keeps every run (writer, judge, revision) and the original artifacts", view.runs.length >= 6 && view.runs.some((r) => r.runId === rid && r.artifacts.length > 0));
 check("budget view present (estimate, spent/reserved/remaining)", view.budget.estimate === true && view.budget.perCaseUsd === status.budget.perCaseUsd && typeof view.budget.remainingUsd === "number");
 check("acknowledgements recorded with timestamps", view.acks.length >= 1 && view.acks[0].at > 0);
 const list = (await api("GET", "/cases")).data;

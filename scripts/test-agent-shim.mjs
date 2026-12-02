@@ -309,14 +309,14 @@ if (VARIANT === "fixed") {
   };
   await scenario("S1 upload review: only the selected files are staged, pinned by digest, with target and source roles; no run lineage",
     { fixed: { http: 202, inputs: [["tpl.docx", "sha-t", "template (blank institutional form)"], ["ev.txt", "sha-e", "source document"], ["a.docx", "0", "artifact under review"], ["b.docx", "sha-b", "artifact under review"]],
-      parentRunId: null, task: "document-review", judgeRunId: true, scopeQuoted: true, internalOnlyNote: false, ledgerInputs: ["tpl.docx", "ev.txt", "a.docx", "b.docx"] } }, async () => {
+      parentRunId: null, task: "document-review", judgeRunId: true, scopeQuoted: true, internalOnlyNote: false, authorshipClaim: false, ledgerInputs: ["tpl.docx", "ev.txt", "a.docx", "b.docx"] } }, async () => {
     const { env, started } = s1Env();
     const { id, L } = await s1Case(env);
     const r = await call(env, "POST", `/api/studio/cases/${id}/judge`, { targets: ["a.docx", "b.docx"], sources: ["tpl.docx", "ev.txt"], scope: "Check section 3 dates" });
     const st = started[0];
     const entry = (await L.view()).runs[0];
     return { http: r.status, inputs: st.req.inputs.map((i) => [i.name, i.expectedSha256, i.role]), parentRunId: st.opts.parentRunId ?? null, task: st.req.task,
-      judgeRunId: /^judge-/.test(st.runId), scopeQuoted: st.req.instructions.includes("Check section 3 dates"), internalOnlyNote: /internal document review/.test(st.req.instructions), ledgerInputs: entry.inputNames };
+      judgeRunId: /^judge-/.test(st.runId), scopeQuoted: st.req.instructions.includes("Check section 3 dates"), internalOnlyNote: /internal document review/.test(st.req.instructions), authorshipClaim: /written by|not written|author is (?!not stated)/i.test(st.req.instructions), ledgerInputs: entry.inputNames };
   });
   await scenario("S1 document-only review is allowed and is labelled an internal review, not source verification", { fixed: { http: 202, staged: ["a.docx"], internalOnlyNote: true } }, async () => {
     const { env, started } = s1Env();

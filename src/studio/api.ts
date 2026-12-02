@@ -467,7 +467,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
         sel.sources.length
           ? "Review the files listed as \"artifact under review\" against the reference sources and any template supplied, following the document-review Skill."
           : "No reference sources were supplied. Review the files listed as \"artifact under review\" on their own, following the document-review Skill: this is an internal document review. Do not present any finding as factual, procedural or compliance verification against sources you were not given.",
-        "These documents were uploaded for review; they were not written by Mira. Review only: never modify, regenerate or re-issue them."
+        "These documents were uploaded for review; their author is not stated. Review only: never modify, regenerate or re-issue them."
       ].join("\n");
       return startRun(env, L, c, limits, { role: "judge", task: "document-review", instructions, inputs, label: `review of ${sel.targets.length} uploaded document(s)`,
         confirmPaid: body.confirmPaid === true, inputNames: inputs.map((i) => i.name) });
