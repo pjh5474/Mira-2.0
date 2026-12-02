@@ -94,7 +94,12 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
     - Think Consultation is a candidate.
     - The Clinical Intelligence workstream runs alongside S1–S4.
   - **S1 prepared (read-only):** see [proposal, section 8](research/mira-2-implementation-proposal.md#8-direction-refresh-and-s1-preparation-2026-12-02), covering the reused parts, the minimum changes, the safety boundaries, the acceptance procedure and six open questions.
-  - **Next:** the owner reviews and authorizes S1 implementation separately. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
+  - **S1 implemented and locally verified (2026-12-02), not deployed:** [record and acceptance procedure](experiments/s1-standalone-review-acceptance.md)
+    - Per-request review targets and sources on the Judge route; Writer notes excluded by default.
+    - Findings: kind, priority, cited SOP classification, affected locations, coverage and review basis.
+    - Studio: the 문서 검토 panel and grouped findings; findings now shown in the case view.
+    - All local suites pass. The deployed-Worker tests await a deployment.
+  - **Next:** the owner authorizes an echo deployment for the Studio acceptance, then a separate paid SIM-LINDEN check. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
 - **Pending:**
   - Experiment 2 report files for preservation;
   - the owner's adjudication;

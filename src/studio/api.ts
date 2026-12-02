@@ -13,7 +13,7 @@ export { limitsOf };
 import { isTerminal, outcomeOf, startFailureAction } from "../runtime/lifecycle";
 import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
 import type { RunRecord } from "../tasks/types";
-import { checkJudgeTarget, checkRevisionLineage, unknownIds, validateFindings, type FindingsResult } from "./findings";
+import { checkJudgeTarget, checkRevisionLineage, checkUploadReview, unknownIds, validateFindings, type FindingsResult } from "./findings";
 import { summarizeVerification } from "./verification";
 import { UTILITIES, unavailableReason } from "../utilities/contracts";
 import { readUtilityRecord, startUtility, type UtilityRecord } from "../utilities/service";
@@ -21,7 +21,7 @@ import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, typ
 import { digest, readPublishedWorkbook, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
 import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
 import { approvedSkills } from "./authored-skills";
-import { documentProductionEnabled, productionResult, productionRunId, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
+import { documentProductionEnabled, productionResult, productionRunId, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_INPUT_BYTES, WRITER_INPUT_FILES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -178,7 +178,11 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
         return { runId: r.runId, role: r.role, status: execution?.state ?? "unknown", elapsedMs: execution?.elapsedMs ?? null,
           finished: r.settled, ledger: r, artifacts: art ? [art] : [] };
       }
-      const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r };
+      const rec = await agent(env, r.runId).status().catch(() => null);
+      if (!rec) return { runId: r.runId, role: r.role, status: "unknown", ledger: r };
+      const view = runView(rec, r);
+      // A finished Judge run carries its validated findings, so the case page can show them (the same reader as the single-run view).
+      return r.role === "judge" && view.finished && rec.artifactsAvailable ? { ...view, ...findingsView(await readFindings(env, r.runId).catch(() => null)) } : view;
     }));
     c = await L.view();
     const files = (await checkLegacyText(env.MIRA_FILES, caseId, c.files)).map((file) => sourceAvailability(file, originalsEnabled(env) && workspaceProfileReady(env)));
@@ -443,7 +447,31 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   // ---- start a Judge review ---------------------------------------------------------------------------------
   if (m === "POST" && sub === "judge") {
     if (env.MIRA_JUDGE_ENABLED === "false") return json({ error: "judge review is disabled" }, 403);
-    const body = (await req.json().catch(() => null)) as { runId?: string; confirmPaid?: boolean } | null;
+    const body = (await req.json().catch(() => null)) as { runId?: string; targets?: unknown; sources?: unknown; scope?: unknown; includeWriterNotes?: unknown; confirmPaid?: boolean } | null;
+    if (body?.includeWriterNotes !== undefined && typeof body.includeWriterNotes !== "boolean") return json({ error: "includeWriterNotes must be true or false" }, 400);
+    if (body?.scope !== undefined && (typeof body.scope !== "string" || body.scope.length > MAX_TEXT)) return json({ error: `scope must be text (max ${MAX_TEXT} chars)` }, 400);
+    // ---- review of uploaded case files, chosen per request (no run lineage; review only, so revision is not available for it)
+    if (body?.targets !== undefined || body?.sources !== undefined) {
+      if (body.runId !== undefined) return json({ error: "choose either a run to review or uploaded documents, not both" }, 400);
+      if (body.includeWriterNotes !== undefined) return json({ error: "Writer notes apply only to the review of a run" }, 400);
+      const sel = checkUploadReview(c.files, body.targets, body.sources, { maxFiles: WRITER_INPUT_FILES, maxBytes: WRITER_INPUT_BYTES });
+      if (!sel.ok) return json({ error: sel.error, ...(sel.names ? { files: sel.names.slice(0, 20) } : {}) }, sel.status);
+      const pick = (n: string) => c.files.find((f) => f.name === n)!;
+      const inputs = [
+        ...sel.sources.map((n) => { const f = pick(n); return { name: f.name, key: f.key, expectedSha256: f.sha256, role: f.role === "template" ? "template (blank institutional form)" : "source document" }; }),
+        ...sel.targets.map((n) => { const f = pick(n); return { name: f.name, key: f.key, expectedSha256: f.sha256, role: "artifact under review" }; })
+      ];
+      const scope = typeof body.scope === "string" ? body.scope.trim() : "";
+      const instructions = [
+        "Review request from the owner (scope), verbatim:", "", scope || "(no specific scope given: review the documents for errors, omissions, inconsistencies and unsupported statements)", "",
+        sel.sources.length
+          ? "Review the files listed as \"artifact under review\" against the reference sources and any template supplied, following the document-review Skill."
+          : "No reference sources were supplied. Review the files listed as \"artifact under review\" on their own, following the document-review Skill: this is an internal document review. Do not present any finding as factual, procedural or compliance verification against sources you were not given.",
+        "These documents were uploaded for review; they were not written by Mira. Review only: never modify, regenerate or re-issue them."
+      ].join("\n");
+      return startRun(env, L, c, limits, { role: "judge", task: "document-review", instructions, inputs, label: `review of ${sel.targets.length} uploaded document(s)`,
+        confirmPaid: body.confirmPaid === true, inputNames: inputs.map((i) => i.name) });
+    }
     const target = c.runs.find((r) => r.runId === body?.runId);
     const rec = target && target.role !== "utility" && target.role !== "think" ? await agent(env, target.runId).status() : null; // never wake an agent for a non-container run
     const ok = checkJudgeTarget(target, rec ? { outcome: outcomeOf(rec), artifactsAvailable: rec.artifactsAvailable } : null);
@@ -452,7 +480,10 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const sourceNames = (target.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
     const prior = priorDraftInputs(c, target, "earlier draft that this run revised");
     const taken = new Set([...sourceNames, ...prior.map((input) => input.name)]);
-    const artifacts = rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key, sha256: a.sha256 }));
+    // The Writer's own notes are excluded by default so the review does not anchor on the author's account; the owner can opt in.
+    const writerNotes = (a: { name: string }) => target.role === "writer" && a.name.toLowerCase() === "notes.md";
+    const artifacts = rec.artifacts.filter((a) => a.kind === "deliverable" && (body?.includeWriterNotes === true || !writerNotes(a)))
+      .map((a) => ({ real: a.name, name: taken.has(a.name) ? `artifact__${a.name}` : a.name, key: a.r2Key, sha256: a.sha256 }));
     const inputs = [
       ...sourceNames.map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, key: f.key, expectedSha256: f.sha256, ...(f.role === "template" ? { role: "template (blank institutional form)" } : { role: "source document" }) }; }),
       ...prior,
@@ -543,7 +574,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       if (!rec) return json({ error: "unknown run" }, 404);
       const view = runView(rec, (await L.view()).runs.find((r) => r.runId === subId));
       const fr = entry.role === "judge" && rec.artifactsAvailable ? await readFindings(env, subId) : null;
-      return json({ ...view, findings: fr?.ok ? fr.findings : null, findingsError: fr && !fr.ok ? fr.errors : null, caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
+      return json({ ...view, ...findingsView(fr), caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
     }
     if (m === "POST" && sub2 === "abort") return json({ aborted: await stub.abort() });
     if (m === "GET" && (sub2 === "artifacts" || sub2 === "previews") && sub3) {
@@ -575,6 +606,11 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
 }
 
 /** Findings the Judge wrote, schema-validated. Missing, oversize, malformed, duplicate-id or unknown-category files are reported, never partially accepted. */
+function findingsView(fr: FindingsResult | null) {
+  return { findings: fr?.ok ? fr.findings : null, findingsError: fr && !fr.ok ? fr.errors : null,
+    reviewCoverage: fr?.ok ? fr.coverage ?? null : null, reviewBasis: fr?.ok ? fr.reviewBasis ?? null : null };
+}
+
 async function readFindings(env: Env, judgeRunId: string): Promise<FindingsResult> {
   const rec = await agent(env, judgeRunId).status();
   const art = rec?.artifacts.find((a) => a.name === "findings.json" && a.kind === "deliverable");

@@ -7,6 +7,8 @@ import { workspaceProfile } from "../runtime/think-accounting";
 
 export const WRITER_ARTIFACT_BYTES = MAX_FILE_BYTES;
 export const WRITER_INPUT_BYTES = 100 * 1024 * 1024;
+/** Inputs one specialist run accepts (DocumentAgent refuses more at staging; routes check first so nothing is reserved). */
+export const WRITER_INPUT_FILES = 40;
 
 export const documentProductionEnabled = (env: Env) =>
   (env as Env & { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED?: string }).MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED === "true";

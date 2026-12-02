@@ -51,6 +51,22 @@ const STR = {
   lineage: "상위 실행", started: "요청이 접수되었습니다.", errorPrefix: "오류", budgetRefused: "예산 규칙에 따라 시작할 수 없습니다", reasons: { budget_exhausted: "남은 예산이 최소 시작 금액보다 적습니다.", unreconciled_usage: "사용량이 확정되지 않은 실행이 있습니다.", budget_zero: "예산이 0으로 설정되어 있어 실행할 수 없습니다.", duplicate_active: "같은 요청이 이미 진행 중입니다. 끝난 뒤 다시 시도하세요.", duplicate_run_id: "이미 접수된 실행입니다.", ack_required: "업로드 확인이 필요합니다.", ack_expired: "업로드 확인이 만료되었습니다. 다시 확인하세요.", ack_exhausted: "이 확인으로 업로드할 수 있는 파일 수를 초과했습니다.", duplicate_name: "같은 이름의 파일이 이미 있습니다." }
 };
 
+// Standalone document review (S1): per-request targets, sources and scope; findings by kind.
+Object.assign(STR, {
+  reviewTitle: "문서 검토", reviewNote: "업로드한 문서를 독립적으로 검토합니다(검토 전용: 문서를 수정하지 않습니다). 검토할 문서와 참고 자료를 이번 요청에 맞게 고르세요.",
+  reviewTargets: "검토할 문서", reviewSources: "참고 자료 (선택)", reviewScope: "검토 범위·요청",
+  reviewScopePlaceholder: "예: 전체 레이아웃 검토 / 3절의 날짜와 수치가 참고 자료와 일치하는지 확인",
+  startReview: "검토 시작", chooseTarget: "검토할 문서를 하나 이상 선택하세요.",
+  reviewNoSources: "참고 자료 없이 검토하면 문서 자체의 내부 검토만 수행되며, 근거 자료에 대한 사실·절차·규정 준수 검증이 아닙니다.",
+  includeNotes: "작성자 메모(notes.md)도 Judge에게 제공 (기본: 제외)",
+  kindNames: { confirmed_defect: "확인된 결함", risk: "위험", verification_request: "확인 요청", editorial_suggestion: "편집 제안", finalization_check: "최종화 점검", unclassified: "종류 미지정" },
+  priority: "검토 우선순위", sopClass: "SOP 분류 (근거 절차)", affected: "해당 위치", correction: "수정 제안", noChange: "문서 수정 제안 없음",
+  related: "관련 문서", observation: "관찰", page: "페이지", basis: { text: "텍스트", structure: "구조", render: "렌더링 화면" },
+  coverage: "시각 검토 범위", pagesInspected: "실제로 본 페이지", pagesTotal: "전체 페이지", noCoverage: "시각 검토 기록이 없습니다.",
+  reviewBasis: { internal_document_review: "내부 문서 검토 — 근거 자료 대조 검증이 아닙니다", source_verification: "근거 자료 대조 검토" },
+  uploadReviewNoRevision: "업로드 문서 검토 결과입니다. 이 단계에서는 수정 요청을 지원하지 않습니다(검토 전용)."
+});
+
 const app = document.getElementById("app");
 let TOKEN = null;
 try { TOKEN = sessionStorage.getItem("mira-studio-token"); } catch { TOKEN = null; }
@@ -176,12 +192,13 @@ let HOSTS = null;      // persistent DOM hosts of the current case page
 async function showCase(id) {
   try { sessionStorage.setItem("mira-studio-case", id); } catch { /* storage unavailable */ }
   stopTimer(); clear(MAIN); alertBox("");
-  HOSTS = { files: h("div"), budget: h("div"), runs: h("div"), startForm: h("div"), utilities: h("div"), production: h("div", { hidden: true }) };
+  HOSTS = { files: h("div"), budget: h("div"), runs: h("div"), startForm: h("div"), reviewForm: h("div"), utilities: h("div"), production: h("div", { hidden: true }) };
   MAIN.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: showCases }, STR.back)), HOSTS.budget,
     h("div", { class: "card" }, h("h2", null, STR.files), HOSTS.files, uploadForm(id), representationForm(id)),
     workspacePanel(id),
     HOSTS.production,
     h("div", { class: "card" }, h("h2", null, STR.startTask), HOSTS.startForm),
+    STATUS.judgeEnabled ? h("div", { class: "card" }, h("h2", null, STR.reviewTitle), h("div", { class: "muted" }, STR.reviewNote), HOSTS.reviewForm) : null,
     STATUS.thinkTimelineEnabled ? timelineForm(id) : null,
     h("div", { class: "card" }, h("h2", null, STR.utilities), h("div", { class: "muted" }, STR.utilitiesNote), HOSTS.utilities),
     h("div", { class: "card" }, h("h2", null, STR.runs), HOSTS.runs));
@@ -514,7 +531,7 @@ async function refreshCase(id, rebuildForms) {
   if (!r.ok) return alertBox(`${STR.errorPrefix}: ${r.status}`);
   CASE = r.data;
   renderBudget(); renderFiles();
-  if (rebuildForms) { renderStartForm(id); renderUtilities(id); }
+  if (rebuildForms) { renderStartForm(id); renderReviewForm(id); renderUtilities(id); }
   renderRuns(id);
   void renderDocumentProposals(id);
   stopTimer();
@@ -639,6 +656,34 @@ function renderStartForm(caseId) {
     h("div", { class: "row" }, h("button", { onclick: () => submit(false) }, STR.start)), confirmHost, msg);
 }
 
+/** Standalone review of uploaded documents: targets and sources are chosen for this request only, never both for one file. */
+function renderReviewForm(caseId) {
+  clear(HOSTS.reviewForm);
+  if (!STATUS.judgeEnabled) return;
+  const roleName = { template: STR.roleTemplate, reference: STR.roleReference, evidence: STR.roleEvidence };
+  const rows = CASE.files.map((f) => ({ f, t: h("input", { type: "checkbox" }), s: h("input", { type: "checkbox" }) }));
+  for (const r of rows) {
+    r.t.addEventListener("change", () => { if (r.t.checked) r.s.checked = false; syncNote(); });
+    r.s.addEventListener("change", () => { if (r.s.checked) r.t.checked = false; syncNote(); });
+  }
+  const scope = h("textarea", { "aria-label": STR.reviewScope, placeholder: STR.reviewScopePlaceholder });
+  const note = h("div", { class: "muted" });
+  function syncNote() { note.textContent = rows.some((r) => r.t.checked) && !rows.some((r) => r.s.checked) ? STR.reviewNoSources : ""; }
+  const confirmHost = h("div"), msg = h("div", { class: "err" });
+  const submit = async (confirmPaid) => {
+    msg.className = "err"; msg.textContent = ""; clear(confirmHost);
+    const targets = rows.filter((r) => r.t.checked).map((r) => r.f.name), sources = rows.filter((r) => r.s.checked).map((r) => r.f.name);
+    if (!targets.length) { msg.textContent = STR.chooseTarget; return; }
+    const r = await apiJson("POST", `/cases/${caseId}/judge`, { targets, sources, scope: scope.value, confirmPaid: confirmPaid === true });
+    await handleStart(r, caseId, confirmHost, msg, () => submit(true));
+  };
+  HOSTS.reviewForm.append(
+    h("table", null, h("tbody", null, h("tr", null, h("th", null, STR.reviewTargets), h("th", null, STR.reviewSources), h("th", null, "")),
+      rows.map((r) => h("tr", null, h("td", null, r.t), h("td", null, r.s), h("td", null, r.f.name, h("span", { class: "muted" }, ` (${roleName[r.f.role] || r.f.role})`)))))),
+    h("label", null, STR.reviewScope, scope), note,
+    h("div", { class: "row" }, h("button", { onclick: () => submit(false) }, STR.startReview)), confirmHost, msg);
+}
+
 let UTILS = null; // utility catalog (contracts) from the server
 async function renderUtilities(caseId) {
   clear(HOSTS.utilities);
@@ -726,7 +771,7 @@ function runCard(caseId, run, byId) {
   if (run.verification) body.append(verificationBlock(run.verification));
   if (run.role === "utility" && run.utility) body.append(utilityBlock(run));
   if (run.artifactsUsable && run.role !== "judge" && run.role !== "utility" && STATUS.judgeEnabled)
-    body.append(h("div", { class: "row" }, h("button", { class: "secondary", onclick: () => startJudge(caseId, run.runId, body) }, STR.askJudge)));
+    body.append(judgeRequest(caseId, run, body));
   if (run.role === "judge" && run.finished) body.append(findingsPanel(caseId, run, byId));
   return h("div", { class: "card" }, body);
 }
@@ -769,10 +814,18 @@ function verificationBlock(v) {
     h("div", { class: "muted" }, v.scope));
 }
 
-async function startJudge(caseId, runId, host) {
+/** Judge review of a finished run. The Writer's notes.md is excluded unless the owner explicitly includes it. */
+function judgeRequest(caseId, run, host) {
+  const hasNotes = run.role === "writer" && (run.artifacts || []).some((a) => (a.name || "").toLowerCase() === "notes.md");
+  const notes = hasNotes ? h("input", { type: "checkbox" }) : null;
+  return h("div", { class: "row" }, h("button", { class: "secondary", onclick: () => startJudge(caseId, run.runId, host, notes ? notes.checked : undefined) }, STR.askJudge),
+    notes ? h("label", { class: "row" }, notes, h("span", { class: "muted" }, STR.includeNotes)) : null);
+}
+
+async function startJudge(caseId, runId, host, includeWriterNotes) {
   const confirmHost = h("div"), msg = h("div", { class: "err" });
   host.append(confirmHost, msg);
-  const go = async (confirmPaid) => { msg.textContent = ""; clear(confirmHost); const r = await apiJson("POST", `/cases/${caseId}/judge`, { runId, confirmPaid: confirmPaid === true }); await handleStart(r, caseId, confirmHost, msg, () => go(true)); };
+  const go = async (confirmPaid) => { msg.textContent = ""; clear(confirmHost); const r = await apiJson("POST", `/cases/${caseId}/judge`, { runId, ...(includeWriterNotes === undefined ? {} : { includeWriterNotes }), confirmPaid: confirmPaid === true }); await handleStart(r, caseId, confirmHost, msg, () => go(true)); };
   await go(false);
 }
 
@@ -791,17 +844,29 @@ function findingsPanel(caseId, run, byId) {
   const row = (x) => {
     const cbA = h("input", { type: "checkbox", checked: sel.apply.has(x.id), onchange: (e) => { if (e.target.checked) { sel.apply.add(x.id); sel.reject.delete(x.id); } else sel.apply.delete(x.id); } });
     const cbR = h("input", { type: "checkbox", checked: sel.reject.has(x.id), onchange: (e) => { if (e.target.checked) { sel.reject.add(x.id); sel.apply.delete(x.id); } else sel.reject.delete(x.id); } });
-    const ev = Array.isArray(x.evidence) ? x.evidence.map((e) => h("div", { class: "muted" }, `${e.file || ""} ${e.location || ""}${e.quote ? ` — "${e.quote}"` : ""}`)) : [];
+    const ev = Array.isArray(x.evidence) ? x.evidence.map((e) => h("div", { class: "muted" }, `${e.file || ""} ${e.location || ""}${e.page ? ` (${STR.page} ${e.page})` : ""}${e.quote ? ` — "${e.quote}"` : ""}${e.observation ? ` — ${STR.observation}: ${e.observation}` : ""}`)) : [];
+    const loc = Array.isArray(x.affectedLocations) && x.affectedLocations.length ? h("div", null, `${STR.affected}:`, h("ul", null, x.affectedLocations.map((a) =>
+      h("li", null, `${a.location} — `, a.correction ? `${STR.correction}: ${a.correction}` : h("i", null, `${STR.noChange}: ${a.noChange || ""}`))))) : null;
+    const sop = x.sopClassification ? h("div", null, `${STR.sopClass}: `, h("b", null, x.sopClassification.label), h("span", { class: "muted" }, ` — ${x.sopClassification.source.file} ${x.sopClassification.source.location}${x.sopClassification.source.quote ? ` "${x.sopClassification.source.quote}"` : ""}`)) : null;
     return h("tr", null, h("td", null, h("label", null, cbA, ` ${STR.apply}`), h("br"), h("label", null, cbR, ` ${STR.rejectF}`)),
-      h("td", null, h("div", null, h("b", null, x.id), " ", h("span", { class: `sev-${x.severity}` }, STR.sev[x.severity] || x.severity || ""), " ", h("span", { class: "pill" }, STR.cat[x.category] || x.category || ""), x.confidence ? h("span", { class: "muted" }, ` ${STR.confidence}: ${x.confidence}`) : null),
-        h("div", { class: "muted" }, `${x.artifact || ""} ${x.location ? `· ${x.location}` : ""}`), h("div", null, `${STR.claim}: ${x.claim || ""}`), h("div", null, `${STR.problem}: ${x.problem || ""}`),
-        h("div", null, `${STR.evidence}:`, ev), h("div", null, `${STR.recommendation}: ${x.recommendation || ""}`)));
+      h("td", null, h("div", null, h("b", null, x.id), " ", x.reviewPriority ? h("b", null, `${x.reviewPriority} `) : null, h("span", { class: `sev-${x.severity}` }, STR.sev[x.severity] || x.severity || ""), " ", h("span", { class: "pill" }, STR.cat[x.category] || x.category || ""), x.basis ? h("span", { class: "muted" }, ` ${STR.basis[x.basis] || x.basis}`) : null, x.confidence ? h("span", { class: "muted" }, ` ${STR.confidence}: ${x.confidence}`) : null),
+        h("div", { class: "muted" }, `${x.artifact || ""} ${x.location ? `· ${x.location}` : ""}`), x.relatedArtifacts && x.relatedArtifacts.length ? h("div", { class: "muted" }, `${STR.related}: ${x.relatedArtifacts.join(", ")}`) : null,
+        h("div", null, `${STR.claim}: ${x.claim || ""}`), h("div", null, `${STR.problem}: ${x.problem || ""}`),
+        h("div", null, `${STR.evidence}:`, ev), loc, sop, h("div", null, `${STR.recommendation}: ${x.recommendation || ""}`)));
   };
   const human = f.filter((x) => NEEDS_HUMAN.includes(x.category));
   if (human.length) box.append(h("h3", null, STR.craConfirm), h("ul", null, human.map((x) => h("li", null, `${x.id} · ${STR.cat[x.category] || x.category} · ${x.problem || x.claim || ""} → ${x.recommendation || ""}`))));
-  box.append(h("table", null, h("tbody", null, f.map(row))));
-  // revision request for the reviewed run
+  if (run.reviewBasis) box.append(h("div", { class: run.reviewBasis === "internal_document_review" ? "err" : "muted" }, STR.reviewBasis[run.reviewBasis] || run.reviewBasis));
+  box.append(h("h3", null, STR.coverage), Array.isArray(run.reviewCoverage) && run.reviewCoverage.length
+    ? h("ul", null, run.reviewCoverage.map((c) => h("li", null, `${c.artifact}: ${STR.pagesInspected} ${Array.isArray(c.pagesInspected) && c.pagesInspected.length ? c.pagesInspected.join(", ") : "—"}${c.pagesTotal ? ` / ${STR.pagesTotal} ${c.pagesTotal}` : ""}${c.notes ? ` — ${c.notes}` : ""}`)))
+    : h("div", { class: "muted" }, STR.noCoverage));
+  // grouped by kind (v1 findings without a kind are shown last, unchanged); within a group by review priority
+  const order = ["confirmed_defect", "risk", "verification_request", "editorial_suggestion", "finalization_check", "unclassified"];
+  const groups = order.map((k) => [k, f.filter((x) => (x.kind || "unclassified") === k).sort((a, b) => String(a.reviewPriority || "P9").localeCompare(String(b.reviewPriority || "P9")))]).filter(([, xs]) => xs.length);
+  for (const [k, xs] of groups) box.append(h("h3", null, `${STR.kindNames[k]} (${xs.length})`), h("table", null, h("tbody", null, xs.map(row))));
+  // revision request for the reviewed run; an upload review has no base run and is review only
   const base = run.parentRunId;
+  if (!base) { box.append(h("div", { class: "muted" }, STR.uploadReviewNoRevision)); return box; }
   const notes = h("textarea", { "aria-label": STR.revisionNotes, placeholder: STR.revisionNotes }); notes.value = sel.notes; notes.addEventListener("input", () => { sel.notes = notes.value; });
   const evBoxes = CASE.files.filter((x) => x.role === "evidence").map((x) => h("label", { class: "row" }, h("input", { type: "checkbox", checked: sel.evidence.has(x.name), onchange: (e) => { if (e.target.checked) sel.evidence.add(x.name); else sel.evidence.delete(x.name); } }), h("span", null, x.name)));
   const confirmHost = h("div"), msg = h("div", { class: "err" });

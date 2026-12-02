@@ -17,7 +17,8 @@ import DIAG_RENDER_PY from "../runtime/diag-render.py";
 import DIAG_ISOLATION_PY from "../runtime/diag-isolation.py";
 import VERIFY_DOCX_PY from "../runtime/verify-docx.py";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../tasks/types";
-import { authorizeProducedArtifact, documentProductionEnabled, ThinkProductionRun, WRITER_INPUT_BYTES } from "../studio/document-production";
+import { simulatedFindings } from "../studio/findings";
+import { authorizeProducedArtifact, documentProductionEnabled, ThinkProductionRun, WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../studio/document-production";
 import READ_ORIGINAL from "../runtime/read-original.py";
 import READER_LAUNCH from "../runtime/reader-launch.py";
 import READER_REQUIREMENTS from "../runtime/reader-requirements.txt";
@@ -29,7 +30,7 @@ import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME, originalPreflight
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
 
 const MAX_INPUT_BYTES = WRITER_INPUT_BYTES;
-const MAX_INPUT_FILES = 40;
+const MAX_INPUT_FILES = WRITER_INPUT_FILES;
 const POLL_MS = 500; // staging wait: short so the running-state timestamp is close to the truth
 const STAGE_DEADLINE_MS = 20 * 60 * 1000;
 
@@ -980,12 +981,7 @@ export class DocumentAgent extends DurableObject<Env> {
     const enc = new TextEncoder();
     const t0 = Date.now();
     if (role === "judge") {
-      const reviewed = names.filter((n) => /artifact under review/.test(roles[n] ?? ""));
-      const findings = { simulated: true, note: "ECHO SIMULATION: no model ran; these are fixed placeholder findings that exercise the Studio plumbing.", reviewedArtifacts: reviewed,
-        findings: [
-          { id: "F-01", category: "human_confirmation", severity: "major", confidence: "high", artifact: reviewed[0] ?? "", location: "(simulated)", claim: "(simulated claim)", problem: "(simulated) a person must confirm an item", evidence: [{ file: names[0] ?? "", location: "(simulated)", quote: "(simulated)" }], recommendation: "(simulated) confirm with the responsible person" },
-          { id: "F-02", category: "evidence_correction", severity: "minor", confidence: "medium", artifact: reviewed[0] ?? "", location: "(simulated)", claim: "(simulated claim)", problem: "(simulated) a value differs from its source", evidence: [{ file: names[0] ?? "", location: "(simulated)", quote: "(simulated)" }], recommendation: "(simulated) replace with the source value" }
-        ], verifiedOk: ["(simulated)"], notChecked: ["Word pagination (not observable in the container)"] };
+      const findings = simulatedFindings(names, roles);
       await writeFile(c, `${d.output}/findings.json`, enc.encode(JSON.stringify(findings, null, 1)));
       await writeFile(c, `${d.output}/findings.md`, enc.encode("# Findings (ECHO SIMULATION)\n\nNo model ran. See findings.json.\n"));
       return { out: "simulated judge", ms: Date.now() - t0 };

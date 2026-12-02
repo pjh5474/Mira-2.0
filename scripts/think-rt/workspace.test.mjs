@@ -270,7 +270,8 @@ for (const inspection of ["enabled", "disabled", "oversized"]) test(`document pr
   const judged = await h.until(async () => (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === judge.runId && run.settled) || null);
   assert.equal(judged.outcome, "collected");
   assert.equal(judged.parentRunId, revised.runId);
-  assert.deepEqual(judged.inputNames, [tpl, "visit-evidence.txt", production.output, "follow-up-revised.docx", "notes.md"]);
+  // S1 (owner decision D3): the Writer's notes.md is not given to the Judge unless the owner opts in (covered in test:shim).
+  assert.deepEqual(judged.inputNames, [tpl, "visit-evidence.txt", production.output, "follow-up-revised.docx"]);
 
   // A revision of the production revision restages the same earlier draft through the actual revise route, pinned to its recorded parent and digest.
   const revisedRun = (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === revised.runId);

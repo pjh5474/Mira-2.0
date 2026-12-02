@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { runPython } from "./lib/python.mjs";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -15,7 +15,7 @@ import {
 } from "../src/runtime/lifecycle.ts";
 import { parseBudget, parseDeadlineMs } from "../src/runtime/budget-config.ts";
 import { budgetOf, markUncertain, productionAttemptState, reconcileRun, releaseRun, reserveRun, settleRun } from "../src/studio/ledger-core.ts";
-import { canonicalId, checkJudgeTarget, checkRevisionLineage, unknownIds, validateFindings } from "../src/studio/findings.ts";
+import { canonicalId, checkJudgeTarget, checkRevisionLineage, checkUploadReview, simulatedFindings, unknownIds, validateFindings } from "../src/studio/findings.ts";
 import { summarizeVerification } from "../src/studio/verification.ts";
 import { adminAuthorized, studioAuthorized } from "../src/studio/auth.ts";
 
@@ -418,3 +418,77 @@ test("F6: verify-docx.py without content controls reports protected-field verifi
   assert.equal(s.level, "limited");
   assert.match(s.limitedBecause.join(" "), /cannot be identified|no content controls/);
 });
+
+// ------------------------------------------------------------------------------------------------ S1: standalone review contract
+test("S1 findings: v1 files parse unchanged (no new fields required, no new fields invented)", () => {
+  const r = validateFindings({ findings: [F("F-01")] });
+  assert.equal(r.ok, true);
+  assert.deepEqual(Object.keys(r.findings[0]).sort(), ["category", "confidence", "evidence", "id", "originalId", "problem", "severity"]);
+  assert.equal(r.coverage, undefined); assert.equal(r.reviewBasis, undefined);
+});
+test("S1 findings: typed extensions pass through and keep kind, review priority, severity and SOP classification separate", () => {
+  const r = validateFindings({ reviewBasis: "source_verification", coverage: [{ artifact: "a.docx", pagesTotal: 3, pagesInspected: [1, 3], notes: "page 2 text only" }],
+    findings: [F("F-01", { kind: "verification_request", reviewPriority: "P1", basis: "render", relatedArtifacts: ["b.docx"],
+      sopClassification: { label: "as stated", source: { file: "sop.pdf", location: "4.3", quote: "q" } },
+      affectedLocations: [{ location: "s1", noChange: "a person confirms; no document change proposed" }, { location: "s2", correction: "fix" }],
+      evidence: [{ file: "a.docx", location: "page 2", observation: "signature line empty", page: 2 }] })] });
+  assert.equal(r.ok, true);
+  const x = r.findings[0];
+  assert.equal(x.kind, "verification_request"); assert.equal(x.reviewPriority, "P1"); assert.equal(x.severity, "minor");
+  assert.equal(x.sopClassification.label, "as stated"); assert.deepEqual(x.relatedArtifacts, ["b.docx"]);
+  assert.equal(x.affectedLocations[0].noChange.length > 0, true); assert.equal(x.affectedLocations[1].correction, "fix");
+  assert.deepEqual(x.evidence[0], { file: "a.docx", location: "page 2", observation: "signature line empty", page: 2 });
+  assert.deepEqual(r.coverage[0].pagesInspected, [1, 3]); assert.equal(r.reviewBasis, "source_verification");
+});
+test("S1 findings: malformed typed fields reject the file (no silent repair)", () => {
+  const bad = (extra) => validateFindings({ findings: [F("F-01", extra)] }).ok;
+  assert.equal(bad({ kind: "major_defect" }), false);
+  assert.equal(bad({ reviewPriority: "high" }), false);
+  assert.equal(bad({ basis: "guess" }), false);
+  assert.equal(bad({ sopClassification: { label: "Major" } }), false, "a classification without its cited procedure");
+  assert.equal(bad({ sopClassification: { label: "Major", source: { file: "sop.pdf" } } }), false);
+  assert.equal(bad({ relatedArtifacts: "b.docx" }), false);
+  assert.equal(bad({ affectedLocations: [{ location: "s1" }] }), false, "neither a correction nor a no-change reason");
+  assert.equal(bad({ affectedLocations: [{ correction: "x" }] }), false);
+  assert.equal(bad({ evidence: [{ file: "a", location: "b", page: 0 }] }), false);
+  assert.equal(validateFindings({ findings: [F("F-01")], coverage: [{ artifact: "a", pagesInspected: ["1"] }] }).ok, false);
+  assert.equal(validateFindings({ findings: [F("F-01")], reviewBasis: "verified" }).ok, false);
+  assert.equal(bad({ sopClassification: null }), true, "null means absent");
+});
+test("S1 echo simulation: the placeholder findings satisfy the contract and reflect document-only review", () => {
+  const withSources = validateFindings(simulatedFindings(["s.pdf", "a.docx", "b.docx"], { "s.pdf": "source document", "a.docx": "artifact under review", "b.docx": "artifact under review" }));
+  assert.equal(withSources.ok, true); assert.equal(withSources.reviewBasis, "source_verification");
+  assert.deepEqual(withSources.findings.map((x) => x.kind), ["verification_request", "confirmed_defect", "editorial_suggestion"]);
+  assert.deepEqual(withSources.findings[2].relatedArtifacts, ["b.docx"]);
+  const alone = validateFindings(simulatedFindings(["a.docx"], { "a.docx": "artifact under review" }));
+  assert.equal(alone.ok, true); assert.equal(alone.reviewBasis, "internal_document_review");
+});
+test("S1 upload review selection: targets and sources are case files, disjoint, unique and within limits; sources may be empty", () => {
+  const files = [{ name: "a", size: 10 }, { name: "b", size: 20 }, { name: "c", size: 30 }];
+  const L = { maxFiles: 40, maxBytes: 100 };
+  assert.deepEqual(checkUploadReview(files, ["a", "b"], ["c"], L), { ok: true, targets: ["a", "b"], sources: ["c"] });
+  assert.deepEqual(checkUploadReview(files, ["a"], undefined, L), { ok: true, targets: ["a"], sources: [] }, "document-only review");
+  assert.equal(checkUploadReview(files, [], ["a"], L).ok, false);
+  const overlap = checkUploadReview(files, ["a", "b"], ["b"], L);
+  assert.equal(overlap.ok, false); assert.deepEqual(overlap.names, ["b"]);
+  assert.equal(checkUploadReview(files, ["a", "a"], [], L).ok, false, "duplicate");
+  const unknown = checkUploadReview(files, ["a"], ["zzz"], L);
+  assert.equal(unknown.ok, false); assert.deepEqual(unknown.names, ["zzz"]);
+  assert.equal(checkUploadReview(files, "a", [], L).ok, false);
+  assert.equal(checkUploadReview(files, ["a"], [1], L).ok, false);
+  const many = Array.from({ length: 41 }, (_, i) => ({ name: `f${i}`, size: 1 }));
+  const tooMany = checkUploadReview(many, many.slice(0, 1).map((f) => f.name), many.slice(1).map((f) => f.name), L);
+  assert.equal(tooMany.ok, false); assert.equal(tooMany.status, 409);
+  assert.equal(checkUploadReview(many, ["f0"], many.slice(1, 40).map((f) => f.name), L).ok, true, "exactly 40 is allowed");
+  const big = checkUploadReview(files, ["c"], ["b", "a"], { maxFiles: 40, maxBytes: 59 });
+  assert.equal(big.ok, false); assert.equal(big.status, 409);
+});
+test("S1 benchmark hygiene: production code and Skills carry no benchmark identifiers or answer-key content", () => {
+  const roots = ["src", "skills"];
+  const banned = [/NLX-441/i, /KST-204/i, /KS07-/i, /Kestrel/i, /Marlow/i, /Ortega/i, /Denise Cho/i, /104-002-Q3/i, /Judge-Known-Deficiencies/i, /SIM-KESTREL/i, /A-16[a-h]/];
+  const hits = [];
+  const walk = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|md|txt|js|py|json|mjs)$/.test(e.name)) { const t = readFileSync(p, "utf8"); for (const b of banned) if (b.test(t)) hits.push(`${p}: ${b}`); } } };
+  for (const r of roots) walk(r);
+  assert.deepEqual(hits, []);
+});
+
