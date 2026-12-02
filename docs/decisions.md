@@ -546,3 +546,17 @@ Owner decision, 2026-12-02, on the [targeted improvement proposal](research/task
 - **What Direct Evidence changed:** it removed the evidence-access defects attributed to the 8-file selection. It did not resolve A3-authority or the A2 and S1-03 question.
 - **No design decision is taken from this single run.**
 
+**Amendment (2026-12-02): Experiment 2 closed and the Mira 2.0 proposal submitted.**
+- **Review capability:** PASS. Both independent evaluators accepted J-01→F-01, J-02→F-06, J-03→F-02 and J-04→F-03.
+- **Overall:** qualified acceptance.
+- **Limitations, preserved as the owner stated them:**
+  - F-01's correction covers only two of the four appointments;
+  - J-08, J-09 and J-11 were missed;
+  - J-10 could not be assessed;
+  - severity is overstated, and editorial items are mixed in;
+  - F-10 breaks the single-artifact field;
+  - some citations are composite or overbroad;
+  - detection does not establish correction completeness.
+- **Experiment 1:** the A2, S1-03 and A-false discrepancies remain unresolved.
+- **Proposal:** the [Mira 2.0 implementation proposal](research/mira-2-implementation-proposal.md) is **proposed, not adopted**. Implementation needs owner authorization.
+

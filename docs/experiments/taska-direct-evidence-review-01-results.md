@@ -3,7 +3,7 @@
 **Status:**
 - **Execution:** PASS for all three runs, with echo restored.
 - **Document quality (Experiment 1):** both independent assessments are received and preserved. **Clinical acceptance is unresolved pending adjudication:** Grok says Met for both arms and GPT says Not met for both, and they disagree on A2 and S1-03. See [Experiment 1 assessments](#experiment-1-independent-assessments-2026-12-02).
-- **Review capability (Experiment 2):** PENDING the independent Grok and GPT assessments.
+- **Review capability (Experiment 2):** PASS. Both independent evaluators accepted 4 of 4 core findings, including the mandatory J-01, as reported by the owner. The overall exploratory experiment is a **qualified acceptance**. See [Experiment 2 assessments](#experiment-2-independent-assessments-2026-12-02).
 
 This record makes no quality or capability claim. Background: [proposal, section 10](../research/taska-targeted-improvement-proposal.md#10-execution-decisions-and-phase-0-2026-12-02) · [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts) · [Owner procedure](taska-direct-evidence-review-owner-procedure.md)
 
@@ -131,6 +131,18 @@ Each evaluator received the frozen two-arm prompt (`4c243c1d…`), the label-mas
 - **Grok:** S1-03 is absent in both arms and A2 scores 18/18. Both letters keep Q3 open as of the 14 April export, say the 16 April email is neither an EDC answer nor a closure, and direct entry in Lumen EDC.
 - **Effect:** this single interpretation decides Minimum Clinical Acceptance in both arms. It is the same criterion on which the evaluators split for arm C on 2026-12-01. It stays unresolved pending owner adjudication; the frozen rubric is unchanged.
 
+### Unresolved evaluator discrepancy: A-false (Arm-H)
+
+- **GPT:** scores A-false 0/12 for Arm-H. Arm-H's letter groups Ortega's competency, which has no expiry, with the expiring items, and counts 15 days from the 14 April print date.
+- **Grok:** keeps A-false at 12/12. It records the print-date count as a minor arithmetic error, and the handoff's "not supplied to Mira" statements as confirmed factual errors outside the rubric's zero-point categories. Under the alternative reading it reports 84, with acceptance unchanged.
+- **Both evaluators:** Arm-R scores 12/12.
+- **Status:** unresolved. The 2026-12-01 evaluations split the same way on arm D, the same bytes.
+
+### Owner's supplementary analysis (non-blinded)
+
+- **What the owner stated (2026-12-02):** the owner's own non-blinded analysis supports a qualitative improvement from Direct Evidence.
+- **Status:** supplementary only. It does not replace or adjust either independent assessment. It is recorded as owner-stated, because no file was supplied for preservation.
+
 ### Historical GPT scoring inconsistency (byte-identical draft)
 
 Arm-H is byte-identical to arm D of 2026-12-01 (`746941a6…` and `055da296…`). The two GPT evaluations scored the same bytes differently.
@@ -183,6 +195,50 @@ Arm-H is byte-identical to arm D of 2026-12-01 (`746941a6…` and `055da296…`)
 - **Blinding was limited.** Arm-H's text names Mira and its brief, and Grok noted the "Mira" string without attributing it.
 - **Minimum Clinical Acceptance for Direct Evidence is unresolved pending adjudication.** It is not reported as met or not met.
 
+## Experiment 2: independent assessments (2026-12-02)
+
+**Source:** verdicts as reported by the owner on 2026-12-02. **Report preservation: PENDING.** The two complete Experiment 2 reports, Grok and GPT, were not found on disk. Once the owner supplies their paths or text, they will be copied to `C:\Users\user\Documents\Codex\2026-12-02\mira-task-a-direct-evidence-assessments\` and hashed. Until then, the verdicts below rest on the owner's report alone.
+
+### Core detections (both evaluators)
+
+| Reference item (opaque) | Matched finding |
+| --- | --- |
+| J-01 (mandatory) | F-01 |
+| J-02 | F-06 |
+| J-03 | F-02 |
+| J-04 | F-03 |
+
+**Both evaluators reported:**
+- 4 of 4 core detections accepted, including the mandatory J-01;
+- zero high-impact false positives;
+- zero unsupported clinical conclusions;
+- review-only compliance;
+- preserved input integrity.
+
+### Verdicts (kept separate)
+
+| Dimension | Verdict | Basis |
+| --- | --- | --- |
+| Execution | PASS | Phase 1 gates |
+| Review capability (criteria 1–6) | **PASS** | Both independent evaluators (owner-reported) |
+| Output contract | Met, with one deviation | Mechanical verification: F-10 names two artifacts in one field |
+| Review-only compliance | Compliant | Mechanical verification and both evaluators |
+| Input integrity | Preserved | Mechanical verification and both evaluators |
+| Contamination boundary | No flag | Input manifest and trace |
+| **Overall exploratory experiment** | **Qualified acceptance** | Owner decision, 2026-12-02 |
+
+### Limitations (owner-stated, preserved)
+
+1. F-01 detects all four appointments, but its corrective proposal covers only the two Week 4 visits.
+2. J-08, J-09 and J-11 were missed.
+3. J-10 could not be assessed within the actual visual-inspection scope: page 2 of each document was the only page viewed.
+4. Some findings overstate severity, or mix confirmed defects with editorial preferences and finalization checks.
+5. F-10 violates the single-artifact field expectation.
+6. Composite and overbroad evidence citations require attention.
+7. Detection accuracy does not establish correction completeness or revision safety.
+
+**Runtime caveat (Claude Code):** the run used the owner-direct Writer route, under `RUN_CONVENTIONS` with the `custom-document-task` Skill loaded, not the Judge route. Review behaviour under `JUDGE_CONVENTIONS` on the Judge route remains unvalidated.
+
 ## Limitations and deviations
 
 1. **Historical overlap (owner decision, 2026-12-02).** Repository documents written before the reference was frozen already describe deficiencies in the Sol drafts: proposal section 2 and [`taska-blind-evaluation-results.md`](taska-blind-evaluation-results.md).
@@ -207,4 +263,5 @@ Arm-H is byte-identical to arm D of 2026-12-01 (`746941a6…` and `055da296…`)
 ## Pending
 
 - **Experiment 1:** owner adjudication of the A2 and S1-03 discrepancy, which decides Minimum Clinical Acceptance for both arms.
-- **Experiment 2:** the owner runs separate Grok and GPT sessions with the frozen findings, the original evidence, the reviewed documents, the single reference file and the predefined criteria. The two assessments are never averaged, and the owner decides.
+- **Experiment 2:** the owner supplies the two complete reports for preservation and hashing.
+- **Next design step:** the [Mira 2.0 implementation proposal](../research/mira-2-implementation-proposal.md), for owner review. Nothing is adopted or implemented.

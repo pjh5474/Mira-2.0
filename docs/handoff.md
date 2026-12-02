@@ -58,9 +58,17 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
   - GPT's 12-point gap is all A-false: the evidence-access errors are gone in Direct Evidence.
   - **Acceptance:** unresolved pending adjudication of A2 and S1-03.
   - GPT scored the byte-identical Sol draft 84 (Met) on 2026-12-01 and 66 (Not met) now.
+- **Experiment 2 closed: review capability PASS, overall qualified acceptance.**
+  - Both evaluators reported 4 of 4 core detections, including J-01, with no high-impact false positives.
+  - The owner's limitations are recorded: incomplete correction scope, three misses, visual scope, severity mixing, F-10 and the citations.
+  - The complete reports still need to be preserved.
+  - [Section](experiments/taska-direct-evidence-review-01-results.md#experiment-2-independent-assessments-2026-12-02)
+- **Unresolved evaluator discrepancies (Experiment 1):** A2 and S1-03 (both arms), and A-false (Arm-H). Clinical acceptance waits for adjudication.
+- **Proposal for owner review:** [Mira 2.0 implementation proposal](research/mira-2-implementation-proposal.md). Not adopted.
 - **Pending:**
-  - the owner's A2 and S1-03 adjudication;
-  - the Experiment 2 semantic assessments (Grok and GPT, separate).
+  - Experiment 2 report files for preservation;
+  - the owner's adjudication;
+  - the owner's review of the proposal.
 - **Deployment:** `mira-dev` is echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`).
 
 **Design of the two experiments (below; the open choices are now decided):** [Execution plan](research/taska-targeted-improvement-proposal.md#9-execution-plan-for-the-owner)
