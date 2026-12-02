@@ -25,7 +25,7 @@ These bounded demonstrations establish observed engineering behavior. Independen
 
 ## Active design and open items
 
-Think with GPT-6-Luna is the primary working agent. It discovers evidence, selects Skills and produces the work product. The optional Claude Code Harness remains available for specialists. Build on authorized project context, clinical and SOP knowledge, reusable tools and owner-reviewed Skills. Demonstrate a practical advantage over using ChatGPT or Claude directly. [Product direction and roadmap](architecture.md#product-direction) · [Shared development principles](../AGENTS.md#principles)
+Think with GPT-6-Luna is the primary working agent. It discovers evidence, selects Skills and produces the work product. The owner has proposed narrowing Think's role in Writer evidence selection; see ADR-48, which is under investigation and not adopted. The optional Claude Code Harness remains available for specialists. Build on authorized project context, clinical and SOP knowledge, reusable tools and owner-reviewed Skills. Demonstrate a practical advantage over using ChatGPT or Claude directly. [Product direction and roadmap](architecture.md#product-direction) · [Shared development principles](../AGENTS.md#principles)
 
 SIM-DAL initially lacked a bounded no-model path to the private reader. The first operator POST rejected a zero-byte request with a body stream before allocation. The corrected POST reached snapshot setup-marker verification and failed before staging. The exact marker failure remains unresolved. The digest-pinned image replaced snapshot initialization for the Think reader and retained the optional specialist harness. Cloudflare runtime verification covered PDF page and table reads, Korean DOCX and XLSX handling, baked toolchain identity, non-root parser privileges, SHA-256 source integrity, container reuse and termination. Recovery also verified authenticated workbook delivery after echo. Actual attributed compute for these placements remains unknown. [Reader decision](decisions.md#adr-29-prebuilt-document-reader-on-the-existing-container-binding) · [Limitations](limitations.md)
 
@@ -88,6 +88,13 @@ SIM-ORCHARD remains closed as an overall FAIL at `a5e2c3f`. ADR-36 catalog paths
   - P1 Explicit Output Contract (includes the deferred template-association finding)
   - P2 Model Selection
   - P3 Presentation Quality
+- **Owner direction (proposed, not authorized): [ADR-48](decisions.md#adr-48-proposed-direct-evidence-and-context-augmentation-not-authorized).**
+  - User-provided and selected evidence goes to the Writer as originals by default.
+  - Think discovers and supplements context, delegates and reviews.
+  - Three information layers are kept distinct.
+  - Today the snapshot has no layers, Writers get Think's ≤8 files, and the original request reaches neither the Writer nor the Judge.
+  - Proposed experiments: Direct Evidence (Task A ablation), Context Augmentation (held-out task) and Semantic Review (preserved drafts).
+  - Take these into the planning task. [Design note](research/direct-evidence-and-context-augmentation.md)
 - **Code and deployment:** `37787f6` (docs to `7f8166c` and later). `mira-dev` runs echo `3aa50c2c` at the $2.00 case budget.
 
 **Task A comparison 2 (2026-12-01): both arms produced Writer drafts.** Both ran on `37787f6`.
