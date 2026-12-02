@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs echo version `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
+- **Latest verified deployment** `mira-dev` runs echo version `e89a5f0e-c94b-421a-9c03-758a67068635` (after S0, 2026-12-02); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -84,7 +84,11 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
   - **The plan is accepted.** S0 preparation is done: see the [S0 procedure](experiments/s0-think-baseline-procedure.md).
     - Three fresh SIM-KESTREL copies with two turns each, because of the limit of 2 Think requests per case.
     - Luna on the extended profile, worst case $0.30.
-  - **Next:** the owner's go for the S0 Think deployment. S1 is not authorized. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
+  - **S0 executed (2026-12-02):** [results](experiments/s0-think-baseline-results.md)
+    - Three envelopes and six turns, all answered, for $0.0114. No limit was hit.
+    - Echo restored and verified at `e89a5f0e`.
+    - No evidence-access failure. The gaps are synthesis: missed duties, merged deviations, one subject-visit versus monitoring-visit error.
+  - **Next:** the owner reviews S0. S1 is not authorized. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
 - **Pending:**
   - Experiment 2 report files for preservation;
   - the owner's adjudication;

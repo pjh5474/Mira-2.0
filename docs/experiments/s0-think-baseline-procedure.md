@@ -41,19 +41,34 @@
 | 추가 근거(수정용) (`evidence`) | `ks07-rmv04-visit-worksheet.txt`, `ks07-correspondence.txt` |
 | 대상 서식(빈 양식) (`template`) | `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`, `T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx`, `T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx`, `T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx`, `T_007_06_02_CAPA_V2.1.docx` |
 
+## Execution decision (owner, 2026-12-02)
+
+**Why three envelopes.** The existing limit of 2 Think requests applies to each **experiment envelope** as well as to each case: `maxRoleRuns` is passed to the experiment reservation (`project-agent.ts:906–911`). One envelope therefore holds only one two-turn conversation.
+
+**How S0 runs:**
+- three sequential envelopes, `s0-think-a`, `s0-think-b` and `s0-think-c`, one per case;
+- each envelope is a `mode:think` deploy, two turns, settlement verified, then echo restored and verified;
+- **budget:** at most $0.30 per envelope and $0.90 across S0;
+- **held identical across all three:** the model, Skills, prompts, extended profile, fixture contents and limits;
+- **if budget or limits stop a turn:** keep the partial result and stop, with no automatic increase and no retry.
+
+**What this baseline covers:** the **extended** Think profile only. It does not validate the default profile or long-term conversational continuity, since each conversation has two turns.
+
+**Status of the two-request limits:** both the case limit and the experiment limit are existing experimental constraints, not product requirements.
+
 ## Configuration and cost
 
 | Item | Value |
 | --- | --- |
 | Current deployment | Echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`); Think disabled |
-| Deployment for S0 | `npm run mode:think -- --confirm --experiment s0-think-01 --cap-usd 0.30 --model openai/gpt-6-luna --byok-alias default --workspace --originals --extended-profile` |
+| Deployment for S0 (per envelope `<x>` = a, b, c) | `npm run mode:think -- --confirm --experiment s0-think-<x> --cap-usd 0.30 --model openai/gpt-6-luna --byok-alias default --workspace --originals --extended-profile` |
 | Settings | Runtime echo; paid Claude off; no document production (no Writer) |
 | Model | `openai/gpt-6-luna` (default primary) |
 | Limits per turn (extended profile) | 24 steps, 16 original reads, 4,096 output tokens, 80,000 estimated input tokens per call, 240 s |
 | Tools | `activate_skill`, `buildWorkbook`, `find`, `grep`, `ls`, `read`, `read_skill_resource`, `readDocument` |
 | Requests | 2 per case |
-| Budget | $0.10 reservation per request; $0.30 per case (Think role); experiment cap $0.30 |
-| Expected spend | About $0.005–$0.03 per turn (the earlier SIM-KESTREL Luna turn: $0.005 for 18 calls). **Worst case $0.30 in total, bounded by the experiment cap.** |
+| Budget | $0.10 reservation per request, settled to measured usage in both ledgers; $0.30 per case (Think role); $0.30 cap per envelope; $0.90 across S0 |
+| Expected spend | About $0.005–$0.03 per turn (the earlier SIM-KESTREL Luna turn: $0.005 for 18 calls). **Worst case $0.90 in total, bounded by three $0.30 envelope caps.** |
 | Reader compute | One `standard-3` reader placement per turn, up to about 300 planned instance-seconds each; about **1,800 in total** for six turns |
 | Afterwards | `npm run mode:echo`, verified |
 
@@ -203,7 +218,7 @@ Each turn's criteria are **must**, **must not** and **should**. A turn passes if
 | Studio view: replies, consulted sources, tool activity, state | Studio, plus `GET /api/studio/cases/:id/ask/history` and `/ask/transcript` |
 | Full replies | `GET /api/studio/cases/:id/ask/:run/reply` |
 | Model requests, with per-call usage and `documentReads` | `GET /api/admin/think/:case/requests` |
-| Case and experiment ledgers: reservations, settlement, outcome | `GET /api/admin/ledger/:case`, `/api/admin/ledger/experiment-s0-think-01` |
+| Case and experiment ledgers: reservations, settlement, outcome | `GET /api/admin/ledger/:case`, `/api/admin/ledger/experiment-s0-think-<x>` |
 | Reader placement state | `wrangler containers instances` |
 | Deployment status before and after | `mode:status` |
 
