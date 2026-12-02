@@ -427,6 +427,8 @@ A run that execution limits prevent from reviewing meaningfully is **inconclusiv
 - **Instruction texts:** unchanged by the server's `trim()`, and none contains a carriage return.
 - **Manifests:** both prepared manifests and the comparison 2 evidence manifest (78/78) verify.
 
+**Historical overlap (owner decision).** Repository analysis written before the reference was frozen (section 2 and the blind evaluation results) stays untouched. It is reported as an experimental limitation in the review results. The contamination boundary covers the review agent's accessible files, instructions, runtime context and tools, and is verified through the input manifest and the execution trace.
+
 **Pending, from the owner:**
 - the owner-only reference: path, full SHA-256 and freeze timestamp;
 - the Grok evaluation's preservation path and SHA-256;
