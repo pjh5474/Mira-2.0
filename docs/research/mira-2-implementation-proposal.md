@@ -181,7 +181,7 @@ It writes `review-verification.json`. The Studio shows the result per finding as
 
 **W5.1 Revision keyed on owner decisions.**
 - **Change:**
-  - Replace the category-based `applyMode` (`api.ts:496`) with modes derived from `kind` and the owner's decision.
+  - Replace the category-based `applyMode` (`api.ts:489`) with modes derived from `kind` and the owner's decision.
   - Only accepted `confirmed_defect` and `editorial_suggestion` items are edited.
   - `risk` and `verification_request` items are annotated only if the owner says so.
 - **Revision output:** `revision.json` per finding, with:
