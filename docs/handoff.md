@@ -88,7 +88,13 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
     - Three envelopes and six turns, all answered, for $0.0114. No limit was hit.
     - Echo restored and verified at `e89a5f0e`.
     - No evidence-access failure. The gaps are synthesis: missed duties, merged deviations, one subject-visit versus monitoring-visit error.
-  - **Next:** the owner reviews S0. S1 is not authorized. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
+  - **S0 accepted with qualifications.**
+  - **[ADR-51](decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence):**
+    - Think is the Clinical and Project Intelligence centre.
+    - Think Consultation is a candidate.
+    - The Clinical Intelligence workstream runs alongside S1–S4.
+  - **S1 prepared (read-only):** see [proposal, section 8](research/mira-2-implementation-proposal.md#8-direction-refresh-and-s1-preparation-2026-12-02), covering the reused parts, the minimum changes, the safety boundaries, the acceptance procedure and six open questions.
+  - **Next:** the owner reviews and authorizes S1 implementation separately. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
 - **Pending:**
   - Experiment 2 report files for preservation;
   - the owner's adjudication;

@@ -372,3 +372,99 @@ S2 follows on the same case.
   - different execution routes (owner-direct Writer route; Writer conventions for the review);
   - incomplete blinding.
 
+## 8. Direction refresh and S1 preparation (2026-12-02)
+
+**Direction:** [ADR-51](../decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence) records Think as the Clinical and Project Intelligence centre, Think Consultation as a candidate, and Clinical Intelligence enhancement as a workstream alongside S1–S4. **F9 is closed by S0** ([results](../experiments/s0-think-baseline-results.md)). The S1–S4 sequence is unchanged.
+
+### Complementary workstreams (separately authorized; investigate first)
+
+- **CI. Clinical Intelligence enhancement.**
+  - **First, inspect:** `WORKSPACE_INSTRUCTIONS` (`project-agent.ts:37`), which is the nearest thing to a "Soul" today since no Soul artifact exists, plus `clinical-core`, the clinical Skills (`monitoring-follow-up`, `issue-deviation-capa`, `site-readiness`) and the reader access.
+  - **Then:** propose Skill-level changes for the generalized S0 gaps (ADR-51 §3).
+  - **Regression:** compare against the S0 cases; validate generalization on held-out cases.
+- **TC. Think Consultation.**
+  - **First, assess the native mechanisms:** Think `chat()` and `submitMessages()`, sub-agents and agents-as-tools, Agents RPC, and Harness tool or MCP access through the container's egress.
+  - **Constraints:** those in ADR-51 §2.
+  - **The open question:** whether a separate read-only consultation context can reuse `ProjectAgent` without using the user's conversation.
+
+### Feature backlog (compositions; no dedicated agents)
+
+| Feature | Composition |
+| --- | --- |
+| Project-aware Q&A | Think (exists; S0) |
+| Monitoring preparation | Think + Clinical Skills |
+| Open-issue tracking | Think over project records |
+| Next actions and deadline awareness | Think, with native `schedule()` only when proactive delivery is evidenced as needed |
+| Smart template selection | Think + register |
+| Create, review and revise documents | Harness and Judge (S1–S3) |
+| Project health checks and daily briefings | Think plus scheduling and programmatic turns, when required |
+| Change-impact analysis and multi-site intelligence | Think, plus Project Context beyond the case (deferred) |
+| Cross-capability consultation | TC |
+
+### S1 preparation: "Review any uploaded document" (read-only inspection; not authorized for implementation)
+
+**Reused unchanged:**
+- **Routing and runs:**
+  - `POST /cases/:id/judge` (`api.ts:444`), `startRun` (paid confirmation, budgets, ledger reservation) and `readFindings`;
+  - the Judge Durable Object role (`judge-` prefix), its model, `JUDGE_CONVENTIONS` and lean tools;
+  - the Judge container isolation, which holds only `document-review` plus the docx, pdf and xlsx Skills and is checked by `studio-e2e`;
+  - the run card and the paid-run confirmation in Studio.
+- **Test support:** echo findings simulation (`document-agent.ts:982`).
+
+**Minimum changes:**
+
+1. **Judge route** (`api.ts:444`): accept `{ targets: string[], sources: string[], scope?: string }` as an alternative to `{ runId }`.
+   - Targets and sources are case file names chosen per request. They must be disjoint, with at least one target, within 40 inputs and 100 MiB, and each is staged with its `expectedSha256`.
+   - Targets are staged as `artifact under review`, and sources with their existing roles.
+   - The instructions are the owner's scope text plus the `document-review` reference.
+   - `inputNames` records the staged files.
+2. **Writer notes:** for **run** targets, exclude `notes.md` by default. An opt-in, `includeWriterNotes`, restores it (D3).
+3. **`document-review` Skill text** (generic; nothing from Task A or SIM-KESTREL):
+   - per finding: `kind`, `reviewPriority`, a citation-only `sopClassification`, `affectedLocations` (each with a correction or a no-change reason), one `artifact` plus `relatedArtifacts`, and one exact quote per evidence item;
+   - scope-based `coverage`, with visual findings tied to inspected pages and uninspected pages never called verified;
+   - a generic description of inputs ("the request", not "the writer's task").
+
+   Editing a task Skill changes the setup key, so the setup template is rebuilt as documented.
+4. **`validateFindings`** (`findings.ts`): pass the new optional fields through, checking their enumerations when present, plus a top-level `coverage`. v1 files parse unchanged.
+5. **Studio** (`app.js.txt`):
+   - a "문서 검토" panel in the case view, with per-request checkboxes for targets and sources, a scope text box and the start button. It reuses `handleStart` and the paid confirmation.
+   - the findings panel groups by `kind` and shows priority, the cited SOP classification, the affected locations and the coverage.
+   - "수정 요청" is hidden for upload-target reviews, because S1 has no base run.
+6. **Echo simulation:** the simulated findings include the new fields, so echo exercises the panel.
+7. **Tests:**
+   - unit tests for v1 and v2 findings parsing and enumerations;
+   - `studio-e2e`: an upload-target review in echo, checking:
+     - only the selected files are staged, and with the right roles;
+     - no `notes.md` for run targets;
+     - container isolation is unchanged;
+     - the findings parse;
+     - revision of an upload review is refused;
+   - a grep gate against benchmark strings in Skills and code.
+
+**Regression and safety boundaries:**
+- **The run-target Judge path is unchanged,** except that notes are excluded by default (an accepted behaviour change).
+- **Revise:** the route and `checkRevisionLineage` are unchanged. An upload-target review has no `parentRunId`, so revision is refused by the existing lineage rule.
+- **Execution controls are unchanged:** the paid gate, `MIRA_JUDGE_ENABLED`, budgets, settlement, the deadline and the spend guard.
+- **Staging:** only the selected case files are staged, each pinned by SHA-256. No Think involvement, no new runtime and no new Skill.
+- **Compatibility:** preserved v1 findings (Gate 2, earlier Judge runs) still render.
+
+**Owner-visible acceptance (S1 milestone):**
+1. **Echo, $0:** in a synthetic case, the owner selects targets, sources and scope, starts a review and sees the grouped simulated findings.
+2. **Tier 1, one paid review:**
+   - **Material:** a synthetic case not used as a benchmark. **Recommended:** SIM-LINDEN `site-visit-follow-up.docx` as the target, with `visit-evidence.txt` and the template as sources.
+   - **Expected cost:** the historical Judge cost was $0.19–$0.23, with a $1 run limit.
+   - **Claude Code's checks:** the staged manifest, that the trace shows only the allowed Skills, that the findings parse, and that visual findings cite inspected pages.
+3. **Tier 2:** the owner judges usability and the findings in Studio.
+
+### Outstanding architectural questions (for owner review)
+
+1. **`severity` versus `reviewPriority`.** Keep v1 `severity` as a required field alongside the new `reviewPriority` (compatible, but redundant), or make `severity` optional in v2? **Recommendation:** keep both in S1 and make `severity` optional only once the panel no longer depends on it.
+2. **Revision of uploaded documents (S2).** No base run exists. Options:
+   - let the revise route take an uploaded file as the "previous version";
+   - first register the upload as a base.
+
+   This is to be decided in S2 preparation.
+3. **Think Consultation mechanism and Judge independence.** Which native path (TC) suits, and how consultation is recorded so that Judge isolation stays verifiable (ADR-51).
+4. **The two-request limits** need revisiting before Think becomes always-available Q&A or consultation.
+5. **Soul.** Should `WORKSPACE_INSTRUCTIONS` plus `clinical-core` be formalized as the "Soul" layer, or kept as they are? This is to be settled in the CI inspection.
+6. **Company Knowledge scope.** It is case uploads today. Cross-case reuse stays deferred until a need is evidenced.

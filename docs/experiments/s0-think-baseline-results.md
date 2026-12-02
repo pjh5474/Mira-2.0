@@ -1,5 +1,12 @@
 # S0: Think project-intelligence baseline (results, 2026-12-02)
 
+**Closure (owner, 2026-12-02): accepted with qualifications.**
+- **Demonstrated:** project-aware Q&A, source discovery and lookup, cross-document reasoning, version and applicability reasoning, status understanding, next-action and deadline reasoning, and two-turn continuity.
+- **Needs improvement:** procedural completeness, distinct issue handling, event semantics, responsibility mapping, reconciliation of document identity, and deadline coverage.
+- **Not established:** clinical production acceptance or repeated reliability.
+- **Gives no grounds for:** higher read or step limits, a model change, a retrieval or search pipeline, a clinical rule engine, a timeline engine, or multi-agent execution for ordinary questions.
+- **Preserved:** the evidence, answers, assessments and limitations are kept unchanged.
+
 **What this is:** an exploratory baseline of the **extended** Think profile on SIM-KESTREL material, run with the existing implementation unchanged. It is not a validation of the default profile, of long-term conversational continuity, or of quality on held-out material.
 
 **Assessments:** Claude Code's readings against the pre-stated criteria. The owner's judgement is final.

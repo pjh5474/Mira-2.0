@@ -1,7 +1,7 @@
 # Architecture
 
 Mira is a project-aware, Skill-driven CRA Agent Platform built from three composable capabilities ([ADR-50](decisions.md#adr-50-native-capability-first-and-capability-based-architecture)):
-- **Think (project intelligence).** GPT-6-Luna by default. It discovers and examines original evidence in the booked case, connects documents and history, advises, and coordinates document tasks.
+- **Think (Clinical and Project Intelligence, [ADR-51](decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence)).** GPT-6-Luna by default. It discovers and examines original evidence in the booked case, understands SOP and Working File applicability, connects documents and history, advises on issues, deadlines and next actions, and coordinates document tasks. Consultation by document roles is a candidate, not built.
 - **Judge (independent review).** It reviews any uploaded document against authorized originals and proposes corrections. It never applies them.
 - **Claude Code Harness (execution).** It creates, analyses, reviews and revises documents through the document Skills.
 
