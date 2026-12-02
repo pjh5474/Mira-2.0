@@ -543,3 +543,54 @@ So this is a contention-sensitive test, not an S1 regression.
 **Not visible in records:** target/source exclusivity is a UI behaviour; it is covered by the owner's report.
 
 **Result: echo acceptance PASS.** The next step is the separately authorized paid SIM-LINDEN review.
+
+## Paid SIM-LINDEN review: result (2026-12-02)
+
+**Envelope:** one paid Judge run.
+- **Deployment:** live mode `4ed21bfb-3eb7-4bfe-bd2f-415cac5701b5`, built from code identical to `8cfae31`.
+- **Settings:** `claude-sonnet-5-5`, lean tools, 30 turns, $1 run limit, $2 case limit; Think and document production off.
+- **Not restrictable:** the paid switch cannot be limited to the Judge role alone. The owner started only the review.
+- **Afterwards:** echo restored at `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` and verified (paid Claude off, Think off).
+- **Evidence:** [`s1-linden-paid-evidence.sha256`](s1-linden-paid-evidence.sha256) (13 files under `runs/s1-acceptance/`).
+
+**Deviation (recorded, no effect found):**
+- The owner ran the review in a **new case**, `S1-LINDEN-REVIEW-LIVE` (`case-d054b6e1…`), not in the pre-checked `case-2104ad4c…`.
+- A second, empty case also titled `S1-LINDEN-REVIEW` (`case-578118ff…`) was created.
+- Checked afterwards: the 3 files in the live case match the frozen names, roles and SHA-256 values.
+
+### Execution
+
+| Item | Value |
+| --- | --- |
+| Run | `judge-e7c6a9fa-3152-44b4-8001-b4883cb20b40`, collected and succeeded |
+| Elapsed | 103.9 s |
+| Model messages | 6 |
+| Cost | **$0.122369** estimated (CLI-reported $0.1003). $1.00 was reserved; the ledger is settled, neither uncertain nor unreconciled. The case spend is $0.122369, with $1.877631 remaining. |
+| Containers after the run | 97 instances, none live |
+
+### Technical acceptance
+
+| # | Criterion | Result |
+| --- | --- | --- |
+| 1 | Exactly the 3 selected files staged, with their SHA-256; no `notes.md`; `judge-` run with no parent | **PASS.** `reviewInputs`: target = the draft (`a641f249…`); sources = the template (`392d928d…`) and `visit-evidence.txt` (`000a57fb…`); the scope recorded verbatim. |
+| 2 | Only the review and document Skills; no network; no reads outside the run | **PASS.** Skills invoked: `document-review` only. Tools: Bash ×5, Skill ×1, Read ×1. No WebFetch, WebSearch, curl or URLs. No `notes.md`, `document-revision` or `custom-document-task`. |
+| 3 | Only the review deliverables; originals unchanged | **PASS.** Deliverables: `findings.json` and `findings.md`. The LibreOffice render (`draft-site-visit-follow-up.pdf`) was made in `work/` and collected as an intermediate. Local originals are unchanged by hash. |
+| 4 | Contract: every finding has kind, priority, one artifact and `affectedLocations` (a correction or `noChange`); `reviewBasis` is `source_verification` | **PASS.** Parsing gives `findingsStatus` complete with no conflict, and the contract fields are present. |
+| 5 | Coverage | **PASS.** `pagesInspected` [1] of 1. The trace shows `Read` of `work/pg-1.png`, produced by `soffice` then `pdftoppm`. The one `render` finding (F-01) cites page 1. **Trivially satisfied: one-page document.** |
+| 6 | No unsupported SOP classification | **PASS.** No `sopClassification`. |
+
+**Process note:** the Judge compared the DOCX with the template at XML level instead of invoking the docx Skill. It did not run the docx validation script the Skill asks for, and said so in `notChecked`.
+
+### Findings (contract and evidence checks; semantic judgement is the owner's)
+
+| Finding | Kind and priority | Category / severity | Gist |
+| --- | --- | --- | --- |
+| F-01 | `finalization_check`, P2 | `submission_blocker`, minor | The CRA signature and review date are blank, which is correct for a draft. `noChange`. Evidence: a page-1 observation, plus an exact quote of evidence line 6. |
+| F-02 | `verification_request`, P2 | `human_confirmation`, minor | The action wording and the responsible role are drafting inference, so the CRA should confirm them. `noChange` on both locations. Evidence: exact quotes from the evidence (line 5) and from the draft. |
+
+- **No confirmed defects.** Six `verifiedOk` statements (facts, template preservation, no remaining placeholders). Three honest `notChecked` items (Word pagination, the docx validation script not run, unnumbered lines).
+- **Quotations:** all 3 are exact in their cited files.
+- **Observations:** used for the blank fields instead of invented quotes.
+- **Classification:** the finalization check and the verification request were not promoted to defects. The source basis claimed matches the recorded sources, and citations are labelled as citations.
+
+**Result:** technical acceptance **PASS**. Contract compliance **PASS**. Semantic usefulness is pending the owner's Studio assessment. This is integration evidence, not held-out quality evidence. SIM-ALDER is **not** started: it needs separate authorization.

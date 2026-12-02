@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs echo version `37f0b2fe-b6c8-433b-8254-097237fc0027` (S1 build `8cfae31`, 2026-12-02); before that, echo `e89a5f0e` (after S0); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
+- **Latest verified deployment** `mira-dev` runs echo version `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` (S1 build `8cfae31`, restored after the paid SIM-LINDEN review, 2026-12-02); before that, echo `e89a5f0e` (after S0); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -40,7 +40,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - **Document Review** is a core feature: Judge proposes corrections, the user approves each one, the Harness revises, and Judge re-reviews.
 - **P1** is redesigned as a per-deliverable output binding, with no fallback to the first template.
 - **Main cause (confirmed):** evidence access. Every confirmed Luna deficiency, and most of Sol's residual ones, trace to a source one agent read and the other did not receive, or that neither saw. Sol's remaining drafting errors were made with the source in hand.
-- **Code:** S1 at `8cfae31`. `mira-dev` is echo `37f0b2fe` at the $2.00 case budget.
+- **Code:** S1 at `8cfae31`. `mira-dev` is echo `529b4a3f` at the $2.00 case budget.
 
 **Status (2026-12-02): Phase 1 executed, Phase 2 offline work complete; independent evaluation pending.** [Results](experiments/taska-direct-evidence-review-01-results.md)
 - **Execution PASS:** three runs (letter, handoff, review) passed every gate, with $1.48 total estimated spend and no retries. Echo was restored at `c1aeb6f7` and verified. Evidence manifests were frozen before assessment.
@@ -103,7 +103,10 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
   - **Echo deployed** at `37f0b2fe`; paid Claude, Think and document production are off.
   - **Deployed checks:** studio-auth 30/30 and studio-e2e 46/46, including the S1 checks. integration-echo 32/35: only I2, the documented container-stop limitation, which settled at $0 after 20.1 minutes.
   - **SIM-ALDER** renders as 4 pages in the Harness LibreOffice, with both visual defects visible.
-  - **Next:** the owner's SIM-LINDEN echo acceptance in Studio, then a separately authorized paid run (at most $1 per review, $2 in total). [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
+  - **Owner echo acceptance:** PASS.
+  - **Paid SIM-LINDEN review:** technical and contract PASS. $0.122369, 104 s, two findings (a finalization check and a verification request), no confirmed defects. Run in the new case `S1-LINDEN-REVIEW-LIVE` (deviation; files identical).
+  - **Echo restored** at `529b4a3f`.
+  - **Next:** the owner's Studio assessment. SIM-ALDER needs separate authorization. [Section 7](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02)
 - **Pending:**
   - Experiment 2 report files for preservation;
   - the owner's adjudication;
