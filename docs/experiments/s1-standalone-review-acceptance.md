@@ -409,3 +409,113 @@ So this is a contention-sensitive test, not an S1 regression.
 6. S1 closure assessment.
 
 **Budget:** at most $1 per review and $2 in total. No retries and no output repair.
+
+## Closure verification and echo deployment (2026-12-02)
+
+### Focused closure verification of F1–F10 (`8d98d37` → `8cfae31`; read-only)
+
+| # | Check | Result |
+| --- | --- | --- |
+| F1 | The identity hashes the targets and the sources as **separate** sorted lists, plus the scope. Swapping roles gives a different key (unit test), and an equivalent reordered selection gives the same key (unit test and shim). The duplicate rule and admission (role, label, parent, budget) are unchanged. | Closed |
+| F2 | Any `includeWriterNotes` is refused unless the target is a Writer run with `notes.md`. Existing requests without the flag are unaffected. **Note:** `includeWriterNotes: false` on a Writer run without notes is also refused. That is strict but explicit, and Studio never sends it. | Closed |
+| F3, F6 | `reviewInputs` lives on the ledger entry, which the server writes. The model's `reviewBasisClaimed`, the conflict flag and `citedSources` (labelled citation, not inspection) are separate fields. | Closed |
+| F4 | Only the listed optional keys are dropped when `null`. `id`, `category`, `severity`, `problem`, the coverage `artifact` and the affected-location `location` stay required. | Closed |
+| F5 | The scope is added to the run-review instructions and recorded. Deployed: `studio-e2e` "run review with a scope … recorded" passed. | Closed |
+| F7, F8 | `findingsStatus` takes six values. Partial findings show no revision section, and the revise lineage rule still refuses them. | Closed |
+| F9 | The run-review and revise checks run before `startRun`. On revise, the check also runs before the selection is stored. | Closed |
+| F10 | `docs/limitations.md` and this record are updated. | Closed |
+
+**Boundaries confirmed:**
+- the correction diff touches only `api.ts`, `findings.ts`, `app.js.txt` and `ledger-core.ts`, the last adding only the `reviewInputs` type;
+- reservation, budget, concurrency, the paid gate and the revision lineage are unchanged.
+
+**Result:** no blocking finding.
+
+### Echo deployment
+
+| Item | Value |
+| --- | --- |
+| Version | `37f0b2fe-b6c8-433b-8254-097237fc0027`, deployed from `8cfae31` (clean tree) with `npm run mode:echo` |
+| Verified | runtime echo; paid Claude execution off; Think off; document production off; Judge enabled; budgets $1 per run, $2 per case, $0.25 minimum start |
+| Evidence | `runs/s1-acceptance/` (hashes in `evidence.sha256`) |
+
+### Deployed technical checks (actual results)
+
+| Check | Result |
+| --- | --- |
+| `studio-auth` | **30 of 30** |
+| `studio-e2e` | **46 of 46** |
+| `integration-echo` | **32 of 35**. The 3 failures are all scenario I2 (see below). |
+
+**S1 checks within `studio-e2e`, all PASS:**
+- the Judge container holds only the review and document Skills, and the upload-review container likewise;
+- overlap and foreign files are refused (400);
+- the upload review runs with no lineage, and stages exactly the selection;
+- the case view carries typed findings, coverage, the claimed basis and the recorded inputs;
+- an upload review cannot be revised (409);
+- a document-only review is labelled internal, with no conflict;
+- a run review with a scope records the scope.
+
+**Gap in that run:** the Writer `notes.md` default check passed vacuously, because the echo Writer produced no `notes.md`. That case is covered locally by the shim.
+
+**I2 (container stopped during initialization).**
+- **What happened:** the run stayed `staging` with $1 reserved past the test's 10-minute wait.
+- **Why:** this is the documented, owner-accepted foundation limitation 1 in `docs/limitations.md`. Detection waits for the 20-minute stage deadline, and the run then ends `not_started` with the ledger settled at $0 (reference: I2 at 1,206 s). The test's wait is shorter than that deadline. S1 does not touch the lifecycle, guard or staging code.
+- **Ledger follow-up:** the I2 run settled at **20.1 minutes, at $0 spent**, with no reservation held. The ledger outcome reads **`failed`**, whereas the limitation text says `not_started`. That wording difference is recorded as observed and not changed.
+
+### SIM-ALDER render check in the Harness's LibreOffice (echo, $0)
+
+**Run:** the draft was round-tripped by an echo Writer run, which changes only page 1 (a title suffix and a table row). The DocumentAgent's preview PDF was downloaded (Producer "LibreOffice 26.8.3.1"). `pdfinfo` and `pdftoppm` are not installed locally, so the page count and rasterization used pypdf and PyMuPDF.
+
+| Criterion | Result |
+| --- | --- |
+| Exactly 4 pages | **Yes** |
+| Page 2: CV row visibly clipped | **Yes.** Only the first line's start shows ("File the signed and dated CV for sub-"), and the rest of the cell, including the owner and due date, is cut off. The PDF text for page 2 also ends there. |
+| Clipped text still extractable from the DOCX | **Yes** (`check-sim-alder.py`) |
+| Page 3 footer reads "Page 2 of 4" | **Yes.** Pages 1, 2 and 4 are labelled correctly. |
+| Pages 3 and 4 as designed | **Yes:** the next-visit date, the unsupported training statement, and the blank signature table under "Signatures and dates are applied at finalization". |
+| Unintended issues | **None that affects the criteria.** The container substitutes Arial with a serif font, identically in the draft and the template. Page 1's additions come from the echo round trip and are not in the fixture. |
+
+**Fixture hashes:** unchanged (5 of 5). **No fixture change is needed.**
+
+**Evidence:** `runs/s1-acceptance/sim-alder-render/`: the preview PDF and `page-1.png` to `page-4.png`.
+
+### Owner Studio echo acceptance: SIM-LINDEN (procedure A, current build `37f0b2fe`)
+
+**Mode:** echo. No model runs, there is no cost, and every finding is a labelled simulation. The owner performs every step.
+
+1. **Create the case.** Under "새 케이스", enter `S1-LINDEN-REVIEW` and click "만들기".
+2. **Upload**, ticking the confirmation box for each batch:
+   - **Batch 1, role "참고 문서":**
+     - `runs\docprod-sim-linden-01\draft-site-visit-follow-up.docx` (`a641f249…`)
+     - `evals\document-production\visit-evidence.txt` (`000a57fb…`)
+   - **Batch 2, role "대상 서식(빈 양식)":**
+     - `evals\document-production\site-visit-follow-up-template.docx` (`392d928d…`)
+3. **Tell Claude Code "uploaded".** Claude Code checks the names, roles and SHA-256 read-only.
+4. **Review with sources.** In the "문서 검토" card:
+   1. tick **검토할 문서** for `draft-site-visit-follow-up.docx`;
+   2. tick **참고 자료** for `visit-evidence.txt` and `site-visit-follow-up-template.docx`;
+   3. paste the scope:
+      > 전체 레이아웃과 내용을 검토해 주세요. 방문 근거 자료와 빈 서식에 비추어 사실 관계, 누락, 서식 보존, 서명·날짜 칸 처리를 확인해 주세요.
+   4. click "검토 시작". No paid confirmation appears in echo.
+5. **Expected result** in "실행 이력", on a new "Judge 검토" card when it completes:
+   - the label "모의 결과입니다. 실제 모델이 실행되지 않았습니다.";
+   - the recorded-inputs line "실제로 제공된 입력: 검토 대상 draft-site-visit-follow-up.docx · 참고 자료 visit-evidence.txt, site-visit-follow-up-template.docx";
+   - three groups: **확인된 결함 (1)**, **확인 요청 (1)** and **편집 제안 (1)**, each finding showing its priority (P1 to P3), the affected locations and evidence;
+   - the 확인 요청 finding shows "문서 수정 제안 없음";
+   - "검토 방식(모델 보고): 근거 자료 대조 검토", and the "시각 검토 범위" line (simulated: page 1);
+   - the review-only notice "업로드 문서 검토 결과입니다. … (검토 전용)", with **no** revision button.
+6. **Document-only review.** In "문서 검토", tick only the draft as 검토할 문서, with no 참고 자료.
+   - **Expected before starting:** the note "참고 자료 없이 검토하면 문서 자체의 내부 검토만 수행되며 …".
+   - **Expected result:** "검토 방식(모델 보고): 내부 문서 검토 — 근거 자료 대조 검증이 아닙니다", and "참고 자료 없음 (내부 문서 검토)" in the recorded inputs.
+7. **Mutual exclusion.** On one row, tick 검토할 문서 and then 참고 자료. The first box unticks itself (and the other way round).
+8. **Tell Claude Code what you saw.** Your Tier 2 judgement covers usability and clarity.
+
+**Out of scope for this echo acceptance:** the quality of findings, since they are simulated, and Word layout.
+
+### Think timing-sensitive test (owner decision, 2026-12-02)
+
+- **Status:** kept as an unresolved load-sensitivity observation. It fails in the fully parallel `think-rt` run, and passes serially and in isolation.
+- **Not a blocker** for the echo deployment.
+- **Unchanged:** deadlines, limits and assertions.
+- **Future requirement:** concurrent execution and load verification before multi-user internal testing.
