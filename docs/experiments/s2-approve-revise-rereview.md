@@ -460,3 +460,18 @@ The case `case-64fb76fc-a6b2-49c0-86ed-0726256c5c5e` (`S2-A-NRV118-FOLLOWUP`) wa
   - The tighter constraint is the case cap. The S2-B review, revision and closure (and an optional independent re-review) must fit within $2.00, with each reservation at most $1.00.
 - **Echo:** the review is **not** started. An echo review would add a simulated run to the evaluation case. After upload, the developer session verifies the names, roles and SHA-256 values read-only.
 - **Boundary:** the Stage 2 mapping is made against the actual findings. If a planned condition has no matching finding, it is recorded as **not exercised**: no retry, no fixture change, no manufactured finding.
+
+### 12.1 S2-B uploaded inputs verified (read-only, 2026-12-03)
+
+The owner created and uploaded the case `case-9beeb0ef-cf57-47d7-a24d-66e0e677fb4b` (`S2-B-NRV118-IPRECON`).
+- **Case state:** 0 runs and 0 ledger runs. Budget $2.00 remaining, nothing reserved.
+- **Service:** echo (`4d585df4`; paid off, Think off).
+- **Totals:** 148 cases and 181 ledger runs. None is active or unreconciled, and no container is live.
+- **Records:** `runs/s2-b/upload-check.txt` and `post-upload-state.txt`. The script is `runs/s2-b/check-upload.mjs` (GET requests only).
+
+| File | Role | SHA-256 (server) | Bytes | Matches frozen fixture |
+| --- | --- | --- | --- | --- |
+| `NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx` | reference | `40f02960…657dd` | 35837 | yes |
+| `nrv118-site07-ip-log-extract.txt` | reference | `d3f8c44c…e9916` | 371 | yes |
+
+There are no other files. The review scope is entered when the review starts, so it cannot be verified yet.
