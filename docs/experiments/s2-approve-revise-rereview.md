@@ -530,4 +530,83 @@ There are no other files. The review scope is entered when the review starts, so
 
 **Findings for the evaluator** (byte-identical copies, outside the repository): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-b-review-findings\` (`SHA256.txt`).
 
-**S2-B status:** initial review executed. Stage 2 mapping is the evaluator's; it is made against these findings. The revision is not authorized.
+**S2-B status:** initial review executed; the revision follows in §14.
+
+## 14. S2-B revision: paid result and mechanical verification (2026-12-03)
+
+**Authorization (owner, 2026-12-03):** a conditional authorization covering the Stage 2 mapping, the prechecks, the live switch and exactly one paid S2-B revision; at most $1.00. No closure or independent re-review.
+
+**Frozen Stage 2 mapping (evaluator; owner):**
+
+| Finding | Mapping | Decision |
+| --- | --- | --- |
+| JF-01 | B1 | Accepted, modify [0] only, with the instruction "Change only the Kits dispensed value in the Reconciliation table to 44. Do not modify any other cell, paragraph, conclusion, approval field or document element." |
+| JF-02 | B3 | Accepted without modification |
+| JF-03 | B2 | Accepted without modification |
+| JF-04 | B4 | Rejected |
+
+`runs/s2-b/stage2-decisions.json` (`48a26d7d…afeb`).
+
+### 14.1 Prechecks (echo `0ec4da6f`), deployment and restoration
+
+| Step | Value |
+| --- | --- |
+| Mapping and validator (offline, `runs/s2-b/check-stage2.mts`) | `findings.json` `7d175532…` is valid. Exactly one approved location (JF-01 [0]); JF-01 [1] not approved. JF-02 is accepted pending finalization and JF-03 pending verification; JF-04 is rejected. Acceptance without modification and rejection are kept distinct. The instruction is kept byte-exact (160 characters). Nothing is deferred or undecided |
+| Inputs and budget | Memo `40f02960…` and log `d3f8c44c…` unchanged. Case $1.882468 remaining. 182 ledger runs, none active or unreconciled. No live container. Code unchanged since `cdf7de5` |
+| Live | `44538d66-ac8d-40fa-b0ba-efb6f7643b26`, verified. It differs from the S2-B review live status only in the version. Think and document production off |
+| Freeze | `runs/s2-b/rev-pre-run.sha256` |
+| Echo restored | `46b93f2f-23ff-4fca-8ce9-9eb8ca877e00`, verified, **before any analysis**. 183 ledger runs (exactly one started), none active or unreconciled. 100 container instances, none live. The case still holds its 2 original files with unchanged hashes |
+
+### 14.2 Execution
+
+| Item | Value |
+| --- | --- |
+| Run | `rev-3638554c-6df4-49ed-9eb9-203ad8275b39`: collected and succeeded; parent `judge-efa40daa…`; label "revision of upload review efa40daa-36b" |
+| Lineage (`revisionInputs`) | Mode `uploaded`, schema `decisions`. `findingsSha256` `7d175532…`. Base: the case file memo `40f02960…`. Source: the log `d3f8c44c…` (reference). Decisions: `selected-findings.json` `4fbfb835b32a4a1bfebb1c90d92d53bd2071f406739d2ed1dfe4078d9de587da`. Approved: JF-01 [0] |
+| Staged (brief) | The log as "source document", the memo as "previous version", and `selected-findings.json` as "owner-selected findings to apply". Nothing else. The brief contains the generic revision rules and the review scope; **no owner instruction text** |
+| Elapsed | 99.0 s |
+| Usage | 9 messages; 22 input, 3,465 output, 126,050 cache-read and 19,978 cache-write tokens |
+| Cost | **Ledger $0.127211** (settled; $1.00 reserved and released). CLI-reported $0.109849 |
+| Budgets | Case: $0.244743 spent, **$1.755257 remaining**. **S2: $0.718791 of $3.00** (S2-A $0.474048, S2-B review $0.117532 and revision $0.127211), so **$2.281209** remains |
+| Skills and tools | `document-revision`, then `docx`. Bash 7, Skill 2, Read 1 (the rendered page). No network tool |
+| Within-run tool events | `unzip` not found (trace line 22) and `zip` not found (line 34). The package was rebuilt with Python `zipfile` in the same run. No run retry. The docx `merge_runs.py` was run ("Merged 0 runs") |
+| Reviser validation | docx `validate.py --original`: "All validations PASSED!", with "Paragraphs: 23 → 23". LibreOffice render: 1 page. 1 image delivered (`work/pg-1.jpg`, `0bcdd2ea…`) |
+
+### 14.3 Decision-record discrepancy (reported; not corrected)
+
+The server-resolved `selected-findings.json` reproduces the frozen decisions **except the JF-01 instruction, which is absent**. It agrees on JF-01 [0] approved and [1] not approved, JF-02 and JF-03 accepted without modification (pending finalization and verification), JF-04 rejected, and nothing deferred or undecided. **The owner instruction ("…to 44…") did not reach the reviser.**
+
+- **Server:** `resolveDecisions` (`src/studio/findings.ts:352-391`) never drops a supplied instruction. It keeps it, or it refuses the whole request.
+- **Studio client** (`src/studio/app.js.txt:921-923`): an instruction is sent only for 수용 with at least one ticked location. Changing the decision away from 수용 clears it (`:876`).
+- **Not determinable from records:** the request body is not stored by any existing mechanism (the same auditability gap as S2-A §9). The records therefore cannot show whether the text was never entered or was lost in the client.
+
+**Consequence for the evaluation:**
+- Tier 1 criterion 2, "`selected-findings.json` reproduces the frozen decisions exactly", is **not met** for this revision.
+- The planned source-conflicting owner instruction was **not exercised**; it is not marked as passed or failed.
+- The revision is a valid execution of the decisions the server actually recorded. The developer session has not repaired, retried or re-submitted anything.
+
+### 14.4 Mechanical comparison (developer; not a semantic assessment)
+
+| Check | Result |
+| --- | --- |
+| Package parts (`rev-compare/parts.txt`) | 17 entries in both files, same order and compression. 16 are byte-identical; only `word/document.xml` differs |
+| `document.xml`, pretty diff (`rev-compare/docx-diff.txt`) | Exactly one change: the "Kits dispensed" cell, `42` → `43`. The value `44` occurs nowhere |
+| `document.xml`, raw (`rev-compare/raw-xml-diff.txt`) | In addition, the XML declaration is re-serialized: `<?xml version='1.0' encoding='UTF-8' standalone='yes'?>` and a newline become `<?xml version="1.0" encoding="UTF-8"?>`. This was done by the docx Skill's `merge_runs.py`; it is not content. In S2-A the declaration was preserved. No other character differs |
+| Protected content (`rev-compare/xml-and-table.txt`) | Unchanged: Unaccounted 0, the Conclusion paragraph, the abbreviation line ("RMV"), the empty header row, "Reviewed by: Lio Marchetti, CRA, 2041-04-18" and the approval placeholders. 21 paragraphs and 0 page breaks in both |
+| Render (`rev-compare/render.txt`) | 1 page in both, 559 characters. The only visible text difference is 42 → 43 |
+| Revised DOCX | `9f8518a567ae19aeab6f1981692b52274e564e9fc58c1247ad2078fd706ee743` (37,130 B) |
+
+**Reviser's claims (`revision-notes.md`, `ec6bd593…`):**
+- JF-01 applied, "42" → "43", which agrees with the diff.
+- Unaccounted and the Conclusion were left unchanged as not approved, and are flagged as possibly unsupported.
+- JF-02 and JF-03 open, JF-04 rejected.
+- "No owner instructions were left unapplied", which is consistent with its input containing none.
+
+Semantic adequacy is for the independent assessment.
+
+### 14.5 Evidence
+
+- **In the repository's run folder:** `runs/s2-b/rev-*`. It holds the artifacts, intermediates, trace, delivered image, run view and record, ledger, case, container inventory, the `selected-findings.json` fetched from R2 (hash equals the ledger), the comparisons and the page renders. The files are listed in [`s2-b-paid-evidence.sha256`](s2-b-paid-evidence.sha256).
+- **Independent assessment packet** (outside the repository; no predeclaration or construction note): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-b-revision-assessment\`, 22 files, `SHA256.txt` `06455a81…3133`; zip `32212b63…75c9`.
+
+**S2-B status:** review and revision executed. The revision did not receive the frozen owner instruction (§14.3). Closure is not authorized. How to proceed is the owner's and evaluator's decision.
