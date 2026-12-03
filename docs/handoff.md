@@ -35,6 +35,10 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): the S2 Stage 1 predeclaration is frozen and adopted** (SHA-256 `2b681938…e22a`, owner-only folder, not opened by the developer session). S2-A preparation instructions are in [S2 record §6.1](experiments/s2-approve-revise-rereview.md#61-s2-a-preparation-owner-operated-echo).
+- **Next:** the owner creates the `S2-A-NRV118-FOLLOWUP` case and uploads the three files, **without** starting a review. The developer session then verifies the uploaded inputs read-only.
+- The service stays in echo. The live switch and the paid review need separate authorization.
+
 **Update (2026-12-03, closing): owner decisions recorded as [ADR-52](decisions.md#adr-52-s2-closure-dispositions-execution-gate-classification-and-knowledge-access-direction-owner-decisions-2026-12-03).** Waiting for the independent evaluator's Stage 1 predeclaration. The package is at `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-predeclaration-package\`. The service stays in echo (`1f4bbeb9`). Paid execution needs the completed predeclaration and explicit owner authorization. No implementation, deployment or architecture change is authorized.
 
 **Update (2026-12-03, end): S2 corrections, echo deployment, predeclaration package; architecture decisions 1–9 recorded.** No paid run; echo only.

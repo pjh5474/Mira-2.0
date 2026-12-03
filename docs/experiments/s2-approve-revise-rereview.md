@@ -159,3 +159,35 @@ See §5.
   - `reviewMode` refused for a Writer run.
 - **Operational note:** a first `studio-e2e` invocation without `IN_DIR` stopped after creating one empty synthetic case (no files, no runs). It was left in place; no existing evidence was removed.
 - **Not exercised by echo:** model behaviour (closure statuses are simulated), DOCX validation of revised output, and any paid path.
+
+## 6. Stage 1 predeclaration (frozen and adopted, 2026-12-03)
+
+- **File:** `Mira-S2-Stage1-Predeclaration-2026-12-03.md`. Kept **outside the repository**, in the owner-only folder `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-owner-only\`.
+- **SHA-256:** `2b681938737debf160952bf4857f72db6af1cba83e7d4da342e098f3c879e22a`. The developer session recomputed it from the file and it matches. The developer session did not open the contents.
+- **Completed by** an independent evaluator for both S2 cases. **Adopted by the owner.** The evaluator verified:
+  - all 13 package manifest entries (package `MANIFEST.sha256` = `35ad6a09…`, rechecked 13/13 by the developer session);
+  - the five fixture hashes;
+  - the three DOCX packages;
+  - the five reference-render pages.
+- **Isolation:** the predeclaration, expected decisions, the S2-B instruction, the construction note and the reference renders are never uploaded, staged or shown to any run.
+- **Unchanged since freezing:** fixtures, Skills, prompts, acceptance criteria and execution limits.
+
+### 6.1 S2-A preparation (owner-operated; echo)
+
+- **Case name:** `S2-A-NRV118-FOLLOWUP`.
+- **Uploads** (from `mira-s2-predeclaration-package\1-execution-inputs\S2-A\`):
+
+| File | Studio upload role | Review form |
+| --- | --- | --- |
+| `NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx` (`f17a067a…`) | 참고 문서 (reference) | 검토할 문서 (target) |
+| `nrv118-site07-rmv4-visit-notes.txt` (`0beb3668…`) | 참고 문서 (reference) | 참고 자료 (source) |
+| `NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx` (`c99e08cd…`) | 대상 서식(빈 양식) (template) | 참고 자료 (source) |
+
+- **Frozen review scope:** 전체 레이아웃과 내용을 검토해 주세요. 제공된 방문 기록과 빈 서식에 비추어 사실 관계, 누락, 서식 보존 및 확인이 필요한 사항을 검토해 주세요.
+- **In echo,** the review is **not started**. An echo review would add a simulated Judge run to the evaluation case. After upload, the developer session verifies the uploaded inputs read-only (names, roles, SHA-256). Live execution needs separate owner authorization.
+- **Stage 2 boundary:**
+  1. After the one authorized review: preserve `findings.json` and `findings.md`; record their hashes, execution metadata and the actual input manifest.
+  2. Give the unmodified findings to the owner and the evaluator.
+  3. Stop before revision.
+
+  The developer session does not map findings or make decisions.
