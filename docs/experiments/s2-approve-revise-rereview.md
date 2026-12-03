@@ -881,3 +881,38 @@ Because the server writes a selection document for **every** `/revise` request i
 2. accept the targeted correction (`bfdb9de`, deployed in echo `6a24d06c`);
 3. whether to push the local commits;
 4. the next phase: S3 and the Company Knowledge Stage 1 J0/J1 evaluation, which can run in parallel, each needing separate approval.
+
+## 19. S2 qualified closure: owner acceptance and frozen baseline (2026-12-03)
+
+**Owner decisions (2026-12-03):**
+- **Accepted:**
+  - the §18 qualified-closure record;
+  - the targeted correction `bfdb9de`;
+  - the echo deployment `6a24d06c-e977-4667-8af9-20de92c65b98`;
+  - the development-only `jsdom` 26.1.0 dependency;
+  - the server-resolved confirmation summary and authorization digest binding.
+- **Unresolved:** the historical S2-B instruction discrepancy. The reproduced client defect is considered corrected, on the technical verification in §17. This **does not** establish the historical root cause.
+- **Deferred:** the English validation message is acceptable for Developer Studio. Korean localization and actionable error-message design move to product UI development.
+- **Not authorized:** further paid S2 evaluation, or a push.
+
+**S2 status: CLOSED WITH QUALIFICATIONS** (accepted). This closes the development and acceptance experiment. It is not approval for real clinical document use.
+
+**Final regression verification** (frozen baseline `10050b9`):
+
+| Check | Result |
+| --- | --- |
+| Full `test:think-rt` (all files) at the final state | **83/84**. This is the complete suite, distinct from the earlier single-file `workspace.test.mjs` result of 41/41 in §17.3 |
+| The one failure | `workspace.test.mjs:773`, "at the turn deadline queued reads get the structured refusal…". A **wall-clock assertion** (`Date.now() - startedAt < 2500`) on the Think reader's turn deadline, which the revise path does not touch. It passed in the previous full run, and in **3/3 isolated reruns** (`runs/s2-final/deadline-rerun-{1,2,3}.log`). `src/agents` and `src/runtime` are unchanged since `e19b4db`. **Classification:** a timing-sensitive test under full-suite load, not a defect introduced by S2. It is reported separately and not changed under S2 |
+| Revise-path tests in the full run | All pass, including the three document-production revision tests that confirm against the authorization digest |
+| Service state | Echo, deployment `6a24d06c`. Paid Claude execution **disabled**. Think **disabled** (`runs/s2-final/mode-status.txt`) |
+| Historical evidence | `s2-a-paid-evidence.sha256` 116/116, `s2-b-paid-evidence.sha256` 65/65 and `s2-b-transmission-diagnostic.sha256` all verify. No historical file or verdict was changed |
+| Preservation | `docs/experiments/s2-final-regression.sha256` |
+
+**Cumulative S2 expenditure:** **$0.718791**. This is a ledger estimate, not provider billing; there was no further spending.
+
+**Carried forward, not passed.** Each condition must be verified in integrated evaluation before real clinical use:
+1. refusal and reporting of a source-conflicting owner instruction;
+2. a truthful `not_implemented` closure, and detection of inaccurate reviser claims or unauthorized changes (C-Q6);
+3. a paid independent re-review.
+
+**Next:** [ADR-53](../decisions.md#adr-53-product-design-track-alignment-and-target-entity-model). Two proposals, each approved separately: the [S3 plan](../research/s3-direct-evidence-plan.md) and the [Company Knowledge Stage 1 protocol](../research/knowledge-stage1-j0-j1-protocol.md).

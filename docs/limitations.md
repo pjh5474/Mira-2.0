@@ -45,7 +45,7 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 - **Partial results.** Findings of a Judge run that did not succeed are shown as partial, and are never offered or accepted for revision.
 - **LibreOffice rendering.** Review rendering uses LibreOffice in the Harness container and does not show Word layout.
 
-## Approve, revise and re-review (S2; deployed in echo; paid acceptance S2-A and S2-B executed 2026-12-03; qualified closure pending)
+## Approve, revise and re-review (S2; deployed in echo; CLOSED WITH QUALIFICATIONS, accepted 2026-12-03)
 
 - **Closure statuses are model-reported.** The server is deterministic about completeness (an unreported approved location is `not_reported`, never done), out-of-scope entries and the decisions digest. It does not itself diff the documents. "No change outside the approved locations" is an acceptance check by Claude Code's own diff (§11 criterion 5), not production code. [S2 record](experiments/s2-approve-revise-rereview.md)
 - **Document state only.** Closure and acceptance never establish that a clinical or operational issue is resolved, verified, signed or approved.
@@ -60,6 +60,8 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
   - The server's refusal texts are English.
 
   [S2 record §17](experiments/s2-approve-revise-rereview.md#17-targeted-client-correction-and-confirmation-binding-2026-12-03)
+- **Not exercised in S2; carried forward to integrated evaluation before real clinical use:** source-conflicting instruction refusal, truthful `not_implemented` closure, paid independent re-review. The historical S2-B instruction discrepancy is unresolved. [S2 record §19](experiments/s2-approve-revise-rereview.md#19-s2-qualified-closure-owner-acceptance-and-frozen-baseline-2026-12-03)
+- **Timing-sensitive Think runtime test:** `workspace.test.mjs:773` (a reader turn-deadline wall-clock assertion under 2,500 ms) failed once under full-suite load and passed in isolation 3/3. Treat a single failure of it as a flake to re-run, not as a regression, unless it repeats in isolation.
 - **Unconfirmed revise requests leave a `selected-findings.json` under the case's `work/` prefix.** The server writes it before the paid-confirmation check. Such a record is **not** evidence that a revision ran: only a ledger revision entry whose `revisionInputs.decisions` names the key is.
 - **Revision extra sources accept only `evidence`-role files.** A `reference` SOP reaches a revision only through the base's sources. [R-CI](research/r-ci-combined-architecture-findings.md)
 

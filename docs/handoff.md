@@ -35,6 +35,23 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): S2 is closed with qualifications; ADR-53 is adopted; two proposals await approval.**
+- **S2:**
+  - **Owner acceptance:** §18, `bfdb9de` and echo `6a24d06c` are accepted ([§19](experiments/s2-approve-revise-rereview.md#19-s2-qualified-closure-owner-acceptance-and-frozen-baseline-2026-12-03)). The historical S2-B cause stays unresolved. Three conditions are carried forward unpassed. Total spend $0.718791.
+  - **Full Think runtime suite:** 83/84. The one failure is a wall-clock deadline test that passes 3/3 in isolation.
+  - **Service:** echo; paid execution and Think off.
+- **[ADR-53](decisions.md#adr-53-product-design-track-alignment-and-target-entity-model):**
+  - product capability groups are compositions;
+  - target entity model: a case is a work session;
+  - epistemic states stay distinct;
+  - readiness prerequisites.
+
+  Direction only.
+- **For approval, independently:**
+  - [S3 plan](research/s3-direct-evidence-plan.md) (F1, F7, F8): implementation, then echo deployment; paid validation is optional and separate.
+  - [Knowledge Stage 1 protocol](research/knowledge-stage1-j0-j1-protocol.md) (J0/J1): the owner or evaluator authors and seals the fixture; recommended 2 runs per arm, $4 cap.
+- **No push.**
+
 **Update (2026-12-03): S2 targeted correction verified; the qualified closure record is ready for owner acceptance.**
 - **Correction (`bfdb9de`):**
   - A visible instruction is never dropped; the server refuses an instruction without a location with a visible error.
