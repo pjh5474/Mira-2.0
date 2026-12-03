@@ -45,7 +45,12 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - **SIM-LINDEN correction:** the exact image delivered to the model was recovered from its trace as supplementary evidence ([hashes](experiments/s1-linden-supplementary-evidence.sha256)).
 - **Independent assessment (ChatGPT): QUALIFIED ACCEPTANCE.** 9 of 10 frozen criteria met; criterion 8 not met. The recommendation is qualified closure if the owner explicitly accepts criterion 8. Preserved at `C:\Users\user\Documents\Codex\2026-12-03\mira-s1-alder-assessment-result\` (`ff678716…`).
 - **Closure:** [S1 record](experiments/s1-standalone-review-acceptance.md#s1-closure-qualified-closure-owner-decision-2026-12-03). It does not establish clinical or production readiness, general detection performance or held-out validation.
-- **Next:** the roadmap refresh and the S2 proposal for owner review ([proposal, sections 9 and 10](research/mira-2-implementation-proposal.md#9-evidence-based-roadmap-refresh-2026-12-03)). No implementation is authorized. [S1 record](experiments/s1-standalone-review-acceptance.md#paid-sim-alder-review-result-2026-12-03) · [hashes](experiments/s1-alder-paid-evidence.sha256)
+- **Roadmap refresh and S2 proposal written** (proposed, not adopted):
+  - [section 9](research/mira-2-implementation-proposal.md#9-evidence-based-roadmap-refresh-2026-12-03): capability classes, observation classes and the recommended sequence;
+  - [section 10](research/mira-2-implementation-proposal.md#10-s2-proposal-approve-revise-and-re-review-2026-12-03): the S2 design;
+  - [section 11](research/mira-2-implementation-proposal.md#11-s2-acceptance-criteria-and-evaluation-plan-proposed): S2 acceptance and evaluation;
+  - [section 12](research/mira-2-implementation-proposal.md#12-decisions-requiring-owner-approval-2026-12-03): owner decisions O-1 to O-8.
+- **Next:** owner review of sections 9–12. No implementation, paid run or deployment is authorized. [S1 record](experiments/s1-standalone-review-acceptance.md#paid-sim-alder-review-result-2026-12-03) · [hashes](experiments/s1-alder-paid-evidence.sha256)
 
 **Previous (end of day 2026-12-02).**
 

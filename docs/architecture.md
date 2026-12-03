@@ -88,6 +88,16 @@ Agent-authored Skills passed the local and live owner demonstrations. The SIM-LI
 
 Future runtime capabilities include resumable agent execution, adaptive execution capacity, batch document reads and improved context management. Prioritize them against observed workflow needs and preserve case scope, authorization and metering. [Next-session handoff](handoff.md#next-session)
 
+**Roadmap refresh (2026-12-03, proposed; not adopted).** S1 is in qualified closure. [Proposal section 9](research/mira-2-implementation-proposal.md#9-evidence-based-roadmap-refresh-2026-12-03) classifies capabilities and open observations under the owner's direction of capability sufficiency over premature perfection, and recommends this sequence:
+1. S2 (approve, revise, re-review), with a read-only Clinical Intelligence, Company Knowledge, Think Consultation and identity investigation in parallel;
+2. a decision gate, then minimal integration;
+3. S3, aligned to that integration;
+4. integrated reassessment of the preserved observations on fresh cases;
+5. S4, held-out validation of the integrated system;
+6. operational readiness.
+
+Sections [10](research/mira-2-implementation-proposal.md#10-s2-proposal-approve-revise-and-re-review-2026-12-03) to [12](research/mira-2-implementation-proposal.md#12-decisions-requiring-owner-approval-2026-12-03) cover the S2 proposal and the owner decisions.
+
 **Roadmap refresh (2026-12-02).** Current work is the S1–S4 sequence of the [Mira 2.0 proposal](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02). S1 (standalone review) is open pending SIM-ALDER and final acceptance. The Clinical Intelligence enhancement and Think Consultation workstreams run alongside it, separately authorized. The [ADR-51 amendment](decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence) records which direction items are adopted, which are candidates and which are deferred. Studio remains a development and validation environment; a user-facing UI and multi-user safety verification come before internal CRA testing.
 
 ## Future product requirement (recorded only, owner 2026-11-27): Communication Intelligence
