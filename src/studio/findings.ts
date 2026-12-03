@@ -412,6 +412,19 @@ export function selectionDocument(binding: { judgeRunId: string; findingsSha256:
 }
 
 /**
+ * What a revision will be authorized to change, taken from the server-resolved decisions. The paid confirmation shows it, and the confirm
+ * request is bound to it by the digest of the exact selected-findings.json that will be staged. It never widens or reinterprets a decision.
+ */
+export function authorizationSummary(d: ResolvedDecisions) {
+  return {
+    approvedChanges: d.approvedChanges.map((c) => ({ id: c.id, scope: c.scope, locations: c.approvedLocations.map((l) => ({ index: l.index, location: l.location })),
+      instruction: c.instruction ?? null })),
+    acceptedWithoutModification: d.acceptedWithoutModification.map((a) => a.id),
+    rejected: d.rejectedFindingIds, deferred: d.deferredFindingIds, undecided: d.undecidedFindingIds
+  };
+}
+
+/**
  * The base of an uploaded-document revision is exactly what the uploaded review examined: its recorded target, still present in the case with
  * the recorded digest, and its recorded sources likewise. One target only in S2: a multi-target review is refused rather than guessed.
  */

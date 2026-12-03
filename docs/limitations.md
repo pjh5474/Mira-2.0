@@ -45,18 +45,22 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 - **Partial results.** Findings of a Judge run that did not succeed are shown as partial, and are never offered or accepted for revision.
 - **LibreOffice rendering.** Review rendering uses LibreOffice in the Harness container and does not show Word layout.
 
-## Approve, revise and re-review (S2, implemented locally 2026-12-03; not deployed; paid acceptance pending)
+## Approve, revise and re-review (S2; deployed in echo; paid acceptance S2-A and S2-B executed 2026-12-03; qualified closure pending)
 
 - **Closure statuses are model-reported.** The server is deterministic about completeness (an unreported approved location is `not_reported`, never done), out-of-scope entries and the decisions digest. It does not itself diff the documents. "No change outside the approved locations" is an acceptance check by Claude Code's own diff (§11 criterion 5), not production code. [S2 record](experiments/s2-approve-revise-rereview.md)
 - **Document state only.** Closure and acceptance never establish that a clinical or operational issue is resolved, verified, signed or approved.
 - **DOCX validation of Judge review targets is still not performed.** `verify-docx.py` covers revision deliverables only when a template is staged. S2 does not change this.
 - **One active revision per Judge run.** The duplicate guard serializes decision sets on the same review.
-- **Open code-review findings (reported, not corrected; owner decision):**
-  - CR-1: a second-round revision of an uploaded-lineage revision stages the pre-revision original as a source document;
-  - CR-2: `revision-notes.md` is staged as a "previous version" when the base is a revision;
-  - CR-3: the O-3 Skill example may echo benchmark wording.
+- **Code-review findings CR-1 to CR-3** were corrected in `cdf7de5`; CR-4 to CR-7 are accepted with dispositions. [S2 record §3](experiments/s2-approve-revise-rereview.md#3-code-review-of-the-s2-changes-focused-self-review-findings-reported-not-yet-corrected)
+- **Paid revision confirmation (S2 follow-up).**
+  - The confirmation shows the server-resolved authorization: approved locations, the exact owner instruction or "no instruction", and the accepted-only, rejected, deferred and undecided findings.
+  - The confirm is bound to the digest of the exact `selected-findings.json` that will be staged. A changed decision gets a fresh confirmation and never runs under the old one.
+  - An instruction on an accepted finding without an approved location is sent and refused by the server (400). It is no longer dropped in the page.
+  - Remaining gap: text written into the instruction field without an input event (an extension or autofill) is not captured.
+  - The server's refusal texts are English.
 
-  [S2 record §3](experiments/s2-approve-revise-rereview.md#3-code-review-of-the-s2-changes-focused-self-review-findings-reported-not-yet-corrected)
+  [S2 record §17](experiments/s2-approve-revise-rereview.md#17-targeted-client-correction-and-confirmation-binding-2026-12-03)
+- **Unconfirmed revise requests leave a `selected-findings.json` under the case's `work/` prefix.** The server writes it before the paid-confirmation check. Such a record is **not** evidence that a revision ran: only a ledger revision entry whose `revisionInputs.decisions` names the key is.
 - **Revision extra sources accept only `evidence`-role files.** A `reference` SOP reaches a revision only through the base's sources. [R-CI](research/r-ci-combined-architecture-findings.md)
 
 ## Readiness items recorded by ADR-52 (2026-12-03)

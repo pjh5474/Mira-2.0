@@ -8,6 +8,7 @@
 // This is NOT a Cloudflare runtime test: container behaviour, the real harness, R2 and routing need a deployed echo run.
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
 
 const ROOT = process.env.MIRA_SRC_ROOT || process.cwd();
 const VARIANT = process.env.VARIANT === "baseline" ? "baseline" : "fixed";
@@ -745,6 +746,48 @@ if (VARIANT === "fixed") {
     await cb.L.reserve({ runId: JID, role: "judge", label: "j", parentRunId: "W" }, lim); await cb.L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" });
     await post(b.env, `/api/studio/cases/${cb.id}/revise`, { baseRunId: "W", judgeRunId: JID, applyIds: ["JF-01"], rejectIds: [] });
     return { legacyFromRevision: a.started[0].req.inputs.map((i) => [i.name, i.role]), fromWriter: b.started[0].req.inputs.map((i) => [i.name, i.role]) };
+  });
+
+
+  // S2 follow-up: a paid revision runs only under the server-resolved authorization the owner confirmed (digest of the staged selected-findings.json)
+  const paid = (env) => Object.assign(env, { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", ANTHROPIC_API_KEY: "stub" });
+  const digestOf = (text) => createHash("sha256").update(text).digest("hex");
+  await scenario("S2 paid uploaded revision: the confirmation carries the resolved summary and the digest of the record to be staged; only a matching confirm starts, once",
+    { fixed: { first: 409, summary: { approvedChanges: [{ id: "JF-01", scope: "locations", locations: [{ index: 1, location: "section 4" }], instruction: "keep the sentence, change only the date" }],
+      acceptedWithoutModification: ["JF-02"], rejected: ["JF-03"], deferred: ["JF-04"], undecided: ["JF-05"] }, digestIsStoredRecord: true, noDigest: [409, true], changed: [409, true, null],
+      startedBeforeMatch: 0, reservedBeforeMatch: 0, match: 202, started: 1, stagedDigest: true, ledgerDigest: true } }, async () => {
+    const { env, started, id, L } = await uploadCase(); paid(env);
+    const r1 = await post(env, `/api/studio/cases/${id}/revise`, reviseBody());
+    const b1 = await r1.json();
+    const stored = (env.__puts ?? []).filter((k) => /selected-findings/.test(k)).map((k) => env.__objects[k]);
+    const noDigest = await (await post(env, `/api/studio/cases/${id}/revise`, reviseBody({ confirmPaid: true }))).json();
+    const changedBody = reviseBody({ confirmPaid: true, confirmedAuthorizationSha256: b1.authorization.sha256, decisions: [{ ...DEC[0], instruction: "something else" }, ...DEC.slice(1)] });
+    const changed = await (await post(env, `/api/studio/cases/${id}/revise`, changedBody)).json();
+    const startedBeforeMatch = started.length, reservedBeforeMatch = (await L.view()).runs.filter((r) => r.role === "revision").length;
+    const ok = await post(env, `/api/studio/cases/${id}/revise`, reviseBody({ confirmPaid: true, confirmedAuthorizationSha256: b1.authorization.sha256 }));
+    const ri = (await L.view()).runs.find((r) => r.role === "revision").revisionInputs;
+    return { first: r1.status, summary: b1.authorization.summary, digestIsStoredRecord: digestOf(stored[0]) === b1.authorization.sha256,
+      noDigest: [409, noDigest.stale], changed: [409, changed.stale, changed.authorization.summary.approvedChanges[0].instruction === "something else" ? null : "old"],
+      startedBeforeMatch, reservedBeforeMatch, match: ok.status, started: started.length,
+      stagedDigest: started[0].req.inputs.find((i) => i.name === "selected-findings.json").expectedSha256 === b1.authorization.sha256, ledgerDigest: ri.decisions.sha256 === b1.authorization.sha256 };
+  });
+
+  await scenario("S2 paid Writer-based revision: decisions and the legacy selection are bound the same way; echo needs no confirmation",
+    { fixed: { decisions: [409, true, 202], legacy: [409, { legacy: true, applied: ["JF-01"], rejected: [], notes: "n" }, 409, 202], echo: 202 } }, async () => {
+    const run = async () => { const e = s1Env({ findings: JSON.stringify({ findings: [{ ...JSON.parse(S2F).findings[0], artifact: "draft.docx" }] }) }); keepPuts(e.env); const c = await runCase(e.env);
+      await c.L.reserve({ runId: JID, role: "judge", label: "judge of W", parentRunId: "W" }, lim); await c.L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" }); return { ...e, ...c }; };
+    const a = await run(); paid(a.env);
+    const db = { baseRunId: "W", judgeRunId: JID, findingsSha256: "f", decisions: [{ id: "JF-01", decision: "accepted", modify: [0] }] };
+    const d1 = await post(a.env, `/api/studio/cases/${a.id}/revise`, db); const d1b = await d1.json();
+    const d2 = await post(a.env, `/api/studio/cases/${a.id}/revise`, { ...db, confirmPaid: true, confirmedAuthorizationSha256: d1b.authorization.sha256 });
+    const b = await run(); paid(b.env);
+    const lb = { baseRunId: "W", judgeRunId: JID, applyIds: ["JF-01"], rejectIds: [], notes: "n" };
+    const l1 = await post(b.env, `/api/studio/cases/${b.id}/revise`, lb); const l1b = await l1.json();
+    const l2 = await post(b.env, `/api/studio/cases/${b.id}/revise`, { ...lb, notes: "changed", confirmPaid: true, confirmedAuthorizationSha256: l1b.authorization.sha256 });
+    const l3 = await post(b.env, `/api/studio/cases/${b.id}/revise`, { ...lb, confirmPaid: true, confirmedAuthorizationSha256: l1b.authorization.sha256 });
+    const c = await run();
+    const e1 = await post(c.env, `/api/studio/cases/${c.id}/revise`, db);
+    return { decisions: [d1.status, typeof d1b.authorization.sha256 === "string", d2.status], legacy: [l1.status, l1b.authorization.summary, l2.status, l3.status], echo: e1.status };
   });
 
 }

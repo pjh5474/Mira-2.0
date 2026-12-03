@@ -13,7 +13,7 @@ export { limitsOf };
 import { isTerminal, outcomeOf, startFailureAction } from "../runtime/lifecycle";
 import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
 import type { RunRecord } from "../tasks/types";
-import { checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, closureSummary, resolveDecisions, selectionDocument, unknownIds, uploadReviewKey, validateFindings, type FindingsResult, type ResolvedDecisions } from "./findings";
+import { checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, authorizationSummary, closureSummary, resolveDecisions, selectionDocument, unknownIds, uploadReviewKey, validateFindings, type FindingsResult, type ResolvedDecisions } from "./findings";
 import type { ReviewInputs, RevisionInputs } from "./ledger-core";
 import { summarizeVerification } from "./verification";
 import { UTILITIES, unavailableReason } from "../utilities/contracts";
@@ -525,7 +525,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   // Two bases: a Writer or revision run reviewed by a Judge run (run lineage), or the single case file an uploaded-document review examined
   // (S2; the Judge run is the lineage anchor). Two selection forms: per-finding owner decisions (S2, schema 2) or the legacy applyIds/rejectIds.
   if (m === "POST" && sub === "revise") {
-    const body = (await req.json().catch(() => null)) as { baseRunId?: string; judgeRunId?: string; findingsSha256?: unknown; decisions?: unknown; applyIds?: string[]; rejectIds?: string[]; notes?: string; evidence?: unknown; confirmPaid?: boolean } | null;
+    const body = (await req.json().catch(() => null)) as { baseRunId?: string; judgeRunId?: string; findingsSha256?: unknown; decisions?: unknown; applyIds?: string[]; rejectIds?: string[]; notes?: string; evidence?: unknown; confirmPaid?: boolean; confirmedAuthorizationSha256?: unknown } | null;
+    const confirmedAuthorizationSha256 = typeof body?.confirmedAuthorizationSha256 === "string" ? body.confirmedAuthorizationSha256 : undefined;
     const usesDecisions = body?.decisions !== undefined;
     if (usesDecisions && (body?.applyIds !== undefined || body?.rejectIds !== undefined || body?.notes !== undefined)) {
       return json({ error: "use per-finding decisions (each with its own instruction) or the legacy applyIds/rejectIds and notes, not both" }, 400);
@@ -569,7 +570,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
         base: [{ name: target.name, sha256: target.sha256, key: target.key, origin: "case_file" }],
         sources: staged.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role })), decisions: { key: selKey, sha256: selSha }, approved: approvedScope(prepared.value) };
       return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of upload review ${judgeEntry.runId.slice(6, 18)}`,
-        parentRunId: judgeEntry.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), revisionInputs, originalInstructions: UPLOADED_NO_TASK });
+        parentRunId: judgeEntry.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), revisionInputs, originalInstructions: UPLOADED_NO_TASK,
+        authorization: { sha256: selSha, summary: authorizationSummary(prepared.value) }, confirmedAuthorizationSha256 });
     }
     const base = c.runs.find((r) => r.runId === body?.baseRunId);
     const judge = judgeEntry;
@@ -597,12 +599,13 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     let schema: RevisionInputs["schema"];
     let approved: RevisionInputs["approved"];
     let findingsSha256: string;
+    let summary: unknown;
     if (usesDecisions) {
       const prepared = await prepareDecisions(env, judge.runId, judgeRec, body!.findingsSha256 as string, body!.decisions, baseDeliverables.map((a) => a.name));
       if (!prepared.ok) return json({ error: prepared.error, ...(prepared.ids ? { ids: prepared.ids } : {}), ...(prepared.detail ? { detail: prepared.detail } : {}) }, prepared.status);
       const binding = { judgeRunId: judge.runId, findingsSha256: prepared.findingsSha256, mode: "run" as const, base: baseDeliverables.map((a) => ({ name: a.name, sha256: a.sha256 })) };
       selBytes = new TextEncoder().encode(JSON.stringify(selectionDocument(binding, prepared.value), null, 1));
-      schema = "decisions"; approved = approvedScope(prepared.value); findingsSha256 = prepared.findingsSha256;
+      schema = "decisions"; approved = approvedScope(prepared.value); findingsSha256 = prepared.findingsSha256; summary = authorizationSummary(prepared.value);
     } else {
       const fr = await readFindings(env, judge.runId);
       if (!fr?.ok) return json({ error: "the judge findings are missing or invalid", detail: fr && !fr.ok ? fr.errors : ["findings.json not readable"] }, 409);
@@ -618,6 +621,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       const notes = String(body?.notes ?? "").slice(0, MAX_TEXT);
       selBytes = new TextEncoder().encode(JSON.stringify({ selectedFindings: selected, ownerRejectedFindingIds: [...reject], ownerNotes: notes }, null, 1));
       schema = "legacy"; approved = selected.map((f) => ({ id: f.id, locations: "finding" as const }));
+      summary = { legacy: true, applied: selected.map((f) => f.id), rejected: [...reject], notes };
       findingsSha256 = judgeRec.artifacts.find((a) => a.name === "findings.json" && a.kind === "deliverable")?.sha256 ?? "";
     }
     const sourceNames = recordedSources ? recordedSources.map((x) => x.name) : (base.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
@@ -648,7 +652,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const revisionInputs: RevisionInputs = { mode: "run", schema, judgeRunId: judge.runId, findingsSha256,
       base: previous.map((p, i) => ({ name: p.name, sha256: baseDeliverables[i].sha256, key: baseDeliverables[i].r2Key, origin: "run_artifact" as const, runId: base.runId })),
       sources: stagedSources.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role })), decisions: { key: selKey, sha256: selSha }, approved };
-    return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of ${base.runId.slice(0, 8)}`, parentRunId: base.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), originalInstructions: base.instructions, revisionInputs });
+    return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of ${base.runId.slice(0, 8)}`, parentRunId: base.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), originalInstructions: base.instructions, revisionInputs, authorization: { sha256: selSha, summary }, confirmedAuthorizationSha256 });
   }
 
   // ---- one run: view, abort, download ----------------------------------------------------------------------------
@@ -868,7 +872,9 @@ async function readFindings(env: Env, judgeRunId: string): Promise<FindingsResul
   }
 }
 
-interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"]; writerInstructions?: CaseRun["writerInstructions"]; reviewInputs?: ReviewInputs; revisionInputs?: RevisionInputs }
+interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"]; writerInstructions?: CaseRun["writerInstructions"]; reviewInputs?: ReviewInputs; revisionInputs?: RevisionInputs;
+  /** A revision's effective authorization: the digest of the selected-findings.json to be staged and its summary. A paid start must confirm this exact digest. */
+  authorization?: { sha256: string; summary: unknown }; confirmedAuthorizationSha256?: string }
 
 /**
  * The earlier draft a production revision edited is a run artifact, not a case file, so `inputNames` cannot restage it. Rebuild it from the
@@ -897,9 +903,13 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
   if (live) {
     const gate = checkGate(env);
     if (!gate.ok) return json({ status: "refused", reason: gate.reason }, 403);
-    if (!a.confirmPaid) {
+    // A revision runs only under the authorization the owner confirmed: a confirm whose digest is missing or differs (decisions changed after the
+    // confirmation was shown) gets a fresh confirmation with the current summary, before any reservation.
+    const stale = a.confirmPaid && !!a.authorization && a.confirmedAuthorizationSha256 !== a.authorization.sha256;
+    if (!a.confirmPaid || stale) {
       const remainingUsd = productionBudgetRemaining(c, limits.perCaseUsd, a.role);
-      return json({ needsConfirmation: true, kind: "paid", role: a.role, model: a.role === "judge" ? studioConfig(env).judgeModel : studioConfig(env).writerModel, perRunLimitUsd: Math.min(limits.perRunUsd, remainingUsd), remainingUsd, note: "추정 한도이며 실제 청구 금액을 보장하지 않습니다." }, 409);
+      return json({ needsConfirmation: true, kind: "paid", role: a.role, model: a.role === "judge" ? studioConfig(env).judgeModel : studioConfig(env).writerModel, perRunLimitUsd: Math.min(limits.perRunUsd, remainingUsd), remainingUsd, note: "추정 한도이며 실제 청구 금액을 보장하지 않습니다.",
+        ...(a.authorization ? { authorization: a.authorization } : {}), ...(stale ? { stale: true } : {}) }, 409);
     }
   }
   const runId = a.runId ?? (a.role === "judge" ? `judge-${crypto.randomUUID()}` : a.role === "revision" ? `rev-${crypto.randomUUID()}` : crypto.randomUUID());

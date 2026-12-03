@@ -67,6 +67,9 @@ Object.assign(STR, {
   uploadReviewNoRevision: "여러 문서를 함께 검토한 결과는 수정 요청을 지원하지 않습니다. 수정하려면 문서 하나씩 검토를 요청하세요.",
   decision: "결정", decNone: "미결정", decAccepted: "수용", decRejected: "거부", decDeferred: "보류",
   modifyLoc: "이 위치 수정 승인", modifyWhole: "이 지적 전체 수정 승인", instruction: "소유자 지시(승인한 위치 안에서만 적용)",
+  authTitle: "실행될 승인 내용(서버가 확정한 결정)", authStale: "확인 화면이 표시된 뒤 결정이 바뀌었습니다. 아래의 최신 승인 내용을 확인한 뒤 다시 실행하세요.",
+  authWhole: "지적 전체", authInstruction: "소유자 지시", authNoInstruction: "소유자 지시 없음", authAcceptedOnly: "수용(문서 수정 없음)",
+  authRejected: "거부", authDeferred: "보류", authUndecided: "미결정", authLegacyApplied: "적용 요청", authNotes: "소유자 메모",
   acceptNoModify: "수용만 하고 수정을 승인하지 않은 지적은 문서를 바꾸지 않으며, 확인·완료 대기 항목으로 남습니다.",
   noModifyApproved: "수정을 승인한 위치가 없습니다. 수용만으로는 문서를 바꾸지 않습니다.",
   reviewMode: "재검토 방식", modeIndependent: "독립 검토(이전 지적·결정·수정 메모 없이)", modeClosure: "종결 확인(승인한 수정이 반영됐는지 위치별 확인)",
@@ -735,13 +738,26 @@ function utilityBlock(run) {
   return h("div", null, out);
 }
 
+/** The server-resolved authorization of a revision, exactly as it will be staged (shown before a paid run; the confirm is bound to its digest). */
+function authorizationView(s) {
+  if (!s) return null;
+  const line = (label, ids) => (ids && ids.length ? h("li", null, `${label}: ${ids.join(", ")}`) : null);
+  if (s.legacy) return h("div", null, h("h4", null, STR.authTitle), h("ul", null, line(STR.authLegacyApplied, s.applied), line(STR.authRejected, s.rejected),
+    s.notes ? h("li", null, `${STR.authNotes}: "${s.notes}"`) : null));
+  return h("div", null, h("h4", null, STR.authTitle), h("ul", null,
+    ...s.approvedChanges.map((c) => h("li", null, h("b", null, c.id), ` · ${STR.modifyLoc}: ${c.scope === "finding" ? STR.authWhole : c.locations.map((l) => `#${l.index} ${l.location}`).join("; ")}`,
+      h("div", null, c.instruction === null ? h("i", null, STR.authNoInstruction) : [`${STR.authInstruction}: `, h("q", null, c.instruction)]))),
+    line(STR.authAcceptedOnly, s.acceptedWithoutModification), line(STR.authRejected, s.rejected), line(STR.authDeferred, s.deferred), line(STR.authUndecided, s.undecided)));
+}
+
 /** Shared handling of a start/judge/revise response, including the explicit paid-run confirmation step. */
 async function handleStart(r, caseId, confirmHost, msg, again) {
   if (r.status === 409 && r.data && r.data.needsConfirmation) {
-    confirmHost.append(h("div", { class: "card" }, h("h3", null, STR.paidConfirmTitle), h("p", null, STR.paidConfirmBody),
+    confirmHost.append(h("div", { class: "card" }, h("h3", null, STR.paidConfirmTitle), r.data.stale ? h("div", { class: "err" }, STR.authStale) : null, h("p", null, STR.paidConfirmBody),
       h("div", { class: "kv" }, `${STR.paidModel}: `, h("b", null, r.data.model)), h("div", { class: "kv" }, `${STR.paidLimit}: `, h("b", null, `$${r.data.perRunLimitUsd.toFixed(2)}`)),
       h("div", { class: "kv" }, `${STR.paidRemaining}: `, h("b", null, `$${r.data.remainingUsd.toFixed(2)}`)), h("p", { class: "muted" }, STR.paidNote),
-      h("div", { class: "row" }, h("button", { onclick: again }, STR.paidConfirmBtn), h("button", { class: "secondary", onclick: () => clear(confirmHost) }, STR.cancel))));
+      r.data.authorization ? authorizationView(r.data.authorization.summary) : null,
+      h("div", { class: "row" }, h("button", { onclick: () => again(r.data) }, STR.paidConfirmBtn), h("button", { class: "secondary", onclick: () => clear(confirmHost) }, STR.cancel))));
     return;
   }
   if (r.status === 402) { msg.textContent = `${STR.budgetRefused}: ${STR.reasons[r.data && r.data.reason] || (r.data && r.data.reason)}`; return; }
@@ -916,14 +932,15 @@ function findingsPanel(caseId, run, byId) {
   if (st && st !== "complete") return box;   // partial or empty results are not offered for revision (the server refuses them too)
   const evBoxes = CASE.files.filter((x) => x.role === "evidence").map((x) => h("label", { class: "row" }, h("input", { type: "checkbox", checked: sel.evidence.has(x.name), onchange: (e) => { if (e.target.checked) sel.evidence.add(x.name); else sel.evidence.delete(x.name); } }), h("span", null, x.name)));
   const confirmHost = h("div"), msg = h("div", { class: "err" });
-  const go = async (confirmPaid) => {
+  const go = async (confirmPaid, confirmation) => {
     msg.textContent = ""; clear(confirmHost);
     const decisions = Object.entries(sel.d).filter(([, d]) => d.decision).map(([id, d]) => ({ id, decision: d.decision,
       ...(d.decision === "accepted" && d.modify.size ? { modify: d.modify.has(true) ? true : [...d.modify].sort((a, b) => a - b) } : {}),
-      ...(d.decision === "accepted" && d.modify.size && d.instruction.trim() ? { instruction: d.instruction.trim() } : {}) }));
+      ...(d.decision === "accepted" && d.instruction.trim() ? { instruction: d.instruction.trim() } : {}) }));
     if (!decisions.some((d) => d.modify !== undefined)) { msg.textContent = STR.noModifyApproved; return; }
-    const r = await apiJson("POST", `/cases/${caseId}/revise`, { ...(base ? { baseRunId: base } : {}), judgeRunId: run.runId, findingsSha256: sel.sha, decisions, evidence: [...sel.evidence], confirmPaid: confirmPaid === true });
-    await handleStart(r, caseId, confirmHost, msg, () => go(true));
+    const r = await apiJson("POST", `/cases/${caseId}/revise`, { ...(base ? { baseRunId: base } : {}), judgeRunId: run.runId, findingsSha256: sel.sha, decisions, evidence: [...sel.evidence], confirmPaid: confirmPaid === true,
+      ...(confirmation && confirmation.authorization ? { confirmedAuthorizationSha256: confirmation.authorization.sha256 } : {}) });
+    await handleStart(r, caseId, confirmHost, msg, (data) => go(true, data));
   };
   box.append(h("h3", null, STR.revisionTitle), h("div", { class: "muted" }, STR.acceptNoModify), evBoxes.length ? h("div", null, h("div", { class: "muted" }, STR.revisionEvidence), evBoxes) : null, h("div", { class: "row" }, h("button", { onclick: () => go(false) }, STR.revise)), confirmHost, msg);
   return box;

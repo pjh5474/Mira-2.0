@@ -275,7 +275,11 @@ for (const inspection of ["enabled", "disabled", "oversized"]) test(`document pr
 
   // A revision of the production revision restages the same earlier draft through the actual revise route, pinned to its recorded parent and digest.
   const revisedRun = (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === revised.runId);
-  const revision = await start(`${path}/revise`, { baseRunId: revised.runId, judgeRunId: judge.runId, applyIds: ["JF-01"], confirmPaid: true }, 202);
+  // A paid revision is confirmed against the server-resolved authorization: the confirm carries the digest of the record to be staged.
+  const confirmation = await start(`${path}/revise`, { baseRunId: revised.runId, judgeRunId: judge.runId, applyIds: ["JF-01"] }, 409);
+  assert.equal(confirmation.needsConfirmation, true);
+  const revision = await start(`${path}/revise`, { baseRunId: revised.runId, judgeRunId: judge.runId, applyIds: ["JF-01"], confirmPaid: true,
+    confirmedAuthorizationSha256: confirmation.authorization.sha256 }, 202);
   const revisedAgain = await h.until(async () => (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.runId === revision.runId && run.settled) || null);
   assert.equal(revisedAgain.outcome, "collected");
   assert.equal(revisedAgain.parentRunId, revised.runId);
