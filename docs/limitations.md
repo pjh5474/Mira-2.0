@@ -61,7 +61,7 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 
   [S2 record §17](experiments/s2-approve-revise-rereview.md#17-targeted-client-correction-and-confirmation-binding-2026-12-03)
 - **Not exercised in S2; carried forward to integrated evaluation before real clinical use:** source-conflicting instruction refusal, truthful `not_implemented` closure, paid independent re-review. The historical S2-B instruction discrepancy is unresolved. [S2 record §19](experiments/s2-approve-revise-rereview.md#19-s2-qualified-closure-owner-acceptance-and-frozen-baseline-2026-12-03)
-- **Timing-sensitive Think runtime test:** `workspace.test.mjs:773` (a reader turn-deadline wall-clock assertion under 2,500 ms) failed once under full-suite load and passed in isolation 3/3. Treat a single failure of it as a flake to re-run, not as a regression, unless it repeats in isolation.
+- **Timing-sensitive Think runtime test:** `workspace.test.mjs:773` (a reader turn-deadline wall-clock assertion under 2,500 ms) failed once under full-suite load and passed in isolation 3/3. It is recorded as a *suspected* pre-existing timing flake; the cause is not established. Re-run it in isolation before treating a single failure as a regression.
 - **Unconfirmed revise requests leave a `selected-findings.json` under the case's `work/` prefix.** The server writes it before the paid-confirmation check. Such a record is **not** evidence that a revision ran: only a ledger revision entry whose `revisionInputs.decisions` names the key is.
 - **Revision extra sources accept only `evidence`-role files.** A `reference` SOP reaches a revision only through the base's sources. [R-CI](research/r-ci-combined-architecture-findings.md)
 

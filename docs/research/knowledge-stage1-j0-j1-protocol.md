@@ -1,6 +1,6 @@
 # Company Knowledge Stage 1: J0/J1 evaluation protocol
 
-**Status:** proposed protocol for owner approval (2026-12-03).
+**Status:** experimental direction **approved** by the owner (2026-12-03): two runs per arm, order J0 → J1 → J1 → J0, $4.00 maximum. This approves the protocol and the budget plan. It does **not** authorize execution. The clarifications in §10 are binding.
 - **Not authorized:** fixture authoring in this repository, uploads on the owner's behalf, and paid execution.
 - **Builds on:** [R-CI follow-ups §5](r-ci-decision-followups.md#5-knowledge-evaluation-procedure-fixture-design-budget-and-decision-criteria-decision-4-planning-only), [ADR-52](../decisions.md#adr-52-s2-closure-dispositions-execution-gate-classification-and-knowledge-access-direction-owner-decisions-2026-12-03) §3–4 and the C1–C5 contracts.
 - **Independent of S3:** it uses only the existing S1 uploaded-document review route, with no code change, so it can run before, during or after S3.
@@ -144,3 +144,19 @@ The result decides how future product groups reach controlled knowledge:
 - **Clinical Toolkit.**
 
 Under ADR-53, knowledge belongs to the **Organization** (and project-specific procedures to the **Project**). Copying it into a case stays the experimental mechanism, not the permanent library (C1). Stage 1 creates no shared library, register lookup or new role.
+
+## 10. Owner clarifications (2026-12-03, binding)
+
+1. **Equivalence is verified from actual evidence,** not only from reservation-time ledger metadata. The evidence is:
+   - DocumentAgent's staged-input records: name, size and sha256 per run;
+   - the deployment status captured at each start;
+   - the submitted scope (`reviewInputs.scope`) and the Judge instruction digest;
+   - the case file digests.
+2. **Both the fixture identity and the assessment criteria are frozen before execution.** The owner records the fixture manifest digest and the sealed criteria digest.
+3. **Grounding is scored.** The evaluator distinguishes correctly grounded knowledge findings (citing the applicable, current procedure) from generic procedural guesses that happen to match a K item.
+4. **Unsupported assertions** (U class) are reported separately from confirmed factual defects.
+5. **False positives come first.** An increase in false confirmed defects takes precedence over every positive signal in §8.
+6. **Known limitations stay limitations:** the controlled-knowledge labelling confound (§2) and the partial evaluator blinding (§4).
+7. **No reliability claim.** Four runs on one fixture are not a production reliability claim and are not generalized as one.
+8. **Claude Code does not author or inspect** the sealed expected findings, the assessment criteria or unblinded scoring results before evaluation.
+9. **Nothing is changed by Stage 1:** no implementation, Skill, knowledge-library or role-label change.

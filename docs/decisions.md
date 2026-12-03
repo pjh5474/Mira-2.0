@@ -826,3 +826,15 @@ Owner direction, 2026-12-03, adopted in principle on the [product roadmap alignm
    8. feature expansion.
 
    Product features and external connectors are not prerequisites for S4 acceptance. The runtime is not migrated merely to match a future product diagram.
+
+**Owner clarification (2026-12-03), approving ADR-53:**
+- **Feature groups are provisional.**
+  - The product feature groups may evolve through independent product discovery.
+  - All current and future groups are compositions of shared agents, Skills, deterministic tools, connectors and authorized context. None is a dedicated agent or runtime.
+- **The entity model is direction, not schema.**
+  - The target entity model is a conceptual direction, not a finalized implementation schema.
+  - It must not unnecessarily constrain future communication records, external clinical-data references, monitoring findings, commitments or other product requirements.
+- **Product discovery adds no engineering requirements.**
+  - Separate product discovery is under way: Contact Log automation, email integration, EDC-assisted in-house monitoring, pre-visit monitoring checklists and other CRA workflows.
+  - These are not implementation requirements for S3 or prerequisites for S4.
+- **Nothing is started:** no entity migration, product UI, new agent or connector implementation.
