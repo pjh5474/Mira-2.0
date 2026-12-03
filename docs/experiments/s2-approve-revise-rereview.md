@@ -747,7 +747,7 @@ Because the server writes a selection document for **every** `/revise` request i
 | Authorization summary (`src/studio/findings.ts`) | `authorizationSummary(resolved)` is a pure function of the server-resolved decisions. It returns the approved changes (id, scope, approved location indices and labels, exact instruction or `null`), plus the accepted-without-modification, rejected, deferred and undecided ids. For the legacy selection, the summary lists the applied and rejected ids and the notes |
 | Binding (`src/studio/api.ts`) | Both revise paths (the uploaded document and a Writer or revision run; decisions and legacy) pass `authorization = { sha256, summary }`. The digest is that of the **exact `selected-findings.json` that is stored and staged**. In paid mode, `startRun` answers 409 `needsConfirmation` with the authorization. A confirm (`confirmPaid: true`) must carry `confirmedAuthorizationSha256` equal to the current digest. A missing or different digest gets a fresh 409 with `stale: true` and the current summary. **Both happen before any reservation.** Echo needs no confirmation and is unchanged. Judge and Writer starts carry no authorization and are unchanged |
 | Confirmation dialog (`app.js.txt`, `handleStart`) | Shows the model, limit and budget as before, plus the server's summary: each approved finding with its approved locations (`#index label`), then the **exact** instruction or "소유자 지시 없음", then the 수용(문서 수정 없음), 거부, 보류 and 미결정 lists. On `stale`, it shows "확인 화면이 표시된 뒤 결정이 바뀌었습니다…". The confirm button sends the digest it was shown |
-| Dependency | `jsdom` **26.1.0**, a development-only dependency pinned exactly. It is used only by `scripts/test-studio-client.mjs` to run the real page script. Nothing is bundled into the Worker: the dry-run bundle is unchanged in kind |
+| Dependency | `jsdom` **26.1.0**, a development-only dependency pinned exactly. It is used only by `scripts/test-studio-client.mjs` to run the real page script. It is not bundled: the deployed upload is 9,906.97 KiB (gzip 2,062.49), against 9,903.72 KiB (gzip 2,062.11) before the change (`rev-live-deploy.log`). The +3.25 KiB is the page script and server code |
 | Tests | New `scripts/test-studio-client.mjs` (`npm run test:studio-client`). Two new scenarios in `scripts/test-agent-shim.mjs`. `scripts/think-rt/workspace.test.mjs` now confirms its paid legacy revision against the authorization digest, which is the binding working as intended |
 
 ### 17.2 Confirmation-to-execution binding
@@ -817,6 +817,7 @@ Because the server writes a selection document for **every** `/revise` request i
 | Served page | `/studio.js` is byte-identical to the committed `app.js.txt` (`9e0bbed7…`) and contains the digest binding |
 | `studio-auth` | **30/30** |
 | `studio-e2e` | **55/55** (`IN_DIR` = the same three synthetic DOCX inputs), in the new synthetic case `case-af804967-892c-4f0b-a12a-7f69737e6bb2`. The S2-A and S2-B evaluation cases were not used |
+| Focused deployed instruction check (`runs/s2-b/diag/deployed-instruction-check.mjs`; echo; synthetic case `case-af804967…`, upload review `judge-22e74970…`) | (A) Instruction on an accepted finding with no approved location: **400** "decision #2 (JF-03): an instruction is accepted only together with an approved modification", 0 runs started. (B) Location plus instruction: **202**, simulated echo revision `rev-82dcca4b…`. The staged `selected-findings.json` read back from R2 carries the **exact** instruction; its digest equals the ledger's `revisionInputs.decisions.sha256`; approved JF-02 [0], rejected JF-03. This checks the deployed **server** side of the boundary. The deployed **page** is checked only by byte identity |
 | Post-test state | Still echo `6a24d06c`. 150 cases (+2 synthetic test cases) and 193 ledger runs (+10 simulated echo runs, $0). None active or unreconciled. No live container |
 | Not exercisable in echo | The paid confirmation itself; echo never asks for one. It is covered by the shim, client and Think runtime tests, which run the real API in paid mode with stubs |
 
@@ -827,6 +828,9 @@ Because the server writes a selection document for **every** `/revise` request i
 - **Refusal texts are the server's English messages**, behind a Korean "오류" prefix.
 - **Unconfirmed requests still write a `selected-findings.json`** under `work/`, now including stale confirms. These records are **not** evidence that a revision ran; only a ledger revision entry naming the key is. They are not removed (owner instruction).
 - **The client tests use jsdom**, not a real browser engine. IME composition and browser extensions are not simulated.
+- **What the binding guarantees.** A paid revision executes only the authorization whose summary the server returned to the requesting client, under the same digest. A changed decision cannot run under an earlier confirmation. It does **not** prove that a person read the dialog: any API client can echo the digest.
+- **Breaking API change.** A paid `/revise` with `confirmPaid: true` but no matching `confirmedAuthorizationSha256` now always gets 409 `stale`; this is why the Think runtime test had to be updated. No other caller exists in `src/`, `scripts/` or `runs/`. **Operational:** a Studio tab opened before deployment `6a24d06c` runs the old page. It shows the old dialog repeatedly, without a summary or stale notice, and never starts. **Reload Studio before the next paid revision.**
+- **"Understandable user-visible error": partially met.** The refusal is visible, names the finding and states the rule, and nothing starts. However, it is the server's English text behind the Korean "오류" prefix. The owner decides whether a Korean message is needed.
 
 ## 18. S2 qualified closure record (proposed for owner acceptance; 2026-12-03)
 
@@ -843,7 +847,7 @@ Because the server writes a selection document for **every** `/revise` request i
 | Successful closure (implemented, no unapproved change) | Exercised, passed (S2-A) | §11 |
 | Accurate reporting of actual changes | Exercised, passed (S2-A, S2-B) | §11, §15 |
 | Historical frozen-intent transmission (S2-B JF-01 instruction) | **Discrepancy; root cause UNRESOLVED** | §14.3, §16 |
-| Confirmed client serialization defect (silent instruction loss without a location) | **Corrected and verified** locally and in deployed echo. Paid confirmation now bound to the server-resolved authorization | §17 |
+| Confirmed client serialization defect (silent instruction loss without a location) | **Corrected.** Verified locally with the real client and the real API in paid mode (stubbed). Deployed echo: the page is byte-identical, and the server boundary was checked (400 without a location; exact instruction staged). Paid confirmation is bound to the server-resolved authorization, verified locally only, because echo never confirms | §17 |
 | Refusal of a source-conflicting owner instruction | **NOT EXERCISED** | §15 |
 | Truthful `not_implemented` closure | **NOT EXERCISED** | §11, §15 |
 | Paid independent re-review | **NOT EXERCISED** | §11, §15 |
@@ -865,6 +869,8 @@ Because the server writes a selection document for **every** `/revise` request i
 3. a paid independent re-review.
 
 **Observations preserved** (no action under S2): C-Q1 to C-Q5; the initial-review `docx` Skill omissions; the XML declaration re-serialization by `merge_runs.py`; Word pagination unverified; and `verification.level` = `not_performed` as distinct from the reviser's validation.
+
+**Historical evidence integrity** (re-verified 2026-12-03, after the correction): `s2-a-paid-evidence.sha256` 116/116 and `s2-b-paid-evidence.sha256` 65/65 OK. `s2-b-transmission-diagnostic.sha256` was only extended: its diff from `e19b4db` adds lines and removes none.
 
 **Not changed by this closure:**
 - the historical verdicts and evidence;

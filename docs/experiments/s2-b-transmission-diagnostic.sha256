@@ -1,3 +1,6 @@
+668c8d0d67aeb9e438515447b51301d6331fc2860b5aa30402fd1334a097f869 *runs/s2-b/diag/deployed-instruction-check.mjs
+73da1f625d1c4f788d17c5b0647b5d6e859865fb096729d8265b11668503f24e *runs/s2-b/diag/deployed-instruction-check.txt
+aeb55015c354d3569d272ed6f57a817128da9c3d41f746263d2df1518f11ee5a *runs/s2-b/diag/deployed-staged-selected-findings.json
 f9ee783ad82865bd9d195700053f7b7db4756fc0929479a4d28c4de0cbfff27d *runs/s2-b/diag/deployed-studio-auth.log
 585e2228b7e6c5316cb21c3140ea39b924a4a7d5079aab40c18ddf340ed043f3 *runs/s2-b/diag/deployed-studio-e2e.log
 75ec539910a5be6fd7a666f49ac72424e4acb1455cdeb39152aadb4cb7dcecf2 *runs/s2-b/diag/echo-deploy.log
