@@ -316,6 +316,18 @@ function workspacePanel(id) {
   const request = h("textarea", { maxlength: 4000, "aria-label": "Think 요청" });
   const confirm = h("input", { type: "checkbox", "aria-label": "Luna 실행 확인" });
   const draft = h("input", { type: "checkbox" });
+  // S3/F1: files the user designates for THIS request. They are always staged for the Writer as originals; Think may add others.
+  // The list is built from the case's current files each time the section is opened (the case may not be loaded yet when this panel is built).
+  let designate = [];
+  const designateList = h("div");
+  const designation = STATUS.thinkDocumentProductionEnabled ? h("details", { ontoggle: (e) => {
+    if (!e.target.open) return;
+    const kept = new Set(designate.filter((d) => d.cb.checked).map((d) => d.f.name));
+    designate = ((CASE && CASE.files) || []).map((f) => ({ f, cb: h("input", { type: "checkbox", checked: kept.has(f.name) }) }));
+    clear(designateList);
+    designateList.append(...designate.map((d) => h("label", { class: "row" }, d.cb, h("span", null, d.f.name, h("span", { class: "muted" }, ` (${d.f.role})`)))));
+  } }, h("summary", null, "이 요청에 사용할 파일 지정 (선택)"),
+    h("p", { class: "muted" }, "지정한 파일은 문서 제작 시 원본 그대로 Writer에게 항상 제공됩니다. 지정은 파일의 역할(서식·참고·근거)을 바꾸지 않습니다."), designateList) : null;
   const note = h("p", { class: "muted", role: "status" });
   const pendingKey = `mira-workspace-pending-${id}`;
   let pending, latest, missing = false, submitting = false, refreshing = false, active = true, count = 0, slots = 0, signature, timer;
@@ -334,7 +346,8 @@ function workspacePanel(id) {
     if (!value || !confirm.checked || button.disabled) return;
     const repeatOf = latest?.request.trim() === value && !!latest.skillDraft === draft.checked ? latest.runId : undefined;
     if (repeatOf && !window.confirm("이전과 같은 요청입니다. 새 유료 실행으로 제출하시겠습니까?")) return;
-    pending = { key: crypto.randomUUID(), text: value, ...(draft.checked ? { skillDraft: true } : {}), ...(repeatOf ? { repeatOf } : {}) };
+    const designated = draft.checked ? [] : designate.filter((d) => d.cb.checked).map((d) => d.f.name);
+    pending = { key: crypto.randomUUID(), text: value, ...(draft.checked ? { skillDraft: true } : {}), ...(repeatOf ? { repeatOf } : {}), ...(designated.length ? { designated } : {}) };
     try { sessionStorage.setItem(pendingKey, JSON.stringify(pending)); } catch { /* storage unavailable */ }
     return sendPending();
   } }, "Think에 요청");
@@ -350,7 +363,7 @@ function workspacePanel(id) {
     return sendPending();
   } }, "동일 요청 다시 보내기");
   const recovery = h("div", { hidden: !pending }, h("div", { class: "row" }, check, retry));
-  const controls = STATUS.thinkWorkspaceEnabled ? h("div", null, request,
+  const controls = STATUS.thinkWorkspaceEnabled ? h("div", null, request, designation,
     h("label", { class: "row" }, draft, "스킬 초안 요청 · 케이스 자료 없이 입력한 피드백으로 작성"),
     h("label", { class: "row" }, confirm, `Luna 실행과 요청당 $${STATUS.thinkRequestUsd.toFixed(2)} 예약을 확인합니다.`), button, recovery) : null;
   const card = h("div", { class: "card", hidden: !controls }, h("h2", null, "Think 대화"), history, controls, note, skills.panel);
@@ -612,7 +625,9 @@ async function renderDocumentProposals(caseId) {
     const card = h("details", { class: "card", open: canStart },
       h("summary", null, `문서 제작 제안 · ${proposal.output}`),
       h("p", { class: "muted" }, `제안 ${proposalId} · SHA-256 ${proposal.sha256}`),
-      h("ul", null, proposal.files.map((file) => h("li", null, `${file.name} · ${file.role} · ${file.inspected ? "Think 확인" : "Think 미확인"}`))),
+      h("ul", null, proposal.files.map((file) => h("li", null, `${file.name} · ${file.role} · ${file.inspected ? "Think 확인" : "Think 미확인"}${file.origin === "designated" ? " · 사용자 지정" : file.origin === "think-added" ? " · Think 추가" : ""}`))),
+      proposal.binding ? h("p", null, `출력 ${proposal.binding.name} → ${proposal.binding.template ? `서식 ${proposal.binding.template} (SHA-256 ${proposal.binding.templateSha256.slice(0, 12)}…, ${proposal.binding.basis === "declared" ? "Think 지정" : "유일한 서식"})` : "서식 없음"}`) : null,
+      proposal.request ? h("p", { class: "muted" }, `원래 요청 ${proposal.request.name} · SHA-256 ${proposal.request.sha256} (참고용, 승인된 지시가 우선)`) : null,
       proposal.formattingOnly ? h("p", { class: "muted" }, "Think가 원본 근거가 필요 없는 서식 작업으로 표시했습니다.") : null,
       proposal.scope?.citedNotAuthorized?.length ? h("p", { class: "muted" }, `지시문에 인용되었지만 Writer에게 제공되지 않는 문서: ${proposal.scope.citedNotAuthorized.join(", ")}`) : null,
       proposal.scope?.inspectedNotAuthorized?.length ? h("p", { class: "muted" }, `Think가 읽었지만 Writer에게 제공되지 않는 문서: ${proposal.scope.inspectedNotAuthorized.join(", ")}`) : null,
@@ -657,16 +672,21 @@ function renderStartForm(caseId) {
   const task = h("select", { "aria-label": STR.task }, (STATUS.writerTasks || []).map((t) => h("option", { value: t }, STR.taskNames[t] || t)));
   const text = h("textarea", { "aria-label": STR.instructions, placeholder: STR.instructions });
   const boxes = CASE.files.filter((f) => f.role !== "evidence").map((f) => ({ f, cb: h("input", { type: "checkbox", checked: true }) }));
+  // S3/F7: optional output declaration, one per line: "output name | template name" ("-" = no template). Required with several templates.
+  const outputs = h("textarea", { "aria-label": "출력과 서식", placeholder: "출력 이름 | 서식 파일 이름 (서식 없음은 -) — 서식이 둘 이상이면 필수", rows: 3 });
   const confirmHost = h("div"); const msg = h("div", { class: "err" });
   const submit = async (confirmPaid) => {
     msg.textContent = ""; clear(confirmHost);
     const files = boxes.filter((b) => b.cb.checked).map((b) => b.f.name);
     if (!files.length || !text.value.trim()) { msg.textContent = STR.chooseAtLeast; return; }
-    const r = await apiJson("POST", `/cases/${caseId}/runs`, { task: task.value, instructions: text.value, files, confirmPaid: confirmPaid === true });
+    const lines = outputs.value.split("\n").map((l) => l.trim()).filter(Boolean);
+    const declared = lines.map((l) => { const [name, template] = l.split("|").map((x) => (x || "").trim()); return { name, template: !template || template === "-" ? null : template }; });
+    const r = await apiJson("POST", `/cases/${caseId}/runs`, { task: task.value, instructions: text.value, files, ...(declared.length ? { outputs: declared } : {}), confirmPaid: confirmPaid === true });
     await handleStart(r, caseId, confirmHost, msg, () => submit(true));
   };
   HOSTS.startForm.append(h("div", { class: "row" }, h("label", null, STR.task, task)), text,
     h("h3", null, STR.useFiles), h("div", null, boxes.map((b) => h("label", { class: "row" }, b.cb, h("span", null, b.f.name, h("span", { class: "muted" }, ` (${b.f.role === "template" ? STR.roleTemplate : STR.roleReference})`))))),
+    h("h3", null, "출력과 서식 (선택)"), outputs,
     h("div", { class: "row" }, h("button", { onclick: () => submit(false) }, STR.start)), confirmHost, msg);
 }
 
@@ -757,6 +777,7 @@ async function handleStart(r, caseId, confirmHost, msg, again) {
       h("div", { class: "kv" }, `${STR.paidModel}: `, h("b", null, r.data.model)), h("div", { class: "kv" }, `${STR.paidLimit}: `, h("b", null, `$${r.data.perRunLimitUsd.toFixed(2)}`)),
       h("div", { class: "kv" }, `${STR.paidRemaining}: `, h("b", null, `$${r.data.remainingUsd.toFixed(2)}`)), h("p", { class: "muted" }, STR.paidNote),
       r.data.authorization ? authorizationView(r.data.authorization.summary) : null,
+      r.data.outputs ? outputPlanView(r.data.outputs, true) : null,
       h("div", { class: "row" }, h("button", { onclick: () => again(r.data) }, STR.paidConfirmBtn), h("button", { class: "secondary", onclick: () => clear(confirmHost) }, STR.cancel))));
     return;
   }
@@ -796,6 +817,7 @@ function runCard(caseId, run, byId) {
   if (run.artifacts && run.artifacts.length) body.append(artifactTable(caseId, run));
   const pv = h("div"); body.append(pv); run._pv = pv;
   if (run.verification) body.append(verificationBlock(run.verification));
+  if (run.audit) body.append(auditBlock(run.audit));
   if (run.role === "utility" && run.utility) body.append(utilityBlock(run));
   if (run.artifactsUsable && run.role !== "judge" && run.role !== "utility" && STATUS.judgeEnabled)
     body.append(judgeRequest(caseId, run, body));
@@ -826,6 +848,25 @@ async function showPreview(caseId, run, a) {
     const res = await api("GET", `${base}/artifacts/${encodeURIComponent(a.name)}`);
     if (res.ok) host.append(h("pre", null, (await res.text()).slice(0, 200000)));
   } else host.append(h("div", { class: "muted" }, STR.noPreview));
+}
+
+/** S3/F7: the run's output contract. In the paid confirmation it is display only: it is not covered by a confirmation digest. */
+function outputPlanView(plan, confirmation) {
+  const items = plan.mode === "bound" ? plan.bindings.map((b) => `${b.name} → ${b.template ? `${b.template} (${(b.templateSha256 || "").slice(0, 12)}…)` : "서식 없음"} · ${b.basis}`)
+    : plan.mode === "inferred" ? [`출력 이름 미지정 · 모든 DOCX를 유일한 서식 ${plan.template}와 비교 (추정, 정확한 연결 아님 · ${plan.basis})`] : ["DOCX 서식 없음 · 서식 검증 없음"];
+  return h("div", { class: "kv" }, h("b", null, "출력과 서식"), confirmation ? h("span", { class: "muted" }, " (표시용 · 이 확인은 다이제스트로 묶이지 않습니다)") : null,
+    h("ul", null, items.map((x) => h("li", null, x))));
+}
+
+/** S3/F8: planned inputs recorded at reservation versus what DocumentAgent staged. Digests only; never the instruction or request text. */
+function auditBlock(a) {
+  const st = a.staging || { state: "unknown" };
+  const state = st.state === "matches" ? `일치 (${st.inputs}개)` : st.state === "not_staged" ? "아직 적재되지 않음" : st.state === "mismatch" ? "불일치" : st.state;
+  return h("details", { open: st.state === "mismatch" }, h("summary", null, "실행 입력 기록: ", h("b", { class: st.state === "mismatch" ? "err" : "" }, state)),
+    h("div", { class: "muted" }, `지시문 SHA-256 ${a.instructionsSha256}${a.request ? ` · 원래 요청 ${a.request.name} SHA-256 ${a.request.sha256}` : ""} · 예약 시점의 계획이며 실행 증거가 아닙니다`),
+    st.state === "mismatch" ? h("div", { class: "err" }, `누락 ${st.missing.join(", ") || "-"} · 예상 외 ${st.unexpected.join(", ") || "-"} · 다이제스트 ${st.digest.join(", ") || "-"} · 역할 ${st.role.join(", ") || "-"}`) : null,
+    h("table", null, h("tbody", null, a.inputs.map((i) => h("tr", null, h("td", null, i.name), h("td", { class: "muted" }, i.role || "-"), h("td", { class: "muted" }, i.origin), h("td", { class: "muted" }, (i.sha256 || "—").slice(0, 12)))))),
+    a.outputs ? outputPlanView(a.outputs, false) : null);
 }
 
 function verificationBlock(v) {

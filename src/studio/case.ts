@@ -63,15 +63,19 @@ export class CaseLedger extends DurableObject<Env> {
   }
 
   async proposeDocument(runId: string, input: ProductionInput, snapshot: ProductionProposal["files"], priorDraft?: ProductionProposal["priorDraft"],
-    scope?: ProductionProposal["scope"]) {
-    const { files: names, ...brief } = ProductionInput.parse(input);
+    scope?: ProductionProposal["scope"], extra: Pick<ProductionProposal, "designated" | "request" | "binding"> = {}) {
+    // `template` is Think's raw choice; the resolved binding (with its digest and basis) is what the proposal records and the digest covers.
+    const { files: names, template: _template, ...brief } = ProductionInput.parse(input);
     const unique = [...new Set(names)];
     const files = unique.map((name) => snapshot.find((file) => file.name === name));
     if (files.some((file) => !file)) return { error: "Select only sources in the booked case snapshot" };
+    if (files.length === 0 && brief.previousProposal === null) return { error: "Select sources or an earlier draft" };
     // Optional fields enter the hashed content only when present, so earlier proposals keep their exact digests. The first proposal of a
     // turn has exactly the historical content; later ones also carry their proposal ID, which binds the digest to that slot.
     const base = { runId, ...brief, files: files.map((file) => file!), ...(priorDraft ? { priorDraft } : {}),
-      ...(scope && Object.keys(scope).length ? { scope } : {}) };
+      ...(scope && Object.keys(scope).length ? { scope } : {}),
+      ...(extra.designated?.length ? { designated: extra.designated } : {}), ...(extra.request ? { request: extra.request } : {}),
+      ...(extra.binding ? { binding: extra.binding } : {}) };
     return this.ctx.storage.transaction(async (txn) => {
       const state = await txn.get<CaseState>("case");
       const entries = await txn.get<ProductionProposal[]>("document-proposals") ?? [];

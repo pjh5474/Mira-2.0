@@ -1,7 +1,7 @@
 # S3 implementation plan: Direct Evidence (F1), exact template binding (F7), execution traceability (F8)
 
-**Status:** implementation-ready plan for owner approval (2026-12-03).
-- **Not authorized:** implementation, deployment and paid execution.
+**Status:** F1, F7 and F8 **implemented and locally verified** (2026-12-03) under the owner's approval with clarifications. §9 records what was built, where it departs from §2–4, and the decisions made without explicit guidance; it governs where it differs from §2–4.
+- **Not authorized:** deployment, live Think, paid execution and push. Paid validation (§7) stays a candidate plan ($2.20: Think plus two Writer runs); the optional Judge run is not approved.
 - **Scope:** F1, F7 and F8 of the [Mira 2.0 proposal](mira-2-implementation-proposal.md#3-feature-assessments), under [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts), [ADR-52](../decisions.md#adr-52-s2-closure-dispositions-execution-gate-classification-and-knowledge-access-direction-owner-decisions-2026-12-03) and [ADR-53](../decisions.md#adr-53-product-design-track-alignment-and-target-entity-model).
 - **Code references:** `10050b9`, inspected read-only. The limits were re-read from code rather than taken from the earlier proposal.
 - **Independence:** S3 needs no knowledge-integration change, and Company Knowledge Stage 1 needs no S3 change. Either can be approved alone.
@@ -277,3 +277,93 @@ This uses a fresh synthetic H-DE-style case: a different domain, at least 15 sou
 - No change to S2 decision semantics, the findings digest or the authorization binding.
 - No held-out quality claim. S2's unexercised conditions stay carried forward to integrated evaluation.
 - No production UI.
+
+## 9. Implementation record (2026-12-03; local only)
+
+Code is in the local commit that adds this section. Nothing is deployed; the service stays in echo with paid execution and Think off.
+
+### 9.1 What was built
+
+The shared rules are one pure module, `src/studio/output-binding.ts`, used by the Studio routes, `ProjectAgent` and `DocumentAgent`.
+
+**F1, Direct Evidence**
+- `POST …/ask` accepts `designated` (workspace requests only; not with `skillDraft`). Unknown, duplicate, out-of-case, oversize, over-count (> 38) and over-size (> 100 MiB combined) designations are refused with 400 and the full list **before booking**. Nothing is trimmed.
+- The booked request stores the designated names. The idempotency hash includes them only when present. A designated file missing from the booked snapshot refuses the request and releases its reservations.
+- `sources.txt` marks designated entries (`designated: true`) and carries a designation note.
+- `proposeDocument`:
+  - always includes every designated file, pinned to its booked digest;
+  - Think's `files` are added to them; a designated file also chosen by Think keeps origin `designated` (and records `thinkSelected`);
+  - an unavailable designated file refuses the proposal;
+  - the complete final staged set (designated ∪ Think-added ∪ prior draft ∪ `request.md`) is checked for case-insensitive name collisions, 40 files and 100 MiB. Failure is a tool error with the names (`staged_set_refused`), never a trim or an overwrite.
+- **Order and digest compatibility.** Without a designation the proposal content is byte-identical to before (Think's own file order, no new fields), so existing proposal digests are unchanged. A regression found during verification (the merged list briefly followed the catalog order) was fixed before commit; the SIM-KESTREL and document-production tests pin the historical order.
+- **`request.md`**, F1(4):
+  - written at **proposal save**, before the proposal is stored, at the deterministic key `studio/<case>/work/requests/<thinkRunId>/request.md`, with its sha256 in R2 metadata;
+  - read back (`head`) and its digest and size checked; any failure returns `request_unavailable` and **no proposal is saved**, so a request without its pinned context can never become an executable proposal;
+  - an interrupted or refused booking writes nothing; repeated proposals of one turn rewrite the same bytes at the same key (idempotent);
+  - a proposal-save failure after the write can leave an orphan object. It is under the case prefix, deleted with the case, and is not evidence of execution (§9.4).
+  - At production start the route reads it from R2 and refuses (409, before reservation) when its size or digest differs from the proposal.
+- **Roles never change**, F1(3). `productionScope` sees each file with its own role. `request.md` (role "original user request (context only; the owner-approved brief governs)") and prior drafts are never counted as sources for the evidence-scope rule.
+- **Brief governs**, F1(2). The Writer wrapper states that the owner-approved brief governs and the request is context, not an instruction source. For an unresolved material conflict that would make the output incorrect or unauthorized, the Writer must write `blocking-conflicts.md`, leave the affected content unproduced and report it in `notes.md`. A run with `blocking-conflicts.md` is reported as `state: "blocked"`, never as a completed draft.
+- Owner-direct `/runs`: every input gets `expectedSha256`; duplicate selections and over-limit sets are refused with 400 before reservation.
+- `WRITER_INSTRUCTIONS_VERSION` is `2026-12-03.3`.
+
+**F7, exact template binding**
+- **Think production.** `proposeDocument` takes an optional `template` (a staged DOCX template, or `null`). With one staged template and none named it is bound with basis `single-template`; with two or more and none named the proposal is refused (`template_binding_required`). The binding `{name, template, templateSha256, basis}` is part of the hashed proposal. Proposals stored before S3 are resolved at start by the same rule (409 when ambiguous, before reservation).
+- **Owner-direct**, F7(1–3):
+  - `outputs` declared: 1–10 unique, safe names, not reserved (`notes.md`, `blocking-conflicts.md` and so on), not equal to a staged input; each template is `null` or a staged DOCX template; only a DOCX output may have one. Mixed deliverables (a template-bound DOCX plus supplementary outputs with `null`) are allowed. The resolved list is appended to the Writer instructions ("Save exactly these outputs…"); the ledger keeps the owner's own text and the audit records the digest of the sent text.
+  - `outputs` omitted: zero templates → no plan; one → plan `inferred` (basis `single-template`), verified and labelled **INFERRED, not an exact binding**; two or more → 400 before reservation.
+- **Revision**, F7(4): no new revise field. A base with a recorded `bound` plan is **inherited** (basis `inherited`) for the documents being revised, after re-checking that the template is still staged with the same digest (409 stale otherwise). Without a recorded plan: zero templates → none; one → `inferred` with basis `resolved-at-revision` (never labelled historical); two or more → 409 before the decisions record is stored or anything is reserved.
+- **Verification** (`verificationPlan`): each output only against its own template; a missing declared output is a hard failure; a template whose staged digest differs from the plan is a hard failure; a DOCX bound to `null` is marked not-applicable ("no template bound"); an undeclared DOCX is a soft "unexpected output"; legacy runs with two or more templates and no plan get "binding: not verified" for every DOCX. There is no first-template fallback. The last three all make the summary `limited`, never `structural_ok`.
+- **Echo** writes one stand-in per binding from that binding's template and under its output name, a text stand-in for `.md`/`.txt` outputs, then `notes.md`. The unbound echo path is unchanged.
+- **Owner-direct confirmation**, F7(5): the paid confirmation shows the output plan labelled display-only. It is **not** digest-bound (§9.4).
+
+**F8, traceability**
+- At reservation each Writer, owner-direct, production, Judge and revision run records `audit` (`mira.run-audit/1`, `recordedAt: "reservation"`): `instructionsSha256` of the sent text, `request` (`{name, sha256, thinkRunId}`) when it descends from a Think request, `inputs[] {name, sha256, role, origin}` and `outputs`.
+- `DocumentAgent` now records each staged input's role. The run view adds `audit.staging`, a correspondence of planned with actually staged inputs: `not_staged`, `matches`, or `mismatch {missing, unexpected, digest, role}`. Records from before S3 have no staged role and are compared on names and digests.
+- The reservation audit never implies staging or execution: the Studio labels it "the plan at reservation, not execution evidence". Model-reported usage stays in `notes.md` and is not mixed into the audit. Views expose names, roles, origins and digests only; no request text and no request-body logging.
+
+**Studio (evaluation UI only).** A designation checklist on the Think request (built lazily from the case files), origins, binding and request digest on the proposal card, an `outputs` text field on the owner-direct form (`name | template`, `-` for none), the display-only output plan in the paid confirmation, and the audit block in the run view.
+
+### 9.2 Local verification
+
+| Suite | Result |
+| --- | --- |
+| `test:s3-contracts` (new) | 8/8: designation refusals, merge and origin, staged-set collisions and limits, owner-direct plans, production binding, revision inheritance and staleness, verification plan and summary level, staging correspondence |
+| `test:shim` | 48/48, including 5 new S3 route scenarios and every S2 scenario unchanged |
+| `test:think-rt` (full) | 85/85 on a clean run. An earlier run under extra local load failed one document-production test once (it passes 3/3 alone and in the clean run). New end-to-end test: designation refusals before booking, a designated template plus a Think-added second template (refused without `template`, bound when named), `request.md` staged with digest and role, inventory and brief-governs wrapper, reservation audit equal to staging, `blocked` result, and a pre-S3 two-template proposal refused before reservation |
+| `test:studio-client` | 10/10 |
+| Other suites | unit 46, utilities 5, selftest 26/26, think-safety 17, utility-shim 6, accounting 12, e1r 10, e1-preservation 1, think-responses 18, luna-compat 10, timeline-b 11, recover-reply 15; typecheck clean |
+
+**S2 authorization contract.** `src/studio/findings.ts` (which builds `selected-findings.json` and its digest) is unchanged. The revise request body is unchanged. Every S2 shim scenario passes unchanged, including both paid confirmation scenarios (digest of the stored record, stale refusal, single start). A new scenario asserts that the stored selection carries no output-plan data and that an ambiguous-template revision is refused before the selection is stored.
+
+### 9.3 Departures from §2–4
+
+1. `request.md` is written at **proposal save**, not at booking, and its identity lives in the proposal rather than the booked request (owner clarification F1(4)): this is what keeps a partially persisted request from becoming executable.
+2. The booked request stores designated **names**. Digests are pinned through the booked snapshot, and the proposal records `designated: {name, sha256, role}[]`.
+3. Designated non-template files are **not** given extra authority in the evidence-scope rule. Each file keeps its own role (owner clarification F1(3)).
+4. Owner-direct with one template and no `outputs` is **inferred**, not bound (F7(1)); `null` templates are allowed beside templates (F7(2)). §2.2 item 3 had proposed an explicit binding and `null` only without templates.
+5. An undeclared DOCX output is a **soft** check, and legacy "not verified" checks are soft. Both make the summary `limited`. §2.2 item 5 had proposed a hard check.
+6. **Validator-only checks for `null`-bound DOCX outputs are not implemented.** They are marked not-applicable and the summary is `limited`.
+7. The pre-S3 run label is the absence of the audit block (no "binding not recorded (pre-S3)" text), and the revision confirmation does not yet display the inherited template.
+8. The owner-direct form uses a text field, not a selector.
+9. `blocking-conflicts.md` and the `blocked` state are new (F1(2)).
+
+### 9.4 Remaining limitations and deferred items
+
+- **The owner-direct paid confirmation is not digest-bound** (F7(5), deferred). It shows the output plan as display text only.
+- **Blocking conflicts are model-reported.** Only a Writer that writes `blocking-conflicts.md` makes the run `blocked`. A Writer that overlooks a conflict is not caught.
+- **A `request.md` orphan is possible** when the proposal save fails after the write. It is inert and deleted with the case.
+- **The case role `reference` counts as non-template evidence** under the existing evidence-scope rule, because uploads default to it (decision below).
+- **Inferred bindings** check every DOCX against the single template; they are labelled INFERRED and are not exact-binding claims.
+- **The Think-coordinated path is verified only in the local Think runtime with scripted turns.** Live Think and real Writer behaviour (does the Writer honour the inventory, the brief-governs rule and the declared outputs) need the separately approved paid validation (§7).
+- **Not deployed;** the §6 owner-performed echo acceptance needs an echo deployment, which needs approval.
+
+### 9.5 Decisions made without explicit owner guidance
+
+1. `reference` stays counted as evidence by the scope rule (unchanged behaviour; changing it would refuse ordinary uploads).
+2. Designation count limit = 40 − 2 (room for `request.md` and one prior draft); designation is refused for skill drafts.
+3. Name collisions are case-insensitive and refused (no isolated staging paths).
+4. Undeclared DOCX outputs and legacy multi-template runs get soft checks that make the summary `limited` (rather than `failed`).
+5. A `null`-bound DOCX is marked not-applicable rather than validated without a template.
+6. Owner-direct `outputs` is limited to 10 entries; reserved names are the platform's supplementary outputs.
+7. Pre-S3 proposals are bound at production start by the same rule, with 409 on ambiguity.

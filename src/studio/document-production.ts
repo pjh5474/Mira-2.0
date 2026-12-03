@@ -4,6 +4,7 @@ import { outcomeOf } from "../runtime/lifecycle";
 import { productionAttempts, productionAttemptState, type CaseFile, type CaseState } from "./ledger-core";
 import { ORIGINAL_FILE_BYTES } from "../runtime/document-reader";
 import { workspaceProfile } from "../runtime/think-accounting";
+import { BLOCKING_CONFLICTS, type OutputBinding, type ProposalFile } from "./output-binding";
 
 export const WRITER_ARTIFACT_BYTES = MAX_FILE_BYTES;
 export const WRITER_INPUT_BYTES = 100 * 1024 * 1024;
@@ -24,12 +25,15 @@ export const ThinkProductionRun = z.string().regex(/^think-[0-9a-f-]{36}(-p[23])
 export const MAX_PROPOSALS_PER_TURN = 3;
 export const ProductionInput = z.strictObject({
   instructions: z.string().trim().min(1).max(12000),
-  files: z.array(name).max(8),
+  /** Think's choice of files. With a per-request designation these are ADDITIONAL to the designated files, which are always staged. */
+  files: z.array(name).max(WRITER_INPUT_FILES),
   output: name.refine((value) => /\.docx$/i.test(value)),
   previousProposal: ThinkProductionRun.nullable(),
   /** Declares a layout or formatting task that needs no original evidence. Absent on evidence-dependent production. */
-  formattingOnly: z.literal(true).optional()
-}).refine((value) => value.files.length > 0 || value.previousProposal !== null, "Select sources or an earlier draft");
+  formattingOnly: z.literal(true).optional(),
+  /** The DOCX template this output is bound to (a template among the staged files), or null for none. Omitted: bound only when unambiguous. */
+  template: name.nullable().optional()
+});
 export type ProductionInput = z.infer<typeof ProductionInput>;
 /** Non-template sources the brief names or Think read in the proposing turn, but which the Writer will not receive. Shown to the owner and the Writer. */
 export type ProductionScope = { citedNotAuthorized?: string[]; inspectedNotAuthorized?: string[] };
@@ -37,9 +41,13 @@ export type ProductionProposal = Omit<ProductionInput, "files"> & {
   /** Present only for the second and third proposal of a turn; it is part of the hashed content. */
   proposalId?: string;
   runId: string;
-  files: { name: string; sha256: string; role: string; inspected?: boolean }[];
+  files: ProposalFile[];
   priorDraft?: { runId: string; name: string; sha256: string };
   scope?: ProductionScope;
+  /** S3 fields; each enters the hashed content only when present, so proposals saved before S3 keep their digests. */
+  designated?: { name: string; sha256: string; role: string }[];
+  request?: { name: string; key: string; sha256: string; size: number };
+  binding?: OutputBinding;
   sha256: string;
 };
 
@@ -68,7 +76,7 @@ export function productionScope(input: Pick<ProductionInput, "instructions" | "f
 }
 
 /** Version of the platform's Writer instruction wrapper. A proposal digest pins the brief, not this wrapper. */
-export const WRITER_INSTRUCTIONS_VERSION = "2026-12-01.2";
+export const WRITER_INSTRUCTIONS_VERSION = "2026-12-03.3";
 
 export const proposalIdOf = (proposal: Pick<ProductionProposal, "runId" | "proposalId">) => proposal.proposalId ?? proposal.runId;
 
@@ -105,6 +113,9 @@ export async function productionResult(env: Env, state: CaseState, proposal: Pro
   const output = artifacts.find((item) => item.name === proposal.output);
   const notes = artifacts.find((item) => item.name === "notes.md");
   const expectedPrefix = `runs/${id}/artifacts/`;
+  // The Writer reports a material conflict it could not resolve without the owner: the affected work is blocked, never presented as completed.
+  const blocking = artifacts.find((item) => item.name.toLowerCase() === BLOCKING_CONFLICTS);
+  if (blocking) return { state: "blocked" as const, runId: id, blockingConflicts: { name: blocking.name, sha256: blocking.sha256, size: blocking.size } };
   if (!output?.verifiedInR2 || output.signatureOk !== true || output.r2Key !== expectedPrefix + proposal.output) {
     return { state: "missing_output" as const, runId: id };
   }

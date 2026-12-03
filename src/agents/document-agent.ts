@@ -17,6 +17,7 @@ import DIAG_RENDER_PY from "../runtime/diag-render.py";
 import DIAG_ISOLATION_PY from "../runtime/diag-isolation.py";
 import VERIFY_DOCX_PY from "../runtime/verify-docx.py";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../tasks/types";
+import { verificationPlan, type OutputPlan } from "../studio/output-binding";
 import { simulatedClosure, simulatedFindings } from "../studio/findings";
 import { authorizeProducedArtifact, documentProductionEnabled, ThinkProductionRun, WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../studio/document-production";
 import READ_ORIGINAL from "../runtime/read-original.py";
@@ -473,9 +474,10 @@ export class DocumentAgent extends DurableObject<Env> {
       if (total > MAX_INPUT_BYTES) return this.#refuse(rec, "inputs too large");
       const sha256 = await sha256Hex(bytes);
       if (i.expectedSha256 && sha256 !== i.expectedSha256) return this.#refuse(rec, "approved input digest mismatch");
-      rec.inputs.push({ name: i.name, size: bytes.length, sha256 });
+      rec.inputs.push({ name: i.name, size: bytes.length, sha256, ...(i.role !== undefined ? { role: i.role } : {}) });
     }
-    await this.ctx.storage.put("stage", { files: req.inputs.map((i) => ({ name: i.name, key: i.key })), brief: brief(runId, req, rec.inputs), simulate: !!opts.simulateOutput, roles: Object.fromEntries(req.inputs.map((i) => [i.name, i.role ?? ""])) });
+    await this.ctx.storage.put("stage", { files: req.inputs.map((i) => ({ name: i.name, key: i.key })), brief: brief(runId, req, rec.inputs), simulate: !!opts.simulateOutput, roles: Object.fromEntries(req.inputs.map((i) => [i.name, i.role ?? ""])),
+      ...(req.outputs ? { outputs: req.outputs } : {}) });
     rec.timings.submittedAt = Date.now();
     await this.#save(rec);
     const seeded = await this.#seedFromTemplate(!!opts.seedBogus);
@@ -723,7 +725,7 @@ export class DocumentAgent extends DurableObject<Env> {
     if (!rec || isTerminal(rec)) return;
     const runId = rec.runId;
     const session = this.harness.session();
-    type Stage = { files: { name: string; key: string }[]; brief: string; simulate: boolean; roles?: Record<string, string> };
+    type Stage = { files: { name: string; key: string }[]; brief: string; simulate: boolean; roles?: Record<string, string>; outputs?: OutputPlan };
     const st = (await this.ctx.storage.get<Stage>("stage"))!;
 
     const stage = async (): Promise<string | null> => {
@@ -828,7 +830,7 @@ export class DocumentAgent extends DurableObject<Env> {
     let echoScript: string | undefined;
     let scriptMs: number | undefined;
     if (st.simulate && this.env.MIRA_RUNTIME !== "claude") {
-      const r = await this.#simulate(roleOf(this.ctx.id.name), runId, st.files.map((f) => f.name), st.roles ?? {});
+      const r = await this.#simulate(roleOf(this.ctx.id.name), runId, st.files.map((f) => f.name), st.roles ?? {}, st.outputs);
       echoScript = r.out; scriptMs = r.ms;
       if (r.error) collectError = r.error;
     }
@@ -838,7 +840,7 @@ export class DocumentAgent extends DurableObject<Env> {
     const got = await collect(c, runId, this.env.MIRA_FILES);
     // Originals are collected and verified in R2 at this point. Previews and verification are optional extras: they run AFTER
     // collection, are timed separately, and can never turn a collected run into a failed one.
-    const post = await this.#postprocess(c, runId, got.artifacts, st.roles ?? {}, st.files.map((f) => f.name), rec.parentRunId);
+    const post = await this.#postprocess(c, runId, got.artifacts, st.roles ?? {}, st.files.map((f) => f.name), rec.parentRunId, st.outputs, rec.inputs);
     got.artifacts = post.artifacts;
     const deliverables = got.artifacts.filter((a) => a.kind === "deliverable");
     collectError = collectError ?? got.error ?? (deliverables.length === 0 ? "no deliverable files in output/" : undefined);
@@ -864,7 +866,8 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 
   /** Deterministic previews and (when a template is present) document verification. Never throws. */
-  async #postprocess(c: Container, runId: string, arts: ArtifactRecord[], roles: Record<string, string>, names: string[], parentRunId?: string): Promise<{ artifacts: ArtifactRecord[]; previewMs: number; verifyMs: number; verification?: RunRecord["verification"] }> {
+  async #postprocess(c: Container, runId: string, arts: ArtifactRecord[], roles: Record<string, string>, names: string[], parentRunId?: string,
+    outputs?: OutputPlan, stagedInputs: RunRecord["inputs"] = []): Promise<{ artifacts: ArtifactRecord[]; previewMs: number; verifyMs: number; verification?: RunRecord["verification"] }> {
     const d = dirs(runId);
     const out = [...arts];
     const t0 = Date.now();
@@ -893,16 +896,18 @@ export class DocumentAgent extends DurableObject<Env> {
     const t1 = Date.now();
     let verification: RunRecord["verification"];
     try {
-      const tpl = names.find((n) => /template/.test(roles[n] ?? "") && n.toLowerCase().endsWith(".docx"));
-      if (tpl) {
-        await writeFile(c, "/tmp/mira-verify/verify.py", new TextEncoder().encode(VERIFY_DOCX_PY));
-        const checks: NonNullable<RunRecord["verification"]>["checks"] = [];
-        for (const art of out.filter((x) => x.kind === "deliverable" && x.name.toLowerCase().endsWith(".docx"))) {
-          const raw = await readText(c, ["python3", "-I", "/tmp/mira-verify/verify.py", `${d.input}/${tpl}`, `${d.output}/${art.name}`, "/home/agent/.claude/skills/docx/scripts/office/validate.py"], "agent");
-          for (const k of JSON.parse(raw) as { name: string; pass: boolean; hard: boolean; detail?: string }[]) checks.push({ artifact: art.name, name: k.name, pass: k.pass, hard: k.hard, ...(k.detail ? { detail: k.detail } : {}) });
-        }
-        if (checks.length) verification = { ok: checks.filter((k) => k.hard).every((k) => k.pass), at: Date.now(), scope: `DOCX deliverables vs template ${tpl}; structural and validator checks only, not semantic correctness`, checks };
+      // S3/F7: each deliverable is verified only against the template it is associated with (an exact binding, or a reported inference
+      // from a single staged template). Several templates without a binding are never resolved to the first one.
+      const staged = names.map((n) => ({ name: n, role: roles[n] ?? "", sha256: stagedInputs.find((i) => i.name === n)?.sha256 ?? null }));
+      const plan = verificationPlan(outputs, staged, out.filter((x) => x.kind === "deliverable"));
+      const checks: NonNullable<RunRecord["verification"]>["checks"] = [...plan.checks];
+      if (plan.steps.length) await writeFile(c, "/tmp/mira-verify/verify.py", new TextEncoder().encode(VERIFY_DOCX_PY));
+      for (const step of plan.steps) {
+        if (!step.template) continue;
+        const raw = await readText(c, ["python3", "-I", "/tmp/mira-verify/verify.py", `${d.input}/${step.template}`, `${d.output}/${step.artifact}`, "/home/agent/.claude/skills/docx/scripts/office/validate.py"], "agent");
+        for (const k of JSON.parse(raw) as { name: string; pass: boolean; hard: boolean; detail?: string }[]) checks.push({ artifact: step.artifact, name: k.name, pass: k.pass, hard: k.hard, ...(k.detail ? { detail: k.detail } : {}) });
       }
+      if (checks.length) verification = { ok: checks.filter((k) => k.hard).every((k) => k.pass), at: Date.now(), scope: plan.scope, checks };
     } catch { /* verification unavailable: reported as absent, never as passed */ }
     return { artifacts: out, previewMs, verifyMs: Date.now() - t1, ...(verification ? { verification } : {}) };
   }
@@ -977,7 +982,7 @@ export class DocumentAgent extends DurableObject<Env> {
    * writer: real python-docx edit + LibreOffice + Poppler round trip on the template (or first DOCX); judge: a clearly marked
    * simulated findings file; revision: copies the previous artifacts and writes simulated notes.
    */
-  async #simulate(role: Role, runId: string, names: string[], roles: Record<string, string>): Promise<{ out?: string; ms?: number; error?: string }> {
+  async #simulate(role: Role, runId: string, names: string[], roles: Record<string, string>, outputs?: OutputPlan): Promise<{ out?: string; ms?: number; error?: string }> {
     const c = this.ctx.container!;
     const d = dirs(runId);
     const enc = new TextEncoder();
@@ -1001,6 +1006,28 @@ export class DocumentAgent extends DurableObject<Env> {
       await writeFile(c, `${d.output}/revision-notes.md`, enc.encode("# Revision notes (ECHO SIMULATION)\n\nNo model ran; previous artifacts were copied unchanged.\n"));
       return { out: "simulated revision", ms: Date.now() - t0 };
     }
+    if (outputs?.mode === "bound") {
+      // One stand-in per declared output, from that output's own bound template and under its declared name, so per-binding verification
+      // is observable in echo. A declared text output gets a text stand-in; any other output without a template is left unproduced
+      // (reported as a missing declared output, truthfully).
+      const made: string[] = [];
+      for (const [i, b] of outputs.bindings.entries()) {
+        if (b.template) {
+          const work = `${d.work}/binding-${i + 1}`;
+          await c.exec(["mkdir", "-p", work], { user: "agent", stdout: "ignore", stderr: "ignore" });
+          const r = await this.#runRoundtrip(runId, b.template, work);
+          if (r.code !== 0) return { error: `roundtrip script failed (${r.code}): ${r.err.slice(0, 300)}` };
+          const p = await c.exec(["cp", `${work}/edited.docx`, `${d.output}/${b.name}`], { user: "agent", stdout: "ignore", stderr: "pipe" });
+          if ((await p.exitCode) !== 0) return { error: `simulated output copy failed: ${b.name}` };
+          made.push(b.name);
+        } else if (/\.(md|txt)$/i.test(b.name)) {
+          await writeFile(c, `${d.output}/${b.name}`, enc.encode(`# ${b.name} (ECHO SIMULATION)\n\nNo model ran.\n`));
+          made.push(b.name);
+        }
+      }
+      await writeFile(c, `${d.output}/notes.md`, enc.encode(`# Notes (ECHO SIMULATION)\n\nNo model ran. Simulated outputs: ${made.join(", ") || "none"}.\n`));
+      return { out: `simulated bound outputs: ${made.join(", ")}`, ms: Date.now() - t0 };
+    }
     const docx = names.find((n) => /template/.test(roles[n] ?? "") && n.toLowerCase().endsWith(".docx")) ?? names.find((n) => n.toLowerCase().endsWith(".docx"));
     if (!docx) {
       await writeFile(c, `${d.output}/notes.md`, enc.encode("# Notes (ECHO SIMULATION)\n\nNo DOCX input to edit; no model ran.\n"));
@@ -1016,13 +1043,13 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 
   /** Echo-only. Runs the checked-in round-trip script as the unprivileged agent user. */
-  async #runRoundtrip(runId: string, name: string): Promise<{ code: number; out: string; err: string; ms: number }> {
+  async #runRoundtrip(runId: string, name: string, outDir?: string): Promise<{ code: number; out: string; err: string; ms: number }> {
     const c = this.ctx.container!;
     const d = dirs(runId);
     const script = `${d.work}/roundtrip.py`;
     await writeFile(c, script, new TextEncoder().encode(ROUNDTRIP_PY));
     const t0 = Date.now();
-    const p = await c.exec(["python3", "-I", script, `${d.input}/${name}`, d.work, d.output], { user: "agent", stdout: "pipe", stderr: "pipe", env: { HOME: "/home/agent" } });
+    const p = await c.exec(["python3", "-I", script, `${d.input}/${name}`, outDir ?? d.work, outDir ?? d.output], { user: "agent", stdout: "pipe", stderr: "pipe", env: { HOME: "/home/agent" } });
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exitCode]);
     return { code, out: out.slice(0, 4000), err, ms: Date.now() - t0 };
   }

@@ -17,8 +17,9 @@ import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilitie
 import { startUtility } from "../utilities/service";
 import { clinicalSkillEntries, technicalSkillEntries } from "../utilities/skill-files";
 import { approvedSkillSource, SkillDraftInput } from "../studio/authored-skills";
-import { documentProductionEnabled, ProductionInput, productionResult, productionScope, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES } from "../studio/document-production";
+import { documentProductionEnabled, ProductionInput, productionResult, productionScope, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../studio/document-production";
 import { TASK_SKILLS } from "../tasks/skills";
+import { checkStagedSet, mergeProposalFiles, REQUEST_NAME, resolveProductionBinding, type ProposalFile } from "../studio/output-binding";
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
@@ -302,7 +303,10 @@ export class ProjectAgent extends Think<Env> {
             "files is the complete set the specialist can open: it cannot open sources you only cite in the brief or inspected yourself. Templates give structure, not evidence. " +
             "For evidence-dependent content, include the originals the specialist needs to verify the facts, find omissions and complete the document; choose them by relevance, not all case files. " +
             "Set formattingOnly to true only for layout or formatting work that needs no source evidence. " +
-            "A turn can save up to three proposals, one per deliverable, each with its own output name and files; the owner approves each separately.",
+            "A turn can save up to three proposals, one per deliverable, each with its own output name and files; the owner approves each separately. " +
+            "Sources the user designated for this request (designated:true in sources.txt) are always staged and cannot be removed; files adds to them. " +
+            "When more than one DOCX template is among the staged files, set template to the template of this output (or null when the output uses none). " +
+            "The user's original request is staged for the specialist as context; your brief, once the owner approves it, governs.",
           inputSchema: ProductionInput,
           execute: async (input, options) => {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted ||
@@ -310,16 +314,28 @@ export class ProjectAgent extends Think<Env> {
             await this.#settleInspections(row.run_id, options.abortSignal, row.created_at + workspaceProfile(this.env).durationMs);
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("production proposal is not admitted");
             const inspectedSource = this.#inspectedSources(row.run_id);
-            const selected = sources.filter((source) => input.files.includes(source.name));
-            const files = await Promise.all(selected.map(async (source) => {
+            const designatedNames = config.sources?.designated ?? [];
+            const toFile = async (source: (typeof sources)[number]): Promise<ProposalFile | null> => {
               const file = config.sources?.files.find((item) => item.name === source.name && item.sha256 === source.sha256);
               if (!await writerSource(this.env, this.name, file)) return null;
               return { name: source.name, sha256: source.sha256, role: source.role, inspected: inspectedSource(source) };
-            }));
-            if (files.some((file) => !file) || selected.length !== new Set(input.files).size) return { error: "Selected file is unavailable for Writer processing" };
-            const { scope, refused, contradiction } = productionScope(input, sources.map((source) => ({ ...source, inspected: inspectedSource(source) })));
+            };
+            const selected = sources.filter((source) => input.files.includes(source.name));
+            const thinkFiles = await Promise.all(selected.map(toFile));
+            const designatedFiles = await Promise.all(sources.filter((source) => designatedNames.includes(source.name)).map(toFile));
+            if (thinkFiles.some((file) => !file) || selected.length !== new Set(input.files).size) return { error: "Selected file is unavailable for Writer processing" };
+            // A designated file that cannot be staged refuses the proposal: designated evidence is never silently dropped.
+            if (designatedFiles.some((file) => !file) || designatedFiles.length !== designatedNames.length) return { error: "A designated file is unavailable for Writer processing" };
+            const files = mergeProposalFiles(designatedFiles as ProposalFile[], thinkFiles as ProposalFile[]);
+            // Designation never changes a role: the evidence-scope rule sees each designated file with its own role.
+            // The proposal keeps Think's own file order (the historical content and digest); designated files come first when there are any.
+            const designatedSet = new Set(files.filter((file) => file.origin === "designated").map((file) => file.name));
+            const authorized = designatedSet.size
+              ? { ...input, files: [...files.filter((file) => designatedSet.has(file.name)).map((file) => file.name), ...input.files.filter((name) => !designatedSet.has(name))] }
+              : input;
+            const { scope, refused, contradiction } = productionScope(authorized, sources.map((source) => ({ ...source, inspected: inspectedSource(source) })));
             const inputScope = {
-              writerInputs: files.map((file) => ({ name: file!.name, role: file!.role, inspectedByThink: file!.inspected })),
+              writerInputs: files.map((file) => ({ name: file.name, role: file.role, inspectedByThink: file.inspected, ...(file.origin ? { origin: file.origin } : {}) })),
               citedInBriefNotGiven: scope.citedNotAuthorized ?? [], inspectedByThinkNotGiven: scope.inspectedNotAuthorized ?? [],
               ...(input.formattingOnly ? { formattingOnly: true } : {})
             };
@@ -328,14 +344,35 @@ export class ProjectAgent extends Think<Env> {
             if (contradiction) return { error: "formatting_only_cites_evidence", inputScope,
               detail: "Not saved. formattingOnly cannot apply while the brief cites source evidence the Writer will not receive. Revise the brief so it needs no omitted evidence, or include the cited originals and remove formattingOnly. The owner can resolve this in a later request." };
             let priorDraft;
+            let priorSize = 0;
             if (input.previousProposal) {
               const [state, proposals] = await Promise.all([ledger.view(), ledger.documentProposals()]);
               const prior = proposals.find((entry) => proposalIdOf(entry) === input.previousProposal && readyProposal(state, entry));
               const result = prior && await productionResult(this.env, state, prior);
               if (result?.state !== "succeeded" || result.file.size > WRITER_ARTIFACT_BYTES) return { error: "Earlier editable draft is unavailable for Writer processing" };
               priorDraft = { runId: result.runId, name: result.file.name, sha256: result.file.sha256 };
+              priorSize = result.file.size;
             }
-            const saved = await ledger.proposeDocument(row.run_id, input, files.filter((file) => file !== null), priorDraft, scope);
+            const bound = resolveProductionBinding(input.output, input.template, files);
+            if (!bound.ok) return { error: "template_binding_required", detail: bound.error, templates: bound.names ?? [], inputScope };
+            // The verbatim request is staged as context. It is written before the proposal is saved: if it cannot be stored and read back
+            // with its digest, no proposal exists, so a proposal can never lack its pinned request. Same turn, same text: same key and bytes.
+            const requestBytes = new TextEncoder().encode(this.#workspaceRequestText(config));
+            const request = { name: REQUEST_NAME, key: `studio/${this.name}/work/requests/${row.run_id}/${REQUEST_NAME}`,
+              sha256: await sha256(this.#workspaceRequestText(config)), size: requestBytes.byteLength };
+            const sizeOf = (name: string) => sources.find((source) => source.name === name)?.size ?? 0;
+            const staged = checkStagedSet([...files.map((file) => ({ name: file.name, size: sizeOf(file.name) })), { name: request.name, size: request.size },
+              ...(priorDraft ? [{ name: "(earlier draft)", size: priorSize }] : [])], { maxFiles: WRITER_INPUT_FILES, maxBytes: WRITER_INPUT_BYTES });
+            if (!staged.ok) return { error: "staged_set_refused", detail: staged.error, files: staged.names ?? [], inputScope };
+            try {
+              await this.env.MIRA_FILES.put(request.key, requestBytes, { customMetadata: { sha256: request.sha256 } });
+              const head = await this.env.MIRA_FILES.head(request.key);
+              if (head?.size !== request.size || head.customMetadata?.sha256 !== request.sha256) throw new Error("read-back mismatch");
+            } catch {
+              return { error: "request_unavailable", detail: "The original request could not be stored with its digest. Nothing was saved." };
+            }
+            const designated = designatedFiles.map((file) => ({ name: file!.name, sha256: file!.sha256, role: file!.role }));
+            const saved = await ledger.proposeDocument(row.run_id, authorized, files, priorDraft, scope, { designated, request, binding: bound.binding });
             return "proposalId" in saved ? { ...saved, ...PENDING_PROPOSAL, inputScope } : saved;
           }
         });
@@ -844,7 +881,7 @@ export class ProjectAgent extends Think<Env> {
    * Submit one request (durable, no WebSocket needed). The caller's key + text claim a durable request record BEFORE any remote await; an exact
    * repeat returns the original admission; the same key with other text is refused. Reserved in the experiment envelope and the case ledger.
    */
-  async ask(text: string, idempotencyKey: string, task?: ThinkTask, repeatOf?: string, skillDraft = false) {
+  async ask(text: string, idempotencyKey: string, task?: ThinkTask, repeatOf?: string, skillDraft = false, designated: string[] = []) {
     const why = this.unavailableReason();
     if (why) return { accepted: false as const, reason: why };
     const configured = workspaceFlag(this.env) ? "workspace" : timelineEnabled(this.env) ? "timeline" : undefined;
@@ -853,9 +890,12 @@ export class ProjectAgent extends Think<Env> {
       return { accepted: false as const, reason: "request does not match the enabled Think profile" };
     }
     if (skillDraft && task !== "workspace") return { accepted: false as const, reason: "Skill drafting requires the workspace profile" };
+    if (designated.length && (task !== "workspace" || skillDraft || !documentProductionEnabled(this.env))) {
+      return { accepted: false as const, reason: "a file designation applies only to a workspace request with document production" };
+    }
     text = (task === "workspace" ? text.trim() : text).slice(0, 4000);
     const key = idempotencyKey.slice(0, 80);
-    const hash = await sha256(task ? JSON.stringify(skillDraft ? [task, key, text, "skill-draft"] : [task, key, text]) : `${key}\n${text}`);
+    const hash = await sha256(task ? JSON.stringify(skillDraft ? [task, key, text, "skill-draft"] : designated.length ? [task, key, text, { designated }] : [task, key, text]) : `${key}\n${text}`);
     await this.flushSettlements().catch(() => undefined);
     const s = this.#sql();
     // ---- atomic claim (no await between the reads and the insert) ----
@@ -922,7 +962,12 @@ export class ProjectAgent extends Think<Env> {
     const submissionId = interactive ? runId.slice("think-".length) : undefined;
     try {
       if (interactive && !skillDraft) {
-        const sources = await workspaceSnapshot(this.env.MIRA_FILES, await this.env.CaseLedger.getByName(this.name).view(), originalsEnabled(this.env));
+        const snapshot = await workspaceSnapshot(this.env.MIRA_FILES, await this.env.CaseLedger.getByName(this.name).view(), originalsEnabled(this.env));
+        // The designation is pinned to the booked snapshot's own entries (name, digest, role). A designated file that is no longer in the
+        // case refuses the request (and releases its reservation) instead of being dropped.
+        const missing = designated.filter((name) => !snapshot.files.some((file) => file.name === name));
+        if (missing.length) return await refuse(`designated files are no longer in the case: ${missing.slice(0, 5).join(", ")}`, true, true);
+        const sources = designated.length ? { ...snapshot, designated } : snapshot;
         s.exec("UPDATE think_req SET config = ? WHERE run_id = ?", JSON.stringify({ ...config, sources }), runId);
       }
       if (this.#row("run_id = ?", runId)?.settle_kind) return { accepted: false as const, reason: "the request expired before submission" };

@@ -71,11 +71,14 @@ export function sourceAvailability(file: CaseFile, originals = false) {
 export const SOURCE_ACCESS_NOTE = "Open a text source with read at its path. Open an original with readDocument by its documentId. A registered name identifies the source for citation and is not a workspace path. Paths are assigned per turn, so use this catalog rather than names from earlier messages.";
 
 export type WorkspaceSource =Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null; documentId?: string };
-export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean };
+/** `designated`: case file names the user designated for this request (pinned with the snapshot's own entries). Absent without a designation. */
+export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean; designated?: string[] };
+export const DESIGNATION_NOTE = "The user designated the sources marked designated:true for this request. Every document production proposal stages them for the Writer as originals automatically; list other files in files only as additional evidence. Designation does not change what a source is: a template stays a template.";
 
 export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[] {
   let count = 0, total = 0;
-  return snapshot.files.map((file, index) => {
+  const designated = new Set(snapshot.designated ?? []);
+  return snapshot.files.map((file, index) => withDesignation(designated, file.name, (() => {
     const { ackId: _ackId, at: _at, ...info } = sourceAvailability(file, snapshot.originals);
     if (info.access === "original") return { ...info, alias: null, documentId: `document-${String(index + 1).padStart(2, "0")}` };
     if (info.access !== "direct" && info.access !== "prepared") return { ...info, alias: null };
@@ -84,8 +87,10 @@ export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[]
     count++;
     total += size;
     return { ...info, alias: `source-${String(index + 1).padStart(2, "0")}.txt` };
-  });
+  })()));
 }
+const withDesignation = <T extends object>(designated: Set<string>, name: string, entry: T): T & { designated?: true } =>
+  designated.has(name) ? { ...entry, designated: true as const } : entry;
 
 export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace, caseId: string, runId: string, snapshot: WorkspaceSnapshot) {
   const root = timelineRoot(runId);
@@ -109,6 +114,7 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
   // One compact JSON object per source line keeps a full case catalog within the native read tool's 120-line window.
   const entries = catalog.map((info) => JSON.stringify(info.alias ? { ...info, path: info.alias } : info));
   await workspace.fs.writeFile(`${root}/sources.txt`, [`{"title":${JSON.stringify(snapshot.title)},`, `"howToOpen":${JSON.stringify(SOURCE_ACCESS_NOTE)},`,
+    ...(snapshot.designated?.length ? [`"designation":${JSON.stringify(DESIGNATION_NOTE)},`] : []),
     `"sources":[`, ...entries.map((entry, i) => entry + (i < entries.length - 1 ? "," : "")), "]}"].join("\n"));
   return catalog;
 }

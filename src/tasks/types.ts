@@ -10,6 +10,8 @@ export interface TaskRequest {
   asOf?: string;
   /** Future: Judge review after the draft. Not implemented in this milestone. */
   review?: "none" | "judge";
+  /** S3/F7: the run's output contract. Absent (admin routes, records before S3): one staged template is inferred, several are not verified. */
+  outputs?: import("../studio/output-binding").OutputPlan;
 }
 
 import type { RunOutcome } from "../runtime/lifecycle.ts";
@@ -43,7 +45,8 @@ export interface RunRecord {
   artifactsAvailable: boolean;
   draftQuality: "not_assessed";
   submissionReadiness: "not_assessed";
-  inputs: { name: string; size: number; sha256: string }[];
+  /** What DocumentAgent actually staged (digests computed from the bytes it loaded), with the role label it staged them under. */
+  inputs: { name: string; size: number; sha256: string; role?: string }[];
   artifacts: ArtifactRecord[];
   collectError?: string;
   stageError?: string;

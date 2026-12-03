@@ -790,6 +790,99 @@ if (VARIANT === "fixed") {
     return { decisions: [d1.status, typeof d1b.authorization.sha256 === "string", d2.status], legacy: [l1.status, l1b.authorization.summary, l2.status, l3.status], echo: e1.status };
   });
 
+  // ---- S3: owner-direct Direct Evidence pinning, exact output bindings, the reservation audit, and revision template inheritance ----
+  const s3Case = async (env) => {
+    const c = await s1Case(env);   // a.docx, b.docx, tpl.docx (template, sha-t), ev.txt (evidence), huge.pdf (101 MiB)
+    const ack = await c.L.ack();
+    await c.L.addFile(ack.ackId, { name: "tpl2.docx", key: "kt2", size: 3, sha256: "sha-t2", role: "template" });
+    return c;
+  };
+  const sha = (text) => createHash("sha256").update(text).digest("hex");
+  const TPL = "template to complete (blank institutional form)";
+
+  await scenario("S3 owner-direct: every input pinned by digest; one template is a labelled inference; the reservation records the plan, not staging",
+    { fixed: { http: 202, pinned: [["a.docx", "0"], ["tpl.docx", "sha-t"]], outputs: { mode: "inferred", template: "tpl.docx", templateSha256: "sha-t", basis: "single-template" },
+      audit: { schema: "mira.run-audit/1", recordedAt: "reservation", instructionsOk: true, inputs: [["a.docx", "0", "", "owner-selected"], ["tpl.docx", "sha-t", TPL, "owner-selected"]] },
+      ledgerInstructions: "Write the letter.", view: "not_staged" } }, async () => {
+    const { env, started } = s1Env();
+    const { id, L } = await s3Case(env);
+    const r = await post(env, `/api/studio/cases/${id}/runs`, { task: "custom-document-task", instructions: "Write the letter.", files: ["a.docx", "tpl.docx"] });
+    const entry = (await L.view()).runs[0];
+    env.DocumentAgent.getByName = () => ({ status: async () => ({ runId: entry.runId, status: "staging", inputs: [], artifacts: [], usage: { live: null, sessionLog: null }, timings: { createdAt: 1 }, runtime: "echo", execution: { status: "pending" } }) });
+    const view = await get(env, `/api/studio/cases/${id}/runs/${entry.runId}`);
+    return { http: r.status, pinned: started[0].req.inputs.map((i) => [i.name, i.expectedSha256]), outputs: started[0].req.outputs,
+      audit: { schema: entry.audit.schema, recordedAt: entry.audit.recordedAt, instructionsOk: entry.audit.instructionsSha256 === sha("Write the letter."),
+        inputs: entry.audit.inputs.map((i) => [i.name, i.sha256, i.role, i.origin]) }, ledgerInstructions: entry.instructions, view: view.audit.staging.state };
+  });
+
+  await scenario("S3 owner-direct: several templates need declared outputs; declared outputs bind each output to its own template and reach the Writer; refusals happen before any reservation",
+    { fixed: { ambiguous: [400, ["tpl.docx", "tpl2.docx"]], bound: 202, bindings: [["letter.docx", "tpl.docx", "sha-t"], ["log.docx", "tpl2.docx", "sha-t2"], ["summary.md", null, null]],
+      writerTold: true, ledgerKeepsOwnerText: true, sentDigestRecorded: true, badTemplate: 400, dupOutput: 400, tooLarge: 400, dupFile: 400, reservedByRefusals: 1, startedByRefusals: 1 } }, async () => {
+    const { env, started } = s1Env();
+    const { id, L } = await s3Case(env);
+    const files = ["a.docx", "tpl.docx", "tpl2.docx"];
+    const amb = await post(env, `/api/studio/cases/${id}/runs`, { task: "custom-document-task", instructions: "Write both.", files });
+    const outputs = [{ name: "letter.docx", template: "tpl.docx" }, { name: "log.docx", template: "tpl2.docx" }, { name: "summary.md", template: null }];
+    const ok = await post(env, `/api/studio/cases/${id}/runs`, { task: "custom-document-task", instructions: "Write both.", files, outputs });
+    const entry = (await L.view()).runs[0];
+    const req = started[0].req;
+    const bad = await post(env, `/api/studio/cases/${id}/runs`, { task: "custom-document-task", instructions: "x", files, outputs: [{ name: "letter.docx", template: "ev.txt" }] });
+    const dup = await post(env, `/api/studio/cases/${id}/runs`, { task: "custom-document-task", instructions: "x", files, outputs: [{ name: "a2.docx", template: null }, { name: "A2.docx", template: null }] });
+    const big = await post(env, `/api/studio/cases/${id}/runs`, { task: "custom-document-task", instructions: "x", files: ["a.docx", "huge.pdf"] });
+    const dupFile = await post(env, `/api/studio/cases/${id}/runs`, { task: "custom-document-task", instructions: "x", files: ["a.docx", "a.docx"] });
+    return { ambiguous: [amb.status, (await amb.json()).files], bound: ok.status, bindings: req.outputs.bindings.map((b) => [b.name, b.template, b.templateSha256]),
+      writerTold: /Save exactly these outputs/.test(req.instructions) && req.instructions.includes('"output":"log.docx","template":"tpl2.docx"'),
+      ledgerKeepsOwnerText: entry.instructions === "Write both.", sentDigestRecorded: entry.audit.instructionsSha256 === sha(req.instructions),
+      badTemplate: bad.status, dupOutput: dup.status, tooLarge: big.status, dupFile: dupFile.status, reservedByRefusals: (await L.view()).runs.length, startedByRefusals: started.length };
+  });
+
+  await scenario("S3 paid owner-direct: the confirmation shows the output plan as display only (no digest binding is claimed); echo needs none",
+    { fixed: { first: 409, shown: "bound", authorization: false, confirmed: 202 } }, async () => {
+    const { env } = s1Env(); paid(env);
+    const { id } = await s3Case(env);
+    const body = { task: "custom-document-task", instructions: "Write.", files: ["a.docx", "tpl.docx"], outputs: [{ name: "letter.docx", template: "tpl.docx" }] };
+    const r1 = await post(env, `/api/studio/cases/${id}/runs`, body); const b1 = await r1.json();
+    const r2 = await post(env, `/api/studio/cases/${id}/runs`, { ...body, confirmPaid: true });
+    return { first: r1.status, shown: b1.outputs.mode, authorization: "authorization" in b1, confirmed: r2.status };
+  });
+
+  await scenario("S3 revision: an uploaded original with one template is resolved and labelled (not historical); several templates without a recorded binding are refused before the decisions record is stored; S2 records unchanged",
+    { fixed: { one: [202, { mode: "inferred", template: "tpl.docx", templateSha256: "sha-t", basis: "resolved-at-revision" }], selectionUnchanged: true, two: [409, ["tpl.docx", "tpl2.docx"]], storedOnRefusal: 0, startedOnRefusal: 0 } }, async () => {
+    const a = await uploadCase({ sources: [{ name: "ev.txt", sha256: "sha-e", role: "evidence" }, { name: "tpl.docx", sha256: "sha-t", role: "template" }] });
+    const r1 = await post(a.env, `/api/studio/cases/${a.id}/revise`, reviseBody());
+    const sel = selection(a.env);
+    const ack = await a.L.ack();
+    const b = await uploadCase({ sources: [{ name: "ev.txt", sha256: "sha-e", role: "evidence" }, { name: "tpl.docx", sha256: "sha-t", role: "template" }, { name: "tpl2.docx", sha256: "sha-t2", role: "template" }] });
+    const ack2 = await b.L.ack(); await b.L.addFile(ack2.ackId, { name: "tpl2.docx", key: "kt2", size: 3, sha256: "sha-t2", role: "template" });
+    const r2 = await post(b.env, `/api/studio/cases/${b.id}/revise`, reviseBody());
+    void ack;
+    return { one: [r1.status, a.started[0].req.outputs], selectionUnchanged: sel.schema === "mira.selected-findings/2" && !("outputs" in sel) && Object.keys(sel.binding).join() === "judgeRunId,findingsSha256,mode,base" && !/tpl\.docx|resolved-at-revision|templateSha256/.test(JSON.stringify(sel)),
+      two: [r2.status, (await r2.json()).files], storedOnRefusal: (b.env.__puts ?? []).filter((k) => /selected-findings/.test(k)).length, startedOnRefusal: b.started.length };
+  });
+
+  await scenario("S3 revision of a run with recorded exact bindings inherits them, re-checked against the pinned template; a changed template is refused as stale",
+    { fixed: { inherited: [202, { mode: "bound", bindings: [{ name: "draft.docx", template: "tpl.docx", templateSha256: "sha-t", basis: "inherited" }] }], stale: [409, ["tpl.docx"]] } }, async () => {
+    const mk = async () => {
+      const e = s1Env({ findings: JSON.stringify({ findings: [{ ...JSON.parse(S2F).findings[0], artifact: "draft.docx" }] }) }); keepPuts(e.env);
+      const c = await s3Case(e.env);
+      await c.L.reserve({ runId: "W", role: "writer", label: "w", task: "custom-document-task", instructions: "write it", inputNames: ["a.docx", "tpl.docx", "tpl2.docx"],
+        audit: { schema: "mira.run-audit/1", recordedAt: "reservation", instructionsSha256: "x", inputs: [],
+          outputs: { mode: "bound", bindings: [{ name: "draft.docx", template: "tpl.docx", templateSha256: "sha-t", basis: "declared" }, { name: "other.docx", template: "tpl2.docx", templateSha256: "sha-t2", basis: "declared" }] } } }, lim);
+      await c.L.settle("W", { costUsd: 0.1, started: true, outcome: "collected" });
+      await c.L.reserve({ runId: JID, role: "judge", label: "judge of W", parentRunId: "W" }, lim); await c.L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" });
+      return { ...e, ...c };
+    };
+    const body = { baseRunId: "W", judgeRunId: JID, findingsSha256: "f", decisions: [{ id: "JF-01", decision: "accepted", modify: [0] }] };
+    const a = await mk();
+    const r1 = await post(a.env, `/api/studio/cases/${a.id}/revise`, body);
+    const b = await mk();
+    // the template the base was bound to now has a different digest in the case view the route reads
+    const st = await b.L.view(); const t = st.files.find((f) => f.name === "tpl.docx"); if (t) t.sha256 = "sha-changed";
+    b.L.view = async () => st;
+    const r2 = await post(b.env, `/api/studio/cases/${b.id}/revise`, body);
+    return { inherited: [r1.status, a.started[0]?.req.outputs], stale: [r2.status, (await r2.json()).files] };
+  });
+
 }
 
 const failed = rows.filter((x) => !x).length;

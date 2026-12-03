@@ -48,6 +48,8 @@ export class FakeDocumentAgent extends DurableObject<Env> {
     }
     const deliverables = [[outputName, new Uint8Array(await fixture.arrayBuffer())],
       ["notes.md", new TextEncoder().encode("Scripted specialist findings. Model and rendering checks were simulated.")],
+      // A scripted Writer that reports a material conflict it could not resolve (S3): the platform must report the work as blocked.
+      ...(await this.env.MIRA_FILES.head(`test/document-production/block/${outputName}`) ? [["blocking-conflicts.md", new TextEncoder().encode("Scripted blocking conflict: the request and the brief disagree on the visit date.")]] : []),
       ...(request.task === "document-review" ? [["findings.json", new TextEncoder().encode(JSON.stringify({ findings: [
         { id: "F-01", category: "format_defect", severity: "minor", problem: "Scripted Judge finding for the revision route." }] }))]] : [])] as const;
     const artifacts: ArtifactRecord[] = [];
@@ -369,6 +371,7 @@ export default {
         await env.MIRA_FILES.put(`test/document-production/refuse/${String(body.output)}`, "refuse");
         return j(true);
       }
+      case "production-block": { await env.MIRA_FILES.put(`test/document-production/block/${String(body.output)}`, "block"); return j(true); }
       case "production-fixture": {
         await env.MIRA_FILES.put("test/document-production/output", Uint8Array.from(atob(String(body.docx)), (value) => value.charCodeAt(0)));
         return j(true);

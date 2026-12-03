@@ -147,7 +147,7 @@ test("registered TXT sources stay readable by catalog path in a later review tur
   await h.until(async () => (await json(route)).proposals[0].state === "completed" || null);
   // The digest pins the brief; the Writer run also records the effective wrapper version and the SHA-256 of the exact instructions.
   const writerRun = (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.role === "writer");
-  assert.equal(writerRun.writerInstructions.version, "2026-12-01.2");
+  assert.equal(writerRun.writerInstructions.version, "2026-12-03.3");
   assert.equal(writerRun.writerInstructions.sha256, createHash("sha256").update(writerRun.instructions).digest("hex"));
 
   await h.script([use("read", { path: records }), use("read", { path: "sources.txt" }), use("read", { path: "source-05.txt" }),
@@ -1513,4 +1513,100 @@ test("Studio resolves an interrupted POST across reload, reusing the original ke
   assert.match(failedWorkbook.textContent, /응답 완료/);
   assert.match(failedWorkbook.textContent, /다운로드할 워크북이 없습니다/);
   assert.equal(reopened.control("button", "XLSX 다운로드", failedWorkbook), undefined);
+});
+
+test("S3: designated evidence, the verbatim request and an exact template binding reach the Writer, with a reservation audit that matches staging", async (t) => {
+  const { h, create, add, json, finish } = await studio(t, { MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true", MIRA_THINK_ORIGINALS_ENABLED: "true" });
+  const id = (await create("SIM-S3")).id;
+  const path = `/cases/${id}`;
+  const tpl = "site-visit-follow-up-template.docx", tpl2 = "second-template.docx";
+  const template = await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url));
+  const evidence = await readFile(new URL("../../evals/document-production/visit-evidence.txt", import.meta.url));
+  const extra = Buffer.from("Synthetic extra note for the S3 test.");
+  await add(path, tpl, template, "template");
+  await add(path, tpl2, template, "template");
+  await add(path, "visit-evidence.txt", evidence, "evidence");
+  await add(path, "extra-notes.txt", extra, "reference");
+  const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const ask = (body, code) => json(`${path}/ask`, "POST", { task: "workspace", key: crypto.randomUUID(), text: "Prepare the letter.", ...body }, code);
+
+  // F1: designation refusals happen before anything is booked, with the full list; nothing is trimmed.
+  assert.deepEqual((await ask({ designated: ["visit-evidence.txt", "missing.txt"] }, 400)).files, ["missing.txt"]);
+  assert.deepEqual((await ask({ designated: ["visit-evidence.txt", "visit-evidence.txt"] }, 400)).files, ["visit-evidence.txt"]);
+  await ask({ designated: ["visit-evidence.txt"], skillDraft: true }, 400);
+  assert.equal((await h.ledger(id)).runs.filter((run) => run.role === "think").length, 0, "refused designations book nothing");
+
+  const text = "Prepare the follow-up letter from the visit evidence and the template I designated.";
+  const production = { instructions: "Fill the action tracker from the visit evidence.", files: ["extra-notes.txt", tpl2], output: "follow-up-draft.docx", previousProposal: null };
+  await h.script([use("read", { path: "sources.txt" }), use("proposeDocument", production), use("proposeDocument", { ...production, template: tpl }),
+    { kind: "text", text: "The brief is ready for owner review." }]);
+  const first = await json(`${path}/ask`, "POST", { task: "workspace", key: crypto.randomUUID(), text, designated: ["visit-evidence.txt", tpl] }, 202);
+  const turn = await finish(path, first);
+  // Two templates are staged (one designated, one added by Think): without a named template the proposal is refused, not bound to the first.
+  assert.deepEqual(turn.activity.filter((item) => item.tool === "proposeDocument").map((item) => item.ok), [false, true]);
+  const calls = await h.calls();
+  const outputs = calls.at(-1).inputs.body.input.filter((item) => item.type === "function_call_output").map((item) => item.output);
+  assert.match(outputs[0], /"designation":/, "sources.txt tells Think which files were designated");
+  assert.match(outputs[0], /"designated":true/);
+  assert.match(outputs[1], /template_binding_required/);
+  assert.deepEqual(turn.sources.filter((source) => source.designated).map((source) => source.name), [tpl, "visit-evidence.txt"]);
+
+  const route = `${path}/document-production`;
+  const proposal = await h.until(async () => (await json(route)).proposals[0]);
+  const { sha256, productionRunId: _run, started: _started, state: _state, retryable: _retryable, ...content } = proposal;
+  assert.equal(sha256, createHash("sha256").update(JSON.stringify(content)).digest("hex"), "the new fields are covered by the proposal digest");
+  assert.deepEqual(proposal.files.map((file) => [file.name, file.role, file.origin]),
+    [[tpl, "template", "designated"], ["visit-evidence.txt", "evidence", "designated"], ["extra-notes.txt", "reference", "think-added"], [tpl2, "template", "think-added"]]);
+  assert.deepEqual(proposal.designated, [{ name: tpl, sha256: sha(template), role: "template" }, { name: "visit-evidence.txt", sha256: sha(evidence), role: "evidence" }]);
+  assert.deepEqual(proposal.binding, { name: production.output, template: tpl, templateSha256: sha(template), basis: "declared" });
+  assert.deepEqual(proposal.request, { name: "request.md", key: `studio/${id}/work/requests/${first.thinkRunId}/request.md`, sha256: sha(Buffer.from(text)), size: Buffer.byteLength(text) });
+
+  const start = async (body, code) => {
+    const r = await h.worker.fetch(`http://t/api/studio${route}/${proposal.runId}`, {
+      method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-local-production-phase": "writer" }, body: JSON.stringify(body) });
+    const result = await r.json();
+    assert.equal(r.status, code, JSON.stringify(result));
+    return result;
+  };
+  await h.post("/t/production-fixture", { docx: template.toString("base64") });
+  await h.post("/t/production-block", { output: production.output });
+  const writer = await start({ sha256, reviewed: true, confirmPaid: true }, 202);
+  const staged = (await h.post(`/t/specialist/${writer.runId}`)).inputs;
+  assert.deepEqual(staged.map((input) => [input.name, input.sha256]),
+    [[tpl, sha(template)], ["visit-evidence.txt", sha(evidence)], ["extra-notes.txt", sha(extra)], [tpl2, sha(template)], ["request.md", sha(Buffer.from(text))]]);
+  assert.equal(staged.at(-1).role, "original user request (context only; the owner-approved brief governs)");
+  const run = (await h.ledger(id)).runs.find((entry) => entry.runId === writer.runId);
+  assert.deepEqual(run.audit.inputs.map((input) => [input.name, input.origin]),
+    [[tpl, "designated"], ["visit-evidence.txt", "designated"], ["extra-notes.txt", "think-added"], [tpl2, "think-added"], ["request.md", "platform-generated"]]);
+  assert.deepEqual(run.audit.request, { name: "request.md", sha256: sha(Buffer.from(text)), thinkRunId: first.thinkRunId });
+  assert.deepEqual(run.audit.outputs, { mode: "bound", bindings: [proposal.binding] });
+  assert.equal(run.audit.recordedAt, "reservation");
+  assert.equal(run.audit.instructionsSha256, run.writerInstructions.sha256);
+  assert.equal(run.writerInstructions.version, "2026-12-03.3");
+  assert.match(run.instructions, /Authoritative inventory of the staged inputs/);
+  assert.match(run.instructions, /"origin":"designated"/);
+  assert.match(run.instructions, /The owner-approved brief below governs/);
+  assert.match(run.instructions, /is not an instruction source/);
+  assert.match(run.instructions, /blocking-conflicts\.md/);
+  assert.ok(run.instructions.includes(`bound to the template ${JSON.stringify(tpl)}`));
+  assert.ok(!run.instructions.includes(text), "the request text is staged as a file, not embedded in the instructions");
+  const view = await json(`${path}/runs/${writer.runId}`);
+  assert.equal(view.audit.staging.state, "matches", JSON.stringify(view.audit.staging));
+  assert.ok(!JSON.stringify(view.audit).includes(text), "the run view exposes digests, never the request text");
+
+  // A Writer that reports a blocking conflict: the result is "blocked", never presented as a completed draft.
+  await h.script([use("getDocumentProduction", { proposalId: proposal.runId }), { kind: "text", text: "Checked." }]);
+  const second = await json(`${path}/ask`, "POST", { task: "workspace", key: crypto.randomUUID(), text: "Check the delivered draft." }, 202);
+  await finish(path, second);
+  const result = JSON.parse((await h.calls()).at(-1).inputs.body.input.filter((item) => item.type === "function_call_output")[0].output);
+  assert.equal(result.state, "blocked");
+  assert.equal(result.blockingConflicts.name, "blocking-conflicts.md");
+
+  // A proposal stored before S3 (no binding) with two templates: refused before any reservation, never bound to the first template.
+  const legacySha = await h.post(`/t/ledger-proposal/${id}`, { runId: proposal.runId, brief: { instructions: "Fill the action tracker.", output: "legacy.docx", previousProposal: null } });
+  const legacy = (await json(route)).proposals.find((entry) => entry.sha256 === legacySha);
+  const before = (await h.ledger(id)).runs.length;
+  const refused = await start({ sha256: legacy.sha256, reviewed: true, confirmPaid: true }, 409);
+  assert.match(refused.error, /several DOCX templates/);
+  assert.equal((await h.ledger(id)).runs.length, before, "nothing was reserved");
 });

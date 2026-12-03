@@ -35,6 +35,14 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): S3 (F1, F7, F8) implemented and locally verified; ADR-54 recorded.**
+- **S3:** designated evidence, `request.md` as context (the brief governs; `blocking-conflicts.md` gives `blocked`), exact per-output template binding, and a reservation audit with a staging correspondence. [Implementation record](research/s3-direct-evidence-plan.md#9-implementation-record-2026-12-03-local-only), including departures, limitations and decisions made without guidance.
+- **Tests:** `test:think-rt` 85/85 (clean run), `test:shim` 48/48 (all S2 scenarios unchanged), new `test:s3-contracts` 8/8, `test:studio-client` 10/10, every other suite, typecheck and `check`.
+- **S2 contract:** `findings.ts` and the revise body unchanged; paid confirmation scenarios pass unchanged.
+- **Not done (needs approval):** echo deployment and the §6 owner acceptance; paid validation stays a $2.20 candidate (Judge run not approved).
+- **[ADR-54](decisions.md#adr-54-product-feature-development-and-acceptance-model-owner-decision-2026-12-03):** future product features are delivered end to end for direct CRA-user acceptance; Core System work keeps its gates. No change to S3/S4.
+- **Service:** echo; paid execution and Think off. **No push.**
+
 **Update (2026-12-03): S2 is closed with qualifications; ADR-53 is adopted; two proposals await approval.**
 - **S2:**
   - **Owner acceptance:** §18, `bfdb9de` and echo `6a24d06c` are accepted ([§19](experiments/s2-approve-revise-rereview.md#19-s2-qualified-closure-owner-acceptance-and-frozen-baseline-2026-12-03)). The historical S2-B cause stays unresolved. Three conditions are carried forward unpassed. Total spend $0.718791.

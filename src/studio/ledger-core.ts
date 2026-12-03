@@ -1,6 +1,7 @@
 // Case budget accounting as pure state transitions over CaseState (no Cloudflare imports). CaseLedger (case.ts) applies exactly these
 // functions inside its single-writer Durable Object, and scripts/test-unit.mjs exercises the same code under plain Node.
 // Amounts are ESTIMATES (token usage priced from the session log), never provider billing.
+import type { RunAudit } from "./output-binding";
 
 /** Document-agent run roles (container runs). */
 export type DocRole = "writer" | "judge" | "revision";
@@ -37,6 +38,8 @@ export interface CaseRun {
   reviewInputs?: ReviewInputs;
   /** Revision runs (S2): what was revised, against which findings and under which owner decisions, all pinned by digest (server-written). */
   revisionInputs?: RevisionInputs;
+  /** S3/F8: planned and authorized inputs, instruction digest and output plan, recorded at reservation (never proof of staging). */
+  audit?: RunAudit;
 }
 export interface ReviewInputs {
   mode: "uploaded" | "run"; targets: { name: string; sha256: string }[]; sources: { name: string; sha256: string; role: string }[]; scope?: string;
@@ -99,6 +102,7 @@ export type ReserveInput = {
   maxRoleBookings?: number;
   reviewInputs?: ReviewInputs;
   revisionInputs?: RevisionInputs;
+  audit?: RunAudit;
 };
 export const occupiesExecutionSlot = (r: CaseRun) =>
   !(r.settled && r.outcome === "not_started" && r.spentUsd === 0 && !r.uncertain && !r.unreconciled && !r.reconciliations?.length);
