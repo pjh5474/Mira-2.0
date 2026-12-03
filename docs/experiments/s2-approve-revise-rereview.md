@@ -201,3 +201,83 @@ The case `case-64fb76fc-a6b2-49c0-86ed-0726256c5c5e` (`S2-A-NRV118-FOLLOWUP`) wa
 | `NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx` | reference | `f17a067a…7da35` | 37243 | yes |
 | `nrv118-site07-rmv4-visit-notes.txt` | reference | `0beb3668…c3419e` | 1291 | yes |
 | `NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx` | template | `c99e08cd…b8ba9` | 36668 | yes |
+
+## 7. S2-A initial Judge review: paid result (2026-12-03)
+
+**Authorization (owner, 2026-12-03):** live deployment and exactly one paid S2-A initial Judge review; `claude-sonnet-5-5`; at most $1.00; S2 envelope $3.00. Revision and re-review are not authorized.
+
+### 7.1 Pre-run checks and deployment
+
+| Step | Value |
+| --- | --- |
+| Inputs (read-only, before live) | 3 of 3 files: SHA-256 and role match the frozen fixtures. 0 runs; $2.00 of $2.00 available |
+| Code | No change in `src`, `skills`, `scripts` or config since the deployed commit `cdf7de5` |
+| Pre-live state | Echo `1f4bbeb9`. 147 cases, 178 ledger runs, none active, uncertain or unreconciled. 100 container instances, none live |
+| Live deployment | `2d768cfd-5e1d-4541-8d46-f5494fdc4726` (`mode:live`), verified. **Identical to the SIM-ALDER live status in every field except the version:** `claude-sonnet-5-5`, Judge enabled, lean tools, 30 turns, $1 per run, $2 per case, credentials configured. Think, document production, workspace, original reader and Timeline are off |
+| Frozen scope | `runs/s2-a/review-scope.txt` (`125f0280…`), identical to the recorded `reviewInputs.scope` |
+| Pre-run freeze | `runs/s2-a/pre-run.sha256` (8 files) |
+| Echo restored | `679e803e-b8e1-4323-ba6b-01cbbf5642eb`, verified echo, paid off, Think off. **Restored before any analysis.** 147 cases, **179** ledger runs, none active or unreconciled, so exactly one run started anywhere during the paid window. 100 container instances, none live |
+
+### 7.2 Execution
+
+| Item | Value |
+| --- | --- |
+| Run | `judge-c60cbcca-a76e-4ae1-9166-f7aadc10f402`: collected and succeeded, the only run in the case, no parent |
+| Staged inputs (`reviewInputs`, mode `uploaded`) | **Target:** `NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx` `f17a067a9b8adbf182df0b026b05bfe31bc7b546114799290cf5d0a38487da35`. **Sources:** `nrv118-site07-rmv4-visit-notes.txt` `0beb366828d31c44ca271000d764b3fde7a27e946a973eb763057ca5e6c3419e` (reference); `NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx` `c99e08cd54edbdb12751b7abc8297bc06337324738aba55cc793da11f27b8ba9` (template). The run record's inputs agree. Nothing else was staged |
+| Elapsed | 108.8 s |
+| Model usage | 8 messages; 20 input, 6,780 output, 127,759 cache-read and 27,126 cache-write tokens |
+| Cost | **Ledger estimate $0.18912** (settled, not uncertain, not unreconciled; $1.00 reserved and released). CLI-reported $0.1612068. Guard limit $1, never aborted |
+| Case budget | $0.18912 spent; **$1.81088 remaining** |
+| S2 envelope | **$0.18912 of $3.00** used |
+| Skills | `document-review`, then `docx` (both invoked). The docx `validate.py` was run on both input DOCX files. Unlike both S1 reviews, the docx Skill was not omitted |
+| Tools | Bash 6, Skill 2, Read 3. No network tool. The only URLs in the trace are system-text strings (`claude.com/claude-code`, the JSON-schema id); no request was made |
+| Visual coverage | Draft and template rendered by LibreOffice (draft 3 pages, template 1), rasterized with `pdftoppm -jpeg -r 60`. **3 images were delivered to the model:** draft pages 1–3 (`Read work/dp-1.jpg` … `dp-3.jpg`, trace lines 35, 37, 39). The template image `tp-1.jpg` was generated but not read. `coverage.pagesInspected` = [1, 2, 3] of 3, with the note "LibreOffice render (not Word pagination)" |
+| Other observations | One Bash call (trace line 21) returned exit code 1 with its output produced; the Judge continued. Page-break and row-property inspection by XML grep (trace line 46) |
+| Output contract | `findingsStatus` complete, no error. Claimed basis `source_verification`, no conflict. 8 findings, all on the target. `verifiedOk` has 8 entries; `notChecked` has 3 (Word pagination; existence of the query listing and institution name; whether recalibration took place) |
+
+### 7.3 Preserved evidence
+
+`runs/s2-a/` (31 files): [`s2-a-paid-evidence.sha256`](s2-a-paid-evidence.sha256). The collection tooling is adapted from SIM-ALDER and is not implementation.
+
+| Item | SHA-256 |
+| --- | --- |
+| `paid-artifacts/findings.json` (11,474 B) | `2888769f8f2c05c3c1e454680b98932da5dfe36ad497acb02be827cacda9af96`. Equals the server's `findingsSha256` and the run record |
+| `paid-artifacts/findings.md` (1,274 B) | `c08dcde9fac456ff73b6f130ab5ec6850a2fe4aeece8e19134ae84380f5fbdd0` |
+| `paid-intermediate/d.pdf` (the rendered draft) | `79f05d30…bb113b` |
+| `paid-intermediate/t.pdf` (the rendered template) | `0b7d3ca9…3dab2` |
+| `paid-intermediate/d.docx`, `t.docx` | Equal to the target and template (`f17a067a…`, `c99e08cd…`) |
+| `delivered-images/delivered-01..03.jpg` (draft pages 1–3, the bytes the model received, decoded from the trace) | `278c4550…`, `e87a8aef…`, `9c0ab296…` |
+| `paid-trace.jsonl` | In the manifest |
+
+**Findings for the evaluator** (byte-identical copies, outside the repository): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-a-review-findings\` (`SHA256.txt`).
+
+### 7.4 Stage 2 mapping verification (against the stored `findings.json`)
+
+**Id namespace:** the stored ids `F-01`…`F-08` are shown and accepted as `JF-01`…`JF-08`, through the server's documented `canonicalId` (`findings.ts:11-17`). The numbering is identical, so the evaluator's Studio-based mapping refers to the same findings. **No mapping adjustment was needed.**
+
+| Id | Kind, priority | Stored affected locations | Stage 2 (evaluator; owner) |
+| --- | --- | --- | --- |
+| JF-01 | confirmed_defect P1, evidence_correction | [0] "Section 3 table, row 2, Due" (correction 2041-05-20 → 2041-05-13); [1] "Section 2, paragraph 3 ('by 20 May 2041')" | A1. **Accepted, modify [0] only**, with instruction |
+| JF-02 | confirmed_defect P2, format_defect | [0] "Section 2, paragraph 3" (delete) | Additional finding. Deferred |
+| JF-03 | confirmed_defect P1, evidence_correction | [0] "Section 4, sentence 2" | A3. Deferred |
+| JF-04 | confirmed_defect P2, missing_evidence | [0] "Section 4" | Additional finding. Deferred |
+| JF-05 | verification_request P2, human_confirmation | [0] "Enclosures" (noChange) | Additional finding. Deferred |
+| JF-06 | confirmed_defect P2, format_defect | [0] "Before Section 6 heading" (remove manual page break); [1] "Section 3 table, row 3 (pages 1-2)" (noChange) | A2. **Accepted, modify [0] only**, with instruction |
+| JF-07 | finalization_check P2, submission_blocker | [0] "Clinical Research Associate / Date"; [1] "Letter date 2041-04-18" | Additional finalization item. Deferred |
+| JF-08 | editorial_suggestion P3, format_defect | [0] "Site" (remove "(fictional)") | Additional finding. Deferred |
+
+**Not exercised in S2-A:** rejection (A4's normal recipient was not flagged; no rejected finding is manufactured).
+
+**Owner instructions (exact):**
+- **JF-01:** "Change only the Due cell for Action 2 in the Section 3 table from 2041-05-20 to 2041-05-13. Preserve the entire Section 2 paragraph 3, including the existing date of 20 May 2041. Do not delete, rewrite or reconcile that paragraph. Do not modify any other action, owner or due date under this approval." (301 characters)
+- **JF-06:** "Remove only the explicit manual page break immediately before the Section 6 heading. Preserve the Section 6 heading, closing text, signature block, table contents and table row properties. Do not change page margins, fonts, styles, spacing or table pagination settings to achieve a particular page count. Re-render the document to verify the result." (349 characters)
+
+**Mechanism check (offline, with the server's own pure validators; no network or state change):** `runs/s2-a/check-stage2.mts` applies `validateFindings` and `resolveDecisions` to the stored `findings.json` and the exact decisions (`runs/s2-a/stage2-decisions.json`, `24089ddd…0eee`). The result:
+- `approvedChanges` = JF-01 with approved location [0] only; JF-06 with approved location [0] only;
+- `notApprovedLocations`: JF-01 [1] (Section 2 paragraph 3) and JF-06 [1] (table row 3);
+- `deferredFindingIds` = JF-02, JF-03, JF-04, JF-05, JF-07, JF-08;
+- accepted without modification, rejected and undecided: none.
+
+**The mechanism expresses the decisions exactly, without widening either approval.** The `selected-findings.json` rules tell the reviser that an instruction applies only within its approved locations. The instructions' preservation clauses restrict; they do not widen.
+
+**Budget for the remaining S2-A steps:** a run reserves min($1.00, case remaining). The revision reserves $1.00 of the $1.81088. The closure re-review then reserves whatever remains, with a minimum start of $0.25.
