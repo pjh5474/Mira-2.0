@@ -1014,7 +1014,7 @@ export class DocumentAgent extends DurableObject<Env> {
       for (const [i, b] of outputs.bindings.entries()) {
         if (b.template) {
           const work = `${d.work}/binding-${i + 1}`;
-          await c.exec(["mkdir", "-p", work], { user: "agent", stdout: "ignore", stderr: "ignore" });
+          await (await c.exec(["mkdir", "-p", work], { user: "agent", stdout: "ignore", stderr: "ignore" })).exitCode;
           const r = await this.#runRoundtrip(runId, b.template, work);
           if (r.code !== 0) return { error: `roundtrip script failed (${r.code}): ${r.err.slice(0, 300)}` };
           const p = await c.exec(["cp", `${work}/edited.docx`, `${d.output}/${b.name}`], { user: "agent", stdout: "ignore", stderr: "pipe" });
@@ -1048,8 +1048,12 @@ export class DocumentAgent extends DurableObject<Env> {
     const d = dirs(runId);
     const script = `${d.work}/roundtrip.py`;
     await writeFile(c, script, new TextEncoder().encode(ROUNDTRIP_PY));
+    // With a per-binding directory, the edited copy stays in that directory and the renders go to a subdirectory: the script copies the
+    // edited DOCX from its work directory into its output directory, which must therefore differ (a same-file copy fails).
+    const render = outDir ? `${outDir}/render` : d.output;
+    if (outDir) await (await c.exec(["mkdir", "-p", render], { user: "agent", stdout: "ignore", stderr: "ignore" })).exitCode;
     const t0 = Date.now();
-    const p = await c.exec(["python3", "-I", script, `${d.input}/${name}`, outDir ?? d.work, outDir ?? d.output], { user: "agent", stdout: "pipe", stderr: "pipe", env: { HOME: "/home/agent" } });
+    const p = await c.exec(["python3", "-I", script, `${d.input}/${name}`, outDir ?? d.work, render], { user: "agent", stdout: "pipe", stderr: "pipe", env: { HOME: "/home/agent" } });
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exitCode]);
     return { code, out: out.slice(0, 4000), err, ms: Date.now() - t0 };
   }
