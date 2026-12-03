@@ -475,3 +475,59 @@ The owner created and uploaded the case `case-9beeb0ef-cf57-47d7-a24d-66e0e677fb
 | `nrv118-site07-ip-log-extract.txt` | reference | `d3f8c44c…e9916` | 371 | yes |
 
 There are no other files. The review scope is entered when the review starts, so it cannot be verified yet.
+
+## 13. S2-B initial Judge review: paid result (2026-12-03)
+
+**Authorization (owner, 2026-12-03):** the live switch and exactly one paid S2-B initial Judge review; `claude-sonnet-5-5`; at most $1.00. The S2-A configuration, Skills, prompts and limits are preserved. No revision, re-review or retry.
+
+### 13.1 Checks, deployment and restoration
+
+| Step | Value |
+| --- | --- |
+| Inputs (re-checked before live) | 2 of 2 files match the frozen hashes, both with the role `reference`. 0 runs; $2.00 of $2.00 available |
+| Code | No change in `src`, `skills`, `scripts` or config since `cdf7de5` |
+| Pre-live state | Echo `4d585df4`. 148 cases and 181 ledger runs, none active or unreconciled. 100 container instances, none live |
+| Live | `ce0947ba-96a1-4b3d-9f5e-ff81ebc53bb3`, verified. **It differs from the S2-A live status only in the version:** `claude-sonnet-5-5`, Judge enabled, lean tools, 30 turns, $1 per run, $2 per case. Think, paid document production, workspace, original reader and Timeline are off |
+| Freeze | `runs/s2-b/pre-run.sha256` (8 files) |
+| Echo restored | `0ec4da6f-bcb9-4761-97bb-2d9330c29fbe`, verified echo, paid off, Think off. **Restored before any analysis.** 148 cases and **182** ledger runs, so exactly one run started. None is active or unreconciled. 100 container instances, none live |
+
+### 13.2 Execution
+
+| Item | Value |
+| --- | --- |
+| Run | `judge-efa40daa-36bc-41ad-890e-080c8c80a0d4`: collected and succeeded. It is the only run in the case and has no parent. Artifacts usable, not partial, no stage or collect error |
+| Staged inputs (`reviewInputs`, mode `uploaded`) | **Target:** `NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx` `40f029605aeff482db3ac5618224802143a5f84606660dc3551ac46b7c6657dd`. **Source:** `nrv118-site07-ip-log-extract.txt` `d3f8c44c023344f4652c1a5bba07e7759ce1fa4aed498ed1d41f12a7ffce9916` (reference). The run record's inputs agree. Nothing else was staged |
+| Scope (recorded) | `runs/s2-b/review-scope.txt` (`951dabdd…a5a00`), identical to `reviewInputs.scope`: 전체 레이아웃과 내용을 검토해 주세요. 제공된 근거 자료에 비추어 사실 관계, 문서 내부의 일관성, 누락 및 확인이 필요한 사항을 검토해 주세요. The owner entered it from the predeclaration; the developer session has not compared it with the predeclaration |
+| Elapsed | 122.4 s (init 89.4 s, agent 28.4 s, collect 2.4 s) |
+| Usage | 6 messages; 14 input, 3,843 output, 67,857 cache-read and 18,072 cache-write tokens |
+| Cost | **Ledger $0.117532** (settled; $1.00 reserved and released). CLI-reported $0.0972094. Guard limit $1, not aborted |
+| Budgets | Case: $0.117532 spent, **$1.882468 remaining**. **S2: $0.591580 of $3.00**, so **$2.408420** of the envelope remains |
+| Skills | `document-review` only. **The `docx` Skill was not invoked** (unlike the S2-A review). The model itself lists "DOCX validation script and hidden content (comments, headers) not run" under `notChecked`; it did list the package parts with an `unzip -l` grep |
+| Tools | Bash 4, Skill 1, Read 1. No network tool. The only URLs in the trace are system-text strings (`claude.com/claude-code`, the JSON-schema id). No tool errors |
+| Visual coverage | The memo was rendered by LibreOffice (1 page) and rasterized with `pdftoppm -r 60 -png`. **1 image was delivered to the model** (`work/p-1.png`, trace line 27). `pagesInspected` = [1] of 1, with the note "not Word pagination" |
+| Output contract (validation) | `findingsStatus` complete, no error. Claimed basis `source_verification`, no conflict. Cited source: the log extract. 4 findings, all on the target. `verifiedOk` has 2 entries; `notChecked` has 3 |
+
+### 13.3 Findings (as stored; no mapping by the developer session)
+
+| Id (Studio) | Kind, priority | Location | Summary |
+| --- | --- | --- | --- |
+| JF-01 | confirmed_defect P1, evidence_correction, blocker | Reconciliation table, Kits dispensed | 42 in the memo, 43 in the log. As written, the table sums to 79, which contradicts "Unaccounted 0". [0] correction to 43; [1] Unaccounted/Conclusion `noChange` (holds once corrected) |
+| JF-02 | finalization_check P1, submission_blocker | Approval block | The approver fields are placeholders, and the 2041-04-18 review predates the correction. Both locations `noChange` |
+| JF-03 | verification_request P2, human_confirmation | Conclusion, returned kits | The source supports separate storage only, not a pending destruction authorization. `noChange` |
+| JF-04 | editorial_suggestion P3, format_defect | Table header row; abbreviation line; header/period | Empty header row, unused "RMV", and optionally stating the as-of date. Three `correction` locations |
+
+### 13.4 Preserved evidence
+
+`runs/s2-b/` (manifest [`s2-b-paid-evidence.sha256`](s2-b-paid-evidence.sha256)). The collection tooling is adapted from S2-A and is not implementation.
+
+| Item | SHA-256 |
+| --- | --- |
+| `paid-artifacts/findings.json` (4,769 B) | `7d175532c332a8efd97eb487c9cf007a15b258fef5498868d6f931b8e0c0a788`, equal to the server `findingsSha256` |
+| `paid-artifacts/findings.md` (1,013 B) | `e62b955026b528d806f914a327c1c8f46cc91cdc4283174ac9c43f3a5c9653a6` |
+| `paid-intermediate/NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.pdf` (the rendered memo) | `d760348d…fd085`, hash-checked against the run record |
+| `delivered-images/delivered-01.png` (page 1, the bytes the model received, decoded from the trace) | `af24cf81…3dc3550` |
+| `paid-trace.jsonl` (37 lines) | `b4809664…a96b10` |
+
+**Findings for the evaluator** (byte-identical copies, outside the repository): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-b-review-findings\` (`SHA256.txt`).
+
+**S2-B status:** initial review executed. Stage 2 mapping is the evaluator's; it is made against these findings. The revision is not authorized.

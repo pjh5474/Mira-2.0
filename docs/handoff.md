@@ -35,6 +35,9 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): S2-B initial review done** (`judge-efa40daa…`, $0.117532 settled; 4 findings; S2 total $0.591580 of $3.00). Echo restored (`0ec4da6f`). The findings are in `mira-s2-b-review-findings` for the evaluator's Stage 2 mapping ([S2 record §13](experiments/s2-approve-revise-rereview.md#13-s2-b-initial-judge-review-paid-result-2026-12-03)).
+- The paid revision needs separate authorization.
+
 **Update (2026-12-03): S2-A ACCEPTED by independent closure assessment** (not final S2 acceptance; not release approval). The total is $0.474048, leaving $2.525952 of the S2 envelope. The verdict is preserved verbatim outside the repository. Observations C-Q1 to C-Q6 and the conditions not exercised are in [S2 record §11](experiments/s2-approve-revise-rereview.md#11-s2-a-independent-closure-assessment-and-acceptance-2026-12-03).
 - **Next:** the owner creates `S2-B-NRV118-IPRECON` and uploads the two files ([§12](experiments/s2-approve-revise-rereview.md#12-s2-b-preparation-owner-operated-echo-read-only-2026-12-03)), without starting a review. The developer session then verifies the uploaded inputs read-only.
 - The service stays in echo (`4d585df4`). The live switch and the paid review need separate authorization.
