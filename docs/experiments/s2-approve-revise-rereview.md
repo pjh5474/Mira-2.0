@@ -391,4 +391,72 @@ The case `case-64fb76fc-a6b2-49c0-86ed-0726256c5c5e` (`S2-A-NRV118-FOLLOWUP`) wa
 - `runs/s2-a/cl-*` (artifacts, intermediate PDF, trace, delivered images, run view, run record, ledger, case, container inventory, pre and post states), listed in [`s2-a-paid-evidence.sha256`](s2-a-paid-evidence.sha256).
 - **Independent assessment packet** (outside the repository): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-a-closure-assessment\`, 14 files, `SHA256.txt` `ea45fd94…ecca`. It holds the original closure outputs, the server run view, byte-identical copies of the six staged inputs, the closure render and the delivered images.
 
-**S2-A status:** review, revision and closure executed. The revision stage is independently accepted; the closure assessment is pending. S2-B has not started.
+**S2-A status:** review, revision and closure executed and independently accepted (§11). S2-B preparation is in §12.
+
+## 11. S2-A: independent closure assessment and acceptance (2026-12-03)
+
+**Verdict: S2-A ACCEPTED.** The selective revision and closure-review objectives are met in this case. This is **not** final S2 acceptance and **not** clinical document release approval. No implementation changes, Skill changes, repairs or repeated S2-A executions are recommended.
+
+- **Verification by the assessor:**
+  - Packet: 14 of 14 entries match (`ea45fd94…ecca`). The archive and all three DOCX packages are intact.
+  - Inputs and outputs: the six staged inputs match the server `reviewInputs` hashes, and both outputs match their recorded hashes.
+  - Approved changes: 17 of 18 package parts are byte-identical. Applying only the two approved changes to the original `document.xml` reproduces the revised XML canonically.
+  - Page images: both delivered images were inspected and match `delivered-images.json`. An independent Poppler render at 60 dpi is pixel-identical.
+- **Not independently inspected:** the full raw trace, the live ledger and the exact executed prompt. Claims about model delivery and execution isolation rest partly on the provenance records and the developer report.
+- **Closure correctness:**
+  - Original JF-01 [0] and JF-06 [0] are correctly reported as implemented.
+  - No unauthorized change was reported or found.
+  - The unapproved Section 2 paragraph and the table-row split are preserved.
+  - The six deferred findings remain open.
+  - The server completeness check is **not** deterministic semantic proof.
+- **New findings of the closure run:**
+  - **F-01** (two due dates for action 2): accepted. It correctly attributes the remaining contradiction to the restricted scope and asks for an owner decision before issue.
+  - **F-02** (recalibration unsupported): accepted in substance. Its sentence location is wrong: the claim is in the second sentence of the first Section 4 paragraph. The confirmed_defect/P1 classification is defensible as a grounding issue, but it does not establish clinical impact.
+- **Observations** (preserved for later integrated evaluation and reporting design; no Skill change and no rerun):
+  - **C-Q1:** F-02 location imprecision.
+  - **C-Q2:** F-02 classification and severity calibration.
+  - **C-Q3:** `findings.md` omits the six deferred ids and the structured limitations on the template and the enclosure line. They remain available in the structured output and the server record.
+  - **C-Q4:** a `verifiedOk` claim ("header fields match the visit notes") is too broad.
+  - **C-Q5:** the `docx` Skill was not invoked. This does not invalidate the result.
+  - **C-Q6:** only *successful* implementation was recognized. Detection of inaccurate reviser claims, unimplemented approvals or unauthorized changes is not established.
+  - Word pagination remains unverified.
+- **Exercised in S2-A:**
+  - acceptance;
+  - partial, location-level modification;
+  - deferral;
+  - successful closure.
+- **Not exercised** (never to be marked as passed):
+  - rejection;
+  - acceptance without modification;
+  - a `not_implemented` closure;
+  - a source-conflicting owner instruction;
+  - a paid independent re-review.
+
+  These remain for S2-B, where the actual findings permit.
+- **Cumulative cost** (ledger estimates, not provider billing): review $0.189120 + revision $0.136192 + closure $0.148736 = **$0.474048**. The remaining S2 envelope is **$2.525952**.
+- **Preserved verbatim** outside the repository, separate from this record: `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-a-closure-assessment-result\S2-A-closure-independent-assessment-2026-12-03.md` (`e853d53afce8730f6e2eae21ef93428ae1da760c8745cb0b8a29058cd4973791`).
+
+## 12. S2-B preparation (owner-operated; echo; read-only, 2026-12-03)
+
+**State (read-only, `runs/s2-b/prep-state.txt`):**
+- Echo `4d585df4`, paid off, Think off.
+- 147 cases; no S2-B case yet.
+- 181 ledger runs, none active or unreconciled.
+- 100 container instances, none live.
+
+**Fixtures** (frozen; re-verified against `fixtures.sha256` and the package manifest, 13 of 13; unchanged):
+
+| File (from `mira-s2-predeclaration-package\1-execution-inputs\S2-B\`) | Bytes | SHA-256 | Studio upload role | Review form |
+| --- | --- | --- | --- | --- |
+| `NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx` | 35837 | `40f029605aeff482db3ac5618224802143a5f84606660dc3551ac46b7c6657dd` | 참고 문서 (reference) | 검토할 문서 (target) |
+| `nrv118-site07-ip-log-extract.txt` | 371 | `d3f8c44c023344f4652c1a5bba07e7759ce1fa4aed498ed1d41f12a7ffce9916` | 참고 문서 (reference) | 참고 자료 (source) |
+
+- **Not uploaded:** S2-B has no template, so 대상 서식(빈 양식) is not used. The S2-A files, the predeclaration, the construction note and the renders are not uploaded either.
+- **Proposed case name:** `S2-B-NRV118-IPRECON`.
+- **Review scope:** the frozen S2-B scope text is in the Stage 1 predeclaration (`2b681938…`, unchanged). The developer session has not opened it, so it does not reproduce it here. The owner enters it from the predeclaration verbatim.
+- **Budgets:**
+  - The new case has $2.00 (per run $1.00; minimum start $0.25).
+  - The S2 envelope has $2.525952 remaining.
+  - The tighter constraint is the case cap. The S2-B review, revision and closure (and an optional independent re-review) must fit within $2.00, with each reservation at most $1.00.
+- **Echo:** the review is **not** started. An echo review would add a simulated run to the evaluation case. After upload, the developer session verifies the names, roles and SHA-256 values read-only.
+- **Boundary:** the Stage 2 mapping is made against the actual findings. If a planned condition has no matching finding, it is recorded as **not exercised**: no retry, no fixture change, no manufactured finding.

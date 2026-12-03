@@ -35,6 +35,10 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): S2-A ACCEPTED by independent closure assessment** (not final S2 acceptance; not release approval). The total is $0.474048, leaving $2.525952 of the S2 envelope. The verdict is preserved verbatim outside the repository. Observations C-Q1 to C-Q6 and the conditions not exercised are in [S2 record §11](experiments/s2-approve-revise-rereview.md#11-s2-a-independent-closure-assessment-and-acceptance-2026-12-03).
+- **Next:** the owner creates `S2-B-NRV118-IPRECON` and uploads the two files ([§12](experiments/s2-approve-revise-rereview.md#12-s2-b-preparation-owner-operated-echo-read-only-2026-12-03)), without starting a review. The developer session then verifies the uploaded inputs read-only.
+- The service stays in echo (`4d585df4`). The live switch and the paid review need separate authorization.
+
 **Update (2026-12-03): S2-A closure re-review done** (`judge-d00a83ed…`, $0.148736 settled; S2 total $0.474048 of $3.00). Echo restored (`4d585df4`). The revision is independently accepted. Closure results are in the packet `mira-s2-a-closure-assessment` for independent assessment ([S2 record §10](experiments/s2-approve-revise-rereview.md#10-s2-a-closure-re-review-paid-result-2026-12-03)). S2-B has not started.
 
 **Update (2026-12-03): S2-A revision done** (`rev-e91d3689…`, $0.136192 settled; S2 total $0.325312 of $3.00). Echo restored (`d5699031`). The mechanical diff shows exactly the two approved changes ([S2 record §8](experiments/s2-approve-revise-rereview.md#8-s2-a-revision-paid-result-and-mechanical-verification-2026-12-03)).
