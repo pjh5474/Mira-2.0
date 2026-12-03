@@ -62,6 +62,52 @@
 
 No finding affects the paid gate, budget reservation, originals or the legacy revision path.
 
+### 3.1 Corrections CR-1 to CR-3 (owner-approved 2026-12-03; `cdf7de5`)
+
+| # | Change | Verification |
+| --- | --- | --- |
+| CR-1 | When the base is a revision with a recorded lineage, its sources are exactly `base.revisionInputs.sources` (pinned), never its other inputs. An earlier document version is never staged as a source. A recorded source that is missing or has a different digest is refused (409) before any reservation or stored selection; nothing is substituted. The original uploaded document is not staged for a later revision. Historical versions appear only in a closure review, under their own "version before revision" role. | Shim: upload → revision 1 → revision 2 with exact staged names, digests and roles, base origin and run, recorded sources, and the closure roles of revision 2. Changed and missing pinned sources: 409, with no new run and no stored selection. |
+| CR-2 | A revision run's `revision-notes.md` is never a "previous version". It is not passed to a later revision, and a decision on a finding about it is refused (409). Closure review alone stages it, as "reviser's claimed changes (execution claims, not proof)". A Writer base still passes all its deliverables unchanged. | Shim: legacy revision base without notes; Writer base unchanged; decision on the notes refused. |
+| CR-3 | Removed the example sentence from the O-3 rule; the rule itself is unchanged. No other Skill text changed. | Hygiene grep: no `alder`, `linden`, `ALD-310`, `kestrel` or `records reviewed` in `src/` or `skills/`. |
+
+**Closure review of the corrections:**
+- The change is confined to the run-mode revise path and one Skill sentence.
+- Writer-based and legacy paths keep their previous behaviour, except that notes are no longer treated as a version (the purpose of CR-2).
+- The closure review of a second revision uses the corrected base.
+- No new findings.
+
+**Tests:**
+- `test:shim` 41/41 (3 new);
+- `test:unit` 46/46;
+- typecheck, dry-run `check`, and every other local suite pass.
+
+### 3.2 Dispositions of CR-4 to CR-7 (no correction made)
+
+| # | Full description | Affects authorization, integrity, lineage, owner control or safety? | Recommended disposition |
+| --- | --- | --- | --- |
+| CR-4 | In a run review where a deliverable was staged as `artifact__<name>` (its name collided with a source), the Judge may cite the renamed artifact. `resolveDecisions` then refuses a modify decision on that finding as "a document not in this revision" (409). | No. It fails closed: it can block an approval, never authorize one. | Accept as is. Revisit only if a real collision occurs. |
+| CR-5 | One active revision per Judge run. The ledger's duplicate guard (role, label, parent) refuses a second, different set of decisions for the same review while the first revision is active. | Owner control: it serializes, never merges or overwrites. | Accept. Document it in the Studio help text at the next UI change. |
+| CR-6 | Closure statuses are model-reported (see §3.3). | Integrity of the closure *claim*: bounded by §3.3. | Accept. Keep the acceptance diff (§11 criterion 5). |
+| CR-7 | A finding without an `artifact` passes the document check in a multi-deliverable run revision. The approved affected locations still bound the change, and the instruction cannot widen it. | No. The scope is still location-bound. | Accept. |
+
+### 3.3 Closure reporting boundary: what is enforced mechanically and what needs semantic verification
+
+| Aspect | Enforced by the server (deterministic) | Requires semantic verification (model or person) |
+| --- | --- | --- |
+| Which document was revised, and from what | Revision lineage, base and source digests, findings digest, decisions digest (`revisionInputs`); staging re-verifies every digest | — |
+| Who authorized what | The decision rules (§1 B): only `accepted` + `modify` at named locations; the instruction is bounded to approved locations; stale, unknown or ambiguous decisions are refused | Whether the owner's instruction itself is sound |
+| What the reviser was allowed to change | `approvedChanges` and `approvedLocations` in `selected-findings.json`, pinned | Whether the reviser stayed within them in the document itself |
+| Closure record identity | The closure review's decisions file must match the recorded digest; otherwise the view shows an error | — |
+| Closure record completeness | Every approved location has a status; an omitted one is `not_reported`, **never implemented**; entries outside the approved scope are listed separately; open items come from the decisions, not from the model | — |
+| Whether a change was implemented, partially or not | — | The Judge's own inspection (model-reported), plus Claude Code's before/after diff at acceptance |
+| Changes outside the approved locations | — | The Judge's `unapprovedChanges` (model-reported), plus the acceptance diff of the actual before and after documents (§11 criterion 5) |
+| Clinical or operational resolution | The fixed statement "document-correction status only" | A person; never Mira |
+
+A deterministic semantic document-diff engine is not introduced. The independent before/after comparison remains an acceptance check.
+
+### 3.4 Deployed echo verification (2026-12-03)
+See §5.
+
 ## 4. S2 paid acceptance procedure (proposed; not authorized)
 
 **Fixtures:** fresh, synthetic and fictional (study NRV-118, Norvane Biologics, Site 07), built 2026-12-03. They use a different document type, study and conditions from SIM-ALDER and SIM-LINDEN.
@@ -96,3 +142,20 @@ No finding affects the paid gate, budget reservation, originals or the legacy re
 - Stop the envelope at the first refused, failed or contract-rejected step, and record it.
 
 **Budget:** planning envelope **$3.00 (O-5), $0.00 spent.** Estimate per case: review $0.12–0.25, revision $0.15–0.50, closure $0.15–0.30, about $0.45–1.05 in total. Two cases come to about $0.9–2.1. $1.00 is reserved per run, sequentially, within the $2.00 case budget. No model, budget or limit change.
+
+## 5. Deployed echo verification (2026-12-03)
+
+- **Deployment:** commit `cdf7de5` (S2 plus corrections), echo-only, through `npm run mode:echo`. Version `1f4bbeb9-3a35-4d69-ae62-79034b652530`, verified twice after deploy: runtime echo, paid Claude execution off, Think off.
+- **`studio-auth`** (deployed): **30/30**.
+- **`studio-e2e`** (deployed; `IN_DIR` = the three synthetic DOCX test inputs used before): **55/55**, case `case-b231adfe-5fca-4f7f-a641-703142373310`. It includes the nine S2 checks:
+  - stale decisions refused (409);
+  - acceptance without modification refused (400);
+  - uploaded revision accepted;
+  - lineage and base digest;
+  - original unchanged;
+  - independent re-review staged only the revised document (no sources: document-only review);
+  - closure staged the before-version, decisions and claims under their own roles;
+  - closure view with open items and the document-only statement;
+  - `reviewMode` refused for a Writer run.
+- **Operational note:** a first `studio-e2e` invocation without `IN_DIR` stopped after creating one empty synthetic case (no files, no runs). It was left in place; no existing evidence was removed.
+- **Not exercised by echo:** model behaviour (closure statuses are simulated), DOCX validation of revised output, and any paid path.
