@@ -35,6 +35,31 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Resume point (2026-12-03, paused for a PC restart to finish installing Docker Desktop).**
+- **State:** HEAD `d24b350` on `main`; every implementation change is committed locally; **not pushed**. Deployed `mira-dev` version `f849647d` (S3, echo; `MIRA_PAID_EXECUTION=false`, `MIRA_THINK_ENABLED=false`). Prebuilt images are in the code but off (`MIRA_AGENT_IMAGES` unset; no `writer`/`judge` entries in `wrangler.jsonc`).
+- **S3 verification (keep as recorded):** auth 30/30, e2e 55/55, focused check 22/24 as run, two script expectations corrected from retained evidence (S3 plan §9.6). Qualifications retained: blocking-conflict detection is model-reported; `reference` is not event evidence (C3); inferred binding is not exact; `limited` is not full compliance; the audit is not staging or usage evidence; fields mechanically compared at staging (name, sha256, role) differ from recorded origin metadata; the owner-direct confirmation is not digest-bound; S2 conditions unchanged.
+- **Acceptance case:** `case-235c31c3-92b1-40c4-bdb7-ea02c1cb2159` ("SIM-PLOVER S3 acceptance", 6 files, 0 runs); the owner checklist is in the S3 entry below. All Studio operations are the owner's.
+- **Approvals:** echo deployment authorized. Not authorized: paid execution, live Think, S3 paid validation ($2.20 envelope kept; Judge run unapproved), Knowledge J0/J1 paid runs, git push. Budgets: Writer runs share $1.80 per case (ledger estimates, not provider caps).
+- **Next, in order:**
+  1. Confirm Docker Desktop runs (`docker version`, `docker info`), Linux containers mode.
+  2. Build and push the two images (owner, PowerShell, repository root):
+     ```powershell
+     npm run image:prepare
+     $revision = git rev-parse --short HEAD
+     docker build --platform linux/amd64 --file src/runtime/agent.Dockerfile --target writer --tag "mira-agent-writer:$revision" runs/agent-image/context
+     docker build --platform linux/amd64 --file src/runtime/agent.Dockerfile --target judge --tag "mira-agent-judge:$revision" runs/agent-image/context
+     npm exec -- wrangler containers push "mira-agent-writer:$revision"
+     npm exec -- wrangler containers push "mira-agent-judge:$revision"
+     docker image inspect --format '{{join .RepoDigests "
+"}}' "registry.cloudflare.com/<account>/mira-agent-writer:$revision"
+     docker image inspect --format '{{join .RepoDigests "
+"}}' "registry.cloudflare.com/<account>/mira-agent-judge:$revision"
+     ```
+  3. In `env.dev`: add `writer` and `judge` to `containers[].images` by digest; set vars `MIRA_AGENT_IMAGES: "prebuilt"` and `MIRA_AGENT_IMAGE_SKILLS: {"writer":"65d9b6aef8ec6997ea2e972f8d4999bcae7a3c00efae6af53b9309fca24f06ab","judge":"2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7"}` (re-check with `npm run image:prepare`). Run the affected suites only.
+  4. One echo deploy (`npm run mode:echo`); verify version and flags.
+  5. Focused smoke: two runs per role (writer, judge); toolchain probe, `/diag/skills` role isolation, staging and `agentImage` evidence; startup breakdown versus today's managed echo runs (58–139 s init); report a first-placement image pull separately. No full S3 or e2e rerun.
+  6. Owner S3 Studio acceptance on the case above.
+
 **Update (2026-12-03): prebuilt agent images prepared (default off); development-loop tools added.** Writer/Revision and Judge images (`src/runtime/agent.Dockerfile`, SDK custom-image route) are ready for the owner to build and push. The commands and the deploy wiring are in [development.md](development.md#prebuilt-agent-images-owner-decision-2026-12-03-default-off). After the push: one echo deploy with a container rollout, a focused smoke run for each role, and a before/after startup breakdown. Startup timing is now recorded per run. New: `test:affected`, `test:dev-loop`, and paired independent reviews in `studio-e2e.mjs`. Local: every fast suite passes, shim 50/50. Not yet deployed.
 
 **Update (2026-12-03): S3 deployed in echo; owner acceptance ready.** Deployment `f849647d` (echo; paid and Think off). Auth 30/30, e2e 55/55, focused check 22/24 as run, with two script assertions corrected from retained evidence ([S3 §9.6](research/s3-direct-evidence-plan.md#96-echo-deployment-and-owner-acceptance-2026-12-03)). Paid S3 validation ($2.20) is not authorized.
