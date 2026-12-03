@@ -35,6 +35,26 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03, later): S2 implemented and verified locally; R-CI investigation complete. Waiting for the owner decision gate.** Nothing is deployed or paid; the service stays in echo.
+- **S2 commit:** `5f3b18d`. Uploaded-document revision, per-finding decisions bound to the findings digest, location-level approval, closure and independent re-review, the O-3 Skill rule. Unit 46/46, shim 38/38; all local suites pass. `studio-e2e` was extended but not run (it needs a deployment). [S2 record](experiments/s2-approve-revise-rereview.md)
+- **Code review:** CR-1 (important) to CR-7, reported, **not corrected**. Each correction needs owner approval.
+- **S2 acceptance:**
+  - fresh fixtures (NRV-118) outside the repository, at `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-fixtures\`;
+  - owner-only construction note in `...\mira-s2-owner-only\`;
+  - [predeclaration template](experiments/s2-predeclaration-template.md);
+  - planning envelope $3.00, **$0 spent**.
+
+  Paid acceptance needs deployment and execution approval.
+- **Architecture:**
+  - [combined findings](research/r-ci-combined-architecture-findings.md): internal report plus the owner-supplied external report, with nine owner decisions;
+  - [internal investigation](research/r-ci-architecture-investigation.md).
+
+  Main points:
+  - live consultation is blocked by the Think and paid-Claude gate;
+  - direct access to designated originals is the minimal knowledge path;
+  - consultation is not justified yet;
+  - S3 can run in parallel with knowledge stage 1.
+
 **Update (2026-12-03): S1 QUALIFIED CLOSURE** (owner decision: SIM-ALDER criterion 8 explicitly accepted as not met; no reruns). No implementation, experiment or deployment is in progress.
 - **Scope:** the SIM-LINDEN scope was reused verbatim by owner decision and frozen (`a594d699…`).
 - **Run:** case `case-837d4944…`, run `judge-ab4dea42…`. 146.5 s; ledger estimate $0.161906, CLI-reported $0.138509. S1 paid total $0.284275 of $2.00.

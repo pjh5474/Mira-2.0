@@ -34,16 +34,30 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 
 ## Standalone document review (S1, implemented 2026-12-02; deployed acceptance pending)
 
-- **Review-only uploaded-document reviews.** A review of uploaded case files has no base run, so the existing lineage rule refuses revision. Revising uploaded documents is S2 scope.
+- **Uploaded-document reviews.** Since S2 (local, `5f3b18d`), they can be revised from per-finding decisions, for a **single target only**: a multi-target review is refused.
 - **Internal review without sources.** With no reference sources, the review is an internal document review only. It is not factual, procedural or compliance verification, and the instructions and Studio say so.
 - **Coverage and review basis are model-reported.** `coverage` (pages inspected) and `reviewBasis` come from the model's `findings.json`.
   - The server records which files were reviewed and which were supplied as sources (`reviewInputs`), and flags a claimed source verification when no sources were supplied.
   - The server does not check claimed page inspection against the trace. That is an acceptance check and a deferred deterministic verifier (D8).
   - Sources cited in findings show citation, not inspection.
-- **Revision notes still reach the Judge.** When a revision run is reviewed, the reviser's `revision-notes.md` is passed (existing behaviour). Separating a correction-closure review from an independent review of a revised artifact is S2 scope.
+- **Revision notes and re-review (S2, local).** Re-reviewing a revision run is independent by default: no notes, decisions or before-version are staged. A closure review stages them under separate roles.
 - **Strict findings contract.** A present but malformed optional value rejects the whole file. The raw file is kept and the diagnostics are shown. `null` in an optional field counts as absent. Parsing success is not compliance with the S1 acceptance contract.
 - **Partial results.** Findings of a Judge run that did not succeed are shown as partial, and are never offered or accepted for revision.
 - **LibreOffice rendering.** Review rendering uses LibreOffice in the Harness container and does not show Word layout.
+
+## Approve, revise and re-review (S2, implemented locally 2026-12-03; not deployed; paid acceptance pending)
+
+- **Closure statuses are model-reported.** The server is deterministic about completeness (an unreported approved location is `not_reported`, never done), out-of-scope entries and the decisions digest. It does not itself diff the documents. "No change outside the approved locations" is an acceptance check by Claude Code's own diff (§11 criterion 5), not production code. [S2 record](experiments/s2-approve-revise-rereview.md)
+- **Document state only.** Closure and acceptance never establish that a clinical or operational issue is resolved, verified, signed or approved.
+- **DOCX validation of Judge review targets is still not performed.** `verify-docx.py` covers revision deliverables only when a template is staged. S2 does not change this.
+- **One active revision per Judge run.** The duplicate guard serializes decision sets on the same review.
+- **Open code-review findings (reported, not corrected; owner decision):**
+  - CR-1: a second-round revision of an uploaded-lineage revision stages the pre-revision original as a source document;
+  - CR-2: `revision-notes.md` is staged as a "previous version" when the base is a revision;
+  - CR-3: the O-3 Skill example may echo benchmark wording.
+
+  [S2 record §3](experiments/s2-approve-revise-rereview.md#3-code-review-of-the-s2-changes-focused-self-review-findings-reported-not-yet-corrected)
+- **Revision extra sources accept only `evidence`-role files.** A `reference` SOP reaches a revision only through the base's sources. [R-CI](research/r-ci-combined-architecture-findings.md)
 
 ## Agent-authored Skills
 
