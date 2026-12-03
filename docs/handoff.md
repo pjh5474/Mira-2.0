@@ -50,10 +50,8 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
      docker build --platform linux/amd64 --file src/runtime/agent.Dockerfile --target judge --tag "mira-agent-judge:$revision" runs/agent-image/context
      npm exec -- wrangler containers push "mira-agent-writer:$revision"
      npm exec -- wrangler containers push "mira-agent-judge:$revision"
-     docker image inspect --format '{{join .RepoDigests "
-"}}' "registry.cloudflare.com/<account>/mira-agent-writer:$revision"
-     docker image inspect --format '{{join .RepoDigests "
-"}}' "registry.cloudflare.com/<account>/mira-agent-judge:$revision"
+     docker image inspect --format '{{join .RepoDigests "\n"}}' "registry.cloudflare.com/<account>/mira-agent-writer:$revision"
+     docker image inspect --format '{{join .RepoDigests "\n"}}' "registry.cloudflare.com/<account>/mira-agent-judge:$revision"
      ```
   3. In `env.dev`: add `writer` and `judge` to `containers[].images` by digest; set vars `MIRA_AGENT_IMAGES: "prebuilt"` and `MIRA_AGENT_IMAGE_SKILLS: {"writer":"65d9b6aef8ec6997ea2e972f8d4999bcae7a3c00efae6af53b9309fca24f06ab","judge":"2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7"}` (re-check with `npm run image:prepare`). Run the affected suites only.
   4. One echo deploy (`npm run mode:echo`); verify version and flags.
