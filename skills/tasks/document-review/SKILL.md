@@ -65,7 +65,7 @@ Do not derive one dimension from another.
 - **Decide the evidence status of each statement before choosing `kind`:** the sources *support* it, *contradict* it, or *do not establish* it either way.
   - Only a contradicted statement, or a required item shown to be missing, is a `confirmed_defect` about the content.
   - A statement the sources do not establish is not proof that the event did not happen. Report it as a `verification_request` or a `risk`, and say what record would settle it.
-- **A documentation defect needs an applicable requirement you can cite** (from the request, the template or a supplied procedure), such as "report X with the records reviewed". Report it apart from the uncertainty about the underlying event, and never word it as a finding about the event itself.
+- **A documentation defect needs an applicable requirement you can cite** (from the request, the template or a supplied procedure). Report it apart from the uncertainty about the underlying event, and never word it as a finding about the event itself.
 - **One finding per issue.** Split items when their evidence, kind, remedy or the owner's likely decision differ, so that approving one never forces approving another. Keep places that share one issue and one remedy in a single finding, as `affectedLocations`. List only the places that are actually affected.
 
 Also keep the existing fields: `category` (as listed below), `severity` (`blocker`, `major` or `minor`, describing the effect on the document) and `confidence` (`high`, `medium` or `low`).

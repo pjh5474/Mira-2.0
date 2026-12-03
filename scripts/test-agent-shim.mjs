@@ -688,6 +688,65 @@ if (VARIANT === "fixed") {
     return { first: first.status, second: second.status, reason: (await second.json()).reason, budget: budget.status, startFailure: failed.status, reservation: (await failed.json()).reservation };   // reachable agent, no record: the existing rule releases
   });
 
+  // ---- CR-1/CR-2 corrections: repeated revision lineage and the role of revision notes ----------------------------------------------------
+  await scenario("CR-1/CR-2 upload -> revision 1 -> revision 2: recorded sources only (never the earlier version), no notes as a previous version; exact identities",
+    { fixed: { http: 202, staged: [["ev.txt", "sha-e", "source document"], ["draft.docx", "r", "previous version"], ["selected-findings.json", true, "owner-selected findings to apply"]],
+      lineage: { mode: "run", parentIsRev1: true, base: [["draft.docx", "r", "run_artifact", true]], sources: [["ev.txt", "sha-e", "evidence"]] },
+      closureOfRev2: [["ev.txt", "source document"], ["draft.docx", "artifact under review"], ["before-revision__draft.docx", "version before revision (reference only; not under review)"],
+        ["owner-decisions.json", "owner decisions (approved scope; not under review)"], ["reviser-claims__revision-notes.md", "reviser's claimed changes (execution claims, not proof)"]],
+      notesFindingRefused: 409 } }, async () => {
+    const c = await revisedUpload();
+    const J2 = "judge-44444444-4444-4444-8444-444444444444";
+    await post(c.env, `/api/studio/cases/${c.id}/judge`, { runId: c.rid });   // independent review of revision 1 (records the reservation)
+    const jr = (await c.L.view()).runs.find((r) => r.role === "judge" && r.parentRunId === c.rid);
+    await c.L.settle(jr.runId, { costUsd: 0.1, started: true, outcome: "collected" });
+    c.env.__objects.fkey = JSON.stringify({ findings: [{ id: "F-01", category: "format_defect", severity: "minor", problem: "p", artifact: "draft.docx", affectedLocations: [{ location: "x", correction: "y" }] },
+      { id: "F-02", category: "format_defect", severity: "minor", problem: "p", artifact: "revision-notes.md", affectedLocations: [{ location: "x", correction: "y" }] }] });
+    c.started.length = 0;
+    const r = await post(c.env, `/api/studio/cases/${c.id}/revise`, { baseRunId: c.rid, judgeRunId: jr.runId, findingsSha256: "f", decisions: [{ id: "JF-01", decision: "accepted", modify: [0] }] });
+    const notesFinding = await post(c.env, `/api/studio/cases/${c.id}/revise`, { baseRunId: c.rid, judgeRunId: jr.runId, findingsSha256: "f", decisions: [{ id: "JF-02", decision: "accepted", modify: [0] }] });
+    const st = c.started[0];
+    const rev2 = (await c.L.view()).runs.find((x) => x.runId === st.runId);
+    await c.L.settle(rev2.runId, { costUsd: 0.1, started: true, outcome: "collected" });
+    c.started.length = 0;
+    await post(c.env, `/api/studio/cases/${c.id}/judge`, { runId: rev2.runId, reviewMode: "closure" });
+    const ri = rev2.revisionInputs;
+    return { http: r.status, staged: st.req.inputs.map((i) => [i.name, i.name === "selected-findings.json" ? /^[0-9a-f]{64}$/.test(i.expectedSha256) : i.expectedSha256, i.role]),
+      lineage: { mode: ri.mode, parentIsRev1: st.opts.parentRunId === c.rid, base: ri.base.map((b) => [b.name, b.sha256, b.origin, b.runId === c.rid]), sources: ri.sources.map((x) => [x.name, x.sha256, x.role]) },
+      closureOfRev2: c.started[0].req.inputs.map((i) => [i.name, i.role]), notesFindingRefused: notesFinding.status };
+  });
+
+  await scenario("CR-1 a recorded source of the base revision that changed or disappeared is refused before any reservation or stored selection",
+    { fixed: { changed: 409, missing: 409, newRuns: 0, storedSelections: 0 } }, async () => {
+    const { env, id, L } = await (async () => { const e = s1Env({ findings: JSON.stringify({ findings: [{ id: "F-01", category: "format_defect", severity: "minor", problem: "p", artifact: "draft.docx", affectedLocations: [{ location: "x", correction: "y" }] }] }) }); keepPuts(e.env); return { ...e, ...(await s1Case(e.env)) }; })();
+    const mk = async (rid, jid, sources) => {
+      await L.reserve({ runId: rid, role: "revision", label: rid, parentRunId: "x", instructions: "i", revisionInputs: { mode: "uploaded", schema: "decisions", judgeRunId: "x", findingsSha256: "f", base: [], sources, decisions: { key: "k", sha256: "s" }, approved: [] } }, lim);
+      await L.settle(rid, { costUsd: 0, started: true, outcome: "collected" });
+      await L.reserve({ runId: jid, role: "judge", label: jid, parentRunId: rid }, lim); await L.settle(jid, { costUsd: 0, started: true, outcome: "collected" });
+    };
+    env.MIRA_BUDGET_TASK_USD = "9";
+    await mk("rev-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "judge-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", [{ name: "ev.txt", sha256: "old-digest", role: "evidence" }]);
+    await mk("rev-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "judge-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", [{ name: "gone.txt", sha256: "x", role: "reference" }]);
+    const before = (await L.view()).runs.length;
+    const go = (b, j) => post(env, `/api/studio/cases/${id}/revise`, { baseRunId: b, judgeRunId: j, findingsSha256: "f", decisions: [{ id: "JF-01", decision: "accepted", modify: [0] }] }).then((r) => r.status);
+    return { changed: await go("rev-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "judge-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), missing: await go("rev-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "judge-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
+      newRuns: (await L.view()).runs.length - before, storedSelections: (env.__puts ?? []).length };
+  });
+
+  await scenario("CR-2 legacy revision base: revision-notes.md is not a previous version; a Writer base still passes all its deliverables unchanged",
+    { fixed: { legacyFromRevision: [["a.docx", "source document"], ["draft.docx", "previous version"], ["selected-findings.json", "owner-selected findings to apply"]],
+      fromWriter: [["a.docx", "source document"], ["tpl.docx", "template (blank institutional form)"], ["draft.docx", "previous version"], ["notes.md", "previous version"], ["selected-findings.json", "owner-selected findings to apply"]] } }, async () => {
+    const a = s1Env({ findings: JSON.stringify({ findings: [F("F-01")] }) }); const ca = await runCase(a.env);
+    await ca.L.reserve({ runId: RID, role: "revision", label: "rev", parentRunId: "W", instructions: "write it", inputNames: ["a.docx", "draft.docx", "notes.md", "selected-findings.json"] }, lim);
+    await ca.L.settle(RID, { costUsd: 0.1, started: true, outcome: "collected" });
+    await ca.L.reserve({ runId: JID, role: "judge", label: "j", parentRunId: RID }, lim); await ca.L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" });
+    await post(a.env, `/api/studio/cases/${ca.id}/revise`, { baseRunId: RID, judgeRunId: JID, applyIds: ["JF-01"], rejectIds: [] });
+    const b = s1Env({ findings: JSON.stringify({ findings: [F("F-01")] }) }); const cb = await runCase(b.env);
+    await cb.L.reserve({ runId: JID, role: "judge", label: "j", parentRunId: "W" }, lim); await cb.L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" });
+    await post(b.env, `/api/studio/cases/${cb.id}/revise`, { baseRunId: "W", judgeRunId: JID, applyIds: ["JF-01"], rejectIds: [] });
+    return { legacyFromRevision: a.started[0].req.inputs.map((i) => [i.name, i.role]), fromWriter: b.started[0].req.inputs.map((i) => [i.name, i.role]) };
+  });
+
 }
 
 const failed = rows.filter((x) => !x).length;

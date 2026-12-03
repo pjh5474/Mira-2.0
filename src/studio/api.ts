@@ -583,7 +583,16 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       judgeRec ? { runId: judge.runId, outcome: outcomeOf(judgeRec), artifactsAvailable: judgeRec.artifactsAvailable } : null);
     if (!lineage.ok) return json({ error: lineage.error }, lineage.status);
     if (!baseRec || !judgeRec) return json({ error: "the base run has no record" }, 409);
-    const baseDeliverables = baseRec.artifacts.filter((a) => a.kind === "deliverable");
+    // CR-2: a revision run's revision-notes.md is the reviser's execution record (claims), never a previous version of the document.
+    const baseDeliverables = baseRec.artifacts.filter((a) => a.kind === "deliverable" && !(base.role === "revision" && a.name.toLowerCase() === "revision-notes.md"));
+    if (baseDeliverables.length === 0) return json({ error: "the base run has no document to revise" }, 409);
+    // CR-1: when the base is a revision with a recorded lineage, its sources are exactly the recorded, pinned sources, never its other inputs
+    // (an earlier version of the document is not a source). A recorded source that is missing or changed is refused, never substituted.
+    const recordedSources = base.revisionInputs?.sources;
+    if (recordedSources) {
+      const stale = recordedSources.filter((x) => !c.files.some((f) => f.name === x.name && f.sha256 === x.sha256)).map((x) => x.name);
+      if (stale.length) return json({ error: "a recorded source of the base revision is no longer in the case with the recorded digest", files: stale.slice(0, 10) }, 409);
+    }
     let selBytes: Uint8Array;
     let schema: RevisionInputs["schema"];
     let approved: RevisionInputs["approved"];
@@ -611,7 +620,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       schema = "legacy"; approved = selected.map((f) => ({ id: f.id, locations: "finding" as const }));
       findingsSha256 = judgeRec.artifacts.find((a) => a.name === "findings.json" && a.kind === "deliverable")?.sha256 ?? "";
     }
-    const sourceNames = (base.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
+    const sourceNames = recordedSources ? recordedSources.map((x) => x.name) : (base.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));
     const evidence = Array.isArray(body?.evidence) ? (body!.evidence as unknown[]).map(String).filter((n) => c.files.some((f) => f.name === n && f.role === "evidence")) : [];
     const prior = priorDraftInputs(c, base, "earlier draft revised by the base run (reference only)");
     // The assembled input set must fit one run before anything is stored or reserved (the DocumentAgent re-checks at staging).
@@ -626,7 +635,9 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
     const stagedSources = [...new Set([...sourceNames, ...evidence])].map((n) => c.files.find((x) => x.name === n)!);
     const previous = baseDeliverables.map((a) => ({ name: taken.has(a.name) ? `previous__${a.name}` : a.name, key: a.r2Key, expectedSha256: a.sha256, role: "previous version" }));
     const inputs = [
-      ...stagedSources.map((f) => ({ name: f.name, key: f.key, expectedSha256: f.sha256, ...(f.role === "template" ? { role: "template (blank institutional form)" } : f.role === "evidence" ? { role: "additional evidence from the owner" } : { role: "source document" }) })),
+      // recorded sources keep their source role; only evidence the owner adds to this request is labelled as additional evidence
+      ...stagedSources.map((f) => ({ name: f.name, key: f.key, expectedSha256: f.sha256, role: recordedSources && sourceNames.includes(f.name) ? stagedSourceRole(f.role, false)
+        : f.role === "template" ? "template (blank institutional form)" : f.role === "evidence" ? "additional evidence from the owner" : "source document" })),
       ...prior,
       ...previous,
       { name: "selected-findings.json", key: selKey, expectedSha256: selSha, role: "owner-selected findings to apply" }
