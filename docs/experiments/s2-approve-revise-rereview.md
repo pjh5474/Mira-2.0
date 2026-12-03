@@ -333,3 +333,62 @@ The case `case-64fb76fc-a6b2-49c0-86ed-0726256c5c5e` (`S2-A-NRV118-FOLLOWUP`) wa
 - **In the repository's run folder:** `runs/s2-a/rev-*` (artifacts, intermediate PDF, trace, ledger, case, run record, container inventory, `selected-findings.json`, comparisons and page renders). Listed in [`s2-a-paid-evidence.sha256`](s2-a-paid-evidence.sha256).
 - **Independent assessment packet** (outside the repository; no predeclaration or construction note): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-a-revision-assessment\`, 22 files, `SHA256.txt` `efdfac9f…2a88`.
 - **Next:** independent semantic assessment. Then separate owner authorization for the closure re-review, whose reservation will be min($1.00, $1.674688).
+
+## 9. S2-A revision: independent assessment (2026-12-03)
+
+**Verdict: S2-A Selective Revision ACCEPTED** (revision stage only).
+- The assessor verified the packet (22 of 22 entries, `SHA256.txt` `efdfac9f…`) independently of the developer's comparison. Applying only the two authorized changes to the original XML reproduces the revised XML canonically.
+- **JF-01 and JF-06:** accepted. Removing the break-only paragraph is judged a reasonable implementation, not an extra change.
+- **Remaining date conflict:** intentional for this evaluation, but unresolved, and never to be described as resolved.
+- **Observations:** the Studio request body is not retained (a future auditability consideration); missing `zip` is an environment observation; Word pagination is unverified.
+- No implementation or Skill changes are recommended.
+- **Preserved verbatim** (sections 1–7) outside the repository, separate from the developer record: `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-a-revision-assessment-result\S2-A-revision-independent-assessment-2026-12-03.md` (`1d7d0553935576d34d4b3bda716ae2580bbb78b9e2bbd21d7c4bef3988085438`).
+
+## 10. S2-A closure re-review: paid result (2026-12-03)
+
+**Authorization (owner, 2026-12-03):** live deployment and exactly one paid closure re-review of `rev-e91d3689…`; at most $1.00. No independent re-review, no S2-B.
+
+### 10.1 Checks, deployment and restoration
+
+| Step | Value |
+| --- | --- |
+| Pre-run (echo `d5699031`) | Code unchanged since `cdf7de5`. Originals 3 of 3 unchanged. Revision collected and succeeded, artifacts usable, parent = review, decisions `99e40a53…`. Case remaining $1.674688. 180 ledger runs, none active. No live container |
+| Live | `79b02351-c7df-43fc-8ffb-46a3c10b350f`, verified. Identical to the S2-A review live status except the version |
+| Echo restored | `4d585df4-c2ea-436a-9de5-5d3ccf96b42e`, verified, **before analysis**. 181 ledger runs (exactly one started), none active or unreconciled. 100 container instances, none live |
+| Freeze | `runs/s2-a/cl-pre-run.sha256` |
+
+### 10.2 Execution and staged inputs
+
+| Item | Value |
+| --- | --- |
+| Run | `judge-d00a83ed-2ed4-4479-bdad-5ecea1dc4f40`: collected and succeeded; parent `rev-e91d3689…`; `reviewInputs.purpose` = `closure` |
+| Staged (closure contract; brief roles) | **Target:** `NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx` `299eb76d…` (the revision), "artifact under review". **Sources:** visit notes `0beb3668…` "source document"; template `c99e08cd…` "template (blank institutional form)". **Before:** `before-revision__NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx` `f17a067a…`, "version before revision (reference only; not under review)". **Decisions:** `owner-decisions.json` `99e40a53…` (the revision's `selected-findings.json`), "owner decisions (approved scope; not under review)". **Claims:** `reviser-claims__revision-notes.md` `dc6b6468…`, "reviser's claimed changes (execution claims, not proof)". Nothing else |
+| Brief | The server's generic closure instructions only. No predeclaration, assessment, developer diff or expected status was staged |
+| Elapsed | 166.5 s |
+| Usage | 6 messages; 14 input, 4,139 output, 84,137 cache-read, 24,726 cache-write tokens |
+| Cost | **Ledger $0.148736** (settled; $1.00 reserved and released). CLI-reported $0.1200604 |
+| Budgets | Case: $0.474048 spent, **$1.525952 remaining**. **S2: $0.474048 of $3.00** (review $0.18912 + revision $0.136192 + closure $0.148736) |
+| Skills and tools | `document-review` only. **The `docx` Skill was not invoked in this run** (it was in the initial review and the revision). Bash 5, Skill 1, Read 2. No network tool |
+| Method (trace) | Read the decisions, claims and visit notes. Extracted text from the before and revised DOCX. Diffed all package parts (`zipfile` plus `difflib`). Rendered the revision with LibreOffice. Read both page images |
+| Visual coverage | `pagesInspected` [1, 2] of 2. **2 images delivered** (`work/pg-1.png`, `pg-2.png`): `2a398b8b…`, `f2723551…`. The closure PDF (`3cb70d47…`) is a separate render; it is not byte-identical to the reviser's PDF |
+| Integrity after run | Originals 3 of 3 unchanged. Revision artifacts unchanged (`299eb76d…`, `dc6b6468…`) |
+
+### 10.3 Closure output (model-reported, with the server summary; not deterministic proof)
+
+| Item | Value |
+| --- | --- |
+| Model `closure` | JF-01 [0] "Section 3 table, row 2, Due": **implemented** (quote "2041-05-13"; "before revision it read 2041-05-20. Other rows' due dates unchanged"). JF-06 [0] "Before Section 6 heading": **implemented** ("empty paragraph holding only the page break … is gone … Table row 3 still splits across pages 1-2 (not approved)") |
+| Model `unapprovedChanges` | **[]** (none reported) |
+| Server closure summary | Items: the two above, matched to approved locations. `outOfScopeEntries` []. Open items (from the decisions, not the model): JF-02, JF-03, JF-04, JF-05, JF-07, JF-08 **deferred**. `complete`: **true**. Statement: "Document-correction status only. It does not establish that any clinical or operational issue is resolved, verified, signed or approved." |
+| New findings (this run's ids, F-01/F-02 → JF-01/JF-02 in Studio; **not** the original review's ids) | (1) confirmed_defect P1 **unresolved_contradiction**: the letter now states two due dates for action 2 (Section 2 paragraph 3 says 20 May 2041; the table says 2041-05-13), and the paragraph was left unchanged under the owner's scope. (2) confirmed_defect P1 evidence_correction: recalibration completion is not established; not part of the approved changes; unchanged |
+| `notChecked` | Word pagination; template conformance not re-run beyond the diff; enclosure "query listing dated 2041-04-16" not in the visit notes |
+| Output contract | `findingsStatus` complete; basis `source_verification`; no conflict; coverage recorded |
+
+**Mechanical consistency (developer):** the model's statuses and its empty `unapprovedChanges` agree with the developer's mechanical diff (§8.3) and with the independent revision assessment (§9). Whether the closure output is *semantically* adequate is left to the independent assessment.
+
+### 10.4 Evidence
+
+- `runs/s2-a/cl-*` (artifacts, intermediate PDF, trace, delivered images, run view, run record, ledger, case, container inventory, pre and post states), listed in [`s2-a-paid-evidence.sha256`](s2-a-paid-evidence.sha256).
+- **Independent assessment packet** (outside the repository): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-a-closure-assessment\`, 14 files, `SHA256.txt` `ea45fd94…ecca`. It holds the original closure outputs, the server run view, byte-identical copies of the six staged inputs, the closure render and the delivered images.
+
+**S2-A status:** review, revision and closure executed. The revision stage is independently accepted; the closure assessment is pending. S2-B has not started.
