@@ -59,6 +59,13 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
   [S2 record §3](experiments/s2-approve-revise-rereview.md#3-code-review-of-the-s2-changes-focused-self-review-findings-reported-not-yet-corrected)
 - **Revision extra sources accept only `evidence`-role files.** A `reference` SOP reaches a revision only through the base's sources. [R-CI](research/r-ci-combined-architecture-findings.md)
 
+## Readiness items recorded by ADR-52 (2026-12-03)
+
+- **Container egress (mandatory before any real company or clinical data).** Writer, Judge and Revision containers run with the harness default `enableInternet: true`. Only `WebFetch` and `WebSearch` are denied. Absence of observed network use is not enforced isolation. [Follow-ups §4](research/r-ci-decision-followups.md#4-container-network-and-credential-boundary-decision-6-readiness-item)
+- **Conversation deletion (privacy and lifecycle).** Case purge does not empty the Think session (C4).
+- **Execution gate.** Think and paid Claude are mutually exclusive by development-time policy, not runtime dependency. Per-role switches and concurrent-execution verification are deferred to integration. [Follow-ups §1](research/r-ci-decision-followups.md#1-the-think-and-paid-claude-execution-gate)
+- **Per-case copies of controlled documents** are acceptable for experiments only; they are not the shared-library architecture (C1).
+
 ## Agent-authored Skills
 
 - Luna drafting, exact approval, native reuse and answer quality passed on one synthetic live task. Comparative learning effectiveness and performance on unseen clinical tasks remain unmeasured. [Live result](experiments/agent-authored-skills-live-results.md)

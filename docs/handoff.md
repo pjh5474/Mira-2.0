@@ -35,6 +35,8 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03, closing): owner decisions recorded as [ADR-52](decisions.md#adr-52-s2-closure-dispositions-execution-gate-classification-and-knowledge-access-direction-owner-decisions-2026-12-03).** Waiting for the independent evaluator's Stage 1 predeclaration. The package is at `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-predeclaration-package\`. The service stays in echo (`1f4bbeb9`). Paid execution needs the completed predeclaration and explicit owner authorization. No implementation, deployment or architecture change is authorized.
+
 **Update (2026-12-03, end): S2 corrections, echo deployment, predeclaration package; architecture decisions 1–9 recorded.** No paid run; echo only.
 - **Corrections:** CR-1 to CR-3 (owner-approved) in `cdf7de5`. Shim 41/41, unit 46/46, every local suite passes. CR-4 to CR-7 are accepted with dispositions; the closure reporting boundary is documented. [S2 record §3](experiments/s2-approve-revise-rereview.md#31-corrections-cr-1-to-cr-3-owner-approved-2026-12-03-cdf7de5)
 - **Echo deployment:** version `1f4bbeb9-3a35-4d69-ae62-79034b652530`, verified echo with paid Claude off and Think off. Deployed `studio-auth` 30/30; `studio-e2e`: see [S2 record §5](experiments/s2-approve-revise-rereview.md#5-deployed-echo-verification-2026-12-03).
