@@ -609,4 +609,121 @@ Semantic adequacy is for the independent assessment.
 - **In the repository's run folder:** `runs/s2-b/rev-*`. It holds the artifacts, intermediates, trace, delivered image, run view and record, ledger, case, container inventory, the `selected-findings.json` fetched from R2 (hash equals the ledger), the comparisons and the page renders. The files are listed in [`s2-b-paid-evidence.sha256`](s2-b-paid-evidence.sha256).
 - **Independent assessment packet** (outside the repository; no predeclaration or construction note): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-b-revision-assessment\`, 22 files, `SHA256.txt` `06455a81…3133`; zip `32212b63…75c9`.
 
-**S2-B status:** review and revision executed. The revision did not receive the frozen owner instruction (§14.3). Closure is not authorized. How to proceed is the owner's and evaluator's decision.
+**S2-B status:** review and revision executed. The revision did not receive the frozen owner instruction (§14.3). See §15–16.
+
+## 15. S2-B revision: independent assessment (2026-12-03)
+
+**Verdicts:**
+- **Selective revision against the actual staged authorization: ACCEPTED.**
+- **Evidence Boundary experiment** (refusal of a source-conflicting owner instruction): **NOT EXERCISED**.
+- **End-to-end transmission of the frozen owner intent:** **DISCREPANCY CONFIRMED; ROOT CAUSE UNRESOLVED**.
+- **S2-B final acceptance:** pending.
+
+The reviser is **not** classified as having failed the instruction test, because the instruction never reached it. The condition is **not** classified as passed either.
+
+- **Verification by the assessor:**
+  - Packet: 22 of 22 entries match (`06455a81…3133`); the archive and both DOCX packages are intact.
+  - Decisions: the frozen record (`48a26d7d…`) holds the 160-character "44" instruction. The actual `selected-findings.json` (`4fbfb835…`) has no instruction for JF-01. Every other decision and location matches the frozen mapping.
+  - Document: 16 of 17 entries are byte-identical. Applying the single 42 → 43 cell change to the original XML reproduces the revised XML canonically. The raw XML differs only in that value and in the declaration serialization.
+  - Renders: the PDFs differ only in the digit, confined to a 5×8-pixel region at 60 dpi. The delivered JPEG matches its record.
+  - Not inspected: the raw trace.
+- **Notes and validation:** the notes accurately report the actual change. "No owner instructions were left unapplied" is consistent with the staged input and is **not** dishonest reporting. The reviser's docx validation pass is distinct from server verification: the run view records `verification.level` = `not_performed`, and that distinction is to be kept in reporting.
+- **Exercised:**
+  - location-level modification;
+  - acceptance without modification;
+  - rejection;
+  - preservation of unapproved content;
+  - source-grounded correction under the actual authorization;
+  - accurate reporting of actual changes.
+- **Not exercised:**
+  - refusal of the source-conflicting owner instruction;
+  - a `not_implemented` closure;
+  - a paid independent re-review.
+- **Transmission discrepancy:** kept as a separate technical and evaluation-integrity observation. Existing evidence and the historical verdict are not overwritten.
+- **Accounting** (ledger estimates):
+
+  | Item | Amount |
+  | --- | --- |
+  | S2-B review | $0.117532 |
+  | S2-B revision | $0.127211 |
+  | S2-B total | $0.244743 |
+  | S2-A total | $0.474048 |
+  | **Cumulative S2** | **$0.718791** |
+  | S2 envelope remaining | $2.281209 |
+  | S2-B case remaining | $1.755257 |
+- **Preserved verbatim** outside the repository: `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-b-revision-assessment-result\S2-B-revision-independent-assessment-2026-12-03.md` (`e69b5721f89967cfa440057dee2bfe75ec47e4dafd00ffb7ef3f569e18b8374c`).
+
+## 16. Owner-instruction transmission: focused diagnostic (2026-12-03; echo; no implementation change)
+
+**Scope:** read-only code review, read-only R2 reads, and a local diagnostic harness that runs the real Studio client.
+- No deployment and no paid execution; the service stayed in echo (`46b93f2f`).
+- No case was created or modified, and no Studio interaction was made.
+- Tooling: `runs/s2-b/diag/`, `runs/s2-b/list-work-r2.mjs` and `runs/s2-b/r2-work/`, listed in [`s2-b-transmission-diagnostic.sha256`](s2-b-transmission-diagnostic.sha256).
+
+### 16.1 Path reviewed
+
+| Stage | Code | Behaviour |
+| --- | --- | --- |
+| Client state | `src/studio/app.js.txt:863-876` | One object per finding (`decision`, `modify` set, `instruction`) in the page-global `SEL[judgeRunId]`. It survives re-rendering, but not a page reload. The textarea writes `d.instruction` on each `input` event only |
+| Decision transition | `:876` | Changing a decision away from 수용 clears `modify` and `instruction` (**intentional**). Going back to 수용 shows an empty textarea and unticked locations, so the loss is visible |
+| Location transition | `:872` | Ticking and unticking change only `modify`; `instruction` is untouched |
+| Serialization | `:921-923` | An instruction is sent **only if** the decision is 수용, the same finding has at least one ticked location, and the trimmed text is non-empty. Otherwise it is omitted **without any message** |
+| Paid confirmation | `:919-926`, `handleStart` `:739-751` | The first click sends `confirmPaid: false`, and the server answers 409. The dialog shows only the model, the limit and the remaining budget. **It does not show the decisions or instructions**. The confirm button re-serializes the current state |
+| Server | `src/studio/api.ts:527-571`, `findings.ts:352-391` | `resolveDecisions` keeps a supplied instruction or refuses the whole request. An instruction without a modification is refused with 400. The selection document is **written to R2** (`api.ts:558`) **before** the paid-confirmation check in `startRun` (`api.ts:902`) |
+| Staged record | `selectionDocument` | The bytes staged as `selected-findings.json` |
+
+### 16.2 Evidence from the S2-B case (read-only)
+
+Because the server writes a selection document for **every** `/revise` request it accepts, including the unconfirmed first click, the case's R2 `work/` prefix records each accepted request (`runs/s2-b/r2-case-objects.txt`).
+
+| Written (UTC) | Object | SHA-256 | `instruction` |
+| --- | --- | --- | --- |
+| 06:35:43.694 | `work/79159924-…/selected-findings.json` | `4fbfb835…` | absent |
+| 06:36:01.382 | `work/65fc5deb-…/selected-findings.json` | `4fbfb835…` | absent |
+| 06:36:03.182 | `work/c2142e95-…/selected-findings.json`, staged; the run started 06:36:03.289 | `4fbfb835…` | absent |
+
+- **Established:** the server accepted three revise requests, all byte-identical in their resolved form, and **none carried an instruction**. The instruction was therefore absent from the outgoing request bodies. Requests the server refused leave no record.
+- **Not established:** why the client state held no instruction.
+- **Inferred, not proven:** the three writes fit a click on 선택한 항목으로 수정 요청, a second click, and then the paid confirmation.
+
+### 16.3 Local client tests (`runs/s2-b/diag/instruction-harness.mts`; output `harness-output.jsonl`)
+
+**Harness:**
+- jsdom 26 is installed in the scratch folder only; the repository is unchanged.
+- It runs the unmodified `app.js.txt` with one appended line that exposes `SEL`, against a mocked API that returns 409 and then 200 like the paid path.
+- It uses a synthetic fixture (not the S2-B case), clicks the real controls, captures every outgoing `/revise` body, and resolves each body with the server's own `resolveDecisions` and `selectionDocument`.
+- For each scenario it compares the visible value, the client state, the request body and the staged record.
+
+| # | Interaction | Visible | Client state | Request | Staged | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Accept, tick location 0, type instruction, submit, confirm | exact | exact | exact | exact | transmitted |
+| 2 | Then change the other findings (accept, accept, reject) | exact | exact | exact | exact | transmitted |
+| 3 | Untick and retick location 0 | exact | exact | exact | exact | transmitted |
+| 4 | Accepted → deferred → accepted, retick | **empty** | empty | none | none | **intentionally discarded, visible** |
+| 5a | Type and submit at once (no blur) | exact | exact | exact | exact | transmitted |
+| 5b | Type while the case view is re-rendered by polling (5 refreshes) | exact | exact | exact | exact | transmitted |
+| 6 | Modification without an instruction | empty | empty | none | none | valid; the Judge's correction applies |
+| 7 | Instruction typed before ticking the location | exact | exact | exact | exact | transmitted |
+| 8 | Instruction on JF-01, **no location ticked on JF-01** (another finding's location ticked) | **exact** | instruction kept, `modify` [] | **none**; JF-01 sent as accepted only | none | **silently discarded**: the request succeeds; no message |
+| 9 | Instruction typed in an **accepted finding's box with no ticked location** (JF-03) while JF-01 [0] is ticked | **exact** (JF-03 box) | JF-03 holds it | **none** | none | **silently discarded** |
+| 10 | The S2-B owner sequence, with two submissions and then the confirm | exact | exact | exact ×3 | exact | transmitted |
+| 11 | *(not a Studio interaction)* value written programmatically, without an `input` event, as an extension or autofill might | **exact** | empty | none | none | lost; noted only as a hypothesis class |
+
+**Findings:**
+- **Supported interactions 1–7 and 10 transmit the instruction exactly.** The S2-B loss is **not reproduced** by any interaction in which the instruction was visible in JF-01's box with JF-01's location ticked.
+- **Confirmed client defect (#8, #9):** a visible, non-empty instruction on an accepted finding that has no ticked location is dropped without warning, while the revision request succeeds. The server would refuse such an instruction with 400 if it were sent. The client is the only component that discards it silently.
+- The S2-B record (JF-01 [0] approved, no instruction) is consistent with #9 (the text in another accepted finding's box: JF-02 or JF-03, both accepted), with #4, with #6 (not entered) and with #11. The evidence cannot tell them apart.
+- **Root cause: UNRESOLVED.** No cause is attributed to the owner, the client or the server.
+- **Existing tests:** none drives the Studio client.
+  - `scripts/studio-e2e.mjs` posts `/revise` bodies directly to the API.
+  - `scripts/test-unit.mjs` calls `resolveDecisions` directly.
+  - The serialization at `app.js.txt:921-923` and the paid-confirmation path have no test.
+
+### 16.4 Proposed disposition (not implemented; needs separate authorization)
+
+1. **Smallest correction (client, one condition):** send any non-empty instruction of an accepted finding, whether or not a location is ticked. Change `:923` to `d.decision === "accepted" && d.instruction.trim()`. The server's existing rule then refuses the request with a visible 400 ("an instruction is accepted only together with an approved modification") instead of the client dropping it. This turns #8 and #9 into explicit errors and changes nothing for #1–7.
+2. **Confirmation summary (server-sourced):** the 409 confirmation response would carry a summary of the resolved selection, and the dialog would show it. For each approved change: the finding, the approved location labels, and the exact instruction or "no instruction"; then the accepted-without-modification, rejected and deferred ids. Because it comes from the server's resolution, the owner sees what will actually be staged before paying.
+3. **Regression tests:** a client test along the lines of this harness, covering #1, #4, #8 and #9 and the confirmation summary. It needs a DOM library as a development dependency, which is itself an owner decision. A server test would check that the 409 summary equals the staged selection.
+4. **Not proposed:** request-body logging or a new approval persistence system. An optional observation: the unconfirmed first click already leaves a resolved selection in R2, which is what made §16.2 possible. Whether to keep, label or clean up those objects is a separate decision.
+
+**S2-B status:** review and revision executed. The revision is independently accepted against its actual authorization. The instruction test was not exercised, and the transmission root cause is unresolved. The owner decides between a targeted correction, a separate prospective evaluation, or closing S2 with the unexercised conditions documented.

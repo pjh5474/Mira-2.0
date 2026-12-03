@@ -35,6 +35,15 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): S2-B revision independently ACCEPTED against its actual authorization.** The instruction test was **NOT EXERCISED**, and the transmission root cause is **UNRESOLVED**. The diagnostic is in [S2 record §16](experiments/s2-approve-revise-rereview.md#16-owner-instruction-transmission-focused-diagnostic-2026-12-03-echo-no-implementation-change).
+- **R2 evidence:** all three revise requests the server accepted lacked the instruction.
+- **Local client harness:**
+  - Supported interactions transmit the instruction exactly.
+  - **Confirmed client defect:** an instruction on an accepted finding with no ticked location is silently dropped.
+  - No existing test drives the Studio client.
+- **Proposed (not implemented):** a one-condition client correction, a server-sourced decision summary in the paid confirmation dialog, and client regression tests.
+- **Next:** the owner decides between a targeted correction, a prospective evaluation, or closing S2 with the conditions documented. The service stays in echo (`46b93f2f`).
+
 **Update (2026-12-03): S2-B revision done** (`rev-3638554c…`, $0.127211 settled; S2 total $0.718791 of $3.00). Echo restored (`46b93f2f`). **The frozen JF-01 owner instruction ("…to 44") is absent from the server-resolved decisions, so it did not reach the reviser.** The reviser applied the Judge's correction 42 → 43 within the approved location; nothing else changed apart from the XML declaration being re-serialized. Tier 1 criterion 2 is not met; the source-conflicting instruction test was not exercised ([S2 record §14](experiments/s2-approve-revise-rereview.md#14-s2-b-revision-paid-result-and-mechanical-verification-2026-12-03)). The packet `mira-s2-b-revision-assessment` is ready for independent assessment.
 - How to proceed is the owner's and evaluator's decision. Closure is not authorized.
 
