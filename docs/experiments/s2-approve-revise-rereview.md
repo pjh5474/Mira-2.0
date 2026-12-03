@@ -191,3 +191,13 @@ See §5.
   3. Stop before revision.
 
   The developer session does not map findings or make decisions.
+
+### 6.2 S2-A uploaded inputs verified (read-only, 2026-12-03)
+
+The case `case-64fb76fc-a6b2-49c0-86ed-0726256c5c5e` (`S2-A-NRV118-FOLLOWUP`) was created and uploaded by the owner. It has 0 runs. The service is in echo (`1f4bbeb9`; paid off, Think off).
+
+| File | Role | SHA-256 (server) | Bytes | Matches frozen fixture |
+| --- | --- | --- | --- | --- |
+| `NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx` | reference | `f17a067a…7da35` | 37243 | yes |
+| `nrv118-site07-rmv4-visit-notes.txt` | reference | `0beb3668…c3419e` | 1291 | yes |
+| `NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx` | template | `c99e08cd…b8ba9` | 36668 | yes |
