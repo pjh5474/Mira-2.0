@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs echo version `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` (S1 build `8cfae31`, restored after the paid SIM-LINDEN review, 2026-12-02); before that, echo `e89a5f0e` (after S0); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
+- **Latest verified deployment** `mira-dev` runs echo version `326d9790-bd11-401e-a7e0-64d067b34005` (S1 build `8cfae31`, restored after the paid SIM-ALDER review, 2026-12-03); before that, echo `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` (restored after the paid SIM-LINDEN review, 2026-12-02); before that, echo `e89a5f0e` (after S0); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -35,7 +35,19 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume here (end of day 2026-12-02).** No implementation, experiment or deployment is in progress.
+**Update (2026-12-03): S1 QUALIFIED CLOSURE** (owner decision: SIM-ALDER criterion 8 explicitly accepted as not met; no reruns). No implementation, experiment or deployment is in progress.
+- **Scope:** the SIM-LINDEN scope was reused verbatim by owner decision and frozen (`a594d699…`).
+- **Run:** case `case-837d4944…`, run `judge-ab4dea42…`. 146.5 s; ledger estimate $0.161906, CLI-reported $0.138509. S1 paid total $0.284275 of $2.00.
+- **Technical acceptance PASS:** 4 page images delivered to the model (pages 1–4), recovered exactly from the trace; contract complete; inputs isolated; originals unchanged.
+- **Developer reading** (not the decision): the visual, date, signature and unusual-value criteria are met; criterion 8 (the unsupported training statement) is not met, because it was labelled a confirmed defect.
+- **Echo restored** at `326d9790-bd11-401e-a7e0-64d067b34005`, verified; nothing open, no live container.
+- **Packet for ChatGPT:** `C:\Users\user\Documents\Codex\2026-12-03\mira-s1-alder-assessment\` (`SHA256-PACKET.txt` `59eb61c3…`).
+- **SIM-LINDEN correction:** the exact image delivered to the model was recovered from its trace as supplementary evidence ([hashes](experiments/s1-linden-supplementary-evidence.sha256)).
+- **Independent assessment (ChatGPT): QUALIFIED ACCEPTANCE.** 9 of 10 frozen criteria met; criterion 8 not met. The recommendation is qualified closure if the owner explicitly accepts criterion 8. Preserved at `C:\Users\user\Documents\Codex\2026-12-03\mira-s1-alder-assessment-result\` (`ff678716…`).
+- **Closure:** [S1 record](experiments/s1-standalone-review-acceptance.md#s1-closure-qualified-closure-owner-decision-2026-12-03). It does not establish clinical or production readiness, general detection performance or held-out validation.
+- **Next:** the roadmap refresh and the S2 proposal for owner review ([proposal, sections 9 and 10](research/mira-2-implementation-proposal.md#9-evidence-based-roadmap-refresh-2026-12-03)). No implementation is authorized. [S1 record](experiments/s1-standalone-review-acceptance.md#paid-sim-alder-review-result-2026-12-03) · [hashes](experiments/s1-alder-paid-evidence.sha256)
+
+**Previous (end of day 2026-12-02).**
 
 **Environment:**
 - `main` at the end-of-day documentation commit, ahead of `origin/main`, not pushed.
