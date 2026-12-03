@@ -35,6 +35,10 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): S2-A revision done** (`rev-e91d3689…`, $0.136192 settled; S2 total $0.325312 of $3.00). Echo restored (`d5699031`). The mechanical diff shows exactly the two approved changes ([S2 record §8](experiments/s2-approve-revise-rereview.md#8-s2-a-revision-paid-result-and-mechanical-verification-2026-12-03)).
+- **Next:** the independent assessment of the packet `mira-s2-a-revision-assessment`.
+- The closure re-review needs separate authorization.
+
 **Update (2026-12-03): S2-A initial review done** (`judge-c60cbcca…`, $0.18912 settled). Echo restored (`679e803e`). The Stage 2 mapping is verified against the stored findings ([S2 record §7](experiments/s2-approve-revise-rereview.md#7-s2-a-initial-judge-review-paid-result-2026-12-03)).
 - **Next:** the owner enters the decisions in Studio.
 - The paid revision needs separate authorization.

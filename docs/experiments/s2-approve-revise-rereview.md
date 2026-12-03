@@ -281,3 +281,55 @@ The case `case-64fb76fc-a6b2-49c0-86ed-0726256c5c5e` (`S2-A-NRV118-FOLLOWUP`) wa
 **The mechanism expresses the decisions exactly, without widening either approval.** The `selected-findings.json` rules tell the reviser that an instruction applies only within its approved locations. The instructions' preservation clauses restrict; they do not widen.
 
 **Budget for the remaining S2-A steps:** a run reserves min($1.00, case remaining). The revision reserves $1.00 of the $1.81088. The closure re-review then reserves whatever remains, with a minimum start of $0.25.
+
+## 8. S2-A revision: paid result and mechanical verification (2026-12-03)
+
+**Authorization (owner, 2026-12-03):** live deployment and exactly one paid S2-A revision from review `judge-c60cbcca…` with the frozen Stage 2 decisions; at most $1.00; no additional evidence. Closure re-review is not authorized.
+
+### 8.1 Pre-run checks, deployment and restoration
+
+| Step | Value |
+| --- | --- |
+| Pre-run (echo `679e803e`) | Code unchanged since `cdf7de5`. 3 of 3 inputs match by hash and role. Parent review collected and succeeded, `findingsSha256` `2888769f…`, ids JF-01..JF-08. Case remaining $1.81088. 179 ledger runs, none active or unreconciled. No live container |
+| Live | `0f5b5a7d-2ca3-4764-afcf-636453c8fd63`, verified. Identical to the review's live status (`2d768cfd`) in every field except the version. Think and document production off |
+| Echo restored | `d5699031-6e27-457b-90ea-cdc48c80aeee`, verified, **before any analysis**. 180 ledger runs (exactly one started during the paid window), none active or unreconciled. 100 container instances, none live |
+| Pre-run freeze | `runs/s2-a/rev-pre-run.sha256` |
+
+### 8.2 Execution and approval scope
+
+| Item | Value |
+| --- | --- |
+| Run | `rev-e91d3689-cf6c-4473-a165-b8b4f529dbb8`: collected and succeeded; parent `judge-c60cbcca…`; label "revision of upload review c60cbcca-a76" |
+| Lineage (`revisionInputs`) | Mode `uploaded`; schema `decisions`; `findingsSha256` `2888769f…`; base = case file `NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx` `f17a067a…` (origin `case_file`); sources visit notes `0beb3668…` (reference) and template `c99e08cd…` (template); decisions `selected-findings.json` `99e40a53d23a2f0c3b091c5d08ff67260a729bd362d75e6af70d9b9b49bbf185`; approved = JF-01 [0], JF-06 [0] |
+| Staged (brief) | Visit notes "source document"; template "template (blank institutional form)"; DRAFT "previous version"; `selected-findings.json` "owner-selected findings to apply". Nothing else |
+| Submitted decisions | The Studio request body is not stored by any existing mechanism. The server's resolved record, `selected-findings.json` (fetched from R2; hash equals the ledger record), reproduces `runs/s2-a/stage2-decisions.json` exactly: JF-01 and JF-06 approved at location 0 only (location 1 of each listed as not approved); **both instructions byte-exact**; deferred JF-02, 03, 04, 05, 07, 08; accepted without modification, rejected, undecided: none |
+| **Executable scope** | **Only the two approved locations** |
+| Elapsed | 97.3 s |
+| Usage | 9 messages; 20 input, 3,175 output, 138,303 cache-read, 22,643 cache-write tokens |
+| Cost | **Ledger $0.136192** (settled; $1.00 reserved and released). CLI-reported $0.1160581. Guard never aborted |
+| Budgets | Case: $0.325312 spent, **$1.674688 remaining**. S2: **$0.325312 of $3.00** (review $0.18912 + revision $0.136192) |
+| Skills and tools | `document-revision`, then `docx`. Bash 7, Skill 2, Read 2 (the 2 rendered pages of the revision). No network tool; the trace contains only system-text URLs |
+| Within-run tool events | First packaging attempt: `zip: command not found`. The reviser rebuilt the package with Python `zipfile` in the same run. No run retry. The edit asserted exactly one occurrence of each target before replacing it |
+| Reviser validation | docx `validate.py`: "All validations PASSED!", "Paragraphs: 46 → 45". LibreOffice render: 2 pages (trace line 41) |
+
+### 8.3 Mechanical comparison (developer; not a semantic assessment)
+
+| Check | Result |
+| --- | --- |
+| Package parts | Every part byte-identical except `word/document.xml` (`runs/s2-a/rev-compare/orig.parts`, `rev.parts`) |
+| `document.xml` diff (complete, `rev-compare/docx-diff.txt`) | **Exactly two changes:** (1) the text of one run `2041-05-20` → `2041-05-13`; (2) removal of one paragraph `<w:p><w:r><w:br w:type="page"/></w:r></w:p>` (no paragraph properties, no other content) |
+| Location of change 1 | Table 0 row 2 (action 2, Sub-Investigator), Due cell. Rows 1 and 3 unchanged |
+| Location of change 2 | Immediately before "6. Closing". Page breaks 1 → 0; paragraphs 46 → 45 |
+| Protected content (`rev-compare/locations.txt`) | Unchanged: Section 2 paragraph 3 ("by 20 May 2041"), the recalibration sentence, the enclosures line, the site line with "(fictional)", addressee and copy lines, the signature and date fields, the Section 6 heading and closing text. Table row properties: none in either version |
+| Changes outside the approved locations | **None found** at the XML level. Removing the paragraph that held only the break, rather than only the run, is recorded as an observation for the semantic assessment |
+| Render (LibreOffice PDFs from the two containers) | Original 3 pages, revised 2. Page 1 has the same text length (1,634 characters); Section 6 and the signature now follow Section 5 on page 2. Row 3 still splits across pages 1–2 (not approved, unchanged). Word pagination not checked |
+| Revised DOCX | `299eb76d…a45` (38,582 B). Opens in python-docx (1 table). Reviser-run validation passed |
+| Originals | The case still holds the 3 original files with unchanged hashes. The revision is stored as a run artifact only |
+
+**Reviser's claims (`revision-notes.md`, `dc6b6468…`):** both approved changes applied; no instruction refused; open items (the Section 2 versus table date conflict left for the owner; row 3 split; the six deferred findings; unsigned draft; no clinical resolution). The applied changes **agree with the mechanical diff.** The notes' judgements, such as that the letter should not be issued with the conflict, are for semantic assessment.
+
+### 8.4 Evidence
+
+- **In the repository's run folder:** `runs/s2-a/rev-*` (artifacts, intermediate PDF, trace, ledger, case, run record, container inventory, `selected-findings.json`, comparisons and page renders). Listed in [`s2-a-paid-evidence.sha256`](s2-a-paid-evidence.sha256).
+- **Independent assessment packet** (outside the repository; no predeclaration or construction note): `C:\Users\user\Documents\Codex\2026-12-03\mira-s2-a-revision-assessment\`, 22 files, `SHA256.txt` `efdfac9f…2a88`.
+- **Next:** independent semantic assessment. Then separate owner authorization for the closure re-review, whose reservation will be min($1.00, $1.674688).
