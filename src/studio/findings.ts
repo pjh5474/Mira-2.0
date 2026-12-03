@@ -39,7 +39,11 @@ export interface ValidFinding {
   affectedLocations?: { location: string; correction?: string; noChange?: string }[];
 }
 export interface ReviewCoverage { artifact: string; pagesTotal?: number; pagesInspected?: number[]; notes?: string }
-export type FindingsResult = { ok: true; findings: ValidFinding[]; coverage?: ReviewCoverage[]; reviewBasis?: (typeof REVIEW_BASES)[number] }
+export const CLOSURE_STATUSES = ["implemented", "partially_implemented", "not_implemented"] as const;
+/** Closure review (S2): the Judge's per-location verdict on an approved change, from its own inspection of the revised document. */
+export interface ClosureEntry { findingId: string; locationIndex?: number; status: (typeof CLOSURE_STATUSES)[number]; observation: string; evidence?: EvidenceItem[] }
+export interface UnapprovedChange { location: string; observation: string; artifact?: string; page?: number }
+export type FindingsResult = { ok: true; findings: ValidFinding[]; coverage?: ReviewCoverage[]; reviewBasis?: (typeof REVIEW_BASES)[number]; closure?: ClosureEntry[]; unapprovedChanges?: UnapprovedChange[] }
   | { ok: false; errors: string[]; /** missing: no findings.json collected or stored; unreadable: not JSON or not readable; invalid: fails the contract */ reason?: "missing" | "unreadable" | "invalid" };
 
 /**
@@ -57,7 +61,7 @@ const dropNull = (v: unknown, keys: string[]) => {
   return o;
 };
 function normalizeNulls(raw: unknown): unknown {
-  const top = dropNull(raw, ["coverage", "reviewBasis"]) as Record<string, unknown>;
+  const top = dropNull(raw, ["coverage", "reviewBasis", "closure", "unapprovedChanges"]) as Record<string, unknown>;
   if (!top || typeof top !== "object" || Array.isArray(top)) return raw;
   return { ...top,
     ...(Array.isArray(top.coverage) ? { coverage: top.coverage.map((c) => dropNull(c, OPTIONAL_COVERAGE_KEYS)) } : {}),
@@ -161,8 +165,36 @@ export function validateFindings(input: unknown): FindingsResult {
     }
   }
   if (top.reviewBasis !== undefined && !(REVIEW_BASES as readonly unknown[]).includes(top.reviewBasis)) errors.push("invalid reviewBasis");
+  // Closure reviews (S2): optional; present values are strictly checked like every other optional field.
+  let closure: ClosureEntry[] | undefined;
+  if (top.closure !== undefined) {
+    const cl = top.closure;
+    const badEntry = (x: unknown) => {
+      if (!x || typeof x !== "object" || Array.isArray(x)) return true;
+      const o = x as Record<string, unknown>;
+      return typeof o.findingId !== "string" || !/^[A-Za-z0-9._-]{1,40}$/.test(o.findingId.trim()) || !(CLOSURE_STATUSES as readonly unknown[]).includes(o.status) ||
+        typeof o.observation !== "string" || !o.observation.trim() || (o.locationIndex !== undefined && o.locationIndex !== null && !(Number.isInteger(o.locationIndex) && (o.locationIndex as number) >= 0 && (o.locationIndex as number) < 50)) ||
+        (o.evidence !== undefined && o.evidence !== null && !Array.isArray(o.evidence));
+    };
+    if (!Array.isArray(cl) || cl.length > 500 || cl.some(badEntry)) errors.push("closure entries need a findingId, a status (implemented, partially_implemented or not_implemented), an observation and an optional locationIndex");
+    else closure = (cl as Record<string, unknown>[]).map((o) => ({ findingId: /^JF-/.test((o.findingId as string).trim()) ? (o.findingId as string).trim() : canonicalId((o.findingId as string).trim()), status: o.status as ClosureEntry["status"], observation: (o.observation as string).slice(0, 2000),
+      ...(Number.isInteger(o.locationIndex) ? { locationIndex: o.locationIndex as number } : {}),
+      ...(Array.isArray(o.evidence) ? { evidence: (o.evidence as unknown[]).slice(0, 10).map((e) => { const x = (e && typeof e === "object" ? e : {}) as Record<string, unknown>;
+        return { ...(str(x.file, 300) !== undefined ? { file: str(x.file, 300)! } : {}), ...(str(x.location, 300) !== undefined ? { location: str(x.location, 300)! } : {}),
+          ...(str(x.quote, 1000) !== undefined ? { quote: str(x.quote, 1000)! } : {}), ...(str(x.observation, 1000) !== undefined ? { observation: str(x.observation, 1000)! } : {}), ...(isPage(x.page) ? { page: x.page as number } : {}) }; }) } : {}) }));
+  }
+  let unapproved: UnapprovedChange[] | undefined;
+  if (top.unapprovedChanges !== undefined) {
+    const uc = top.unapprovedChanges;
+    if (!Array.isArray(uc) || uc.length > 100 || uc.some((x) => !x || typeof x !== "object" || typeof (x as Record<string, unknown>).location !== "string" || !((x as Record<string, unknown>).location as string).trim() ||
+      typeof (x as Record<string, unknown>).observation !== "string" || !((x as Record<string, unknown>).observation as string).trim() ||
+      ((x as Record<string, unknown>).page !== undefined && (x as Record<string, unknown>).page !== null && !isPage((x as Record<string, unknown>).page)))) {
+      errors.push("unapprovedChanges entries need a location and an observation");
+    } else unapproved = (uc as Record<string, unknown>[]).map((x) => ({ location: (x.location as string).slice(0, 300), observation: (x.observation as string).slice(0, 2000),
+      ...(typeof x.artifact === "string" ? { artifact: x.artifact.slice(0, 300) } : {}), ...(isPage(x.page) ? { page: x.page as number } : {}) }));
+  }
   return errors.length ? { ok: false, errors: errors.slice(0, 10), reason: "invalid" } : { ok: true, findings: out, ...(coverage ? { coverage } : {}),
-    ...(top.reviewBasis !== undefined ? { reviewBasis: top.reviewBasis as (typeof REVIEW_BASES)[number] } : {}) };
+    ...(top.reviewBasis !== undefined ? { reviewBasis: top.reviewBasis as (typeof REVIEW_BASES)[number] } : {}), ...(closure ? { closure } : {}), ...(unapproved ? { unapprovedChanges: unapproved } : {}) };
 }
 
 /**
@@ -264,3 +296,162 @@ export async function uploadReviewKey(targets: { name: string; sha256: string }[
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
 }
 
+
+// ---- S2: owner decisions on Judge findings (approve, revise, re-review) --------------------------------------------------------------------
+
+export const DECISIONS = ["accepted", "rejected", "deferred"] as const;
+export type Decision = (typeof DECISIONS)[number];
+const MAX_INSTRUCTION = 2000;
+
+/** One finding that the owner approved for a document change, with exactly the locations approved. */
+export interface ApprovedChange {
+  id: string; kind?: Kind; category: Category; severity: ValidFinding["severity"]; reviewPriority?: ValidFinding["reviewPriority"];
+  artifact?: string; claim?: string; problem: string; recommendation?: string; evidence: ValidFinding["evidence"];
+  /** Whole finding (it has no affectedLocations) or the approved affectedLocations, by their index in the finding. */
+  scope: "finding" | "locations";
+  approvedLocations: { index: number; location: string; correction?: string; noChange?: string }[];
+  notApprovedLocations: { index: number; location: string }[];
+  instruction?: string;
+}
+export interface AcceptedWithoutChange { id: string; kind?: Kind; category: Category; problem: string; state: "accepted_pending_verification" | "accepted_pending_finalization" | "accepted_no_document_change" }
+export interface ResolvedDecisions {
+  approvedChanges: ApprovedChange[]; acceptedWithoutModification: AcceptedWithoutChange[];
+  rejectedFindingIds: string[]; deferredFindingIds: string[]; undecidedFindingIds: string[];
+}
+type Fail = { ok: false; error: string; status: number; ids?: string[] };
+
+/**
+ * Resolve the owner's per-finding decisions against the validated findings. Pure and strict: anything stale, unknown, contradictory or
+ * ambiguous is refused, never repaired. Accepting a finding never authorizes a change; only an explicit `modify` does, and only for an
+ * accepted finding. `modify` names affectedLocations indices (or `true` for a finding that has no locations). An instruction is accepted only
+ * together with an approved change and never widens it. `baseArtifacts` are the documents the revision may change: an approved change whose
+ * finding concerns another document is refused.
+ */
+export function resolveDecisions(findings: ValidFinding[], raw: unknown, baseArtifacts: string[]): { ok: true; value: ResolvedDecisions } | Fail {
+  if (!Array.isArray(raw) || raw.length === 0) return { ok: false, error: "decisions must be a non-empty list", status: 400 };
+  if (raw.length > 200) return { ok: false, error: "too many decisions (limit 200)", status: 400 };
+  const byId = new Map(findings.map((f) => [f.id, f]));
+  const seen = new Set<string>();
+  const out: ResolvedDecisions = { approvedChanges: [], acceptedWithoutModification: [], rejectedFindingIds: [], deferredFindingIds: [], undecidedFindingIds: [] };
+  const unknown: string[] = [];
+  for (const [i, entry] of raw.entries()) {
+    const at = `decision #${i + 1}`;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return { ok: false, error: `${at}: not an object`, status: 400 };
+    const d = entry as Record<string, unknown>;
+    const extra = Object.keys(d).filter((k) => !["id", "decision", "modify", "instruction"].includes(k));
+    if (extra.length) return { ok: false, error: `${at}: unknown fields ${extra.slice(0, 5).join(", ")}`, status: 400 };
+    if (typeof d.id !== "string" || !/^[A-Za-z0-9._-]{1,40}$/.test(d.id)) return { ok: false, error: `${at}: invalid finding id`, status: 400 };
+    // exact Judge ids only (JF-nn), as the legacy selection requires: an F-nn id is unknown, never silently mapped
+    const id = d.id;
+    const f = byId.get(id);
+    if (!f) { unknown.push(d.id); continue; }
+    if (seen.has(id)) return { ok: false, error: `${at}: more than one decision for ${id}`, status: 400 };
+    seen.add(id);
+    if (!(DECISIONS as readonly unknown[]).includes(d.decision)) return { ok: false, error: `${at} (${id}): decision must be accepted, rejected or deferred`, status: 400 };
+    const decision = d.decision as Decision;
+    if (d.instruction !== undefined && (typeof d.instruction !== "string" || !d.instruction.trim() || d.instruction.length > MAX_INSTRUCTION)) {
+      return { ok: false, error: `${at} (${id}): instruction must be non-empty text (max ${MAX_INSTRUCTION} chars)`, status: 400 };
+    }
+    const instruction = typeof d.instruction === "string" ? d.instruction.trim() : undefined;
+    if (d.modify === undefined) {
+      if (instruction) return { ok: false, error: `${at} (${id}): an instruction is accepted only together with an approved modification`, status: 400 };
+      if (decision === "rejected") out.rejectedFindingIds.push(id);
+      else if (decision === "deferred") out.deferredFindingIds.push(id);
+      else out.acceptedWithoutModification.push({ id, ...(f.kind ? { kind: f.kind } : {}), category: f.category, problem: f.problem ?? "",
+        state: f.kind === "verification_request" ? "accepted_pending_verification" : f.kind === "finalization_check" ? "accepted_pending_finalization" : "accepted_no_document_change" });
+      continue;
+    }
+    if (decision !== "accepted") return { ok: false, error: `${at} (${id}): only an accepted finding can authorize a modification`, status: 400 };
+    if (f.artifact && !baseArtifacts.includes(f.artifact)) {
+      return { ok: false, error: `${at} (${id}): the finding concerns ${f.artifact}, which is not a document of this revision`, status: 409 };
+    }
+    const locs = f.affectedLocations ?? [];
+    let approved: ApprovedChange["approvedLocations"] = [];
+    let scope: ApprovedChange["scope"];
+    if (locs.length === 0) {
+      if (d.modify !== true) return { ok: false, error: `${at} (${id}): this finding lists no affected locations; approve it as a whole with modify: true`, status: 400 };
+      scope = "finding";
+    } else {
+      const m = d.modify;
+      if (!Array.isArray(m) || m.length === 0 || m.some((x) => !Number.isInteger(x) || x < 0 || x >= locs.length) || new Set(m).size !== m.length) {
+        return { ok: false, error: `${at} (${id}): modify must list distinct affected-location numbers between 0 and ${locs.length - 1}`, status: 400 };
+      }
+      const idx = [...(m as number[])].sort((a, b) => a - b);
+      for (const k of idx) {
+        // A location for which the Judge proposed no change has nothing to apply: the owner must state the change, or not approve it.
+        if (!locs[k].correction && !instruction) return { ok: false, error: `${at} (${id}): location ${k} proposes no change; add an instruction or do not approve it`, status: 400 };
+      }
+      approved = idx.map((k) => ({ index: k, ...locs[k] }));
+      scope = "locations";
+    }
+    out.approvedChanges.push({ id, ...(f.kind ? { kind: f.kind } : {}), category: f.category, severity: f.severity, ...(f.reviewPriority ? { reviewPriority: f.reviewPriority } : {}),
+      ...(f.artifact ? { artifact: f.artifact } : {}), ...(f.claim ? { claim: f.claim } : {}), problem: f.problem ?? "", ...(f.recommendation ? { recommendation: f.recommendation } : {}),
+      evidence: f.evidence, scope, approvedLocations: approved,
+      notApprovedLocations: locs.map((l, k) => ({ index: k, location: l.location })).filter((l) => !approved.some((a) => a.index === l.index)),
+      ...(instruction ? { instruction } : {}) });
+  }
+  if (unknown.length) return { ok: false, error: "unknown finding ids (Judge findings are JF-nn)", status: 400, ids: unknown.slice(0, 10) };
+  if (out.approvedChanges.length === 0) return { ok: false, error: "no modification is approved: accepting a finding does not authorize a document change", status: 400 };
+  out.undecidedFindingIds = findings.map((f) => f.id).filter((id) => !seen.has(id));
+  return { ok: true, value: out };
+}
+
+/** The file the reviser receives (selected-findings.json, schema 2). Self-describing: the approval scope and its rules travel with it. */
+export function selectionDocument(binding: { judgeRunId: string; findingsSha256: string; mode: "uploaded" | "run"; base: { name: string; sha256: string }[] }, d: ResolvedDecisions) {
+  return {
+    schema: "mira.selected-findings/2", binding,
+    rules: [
+      "Change the document ONLY for approvedChanges, and only at their approvedLocations (scope \"finding\": the finding as a whole). Everything else stays as it is.",
+      "An owner instruction applies only within its approved locations. It never authorizes any other change. If it conflicts with the sources or the approved scope, do not apply it; report it.",
+      "acceptedWithoutModification, rejected, deferred and undecided findings authorize NO document change.",
+      "Accepting a finding, or revising the document, does not mean that any clinical or operational issue is resolved, verified, signed or approved."
+    ],
+    approvedChanges: d.approvedChanges, acceptedWithoutModification: d.acceptedWithoutModification,
+    rejectedFindingIds: d.rejectedFindingIds, deferredFindingIds: d.deferredFindingIds, undecidedFindingIds: d.undecidedFindingIds
+  };
+}
+
+/**
+ * The base of an uploaded-document revision is exactly what the uploaded review examined: its recorded target, still present in the case with
+ * the recorded digest, and its recorded sources likewise. One target only in S2: a multi-target review is refused rather than guessed.
+ */
+export function checkUploadRevisionBase(review: { mode: string; targets: { name: string; sha256: string }[]; sources: { name: string; sha256: string; role: string }[] } | undefined,
+  files: { name: string; sha256: string }[]): { ok: true; target: { name: string; sha256: string } } | Fail {
+  if (!review || review.mode !== "uploaded") return { ok: false, error: "this Judge run is not a review of uploaded documents", status: 409 };
+  if (review.targets.length !== 1) return { ok: false, error: "revision of a review with several target documents is not supported: review one document per request to revise it", status: 409 };
+  const stale = [...review.targets, ...review.sources].filter((x) => !files.some((f) => f.name === x.name && f.sha256 === x.sha256)).map((x) => x.name);
+  if (stale.length) return { ok: false, error: "a reviewed document or source is no longer in the case with the reviewed digest", status: 409, ids: stale.slice(0, 10) };
+  return { ok: true, target: review.targets[0] };
+}
+
+/**
+ * Deterministic closure summary from the owner's decisions and the Judge's closure entries. Every approved location gets a status; one the
+ * Judge did not report is "not_reported", never assumed done. Open items are listed from the decisions. This is the state of the DOCUMENT
+ * correction only: it never says that an underlying clinical or operational issue is resolved.
+ */
+export function closureSummary(selection: { approvedChanges?: ApprovedChange[]; acceptedWithoutModification?: AcceptedWithoutChange[]; deferredFindingIds?: string[]; undecidedFindingIds?: string[]; rejectedFindingIds?: string[] },
+  fr: { closure?: ClosureEntry[]; unapprovedChanges?: UnapprovedChange[] }) {
+  const entries = fr.closure ?? [];
+  const items = (selection.approvedChanges ?? []).flatMap((c) => (c.scope === "finding" ? [undefined] : c.approvedLocations.map((l) => l.index)).map((index) => {
+    const hit = entries.find((e) => e.findingId === c.id && (index === undefined ? e.locationIndex === undefined : e.locationIndex === index));
+    return { findingId: c.id, ...(index !== undefined ? { locationIndex: index, location: c.approvedLocations.find((l) => l.index === index)!.location } : {}),
+      status: hit ? hit.status : "not_reported" as const, ...(hit ? { observation: hit.observation } : {}) };
+  }));
+  const approvedKeys = new Set(items.map((i) => `${i.findingId}#${i.locationIndex ?? ""}`));
+  const outOfScope = entries.filter((e) => !approvedKeys.has(`${e.findingId}#${e.locationIndex ?? ""}`)).map((e) => ({ findingId: e.findingId, ...(e.locationIndex !== undefined ? { locationIndex: e.locationIndex } : {}), status: e.status }));
+  const open = [
+    ...items.filter((i) => i.status !== "implemented").map((i) => ({ findingId: i.findingId, ...(i.locationIndex !== undefined ? { locationIndex: i.locationIndex } : {}), state: i.status })),
+    ...(selection.acceptedWithoutModification ?? []).map((a) => ({ findingId: a.id, state: a.state })),
+    ...(selection.deferredFindingIds ?? []).map((id) => ({ findingId: id, state: "deferred" })),
+    ...(selection.undecidedFindingIds ?? []).map((id) => ({ findingId: id, state: "undecided" }))
+  ];
+  return { items, unapprovedChanges: fr.unapprovedChanges ?? [], outOfScopeEntries: outOfScope, openItems: open, rejectedFindingIds: selection.rejectedFindingIds ?? [],
+    complete: items.length > 0 && items.every((i) => i.status === "implemented") && (fr.unapprovedChanges ?? []).length === 0,
+    statement: "Document-correction status only. It does not establish that any clinical or operational issue is resolved, verified, signed or approved." };
+}
+
+/** Echo-only closure entries: every approved location is reported as simulated, so the closure view can be exercised without a model. */
+export function simulatedClosure(selection: { approvedChanges?: ApprovedChange[] } | null) {
+  return (selection?.approvedChanges ?? []).flatMap((c) => (c.scope === "finding" ? [undefined] : c.approvedLocations.map((l) => l.index))
+    .map((index) => ({ findingId: c.id, ...(index !== undefined ? { locationIndex: index } : {}), status: "implemented", observation: "(simulated) no model compared the documents" })));
+}

@@ -64,7 +64,14 @@ Object.assign(STR, {
   related: "관련 문서", observation: "관찰", page: "페이지", basis: { text: "텍스트", structure: "구조", render: "렌더링 화면" },
   coverage: "시각 검토 범위", pagesInspected: "실제로 본 페이지", pagesTotal: "전체 페이지", noCoverage: "시각 검토 기록이 없습니다.",
   reviewBasis: { internal_document_review: "내부 문서 검토 — 근거 자료 대조 검증이 아닙니다", source_verification: "근거 자료 대조 검토" },
-  uploadReviewNoRevision: "업로드 문서 검토 결과입니다. 이 단계에서는 수정 요청을 지원하지 않습니다(검토 전용).",
+  uploadReviewNoRevision: "여러 문서를 함께 검토한 결과는 수정 요청을 지원하지 않습니다. 수정하려면 문서 하나씩 검토를 요청하세요.",
+  decision: "결정", decNone: "미결정", decAccepted: "수용", decRejected: "거부", decDeferred: "보류",
+  modifyLoc: "이 위치 수정 승인", modifyWhole: "이 지적 전체 수정 승인", instruction: "소유자 지시(승인한 위치 안에서만 적용)",
+  acceptNoModify: "수용만 하고 수정을 승인하지 않은 지적은 문서를 바꾸지 않으며, 확인·완료 대기 항목으로 남습니다.",
+  noModifyApproved: "수정을 승인한 위치가 없습니다. 수용만으로는 문서를 바꾸지 않습니다.",
+  reviewMode: "재검토 방식", modeIndependent: "독립 검토(이전 지적·결정·수정 메모 없이)", modeClosure: "종결 확인(승인한 수정이 반영됐는지 위치별 확인)",
+  closureTitle: "종결 확인 결과", closureStatus: { implemented: "반영됨", partially_implemented: "일부 반영", not_implemented: "반영 안 됨", not_reported: "보고 없음(반영으로 간주하지 않음)" },
+  unapproved: "승인 범위 밖 변경", openItems: "남은 항목", closureComplete: "승인한 모든 수정이 반영됐고 범위 밖 변경은 보고되지 않았습니다.",
   findingsStatus: { missing: "검토 결과 파일이 없습니다.", unreadable: "검토 결과 파일을 읽을 수 없습니다.", invalid: "검토 결과 파일이 형식 검사를 통과하지 못했습니다. 원본 파일은 보존되어 있습니다.",
     partial: "정상 완료되지 않은 검토의 부분 결과입니다. 완료된 검토가 아니며 수정 요청에 사용할 수 없습니다.", none: "검토가 완료되었고 보고된 발견 사항이 없습니다." },
   basisClaimed: "검토 방식(모델 보고)", recordedInputs: "실제로 제공된 입력", reviewedFiles: "검토 대상", sourceFiles: "참고 자료", noSourceFiles: "없음 (내부 문서 검토)",
@@ -822,14 +829,16 @@ function verificationBlock(v) {
 function judgeRequest(caseId, run, host) {
   const hasNotes = run.role === "writer" && (run.artifacts || []).some((a) => (a.name || "").toLowerCase() === "notes.md");
   const notes = hasNotes ? h("input", { type: "checkbox" }) : null;
-  return h("div", { class: "row" }, h("button", { class: "secondary", onclick: () => startJudge(caseId, run.runId, host, notes ? notes.checked : undefined) }, STR.askJudge),
-    notes ? h("label", { class: "row" }, notes, h("span", { class: "muted" }, STR.includeNotes)) : null);
+  // a revision run is re-reviewed either independently (default) or as a closure check of the approved changes
+  const mode = run.role === "revision" ? h("select", { "aria-label": STR.reviewMode }, h("option", { value: "independent" }, STR.modeIndependent), h("option", { value: "closure" }, STR.modeClosure)) : null;
+  return h("div", { class: "row" }, h("button", { class: "secondary", onclick: () => startJudge(caseId, run.runId, host, notes ? notes.checked : undefined, mode ? mode.value : undefined) }, STR.askJudge),
+    notes ? h("label", { class: "row" }, notes, h("span", { class: "muted" }, STR.includeNotes)) : null, mode);
 }
 
-async function startJudge(caseId, runId, host, includeWriterNotes) {
+async function startJudge(caseId, runId, host, includeWriterNotes, reviewMode) {
   const confirmHost = h("div"), msg = h("div", { class: "err" });
   host.append(confirmHost, msg);
-  const go = async (confirmPaid) => { msg.textContent = ""; clear(confirmHost); const r = await apiJson("POST", `/cases/${caseId}/judge`, { runId, ...(includeWriterNotes === undefined ? {} : { includeWriterNotes }), confirmPaid: confirmPaid === true }); await handleStart(r, caseId, confirmHost, msg, () => go(true)); };
+  const go = async (confirmPaid) => { msg.textContent = ""; clear(confirmHost); const r = await apiJson("POST", `/cases/${caseId}/judge`, { runId, ...(includeWriterNotes === undefined ? {} : { includeWriterNotes }), ...(reviewMode ? { reviewMode } : {}), confirmPaid: confirmPaid === true }); await handleStart(r, caseId, confirmHost, msg, () => go(true)); };
   await go(false);
 }
 
@@ -850,15 +859,28 @@ function findingsPanel(caseId, run, byId) {
   }
   if (st === "partial") box.append(h("div", { class: "err" }, STR.findingsStatus.partial));
   if (st === "none") box.append(h("div", { class: "muted" }, STR.findingsStatus.none));
-  const sel = (SEL[run.runId] ||= { apply: new Set(), reject: new Set(), notes: "", evidence: new Set() });
+  // owner decisions, bound to this exact findings.json (the server refuses them if the file changed)
+  const sel = (SEL[run.runId] ||= { d: {}, evidence: new Set(), sha: run.findingsSha256 });
   const row = (x) => {
-    const cbA = h("input", { type: "checkbox", checked: sel.apply.has(x.id), onchange: (e) => { if (e.target.checked) { sel.apply.add(x.id); sel.reject.delete(x.id); } else sel.apply.delete(x.id); } });
-    const cbR = h("input", { type: "checkbox", checked: sel.reject.has(x.id), onchange: (e) => { if (e.target.checked) { sel.reject.add(x.id); sel.apply.delete(x.id); } else sel.reject.delete(x.id); } });
+    const d = (sel.d[x.id] ||= { decision: "", modify: new Set(), instruction: "" });
+    const locs = Array.isArray(x.affectedLocations) ? x.affectedLocations : [];
+    const controls = h("div");
+    const draw = () => {
+      clear(controls);
+      if (d.decision !== "accepted") return;
+      const boxes = (locs.length ? locs.map((a, i) => [i, a.location]) : [[true, STR.modifyWhole]]).map(([k, label]) => h("label", { class: "row" },
+        h("input", { type: "checkbox", checked: d.modify.has(k), onchange: (e) => { if (e.target.checked) d.modify.add(k); else d.modify.delete(k); } }), h("span", null, locs.length ? `${STR.modifyLoc}: ${label}` : label)));
+      const ins = h("textarea", { "aria-label": STR.instruction, placeholder: STR.instruction, maxlength: 2000 }); ins.value = d.instruction; ins.addEventListener("input", () => { d.instruction = ins.value; });
+      controls.append(...boxes, ins);
+    };
+    const pick = h("select", { "aria-label": STR.decision, onchange: (e) => { d.decision = e.target.value; if (d.decision !== "accepted") { d.modify.clear(); d.instruction = ""; } draw(); } },
+      ...[["", STR.decNone], ["accepted", STR.decAccepted], ["rejected", STR.decRejected], ["deferred", STR.decDeferred]].map(([v, t]) => h("option", { value: v, selected: d.decision === v }, t)));
+    draw();
     const ev = Array.isArray(x.evidence) ? x.evidence.map((e) => h("div", { class: "muted" }, `${e.file || ""} ${e.location || ""}${e.page ? ` (${STR.page} ${e.page})` : ""}${e.quote ? ` — "${e.quote}"` : ""}${e.observation ? ` — ${STR.observation}: ${e.observation}` : ""}`)) : [];
     const loc = Array.isArray(x.affectedLocations) && x.affectedLocations.length ? h("div", null, `${STR.affected}:`, h("ul", null, x.affectedLocations.map((a) =>
       h("li", null, `${a.location} — `, a.correction ? `${STR.correction}: ${a.correction}` : h("i", null, `${STR.noChange}: ${a.noChange || ""}`))))) : null;
     const sop = x.sopClassification ? h("div", null, `${STR.sopClass}: `, h("b", null, x.sopClassification.label), h("span", { class: "muted" }, ` — ${x.sopClassification.source.file} ${x.sopClassification.source.location}${x.sopClassification.source.quote ? ` "${x.sopClassification.source.quote}"` : ""}`)) : null;
-    return h("tr", null, h("td", null, h("label", null, cbA, ` ${STR.apply}`), h("br"), h("label", null, cbR, ` ${STR.rejectF}`)),
+    return h("tr", null, h("td", null, pick, controls),
       h("td", null, h("div", null, h("b", null, x.id), " ", x.reviewPriority ? h("b", null, `${x.reviewPriority} `) : null, h("span", { class: `sev-${x.severity}` }, STR.sev[x.severity] || x.severity || ""), " ", h("span", { class: "pill" }, STR.cat[x.category] || x.category || ""), x.basis ? h("span", { class: "muted" }, ` ${STR.basis[x.basis] || x.basis}`) : null, x.confidence ? h("span", { class: "muted" }, ` ${STR.confidence}: ${x.confidence}`) : null),
         h("div", { class: "muted" }, `${x.artifact || ""} ${x.location ? `· ${x.location}` : ""}`), x.relatedArtifacts && x.relatedArtifacts.length ? h("div", { class: "muted" }, `${STR.related}: ${x.relatedArtifacts.join(", ")}`) : null,
         h("div", null, `${STR.claim}: ${x.claim || ""}`), h("div", null, `${STR.problem}: ${x.problem || ""}`),
@@ -876,20 +898,34 @@ function findingsPanel(caseId, run, byId) {
   const order = ["confirmed_defect", "risk", "verification_request", "editorial_suggestion", "finalization_check", "unclassified"];
   const groups = order.map((k) => [k, f.filter((x) => (x.kind || "unclassified") === k).sort((a, b) => String(a.reviewPriority || "P9").localeCompare(String(b.reviewPriority || "P9")))]).filter(([, xs]) => xs.length);
   for (const [k, xs] of groups) box.append(h("h3", null, `${STR.kindNames[k]} (${xs.length})`), h("table", null, h("tbody", null, xs.map(row))));
-  // revision request for the reviewed run; an upload review has no base run and is review only
-  const base = run.parentRunId;
-  if (!base) { box.append(h("div", { class: "muted" }, STR.uploadReviewNoRevision)); return box; }
+  // closure review: the server's per-location status from the owner decisions (document state only, never clinical resolution)
+  const cl = run.closure;
+  if (cl && cl.error) box.append(h("h3", null, STR.closureTitle), h("div", { class: "err" }, cl.error));
+  else if (cl) {
+    box.append(h("h3", null, STR.closureTitle), h("div", { class: "muted" }, cl.statement),
+      h("ul", null, cl.items.map((i) => h("li", { class: i.status === "implemented" ? "" : "err" }, `${i.findingId}${i.location ? ` · ${i.location}` : ""}: ${STR.closureStatus[i.status] || i.status}${i.observation ? ` — ${i.observation}` : ""}`))));
+    if (cl.unapprovedChanges.length) box.append(h("h3", null, STR.unapproved), h("ul", null, cl.unapprovedChanges.map((u) => h("li", { class: "err" }, `${u.location}: ${u.observation}${u.page ? ` (${STR.page} ${u.page})` : ""}`))));
+    if (cl.openItems.length) box.append(h("h3", null, STR.openItems), h("ul", null, cl.openItems.map((o) => h("li", null, `${o.findingId}${o.locationIndex !== undefined ? ` #${o.locationIndex}` : ""}: ${STR.closureStatus[o.state] || o.state}`))));
+    if (cl.complete) box.append(h("div", { class: "muted" }, STR.closureComplete));
+  }
+  // revision request: from a run review (base = the reviewed run) or from a single-document upload review (base = that document)
+  const uploaded = ri && ri.mode === "uploaded";
+  const base = uploaded ? null : run.parentRunId;
+  if (uploaded && ri.targets.length !== 1) { box.append(h("div", { class: "muted" }, STR.uploadReviewNoRevision)); return box; }
+  if (!uploaded && !base) return box;
   if (st && st !== "complete") return box;   // partial or empty results are not offered for revision (the server refuses them too)
-  const notes = h("textarea", { "aria-label": STR.revisionNotes, placeholder: STR.revisionNotes }); notes.value = sel.notes; notes.addEventListener("input", () => { sel.notes = notes.value; });
   const evBoxes = CASE.files.filter((x) => x.role === "evidence").map((x) => h("label", { class: "row" }, h("input", { type: "checkbox", checked: sel.evidence.has(x.name), onchange: (e) => { if (e.target.checked) sel.evidence.add(x.name); else sel.evidence.delete(x.name); } }), h("span", null, x.name)));
   const confirmHost = h("div"), msg = h("div", { class: "err" });
   const go = async (confirmPaid) => {
     msg.textContent = ""; clear(confirmHost);
-    if (!sel.apply.size) { msg.textContent = STR.selectFinding; return; }
-    const r = await apiJson("POST", `/cases/${caseId}/revise`, { baseRunId: base, judgeRunId: run.runId, applyIds: [...sel.apply], rejectIds: [...sel.reject], notes: sel.notes, evidence: [...sel.evidence], confirmPaid: confirmPaid === true });
+    const decisions = Object.entries(sel.d).filter(([, d]) => d.decision).map(([id, d]) => ({ id, decision: d.decision,
+      ...(d.decision === "accepted" && d.modify.size ? { modify: d.modify.has(true) ? true : [...d.modify].sort((a, b) => a - b) } : {}),
+      ...(d.decision === "accepted" && d.modify.size && d.instruction.trim() ? { instruction: d.instruction.trim() } : {}) }));
+    if (!decisions.some((d) => d.modify !== undefined)) { msg.textContent = STR.noModifyApproved; return; }
+    const r = await apiJson("POST", `/cases/${caseId}/revise`, { ...(base ? { baseRunId: base } : {}), judgeRunId: run.runId, findingsSha256: sel.sha, decisions, evidence: [...sel.evidence], confirmPaid: confirmPaid === true });
     await handleStart(r, caseId, confirmHost, msg, () => go(true));
   };
-  box.append(h("h3", null, STR.revisionTitle), notes, evBoxes.length ? h("div", null, h("div", { class: "muted" }, STR.revisionEvidence), evBoxes) : null, h("div", { class: "row" }, h("button", { onclick: () => go(false) }, STR.revise)), confirmHost, msg);
+  box.append(h("h3", null, STR.revisionTitle), h("div", { class: "muted" }, STR.acceptNoModify), evBoxes.length ? h("div", null, h("div", { class: "muted" }, STR.revisionEvidence), evBoxes) : null, h("div", { class: "row" }, h("button", { onclick: () => go(false) }, STR.revise)), confirmHost, msg);
   return box;
 }
 

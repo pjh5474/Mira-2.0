@@ -121,7 +121,7 @@ check("revision without a selected finding is refused", noSel.status === 400);
     && cv.reviewBasisClaimed === (sources.length ? "source_verification" : "internal_document_review") && cv.findingsStatus === "complete"
     && JSON.stringify(cv.reviewInputs?.targets.map((x) => x.name)) === JSON.stringify([target]) && cv.reviewInputs?.sources.length === sources.length);
   const noRev = await api("POST", `/cases/${cid}/revise`, { baseRunId: rid, judgeRunId: ur.data.runId, applyIds: [cv.findings[0].id] });
-  check("upload review cannot be revised (review only)", noRev.status === 409, `(${noRev.status})`);
+  check("upload review is not revised through a base run (it has none)", noRev.status === 409, `(${noRev.status})`);
   const ud = await (await fetch(`${B}/api/echo/${ur.data.runId}/diag/skills`, { method: "POST", headers: { authorization: `Bearer ${adm}`, "content-type": "application/json" }, body: "{}" })).text();
   check("upload review container: document-review + document Skills, no writer task Skill", /document-review/.test(ud) && /docx/.test(ud) && !["protocol-deviation-report", "document-revision", "custom-document-task", "document-edit-smoke"].some((w) => ud.includes(w)));
   const only = await api("POST", `/cases/${cid}/judge`, { targets: [target] });
@@ -131,11 +131,45 @@ check("revision without a selected finding is refused", noSel.status === 400);
   const sc = await api("POST", `/cases/${cid}/judge`, { runId: rid, scope: "e2e: section 1 only" });
   check("run review with a scope is accepted and the scope is recorded", sc.status === 202 && (await ledger()).find((r) => r.runId === sc.data.runId)?.reviewInputs?.scope === "e2e: section 1 only", `(${sc.status})`);
   await waitRun(cid, sc.data.runId);
+
+  // S2 (echo): revise the single-document upload review from per-finding decisions, then re-review independently and as a closure check
+  const ov2 = (await api("GET", `/cases/${cid}/runs/${only.data.runId}`)).data;
+  const byKind = (k) => ov2.findings.find((f) => f.kind === k);
+  const fix = byKind("confirmed_defect"), ask = byKind("verification_request"), opt = byKind("editorial_suggestion");
+  const decisions = [{ id: fix.id, decision: "accepted", modify: [0] }, { id: ask.id, decision: "accepted" }, { id: opt.id, decision: "deferred" }];
+  const stale = await api("POST", `/cases/${cid}/revise`, { judgeRunId: only.data.runId, findingsSha256: "0".repeat(64), decisions });
+  check("S2 decisions bound to a different findings.json are refused", stale.status === 409, `(${stale.status})`);
+  const acceptOnly = await api("POST", `/cases/${cid}/revise`, { judgeRunId: only.data.runId, findingsSha256: ov2.findingsSha256, decisions: [{ id: ask.id, decision: "accepted" }] });
+  check("S2 acceptance without an approved modification starts nothing", acceptOnly.status === 400, `(${acceptOnly.status})`);
+  const before = (await api("GET", `/cases/${cid}`)).data.files.find((f) => f.name === target);
+  const urv = await api("POST", `/cases/${cid}/revise`, { judgeRunId: only.data.runId, findingsSha256: ov2.findingsSha256, decisions });
+  check("S2 uploaded-document revision accepted", urv.status === 202, `(${urv.status} ${JSON.stringify(urv.data).slice(0, 120)})`);
+  const rvr = await waitRun(cid, urv.data.runId);
+  const rvEntry = (await ledger()).find((r) => r.runId === urv.data.runId);
+  check("S2 revision lineage: parent is the upload review; base is the reviewed case file by digest", rvr.status === "collected" && rvr.parentRunId === only.data.runId && rvEntry.revisionInputs?.mode === "uploaded"
+    && rvEntry.revisionInputs.base[0].name === target && rvEntry.revisionInputs.base[0].sha256 === before.sha256 && JSON.stringify(rvEntry.revisionInputs.approved) === JSON.stringify([{ id: fix.id, locations: [0] }]));
+  const after = (await api("GET", `/cases/${cid}`)).data.files.find((f) => f.name === target);
+  check("S2 the uploaded original is unchanged", after.sha256 === before.sha256 && after.key === before.key);
+  const ind = await api("POST", `/cases/${cid}/judge`, { runId: urv.data.runId });
+  await waitRun(cid, ind.data.runId);
+  const indEntry = (await ledger()).find((r) => r.runId === ind.data.runId);
+  check("S2 independent re-review: no decisions, reviser notes or before-version staged", ind.status === 202 && indEntry.reviewInputs?.purpose === "independent"
+    && !indEntry.inputNames.some((n) => /revision-notes|owner-decisions|selected-findings|before-revision/.test(n)), JSON.stringify(indEntry.inputNames));
+  const clo = await api("POST", `/cases/${cid}/judge`, { runId: urv.data.runId, reviewMode: "closure" });
+  await waitRun(cid, clo.data.runId);
+  const cloView = (await api("GET", `/cases/${cid}/runs/${clo.data.runId}`)).data;
+  const cloEntry = (await ledger()).find((r) => r.runId === clo.data.runId);
+  check("S2 closure re-review stages decisions, claims and the before-version under their own roles", clo.status === 202 && cloEntry.reviewInputs?.purpose === "closure"
+    && ["owner-decisions.json", "reviser-claims__revision-notes.md", `before-revision__${target}`].every((n) => cloEntry.inputNames.includes(n)), JSON.stringify(cloEntry.inputNames));
+  check("S2 closure view: one status per approved location; open items from the decisions; document state only", cloView.closure && cloView.closure.items.length === 1
+    && cloView.closure.openItems.some((o) => o.findingId === ask.id) && cloView.closure.openItems.some((o) => o.findingId === opt.id && o.state === "deferred") && /does not establish/.test(cloView.closure.statement), JSON.stringify(cloView.closure).slice(0, 200));
+  const badMode = await api("POST", `/cases/${cid}/judge`, { runId: rid, reviewMode: "closure" });
+  check("S2 reviewMode is refused for a Writer run", badMode.status === 400, `(${badMode.status})`);
 }
 
 // history preserved
 const view = (await api("GET", `/cases/${cid}`)).data;
-check("case keeps every run (writer, judge, revision) and the original artifacts", view.runs.length >= 7 && view.runs.some((r) => r.runId === rid && r.artifacts.length > 0));
+check("case keeps every run (writer, judge, revision) and the original artifacts", view.runs.length >= 10 && view.runs.some((r) => r.runId === rid && r.artifacts.length > 0));
 check("budget view present (estimate, spent/reserved/remaining)", view.budget.estimate === true && view.budget.perCaseUsd === status.budget.perCaseUsd && typeof view.budget.remainingUsd === "number");
 check("acknowledgements recorded with timestamps", view.acks.length >= 1 && view.acks[0].at > 0);
 const list = (await api("GET", "/cases")).data;

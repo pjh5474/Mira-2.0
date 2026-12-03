@@ -15,7 +15,7 @@ import {
 } from "../src/runtime/lifecycle.ts";
 import { parseBudget, parseDeadlineMs } from "../src/runtime/budget-config.ts";
 import { budgetOf, markUncertain, productionAttemptState, reconcileRun, releaseRun, reserveRun, settleRun } from "../src/studio/ledger-core.ts";
-import { canonicalId, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, simulatedFindings, unknownIds, uploadReviewKey, validateFindings } from "../src/studio/findings.ts";
+import { canonicalId, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, closureSummary, resolveDecisions, selectionDocument, simulatedClosure, simulatedFindings, unknownIds, uploadReviewKey, validateFindings } from "../src/studio/findings.ts";
 import { summarizeVerification } from "../src/studio/verification.ts";
 import { adminAuthorized, studioAuthorized } from "../src/studio/auth.ts";
 
@@ -541,3 +541,75 @@ test("F1: the review execution identity follows the pinned selection and scope, 
   assert.match(a, /^[0-9a-f]{16}$/);
 });
 
+
+// ---- S2: owner decisions and closure (pure) ----------------------------------------------------------------------------------------------
+const s2Findings = () => validateFindings({ findings: [
+  { id: "F-01", kind: "confirmed_defect", category: "evidence_correction", severity: "major", problem: "p", artifact: "d.docx", affectedLocations: [{ location: "s2", correction: "c2" }, { location: "s4", correction: "c4" }] },
+  { id: "F-02", kind: "finalization_check", category: "submission_blocker", severity: "minor", problem: "p", artifact: "d.docx", affectedLocations: [{ location: "sig", noChange: "at issue" }] },
+  { id: "F-03", kind: "editorial_suggestion", category: "format_defect", severity: "minor", problem: "p" }] }).findings;
+
+test("S2 decisions: only an explicit modify authorizes a change, and only at the named locations", () => {
+  const r = resolveDecisions(s2Findings(), [{ id: "JF-01", decision: "accepted", modify: [0] }, { id: "JF-02", decision: "accepted" }, { id: "JF-03", decision: "accepted", modify: true, instruction: "shorter" }], ["d.docx"]);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value.approvedChanges.map((a) => [a.id, a.scope, a.approvedLocations.map((l) => l.index), a.notApprovedLocations.map((l) => l.index)]), [["JF-01", "locations", [0], [1]], ["JF-03", "finding", [], []]]);
+  assert.deepEqual(r.value.acceptedWithoutModification.map((a) => [a.id, a.state]), [["JF-02", "accepted_pending_finalization"]]);
+  assert.deepEqual(r.value.undecidedFindingIds, []);
+  const doc = selectionDocument({ judgeRunId: "j", findingsSha256: "f", mode: "run", base: [] }, r.value);
+  assert.equal(doc.schema, "mira.selected-findings/2");
+  assert.equal("applyMode" in doc.approvedChanges[0], false);
+});
+
+test("S2 decisions: refusals are explicit and never repaired", () => {
+  const f = s2Findings();
+  const refuse = (d, base = ["d.docx"]) => { const r = resolveDecisions(f, d, base); assert.equal(r.ok, false, JSON.stringify(d)); return r.status; };
+  assert.equal(refuse([{ id: "F-01", decision: "accepted", modify: [0] }]), 400);                       // exact JF ids only
+  assert.equal(refuse([{ id: "JF-01", decision: "accepted" }]), 400);                                    // acceptance alone authorizes nothing
+  assert.equal(refuse([{ id: "JF-01", decision: "deferred", modify: [0] }]), 400);
+  assert.equal(refuse([{ id: "JF-01", decision: "accepted", modify: [] }]), 400);
+  assert.equal(refuse([{ id: "JF-01", decision: "accepted", modify: [-1] }]), 400);
+  assert.equal(refuse([{ id: "JF-01", decision: "accepted", modify: [0.5] }]), 400);
+  assert.equal(refuse([{ id: "JF-02", decision: "accepted", modify: [0] }]), 400);                       // noChange location without an instruction
+  assert.equal(refuse([{ id: "JF-03", decision: "accepted", modify: [0] }]), 400);                       // no locations: whole finding only
+  assert.equal(refuse([{ id: "JF-01", decision: "accepted", modify: [0], instruction: "   " }]), 400);
+  assert.equal(refuse([{ id: "JF-01", decision: "accepted", modify: [0] }], ["other.docx"]), 409);       // finding about another document
+  assert.equal(resolveDecisions(f, [{ id: "JF-02", decision: "accepted", modify: [0], instruction: "write the planned date" }], ["d.docx"]).ok, true);
+  assert.equal(refuse("JF-01"), 400);
+  assert.equal(refuse([null]), 400);
+});
+
+test("S2 uploaded base: one target, still present with the reviewed digest, sources unchanged", () => {
+  const files = [{ name: "a.docx", sha256: "1" }, { name: "s.txt", sha256: "2" }];
+  const rv = (o = {}) => ({ mode: "uploaded", targets: [{ name: "a.docx", sha256: "1" }], sources: [{ name: "s.txt", sha256: "2", role: "reference" }], ...o });
+  assert.deepEqual(checkUploadRevisionBase(rv(), files), { ok: true, target: { name: "a.docx", sha256: "1" } });
+  assert.equal(checkUploadRevisionBase(rv({ targets: [{ name: "a.docx", sha256: "1" }, { name: "s.txt", sha256: "2" }], sources: [] }), files).status, 409);
+  assert.equal(checkUploadRevisionBase(rv(), [{ name: "a.docx", sha256: "9" }, files[1]]).status, 409);
+  assert.equal(checkUploadRevisionBase(rv(), [files[0]]).status, 409);
+  assert.equal(checkUploadRevisionBase(rv({ mode: "run" }), files).status, 409);
+  assert.equal(checkUploadRevisionBase(undefined, files).status, 409);
+});
+
+test("S2 findings: closure and unapprovedChanges are optional and strictly checked", () => {
+  const base = { findings: [] };
+  assert.equal(validateFindings(base).closure, undefined);
+  const ok = validateFindings({ ...base, closure: [{ findingId: "JF-01", locationIndex: 1, status: "partially_implemented", observation: "o" }, { findingId: "F-02", status: "implemented", observation: "o", locationIndex: null }], unapprovedChanges: [{ location: "s7", observation: "o", page: null }] });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.closure.map((c) => [c.findingId, c.locationIndex]), [["JF-01", 1], ["JF-02", undefined]]);
+  for (const bad of [{ closure: [{ findingId: "JF-01", status: "done", observation: "o" }] }, { closure: [{ findingId: "JF-01", status: "implemented" }] }, { closure: [{ findingId: "JF-01", status: "implemented", observation: "o", locationIndex: -1 }] },
+    { closure: {} }, { unapprovedChanges: [{ location: "x" }] }, { unapprovedChanges: [{ location: "x", observation: "o", page: 0 }] }]) {
+    assert.equal(validateFindings({ ...base, ...bad }).ok, false, JSON.stringify(bad));
+  }
+});
+
+test("S2 closure summary: unreported is never done; document state only; open items from the decisions", () => {
+  const r = resolveDecisions(s2Findings(), [{ id: "JF-01", decision: "accepted", modify: [0, 1] }, { id: "JF-02", decision: "deferred" }], ["d.docx"]).value;
+  const sel = selectionDocument({ judgeRunId: "j", findingsSha256: "f", mode: "run", base: [] }, r);
+  const none = closureSummary(sel, {});
+  assert.deepEqual(none.items.map((i) => i.status), ["not_reported", "not_reported"]);
+  assert.equal(none.complete, false);
+  const all = closureSummary(sel, { closure: [{ findingId: "JF-01", locationIndex: 0, status: "implemented", observation: "o" }, { findingId: "JF-01", locationIndex: 1, status: "implemented", observation: "o" }] });
+  assert.equal(all.complete, true);
+  assert.deepEqual(all.openItems.map((o) => [o.findingId, o.state]), [["JF-02", "deferred"], ["JF-03", "undecided"]]);
+  assert.match(all.statement, /does not establish that any clinical or operational issue is resolved/);
+  assert.equal(closureSummary(sel, { closure: all.items.map((i) => ({ ...i, observation: "o" })), unapprovedChanges: [{ location: "x", observation: "o" }] }).complete, false);
+  assert.deepEqual(simulatedClosure(sel).map((c) => c.locationIndex), [0, 1]);
+});

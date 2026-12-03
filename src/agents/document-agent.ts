@@ -17,7 +17,7 @@ import DIAG_RENDER_PY from "../runtime/diag-render.py";
 import DIAG_ISOLATION_PY from "../runtime/diag-isolation.py";
 import VERIFY_DOCX_PY from "../runtime/verify-docx.py";
 import type { ArtifactRecord, RunRecord, TaskRequest } from "../tasks/types";
-import { simulatedFindings } from "../studio/findings";
+import { simulatedClosure, simulatedFindings } from "../studio/findings";
 import { authorizeProducedArtifact, documentProductionEnabled, ThinkProductionRun, WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../studio/document-production";
 import READ_ORIGINAL from "../runtime/read-original.py";
 import READER_LAUNCH from "../runtime/reader-launch.py";
@@ -26,6 +26,8 @@ import READER_SYSTEM from "../runtime/reader-system.txt";
 import { ORIGINAL_FILE_BYTES, ORIGINAL_INIT_MS, ORIGINAL_OUTPUT_BYTES, ORIGINAL_PROCESS_MS, ORIGINAL_READS_PER_TURN, originalKind, readerSelection, Reading, ReadDocumentInput, type DocumentReadRequest, type DocumentReadResult, type TurnReadOutcome } from "../runtime/document-reader";
 import { originalsEnabled, workspaceProfile, workspaceProfileReady } from "../runtime/think-accounting";
 import { ORIGINAL_PREFLIGHT_FIXTURES, ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId, type OriginalPreflightRecord } from "../runtime/original-reader-preflight";
+/** Closure-review context staged with its own role: never a source and never under review. */
+const CLOSURE_CONTEXT = /^(owner decisions|version before revision|reviser.s claimed changes)/;
 
 // ContainerEgress adds credentials outside the container; it must be exported from the main module (src/index.ts).
 
@@ -981,7 +983,11 @@ export class DocumentAgent extends DurableObject<Env> {
     const enc = new TextEncoder();
     const t0 = Date.now();
     if (role === "judge") {
-      const findings = simulatedFindings(names, roles);
+      // Closure review: report every approved location as simulated, from the owner decisions actually staged (no model compared anything).
+      const decisionsName = names.find((n) => /^owner decisions/.test(roles[n] ?? ""));
+      let selection: Parameters<typeof simulatedClosure>[0] = null;
+      if (decisionsName) { try { selection = JSON.parse(new TextDecoder().decode(await readFile(c, `${d.input}/${decisionsName}`))); } catch { selection = null; } }
+      const findings = { ...simulatedFindings(names.filter((n) => !CLOSURE_CONTEXT.test(roles[n] ?? "")), roles), ...(decisionsName ? { closure: simulatedClosure(selection), unapprovedChanges: [] } : {}) };
       await writeFile(c, `${d.output}/findings.json`, enc.encode(JSON.stringify(findings, null, 1)));
       await writeFile(c, `${d.output}/findings.md`, enc.encode("# Findings (ECHO SIMULATION)\n\nNo model ran. See findings.json.\n"));
       return { out: "simulated judge", ms: Date.now() - t0 };

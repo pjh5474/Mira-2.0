@@ -61,6 +61,13 @@ Do not derive one dimension from another.
   - Give the label as the procedure states it, with the procedure's file and location (and a short exact quote where possible).
   - Otherwise omit the field. Never infer a procedural classification from your priority or severity.
 
+## Evidence status and finding boundaries
+- **Decide the evidence status of each statement before choosing `kind`:** the sources *support* it, *contradict* it, or *do not establish* it either way.
+  - Only a contradicted statement, or a required item shown to be missing, is a `confirmed_defect` about the content.
+  - A statement the sources do not establish is not proof that the event did not happen. Report it as a `verification_request` or a `risk`, and say what record would settle it.
+- **A documentation defect needs an applicable requirement you can cite** (from the request, the template or a supplied procedure), such as "report X with the records reviewed". Report it apart from the uncertainty about the underlying event, and never word it as a finding about the event itself.
+- **One finding per issue.** Split items when their evidence, kind, remedy or the owner's likely decision differ, so that approving one never forces approving another. Keep places that share one issue and one remedy in a single finding, as `affectedLocations`. List only the places that are actually affected.
+
 Also keep the existing fields: `category` (as listed below), `severity` (`blocker`, `major` or `minor`, describing the effect on the document) and `confidence` (`high`, `medium` or `low`).
 
 `category` is exactly one of:
@@ -107,5 +114,17 @@ Also keep the existing fields: `category` (as listed below), `severity` (`blocke
 ```
    Omit optional fields that do not apply. Never fill `sopClassification` without a cited procedure.
 2. **`findings.md`:** a short human-readable summary, grouped by kind and ordered by priority. Each finding gives its affected locations and evidence, and the summary states which pages were visually inspected.
+
+## Closure review of a revision
+Only when the brief says this is a CLOSURE review. You then also receive, each with its own role:
+- the version before revision (reference only);
+- the owner decisions (`approvedChanges`, each with its `approvedLocations`; everything else in that file authorizes no change);
+- the reviser's notes (claims, not evidence).
+
+1. For every approved location, inspect the revised artifact yourself (text, structure and, where the change is visual, the rendered page) and compare it with the version before revision.
+2. Add to `findings.json` one `closure` entry per approved location: `{ "findingId": "JF-01", "locationIndex": 0, "status": "implemented" | "partially_implemented" | "not_implemented", "observation": "what you saw", "evidence": [ ... ] }`. Omit `locationIndex` when the approval covers the whole finding. Never mark a change implemented because the notes say so.
+3. List every difference from the version before revision that is not within an approved location in `unapprovedChanges`: `{ "location", "observation", "page" }`.
+4. Report new problems in the revised artifact as ordinary findings.
+5. A corrected document does not mean that the underlying clinical or operational issue is resolved, verified or approved. Never state that it is.
 
 Findings must be actionable and evidence-linked. Do not pad with trivial items. Do not rewrite, regenerate or modify the documents under review, and never modify files in input/. Do not sign, send or submit anything.

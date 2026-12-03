@@ -35,8 +35,31 @@ export interface CaseRun {
   documentProduction?: boolean;
   /** Judge runs: the authoritative split of what was reviewed (targets) and what was supplied as reference (sources), with pinned digests. */
   reviewInputs?: ReviewInputs;
+  /** Revision runs (S2): what was revised, against which findings and under which owner decisions, all pinned by digest (server-written). */
+  revisionInputs?: RevisionInputs;
 }
-export interface ReviewInputs { mode: "uploaded" | "run"; targets: { name: string; sha256: string }[]; sources: { name: string; sha256: string; role: string }[]; scope?: string }
+export interface ReviewInputs {
+  mode: "uploaded" | "run"; targets: { name: string; sha256: string }[]; sources: { name: string; sha256: string; role: string }[]; scope?: string;
+  /** Re-review of a revision run: closure verification (decisions and the reviser's notes staged with their own roles) or an independent review. */
+  purpose?: "closure" | "independent";
+  /** Closure reviews: the version before revision, the owner decisions and the reviser's claims, each staged under its own role. */
+  before?: { name: string; sha256: string }[];
+  decisions?: { name: string; sha256: string; key: string };
+  claims?: { name: string; sha256: string };
+}
+export interface RevisionInputs {
+  /** uploaded: the base is the case file an uploaded-document review examined; run: the base is a Writer or revision run's deliverables. */
+  mode: "uploaded" | "run";
+  /** decisions: per-finding owner decisions (selected-findings schema 2); legacy: applyIds/rejectIds (schema 1). */
+  schema: "decisions" | "legacy";
+  judgeRunId: string;
+  findingsSha256: string;
+  base: { name: string; sha256: string; key: string; origin: "case_file" | "run_artifact"; runId?: string }[];
+  sources: { name: string; sha256: string; role: string }[];
+  decisions: { key: string; sha256: string };
+  /** Approved modification scope: finding id and the approved affectedLocations indices ("finding" when the finding has no locations). */
+  approved: { id: string; locations: number[] | "finding" }[];
+}
 export interface CaseState {
   id: string; title: string; createdAt: number;
   acks: { id: string; at: number; expiresAt: number; remaining: number; text: string }[];
@@ -75,6 +98,7 @@ export type ReserveInput = {
   /** Bound all booking attempts, including confirmed zero-dispatch releases. */
   maxRoleBookings?: number;
   reviewInputs?: ReviewInputs;
+  revisionInputs?: RevisionInputs;
 };
 export const occupiesExecutionSlot = (r: CaseRun) =>
   !(r.settled && r.outcome === "not_started" && r.spentUsd === 0 && !r.uncertain && !r.unreconciled && !r.reconciliations?.length);
