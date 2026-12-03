@@ -491,7 +491,7 @@ S2 follows on the same case.
 
 | Class | Items (evidence) |
 | --- | --- |
-| **Demonstrated** (bounded synthetic cases; not held-out) | <ul><li>**Writer:**<ul><li>Harness document production with template preservation and editable DOCX (SIM-LINDEN, Task A comparison 2);</li><li>Direct Evidence on the owner-direct route (Experiment 1, E1).</li></ul></li><li>**Judge:**<ul><li>standalone review of uploaded documents with per-request targets, sources and scope;</li><li>typed findings;</li><li>source comparison with exact quotations;</li><li>actual multi-page visual inspection;</li><li>detection of planted visual and factual defects (S1, qualified).</li></ul></li><li>**Execution controls:** paired accounting, digest pinning, echo/live mode control and restoration (every paid envelope).</li><li>**Think:** project Q&A within a case, with no evidence-access failure (S0, qualified).</li><li>**Skills:** owner-approved agent-authored Skills (live PASS).</li></ul> |
+| **Demonstrated** (bounded synthetic cases; not held-out) | <ul><li>**Writer:**<ul><li>Harness document production with template preservation and editable DOCX (SIM-LINDEN, Task A comparison 2);</li><li>Direct Evidence on the owner-direct route (Experiment 1, E1): the evidence-access defects were removed; clinical acceptance is unresolved pending adjudication.</li></ul></li><li>**Judge:**<ul><li>standalone review of uploaded documents with per-request targets, sources and scope;</li><li>typed findings;</li><li>source comparison with exact quotations;</li><li>actual multi-page visual inspection;</li><li>detection of planted visual and factual defects (S1, qualified).</li></ul></li><li>**Execution controls:** paired accounting, digest pinning, echo/live mode control and restoration (every paid envelope).</li><li>**Think:** project Q&A within a case, with no evidence-access failure (S0, qualified).</li><li>**Skills:** owner-approved agent-authored Skills (live PASS).</li></ul> |
 | **Partially demonstrated** | <ul><li>Owner-directed revision of a Writer run: one formatting revision (SIM-LINDEN).</li><li>The revise route with selected findings: paid verified once (Gate 2).</li><li>Re-review of a revision run: implemented but never exercised for closure.</li><li>Think version and applicability reasoning (S0 A2/C2 gaps).</li><li>Think deadline and obligation synthesis (S0 C1 gaps).</li></ul> |
 | **Confirmed deficiencies** | <ul><li>Uploaded-document reviews cannot be revised.</li><li>Approval cannot express accept-without-modify or deferral, and cannot approve part of a finding.</li><li>Re-review does not receive the owner's decisions, so it cannot report closure.</li><li>The Think-coordinated path cannot carry user-designated evidence (8-file cap; F1).</li><li>Verification uses the first template (F7).</li><li>The Judge's evidence-status classification: unsupported claims are labelled `confirmed_defect` (SIM-ALDER criterion 8, A-Q1, A-Q2).</li><li>Finding granularity: issues are bundled (A-Q3).</li><li>Think synthesis: merged deviations, event conflation, missed duties (S0).</li><li>Think review of drafts (SIM-LINDEN Think review, SIM-ORCHARD: FAIL).</li></ul> |
 | **Architectural hypotheses** (ADR-51 candidates) | <ul><li>Think Consultation from Writer, Judge and Revision.</li><li>A Soul layer formalizing `WORKSPACE_INSTRUCTIONS` and `clinical-core`.</li><li>Company Knowledge as a controlled SOP and Working File layer.</li><li>Conversation-scoped Think identity, with private memory kept separate from shared project and site context.</li><li>Composition through sub-agents, scheduling and workflows.</li></ul> |
@@ -510,7 +510,7 @@ S2 follows on the same case.
 | **2. Integrity, authorization, safety or user control** (correct now or within the milestone that touches it) | <ul><li>The approval mechanism cannot express exact owner intent: modify is implied by Apply; `applyMode` is derived from the legacy `category`, not from an owner decision; partial approval of bundled findings is impossible (F-05).</li><li>In re-review, `revision-notes.md` is staged as an "artifact under review" (role confusion, and potential anchoring).</li><li>Verification against the wrong template (F7).</li><li>Before multi-user use: the shared paid switch, concurrency, I2 detection delay.</li></ul> | <ul><li>Approval, re-review roles and inputs: **S2**.</li><li>F7: **S3** (or S2 if its cases need two templates; decision O-6).</li><li>Operational items: the **readiness milestone**.</li></ul> |
 | **3. General reasoning deficiencies** (likely to remain after integration) | <ul><li>Evidence status: supported, contradicted or not established (A-Q1, A-Q2).</li><li>Finding decomposition (A-Q3).</li><li>Think synthesis: merged issues, event types (S0).</li></ul> | <ul><li>**S2 touches the review Skill anyway** (closure section), and closure reporting needs the same three-way vocabulary. So one generic definition of the evidence status and one decomposition rule are proposed there (O-3).</li><li>Think synthesis goes to the CI workstream.</li><li>All of these are reassessed in the integrated system.</li></ul> |
 | **4. Knowledge and context limitations** (reassess after CI, CK and TC are available) | <ul><li>Procedural claims made without a procedure (Q1, Q2).</li><li>Priority and severity not grounded in procedure (F-01 "major").</li><li>Limitations not separating record consistency from the underlying records (Q3, A-Q5).</li><li>S0 missed duties and deadlines from procedures.</li><li>Experiment 1 A3-authority.</li><li>SIM-KESTREL company-knowledge use.</li></ul> | **Documented, not tuned.** Reassessment point: the integrated evaluation (9.4, I-E). |
-| **5. Minor quality observations** (do not delay progress) | <ul><li>A-Q4: location precision.</li><li>Q4: the unnecessary "unnumbered" caveat.</li><li>Q6: `findings.md` fidelity, improved in SIM-ALDER.</li><li>F-03's extra correction.</li><li>Docx Skill not invoked (Q5, A-Q6). Mitigated: the deterministic `verify-docx.py` runs the docx Skill's `validate.py` on DOCX deliverables whenever a template is staged, whatever the model does.</li><li>Render-check script portability.</li></ul> | Recorded; reassessed opportunistically |
+| **5. Minor quality observations** (do not delay progress) | <ul><li>A-Q4: location precision.</li><li>Q4: the unnecessary "unnumbered" caveat.</li><li>Q6: `findings.md` fidelity, improved in SIM-ALDER.</li><li>F-03's extra correction.</li><li>Docx Skill not invoked, and its validation script not run (Q5, A-Q6). **Not mitigated for reviews:** a Judge run's deliverables are only `findings.json` and `findings.md`, so the deterministic `verify-docx.py` (which runs the docx Skill's `validate.py`) never applies to the reviewed target. Neither Judge run has a `verification` block, so target validation was not performed in 2 of 2 runs. The deterministic check does apply to S2 **revision** outputs, because they are DOCX deliverables, when a template is staged.</li><li>Render-check script portability.</li></ul> | Recorded; reassessed opportunistically |
 
 ### 9.3 Priorities and dependencies
 
@@ -547,6 +547,38 @@ Each step is separately authorized.
 | **Readiness** | The operational requirements in 9.1, then the product UI and the internal demo | Verified before any multi-user use |
 
 **Explicitly deferred:** F10 proactive features, Living Status Report, NAS, K2 Streams, Basin, cross-case library, the deterministic verifiers (D8), and Studio UX work.
+
+### 9.5 Clinical Intelligence and Company Knowledge, revisited with SIM-LINDEN and SIM-ALDER
+
+**Four layers, kept distinct:**
+
+| Layer | What it is | Observations it bears on |
+| --- | --- | --- |
+| General clinical and CRA workflow knowledge | Soul and Clinical Skills | <ul><li>Severity and priority grounding (F-01 "major").</li><li>S0 synthesis guidance.</li></ul> |
+| Controlled company SOP and Working File knowledge | Company Knowledge | <ul><li>Q1 and Q2: procedural claims made without a procedure.</li><li>Approval and signature requirements.</li><li>Training-documentation requirements.</li></ul> |
+| Study- and site-specific context | Project Context | F-04: who is responsible for follow-up, and how (SOP plus study context) |
+| Evidence of actual events | Case records, visit records, registers | A-Q5: consistency with the supplied record is not verification of the underlying records |
+
+**The principle:** knowing a procedural requirement does not establish that the corresponding event occurred.
+- Think may supply procedural guidance, for example "the procedure requires training records to be reviewed before stating completion".
+- That guidance can justify a documentation finding that cites the requirement.
+- It can never establish whether staff were trained.
+- Consultation output is advisory and enters a run as a labelled input, never as evidence.
+- The Judge still decides from the documents (ADR-51 §2).
+- Writer, Judge and Revision keep their responsibilities. Think supplies knowledge and context, and does not review or revise.
+
+**Would a limited CK or TC investigation materially improve the next evaluation?**
+- **Yes, for class 4:**
+  - Q1 and Q2;
+  - the grounding of severity and priority;
+  - the F-04 responsibility question;
+  - possibly A-Q5, through a limitation template from the procedure.
+- **No, for class 3:**
+  - A-Q1 and A-Q2 (supported, contradicted or not established);
+  - A-Q3 (decomposition).
+
+  These are reasoning issues that knowledge does not fix. That is also why O-3 puts one generic evidence-status definition into S2, instead of waiting for integration.
+- **Hence:** R-CI is investigated in parallel with S2, and integration comes before S3 and before the integrated reassessment.
 
 ## 10. S2 proposal: approve, revise and re-review (2026-12-03)
 
@@ -610,6 +642,7 @@ One record per finding, held in the existing `selected-findings.json` (no new st
 | D2. Owner instructions (free text) | Exists today (one note per revise request) | Ambiguous; not enforceable or checkable |
 | **D3. Approval by `affectedLocations` index** | Reuses an existing field. SIM-ALDER F-05 already separated the "title" and "footer" locations, so approving only the footer was expressible. Deterministic record of intent. | Only as fine as the Judge's locations |
 | D4. A new per-change approval framework | Precise | A new structure with no demonstrated need beyond D3. **Not proposed.** |
+| D5. Agents SDK human-in-the-loop (`node_modules/agents/docs/human-in-the-loop.md`): Workflow `waitForApproval()`, `needsApproval` on chat tools | Native, durable approval gates | <ul><li>Approve or reject per gate, inside one Workflow or chat tool call.</li><li>S2 approvals are multi-valued per finding and per location, and span separate Harness runs.</li><li>They are already enforced by the Worker and the ledger.</li><li>Adopting it would add a Workflow orchestration layer.</li></ul> **Considered, not adopted.** Reconsider if review → revision → re-review becomes an automated chained process. |
 
 **Recommendation:** D3 (location-level `modify`) as the control, plus D1 as one generic Skill sentence, with a per-finding `instruction` for precision.
 - **When the locations themselves are bundled:** the owner defers or rejects, and can request a fresh review.
@@ -660,6 +693,16 @@ Two modes on the existing Judge route, chosen per request:
 - whether the reviser honours location-level scope;
 - whether the Judge's own comparison catches unintended changes without the deferred deterministic diff (D8);
 - whether one generic evidence-status sentence changes classification. That is reassessed in I-E, not tuned.
+- **Findings with no `affectedLocations`** (v1 or preserved findings): `modify` then means approval of the whole finding, which is the current behaviour.
+- **B2 changes what `parentRunId` means:** for an uploaded base it is the Judge run, and otherwise the base run. `priorDraftInputs`, preview reuse (`#reusePreview`) and re-review staging must handle both, and need tests.
+
+**Explicitly deferred from S2:**
+- a deterministic DOCX diff (D8): acceptance uses Claude Code's offline diff instead;
+- `revision.json`;
+- a per-change approval framework (D4);
+- Workflow-based approval (D5);
+- F7, unless O-6 decides otherwise;
+- Studio UX beyond the minimum controls.
 
 ## 11. S2 acceptance criteria and evaluation plan (proposed)
 
@@ -668,7 +711,13 @@ Two modes on the existing Judge route, chosen per request:
 - **Semantic quality** is judged independently from a packet, as in S1.
 
 **Fresh synthetic cases.**
-- **Authorship:** documents can be developer-built, but they must not reuse the SIM-ALDER or SIM-LINDEN structure, defects or wording. The owner, or an independent session, predeclares the **approval decisions** and the semantic expectations before any run. Expected Tier 1 outcomes then follow mechanically from those decisions.
+- **Authorship:** documents can be developer-built, but they must not reuse the SIM-ALDER or SIM-LINDEN structure, defects or wording.
+- **Predeclaration, in two stages:**
+  - **Before any run:** the owner, or an independent session, predeclares the intended decision for each **planted issue** (accept and modify, accept without modify, reject, defer, partial), together with the semantic expectations.
+  - **After the review, before the revision:** decisions attach to Judge finding IDs (`JF-nn`) and `affectedLocations` indices, which exist only after the review. So the owner maps each finding to a planted issue, or to "other", and **freezes that mapping and the resulting decisions** before starting the revision.
+  - Tier 1 expectations then follow mechanically from the frozen decisions.
+- **Non-exercise rule:** if the review produces no finding that would exercise a planned decision (for example, no two-location finding for the partial test), that test is recorded as **not exercised**. There is no retry and no fixture tuning.
+- **Triggering the unsupported correction:** the Judge is unlikely to propose a change the sources cannot support, so this test is triggered through the owner's `instruction` field. The owner asks for a change that the sources contradict, or that they do not establish. The expected result is `not_applied` in `revision-notes.md` with a reason, and `not_implemented` in closure.
 - **S2-A, uploaded-document revision:** a 3–5-page synthetic document of a different type, for example a monitoring follow-up letter with an action table, plus an evidence file and a template. It includes:
   - a factual error correctable from the evidence;
   - a structural or visual defect;
@@ -676,7 +725,7 @@ Two modes on the existing Judge route, chosen per request:
   - a finding with two locations that are approved differently;
   - a plausible non-defect.
 - **S2-B, Writer-run revision and robustness:** a short Writer draft (or an uploaded second document), with:
-  - a correction the sources cannot support (the expected result is `not_implemented`, with a reason);
+  - an owner-instructed correction the sources cannot support (the expected result is `not_implemented`, with a reason);
   - a deferred finding;
   - a rejected finding;
   - an accepted `finalization_check` with no modify.
