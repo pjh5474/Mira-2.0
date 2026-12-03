@@ -22,6 +22,7 @@ import { budgetOf, type CaseFile, type CaseRun, type CaseState, type Limits, typ
 import { digest, readPublishedWorkbook, timelineName, workspaceWorkbookName, XLSX_MIME } from "../utilities/timeline/think-workbook";
 import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText, representationBodyLimit, representationInput, sourceAvailability, validSourceText } from "./think-sources";
 import { approvedSkills } from "./authored-skills";
+import { startupBreakdown } from "../runtime/startup";
 import { checkDesignation, checkStagedSet, originOfKey, stagingCorrespondence, resolveOutputPlan, resolveProductionBinding, revisionOutputPlan, BLOCKING_CONFLICTS, REQUEST_ROLE, type Origin, type OutputPlan, type RunAudit } from "./output-binding";
 import { documentProductionEnabled, productionResult, productionRunId, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
@@ -88,7 +89,7 @@ function runView(rec: RunRecord, entry: CaseRun | undefined) {
     elapsedMs: t.submittedAt ? end - t.submittedAt : 0, finished: terminal,
     // Execution outcome and artifact availability are separate: only a succeeded run's artifacts are usable by the normal Judge/Revision workflow.
     outcome, artifactsUsable: !!rec.artifactsAvailable && outcome === "succeeded", partial: terminal && outcome !== "succeeded" && deliverables.length > 0,
-    timings: { initMs: t.stagedAt && t.submittedAt ? t.stagedAt - t.submittedAt : null, agentMs: t.settledAt && t.stagedAt ? t.settledAt - t.stagedAt : null, collectMs: t.collectMs ?? null, previewMs: t.previewMs ?? null },
+    timings: { startup: startupBreakdown(t), initMs: t.stagedAt && t.submittedAt ? t.stagedAt - t.submittedAt : null, agentMs: t.settledAt && t.stagedAt ? t.settledAt - t.stagedAt : null, collectMs: t.collectMs ?? null, previewMs: t.previewMs ?? null },
     usage: { cliCostUsd: rec.usage.live?.costUsd ?? null, estimatedCostUsd: rec.costUsd ?? rec.guard?.lastCostUsd ?? null, tokens: log, note: "estimate, not provider billing" },
     guard: { limitUsd: rec.limitUsd ?? null, lastCostUsd: rec.guard?.lastCostUsd ?? null, abortReason: rec.guard?.abortReason ?? null },
     ledger: entry ? { reservedUsd: entry.reservedUsd, spentUsd: entry.spentUsd, settled: entry.settled, unreconciled: entry.unreconciled, uncertain: !!entry.uncertain, reconciled: (entry.reconciliations?.length ?? 0) > 0, outcome: entry.outcome ?? null } : null,

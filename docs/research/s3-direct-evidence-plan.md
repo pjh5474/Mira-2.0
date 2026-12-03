@@ -367,3 +367,25 @@ The shared rules are one pure module, `src/studio/output-binding.ts`, used by th
 5. A `null`-bound DOCX is marked not-applicable rather than validated without a template.
 6. Owner-direct `outputs` is limited to 10 entries; reserved names are the platform's supplementary outputs.
 7. Pre-S3 proposals are bound at production start by the same rule, with 409 on ambiguity.
+
+### 9.6 Echo deployment and owner acceptance (2026-12-03)
+
+**Accepted locally** by the owner at `715b9b2`; echo deployment authorized.
+- **Deployment.** `71121956` (code of `715b9b2`) exposed one echo-only defect: the per-binding stand-in failed on a same-file copy, so the bound run produced no outputs. Fixed in `e2ff062` and redeployed as **`f849647d-3d72-42c5-96db-4f84765e558c`**: echo, paid execution off, Think off. The served `studio.js` is byte-identical to `app.js.txt`.
+- **Regression.** `studio-auth` 30/30. `studio-e2e` 55/55 on both deployments.
+- **Focused check** (`runs/s3/deploy/s3-deployed-check.mjs`; synthetic case `case-ea04d977…`): **22/24 as run**.
+  - **Passed:**
+    - refusals before reservation: two templates without outputs, a binding to a non-template, duplicate output names, a reserved name, a duplicate file, and combined size over 100 MiB naming all 7 files;
+    - each DOCX verified only against its own template, with the digest in the scope;
+    - the INFERRED label;
+    - a missing template-less DOCX reported as failed;
+    - the audit pinned to case digests, with the staging correspondence `matches`;
+    - `notes.md` excluded from a run review by default and included on opt-in;
+    - the S2 run-path revision, with the staged decisions digest equal to the ledger digest;
+    - uploaded revision: one template gives `resolved-at-revision`, two templates are refused with 409 and nothing reserved.
+  - **Two assertions were wrong in the check script, not in the product.** They were re-evaluated against the retained results (`runs/s3/deploy/assertion-dispositions.json`), not rerun:
+    1. W1 expected `structural_ok`. The truthful level is `limited`, with no hard failure: the synthetic templates have no content controls, and the echo stand-in leaves the action-log grid unchanged.
+    2. The inherited-binding check compared the `null` digest of the template-less `visit-summary.md` with an undefined value. All three bindings are `inherited`, with correct digests.
+- **Not exercisable in echo:** Think designation and `request.md` (local Think runtime only); the paid confirmation (covered by the shim and client tests).
+- **Owner acceptance case:** `case-235c31c3-92b1-40c4-bdb7-ea02c1cb2159`, "SIM-PLOVER S3 acceptance (synthetic, echo)". It holds two DOCX templates, three evidence files and one reference file, and has no runs. The checklist is in the handoff.
+

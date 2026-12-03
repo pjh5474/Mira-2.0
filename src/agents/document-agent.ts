@@ -3,12 +3,14 @@ import { ContainerHarness, claudeCode, echoAgent, type ContainerAgent } from "ag
 import { Lifecycle, LifecycleCapability, type LifecycleJobContext, type LifecycleJobOutcome } from "agents/lifecycle";
 import { checkGate } from "../runtime/gate";
 import { gatewayConfigured, gatewayConnection } from "../runtime/gateway";
-import { DOCUMENT_SETUP, setupFor, JUDGE_CONVENTIONS, LEAN_DISALLOWED_TOOLS, RUN_CONVENTIONS } from "../runtime/setup";
+import { CLAUDE_CODE_VERSION, DOCUMENT_SETUP, setupFor, JUDGE_CONVENTIONS, LEAN_DISALLOWED_TOOLS, RUN_CONVENTIONS } from "../runtime/setup";
 import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
 import { classifyOutcome, guardPlan, isTerminal, paidStartRefusal, settlementFor, type RunOutcome } from "../runtime/lifecycle";
 import { parseDeadlineMs } from "../runtime/budget-config";
 import type { CaseFile, DocRole as Role } from "../studio/ledger-core";
-import { collect, dirs, probeToolchain, readFile, readSessionTrace, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
+import { roundtripArgs } from "../runtime/startup";
+import { checkAgentImage, imageObservation, imageRoleOf, prebuiltImages } from "../runtime/agent-image";
+import { collect, dirs, probeToolchain, readFile, readSessionTrace, readStartup, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
 import { TASK_SKILLS } from "../tasks/skills";
 import ROUNDTRIP_PY from "../runtime/roundtrip.py";
 import DIAG_SKILLS_PY from "../runtime/diag-skills.py";
@@ -113,7 +115,7 @@ export class DocumentAgent extends DurableObject<Env> {
       // Echo adapter (no model, no egress, no credentials) on the SAME image/setup steps as the Claude path (incl. the Claude Code
       // install step), so a free test exercises the real environment and shares its setup-snapshot key (the key covers image, steps
       // and daemon, not the adapter). The dummy key is never used: only `.image` is taken from this preset.
-      return { ...echoAgent(), image: claudeCode({ apiKey: "unused-echo", setup: setupFor(roleOf(this.ctx.id.name)) }).image };
+      return { ...echoAgent(), image: this.#prebuiltImage() ?? claudeCode({ apiKey: "unused-echo", setup: setupFor(roleOf(this.ctx.id.name)) }).image };
     }
     const maxTurns = Number(this.env.MIRA_MAX_TURNS) || 60;
     const role = roleOf(this.ctx.id.name);
@@ -128,10 +130,19 @@ export class DocumentAgent extends DurableObject<Env> {
       appendSystemPrompt: role === "judge" ? JUDGE_CONVENTIONS : RUN_CONVENTIONS,
       // Lean profile (opt-in): also drop orchestration tools a document run never uses (measured -19.9k fixed-context tokens).
       disallowedTools: ["WebFetch", "WebSearch", ...(this.env.MIRA_TOOL_PROFILE === "lean" || role === "judge" ? LEAN_DISALLOWED_TOOLS : [])],
+      version: CLAUDE_CODE_VERSION,
       setup: setupFor(role)
     });
     // No client-side retry storms: Claude Code's own API retries off (checked: CLAUDE_CODE_MAX_RETRIES in 2.1.289).
-    return { ...agent, env: { ...agent.env, CLAUDE_CODE_MAX_RETRIES: "0" } };
+    return { ...agent, image: this.#prebuiltImage() ?? agent.image, env: { ...agent.env, CLAUDE_CODE_MAX_RETRIES: "0" } };
+  }
+
+  /** The role's prebuilt image (SDK custom image), when prebuilt images are on and one is configured. start() refuses a run when they are on
+   *  and the image or its Skills digest is missing or stale, so the managed runtime setup is never a silent fallback for a run. */
+  #prebuiltImage(): { kind: "custom"; image: string } | null {
+    if (!prebuiltImages(this.env) || this.ctx.id.name === TEMPLATE_NAME) return null;
+    const image = this.ctx.container?.images?.[imageRoleOf(roleOf(this.ctx.id.name))];
+    return image ? { kind: "custom", image } : null;
   }
 
   /** Internal capability. The named object and its container belong to one already-booked Think turn. */
@@ -459,6 +470,10 @@ export class DocumentAgent extends DurableObject<Env> {
     if (opts.simulateOutput && gate.runtime !== "echo") throw new Error("simulateOutput is only allowed with the echo runtime");
     if (opts.seedBogus && gate.runtime !== "echo") throw new Error("seedBogus is only allowed with the echo runtime");
     if (!TASK_SKILLS[req.task]) return this.#refuse(rec, `unknown task ${req.task}`);
+    // Prebuilt images: the configured image and its declared task Skills must match the code before any container or model work.
+    const img = await checkAgentImage(this.env, this.ctx.container?.images, roleOf(this.ctx.id.name));
+    if (!img.ok) return this.#refuse(rec, img.reason);
+    if (img.image) rec.agentImage = { expected: { image: img.image, skillsSha256: img.skillsSha256, role: imageRoleOf(roleOf(this.ctx.id.name)) } };
     if (req.inputs.length === 0 || req.inputs.length > MAX_INPUT_FILES) {
       return this.#refuse(rec, "input file count out of range");
     }
@@ -731,6 +746,15 @@ export class DocumentAgent extends DurableObject<Env> {
     const stage = async (): Promise<string | null> => {
       try {
         const t0 = Date.now();
+        if (rec!.agentImage) {
+          // Evidence that this container runs the expected image with the expected task Skills; a mismatch stops before inputs are staged.
+          const c = this.ctx.container!;
+          const observed = (await c.inspect().catch(() => undefined))?.image;
+          const manifest = await readText(c, ["cat", "/opt/mira-image.json"]).catch(() => null);
+          const obs = imageObservation(rec!.agentImage.expected, observed, manifest);
+          rec = await this.#save({ ...rec!, agentImage: { ...rec!.agentImage, observed: obs } });
+          if (!obs.ok) return `staging failed: the container's image or baked task Skills do not match the run (${obs.imageMatches ? "skills" : "image"})`;
+        }
         const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
         await stageRun(this.ctx.container!, runId, files, {}, st.brief); // task Skills are baked into the snapshot (setup.ts)
         rec = await this.#save({ ...rec!, status: "running", timings: { ...rec!.timings, stagedAt: Date.now(), stageMs: Date.now() - t0 } });
@@ -819,6 +843,7 @@ export class DocumentAgent extends DurableObject<Env> {
     const tp = Date.now();
     const toolchainProbe = await probeToolchain(c);
     const probeMs = Date.now() - tp;
+    const startup = await readStartup(c); // S3 workflow (candidate 6): provisioning vs runtime installation vs readiness
     const restoration = await this.#restoration(c);
     if (restoration === "restored-from-template") await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateReportOk().catch(() => undefined);
     const sessionLog = await readSessionUsage(c); // durable, includes cache tokens when the CLI logged them
@@ -859,7 +884,7 @@ export class DocumentAgent extends DurableObject<Env> {
         usage: { ...rec.usage, sessionLog },
         ...(collectError ? { collectError } : {}),
         status: ok ? "collected" : "settled",
-        timings: { ...rec.timings, collectedAt: Date.now(), probeMs, previewMs: post.previewMs, ...(scriptMs !== undefined ? { scriptMs } : {}), collectMs: Date.now() - tc - post.previewMs - post.verifyMs },
+        timings: { ...rec.timings, collectedAt: Date.now(), probeMs, ...(startup ? { startup } : {}), previewMs: post.previewMs, ...(scriptMs !== undefined ? { scriptMs } : {}), collectMs: Date.now() - tc - post.previewMs - post.verifyMs },
         ...(post.verification ? { verification: post.verification } : {})
       }
     });
@@ -1048,12 +1073,10 @@ export class DocumentAgent extends DurableObject<Env> {
     const d = dirs(runId);
     const script = `${d.work}/roundtrip.py`;
     await writeFile(c, script, new TextEncoder().encode(ROUNDTRIP_PY));
-    // With a per-binding directory, the edited copy stays in that directory and the renders go to a subdirectory: the script copies the
-    // edited DOCX from its work directory into its output directory, which must therefore differ (a same-file copy fails).
-    const render = outDir ? `${outDir}/render` : d.output;
-    if (outDir) await (await c.exec(["mkdir", "-p", render], { user: "agent", stdout: "ignore", stderr: "ignore" })).exitCode;
+    const rt = roundtripArgs(d, name, outDir); // work and output directories always differ (tested: scripts/test-dev-loop.mjs)
+    if (rt.mkdir) await (await c.exec(["mkdir", "-p", rt.mkdir], { user: "agent", stdout: "ignore", stderr: "ignore" })).exitCode;
     const t0 = Date.now();
-    const p = await c.exec(["python3", "-I", script, `${d.input}/${name}`, outDir ?? d.work, render], { user: "agent", stdout: "pipe", stderr: "pipe", env: { HOME: "/home/agent" } });
+    const p = await c.exec(["python3", "-I", script, ...rt.args], { user: "agent", stdout: "pipe", stderr: "pipe", env: { HOME: "/home/agent" } });
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exitCode]);
     return { code, out: out.slice(0, 4000), err, ms: Date.now() - t0 };
   }

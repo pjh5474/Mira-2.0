@@ -27,4 +27,8 @@ interface Env {
   /** Experiment envelope shared by ALL cases: id (a-z, 0-9, "-") and the cumulative cap in USD. Think refuses to run without both. */
   MIRA_THINK_EXPERIMENT_ID?: string;
   MIRA_THINK_EXPERIMENT_CAP_USD?: string;
+  /** "prebuilt": Writer/Revision and Judge containers start from the digest-pinned images in containers[].images (writer, judge). */
+  MIRA_AGENT_IMAGES?: string;
+  /** JSON {"writer": sha256, "judge": sha256}: the task Skills digest each configured image was built with (runtime/agent-image.ts). */
+  MIRA_AGENT_IMAGE_SKILLS?: string;
 }

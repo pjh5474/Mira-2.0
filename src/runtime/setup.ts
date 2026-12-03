@@ -8,7 +8,8 @@ import { TASK_SKILLS } from "../tasks/skills";
 /** anthropics/skills commit the vendored copy in skills/document was taken from (Apache-2.0 for docx/pdf/xlsx). */
 export const DOCUMENT_SKILLS_COMMIT = "e4bb5d960d87126ff3b3a8af1a104b7db67560ba";
 
-const PIP = [
+/** Shared with the prebuilt agent images (src/runtime/agent.Dockerfile via scripts/agent-image/prepare.mjs): one list for both routes. */
+export const PIP = [
   "python-docx==1.2.0",
   "lxml==6.1.3",
   "openpyxl==3.1.5",
@@ -19,6 +20,12 @@ const PIP = [
   "defusedxml==0.7.1",
   "pdf2image==1.17.0" // the pdf Skill's convert_pdf_to_images.py imports it (found missing by the 2026-11-27 Skills diagnostic)
 ];
+
+export const APT = ["python3", "python3-pip", "git", "ca-certificates", "libreoffice-writer", "libreoffice-calc", "poppler-utils", "pandoc", "qpdf",
+  "fonts-nanum", "fonts-noto-cjk", "fontconfig"];
+export const DOCX_NPM = "9.16.1";
+/** The Claude Code CLI version, pinned explicitly (the SDK preset's default at agents@0.34.1, so the runtime setup key is unchanged). */
+export const CLAUDE_CODE_VERSION = "2.1.289";
 
 /** Wrap a shell command so its wall time is appended to a log that persists in the setup snapshot (measurement only). */
 const timed = (label: string, cmd: string) =>
@@ -40,10 +47,9 @@ export const DOCUMENT_SETUP: readonly SetupStep[] = [
     command: [
       "sh",
       "-c",
-      `${TIMES}; ` + timed("apt",
-        "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends " +
-        "python3 python3-pip git ca-certificates libreoffice-writer libreoffice-calc poppler-utils pandoc qpdf " +
-        "fonts-nanum fonts-noto-cjk fontconfig && fc-cache -f")
+      // Startup timing (S3 workflow, candidate 6): an absolute start mark; the log is made writable for the agent-user steps below.
+      `${TIMES}; echo "setup-start $(date +%s)" >> "$MIRA_TIMES"; chmod 666 "$MIRA_TIMES"; ` + timed("apt",
+        `apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${APT.join(" ")} && fc-cache -f`)
     ]
   },
   {
@@ -52,7 +58,7 @@ export const DOCUMENT_SETUP: readonly SetupStep[] = [
   },
   {
     name: "npm: docx (used by the docx Skill)",
-    command: ["sh", "-c", `${TIMES}; ` + timed("npm-docx", "npm install -g docx@9.16.1 && npm ls -g docx")]
+    command: ["sh", "-c", `${TIMES}; ` + timed("npm-docx", `npm install -g docx@${DOCX_NPM} && npm ls -g docx`)]
   },
   {
     name: "install pinned document Skills into the agent home",
@@ -60,9 +66,9 @@ export const DOCUMENT_SETUP: readonly SetupStep[] = [
     command: [
       "sh",
       "-c",
-      "set -e; d=$(mktemp -d); git clone --quiet https://github.com/anthropics/skills \"$d/s\"; " +
+      `${TIMES}; ` + timed("skills", "set -e; d=$(mktemp -d); git clone --quiet https://github.com/anthropics/skills \"$d/s\"; " +
         `git -C "$d/s" checkout --quiet ${DOCUMENT_SKILLS_COMMIT}; mkdir -p ~/.claude/skills; ` +
-        'for s in docx pdf xlsx; do cp -r "$d/s/skills/$s" ~/.claude/skills/; done; rm -rf "$d"'
+        'for s in docx pdf xlsx; do cp -r "$d/s/skills/$s" ~/.claude/skills/; done; rm -rf "$d"')
     ]
   },
   // Task Skills are baked into the agent home (user-level ~/.claude/skills) so they exist before the CLI starts and are
@@ -74,7 +80,7 @@ export const DOCUMENT_SETUP: readonly SetupStep[] = [
     command: ["sh", "-c", `set -e; mkdir -p ~/.claude/skills/${id}; printf %s '${b64(text)}' | base64 -d > ~/.claude/skills/${id}/SKILL.md`]
   })),
   // A fresh uuid per setup run, kept in the snapshot: lets a run prove whether its container came from the template's setup or its own.
-  { name: "write setup marker", command: ["sh", "-c", "cat /proc/sys/kernel/random/uuid > /opt/mira-setup-id && chmod 644 /opt/mira-setup-id"] }
+  { name: "write setup marker", command: ["sh", "-c", `cat /proc/sys/kernel/random/uuid > /opt/mira-setup-id && chmod 644 /opt/mira-setup-id; ${TIMES}; echo "setup-end $(date +%s)" >> "$MIRA_TIMES"`] }
 ];
 
 function b64(text: string): string {

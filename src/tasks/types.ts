@@ -65,6 +65,8 @@ export interface RunRecord {
   timings: {
     createdAt: number; stagedAt?: number; settledAt?: number; collectedAt?: number;
     /** Measurement fields (echo feasibility test). Poll granularity of runningObservedAt is ~2 s. */
+    /** Container startup facts (epoch seconds, container clock): see runtime/workspace.ts parseStartup. */
+    startup?: import("../runtime/startup").StartupFacts;
     submittedAt?: number; /** harness.submit() was reached: a model process may have run */ harnessSubmitAt?: number; seeded?: string; runningObservedAt?: number; stageMs?: number; scriptMs?: number; probeMs?: number; collectMs?: number; previewMs?: number;
   };
   /** Compact summary of Claude Code's own session log (tool calls, Skill use, image reads, per-message usage), and the R2 keys of the raw logs. */
@@ -72,6 +74,8 @@ export interface RunRecord {
   traceKeys?: string[];
   /** Result of the deterministic post-run document verification (revision runs and runs with a template). */
   verification?: { ok: boolean; at: number; scope: string; checks: { artifact: string; name: string; pass: boolean; hard: boolean; detail?: string }[] };
+  /** Prebuilt agent image (when on): what the run expected before start, and what its container actually ran (image identity, baked manifest). */
+  agentImage?: { expected: { image: string; skillsSha256: string; role: "writer" | "judge" }; observed?: { image: string | null; imageMatches: boolean; skillsMatch: boolean; manifest: { role?: string; skillsSha256?: string; skills?: string[]; claudeCode?: string; daemonVersion?: string; documentSkillsCommit?: string } | null; ok: boolean } };
   /** Studio fields (absent on admin-API runs). */
   role?: "writer" | "judge" | "revision";
   caseId?: string;

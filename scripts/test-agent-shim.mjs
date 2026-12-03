@@ -885,6 +885,32 @@ if (VARIANT === "fixed") {
 
 }
 
+// ---- prebuilt agent images (owner decision 2026-12-03): the role's custom image, or a refusal; never a silent fallback to runtime setup
+if (VARIANT === "fixed") {
+  const { skillsDigest } = await imp("src/runtime/agent-image.ts");
+  const images = { writer: "registry.example/mira-agent-writer@sha256:" + "a".repeat(64), judge: "registry.example/mira-agent-judge@sha256:" + "b".repeat(64), reader: "r" };
+  const declared = JSON.stringify({ writer: await skillsDigest("writer"), judge: await skillsDigest("judge") });
+  const mk = (env) => makeAgent({ MIRA_AGENT_IMAGES: "prebuilt", MIRA_AGENT_IMAGE_SKILLS: declared, ...env });
+  const imageOf = (name, env = {}) => {
+    const ctx = { id: { name }, storage: { get: async () => undefined, put: async () => {} }, waitUntil: () => {}, container: { running: false, images }, exports: { ContainerEgress: {} } };
+    return new DocumentAgent(ctx, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_AGENT_IMAGES: "prebuilt", ...env }).harness.opts.agent.image;
+  };
+  await scenario("IMG role images: writer and revision use the writer image, judge the judge image; off keeps the managed setup", {
+    fixed: { writer: images.writer, revision: images.writer, judge: images.judge, off: "stub" }
+  }, async () => ({ writer: imageOf("run-1").image, revision: imageOf("rev-1").image, judge: imageOf("judge-1").image, off: imageOf("run-1", { MIRA_AGENT_IMAGES: "" }) }));
+  await scenario("IMG a stale declared Skills digest, or a missing role image, refuses the run before any container or model work", {
+    fixed: { stale: ["refused", false, true], missing: ["refused", false, true], ok: ["staging", true] }
+  }, async () => {
+    const run = async (env, imgs) => {
+      CALLS.length = 0;
+      const m = mk(env); m.ctx.container.images = imgs;
+      const rec = await m.agent.start("run-1", REQ, { studio: { caseId: "c1", limitUsd: 1 } }); await Promise.allSettled(m.bg);
+      return [rec.status, CALLS.some((c) => c[0] === "submit"), ...(rec.status === "refused" ? [/image/.test(JSON.stringify(rec))] : [])];
+    };
+    return { stale: await run({ MIRA_AGENT_IMAGE_SKILLS: JSON.stringify({ writer: "0".repeat(64) }) }, images), missing: await run({}, { judge: images.judge }), ok: await run({}, images) };
+  });
+}
+
 const failed = rows.filter((x) => !x).length;
 console.log(`\n${rows.length - failed}/${rows.length} scenarios matched the expectation for the ${VARIANT.toUpperCase()} tree`);
 process.exit(failed ? 1 : 0);

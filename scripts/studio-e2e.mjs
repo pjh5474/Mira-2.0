@@ -64,6 +64,20 @@ if (pv) {
 
 // judge (simulated findings in echo)
 const j = await api("POST", `/cases/${cid}/judge`, { runId: rid });
+// Bounded parallelism (development-loop decision 2026-12-03): an independent upload review runs beside this review. The case budget
+// ($2 at $1 per echo reservation) still admits at most two active runs, so pairs are the bound; no control is relaxed.
+const target = names[0], sources = names.slice(1);
+if (fault.data?.runId) await waitRun(cid, fault.data.runId); // started beside the Writer run: its reservation must be released first
+{ // collection can precede ledger settlement: wait (bounded) until only this review holds a reservation, so the pair fits the $2 case budget
+  const { readFileSync } = await import("node:fs");
+  const adm = readFileSync("runs/.admin-token", "utf8").trim();
+  for (let i = 0; i < 30; i++) {
+    const runs = (await (await fetch(`${B}/api/admin/ledger/${cid}`, { headers: { authorization: `Bearer ${adm}` } })).json()).runs;
+    if (runs.every((r) => r.settled || r.runId === j.data?.runId)) break;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+const urStarted = api("POST", `/cases/${cid}/judge`, { targets: [target], sources, scope: "e2e: full layout and content review (synthetic)" });
 check("judge run accepted", j.status === 202, `(${j.status} ${JSON.stringify(j.data).slice(0, 100)})`);
 const jr = await waitRun(cid, j.data.runId);
 check("judge run collected with findings.json + findings.md", jr.status === "collected" && jr.artifacts.some((a) => a.name === "findings.json") && jr.artifacts.some((a) => a.name === "findings.md"), `status=${jr.status}`);
@@ -105,12 +119,11 @@ check("revision without a selected finding is refused", noSel.status === 400);
   const writerNotes = run.artifacts.some((a) => a.name === "notes.md");
   const jEntry = (await ledger()).find((r) => r.runId === j.data.runId);
   check("run review: the Writer's notes.md is not staged for the Judge by default", !jEntry.inputNames.includes("notes.md"), `(writer produced notes.md: ${writerNotes})`);
-  const target = names[0], sources = names.slice(1);
   const overlap = await api("POST", `/cases/${cid}/judge`, { targets: [target], sources: [target] });
   check("upload review: a file cannot be both target and source", overlap.status === 400, `(${overlap.status})`);
   const foreign = await api("POST", `/cases/${cid}/judge`, { targets: ["not-in-this-case.docx"] });
   check("upload review: files outside the case are refused", foreign.status === 400, `(${foreign.status})`);
-  const ur = await api("POST", `/cases/${cid}/judge`, { targets: [target], sources, scope: "e2e: full layout and content review (synthetic)" });
+  const ur = await urStarted;
   check("upload review accepted", ur.status === 202 && /^judge-/.test(ur.data?.runId ?? ""), `(${ur.status} ${JSON.stringify(ur.data).slice(0, 100)})`);
   const u = await waitRun(cid, ur.data.runId);
   check("upload review collected, no lineage", u.status === "collected" && u.role === "judge" && u.parentRunId === null, `status=${u.status}`);
@@ -124,13 +137,12 @@ check("revision without a selected finding is refused", noSel.status === 400);
   check("upload review is not revised through a base run (it has none)", noRev.status === 409, `(${noRev.status})`);
   const ud = await (await fetch(`${B}/api/echo/${ur.data.runId}/diag/skills`, { method: "POST", headers: { authorization: `Bearer ${adm}`, "content-type": "application/json" }, body: "{}" })).text();
   check("upload review container: document-review + document Skills, no writer task Skill", /document-review/.test(ud) && /docx/.test(ud) && !["protocol-deviation-report", "document-revision", "custom-document-task", "document-edit-smoke"].some((w) => ud.includes(w)));
-  const only = await api("POST", `/cases/${cid}/judge`, { targets: [target] });
-  const o = await waitRun(cid, only.data.runId);
+  // The document-only review and the scoped run review are independent: started together, waited together (two active runs).
+  const [only, sc] = await Promise.all([api("POST", `/cases/${cid}/judge`, { targets: [target] }), api("POST", `/cases/${cid}/judge`, { runId: rid, scope: "e2e: section 1 only" })]);
+  const [o] = await Promise.all([waitRun(cid, only.data.runId), sc.data?.runId ? waitRun(cid, sc.data.runId) : null]);
   const ov = (await api("GET", `/cases/${cid}/runs/${only.data.runId}`)).data;
   check("document-only upload review is labelled internal review, with no basis conflict", o.status === "collected" && ov.reviewBasisClaimed === "internal_document_review" && ov.reviewBasisConflict === null && ov.reviewInputs?.sources.length === 0);
-  const sc = await api("POST", `/cases/${cid}/judge`, { runId: rid, scope: "e2e: section 1 only" });
   check("run review with a scope is accepted and the scope is recorded", sc.status === 202 && (await ledger()).find((r) => r.runId === sc.data.runId)?.reviewInputs?.scope === "e2e: section 1 only", `(${sc.status})`);
-  await waitRun(cid, sc.data.runId);
 
   // S2 (echo): revise the single-document upload review from per-finding decisions, then re-review independently and as a closure check
   const ov2 = (await api("GET", `/cases/${cid}/runs/${only.data.runId}`)).data;

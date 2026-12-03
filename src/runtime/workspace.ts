@@ -1,6 +1,7 @@
 // The container file boundary. ContainerHarness exposes no file API, so files cross through
 // ctx.container.exec() with binary stdin/stdout streams. The container never receives storage credentials.
 import type { ArtifactRecord } from "../tasks/types";
+import { parseStartup, type StartupFacts } from "./startup";
 import TRACE_PY from "./trace.py";
 
 export const WORKSPACE = "/workspace";
@@ -159,6 +160,14 @@ const PROBE = [
   "echo '--- init'; cat /proc/uptime; echo \"log_mtime=$(stat -c %Y /var/log/mira-setup-times.log 2>/dev/null) now=$(date +%s)\"; cat /var/log/mira-setup-times.log 2>&1",
   "echo '--- extra bins'; for b in pandoc qpdf pdfinfo; do printf '%s=' $b; command -v $b || echo MISSING; done"
 ].join("; ");
+
+/** Reads the container's startup facts (see runtime/startup.ts). Never fails the run. */
+export async function readStartup(c: Container): Promise<StartupFacts | null> {
+  try {
+    const r = await run(c, ["sh", "-c", "echo \"pid1 $(stat -c %Z /proc/1)\"; cat /var/log/mira-setup-times.log 2>/dev/null; true"], "agent"); // a prebuilt image has no setup log: pid1 alone
+    return parseStartup(r.out);
+  } catch { return null; }
+}
 
 /** Facts about the container's document toolchain, recorded verbatim (truncated). Never fails the run. */
 export async function probeToolchain(c: Container): Promise<string> {

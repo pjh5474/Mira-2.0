@@ -35,6 +35,27 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): prebuilt agent images prepared (default off); development-loop tools added.** Writer/Revision and Judge images (`src/runtime/agent.Dockerfile`, SDK custom-image route) are ready for the owner to build and push. The commands and the deploy wiring are in [development.md](development.md#prebuilt-agent-images-owner-decision-2026-12-03-default-off). After the push: one echo deploy with a container rollout, a focused smoke run for each role, and a before/after startup breakdown. Startup timing is now recorded per run. New: `test:affected`, `test:dev-loop`, and paired independent reviews in `studio-e2e.mjs`. Local: every fast suite passes, shim 50/50. Not yet deployed.
+
+**Update (2026-12-03): S3 deployed in echo; owner acceptance ready.** Deployment `f849647d` (echo; paid and Think off). Auth 30/30, e2e 55/55, focused check 22/24 as run, with two script assertions corrected from retained evidence ([S3 §9.6](research/s3-direct-evidence-plan.md#96-echo-deployment-and-owner-acceptance-2026-12-03)). Paid S3 validation ($2.20) is not authorized.
+
+**Owner checklist** (case "SIM-PLOVER S3 acceptance"; reload the Studio tab first; about 15 minutes; echo, so outputs are stand-ins):
+1. **Writer, two templates.** Tick both templates. Enter the output field below, then start:
+   ```
+   pl04-followup-letter.docx | plv-followup-letter-template.docx
+   pl04-action-log.docx | plv-action-log-template.docx
+   visit-summary.md | -
+   ```
+   Expect:
+   - four files: the three declared plus `notes.md`;
+   - verification naming each output with its own template and digest; level `limited` is expected, because the templates have no content controls;
+   - the input record reads `일치` (matches);
+   - the downloaded letter's footer reads HLC-MON-07 and the log's footer HLC-MON-11.
+2. **The same with the output field empty.** Expect a refusal naming both templates, and no new run.
+3. **Only the letter template ticked, output field empty.** Expect a run whose verification says INFERRED, not an exact binding.
+4. **Judge review of the step 1 run, without the notes option.** Expect `notes.md` to be absent from its input record. The Writer form lists only template and reference files (existing behaviour); evidence files are used in reviews.
+5. **Optional: revision.** From that review, accept JF-02 with a location. Expect the revision's outputs to show `inherited`.
+
 **Update (2026-12-03): S3 (F1, F7, F8) implemented and locally verified; ADR-54 recorded.**
 - **S3:** designated evidence, `request.md` as context (the brief governs; `blocking-conflicts.md` gives `blocked`), exact per-output template binding, and a reservation audit with a staging correspondence. [Implementation record](research/s3-direct-evidence-plan.md#9-implementation-record-2026-12-03-local-only), including departures, limitations and decisions made without guidance.
 - **Tests:** `test:think-rt` 85/85 (clean run), `test:shim` 48/48 (all S2 scenarios unchanged), new `test:s3-contracts` 8/8, `test:studio-client` 10/10, every other suite, typecheck and `check`.
