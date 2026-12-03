@@ -35,6 +35,10 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): S2-A initial review done** (`judge-c60cbcca…`, $0.18912 settled). Echo restored (`679e803e`). The Stage 2 mapping is verified against the stored findings ([S2 record §7](experiments/s2-approve-revise-rereview.md#7-s2-a-initial-judge-review-paid-result-2026-12-03)).
+- **Next:** the owner enters the decisions in Studio.
+- The paid revision needs separate authorization.
+
 **Update (2026-12-03): the S2 Stage 1 predeclaration is frozen and adopted** (SHA-256 `2b681938…e22a`, owner-only folder, not opened by the developer session). S2-A preparation instructions are in [S2 record §6.1](experiments/s2-approve-revise-rereview.md#61-s2-a-preparation-owner-operated-echo).
 - **Next:** the owner creates the `S2-A-NRV118-FOLLOWUP` case and uploads the three files, **without** starting a review. The developer session then verifies the uploaded inputs read-only.
 - The service stays in echo. The live switch and the paid review need separate authorization.
