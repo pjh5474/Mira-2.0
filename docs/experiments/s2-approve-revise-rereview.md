@@ -726,4 +726,152 @@ Because the server writes a selection document for **every** `/revise` request i
 3. **Regression tests:** a client test along the lines of this harness, covering #1, #4, #8 and #9 and the confirmation summary. It needs a DOM library as a development dependency, which is itself an owner decision. A server test would check that the 409 summary equals the staged selection.
 4. **Not proposed:** request-body logging or a new approval persistence system. An optional observation: the unconfirmed first click already leaves a resolved selection in R2, which is what made §16.2 possible. Whether to keep, label or clean up those objects is a separate decision.
 
-**S2-B status:** review and revision executed. The revision is independently accepted against its actual authorization. The instruction test was not exercised, and the transmission root cause is unresolved. The owner decides between a targeted correction, a separate prospective evaluation, or closing S2 with the unexercised conditions documented.
+**S2-B status:** review and revision executed. The revision is independently accepted against its actual authorization. The instruction test was not exercised, and the transmission root cause is unresolved. The owner chose a targeted correction and qualified closure (§17–18).
+
+## 17. Targeted client correction and confirmation binding (2026-12-03)
+
+**Authorization (owner, 2026-12-03):**
+- The diagnostic findings are accepted. The historical S2-B root cause stays **unresolved**, and this correction does **not** establish or resolve it.
+- Three targeted corrections are approved:
+  1. instruction serialization;
+  2. a server-resolved summary in the paid confirmation, bound to execution;
+  3. client regression tests, with a development-only browser-simulation library.
+- Local verification, an echo-only deployment and focused deployed technical tests are approved.
+- Not approved: paid execution, further S2 model runs, changes to historical evidence, a Studio redesign, Skill changes, S3, knowledge integration, or pushes.
+
+### 17.1 Changes (`bfdb9de`)
+
+| Area | Change |
+| --- | --- |
+| Instruction serialization (`src/studio/app.js.txt`, the revise request) | A non-empty instruction on an **accepted** finding is always sent, whether or not a location is ticked. The server's existing rule (`resolveDecisions`) refuses an instruction without an approved modification with 400. The page shows the refusal ("오류: 400 decision #n (JF-nn): an instruction is accepted only together with an approved modification") and nothing starts. Changing the decision away from 수용 still clears the instruction visibly. No validation logic was duplicated in the page |
+| Authorization summary (`src/studio/findings.ts`) | `authorizationSummary(resolved)` is a pure function of the server-resolved decisions. It returns the approved changes (id, scope, approved location indices and labels, exact instruction or `null`), plus the accepted-without-modification, rejected, deferred and undecided ids. For the legacy selection, the summary lists the applied and rejected ids and the notes |
+| Binding (`src/studio/api.ts`) | Both revise paths (the uploaded document and a Writer or revision run; decisions and legacy) pass `authorization = { sha256, summary }`. The digest is that of the **exact `selected-findings.json` that is stored and staged**. In paid mode, `startRun` answers 409 `needsConfirmation` with the authorization. A confirm (`confirmPaid: true`) must carry `confirmedAuthorizationSha256` equal to the current digest. A missing or different digest gets a fresh 409 with `stale: true` and the current summary. **Both happen before any reservation.** Echo needs no confirmation and is unchanged. Judge and Writer starts carry no authorization and are unchanged |
+| Confirmation dialog (`app.js.txt`, `handleStart`) | Shows the model, limit and budget as before, plus the server's summary: each approved finding with its approved locations (`#index label`), then the **exact** instruction or "소유자 지시 없음", then the 수용(문서 수정 없음), 거부, 보류 and 미결정 lists. On `stale`, it shows "확인 화면이 표시된 뒤 결정이 바뀌었습니다…". The confirm button sends the digest it was shown |
+| Dependency | `jsdom` **26.1.0**, a development-only dependency pinned exactly. It is used only by `scripts/test-studio-client.mjs` to run the real page script. Nothing is bundled into the Worker: the dry-run bundle is unchanged in kind |
+| Tests | New `scripts/test-studio-client.mjs` (`npm run test:studio-client`). Two new scenarios in `scripts/test-agent-shim.mjs`. `scripts/think-rt/workspace.test.mjs` now confirms its paid legacy revision against the authorization digest, which is the binding working as intended |
+
+### 17.2 Confirmation-to-execution binding
+
+- **What is bound.** A single digest ties the decisions to execution: the SHA-256 of the `selected-findings.json` bytes. They are deterministic in the findings digest, the base documents and the resolved decisions.
+  - The confirmation shows that digest's summary.
+  - The confirm must return the same digest.
+  - The run stages the same bytes (`inputs[].expectedSha256`), and the ledger records it (`revisionInputs.decisions.sha256`).
+  - The test asserts that all four values are equal.
+- **Stale confirmation.** Changing any decision, location, instruction, the legacy selection or its notes changes the digest, so the old confirm cannot start a run. A request from a page loaded before this deployment sends no digest. It therefore gets a confirmation again and never starts.
+- **Accidental execution and budget.** No reservation and no start happen before a matching confirm. A double confirm is caught by the existing duplicate-active guard: one revision per Judge run.
+- **Unchanged:**
+  - lineage and integrity: the findings digest binding, pinned bases and sources, CR-1 and CR-2 staging, and the closure inputs;
+  - the server validator;
+  - the selection document format.
+- **Not added:** an approval persistence system, request-body logging or a workflow engine.
+
+### 17.3 Verification
+
+**Client regression tests** (`npm run test:studio-client`): **10/10**. The real `app.js.txt` runs in jsdom against the real `handleStudio` and `CaseLedger` (shim), in paid mode, with a synthetic fixture.
+
+| # | Scenario | Result |
+| --- | --- | --- |
+| 1 | Accept + location + instruction → submit → confirm | The request, dialog and staged record carry the exact instruction. Nothing is reserved before the confirm |
+| 2 | Other findings changed after the instruction | Instruction staged. Accepted-only and rejected recorded |
+| 3 | Accepted → deferred → accepted | The field is visibly cleared and the dialog says "소유자 지시 없음" |
+| 4 | Visible instruction with no location on the same finding | **Sent**, refused with a visible 400. No dialog, reservation or start |
+| 5 | Instruction in another accepted finding without a location | **Sent**, refused with a visible 400 naming JF-03. Nothing starts |
+| 6 | Valid modification without an instruction | Runs; staged without an instruction |
+| 7 | Dialog content | Approved location labels, exact instruction, the accepted-only, deferred and undecided lists, model and limit. An unapproved location is not listed |
+| 8 | Instruction changed after the dialog appeared | The stale confirm starts nothing. A fresh dialog shows the notice and the new text. The fresh confirm runs, bound to the new digest |
+| 9 | Nothing approved; confirm without a digest | No request is sent and a local message is shown. The API answers 409 `stale` with no reservation |
+| 10 | Agreement | Confirmed digest = staged `expectedSha256` = ledger digest = digest of the stored bytes. Everything staged was shown |
+
+- **Baseline check:** the same tests against the pre-correction client (`MIRA_STUDIO_APP=<HEAD~ app.js.txt>`) pass **1/10**. Scenarios 4 and 5 show the dropped instruction. The old page cannot start a paid revision under the new server because it sends no digest.
+
+**Other local suites:**
+
+| Suite | Result |
+| --- | --- |
+| `test:shim` | **43/43** (41 existing + 2 new) |
+| New: paid uploaded revision | 409 carries the summary and the stored record's digest. Missing and changed digests are stale. Matching starts once. Staged and ledger digests equal |
+| New: paid Writer-based revision | Decisions and legacy are bound; changed legacy notes are stale; echo is 202 |
+| `typecheck` | passes |
+| `test:unit` | 46/46 |
+| `test:utilities` | 5/5 |
+| `test:selftest-shim` | 26/26 |
+| `test:think-safety` | 17/17 |
+| `test:utility-shim` | 6/6 |
+| `test:accounting` | 12/12 |
+| `test:e1r` | 10/10 |
+| `test:e1-preservation` | 1/1 |
+| `test:think-responses` | 18/18 |
+| `test:luna-compat` | 10/10 |
+| `test:timeline-b` | 11/11 |
+| `test:recover-reply` | 15/15 |
+| `check` (dry-run build) | passes |
+| `test:think-rt` | 81/84 on the first run. The 3 failures were the document-production revise test (inspection enabled, disabled, oversized): it posted a paid confirm without a digest. With the test updated to confirm against the digest, `workspace.test.mjs` passes **41/41**; the other 43 tests had passed |
+
+**Deployed (echo):**
+
+| Item | Value |
+| --- | --- |
+| Deployment | `bfdb9de` via `npm run mode:echo`. Version **`6a24d06c-e977-4667-8af9-20de92c65b98`**, verified: runtime echo, paid Claude execution **off**, Think **off** |
+| Configuration | `claude-sonnet-5-5` Writer and Judge, Judge enabled. Budgets $1 per run, $2 per case, minimum start $0.25 (estimates) |
+| Pre-deploy state | 148 cases, 183 ledger runs, none active or unreconciled. No live container |
+| Served page | `/studio.js` is byte-identical to the committed `app.js.txt` (`9e0bbed7…`) and contains the digest binding |
+| `studio-auth` | **30/30** |
+| `studio-e2e` | **55/55** (`IN_DIR` = the same three synthetic DOCX inputs), in the new synthetic case `case-af804967-892c-4f0b-a12a-7f69737e6bb2`. The S2-A and S2-B evaluation cases were not used |
+| Post-test state | Still echo `6a24d06c`. 150 cases (+2 synthetic test cases) and 193 ledger runs (+10 simulated echo runs, $0). None active or unreconciled. No live container |
+| Not exercisable in echo | The paid confirmation itself; echo never asks for one. It is covered by the shim, client and Think runtime tests, which run the real API in paid mode with stubs |
+
+### 17.4 Remaining limitations
+
+- **The historical S2-B cause stays unresolved.** The correction removes one confirmed silent-loss path. It does not show that this path caused the S2-B discrepancy.
+- **Writes without an input event** (an extension or autofill writing the field) are still not captured. The confirmation dialog now shows the effective instruction, or "no instruction", before payment, so such a loss is visible before execution.
+- **Refusal texts are the server's English messages**, behind a Korean "오류" prefix.
+- **Unconfirmed requests still write a `selected-findings.json`** under `work/`, now including stale confirms. These records are **not** evidence that a revision ran; only a ledger revision entry naming the key is. They are not removed (owner instruction).
+- **The client tests use jsdom**, not a real browser engine. IME composition and browser extensions are not simulated.
+
+## 18. S2 qualified closure record (proposed for owner acceptance; 2026-12-03)
+
+**Proposed status:** S2 (approve, revise and re-review) **CLOSED WITH QUALIFICATIONS**. This is the closure of the S2 *development and acceptance experiment*. It is **not** approval for real clinical document use.
+
+| Item | Outcome | Basis |
+| --- | --- | --- |
+| S2-A (review, selective revision, closure) | **ACCEPTED** | §9, §11 |
+| S2-B selective revision against the actual staged authorization | **ACCEPTED** | §15 |
+| Location-level modification; preservation of unapproved content | Exercised, passed | §8–11, §14–15 |
+| Acceptance without modification | Exercised, passed (S2-B) | §15 |
+| Rejection | Exercised, passed (S2-B) | §15 |
+| Deferral | Exercised, passed (S2-A) | §11 |
+| Successful closure (implemented, no unapproved change) | Exercised, passed (S2-A) | §11 |
+| Accurate reporting of actual changes | Exercised, passed (S2-A, S2-B) | §11, §15 |
+| Historical frozen-intent transmission (S2-B JF-01 instruction) | **Discrepancy; root cause UNRESOLVED** | §14.3, §16 |
+| Confirmed client serialization defect (silent instruction loss without a location) | **Corrected and verified** locally and in deployed echo. Paid confirmation now bound to the server-resolved authorization | §17 |
+| Refusal of a source-conflicting owner instruction | **NOT EXERCISED** | §15 |
+| Truthful `not_implemented` closure | **NOT EXERCISED** | §11, §15 |
+| Paid independent re-review | **NOT EXERCISED** | §11, §15 |
+
+**Expenditure** (ledger estimates, not provider billing):
+
+| Case | Item | Amount |
+| --- | --- | --- |
+| S2-A | Review | $0.189120 |
+| S2-A | Revision | $0.136192 |
+| S2-A | Closure | $0.148736 |
+| S2-B | Review | $0.117532 |
+| S2-B | Revision | $0.127211 |
+| **Total** | | **$0.718791 of the $3.00 envelope** (unused: $2.281209) |
+
+**Carried forward** into the integrated evaluation plan (S4 held-out validation, or a dedicated prospective check). Each must be verified before real clinical document use:
+1. refusal and reporting of a source-conflicting owner instruction;
+2. a truthful `not_implemented` closure, and detection of inaccurate reviser claims or unauthorized changes (C-Q6);
+3. a paid independent re-review.
+
+**Observations preserved** (no action under S2): C-Q1 to C-Q5; the initial-review `docx` Skill omissions; the XML declaration re-serialization by `merge_runs.py`; Word pagination unverified; and `verification.level` = `not_performed` as distinct from the reviser's validation.
+
+**Not changed by this closure:**
+- the historical verdicts and evidence;
+- the ADR-52 decisions.
+
+**Owner decisions requested:**
+1. accept or amend this closure record;
+2. accept the targeted correction (`bfdb9de`, deployed in echo `6a24d06c`);
+3. whether to push the local commits;
+4. the next phase: S3 and the Company Knowledge Stage 1 J0/J1 evaluation, which can run in parallel, each needing separate approval.

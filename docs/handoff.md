@@ -35,6 +35,15 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Update (2026-12-03): S2 targeted correction verified; the qualified closure record is ready for owner acceptance.**
+- **Correction (`bfdb9de`):**
+  - A visible instruction is never dropped; the server refuses an instruction without a location with a visible error.
+  - The paid confirmation shows the server-resolved authorization and is bound by the digest of the staged `selected-findings.json`, so a stale confirm cannot run.
+- **Tests:** `test:studio-client` 10/10 (real client and real API; the pre-correction client passes 1/10). `test:shim` 43/43. Every local suite passes; `think-rt` passes after its paid revise test was updated to confirm against the digest.
+- **Deployed in echo:** `6a24d06c`, with paid execution and Think off. `studio-auth` 30/30, `studio-e2e` 55/55.
+- **Closure record:** [S2 record §18](experiments/s2-approve-revise-rereview.md#18-s2-qualified-closure-record-proposed-for-owner-acceptance-2026-12-03). The historical S2-B root cause stays unresolved. Not exercised: source-conflicting refusal, `not_implemented` closure, paid independent re-review. S2 total $0.718791.
+- **Next:** owner acceptance of §18, the push decision, then S3 and the Knowledge Stage 1 J0/J1 evaluation, each needing separate approval.
+
 **Update (2026-12-03): S2-B revision independently ACCEPTED against its actual authorization.** The instruction test was **NOT EXERCISED**, and the transmission root cause is **UNRESOLVED**. The diagnostic is in [S2 record §16](experiments/s2-approve-revise-rereview.md#16-owner-instruction-transmission-focused-diagnostic-2026-12-03-echo-no-implementation-change).
 - **R2 evidence:** all three revise requests the server accepted lacked the instruction.
 - **Local client harness:**

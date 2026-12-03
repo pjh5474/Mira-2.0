@@ -1,6 +1,13 @@
+f9ee783ad82865bd9d195700053f7b7db4756fc0929479a4d28c4de0cbfff27d *runs/s2-b/diag/deployed-studio-auth.log
+585e2228b7e6c5316cb21c3140ea39b924a4a7d5079aab40c18ddf340ed043f3 *runs/s2-b/diag/deployed-studio-e2e.log
+75ec539910a5be6fd7a666f49ac72424e4acb1455cdeb39152aadb4cb7dcecf2 *runs/s2-b/diag/echo-deploy.log
 2cc05fdc04773dc0b1b48599effc90f79a8b2d078d58ff8bb9be458ebcff9eed *runs/s2-b/diag/harness-output.jsonl
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *runs/s2-b/diag/harness-stderr.txt
 a076e6fd6a9d7f1b3d91037b88ef0d71c2065787fa019c82476d66d14dba1354 *runs/s2-b/diag/instruction-harness.mts
+6201b30276aa9189e1370a820423cd7827ff2edb3ccba95f018db821c45b1348 *runs/s2-b/diag/post-deploy-state.txt
+d89fbc88c455fcaceb6604b89b3911289b42ae36164a960f4f9db0f847d1d204 *runs/s2-b/diag/pre-deploy-state.txt
+4cf34eb81efdb5f96366a7cce52fa7e582466b3ecce43022e8445849f4158c37 *runs/s2-b/diag/think-rt.log
+e483929451959356b741545a8f6dd6d587dec4a265b1269e86e9df7a6401abc1 *runs/s2-b/diag/think-rt-workspace.log
 906cdea4366302763ad28abf91f5fae97185b31a292482e82ee0f30a7e238e3d *runs/s2-b/list-work-r2.mjs
 c46ae82c3a24ee296faca47043bcc447305e16a9e86d23f78b74629439ab5e1c *runs/s2-b/r2-case-objects.txt
 4fbfb835b32a4a1bfebb1c90d92d53bd2071f406739d2ed1dfe4078d9de587da *runs/s2-b/r2-work/65fc5deb-e8d8-41a8-8c45-3759726db0ae.json
