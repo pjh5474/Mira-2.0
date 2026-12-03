@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs echo version `326d9790-bd11-401e-a7e0-64d067b34005` (S1 build `8cfae31`, restored after the paid SIM-ALDER review, 2026-12-03); before that, echo `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` (restored after the paid SIM-LINDEN review, 2026-12-02); before that, echo `e89a5f0e` (after S0); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
+- **Latest verified deployment** `mira-dev` runs echo version `2e7afb65-be99-4862-a967-b56bd8c1677f` with prebuilt Writer/Judge images (2026-12-03); before that S3 echo `f849647d`; before that echo `326d9790-bd11-401e-a7e0-64d067b34005` (S1 build `8cfae31`, restored after the paid SIM-ALDER review, 2026-12-03); before that, echo `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` (restored after the paid SIM-LINDEN review, 2026-12-02); before that, echo `e89a5f0e` (after S0); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -35,28 +35,14 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-03, paused for a PC restart to finish installing Docker Desktop).**
-- **State:** HEAD `d24b350` on `main`; every implementation change is committed locally; **not pushed**. Deployed `mira-dev` version `f849647d` (S3, echo; `MIRA_PAID_EXECUTION=false`, `MIRA_THINK_ENABLED=false`). Prebuilt images are in the code but off (`MIRA_AGENT_IMAGES` unset; no `writer`/`judge` entries in `wrangler.jsonc`).
-- **S3 verification (keep as recorded):** auth 30/30, e2e 55/55, focused check 22/24 as run, two script expectations corrected from retained evidence (S3 plan §9.6). Qualifications retained: blocking-conflict detection is model-reported; `reference` is not event evidence (C3); inferred binding is not exact; `limited` is not full compliance; the audit is not staging or usage evidence; fields mechanically compared at staging (name, sha256, role) differ from recorded origin metadata; the owner-direct confirmation is not digest-bound; S2 conditions unchanged.
-- **Acceptance case:** `case-235c31c3-92b1-40c4-bdb7-ea02c1cb2159` ("SIM-PLOVER S3 acceptance", 6 files, 0 runs); the owner checklist is in the S3 entry below. All Studio operations are the owner's.
-- **Approvals:** echo deployment authorized. Not authorized: paid execution, live Think, S3 paid validation ($2.20 envelope kept; Judge run unapproved), Knowledge J0/J1 paid runs, git push. Budgets: Writer runs share $1.80 per case (ledger estimates, not provider caps).
-- **Next, in order:**
-  1. Confirm Docker Desktop runs (`docker version`, `docker info`), Linux containers mode.
-  2. Build and push the two images (owner, PowerShell, repository root):
-     ```powershell
-     npm run image:prepare
-     $revision = git rev-parse --short HEAD
-     docker build --platform linux/amd64 --file src/runtime/agent.Dockerfile --target writer --tag "mira-agent-writer:$revision" runs/agent-image/context
-     docker build --platform linux/amd64 --file src/runtime/agent.Dockerfile --target judge --tag "mira-agent-judge:$revision" runs/agent-image/context
-     npm exec -- wrangler containers push "mira-agent-writer:$revision"
-     npm exec -- wrangler containers push "mira-agent-judge:$revision"
-     docker image inspect --format '{{join .RepoDigests "\n"}}' "registry.cloudflare.com/<account>/mira-agent-writer:$revision"
-     docker image inspect --format '{{join .RepoDigests "\n"}}' "registry.cloudflare.com/<account>/mira-agent-judge:$revision"
-     ```
-  3. In `env.dev`: add `writer` and `judge` to `containers[].images` by digest; set vars `MIRA_AGENT_IMAGES: "prebuilt"` and `MIRA_AGENT_IMAGE_SKILLS: {"writer":"65d9b6aef8ec6997ea2e972f8d4999bcae7a3c00efae6af53b9309fca24f06ab","judge":"2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7"}` (re-check with `npm run image:prepare`). Run the affected suites only.
-  4. One echo deploy (`npm run mode:echo`); verify version and flags.
-  5. Focused smoke: two runs per role (writer, judge); toolchain probe, `/diag/skills` role isolation, staging and `agentImage` evidence; startup breakdown versus today's managed echo runs (58–139 s init); report a first-placement image pull separately. No full S3 or e2e rerun.
-  6. Owner S3 Studio acceptance on the case above.
+**Resume point (2026-12-03): prebuilt agent images live in echo; next is the owner S3 Studio acceptance.**
+- **State:** `mira-dev` version `2e7afb65-be99-4862-a967-b56bd8c1677f` (echo; `MIRA_PAID_EXECUTION=false`, `MIRA_THINK_ENABLED=false`; `MIRA_AGENT_IMAGES=prebuilt`). Local commits on `main`, **not pushed**.
+- **Images** (built from code `d24b350`, tag `3ef18f2`; later commits were docs-only; about 2.9 GB each): writer `registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:6975ed2252c991016a56b06b5e9ad1ad9e0ced1290f02ced983e1df806255356`, judge `...mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25`. Wired in `env.dev`.
+- **Rollout:** the first deploy (`mode:echo`, `199c3426`) skipped the container rollout, so runs were refused fail-closed ("no writer image is configured"). A deploy with the rollout fixed it ([development.md](development.md#prebuilt-agent-images-owner-decision-2026-12-03-default-off)).
+- **Focused smoke (echo, 2 synthetic cases):** 2 writer + 2 Judge runs all succeeded. `agentImage` ok on all 4 (image and baked manifest match). Judge holds only `document-review`. The toolchain probe is intact. **Init 14–18 s** (provisioning 12–15 s, readiness 2–4 s, staging 1–2 s) versus 58–139 s on the managed setup. The first placements were not slower than the second runs. Evidence: `runs/agent-image/smoke/`. Optimization closed.
+- **Development loop:** `test:affected -- --run` now runs in parallel (`--serial` for the old order). An agent-image-only `wrangler.jsonc` edit selects the container suites, not the full regression; `test:think-rt` (about 8.5 min) dominated the full run.
+- **Approvals (unchanged):** echo deployment authorized. Not authorized: paid execution, live Think, S3 paid validation, Knowledge J0/J1 paid runs, git push.
+- **Next:** owner S3 Studio acceptance on `case-235c31c3-92b1-40c4-bdb7-ea02c1cb2159` ("SIM-PLOVER S3 acceptance", 6 files, 0 runs); checklist in the S3 entry below. All Studio operations are the owner's.
 
 **Update (2026-12-03): prebuilt agent images prepared (default off); development-loop tools added.** Writer/Revision and Judge images (`src/runtime/agent.Dockerfile`, SDK custom-image route) are ready for the owner to build and push. The commands and the deploy wiring are in [development.md](development.md#prebuilt-agent-images-owner-decision-2026-12-03-default-off). After the push: one echo deploy with a container rollout, a focused smoke run for each role, and a before/after startup breakdown. Startup timing is now recorded per run. New: `test:affected`, `test:dev-loop`, and paired independent reviews in `studio-e2e.mjs`. Local: every fast suite passes, shim 50/50. Not yet deployed.
 
