@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseStartup, roundtripArgs, startupBreakdown } from "../src/runtime/startup.ts";
-import { affected, FAST } from "./affected-tests.mjs";
+import { affected, FAST, imageOnly, serialLane } from "./affected-tests.mjs";
 import { imageObservation } from "../src/runtime/agent-image.ts";
 
 test("roundtrip.py contract: its work and output directories always differ, so the final copy of edited.docx is never a same-file copy", () => {
@@ -53,4 +53,27 @@ test("prebuilt image evidence: a run is ok only when the container's image and i
   assert.equal(imageObservation(expected, expected.image, JSON.stringify({ role: "judge", skillsSha256: "s1" })).ok, false, "a judge image under a writer run");
   assert.equal(imageObservation(expected, expected.image, null).ok, false, "no manifest: the managed image, not a prebuilt one");
   assert.equal(imageObservation(expected, expected.image, "{not json").ok, false);
+});
+
+const D = "a".repeat(64);
+const diff = (...l) => l.join("\n");
+
+test("imageOnly: only agent-image configuration lines qualify; an empty diff and any other setting do not", () => {
+  const writer = `+      "writer": { "image": "registry.cloudflare.com/x/mira-agent-writer@sha256:${D}" },`;
+  assert.equal(imageOnly(diff(writer, `+      "MIRA_AGENT_IMAGES": "prebuilt",`)), true);
+  assert.equal(imageOnly(diff(`-      "reader": { "image": "r@sha256:${D}" }`, `+      "reader": { "image": "r@sha256:${D}" },`, writer)), true, "re-commaed sibling entry");
+  assert.equal(imageOnly(""), false, "an empty diff (mode-only change, new file) is not image-only");
+  assert.equal(imageOnly("@@ -1 +1 @@\n"), false);
+  assert.equal(imageOnly(diff(`+      "images": {`, `+      }`)), false, "a bare images or brace line is not enough");
+  assert.equal(imageOnly(diff(`-      "MIRA_THINK_ENABLED": "false",`, `+      "MIRA_AGENT_IMAGES": "prebuilt",`)), false, "removing another variable");
+  assert.equal(imageOnly(diff(writer, `+      "MIRA_PAID_EXECUTION": "true",`)), false);
+  assert.equal(imageOnly(diff(writer, `+      "reader": { "image": "evil@sha256:${D}" },`)), false, "a reader change is not an agent-image change");
+});
+
+test("runner rules: the agent-images tag selects the container set plus check; ALL includes check; think-rt and check share one serial lane", () => {
+  const img = affected(["wrangler.jsonc#agent-images"]);
+  assert.ok(img.suites.includes("check") && img.suites.includes("test:shim") && img.think.length === 0);
+  const all = affected(["wrangler.jsonc"]);
+  assert.ok(all.suites.includes("check") && all.think[0] === "*", "the full regression runs the wrangler dry-run");
+  assert.deepEqual(["npm run test:think-rt", "npm run -s check", "node --test --test-timeout=180000 scripts/think-rt/luna.test.mjs", "npm run -s test:unit"].map(serialLane), [true, true, true, false]);
 });

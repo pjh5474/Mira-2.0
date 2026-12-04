@@ -72,6 +72,12 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 - **Execution gate.** Think and paid Claude are mutually exclusive by development-time policy, not runtime dependency. Per-role switches and concurrent-execution verification are deferred to integration. [Follow-ups §1](research/r-ci-decision-followups.md#1-the-think-and-paid-claude-execution-gate)
 - **Per-case copies of controlled documents** are acceptable for experiments only; they are not the shared-library architecture (C1).
 
+## Prebuilt agent images (accepted 2026-12-03)
+- The Writer and Judge images are not base-identical to the managed route (package list only; Debian packages unpinned). `skillsMatch` trusts the baked manifest and does not hash installed files; the deployed `/diag/skills` listing is the role-isolation evidence.
+- A changed image map is registered only by a deploy with the container rollout. `mode:echo` does not register it and runs are refused fail-closed. [ADR-55](decisions.md#adr-55-prebuilt-writer-and-judge-images-owner-acceptance-2026-12-03)
+- The probe's `docx` line is cosmetic. The first smoke script's four FAILs were a wrong evidence route, not a defect.
+
+
 ## Agent-authored Skills
 
 - Luna drafting, exact approval, native reuse and answer quality passed on one synthetic live task. Comparative learning effectiveness and performance on unseen clinical tasks remain unmeasured. [Live result](experiments/agent-authored-skills-live-results.md)

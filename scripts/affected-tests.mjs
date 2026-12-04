@@ -1,6 +1,6 @@
 // Routine development: which test suites a change affects (development-loop decision, 2026-12-03). Not a release gate: milestones run everything.
 //   node scripts/affected-tests.mjs [base]        list suites for `git diff --name-only <base>` plus untracked files (default base: HEAD)
-//   node scripts/affected-tests.mjs [base] --run  run them in parallel (--jobs=N; default CPUs-1), report every failure and per-suite time
+//   node scripts/affected-tests.mjs [base] --run  run them in parallel (--jobs N; default CPUs-1; think-rt and check share one serial lane), report every failure and per-suite time
 //   node scripts/affected-tests.mjs [base] --run --serial  run them one by one, stopping at the first failure
 // An unmapped source file selects the whole fast set (about 40 s); package, lock or wrangler changes select everything.
 import { execSync, spawn, spawnSync } from "node:child_process";
@@ -35,6 +35,26 @@ const RULES = [
   [/^src\//, "FAST"]
 ];
 
+/**
+ * True only for a wrangler.jsonc diff (git diff -U0 text) that changes agent-image configuration and nothing else: at least one
+ * `mira-agent-` image line or MIRA_AGENT_* var, plus only blank, comment, brace or bracket lines. A line that is merely re-commaed
+ * (the same text removed and added, as when an entry is followed by a new sibling) is ignored. An empty diff is not image-only, and
+ * no other variable or setting, added or removed, is accepted.
+ */
+export function imageOnly(diffText) {
+  const lines = diffText.split("\n").filter((l) => /^[+-](?![+-])/.test(l));
+  const norm = (l) => l.slice(1).trim().replace(/,$/, "");
+  const count = (sign) => lines.filter((l) => l[0] === sign).reduce((m, l) => m.set(norm(l), (m.get(norm(l)) ?? 0) + 1), new Map());
+  const [plus, minus] = [count("+"), count("-")];
+  const rest = lines.filter((l) => !(plus.get(norm(l)) && minus.get(norm(l)) && norm(l) !== ""));
+  const agent = (l) => /^[+-]\s*("(writer|judge)":\s*\{.*|"image":\s*"[^"]*mira-agent-(writer|judge)@sha256:[0-9a-f]{64}".*|"MIRA_AGENT_[A-Z_]+":.*)$/.test(l) || /mira-agent-(writer|judge)@sha256:/.test(l);
+  const structural = (l) => /^[+-]\s*(\/\/.*|[{}\]\[],?|)$/.test(l);
+  return rest.some(agent) && rest.every((l) => agent(l) || structural(l));
+}
+
+/** Suites that must not overlap with others: workerd (think-rt) and the wrangler dry-run both use .wrangler/, and think-rt has a wall-clock timeout. */
+export const serialLane = (cmd) => /think-rt/.test(cmd) || / check$/.test(cmd);
+
 export function affected(paths) {
   const suites = new Set(), think = new Set(), notes = new Set();
   for (const p of paths) {
@@ -42,7 +62,7 @@ export function affected(paths) {
     if (!rule) continue;
     const m = rule[0].exec(p);
     const [, s, t, note] = rule;
-    if (s === "ALL") return { suites: FAST, think: ["*"], notes: ["dependencies or configuration changed: full regression"] };
+    if (s === "ALL") return { suites: [...FAST, "check"], think: ["*"], notes: ["dependencies or configuration changed: full regression"] };
     for (const x of s === "FAST" ? FAST : typeof s === "function" ? s(m) : s) suites.add(x);
     for (const x of typeof t === "function" ? t(m) : t ?? []) think.add(x);
     if (note) notes.add(note);
@@ -52,13 +72,13 @@ export function affected(paths) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const base = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "HEAD";
+  const argv = process.argv.slice(2), jobsAt = argv.indexOf("--jobs"); // "--jobs N" and "--jobs=N" are both accepted
+  const base = argv.find((a, i) => !a.startsWith("--") && (jobsAt < 0 || i !== jobsAt + 1)) ?? "HEAD";
   const changed = execSync(`git diff --name-only ${base}`, { encoding: "utf8" }).split("\n").filter(Boolean)
     .concat(execSync("git ls-files --others --exclude-standard", { encoding: "utf8" }).split("\n").filter(Boolean));
-  // Agent-image-only wrangler.jsonc edits: every changed line names an agent image or MIRA_AGENT_* var, or is a brace, comment or the reader entry.
-  const imageOnly = (f) => execSync(`git diff -U0 ${base} -- ${f}`, { encoding: "utf8" }).split("\n").filter((l) => /^[+-](?![+-])/.test(l))
-    .every((l) => /mira-agent-|MIRA_AGENT_|"images"|"reader"|^[+-]\s*(\/\/.*|[{}\]\[],?|)$/.test(l) || /^[+-]\s*"MIRA_THINK_ENABLED": "false",?$/.test(l));
-  const a = affected(changed.map((f) => (f === "wrangler.jsonc" && imageOnly(f) ? "wrangler.jsonc#agent-images" : f)));
+  // Agent-image-only wrangler.jsonc edits (see imageOnly); anything else in wrangler.jsonc selects everything.
+  const wranglerImageOnly = () => imageOnly(execSync(`git diff -U0 ${base} -- wrangler.jsonc`, { encoding: "utf8" }));
+  const a = affected(changed.map((f) => (f === "wrangler.jsonc" && wranglerImageOnly() ? "wrangler.jsonc#agent-images" : f)));
   const thinkCmd = a.think.length ? (a.think[0] === "*" ? "npm run test:think-rt" : `node --test --test-timeout=180000 ${a.think.map((f) => `scripts/think-rt/${f}.test.mjs`).join(" ")}`) : null;
   console.log(`${changed.length} changed file(s) against ${base}`);
   for (const s of a.suites) console.log(`  npm run -s ${s}`);
@@ -73,8 +93,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   } else if (process.argv.includes("--run")) {
     // Parallel (default): suites are independent processes (temp dirs via mkdtemp, no shared fixed paths). Output is buffered per suite
     // and printed whole when it ends; every suite runs to completion and all failures are reported. --jobs=N limits concurrency.
-    const jobsArg = process.argv.find((x) => x.startsWith("--jobs="));
-    const jobs = Math.max(1, Number(jobsArg?.slice(7)) || Math.max(2, availableParallelism() - 1));
+    const jobsRaw = jobsAt >= 0 ? argv[jobsAt + 1] : argv.find((x) => x.startsWith("--jobs="))?.slice(7);
+    const jobs = Math.max(1, Number(jobsRaw) || Math.max(2, availableParallelism() - 1));
     const t0 = Date.now(), results = [], queue = [...cmds];
     const runOne = (cmd) => new Promise((resolve) => {
       const t = Date.now(), chunks = [];
@@ -86,7 +106,14 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
         results.push({ cmd, code, sec }); resolve();
       });
     });
-    await Promise.all(Array.from({ length: Math.min(jobs, cmds.length) }, async () => { while (queue.length) await runOne(queue.shift()); }));
+    // think-rt and check run one after another in their own lane (shared .wrangler/, wall-clock timeout); the rest share the remaining jobs.
+    const lane = cmds.filter(serialLane), pool = queue.filter((c) => !serialLane(c));
+    queue.length = 0; queue.push(...pool);
+    const workers = Math.max(1, jobs - (lane.length ? 1 : 0));
+    await Promise.all([
+      (async () => { for (const c of lane) await runOne(c); })(),
+      ...Array.from({ length: Math.min(workers, pool.length) }, async () => { while (queue.length) await runOne(queue.shift()); })
+    ]);
     console.log(`\n===== summary (${jobs} jobs, ${((Date.now() - t0) / 1000).toFixed(1)}s wall)`);
     for (const r of results) console.log(`  ${r.code === 0 ? "PASS" : "FAIL"}  ${r.sec.padStart(6)}s  ${r.cmd}`);
     const failed = results.filter((r) => r.code !== 0);

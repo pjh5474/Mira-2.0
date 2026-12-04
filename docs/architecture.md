@@ -63,6 +63,10 @@ E1-L closed as FAIL on lookup correctness. GPT-6-Luna remains preferred, with th
 ## Measured baselines (synthetic COMET S01, one case, small samples)
 The optional specialist path recorded a first Writer run at $0.38 (Gate 2, frozen baseline `gate2-baseline`) and an optimized regression at $0.30. Judge cost $0.19–$0.23 at about 2.5 minutes and Revision cost $0.16–$0.19 at about 2.2 minutes. Cold harness initialization took 66–172 seconds. These historical measurements cover one synthetic case and do not measure the prebuilt Think reader.
 
+## Agent runtime image
+Writer/Revision and Judge containers start from digest-pinned prebuilt images (`src/runtime/agent.Dockerfile`, role Skills baked in, verified per run by `agentImage`). The managed setup remains the fallback when the variable is removed. [ADR-55](decisions.md#adr-55-prebuilt-writer-and-judge-images-owner-acceptance-2026-12-03)
+
+
 ## Skill layers
 
 Technical Skills teach Think how to select document tools, interpret coverage limits and cite exact locations. The Think PDF, DOCX and XLSX adaptations use instructions and notices from the approved Apache-2.0 Anthropic revision `e4bb5d960d87126ff3b3a8af1a104b7db67560ba`. Clinical Skills carry CRA procedures, evidence needs and review boundaries. The owner can turn natural-language feedback into a Markdown Skill proposal through Think. Studio shows its case scope and exact SHA-256 for approval or rejection. The case ledger preserves the draft and its parent identity outside the active root. The native Workspace source exposes only the current approved case revision. Protected Skills retain precedence and existing tool permissions still apply. [Document-tool adoption](experiments/document-tool-adoption-proposal.md) · [Agent-authored Skills procedure](experiments/agent-authored-skills-owner-test.md)
