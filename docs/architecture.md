@@ -119,6 +119,7 @@ Placement follows the existing roadmap: no change to S3 or S4 acceptance; regist
 - **Precise locations by format:** PDF pages and sections; DOCX paragraphs and table cells; XLSX sheets and cell ranges; correspondence records. **Exact supporting excerpts** where available.
 - **Evidence-based explanations** of source precedence, applicability, conflicts and uncertainty.
 - **Evidence states kept distinct:** available, staged, inspected, cited, and genuinely supporting. Presence in a case or a prompt is not support.
+- **Requirement-to-observation linkage:** A procedural finding should connect the applicable requirement, the observed document content or a verified absence for each element, the resulting compliance assessment, and the supporting locations and uncertainty (Stage 1 follow-up F2: a finding asserted a collective absence while part of the required content was present in the report).
 - **Statement types kept distinct (ADR-53 epistemic states):** source-supported facts, derived conclusions, recommendations and authorized decisions.
 - **Pinned historical versions** are preserved, so a citation stays checkable after a newer version arrives.
 - **Verification surface:** permission-checked links to the original document and the cited location, and an **Evidence Inspector** beside the document preview. Internal evidence references stay separate from externally submitted documents when appropriate.

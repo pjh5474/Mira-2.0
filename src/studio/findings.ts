@@ -60,11 +60,22 @@ const dropNull = (v: unknown, keys: string[]) => {
   for (const k of keys) if (o[k] === null) delete o[k];
   return o;
 };
+/**
+ * Coverage entry: a page count is 1-based, so `pagesTotal: 0` can only mean "no page count" (a text, spreadsheet or unrendered artifact), the same
+ * as null or an absent key, which are accepted. It is read as not given. Nothing else is relaxed: a present non-integer, negative or oversized count
+ * and every pagesInspected entry keep their strict checks, and no positive count is ever invented.
+ */
+const dropZeroPagesTotal = (c: unknown) => {
+  if (!c || typeof c !== "object" || Array.isArray(c) || (c as Record<string, unknown>).pagesTotal !== 0) return c;
+  const o = { ...(c as Record<string, unknown>) };
+  delete o.pagesTotal;
+  return o;
+};
 function normalizeNulls(raw: unknown): unknown {
   const top = dropNull(raw, ["coverage", "reviewBasis", "closure", "unapprovedChanges"]) as Record<string, unknown>;
   if (!top || typeof top !== "object" || Array.isArray(top)) return raw;
   return { ...top,
-    ...(Array.isArray(top.coverage) ? { coverage: top.coverage.map((c) => dropNull(c, OPTIONAL_COVERAGE_KEYS)) } : {}),
+    ...(Array.isArray(top.coverage) ? { coverage: top.coverage.map((c) => dropZeroPagesTotal(dropNull(c, OPTIONAL_COVERAGE_KEYS))) } : {}),
     ...(Array.isArray(top.findings) ? { findings: top.findings.map((f) => {
       const x = dropNull(f, OPTIONAL_FINDING_KEYS) as Record<string, unknown>;
       if (!x || typeof x !== "object") return x;

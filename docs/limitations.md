@@ -25,6 +25,10 @@ Classified as **confirmed defect**, **accepted limitation** or **to investigate*
 
 `runs/.admin-token` and `runs/.studio-token` are tracked in the repository (introduced in commit `80d225c`). They are credentials of the current private development and testing environment, and the repository is private. **Owner decision (2026-12-04): deferred.** No token is rotated, no Git tracking is changed, no history is rewritten and no security audit is conducted now. **To be addressed before production or external distribution** (including any push to a shared or public remote): rotate the credentials, stop tracking them, and decide on history handling then.
 
+## Judge review: compound-requirement false omission (Stage 1, recorded 2026-12-04)
+
+Both J1 reviews reported a real procedural defect but also stated that content present in the target report (issue ID, timestamps, event references) was missing, while their own `verifiedOk` confirmed those chronology times. The report had been fully extracted; the failure is in requirement decomposition and verification before asserting a collective absence, and in classification as `confirmed_defect`. Frequency and cause of the model behaviour are unknown (two runs, one item; reasoning redacted). No correction yet: see [Stage 1 record section 8.2](experiments/knowledge-stage1-record.md#82-f2-repeated-false-omission-diagnostic-conclusions) and the planned Evidence Intelligence capability. The coverage `pagesTotal: 0` rejection (F1) is corrected in code and awaits the next deployment.
+
 ## Existing evidence-integrity issue (recorded 2026-12-04, not investigated)
 `npm run test:e1-preservation` fails on this machine: `raw/T01.json` does not match its recorded SHA-256 (actual `dba64aaa…`, expected `e7d0db2c…`). It fails identically with the 2026-12-04 changes stashed, so it predates them. The historical E1 evidence was not modified and the cause (local copy, transfer or line endings) is unknown. Follow the transfer and verification procedure in the [handoff](handoff.md#milestones-and-evidence) before relying on this suite.
 

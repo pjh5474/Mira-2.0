@@ -510,6 +510,13 @@ test("F4: null in an optional field is absent; required fields and present value
   assert.equal(validateFindings({ findings: [F("F-01", { evidence: null })] }).ok, true, "evidence: null is no evidence");
   assert.equal(validateFindings({ findings: [F("F-01")], coverage: [{ artifact: "a", pagesTotal: null, pagesInspected: null }] }).ok, true);
   assert.equal(validateFindings({ findings: [F("F-01", { affectedLocations: [{ location: "x", correction: null, noChange: "n" }] })] }).ok, true);
+  // A coverage entry for an artifact with no pages (text, spreadsheet, unrendered document) may say pagesTotal 0: read as "no page count", never as a page count.
+  const zero = validateFindings({ findings: [F("F-01")], coverage: [{ artifact: "t.txt", pagesTotal: 0, pagesInspected: [], notes: "text only" }, { artifact: "b.docx", pagesTotal: 2, pagesInspected: [1] }] });
+  assert.equal(zero.ok, true, JSON.stringify(zero.errors)); assert.equal(zero.findings.length, 1, "the findings list stays available");
+  assert.deepEqual(zero.coverage[0], { artifact: "t.txt", pagesInspected: [], notes: "text only" }, "no page count is invented or kept");
+  assert.equal(zero.coverage[1].pagesTotal, 2);
+  for (const bad of [-1, 1.5, "3", 10001]) assert.equal(validateFindings({ findings: [F("F-01")], coverage: [{ artifact: "a", pagesTotal: bad }] }).ok, false, `pagesTotal ${JSON.stringify(bad)} stays rejected`);
+  assert.equal(validateFindings({ findings: [F("F-01")], coverage: [{ artifact: "a", pagesTotal: 0, pagesInspected: [0] }] }).ok, false, "a page 0 in pagesInspected stays rejected");
   // still strict
   assert.equal(validateFindings({ findings: [F("F-01", { category: null })] }).ok, false, "category is required");
   assert.equal(validateFindings({ findings: [F("F-01", { severity: null })] }).ok, false, "severity is required");

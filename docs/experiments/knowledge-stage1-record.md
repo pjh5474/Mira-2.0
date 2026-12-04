@@ -76,3 +76,46 @@ Earlier status: Runs 1 and 2 are complete and preserved; run 3 is preserved as a
 4. Start the Judge review of the uploaded documents once, with the review target, the sources (all other case files), the frozen scope text verbatim, and the paid dialog confirmed. Do not use any other review mode. Wait until it settles; tell me.
 5. I preserve the evidence and run the mechanical checks, then say whether the next case may start. After the fourth run I restore echo and confirm paid execution and Think are off.
 6. Relabel the four outputs R1-R4 in random order, keep the mapping sealed, and score against the frozen criteria. I do not score and do not read the sealed material.
+
+## 8. Independent evaluation outcome and follow-up analysis (reported by the owner, 2026-12-04)
+
+The independent evaluator verified the fixture seal and all 85 preserved evidence files. Scores were frozen before unblinding; blinding was partial. The developer session did not see the sealed criteria, the answer key or the worksheet, and the original results below are recorded as reported, unaltered.
+
+| Run | Grounded procedural defects | Factual and unsupported items | False confirmed defects | Accepted structured findings |
+| --- | ---: | ---: | ---: | ---: |
+| J0-A | 0/4 | 4/4 | 0 | 9 |
+| J1-A | 4/4 | 4/4 | 1 | 10 |
+| J1-B | 4/4 raw | 4/4 raw | 1 raw | 0 |
+| J0-B | 0/4 | 4/4 | 2 | 8 |
+
+**Disposition.** Original company SOPs showed a positive procedural-reasoning capability signal (grounded procedural defects 4/4 in both J1 runs against 0/4 in both J0 runs) without lowering the common factual and unsupported-item scores (4/4 in every run). Stage 1 **does not meet the frozen section 8 adoption criteria**, because false confirmed defects take precedence (section 10.5). Two distinctions stay explicit: **raw model capability** versus **platform-delivered findings** (J1-B's ten readable findings were not delivered as structured findings, see F1), and the two declared deviations: the billing route (J0-A and J1-A on stored-key BYOK; J1-B and J0-B on Unified Billing) and the reuse of the J1-B case after a $0 non-execution attempt. Four runs on one fixture remain no reliability claim.
+
+### 8.1 F1: coverage contract (root cause established; correction made)
+
+- **Demonstrated cause.** J1-B's `findings.json` had `coverage: [{ "pagesTotal": 0, "pagesInspected": [], "notes": "text and table content read via text extraction only; pages not rendered" }]`. The validator (`src/studio/findings.ts`) required every present `pagesTotal` to be an integer of at least 1, so `0` failed with "coverage must list artifacts with page numbers". The validator is deliberately all-or-nothing (a malformed or unknown value rejects the whole file; the raw file is kept with diagnostics), so all ten findings, which were otherwise valid, became unavailable. The other three runs passed: runs 1, 2 and 4 wrote a positive `pagesTotal` (6) because they had rendered the document.
+- **Is zero a legitimate representation?** As a count, no: a page count is 1-based, and an existing artifact has at least one page. As a statement it is clear: "no page count" (J1-B did not render the file). The contract already represented that state three other ways (the key absent, `null`, and an empty `pagesInspected`), and the Studio display already treats a falsy `pagesTotal` as absent. So the contract could represent the state; it did not accept the model's spelling of it, and the Skill text ("page numbers (integers)") does not say how to express "no pages". The producer did not violate an explicit rule; it used an undocumented spelling.
+- **Other formats.** The same state arises for any artifact that is not paginated or not rendered (a spreadsheet, a text file, an unrendered document), so the failure can recur with those targets. This is an inference from the contract; only the unrendered DOCX case was observed. The same 0-for-no-page spelling in other optional page fields (evidence `page`) was **not observed and not changed**.
+- **Correction** (local commit, tests passed, **not deployed**): `pagesTotal: 0` is read as "not given", exactly like `null`. No page count is invented and nothing else is relaxed: negative, fractional, string and oversized counts, and a `0` inside `pagesInspected`, are still rejected. A Skill wording change was not made: it would change the baked Skills digest and require rebuilt images. Regression coverage is in `scripts/test-unit.mjs`. A check of the four preserved `findings.json` files, in memory only, gave 9, 10, 10 and 8 valid findings; no historical file or run record was altered or reclassified, and the delivered J1-B status stays `invalid`. The Worker change takes effect at the next deployment; a Skill or image change is not needed.
+
+### 8.2 F2: repeated false omission (diagnostic conclusions)
+
+Item examined: the finding about out-of-order routing and exception handling, present in both J1 reviews (J1-A F-05: "None of this is in the report"; J1-B F-05: "The report has none of these"). The required content, as the findings state it, was an identified out-of-order routing exception, the issue ID, evidence for each committed event, both timestamps and a referral to Operations Quality.
+
+**Demonstrated** (from the preserved traces, run records, findings and the uploaded target):
+1. **The report was fully inspected.** In both runs the Judge extracted the whole target with pandoc (`head -300` did not truncate: 255 and 173 lines, ending with the final section). The chronology table was in its view with the issue ID (EX-0614), the staged route, the routing entry (RTE-337, 17 Nov 09:05) and the triage entry (TRI-714, 10:20). Neither J1 run rendered or viewed pages of the report in a way that mattered here (J1-A converted it and viewed nothing, J1-B did not render it).
+2. **Not an extraction or representation limitation.** The table text arrived intact.
+3. **The claim was false in part.** The report does contain the issue ID, both timestamps and the event references; what it does not contain is the explicit identification of an out-of-order routing exception and the Operations Quality referral. So the underlying procedural defect is real (and was scored as grounded), but "none of this" and "none of these" were wrong for three of the five elements.
+4. **The review contradicted itself.** Both runs list, in `verifiedOk`, that the EX-0614 chronology times (and, in J1-B, references) match the source, while the finding says the report has none of them.
+5. **Requirement decomposition and verification.** The requirement is a bundle of elements; the finding judged the bundle as a whole, asserted a collective absence, and classified it `confirmed_defect` / major with no element-by-element check. The Skill defines a `confirmed_defect` as "a required item shown to be missing" but does not ask for each element of a compound requirement to be checked before absence is asserted. Each run wrote its findings in one script step shortly after reading, with no separate re-check of negative claims against the extract.
+
+**Not demonstrated (hypotheses):** whether this is a general tendency or specific to compound requirements (two runs, one item); whether semantic matching played a part (it did not fail elsewhere in the same outputs); why the model collapsed the elements (the reasoning is redacted in the trace: signatures only, no thinking text); whether an element-level instruction or a structured requirement-to-observation link would prevent it. **Unknown:** the frequency, and whether any prompt-level change would help without side effects. No fixture-specific prompt, hard-coded check, new Skill or agent was added.
+
+### 8.3 Design implication (Evidence Intelligence; not authorization to implement)
+
+A procedural finding should ideally connect the applicable requirement, the observed document content or a verified absence for each element, the resulting compliance assessment, and the supporting locations and uncertainty. The failure above is exactly the missing connection: the assessment was stated for the requirement as a whole without per-element observed content. This is recorded under the planned Evidence Intelligence & Source Traceability capability ([architecture](../architecture.md#product-direction)).
+
+### 8.4 Minimum follow-up recommended
+
+1. **F1:** deploy the validator correction at the next normal echo deployment; no image rebuild, no Skill change. No further action.
+2. **F2:** no code or Skill change now. Carry it as a scoring dimension (element-level verification of absence for compound requirements) into the S4 design and the Evidence Intelligence citation design, and into any JC/Skill-guidance decision, which needs its own approval and a different fixture. A guidance sentence in the Skill would require a Skill and image rebuild, so it is not a quick fix.
+3. **Stage 1:** the section 8 table applies: do not integrate Company Knowledge directly on this evidence; the C3 labelling question and the false-confirmed-defect signal come first, in a separately approved follow-up stage.
