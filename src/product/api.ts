@@ -396,15 +396,17 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
       usage: { think: summary("think"), writer: summary("writer"), note: "estimates from the case ledger; unknownSpendRuns are not zero" }, notice: DRAFT_NOTICE });
     const fenced = await deliver(json(body()));
     if (fenced.status !== 200) return fenced;
-    // PF-03: a Writer result (its blocking-conflicts text) is issued only under the execution authorization the run was admitted under:
-    // decided last, after every other I/O of this response. A withheld result keeps its state and digest, not its text.
-    for (const [id, d] of Object.entries(drafts) as [string, { state?: string; execGen?: number; blockingConflicts?: { text: string | null; note?: string } }][]) {
-      if (d.state !== "blocked") continue;
+    // PF-03 (ADR-66): Writer result text (blocking-conflicts reports) is issued under ONE final organization decision for the whole response,
+    // taken after every other I/O; each report's admitted generation is compared with the generation of that decision, and the response
+    // is serialized once, with no later await. A withheld result keeps its state and digest, not its text.
+    const blocked = (Object.values(drafts) as { state?: string; execGen?: number; blockingConflicts?: { text: string | null; note?: string } }[]).filter((d) => d.state === "blocked");
+    const decision = blocked.some((d) => d.blockingConflicts?.text) ? await org.agentAccess(userId, conversationId, { purpose: "delivery" }).catch(() => null) : null;
+    for (const d of blocked) {
       const gen = d.execGen;
       delete d.execGen;
-      if (!d.blockingConflicts?.text) continue;
-      const r = await org.agentAccess(userId, conversationId, { purpose: "delivery", ...(gen !== undefined ? { execGen: gen } : {}) }).catch(() => null);
-      if (!r?.ok || gen === undefined) drafts[id] = { ...d, blockingConflicts: { ...d.blockingConflicts, text: null, note: "withheld: execution authorization was withdrawn after this run was approved" } };
+      if (d.blockingConflicts?.text && !(decision?.ok && gen !== undefined && gen === decision.execGen)) {
+        d.blockingConflicts = { ...d.blockingConflicts, text: null, note: "withheld: execution authorization was withdrawn after this run was approved" };
+      }
     }
     return json(body());
   }

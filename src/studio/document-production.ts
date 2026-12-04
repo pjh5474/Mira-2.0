@@ -169,6 +169,8 @@ export async function authorizeProducedArtifact(env: Env, req: { caseId: string;
   const reserved = (row: (typeof study.runs)[number]) => row.runId === req.runId && row.role === "think" &&
     !row.settled && !row.uncertain && !row.unreconciled && row.reservedUsd === workspaceProfile(env).requestUsd;
   if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace" && row.documentProduction) || !experiment.runs.some(reserved)) return undefined;
+  // PF-03 (ADR-66): never for a Product case; its Writer output is published through the Product registry, not read by Think.
+  if (study.tenant) return undefined;
   const proposal = proposals.find((entry) => proposalIdOf(entry) === req.productionProposalId && readyProposal(study, entry));
   const result = proposal && await productionResult(env, study, proposal);
   if (result?.state !== "succeeded" || result.file.name !== req.sourceName || result.file.sha256 !== req.sha256) return undefined;

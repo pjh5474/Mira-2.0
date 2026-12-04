@@ -382,6 +382,10 @@ export class ProjectAgent extends Think<Env> {
               detail: "Not saved. formattingOnly cannot apply while the brief cites source evidence the Writer will not receive. Revise the brief so it needs no omitted evidence, or include the cited originals and remove formattingOnly. The owner can resolve this in a later request." };
             let priorDraft;
             let priorSize = 0;
+            // PF-03 (ADR-66): a Product conversation does not reuse raw Writer output as a prior draft in Slice 1; revision builds on the
+            // authorized Product document lifecycle later.
+            if (input.previousProposal && product) return { error: "prior_draft_unavailable",
+              detail: "Not saved. A Product conversation cannot reuse an earlier Writer draft in this release. Write a new brief that describes the whole document." };
             if (input.previousProposal) {
               const [state, proposals] = await Promise.all([ledger.view(), ledger.documentProposals()]);
               const prior = proposals.find((entry) => proposalIdOf(entry) === input.previousProposal && readyProposal(state, entry));
@@ -429,6 +433,10 @@ export class ProjectAgent extends Think<Env> {
             const proposal = allowed.find((entry) => proposalIdOf(entry) === proposalId);
             if (!proposal) return { error: "No matching proposal in this case" };
             const result = await productionResult(this.env, state, proposal);
+            // PF-03 (ADR-66): in a Product conversation Think sees the production status only. Writer content (draft, notes, required-content
+            // report) reaches the user through the Product registry, never Think, and no draft is read through the Reader.
+            if (product) return selection ? { error: "draft_not_inspectable", detail: "Writer drafts are reviewed by the user in the Product document view, not by Think", proposalId, state: result.state }
+              : { proposalId, output: proposal.output, state: result.state };
             if (selection && result.state === "succeeded") {
               if (!this.#originals(row)) return { error: "originals_disabled", detail: "Enable originals to inspect the delivered DOCX", file: result.file };
               if (result.file.size > ORIGINAL_FILE_BYTES) return { error: "artifact_too_large", detail: "Think can inspect DOCX files up to 8 MiB", file: result.file };

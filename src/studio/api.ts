@@ -437,6 +437,8 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
         inputs.push({ name: proposal.request.name, key: proposal.request.key, expectedSha256: proposal.request.sha256, role: REQUEST_ROLE, origin: "platform-generated", size: bytes.byteLength });
       }
       let parentRunId: string | undefined;
+      // PF-03 (ADR-66): no raw prior-draft reuse in a Product case (also for a proposal saved before this restriction).
+      if (proposal.previousProposal && c.tenant) return json({ error: "A Product conversation cannot reuse an earlier Writer draft in this release. Nothing was reserved or started.", status: "not_started" }, 409);
       if (proposal.previousProposal) {
         const previous = proposals.find((entry) => proposalIdOf(entry) === proposal.previousProposal);
         const result = previous && await productionResult(env, c, previous);

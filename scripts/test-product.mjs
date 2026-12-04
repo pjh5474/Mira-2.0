@@ -1236,6 +1236,86 @@ await test("Simplify PF-03: a Writer result is never published or issued after e
   assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${z.cid}`), { as: U.craA2 })).data.proposals[0].draft.blockingConflicts.text, "Visible conflict text");
 });
 
+// ---- Final PF-03 result boundary (verification of 32488bf; ADR-66)
+await test("Final PF-03: blocked-result text is issued under ONE final organization decision for the whole response (two-report revocation)", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  // Two proposals in one conversation, each with a blocked result admitted under the current generation.
+  const L = env.CaseLedger.getByName(x.caseId);
+  const run2 = `think-${crypto.randomUUID()}`;
+  assert.ok((await L.reserve({ runId: run2, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok);
+  const snapshot = (await L.view()).files.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
+  await L.proposeDocument(run2, { instructions: "Write a second synthetic note.", output: "note-2.docx", files: snapshot.map((f) => f.name), previousProposal: null, template: null,
+    requiredContent: [], requiredContentRationale: "a free-form note; no field is mandated" }, snapshot);
+  await L.settle(run2, { costUsd: 0.001, started: true, outcome: "answered" });
+  const v0 = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data;
+  assert.equal(v0.proposals.length, 2);
+  const runs = [];
+  for (const [i, pr] of v0.proposals.entries()) {
+    const s = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${pr.proposalId ?? pr.runId}`), { as: U.craA2,
+      body: { sha256: pr.sha256, reviewed: true, contractSha256: pr.execution.sha256 } });
+    assert.equal(s.status, 202, JSON.stringify(s.data));
+    completeRun(s.data.runId, x.caseId, { "blocking-conflicts.md": new TextEncoder().encode(`CONFLICT-REPORT-${i}`) });
+    await L.settle(s.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+    runs.push(s.data.runId);
+  }
+  // The reviewer's sequence: a revocation lands right after the first final check. One decision covers the response: it is either
+  // authorized as a whole (decided before the revocation) or withheld as a whole, never one report from before and one from after.
+  const real = store.agentAccess;
+  let decisions = 0;
+  store.agentAccess = async function (...a) {
+    const r = await real.apply(this, a);
+    if (a[2]?.purpose === "delivery") { decisions++; store.ctx.storage.sql.exec("UPDATE conversations SET exec_gen = exec_gen + 1 WHERE id = ?", x.cid); }
+    return r;
+  };
+  let v1;
+  try { v1 = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data; } finally { store.agentAccess = real; }
+  assert.equal(decisions, 1, "one final organization decision for the assembled response");
+  const texts = v1.proposals.map((p) => p.draft?.blockingConflicts?.text ?? null);
+  assert.deepEqual(texts, ["CONFLICT-REPORT-0", "CONFLICT-REPORT-1"], JSON.stringify(texts));
+  // After the revocation (generation changed), the next response withholds both, keeping state and digest.
+  const v2 = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data;
+  for (const p of v2.proposals) {
+    assert.equal(p.draft.state, "blocked"); assert.equal(p.draft.blockingConflicts.text, null); assert.match(p.draft.blockingConflicts.sha256, /^[0-9a-f]{64}$/);
+  }
+  assert.ok(!JSON.stringify(v2).includes("CONFLICT-REPORT-"));
+});
+
+await test("Final PF-03: Product Writer output is not readable through the Reader by Think and is never reused raw as a prior draft", async () => {
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  const s = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+  assert.equal(s.status, 202);
+  const note = docx(["Synthetic note"]);
+  completeRun(s.data.runId, x.caseId, { "note.docx": note, "required-content.json": new TextEncoder().encode(JSON.stringify({ items: [] })) });
+  const L = env.CaseLedger.getByName(x.caseId);
+  await L.settle(s.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  // (a) Reader: the produced-artifact authorization refuses a Product case even for a booked, production-enabled Think turn.
+  const { authorizeProducedArtifact } = await import("../src/studio/document-production.ts");
+  const think = modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "stub", capUsd: 0.30, experimentId: "test" });
+  const renv = { ...env, ...think, MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" };
+  const turn = `think-${crypto.randomUUID()}`;
+  const booked = { runId: turn, role: "think", task: "clinical-workspace", documentProduction: true, settled: false, reservedUsd: globalThis.__wp.workspaceProfile(renv).requestUsd, unreconciled: false };
+  renv.CaseLedger = { getByName: (n) => { const real = env.CaseLedger.getByName(n);
+    return { view: async () => n === x.caseId ? { ...(await real.view()), runs: [...(await real.view()).runs, booked] } : { runs: [booked] }, documentProposals: () => real.documentProposals() }; } };
+  const artifact = await authorizeProducedArtifact(renv, { caseId: x.caseId, runId: turn, productionProposalId: x.pid, sourceName: "note.docx", sha256: sha(note) });
+  assert.equal(artifact, undefined, "a Product Writer draft was authorized for the Reader");
+  // (b) Prior draft: a proposal that names the earlier proposal as its prior draft is offered no contract and cannot start.
+  const run2 = `think-${crypto.randomUUID()}`;
+  assert.ok((await L.reserve({ runId: run2, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok);
+  const snapshot = (await L.view()).files.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
+  const pr = await L.proposeDocument(run2, { instructions: "Revise the note.", output: "note-2.docx", files: snapshot.map((f) => f.name), previousProposal: x.pid, template: null,
+    requiredContent: [], requiredContentRationale: "a free-form note; no field is mandated" }, snapshot, { runId: s.data.runId, name: "note.docx", sha256: sha(note) });
+  assert.ok(!pr.error, JSON.stringify(pr));
+  await L.settle(run2, { costUsd: 0.001, started: true, outcome: "answered" });
+  const v = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data;
+  const p2 = v.proposals.find((p) => p.output === "note-2.docx");
+  assert.match(String(p2.execution?.unavailable ?? ""), /cannot reuse an earlier Writer draft/, JSON.stringify(p2.execution));
+  const started = writer.started.length;
+  const r = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${p2.proposalId ?? p2.runId}`), { as: U.craA2,
+    body: { sha256: p2.sha256, reviewed: true, contractSha256: "a".repeat(64) } });
+  assert.equal(r.status, 409); assert.equal(writer.started.length, started);
+});
+
 await test("Simplify N-02 / Studio recovery: fields are typed at the boundary (no coercion); Studio Judge and Revision recovery is preserved", async () => {
   const studio = (await call("POST", "/api/studio/cases", { bearer: "studio-token", body: { title: "studio-simplify" } })).data.id;
   const L = env.CaseLedger.getByName(studio);

@@ -56,3 +56,37 @@ test("PF-03: a revocation between a source's read and its workspace write stages
   const { calls } = await productTurn(t, 3); // 3 = after reading a-note, before writing it
   assert.equal(calls.filter((c) => c.call === "recordAgentUse").length, 0, JSON.stringify(calls));
 });
+
+// PF-03 (ADR-66): in a Product conversation Think sees Writer production STATUS only. It cannot read a draft through the Reader or
+// receive the brief, notes or reports, and it cannot reuse a raw Writer output as a prior draft.
+test("PF-03: Product Think retrieves document production status only and cannot propose raw prior-draft reuse", async (t) => {
+  const h = await start({ ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" });
+  t.after(() => h.stop());
+  const id = `case-${crypto.randomUUID()}`;
+  await h.post(`/t/org-case/${id}`, { tenant });
+  for (const f of [{ name: "a-visit-note.md", text: "Visit 2026-11-02 completed at site 01." }, { name: "template.docx", base64: docx, role: "template" }]) {
+    assert.deepEqual(await h.post(`/t/org-file/${id}`, f), { ok: true });
+  }
+  await h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: null }] });
+  const use = (name, args) => ({ kind: "tool", name, args });
+  const brief = { instructions: "Complete the form as a visit confirmation letter for site 01.", output: "visit-letter.docx",
+    files: ["a-visit-note.md", "template.docx"], template: "template.docx", previousProposal: null, requiredContent: [],
+    requiredContentRationale: "A synthetic letter with no specific required values." };
+  const settled = async () => h.until(async () => { const r = (await h.ledger(id)).runs.filter((x) => x.role === "think"); return r.length > 0 && r.every((x) => x.settled); });
+  await h.script([use("read", { path: "source-01.txt" }), use("proposeDocument", brief), { kind: "text", text: "Brief saved." }]);
+  assert.equal((await h.agent(id, "ask", "Prepare the visit letter.", "k1", "workspace")).accepted, true);
+  await settled();
+  const first = (await h.calls()).at(-1).inputs.body.input.filter((i) => i.type === "function_call_output").map((i) => i.output);
+  const proposalId = (await h.post(`/t/ledger-proposals/${id}`, {}))?.[0]?.runId;
+  assert.ok(proposalId, `the first brief was not saved: ${JSON.stringify(first).slice(0, 600)}`);
+  await h.script([use("getDocumentProduction", { proposalId }), use("getDocumentProduction", { proposalId, selection: { block: 1 } }),
+    use("proposeDocument", { ...brief, output: "visit-letter-2.docx", previousProposal: proposalId }), { kind: "text", text: "Done." }]);
+  assert.equal((await h.agent(id, "ask", "Check the letter and revise it.", "k2", "workspace")).accepted, true);
+  await h.until(async () => (await h.ledger(id)).runs.filter((x) => x.role === "think").length === 2 && (await h.ledger(id)).runs.every((x) => x.role !== "think" || x.settled));
+  const outputs = (await h.calls()).at(-1).inputs.body.input.filter((i) => i.type === "function_call_output").map((i) => JSON.parse(i.output));
+  const [status, selected, reuse] = outputs.slice(-3);
+  assert.deepEqual(Object.keys(status).sort(), ["output", "proposalId", "state"], JSON.stringify(status));
+  assert.equal(selected.error, "draft_not_inspectable", JSON.stringify(selected));
+  assert.equal(reuse.error, "prior_draft_unavailable", JSON.stringify(reuse));
+  assert.equal((await h.post(`/t/ledger-proposals/${id}`, {})).length, 1, "a prior-draft proposal was saved");
+});

@@ -236,11 +236,8 @@ export class DocumentAgent extends DurableObject<Env> {
     };
     let readSource: { key: string; sha256: string } | undefined;
     const reading = await this.#readScopedOriginal(req, async () => {
-      if (production) {
-        const artifact = await authorizeProducedArtifact(this.env, { ...req, productionProposalId: production });
-        if (artifact) await tenantAccess(await this.env.CaseLedger.getByName(req.caseId).view());
-        return artifact;
-      }
+      // Studio only: authorizeProducedArtifact refuses every Product case (ADR-66).
+      if (production) return authorizeProducedArtifact(this.env, { ...req, productionProposalId: production });
       const [study, experiment] = await Promise.all([
         this.env.CaseLedger.getByName(req.caseId).view(),
         this.env.CaseLedger.getByName(`experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`).view()
