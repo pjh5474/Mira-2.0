@@ -35,7 +35,31 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-04, latest): Product Foundation Slice 1 — closure corrections implemented locally; targeted independent verification pending.**
+**Resume point (2026-12-04, latest): Product Foundation Slice 1 — residual contract corrections implemented locally (ADR-64); independent verification pending.**
+
+The targeted residual closure verification of `369f37d` failed. Residuals remained in PF-02, PF-03, PF-06, PF-07, PF-08, PF-10, PF-11 and CV-03, and it found the new N-01–N-03. The corrections are committed locally after `3183b7c`, with ADR-64, the [residual corrections report](research/product-foundation-slice-1-residual-corrections-2026-12-04.md) and the cross-cutting invariants I-1–I-8 ([architecture](architecture.md), [development checklist](development.md#product-contract-invariants-adr-64)). PF-01, PF-04, PF-05, PF-09, CV-01 and CV-02 are unchanged. **Slice 1 is not accepted, and no finding is declared closed. Nothing is deployed or pushed.**
+
+- **Local verification:** typecheck and the dry-run `check` pass.
+
+  | Suite | Result |
+  |---|---|
+  | `test:product` | 43/43 |
+  | `test:shim` | 90/90 |
+  | `test-original-reader` | 29/29 |
+  | full `test:think-rt` | 93/93 (91/93 on the first run; the two stale `WRITER_INSTRUCTIONS_VERSION` expectations left over from `16e88bf` were updated and rerun) |
+  | `test:unit` | 51/51 |
+  | `test:think-safety` | 17/17 |
+  | `test:accounting` | 12/12 |
+
+  Every new reproduction fails on `3183b7c`, except the real interrupted-reconciliation test, which is regression evidence and passes on both trees.
+- **Owner attention:**
+  - OrganizationStore schema v5 (`exec_gen`) makes schema-4 code an invalid rollback target once persisted.
+  - The E1 evidence checks fail in this CRLF working copy. The committed evidence is intact; an LF checkout of `runs/` is the owner's decision.
+  - DOCX toggle handling is conservative.
+  - See the report's per-finding limitations.
+- **Next:** independent verification of the residual findings and N-01–N-03 against the residual-corrections commits.
+
+**Previous resume point: Product Foundation Slice 1 — closure corrections implemented locally; targeted independent verification pending.**
 
 The closure verification of `16e88bf` failed. PF-01–PF-11 were only partially closed, and it raised the new High findings CV-01–CV-03. The contract-level corrections and regressions are committed locally after `fcbf03a`, with ADR-63 and the [closure corrections report](research/product-foundation-slice-1-closure-corrections-2026-12-04.md). Slice 1 is not accepted, and no finding is declared closed. Nothing is deployed or pushed.
 

@@ -103,6 +103,15 @@ The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays t
   - **Think reconciliation** is one persisted, binding, resumable decision across the request and both ledgers.
   - **PM recovery.** Organization-level PM designation is removed.
   - **Deployment.** `scripts/mode.mjs` decides target compatibility before any deploy.
+- **Residual contract corrections (ADR-64; local, verification pending).** Cross-cutting invariants for Product and lifecycle code ([report](research/product-foundation-slice-1-residual-corrections-2026-12-04.md), [checklist](development.md#product-contract-invariants-adr-64)):
+  - **I-1 Validate before irreversible mutation.** Ownership, identity, role and input are validated against the authoritative record first. Recovery validates the ledger booking before `withdrawDispatch({caseId, runId})`, which is itself bound.
+  - **I-2 Re-decide authorization after external I/O.** Checks run before each boundary crossing (input read, transfer, staging, dispatch, delivery). Loss of `execution.approve` is durable through the per-conversation generation `exec_gen` (schema v5).
+  - **I-3 Bounded enforcement, fail closed.** Guard RPCs are time-bounded. Spending and deadline protection run before authorization lookups. Authorization unanswered for 4 passes cancels the run.
+  - **I-4 Merge lifecycle state.** Guard state is merged in one storage step, and the first cancellation reason and time are kept.
+  - **I-5 One canonical value, one atomic claim.** Amounts use ledger precision. A decision is claimed after the last asynchronous read, conditionally and synchronously.
+  - **I-6 Audit effects.** Staged or read records use the identities returned by the operation.
+  - **I-7 One derivation of effective settings** (`runtime/writer-settings.ts`) for the contract, the admitted settings and the harness. Mismatches are refused.
+  - **I-8 Unknown is not absence.** Safeguard-removing classifications (no Product data, visible DOCX text) need positive evidence bound to the real target; otherwise the result is unknown and fails closed.
 - **Run provenance (ADR-61, ADR-62):** runs record the admitting Worker version and configuration (with the configured billing route), the tenant they belong to, and the version that recorded their end (refusals included).
 - **Shared foundation (ADR-60):** later knowledge domains and operational records (contact logs, open issues, Institution Knowledge, EDC, email, NAS) extend the same registry identity, authorization, provenance and applicability contracts and are offered to Think through extensible tools and to Harness and Judge as original sources or attributable structured evidence. Documents and structured records stay distinct.
 - **Institution data (ADR-59):** IRB Watch becomes the independent Institution Data Service (collection, versions, change detection, Supabase). Mira becomes the user-facing application with My IRB (cross-project) beside Project › Regulatory / IRB (study-specific), reading through a read-only service connector under two independent authorization boundaries. Recorded only; not implemented.

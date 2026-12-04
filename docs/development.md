@@ -151,9 +151,29 @@ Independent E1-L closed as FAIL on lookup accuracy. Use `evals/think-routing/e1l
 - **Test:** `npm run test:product`: the real Worker entry, product API, Organization and Directory stores, CaseLedger and case engine under the shim, with `node:sqlite` for Durable Object SQL, a Map for R2, a real RS256 Access token signer and stubbed Think/Writer. No model, no network.
 - **Configuration (per environment, none set yet):** `MIRA_ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`) and `MIRA_ACCESS_AUD` (the Access application's AUD tag). Unset: every `/api/app/*` request is refused with 503; there is no other sign-in path. `MIRA_EXECUTION_POLICY=per-role` switches from the legacy Think/Writer coexistence gate to independent gates; unset keeps the deployed behaviour.
 - **Access application (owner action):** protect `/app` and `/api/app/*` on the Worker hostname with a Cloudflare Access application; Studio (`/`, `/api/studio/*`) and admin routes keep their own tokens and are not part of it.
-- **Deploy note (not authorized yet):** the next deploy carries migration `v3` (`Directory`, `OrganizationStore`, new SQLite classes). It adds classes only; existing Durable Objects are untouched. The OrganizationStore's own SQLite schema is at v3 (v2 added `usage.recorded_version`, no longer written since `16e88bf`; v3 adds `invitations.expires_at`) and migrates on first use. Full steps: [deployment checklist](deployment-checklist.md).
+- **Deploy note (not authorized yet):** the next deploy carries migration `v3` (`Directory`, `OrganizationStore`, new SQLite classes). It adds classes only; existing Durable Objects are untouched. The OrganizationStore's own SQLite schema is at v5 (v2 added `usage.recorded_version`, no longer written since `16e88bf`; v3 adds `invitations.expires_at`; v4 removes stale grants; v5 adds `conversations.exec_gen`, ADR-64) and migrates on first use. Full steps: [deployment checklist](deployment-checklist.md).
 - **Full product workflow in a deployment** needs Think on (`mode:think --workspace`, optionally `--originals` for the product reader) and `MIRA_EXECUTION_POLICY=per-role`; under the legacy policy a Writer start is refused while Think is enabled. Both need separate authorization.
 - **Bootstrap (operator, admin token; grants no content access):** `POST /api/admin/product/institutions {name,country}`, `POST /api/admin/product/orgs {name,ownerEmail}` → the owner accepts the invitation at `/app` after signing in with exactly that email.
+
+## Product contract invariants (ADR-64)
+
+Review checklist for any change to Product routes, agents, ledgers, the reader or deployment scripts ([architecture](architecture.md#product-foundation-approved-2026-12-04-slice-1-implemented-closure-corrections-adr-63-pending-targeted-verification), [report](research/product-foundation-slice-1-residual-corrections-2026-12-04.md)):
+
+1. **Before the first irreversible step,** validate the target's ownership, identity, role and the input against the authoritative record. A wrong target or invalid input writes nothing (I-1).
+2. **After every external I/O** (R2, RPC, container) and before crossing a boundary, re-decide authorization. An admitted Writer run carries its `execGen` (I-2).
+3. **Bound every external call made by enforcement code** with `within()` and `LIFECYCLE_TIMING`. Never put a lookup in front of spending or deadline protection. State what happens when the call never answers (I-3).
+4. **Merge guard and lifecycle state** into what is stored (`#patchGuard`). Never write back a snapshot read before an await (I-4).
+5. **Canonicalize amounts once** (`ledger-core` `round`). Claim binding decisions after the last await, in one synchronous conditional write; a loser mutates nothing (I-5).
+6. **Audit what happened,** using identities returned by the operation (I-6).
+7. **Derive execution settings only through `writerSettings()`,** and refuse mismatches (I-7).
+8. **Treat absent, unreadable or unbound evidence as unknown** (I-8).
+
+**Proving a fix.** Write a test that fails on the old tree:
+- extract it with `git archive <rev> src skills scripts | tar -x -C .wrangler/head-src`;
+- copy the new test in and run it in the foreground (`MIRA_SRC_ROOT` for the shim);
+- then remove the directory.
+
+Use deterministic holds, not timing: test-only seams in `scripts/think-rt/entry.ts` (`view-hold`, `reconcile-fail`, `FakeOrganization`) and the shim's `__harness` gates.
 
 ## Fresh environment in another Cloudflare account (portability inventory)
 

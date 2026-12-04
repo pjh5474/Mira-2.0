@@ -254,11 +254,32 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
   - A running Writer is cancelled by the guard within one tick (≤ 15 s).
   - Think turns cannot be cancelled; they are refused at staging.
 - **A plain user abort whose RPC fails is not persisted.** The user can retry. Deletion and revocation are persisted.
-- **The Writer agent compares only runtime and model** with the admitted settings. Other contract settings are bound at admission by digest and by the quiescence check.
-- **The Think staged-use record is not covered by a test.** The Writer and Reader call sites are.
+- **The Writer agent compares only runtime and model** with the admitted settings. Other contract settings are bound at admission by digest and by the quiescence check. *(Superseded by ADR-64: the complete settings are compared.)*
+- **The Think staged-use record is not covered by a test.** The Writer and Reader call sites are. *(Superseded by ADR-64: covered by `scripts/think-rt/product-staging.test.mjs`.)*
 - **DOCX visibility** models `vanish` through direct properties, styles (`basedOn`) and `docDefaults`. Colour, size, `webHidden` and similar hiding methods are not modelled.
 - **Required-content evidence checks citations against approved sources only.** Whether a cited file supports the value is for human review.
 - **The pre-deployment compatibility check runs only in `scripts/mode.mjs`.** It is not exercised against a live environment.
   - An environment running `f4d29b8` or `16e88bf` Product code reports no persisted schema, so the script refuses to change it.
   - The Dashboard, Wrangler and CI paths are not checked.
 
+## Product Foundation Slice 1 residual contract corrections (2026-12-04; local only, not deployed; ADR-64)
+
+[Residual corrections report](research/product-foundation-slice-1-residual-corrections-2026-12-04.md).
+
+- **Revocation is still not retroactive.**
+  - Bytes already staged in a container are not recalled.
+  - A Think turn past staging is not cancelled.
+  - The read audit of a reading withheld after the parser ran remains, because the parser did read the source.
+- **Fail-closed authorization in the Writer guard takes up to 4 unanswered passes** (about 1 minute). The bounds limit our waiting; they do not cancel the remote call.
+- **The execution generation (`exec_gen`) covers loss of `execution.approve`.** Other access reductions use the existing permanent conversation lock.
+- **Admitted settings from code without ADR-64 are refused as a mismatch** (fail closed), including during a mixed-version deployment window.
+- **DOCX toggle semantics are conservative.** `vanish` specified at two or more style levels, or over a hidden default, is uncertain, so some visible text is reported instead of read.
+- **Think reconciliation applies the experiment ledger, then the case ledger.** An interruption leaves one applied until the next `flushSettlements` resumes the persisted decision.
+- **The preflight target binding is not exercised against a live environment.**
+  - It needs `wrangler deployments status --env dev --json` and a status endpoint that reports the version.
+  - The Dashboard, `wrangler rollback` and CI remain procedure-only.
+  - Once schema 5 is persisted, schema-4 code is refused as a rollback target.
+- **The Product Think staging tests use a test-only organization stand-in.** Real Think against a real OrganizationStore runs only in a deployment.
+- **E1 evidence checks fail in a CRLF working copy.**
+  - `runs/` is not pinned to LF in `.gitattributes`. The committed evidence is intact.
+  - `verify:e1-evidence` and `test:e1-preservation` need an LF checkout of `runs/`.
