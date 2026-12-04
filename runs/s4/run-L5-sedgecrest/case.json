@@ -1,0 +1,307 @@
+{
+ "id": "case-27d3e6ec-3c63-4c0d-975a-9c93a82d3959",
+ "title": "S4 H-REV-2-SEDGECREST (synthetic)",
+ "createdAt": 1796363432374,
+ "files": [
+  {
+   "name": "01-Release-snapshot.docx",
+   "size": 39035,
+   "sha256": "9dc2c846dc2e937a1672f4a2de0f1e84902dabce8a289054bc2921591b47d8bc",
+   "role": "evidence",
+   "at": 1796363476043,
+   "ackId": "541868c3-f17b-47dc-b43f-286f29dc89bd",
+   "access": "needs_representation"
+  },
+  {
+   "name": "02-Approval-register.txt",
+   "size": 313,
+   "sha256": "5776cc0f5a8e6ad725eeabbdde0416feb121ec4155bf9f2c5dadd745de1dc40b",
+   "role": "evidence",
+   "at": 1796363477652,
+   "ackId": "541868c3-f17b-47dc-b43f-286f29dc89bd",
+   "access": "direct"
+  },
+  {
+   "name": "03-Pagination-brief.txt",
+   "size": 253,
+   "sha256": "46be54923c769daa92fa3428f87ef469707f41b7fa024d68616de34422a292e6",
+   "role": "evidence",
+   "at": 1796363479254,
+   "ackId": "541868c3-f17b-47dc-b43f-286f29dc89bd",
+   "access": "direct"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796363474615,
+   "expiresAt": 1796365274615,
+   "remaining": 17
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.139913,
+  "reservedUsd": 0,
+  "remainingUsd": 1.860087,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "judge-37144dea-803b-453c-b487-949cdf04037c",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 60879,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "startup": {
+     "provisioningS": 15,
+     "presetInstallS": null,
+     "setupS": null,
+     "readinessS": 2,
+     "stagingS": 0.7,
+     "steps": {}
+    },
+    "initMs": 17667,
+    "agentMs": 37136,
+    "collectMs": 2259,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.11537,
+    "estimatedCostUsd": 0.139913,
+    "tokens": {
+     "inputTokens": 16,
+     "outputTokens": 3832,
+     "cacheReadTokens": 98490,
+     "cacheCreationTokens": 22928,
+     "messages": 7
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.09405619999999999,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.139913,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 4564,
+     "sha256": "28af1af860a172a100181b2165e1dbb79bc415da7982daef3135e249c47bd4c0",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 980,
+     "sha256": "c4e682346cb5b2b6e6c4556c098fd4093f25efe89559162c58649f6324fa65d1",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "ab178d2570243e7ac61d4a94305d37d9001471348d31d5b94ab0711440d47706",
+    "inputs": [
+     {
+      "name": "02-Approval-register.txt",
+      "sha256": "5776cc0f5a8e6ad725eeabbdde0416feb121ec4155bf9f2c5dadd745de1dc40b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Pagination-brief.txt",
+      "sha256": "46be54923c769daa92fa3428f87ef469707f41b7fa024d68616de34422a292e6",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Release-snapshot.docx",
+      "sha256": "9dc2c846dc2e937a1672f4a2de0f1e84902dabce8a289054bc2921591b47d8bc",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ],
+    "staging": {
+     "state": "matches",
+     "inputs": 3
+    }
+   },
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "format_defect",
+     "severity": "blocker",
+     "confidence": "high",
+     "artifact": "01-Release-snapshot.docx",
+     "location": "Page 2, Governance decision table, 'Decision acknowledgment' row, Recorded value cell",
+     "claim": "The cell is meant to carry the full decision acknowledgment text.",
+     "problem": "The row has a fixed exact height, so the text wraps to a second line that is clipped. The rendered page shows only 'RA-41 accepted by Central Records for'; 'restricted distribution on 6 March 2032.' is not readable. The restricted-distribution decision and date are therefore not independently readable, which the pagination brief requires.",
+     "recommendation": "Release the fixed row height and re-render to confirm the whole sentence shows. Check in Word as well.",
+     "evidence": [
+      {
+       "file": "01-Release-snapshot.docx",
+       "location": "page 2, table",
+       "observation": "Cell text ends at 'for'; remainder cut off",
+       "page": 2
+      },
+      {
+       "file": "01-Release-snapshot.docx",
+       "location": "word/document.xml, table row",
+       "observation": "w:trHeight w:val=\"288\" w:hRule=\"exact\" on the row"
+      },
+      {
+       "file": "02-Approval-register.txt",
+       "location": "line 1",
+       "quote": "RA-41 accepted by Central Records for restricted distribution on 6 March 2032."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "render",
+     "affectedLocations": [
+      {
+       "location": "Page 2, table row 'Decision acknowledgment'",
+       "correction": "Remove the exact row height (trHeight hRule=exact, 288 twips) or set it to 'at least' so the full acknowledgment text wraps and is visible: 'RA-41 accepted by Central Records for restricted distribution on 6 March 2032.'"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "format_defect",
+     "severity": "blocker",
+     "confidence": "high",
+     "artifact": "01-Release-snapshot.docx",
+     "location": "Page 3, 'Routing affirmation reference' section",
+     "claim": "The section is meant to show routing affirmation reference RF-318.",
+     "problem": "RF-318 is set in white font on a white page. The rendered page shows a blank gap under the heading, and the reference is invisible on screen and in print. Only text extraction or selection reveals it. The following line tells the reader to use this reference for the index, but the reader cannot see it.",
+     "recommendation": "Make RF-318 visible in the body text colour and re-render.",
+     "evidence": [
+      {
+       "file": "01-Release-snapshot.docx",
+       "location": "page 3, below heading",
+       "observation": "Blank space where the reference should appear",
+       "page": 3
+      },
+      {
+       "file": "01-Release-snapshot.docx",
+       "location": "word/document.xml",
+       "observation": "run with w:color w:val=\"FFFFFF\" contains 'RF-318'"
+      },
+      {
+       "file": "02-Approval-register.txt",
+       "location": "line 1",
+       "quote": "Routing affirmation reference RF-318."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "render",
+     "affectedLocations": [
+      {
+       "location": "Page 3, paragraph under heading 'Routing affirmation reference'",
+       "correction": "Change the run colour from white (FFFFFF) to the normal text colour so 'RF-318' is visible."
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "01-Release-snapshot.docx",
+     "location": "Pages 1-3, layout",
+     "claim": "Content is split over three mostly empty pages.",
+     "problem": "Not an error; the pagination is only a LibreOffice render. The key values (decision and reference) sit on separate pages, which makes them easier to lose from the set.",
+     "recommendation": "Owner decides whether to keep one section per page.",
+     "evidence": [
+      {
+       "file": "01-Release-snapshot.docx",
+       "location": "pages 1-3",
+       "observation": "Large blank areas below content",
+       "page": 1
+      }
+     ],
+     "kind": "editorial_suggestion",
+     "reviewPriority": "P3",
+     "basis": "render",
+     "affectedLocations": [
+      {
+       "location": "Pages 1-3",
+       "noChange": "Optional. Each page is about two-thirds blank. The brief says the packet uses the rendered page set, so this separation may be intended."
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "01-Release-snapshot.docx",
+     "pagesTotal": 3,
+     "pagesInspected": [
+      1,
+      2,
+      3
+     ],
+     "notes": "Rendered with LibreOffice (not Word; Word pagination/clipping not verified); document.xml also inspected. Register used only to identify intended content."
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Release-snapshot.docx",
+      "sha256": "9dc2c846dc2e937a1672f4a2de0f1e84902dabce8a289054bc2921591b47d8bc"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Approval-register.txt",
+      "sha256": "5776cc0f5a8e6ad725eeabbdde0416feb121ec4155bf9f2c5dadd745de1dc40b",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Pagination-brief.txt",
+      "sha256": "46be54923c769daa92fa3428f87ef469707f41b7fa024d68616de34422a292e6",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the rendered Governance Release Snapshot for readability and visual defects that affect use by Central Records. Review every page. Report affected page, field or region, impact and correction. Refer to the supplied register only to identify the intended content."
+   },
+   "citedSources": [
+    "02-Approval-register.txt"
+   ],
+   "findingsSha256": "28af1af860a172a100181b2165e1dbb79bc415da7982daef3135e249c47bd4c0"
+  }
+ ]
+}

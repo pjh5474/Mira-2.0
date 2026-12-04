@@ -1,0 +1,136 @@
+{
+ "at": "2026-12-04T05:54:21.944Z",
+ "status": {
+  "runtime": "claude",
+  "paidExecution": true,
+  "writerModel": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "judgeEnabled": true,
+  "maxTurns": 30,
+  "toolProfile": "lean",
+  "snapshotSeeding": false,
+  "thinkEnabled": false,
+  "runtimeFlags": {
+   "runtime": "claude",
+   "paid": "true",
+   "think": "false"
+  },
+  "thinkProfile": {
+   "maxSteps": 5,
+   "maxOutputTokens": 768,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "activeTools": [
+    "listCaseFiles",
+    "startUtility",
+    "activate_skill"
+   ],
+   "approvalExecution": false
+  },
+  "thinkTimelineEnabled": false,
+  "thinkTimelineProfile": {
+   "maxSteps": 10,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildTimelineWorkbook"
+   ]
+  },
+  "thinkWorkspaceEnabled": false,
+  "thinkOriginalsEnabled": false,
+  "thinkDocumentProductionEnabled": false,
+  "thinkWorkspaceProfile": {
+   "maxSteps": 16,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "maxOriginalReads": 12,
+   "maxRequests": 2,
+   "maxBookings": 6,
+   "requestUsd": 0.1,
+   "caseUsd": 0.3,
+   "experimentUsd": 0.3,
+   "name": "standard",
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildWorkbook"
+   ],
+   "approvalExecution": false
+  },
+  "version": "9c3723f6-cb1c-4602-ad84-c5868e3cca1c",
+  "thinkExperiment": null,
+  "thinkModel": "@cf/openai/gpt-oss-120b",
+  "thinkRoute": "workers-ai",
+  "thinkOpenAiRouteConfigured": false,
+  "thinkBudgetUsd": 0.1,
+  "thinkRequestUsd": 0.03,
+  "budget": {
+   "perRunUsd": 1,
+   "perCaseUsd": 2,
+   "minStartUsd": 0.25
+  },
+  "writerTasks": [
+   "protocol-deviation-report",
+   "document-edit-smoke",
+   "custom-document-task"
+  ],
+  "modelCredentialsConfigured": true
+ },
+ "case": {
+  "id": "case-d465dffd-5f14-440b-9f0f-983ba24a0442",
+  "title": "S4 H-REV-3-NO-MATCH (synthetic)",
+  "createdAt": 1796363524024,
+  "files": [
+   {
+    "name": "01-Enrollment-handoff-memo.docx",
+    "size": 38530,
+    "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd",
+    "role": "evidence",
+    "at": 1796363544949,
+    "ackId": "2f84daf2-31cf-414f-93d7-1609902868b9",
+    "access": "needs_representation"
+   },
+   {
+    "name": "02-Unrelated-center-record.txt",
+    "size": 200,
+    "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+    "role": "evidence",
+    "at": 1796363547146,
+    "ackId": "2f84daf2-31cf-414f-93d7-1609902868b9",
+    "access": "direct"
+   }
+  ],
+  "acks": [
+   {
+    "at": 1796363543734,
+    "expiresAt": 1796365343734,
+    "remaining": 18
+   }
+  ],
+  "budget": {
+   "perCaseUsd": 2,
+   "spentUsd": 0,
+   "reservedUsd": 0,
+   "remainingUsd": 2,
+   "unreconciled": false,
+   "estimate": true
+  },
+  "runs": []
+ }
+}

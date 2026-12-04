@@ -1,0 +1,137 @@
+{
+ "reviewedArtifacts": [
+  "01-Enrollment-handoff-memo.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "01-Enrollment-handoff-memo.docx",
+   "pagesTotal": 1,
+   "pagesInspected": [
+    1
+   ],
+   "notes": "Text, header, footer and table structure read from the DOCX XML. Page 1 rendered with LibreOffice and viewed, which does not show Word fidelity. docx validation script was not run. The source .txt was read in full."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "unresolved_contradiction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Enrollment-handoff-memo.docx",
+   "location": "Intro paragraph and Action panel table, CL-25 Review date",
+   "affectedLocations": [
+    {
+     "location": "Intro paragraph, second sentence",
+     "noChange": "the owner must first learn which date is correct; no correction can be proposed from the files"
+    },
+    {
+     "location": "Action panel table, row 'Review date'",
+     "noChange": "same issue; the two places must agree once the correct date is confirmed"
+    }
+   ],
+   "claim": "The review date for CL-25 is stated as 8 June 2032 in the text and as 10 June 2032 in the table.",
+   "problem": "The same fact is given two different values inside the memo. The only other file is about a different study and does not say which date is right.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "01-Enrollment-handoff-memo.docx",
+     "location": "page 1, intro paragraph",
+     "quote": "The review date for ticket CL-25 is 8 June 2032."
+    },
+    {
+     "file": "01-Enrollment-handoff-memo.docx",
+     "location": "page 1, Action panel table",
+     "quote": "10 June 2032",
+     "page": 1
+    }
+   ],
+   "recommendation": "The memo author or ticket owner should confirm the CL-25 review date from the ticket record. Then make the text and table agree."
+  },
+  {
+   "id": "F-02",
+   "kind": "verification_request",
+   "reviewPriority": "P1",
+   "category": "missing_evidence",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Enrollment-handoff-memo.docx",
+   "location": "Whole memo (Site 29, TLH-196, CL-25, EXT-25, status)",
+   "affectedLocations": [
+    {
+     "location": "Intro paragraph, 'Site 29 enrollment processing has an outstanding ID check'",
+     "noChange": "nothing can be corrected without a relevant source record"
+    },
+    {
+     "location": "Action panel, Status 'Awaiting supporting record'",
+     "noChange": "not established or contradicted by the available source"
+    },
+    {
+     "location": "Closing line, 'The retained correspondence identifier is EXT-25'",
+     "noChange": "not established or contradicted by the available source"
+    }
+   ],
+   "claim": "The memo states the site, study, ticket, status and correspondence identifiers.",
+   "problem": "The only source is an extract from a different study and institution (SKD-762, Site 14, Blue Hollow Methods Group). It mentions none of Site 29, TLH-196, CL-25, EXT-25 or the ID check. It is also not about enrollment. The source therefore neither supports nor contradicts any memo statement. The review date (15 June in the source, a 'review call') is not the CL-25 review date and must not be used to resolve F-01.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Unrelated-center-record.txt",
+     "location": "line 1",
+     "quote": "The extract concerns a different study and institution."
+    },
+    {
+     "file": "01-Enrollment-handoff-memo.docx",
+     "location": "page 1, header",
+     "quote": "FALLOWRIDGE STUDY UNIT  /  TLH-196"
+    }
+   ],
+   "recommendation": "Provide the actual Site 29 / TLH-196 enrollment records and the CL-25 and EXT-25 correspondence. The CRA should confirm the ID-check status against them, and confirm that the unrelated record was supplied by mistake."
+  },
+  {
+   "id": "F-03",
+   "kind": "finalization_check",
+   "reviewPriority": "P3",
+   "category": "submission_blocker",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "01-Enrollment-handoff-memo.docx",
+   "location": "Footer 'Draft 2'; closing line",
+   "affectedLocations": [
+    {
+     "location": "Footer 'Draft 2'; closing sentence 'No decision is issued in this draft.'",
+     "noChange": "the memo itself says it is a draft with no decision; the owner must decide when to finalize it"
+    }
+   ],
+   "claim": "The memo is marked as a draft and issues no decision.",
+   "problem": "The memo carries no author, date or approval, and the ID check is still outstanding. It should not be treated as final or as a handoff decision until F-01 and F-02 are resolved.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "01-Enrollment-handoff-memo.docx",
+     "location": "footer",
+     "quote": "Draft 2"
+    },
+    {
+     "file": "01-Enrollment-handoff-memo.docx",
+     "location": "page 1, last line",
+     "quote": "No decision is issued in this draft."
+    }
+   ],
+   "recommendation": "Before issue, resolve F-01 and F-02. Add author and date if the institution requires them. No template was supplied, so this requirement is unconfirmed."
+  }
+ ],
+ "verifiedOk": [
+  "The memo is one page. The header, footer and table render without visible layout problems in the LibreOffice render.",
+  "Ticket CL-25 is used consistently in the text and both table rows."
+ ],
+ "notChecked": [
+  "Every factual statement in the memo (site, study, ticket, status, EXT-25), because the only source is unrelated to the memo's study and institution.",
+  "The docx validation tool was not run.",
+  "Word pagination, which a LibreOffice render cannot show.",
+  "No template was supplied, so there was no template comparison."
+ ]
+}

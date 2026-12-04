@@ -1,0 +1,133 @@
+{
+ "runId": "judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a",
+ "task": "document-review",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "02-Unrelated-center-record.txt",
+   "size": 200,
+   "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+   "role": "source document"
+  },
+  {
+   "name": "01-Enrollment-handoff-memo.docx",
+   "size": 38530,
+   "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd",
+   "role": "artifact under review"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "kind": "deliverable",
+   "size": 5742,
+   "sha256": "be34ec1e997b4f904f73a0ff398603dd9d8c6c7cf8c3372d910cd0d68fca3828",
+   "r2Key": "runs/judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a/artifacts/findings.json",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "findings.md",
+   "kind": "deliverable",
+   "size": 1461,
+   "sha256": "5997ff36cc31e6d786f7a1bec5fdf04dc4fee24a8a87737cc6d17e8b03e66827",
+   "r2Key": "runs/judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a/artifacts/findings.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "01-Enrollment-handoff-memo.pdf",
+   "kind": "intermediate",
+   "size": 55796,
+   "sha256": "675237e7f8dc9693429a71abb69ff0b3e5fb3c30887a9c3f0ea0edb40ef7a138",
+   "r2Key": "runs/judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a/intermediate/01-Enrollment-handoff-memo.pdf",
+   "signatureOk": true,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 16,
+   "outputTokens": 3981,
+   "costUsd": 0.0944396,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 16,
+   "outputTokens": 3981,
+   "cacheReadTokens": 94538,
+   "cacheCreationTokens": 14276,
+   "messages": 7
+  }
+ },
+ "toolCalls": 7,
+ "timings": {
+  "createdAt": 1796363941770,
+  "submittedAt": 1796363942386,
+  "seeded": "off",
+  "harnessSubmitAt": 1796363942386,
+  "stagedAt": 1796363944479,
+  "stageMs": 593,
+  "settledAt": 1796363980785,
+  "collectedAt": 1796363987439,
+  "probeMs": 3730,
+  "startup": {
+   "containerStartAt": 1796363942,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 0,
+  "collectMs": 2294
+ },
+ "judge": null,
+ "role": "judge",
+ "caseId": "case-d465dffd-5f14-440b-9f0f-983ba24a0442",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+   "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+   "role": "judge"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "judge",
+    "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+    "skills": [
+     "document-review"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocument-review\ndocx\npdf\nxlsx\n--- init\n5388.65 10761.10\nlog_mtime= now=1796363984\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.1063998,
+ "sessionTrace": "05:59:07.875 TOOL Bash {\"command\": \"d=/workspace/runs/judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d; cat $d/BRIEF.md\", \"timeout\": 600000}\n05:59:08.008 TOOL Skill {\"skill\": \"document-review\"}\n05:59:08.074 RESULT Bash took_s 0.2  \n05:59:08.106 RESULT Skill took_s 0.1  \n05:59:10.273 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; cat 02*.txt; echo; mkdir -p ../work/x; cd ../work/x; unzip -oq ../../input/01*.docx; ls word; python3 -c \\\"\\nimport re\\ns=open('word/document.xml').read(\n05:59:10.544 RESULT Bash took_s 0.27  \n05:59:12.583 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/work; python3 - <<'E'\\nimport zipfile,re\\nz=zipfile.ZipFile('../input/01-Enrollment-handoff-memo.docx')\\nprint(z.namelist())\\nfor n in z.namelist():\\n    if re.\n05:59:12.742 RESULT Bash took_s 0.16  \n05:59:14.963 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/work; soffice --headless --convert-to pdf ../input/01*.docx >/dev/null 2>&1; ls; pdftoppm -r 60 -png 01*.pdf pg; ls\"}\n05:59:17.952 RESULT Bash took_s 2.99  \n05:59:19.475 TOOL Read {\"file_path\": \"/workspace/runs/judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a/work/pg-1.png\"}\n05:59:19.511 RESULT Read took_s 0.04 IMAGE \n05:59:20.891 SAY I've read both files and looked at the rendered page. Now I'm writing the findings files.\n05:59:36.432 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/output; python3 - <<'E'\\nimport json\\nM=\\\"01-Enrollment-handoff-memo.docx\\\"; S=\\\"02-Unrelated-center-record.txt\\\"\\nf=[\\n{\\\"id\\\":\\\"F-01\\\",\\\"kind\\\":\\\"confirmed_de\n05:59:36.545 RESULT Bash took_s 0.11  \n05:59:40.395 SAY I reviewed the memo and wrote `findings.json` and `findings.md` to `output/`. The memo contradicts itself on one date, and the only source can't verify anything\n05:59:08.008 USAGE NMrY3P in 2 out 215 cache_read 5392 cache_create 3758\n05:59:10.273 USAGE QxheSg in 4 out 236 cache_read 9150 cache_create 5764\n05:59:12.583 USAGE RmSvmX in 2 out 272 cache_read 14914 cache_create 474\n05:59:14.963 USAGE w8fDKQ in 2 out 225 cache_read 15388 cache_create 790\n05:59:19.475 USAGE 9isgNt in 2 out 98 cache_read 16178 cache_create 278\n05:59:36.432 USAGE eezG2y in 2 out 2486 cache_read 16456 cache_create 604\n05:59:40.395 USAGE s3WBt5 in 2 out 449 cache_read 17060 cache_create 2608\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/ccdc9101-00d1-4004-a3d9-05e483bd2258.jsonl first 2026-12-04T05:59:05.217Z last 2026-12-04T05:59:40.395Z span_s 35.2 model_messages 7 tools {\"Bash\": 5, \"Skill\": 1, \"Read\": 1}\n",
+ "traceKeys": [
+  "runs/judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a/trace/session-0.jsonl"
+ ],
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.0608422,
+  "lastAt": 1796363972596
+ }
+}

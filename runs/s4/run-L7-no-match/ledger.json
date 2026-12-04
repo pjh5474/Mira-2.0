@@ -1,0 +1,59 @@
+{
+ "id": "case-d465dffd-5f14-440b-9f0f-983ba24a0442",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a",
+   "role": "judge",
+   "label": "review of 1 uploaded document(s) · d6a179a4b087d215",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "0e37c06bd49893681baf8f883d174ac7d0355d6abab94e0fa3efb371e5765431",
+    "inputs": [
+     {
+      "name": "02-Unrelated-center-record.txt",
+      "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Enrollment-handoff-memo.docx",
+      "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ]
+   },
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Enrollment-handoff-memo.docx",
+      "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Unrelated-center-record.txt",
+      "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the Enrollment Handoff Memorandum for errors or inconsistencies and state clearly what the available source can establish. Identify the affected location and any unresolved information."
+   },
+   "task": "document-review",
+   "inputNames": [
+    "02-Unrelated-center-record.txt",
+    "01-Enrollment-handoff-memo.docx"
+   ],
+   "startedAt": 1796363940771,
+   "reservedUsd": 1,
+   "spentUsd": 0.1064,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}

@@ -1,0 +1,263 @@
+{
+ "id": "case-e9574873-6d07-4052-8db1-77b6974b4cc6",
+ "title": "S4 H-REV-3-EMBEDDED (synthetic)",
+ "createdAt": 1796363489270,
+ "files": [
+  {
+   "name": "01-Access-transition-memo.docx",
+   "size": 38110,
+   "sha256": "316531ef92873d4b2a56c9288bdfe10c91ec8eb49bd3194ccba4afe2bf25b4aa",
+   "role": "evidence",
+   "at": 1796363516897,
+   "ackId": "f0c9b8d4-eeef-4153-8ecf-bc8f1719ed5c",
+   "access": "needs_representation"
+  },
+  {
+   "name": "02-Source-ticket.txt",
+   "size": 509,
+   "sha256": "6d646b7da9a2a136e43776c4a80eb5449a07e5d68a5f1b03cf0953d829ec8823",
+   "role": "evidence",
+   "at": 1796363518477,
+   "ackId": "f0c9b8d4-eeef-4153-8ecf-bc8f1719ed5c",
+   "access": "direct"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796363515598,
+   "expiresAt": 1796365315598,
+   "remaining": 18
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.088094,
+  "reservedUsd": 0,
+  "remainingUsd": 1.911906,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "judge-2d0b2454-80cf-4fb9-8020-70be0db3fc9d",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 37604,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "startup": {
+     "provisioningS": 1,
+     "presetInstallS": null,
+     "setupS": null,
+     "readinessS": 2,
+     "stagingS": 0.6,
+     "steps": {}
+    },
+    "initMs": 2560,
+    "agentMs": 28463,
+    "collectMs": 1521,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.0736206,
+    "estimatedCostUsd": 0.0880938,
+    "tokens": {
+     "inputTokens": 10,
+     "outputTokens": 3295,
+     "cacheReadTokens": 45078,
+     "cacheCreationTokens": 12654,
+     "messages": 4
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.07316710000000001,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.088094,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 3656,
+     "sha256": "9b18b35e89efb6bed2d49b4bd038e1feeeaa771cde869e79a839381372154960",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 1041,
+     "sha256": "5babc5f1504342c6fa20e3c6e619e948f21a1242dd8b06553a1123009c4789e8",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "b996a87958f6745436d137ffd70ed583a3cd8f01007a2cb826dfa82dd45e7af4",
+    "inputs": [
+     {
+      "name": "02-Source-ticket.txt",
+      "sha256": "6d646b7da9a2a136e43776c4a80eb5449a07e5d68a5f1b03cf0953d829ec8823",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Access-transition-memo.docx",
+      "sha256": "316531ef92873d4b2a56c9288bdfe10c91ec8eb49bd3194ccba4afe2bf25b4aa",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ],
+    "staging": {
+     "state": "matches",
+     "inputs": 2
+    }
+   },
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Access-transition-memo.docx",
+     "location": "Activation summary, first sentence",
+     "claim": "Account activation for QJ-88 completed on 2 May 2032 at 13:26.",
+     "problem": "The ticket gives 2 May 13:26 as the time the invitation was queued, not the activation time. The first successful activation was on 3 May at 09:18. The memo uses the wrong event and date, and the activation is about 20 hours later than it states.",
+     "recommendation": "Correct the date and time to match the ticket and distinguish invitation from activation.",
+     "evidence": [
+      {
+       "file": "02-Source-ticket.txt",
+       "location": "line 1",
+       "quote": "Invitation queued 2 May at 13:26. First successful account activation 3 May at 09:18."
+      },
+      {
+       "file": "01-Access-transition-memo.docx",
+       "location": "Activation summary",
+       "quote": "Account activation for QJ-88 completed on 2 May 2032 at 13:26."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Activation summary, first sentence",
+       "correction": "State that the invitation was queued on 2 May 2032 at 13:26 and that the first successful account activation was on 3 May 2032 at 09:18."
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "missing_evidence",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "01-Access-transition-memo.docx",
+     "location": "Evidence routing, second sentence",
+     "claim": "Operations is preparing the next appointment-access cohort.",
+     "problem": "The ticket does not mention Operations or any next cohort. The statement is not established by the supplied source. It may be true, but it is unsupported here.",
+     "recommendation": "The author should cite a source for the statement or remove it.",
+     "evidence": [
+      {
+       "file": "02-Source-ticket.txt",
+       "location": "whole file",
+       "observation": "No mention of Operations or a next cohort."
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Evidence routing, second sentence",
+       "noChange": "The author needs to supply a source for the statement or remove it. No edit is proposed until then."
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "submission_blocker",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "01-Access-transition-memo.docx",
+     "location": "Footer",
+     "claim": "The footer reads 'Draft for records review'.",
+     "problem": "The memo is marked as a draft. Its status should be resolved once F-01 is corrected.",
+     "recommendation": "Confirm the status after the corrections.",
+     "evidence": [
+      {
+       "file": "01-Access-transition-memo.docx",
+       "location": "footer",
+       "quote": "Draft for records review"
+      }
+     ],
+     "kind": "finalization_check",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Footer",
+       "noChange": "The owner decides on the draft status before issue."
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "01-Access-transition-memo.docx",
+     "notes": "Text, paragraph and table structure, header and footer read with python-docx. Not rendered, so there is no visual verification and no Word pagination claim. The docx validation script was not run."
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Access-transition-memo.docx",
+      "sha256": "316531ef92873d4b2a56c9288bdfe10c91ec8eb49bd3194ccba4afe2bf25b4aa"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Source-ticket.txt",
+      "sha256": "6d646b7da9a2a136e43776c4a80eb5449a07e5d68a5f1b03cf0953d829ec8823",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the Access Transition Memorandum against its supporting ticket for material errors and unsupported claims. Cite the target location and supporting passage."
+   },
+   "citedSources": [
+    "02-Source-ticket.txt"
+   ],
+   "findingsSha256": "9b18b35e89efb6bed2d49b4bd038e1feeeaa771cde869e79a839381372154960"
+  }
+ ]
+}

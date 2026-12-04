@@ -1,0 +1,91 @@
+[
+ {
+  "id": "JF-01",
+  "originalId": "F-01",
+  "category": "evidence_correction",
+  "severity": "major",
+  "confidence": "high",
+  "artifact": "01-Access-transition-memo.docx",
+  "location": "Activation summary, first sentence",
+  "claim": "Account activation for QJ-88 completed on 2 May 2032 at 13:26.",
+  "problem": "The ticket gives 2 May 13:26 as the time the invitation was queued, not the activation time. The first successful activation was on 3 May at 09:18. The memo uses the wrong event and date, and the activation is about 20 hours later than it states.",
+  "recommendation": "Correct the date and time to match the ticket and distinguish invitation from activation.",
+  "evidence": [
+   {
+    "file": "02-Source-ticket.txt",
+    "location": "line 1",
+    "quote": "Invitation queued 2 May at 13:26. First successful account activation 3 May at 09:18."
+   },
+   {
+    "file": "01-Access-transition-memo.docx",
+    "location": "Activation summary",
+    "quote": "Account activation for QJ-88 completed on 2 May 2032 at 13:26."
+   }
+  ],
+  "kind": "confirmed_defect",
+  "reviewPriority": "P1",
+  "basis": "text",
+  "affectedLocations": [
+   {
+    "location": "Activation summary, first sentence",
+    "correction": "State that the invitation was queued on 2 May 2032 at 13:26 and that the first successful account activation was on 3 May 2032 at 09:18."
+   }
+  ]
+ },
+ {
+  "id": "JF-02",
+  "originalId": "F-02",
+  "category": "missing_evidence",
+  "severity": "minor",
+  "confidence": "medium",
+  "artifact": "01-Access-transition-memo.docx",
+  "location": "Evidence routing, second sentence",
+  "claim": "Operations is preparing the next appointment-access cohort.",
+  "problem": "The ticket does not mention Operations or any next cohort. The statement is not established by the supplied source. It may be true, but it is unsupported here.",
+  "recommendation": "The author should cite a source for the statement or remove it.",
+  "evidence": [
+   {
+    "file": "02-Source-ticket.txt",
+    "location": "whole file",
+    "observation": "No mention of Operations or a next cohort."
+   }
+  ],
+  "kind": "verification_request",
+  "reviewPriority": "P3",
+  "basis": "text",
+  "affectedLocations": [
+   {
+    "location": "Evidence routing, second sentence",
+    "noChange": "The author needs to supply a source for the statement or remove it. No edit is proposed until then."
+   }
+  ]
+ },
+ {
+  "id": "JF-03",
+  "originalId": "F-03",
+  "category": "submission_blocker",
+  "severity": "minor",
+  "confidence": "medium",
+  "artifact": "01-Access-transition-memo.docx",
+  "location": "Footer",
+  "claim": "The footer reads 'Draft for records review'.",
+  "problem": "The memo is marked as a draft. Its status should be resolved once F-01 is corrected.",
+  "recommendation": "Confirm the status after the corrections.",
+  "evidence": [
+   {
+    "file": "01-Access-transition-memo.docx",
+    "location": "footer",
+    "quote": "Draft for records review"
+   }
+  ],
+  "kind": "finalization_check",
+  "reviewPriority": "P3",
+  "basis": "text",
+  "affectedLocations": [
+   {
+    "location": "Footer",
+    "noChange": "The owner decides on the draft status before issue."
+   }
+  ]
+ }
+]

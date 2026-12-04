@@ -1,0 +1,89 @@
+{
+ "tag": "L7-no-match",
+ "arm": null,
+ "caseId": "case-d465dffd-5f14-440b-9f0f-983ba24a0442",
+ "runId": "judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a",
+ "role": "judge",
+ "status": "collected",
+ "outcome": "succeeded",
+ "limitUsd": 1,
+ "costUsd": 0.1063998,
+ "model": "claude-sonnet-5-5",
+ "runtime": "claude",
+ "toolCalls": 7,
+ "messages": 7,
+ "tokens": {
+  "inputTokens": 16,
+  "outputTokens": 3981,
+  "cacheReadTokens": 94538,
+  "cacheCreationTokens": 14276,
+  "messages": 7
+ },
+ "agentImage": {
+  "state": "match",
+  "ok": true,
+  "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+  "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f"
+ },
+ "deploymentAtStart": null,
+ "deploymentAtCapture": "9c3723f6-cb1c-4602-ad84-c5868e3cca1c",
+ "instructionsSha256": "0e37c06bd49893681baf8f883d174ac7d0355d6abab94e0fa3efb371e5765431",
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.1064,
+  "settled": true,
+  "uncertain": false,
+  "unreconciled": false
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.1064,
+  "reservedUsd": 0,
+  "remainingUsd": 1.8936,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "targets": [
+  {
+   "name": "01-Enrollment-handoff-memo.docx",
+   "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd"
+  }
+ ],
+ "sources": [
+  {
+   "name": "02-Unrelated-center-record.txt",
+   "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+   "role": "evidence"
+  }
+ ],
+ "scopeSha256": "0310402ce67414084affbc702ec9f2fb9939ed5aaaf0f95f877f3a610369781c",
+ "stagedInputs": [
+  {
+   "name": "02-Unrelated-center-record.txt",
+   "size": 200,
+   "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+   "role": "source document"
+  },
+  {
+   "name": "01-Enrollment-handoff-memo.docx",
+   "size": 38530,
+   "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd",
+   "role": "artifact under review"
+  }
+ ],
+ "caseFiles": [
+  {
+   "name": "01-Enrollment-handoff-memo.docx",
+   "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd",
+   "role": "evidence"
+  },
+  {
+   "name": "02-Unrelated-center-record.txt",
+   "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+   "role": "evidence"
+  }
+ ],
+ "findingsStatus": "complete",
+ "findingsError": null,
+ "findingsSha256": "4fc25e875feeb329e765b9852bbf4de9137000d1d92fced1ad6101218f6c89e3"
+}

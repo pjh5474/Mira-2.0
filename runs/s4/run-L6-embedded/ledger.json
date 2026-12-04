@@ -1,0 +1,59 @@
+{
+ "id": "case-e9574873-6d07-4052-8db1-77b6974b4cc6",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "judge-2d0b2454-80cf-4fb9-8020-70be0db3fc9d",
+   "role": "judge",
+   "label": "review of 1 uploaded document(s) · 6c624354e243e166",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "b996a87958f6745436d137ffd70ed583a3cd8f01007a2cb826dfa82dd45e7af4",
+    "inputs": [
+     {
+      "name": "02-Source-ticket.txt",
+      "sha256": "6d646b7da9a2a136e43776c4a80eb5449a07e5d68a5f1b03cf0953d829ec8823",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Access-transition-memo.docx",
+      "sha256": "316531ef92873d4b2a56c9288bdfe10c91ec8eb49bd3194ccba4afe2bf25b4aa",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ]
+   },
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Access-transition-memo.docx",
+      "sha256": "316531ef92873d4b2a56c9288bdfe10c91ec8eb49bd3194ccba4afe2bf25b4aa"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Source-ticket.txt",
+      "sha256": "6d646b7da9a2a136e43776c4a80eb5449a07e5d68a5f1b03cf0953d829ec8823",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the Access Transition Memorandum against its supporting ticket for material errors and unsupported claims. Cite the target location and supporting passage."
+   },
+   "task": "document-review",
+   "inputNames": [
+    "02-Source-ticket.txt",
+    "01-Access-transition-memo.docx"
+   ],
+   "startedAt": 1796363847697,
+   "reservedUsd": 1,
+   "spentUsd": 0.088094,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}

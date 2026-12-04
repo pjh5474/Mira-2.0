@@ -1,0 +1,105 @@
+{
+ "tag": "L5-sedgecrest",
+ "arm": null,
+ "caseId": "case-27d3e6ec-3c63-4c0d-975a-9c93a82d3959",
+ "runId": "judge-37144dea-803b-453c-b487-949cdf04037c",
+ "role": "judge",
+ "status": "collected",
+ "outcome": "succeeded",
+ "limitUsd": 1,
+ "costUsd": 0.139913,
+ "model": "claude-sonnet-5-5",
+ "runtime": "claude",
+ "toolCalls": 10,
+ "messages": 7,
+ "tokens": {
+  "inputTokens": 16,
+  "outputTokens": 3832,
+  "cacheReadTokens": 98490,
+  "cacheCreationTokens": 22928,
+  "messages": 7
+ },
+ "agentImage": {
+  "state": "match",
+  "ok": true,
+  "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+  "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f"
+ },
+ "deploymentAtStart": null,
+ "deploymentAtCapture": "9c3723f6-cb1c-4602-ad84-c5868e3cca1c",
+ "instructionsSha256": "ab178d2570243e7ac61d4a94305d37d9001471348d31d5b94ab0711440d47706",
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.139913,
+  "settled": true,
+  "uncertain": false,
+  "unreconciled": false
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.139913,
+  "reservedUsd": 0,
+  "remainingUsd": 1.860087,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "targets": [
+  {
+   "name": "01-Release-snapshot.docx",
+   "sha256": "9dc2c846dc2e937a1672f4a2de0f1e84902dabce8a289054bc2921591b47d8bc"
+  }
+ ],
+ "sources": [
+  {
+   "name": "02-Approval-register.txt",
+   "sha256": "5776cc0f5a8e6ad725eeabbdde0416feb121ec4155bf9f2c5dadd745de1dc40b",
+   "role": "evidence"
+  },
+  {
+   "name": "03-Pagination-brief.txt",
+   "sha256": "46be54923c769daa92fa3428f87ef469707f41b7fa024d68616de34422a292e6",
+   "role": "evidence"
+  }
+ ],
+ "scopeSha256": "1f97bfe8f159bfc71e10eef686bc7c05ba5326e431e25d1fef8235a05af45c5b",
+ "stagedInputs": [
+  {
+   "name": "02-Approval-register.txt",
+   "size": 313,
+   "sha256": "5776cc0f5a8e6ad725eeabbdde0416feb121ec4155bf9f2c5dadd745de1dc40b",
+   "role": "source document"
+  },
+  {
+   "name": "03-Pagination-brief.txt",
+   "size": 253,
+   "sha256": "46be54923c769daa92fa3428f87ef469707f41b7fa024d68616de34422a292e6",
+   "role": "source document"
+  },
+  {
+   "name": "01-Release-snapshot.docx",
+   "size": 39035,
+   "sha256": "9dc2c846dc2e937a1672f4a2de0f1e84902dabce8a289054bc2921591b47d8bc",
+   "role": "artifact under review"
+  }
+ ],
+ "caseFiles": [
+  {
+   "name": "01-Release-snapshot.docx",
+   "sha256": "9dc2c846dc2e937a1672f4a2de0f1e84902dabce8a289054bc2921591b47d8bc",
+   "role": "evidence"
+  },
+  {
+   "name": "02-Approval-register.txt",
+   "sha256": "5776cc0f5a8e6ad725eeabbdde0416feb121ec4155bf9f2c5dadd745de1dc40b",
+   "role": "evidence"
+  },
+  {
+   "name": "03-Pagination-brief.txt",
+   "sha256": "46be54923c769daa92fa3428f87ef469707f41b7fa024d68616de34422a292e6",
+   "role": "evidence"
+  }
+ ],
+ "findingsStatus": "complete",
+ "findingsError": null,
+ "findingsSha256": "cc6678b82a9ba8e262cb096156aa2c1de2d774d4e194498eb3c528766a6c6ac1"
+}

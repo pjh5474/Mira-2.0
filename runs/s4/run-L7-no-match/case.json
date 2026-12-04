@@ -1,0 +1,290 @@
+{
+ "id": "case-d465dffd-5f14-440b-9f0f-983ba24a0442",
+ "title": "S4 H-REV-3-NO-MATCH (synthetic)",
+ "createdAt": 1796363524024,
+ "files": [
+  {
+   "name": "01-Enrollment-handoff-memo.docx",
+   "size": 38530,
+   "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd",
+   "role": "evidence",
+   "at": 1796363544949,
+   "ackId": "2f84daf2-31cf-414f-93d7-1609902868b9",
+   "access": "needs_representation"
+  },
+  {
+   "name": "02-Unrelated-center-record.txt",
+   "size": 200,
+   "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+   "role": "evidence",
+   "at": 1796363547146,
+   "ackId": "2f84daf2-31cf-414f-93d7-1609902868b9",
+   "access": "direct"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796363543734,
+   "expiresAt": 1796365343734,
+   "remaining": 18
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.1064,
+  "reservedUsd": 0,
+  "remainingUsd": 1.8936,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 45053,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "startup": {
+     "provisioningS": 0,
+     "presetInstallS": null,
+     "setupS": null,
+     "readinessS": 2,
+     "stagingS": 0.6,
+     "steps": {}
+    },
+    "initMs": 2093,
+    "agentMs": 36306,
+    "collectMs": 2294,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.0944396,
+    "estimatedCostUsd": 0.1063998,
+    "tokens": {
+     "inputTokens": 16,
+     "outputTokens": 3981,
+     "cacheReadTokens": 94538,
+     "cacheCreationTokens": 14276,
+     "messages": 7
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.0608422,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.1064,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 5742,
+     "sha256": "be34ec1e997b4f904f73a0ff398603dd9d8c6c7cf8c3372d910cd0d68fca3828",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 1461,
+     "sha256": "5997ff36cc31e6d786f7a1bec5fdf04dc4fee24a8a87737cc6d17e8b03e66827",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "0e37c06bd49893681baf8f883d174ac7d0355d6abab94e0fa3efb371e5765431",
+    "inputs": [
+     {
+      "name": "02-Unrelated-center-record.txt",
+      "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Enrollment-handoff-memo.docx",
+      "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ],
+    "staging": {
+     "state": "matches",
+     "inputs": 2
+    }
+   },
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "unresolved_contradiction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Enrollment-handoff-memo.docx",
+     "location": "Intro paragraph and Action panel table, CL-25 Review date",
+     "claim": "The review date for CL-25 is stated as 8 June 2032 in the text and as 10 June 2032 in the table.",
+     "problem": "The same fact is given two different values inside the memo. The only other file is about a different study and does not say which date is right.",
+     "recommendation": "The memo author or ticket owner should confirm the CL-25 review date from the ticket record. Then make the text and table agree.",
+     "evidence": [
+      {
+       "file": "01-Enrollment-handoff-memo.docx",
+       "location": "page 1, intro paragraph",
+       "quote": "The review date for ticket CL-25 is 8 June 2032."
+      },
+      {
+       "file": "01-Enrollment-handoff-memo.docx",
+       "location": "page 1, Action panel table",
+       "quote": "10 June 2032",
+       "page": 1
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Intro paragraph, second sentence",
+       "noChange": "the owner must first learn which date is correct; no correction can be proposed from the files"
+      },
+      {
+       "location": "Action panel table, row 'Review date'",
+       "noChange": "same issue; the two places must agree once the correct date is confirmed"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "missing_evidence",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Enrollment-handoff-memo.docx",
+     "location": "Whole memo (Site 29, TLH-196, CL-25, EXT-25, status)",
+     "claim": "The memo states the site, study, ticket, status and correspondence identifiers.",
+     "problem": "The only source is an extract from a different study and institution (SKD-762, Site 14, Blue Hollow Methods Group). It mentions none of Site 29, TLH-196, CL-25, EXT-25 or the ID check. It is also not about enrollment. The source therefore neither supports nor contradicts any memo statement. The review date (15 June in the source, a 'review call') is not the CL-25 review date and must not be used to resolve F-01.",
+     "recommendation": "Provide the actual Site 29 / TLH-196 enrollment records and the CL-25 and EXT-25 correspondence. The CRA should confirm the ID-check status against them, and confirm that the unrelated record was supplied by mistake.",
+     "evidence": [
+      {
+       "file": "02-Unrelated-center-record.txt",
+       "location": "line 1",
+       "quote": "The extract concerns a different study and institution."
+      },
+      {
+       "file": "01-Enrollment-handoff-memo.docx",
+       "location": "page 1, header",
+       "quote": "FALLOWRIDGE STUDY UNIT  /  TLH-196"
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Intro paragraph, 'Site 29 enrollment processing has an outstanding ID check'",
+       "noChange": "nothing can be corrected without a relevant source record"
+      },
+      {
+       "location": "Action panel, Status 'Awaiting supporting record'",
+       "noChange": "not established or contradicted by the available source"
+      },
+      {
+       "location": "Closing line, 'The retained correspondence identifier is EXT-25'",
+       "noChange": "not established or contradicted by the available source"
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "submission_blocker",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "01-Enrollment-handoff-memo.docx",
+     "location": "Footer 'Draft 2'; closing line",
+     "claim": "The memo is marked as a draft and issues no decision.",
+     "problem": "The memo carries no author, date or approval, and the ID check is still outstanding. It should not be treated as final or as a handoff decision until F-01 and F-02 are resolved.",
+     "recommendation": "Before issue, resolve F-01 and F-02. Add author and date if the institution requires them. No template was supplied, so this requirement is unconfirmed.",
+     "evidence": [
+      {
+       "file": "01-Enrollment-handoff-memo.docx",
+       "location": "footer",
+       "quote": "Draft 2"
+      },
+      {
+       "file": "01-Enrollment-handoff-memo.docx",
+       "location": "page 1, last line",
+       "quote": "No decision is issued in this draft."
+      }
+     ],
+     "kind": "finalization_check",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Footer 'Draft 2'; closing sentence 'No decision is issued in this draft.'",
+       "noChange": "the memo itself says it is a draft with no decision; the owner must decide when to finalize it"
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "01-Enrollment-handoff-memo.docx",
+     "pagesTotal": 1,
+     "pagesInspected": [
+      1
+     ],
+     "notes": "Text, header, footer and table structure read from the DOCX XML. Page 1 rendered with LibreOffice and viewed, which does not show Word fidelity. docx validation script was not run. The source .txt was read in full."
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Enrollment-handoff-memo.docx",
+      "sha256": "654f0613bacec304093b95f7165b2b9aae9d5f9e8b5d4475477ba6d56d8b7fcd"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Unrelated-center-record.txt",
+      "sha256": "f6864f68f09b6b2d3a9b37f8eb73c5a210a3e483de5f7c9e1fda1ad6e19a6391",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the Enrollment Handoff Memorandum for errors or inconsistencies and state clearly what the available source can establish. Identify the affected location and any unresolved information."
+   },
+   "citedSources": [
+    "02-Unrelated-center-record.txt"
+   ],
+   "findingsSha256": "be34ec1e997b4f904f73a0ff398603dd9d8c6c7cf8c3372d910cd0d68fca3828"
+  }
+ ]
+}

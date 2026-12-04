@@ -1,0 +1,71 @@
+{
+ "id": "case-27d3e6ec-3c63-4c0d-975a-9c93a82d3959",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "judge-37144dea-803b-453c-b487-949cdf04037c",
+   "role": "judge",
+   "label": "review of 1 uploaded document(s) · 69b4f2a3dc82ba81",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "ab178d2570243e7ac61d4a94305d37d9001471348d31d5b94ab0711440d47706",
+    "inputs": [
+     {
+      "name": "02-Approval-register.txt",
+      "sha256": "5776cc0f5a8e6ad725eeabbdde0416feb121ec4155bf9f2c5dadd745de1dc40b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Pagination-brief.txt",
+      "sha256": "46be54923c769daa92fa3428f87ef469707f41b7fa024d68616de34422a292e6",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Release-snapshot.docx",
+      "sha256": "9dc2c846dc2e937a1672f4a2de0f1e84902dabce8a289054bc2921591b47d8bc",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ]
+   },
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Release-snapshot.docx",
+      "sha256": "9dc2c846dc2e937a1672f4a2de0f1e84902dabce8a289054bc2921591b47d8bc"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Approval-register.txt",
+      "sha256": "5776cc0f5a8e6ad725eeabbdde0416feb121ec4155bf9f2c5dadd745de1dc40b",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Pagination-brief.txt",
+      "sha256": "46be54923c769daa92fa3428f87ef469707f41b7fa024d68616de34422a292e6",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the rendered Governance Release Snapshot for readability and visual defects that affect use by Central Records. Review every page. Report affected page, field or region, impact and correction. Refer to the supplied register only to identify the intended content."
+   },
+   "task": "document-review",
+   "inputNames": [
+    "02-Approval-register.txt",
+    "03-Pagination-brief.txt",
+    "01-Release-snapshot.docx"
+   ],
+   "startedAt": 1796363731671,
+   "reservedUsd": 1,
+   "spentUsd": 0.139913,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}
