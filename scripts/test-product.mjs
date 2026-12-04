@@ -68,7 +68,7 @@ const { OrganizationStore } = await import("../src/product/organization.ts");
 const { verifyAccessToken } = await import("../src/product/access.ts");
 const { assessRequiredContent, requiredContentInstruction } = await import("../src/studio/required-content.ts");
 const { promotionScope, scopeReadable } = await import("../src/product/permissions.ts");
-const { docxText } = await import("../src/product/docx-text.ts");
+const { docxText, docxParts } = await import("../src/product/docx-text.ts");
 const { thinkCoexistenceRefusal, productionStartRefusal } = await import("../src/runtime/execution-policy.ts");
 
 const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
@@ -180,24 +180,44 @@ await test("required content: verified-but-omitted, owner action, document check
     { item: "Signature", status: "placeholder", reason: "owner" },
     { item: "visit date", status: "included", value: "2026-11-02", location: "para 1" },
     { item: "monitor name", status: "included", value: "Dr. Nobody" }] });
-  const a = assessRequiredContent(contract, report, "Visit on 2026-11-02 was completed.");
+  const a = assessRequiredContent(contract, report, [{ part: "body", text: "Visit on 2026-11-02 was completed." }]);
   const by = Object.fromEntries(a.items.map((i) => [i.item, i]));
   assert.equal(by["reply route"].attention, "verified_but_omitted");
   assert.equal(by["signature"].attention, "owner_action");
-  assert.equal(by["visit date"].documentCheck, "found_in_document"); assert.equal(by["visit date"].attention, null);
-  assert.equal(by["monitor name"].documentCheck, "not_found_in_document"); assert.equal(by["monitor name"].attention, "unresolved_mandatory");
+  assert.deepEqual(by["visit date"].documentCheck, { status: "text_present", parts: ["body"] }); assert.equal(by["visit date"].attention, null);
+  assert.deepEqual(by["monitor name"].documentCheck, { status: "text_absent" }); assert.equal(by["monitor name"].attention, "reported_but_not_found");
+  assert.deepEqual(by["reply route"].documentCheck, { status: "not_applicable" });
   assert.equal(a.needsAttention, true);
-  assert.ok(a.limitations.some((l) => /not independent proof/.test(l)));
+  assert.ok(a.limitations.some((l) => /not proof that the document contains/.test(l)));
   const none = assessRequiredContent(contract, null, null);
   assert.equal(none.reportStatus, "not_reported"); assert.equal(none.needsAttention, true);
   assert.ok(none.items.every((i) => i.writer.status === "not_reported"));
-  assert.equal(assessRequiredContent([], "{bad", "x").reportStatus, "invalid");
+  assert.equal(assessRequiredContent([], "{bad", [{ part: "body", text: "x" }]).reportStatus, "invalid");
   assert.match(requiredContentInstruction(contract), /not an owner reservation/);
+  // Anything that cannot be checked is unverified, never passed.
+  const inc = (value) => JSON.stringify({ items: [{ item: "visit date", status: "included", ...(value === undefined ? {} : { value }) }] });
+  const one = (value, parts = [{ part: "body", text: "Visit 2026-11-02; Yes" }]) => assessRequiredContent([contract[2]], inc(value), parts).items[0];
+  assert.deepEqual(one(undefined).documentCheck, { status: "unverified", reason: "the Writer reported no value to check" });
+  assert.equal(one(undefined).attention, "inclusion_unverified");
+  assert.equal(one("Yes").documentCheck.status, "unverified");
+  assert.equal(one("2026-11-02", null).documentCheck.status, "unverified");
+  assert.equal(assessRequiredContent([contract[2]], inc("2026-11-02"), null).needsAttention, true);
+  // Headers and footers are read and named; the limitations never claim placement or correctness.
+  const hf = assessRequiredContent([contract[2]], inc("2026-11-02"), [{ part: "body", text: "x" }, { part: "footer", name: "word/footer1.xml", text: "Visit date 2026-11-02" }]);
+  assert.deepEqual(hf.items[0].documentCheck, { status: "text_present", parts: ["footer (word/footer1.xml)"] });
+  assert.ok(hf.limitations.some((l) => /does not check placement, completeness, context or factual correctness/.test(l)));
+  assert.equal(hf.schema, "mira.required-content-assessment/2");
 });
 
-await test("docx text: the document body of a deflated DOCX is read; anything else is null", async () => {
+await test("docx text: body, headers and footers of a deflated DOCX are read; anything else is null", async () => {
   assert.match(await docxText(docx(["Hello & <world>", "Second"])), /Hello & <world>\nSecond/);
   assert.equal(await docxText(new TextEncoder().encode("not a zip")), null);
+  const pkg = zip({ "word/document.xml": "<w:document><w:body><w:p><w:r><w:t>Body</w:t></w:r><w:r><w:t>Split</w:t></w:r></w:p></w:body></w:document>",
+    "word/header1.xml": "<w:hdr><w:p><w:r><w:t>Head</w:t></w:r></w:p></w:hdr>", "word/footer2.xml": "<w:ftr><w:p><w:r><w:t>Foot</w:t></w:r></w:p></w:ftr>",
+    "word/comments.xml": "<w:comments><w:p><w:r><w:t>Comment</w:t></w:r></w:p></w:comments>" });
+  const parts = await docxParts(pkg);
+  assert.deepEqual(parts.map((p) => [p.part, p.text.trim()]), [["body", "BodySplit"], ["footer", "Foot"], ["header", "Head"]]);
+  assert.equal(await docxParts(zip({ "word/header1.xml": "<w:hdr/>" })), null, "a package without a readable body is unreadable");
 });
 
 // =========================================================================================================================================
@@ -394,7 +414,8 @@ await test("result: the Writer output becomes a personal, derived draft with the
   const items = Object.fromEntries(meta.data.meta.assessment.items.map((i) => [i.item, i]));
   assert.equal(items["reply route"].attention, "verified_but_omitted");
   assert.equal(items["signature"].attention, "owner_action");
-  assert.equal(items["visit date"].documentCheck, "found_in_document");
+  assert.deepEqual(items["visit date"].documentCheck, { status: "text_present", parts: ["body"] });
+  assert.deepEqual(meta.data.meta.assessment.partsRead, ["body"]);
   assert.equal(meta.data.meta.proposalSha256, proposal.sha256);
   assert.ok(meta.data.meta.writerInstructions?.version);
   // Personal: nobody else in the project sees it, whatever their role.
@@ -448,6 +469,94 @@ await test("unblinding: only a delegated authority grants it, never to itself; P
   assert.equal(b.status, 201);
   for (const who of ["craA", "pm"]) assert.equal((await call("GET", app(`orgs/${orgA}/versions/${b.data.versionId}/content`), { as: U[who] })).status, 404, who);
   assert.equal((await call("GET", app(`orgs/${orgA}/versions/${b.data.versionId}/content`), { as: U.craA2 })).status, 200);
+});
+
+// ---- the original-document reader in product conversations (the real DocumentAgent reader, a fake container) ---------------------------
+const { DocumentAgent } = await import("../src/agents/document-agent.ts");
+const { modeVars } = await import("./lib/mode-vars.mjs");
+const { readFile } = await import("node:fs/promises");
+const probeHashes = (await Promise.all(["read-original.py", "reader-launch.py", "reader-requirements.txt", "reader-system.txt"]
+  .map(async (n) => sha(await readFile(new URL(`../src/runtime/${n}`, import.meta.url)))))).join("\n");
+function productReader(caseIdForTurn) {
+  const runId = `think-${crypto.randomUUID()}`;
+  const store = new Map(), starts = [], staged = [];
+  const isParser = (c) => c[0] === "/usr/bin/timeout";
+  const container = {
+    running: false, images: { reader: `registry.cloudflare.com/${"a".repeat(32)}/mira-reader@sha256:${"b".repeat(64)}` },
+    start(o) { starts.push(o); this.running = true; }, async setInactivityTimeout() {}, async destroy() { this.running = false; },
+    async inspect() { return this.running ? { image: this.images.reader } : null; },
+    async exec(command) {
+      const out = command.at(-1) === "--probe" ? probeHashes
+        : command[0] === "/usr/bin/sha256sum" ? command.slice(2).map((p) => `${p.split("/").at(-1).split(".")[0]}  ${p}`).join("\n")
+        : JSON.stringify({ location: "Sheet Log!A1:B2", text: "synthetic cell text", limitations: "values only", truncated: false });
+      return { stdout: new Response(out).body, stderr: new Response("").body, stdin: new WritableStream({ write: (c) => staged.push(Buffer.from(c)) }),
+        exitCode: Promise.resolve(0), async output() { return { stdout: new TextEncoder().encode(out).buffer, exitCode: 0 }; } };
+    }
+  };
+  const kv = { get: async (k) => structuredClone(store.get(k)), put: async (k, v) => store.set(k, structuredClone(v)) };
+  const ctx = { id: { name: `reader-${runId}`, toString: () => "a".repeat(64) }, container, exports: {}, waitUntil() {},
+    storage: { ...kv, transaction: (fn) => fn(kv) } };
+  const think = modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "stub", capUsd: 0.30, experimentId: "test" });
+  const renv = { ...env, ...think, MIRA_THINK_ORIGINALS_ENABLED: "true" };
+  const { workspaceProfile } = globalThis.__wp;
+  const booked = { runId, role: "think", task: "clinical-workspace", settled: false, reservedUsd: workspaceProfile(renv).requestUsd, unreconciled: false };
+  renv.CaseLedger = { getByName: (n) => ({ view: async () => n === caseIdForTurn ? { ...(await env.CaseLedger.getByName(n).view()), runs: [booked] } : { runs: [booked] } }) };
+  const agent = new DocumentAgent(ctx, renv);
+  let ordinal = 0;
+  const read = (file, input) => agent.readOriginalForTurn({ caseId: caseIdForTurn, runId, sourceName: file.name, sha256: file.sha256, ordinal: ++ordinal,
+    deadlineAt: Date.now() + 30_000, input });
+  return { read, starts, staged };
+}
+globalThis.__wp = await import("../src/runtime/think-accounting.ts");
+
+let readerConv, readerCase, logXlsx, armPdf;
+await test("reader: a product conversation reads its exact authorized registry original (XLSX) through the existing reader", async () => {
+  logXlsx = (await upload(U.craA2, "site-a-log.xlsx", new TextEncoder().encode("synthetic xlsx bytes"), { scope: "site", siteId: sA })).data;
+  armPdf = (await upload(U.craA2, "arm-list.pdf", new TextEncoder().encode("synthetic pdf bytes"), { scope: "site", siteId: sA, blinded: "true" })).data;
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "Reader", versionIds: [docs.template.versionId, logXlsx.versionId, armPdf.versionId] } });
+  assert.equal(r.status, 201); readerConv = r.data.conversationId;
+  readerCase = (await call("GET", app(`orgs/${orgA}/conversations/${readerConv}`), { as: U.craA2 })).data.conversation.caseId;
+  const files = (await env.CaseLedger.getByName(readerCase).view()).files;
+  const xlsx = files.find((f) => f.name === "site-a-log.xlsx");
+  assert.ok(xlsx.key.startsWith(`org/${orgA}/d/${logXlsx.documentId}/${logXlsx.versionId}/`));
+  const { read, starts, staged } = productReader(readerCase);
+  const out = await read(xlsx, { source: "document-02", sheet: "Log", range: "A1:B2" });
+  assert.equal(out.executed, true, JSON.stringify(out));
+  assert.equal(out.reading?.text, "synthetic cell text");
+  assert.equal(starts.length, 1); assert.equal(starts[0].enableInternet, false);
+  assert.ok(staged.some((b) => b.equals(Buffer.from("synthetic xlsx bytes"))), "the exact registry bytes were staged");
+});
+
+await test("reader: refused before any container start for non-sources, revoked site access, revoked unblinding and locked conversations", async () => {
+  const files = (await env.CaseLedger.getByName(readerCase).view()).files;
+  const pdf = files.find((f) => f.name === "arm-list.pdf"), xlsx = files.find((f) => f.name === "site-a-log.xlsx");
+  // A file that is not a source of this conversation (another site's document, or a Studio upload) is never readable here.
+  for (const foreign of [{ name: "visit-notes-02.md", sha256: docs.notesB.sha256 }, { name: "source.pdf", sha256: "c".repeat(64) }]) {
+    const { read, starts } = productReader(readerCase);
+    const out = await read(foreign, { source: "document-01" });
+    assert.equal(out.executed, false); assert.equal(starts.length, 0);
+  }
+  // Blinding: when the unblinded grant is removed, the blinded original is refused at the reader boundary (re-checked, not cached).
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/unblinded`), { as: U.pm, body: { userId: id.craA2, on: false } })).status, 200);
+  { const { read, starts } = productReader(readerCase);
+    const out = await read(pdf, { source: "document-03", page: 1 });
+    assert.equal(out.executed, false); assert.match(out.detail, /outside the authorized product scope/); assert.equal(starts.length, 0); }
+  // ...and so is every other source of that conversation (its context includes revoked material).
+  { const { read, starts } = productReader(readerCase);
+    const out = await read(xlsx, { source: "document-02", sheet: "Log" });
+    assert.equal(out.executed, false); assert.equal(starts.length, 0); }
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/unblinded`), { as: U.pm, body: { userId: id.craA2, on: true } })).status, 200);
+  // Site assignment removed: the site document is refused.
+  await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA2, on: false } });
+  { const { read, starts } = productReader(readerCase);
+    const out = await read(xlsx, { source: "document-02", sheet: "Log" });
+    assert.equal(out.executed, false); assert.match(out.detail, /outside the authorized product scope/); assert.equal(starts.length, 0); }
+  await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA2, on: true } });
+  // Deleted conversation: refused even though access is back.
+  assert.equal((await call("DELETE", app(`orgs/${orgA}/conversations/${readerConv}`), { as: U.craA2 })).status, 200);
+  { const { read, starts } = productReader(readerCase);
+    const out = await read(xlsx, { source: "document-02", sheet: "Log" });
+    assert.equal(out.executed, false); assert.equal(starts.length, 0); }
 });
 
 await test("revocation: removing a site assignment locks the conversation for good and hides derived drafts", async () => {

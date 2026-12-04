@@ -1237,6 +1237,23 @@ if (VARIANT === "fixed") {
     restore();
     return { returned: rec.status, promptly, armedGuard, outcome: r.outcome ?? null, settles: settleLog.length };
   });
+  // Runtime continuity (ADR-61): the terminal outcome names the Worker version that recorded it, apart from the admitting version.
+  await scenario("a run admitted under one Worker version and ended under another keeps both identities", { fixed: { admitted: "ver-1", settled: "ver-2", outcome: "failed" } }, async () => {
+    fast();
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const m = makeAgent({ CF_VERSION_METADATA: { id: "ver-1", tag: "t1" } });
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "queued" }], abortWithdraws: true, submitGate: gate, submitThrows: "late start failure" };
+    settleLog.length = 0;
+    await m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 });
+    m.agent.env.CF_VERSION_METADATA = { id: "ver-2", tag: "t2" };
+    release();
+    await new Promise((r) => setTimeout(r, 100));
+    await Promise.allSettled(m.bg);
+    const r = await m.s.api.get("run");
+    restore();
+    return { admitted: r.deployment?.workerVersionId ?? null, settled: r.settledWorkerVersionId ?? null, outcome: r.outcome ?? null };
+  });
 }
 
 const failed = rows.filter((x) => !x).length;

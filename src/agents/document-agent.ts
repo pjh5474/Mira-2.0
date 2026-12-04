@@ -7,7 +7,8 @@ import { CLAUDE_CODE_VERSION, DOCUMENT_SETUP, setupFor, JUDGE_CONVENTIONS, LEAN_
 import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
 import { classifyOutcome, guardPlan, isTerminal, paidStartRefusal, settlementFor, type RunOutcome } from "../runtime/lifecycle";
 import { parseDeadlineMs } from "../runtime/budget-config";
-import type { CaseFile, DocRole as Role } from "../studio/ledger-core";
+import { caseInputPrefix, type CaseFile, type CaseState, type DocRole as Role } from "../studio/ledger-core";
+import { executionPolicy, workerVersion } from "../runtime/execution-policy";
 import { roundtripArgs } from "../runtime/startup";
 import { checkAgentImage, imageObservation, imageRoleOf, prebuiltImages } from "../runtime/agent-image";
 import { collect, dirs, probeToolchain, readFile, readSessionTrace, readStartup, readSessionUsage, safeName, sha256Hex, stageRun, writeFile, type StageFile } from "../runtime/workspace";
@@ -99,8 +100,8 @@ type ExecutionBoundary = { started: boolean };
 
 /** Operational provenance for a run: which Worker version admitted it and under which execution configuration (no secrets). */
 function runDeployment(env: Env): NonNullable<RunRecord["deployment"]> {
-  const meta = (env as { CF_VERSION_METADATA?: { id?: string; tag?: string } }).CF_VERSION_METADATA;
-  return { workerVersionId: meta?.id ?? null, workerVersionTag: meta?.tag || null, executionPolicy: env.MIRA_EXECUTION_POLICY === "per-role" ? "per-role" : "legacy",
+  const meta = workerVersion(env);
+  return { workerVersionId: meta.id, workerVersionTag: meta.tag, executionPolicy: executionPolicy(env),
     paidExecution: env.MIRA_PAID_EXECUTION === "true", thinkEnabled: env.MIRA_THINK_ENABLED === "true", agentImages: env.MIRA_AGENT_IMAGES ?? null,
     toolProfile: env.MIRA_TOOL_PROFILE ?? null, seedSetup: env.MIRA_SEED_SETUP === "true", recordedAt: "run_start" };
 }
@@ -166,14 +167,28 @@ export class DocumentAgent extends DurableObject<Env> {
   async #readTurnOriginal(req: DocumentReadRequest, boundary: ExecutionBoundary): Promise<DocumentReadResult> {
     const named = `reader-${req.runId}`;
     if (this.ctx.id.name !== named || !/^think-[0-9a-f-]{36}$/.test(req.runId) || !/^case-[0-9a-f-]{36}$/.test(req.caseId) || !/^[0-9a-f]{64}$/.test(req.sha256) ||
-        !originalsEnabled(this.env) || !workspaceProfileReady(this.env) || this.env.MIRA_RUNTIME !== "echo" ||
-        this.env.MIRA_PAID_EXECUTION !== "false" || this.env.MIRA_THINK_ENABLED !== "true") throw new Error("original reader is disabled");
+        !originalsEnabled(this.env) || !workspaceProfileReady(this.env) || this.env.MIRA_THINK_ENABLED !== "true" ||
+        // Legacy policy: Think (and so its reader) only while the Writer is not in paid Claude mode. Per-role policy gates Think and the
+        // Writer independently; the reader runs no model and stays bound to the Think turn's own booking below.
+        (executionPolicy(this.env) === "legacy" && (this.env.MIRA_RUNTIME !== "echo" || this.env.MIRA_PAID_EXECUTION !== "false"))) throw new Error("original reader is disabled");
     const production = req.productionProposalId;
     if (production && (!documentProductionEnabled(this.env) || !ThinkProductionRun.safeParse(production).success || originalKind(req.sourceName) !== "docx")) {
       throw new Error("production draft reading is not enabled");
     }
+    // Studio cases read their uploads; a product case reads its organization's registry versions. The prefix comes from the case record,
+    // never from the request, and a product read is re-authorized below against the organization's current records.
+    let prefix = production ? "runs/" : `studio/${req.caseId}/inputs/`;
+    const tenantAccess = async (study: CaseState, source?: { key: string; sha256: string }) => {
+      if (!study.tenant) return;
+      const r = await this.env.MiraOrganization.getByName(study.tenant.orgId).readerAccess(study.tenant.userId, study.tenant.conversationId, source);
+      if (!r.ok) throw new Error(`original is outside the authorized product scope: ${r.reason}`);
+    };
     return this.#readScopedOriginal(req, async () => {
-      if (production) return authorizeProducedArtifact(this.env, { ...req, productionProposalId: production });
+      if (production) {
+        const artifact = await authorizeProducedArtifact(this.env, { ...req, productionProposalId: production });
+        if (artifact) await tenantAccess(await this.env.CaseLedger.getByName(req.caseId).view());
+        return artifact;
+      }
       const [study, experiment] = await Promise.all([
         this.env.CaseLedger.getByName(req.caseId).view(),
         this.env.CaseLedger.getByName(`experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}`).view()
@@ -183,8 +198,13 @@ export class DocumentAgent extends DurableObject<Env> {
       if (!study.runs.some((row) => reserved(row) && row.task === "clinical-workspace") || !experiment.runs.some(reserved)) {
         throw new Error("original is outside the booked reader scope");
       }
-      return study.files.find((entry) => entry.name === req.sourceName && entry.sha256 === req.sha256);
-    }, production ? "runs/" : undefined, boundary);
+      const file = study.files.find((entry) => entry.name === req.sourceName && entry.sha256 === req.sha256);
+      if (file && study.tenant) {
+        prefix = caseInputPrefix(study);
+        await tenantAccess(study, { key: file.key, sha256: file.sha256 });
+      }
+      return file;
+    }, () => prefix, boundary);
   }
 
   async originalPreflightStatus() {
@@ -274,7 +294,7 @@ export class DocumentAgent extends DurableObject<Env> {
    */
   async #readScopedOriginal(req: Omit<DocumentReadRequest, "runId">,
     authorize: () => Promise<Pick<CaseFile, "key" | "size" | "sha256"> | undefined>,
-    bucketPrefix = `studio/${req.caseId}/inputs/`, boundary: ExecutionBoundary = { started: false }): Promise<DocumentReadResult> {
+    bucketPrefix: string | (() => string) = `studio/${req.caseId}/inputs/`, boundary: ExecutionBoundary = { started: false }): Promise<DocumentReadResult> {
     if (this.#readingOriginal) throw new Error("read one original selection at a time");
     this.#readingOriginal = true;
     try {
@@ -288,7 +308,7 @@ export class DocumentAgent extends DurableObject<Env> {
       const source = await Promise.race([authorize(), new Promise<never>((_, reject) => {
         authorizationTimer = setTimeout(() => reject(new Error("reader turn has ended")), Math.max(0, req.deadlineAt - Date.now()));
       })]).finally(() => clearTimeout(authorizationTimer));
-      if (!source?.key.startsWith(bucketPrefix)) throw new Error("original is outside the booked reader scope");
+      if (!source?.key.startsWith(typeof bucketPrefix === "function" ? bucketPrefix() : bucketPrefix)) throw new Error("original is outside the booked reader scope");
       if (source.size > ORIGINAL_FILE_BYTES) throw new Error("Original exceeds the 8 MiB inspection limit");
       const lease = await this.ctx.storage.get<{ caseId: string; deadlineAt: number; ordinal: number; image?: string }>("reader:lease");
       if (lease && (lease.caseId !== req.caseId || lease.deadlineAt !== req.deadlineAt || req.ordinal <= lease.ordinal)) throw new Error("reader lease mismatch or reused operation");
@@ -1095,7 +1115,7 @@ export class DocumentAgent extends DurableObject<Env> {
    * (3) deliver the intent. If the object is evicted between steps, the guard job re-delivers; delivery is idempotent at the ledger.
    */
   async #finish(rec: RunRecord, o: { outcome: RunOutcome; label: string; neverRan?: boolean; sessionLog?: RunRecord["usage"]["sessionLog"]; patch?: Partial<RunRecord> }): Promise<RunRecord> {
-    const next: RunRecord = { ...rec, ...(o.patch ?? {}), outcome: o.outcome };
+    const next: RunRecord = { ...rec, ...(o.patch ?? {}), outcome: o.outcome, settledWorkerVersionId: workerVersion(this.env).id };
     if (rec.caseId) {
       const g = await this.ctx.storage.get<NonNullable<RunRecord["guard"]>>("guard");
       const measured = next.costUsd !== undefined ? next.costUsd : this.#measured(next, o.sessionLog ?? next.usage.sessionLog);

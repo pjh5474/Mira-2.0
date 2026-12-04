@@ -3,7 +3,8 @@
 // re-checked on every request (a pinned version or an old conversation never carries access forward). The Studio and operator tokens do
 // not open this API, and this API reaches the case engine only through handleStudio's internal product-case path, after authorization.
 import { accessConfig, verifyAccessToken, type AccessIdentity } from "./access";
-import { docxText } from "./docx-text";
+import { workerVersion } from "../runtime/execution-policy";
+import { docxParts } from "./docx-text";
 import type { DocumentMeta } from "./organization";
 import type { OrgRole, ProjectRole } from "./permissions";
 import { handleStudio } from "../studio/api";
@@ -246,7 +247,7 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
       const published = await publishDraft(env, org, userId, conversationId, access.sources.map((s) => s.versionId), proposal, result, state);
       drafts[id] = published;
     }
-    await org.recordUsage(conversationId, state.runs.map((r) => ({ runId: r.runId, role: r.role, spentUsd: r.spentUsd, settled: r.settled, uncertain: !!r.uncertain })));
+    await org.recordUsage(conversationId, state.runs.map((r) => ({ runId: r.runId, role: r.role, spentUsd: r.spentUsd, settled: r.settled, uncertain: !!r.uncertain })), workerVersion(env).id);
     const think = state.runs.filter((r) => r.role === "think"), writer = state.runs.filter((r) => r.role === "writer");
     const sum = (rs: typeof state.runs) => rs.reduce((n, r) => n + (r.spentUsd ?? 0), 0);
     return json({ conversation: access.conversation, sources: access.sources, turns: history, proposals: proposals.map((pr) => ({ ...pr, draft: drafts[proposalIdOf(pr as never)] ?? null })),
@@ -270,7 +271,7 @@ async function publishDraft(env: Env, org: DurableObjectStub<import("./organizat
   if (!info) return { state: "unavailable", runId: result.runId };
   const documentId = `d-${crypto.randomUUID()}`, versionId = `v-${crypto.randomUUID()}`;
   const key = `org/${info.id}/d/${documentId}/${versionId}/${result.file.name}`;
-  const text = result.file.name.toLowerCase().endsWith(".docx") ? await docxText(bytes) : null;
+  const text = result.file.name.toLowerCase().endsWith(".docx") ? await docxParts(bytes) : null;
   const assessment = assessRequiredContent(proposal.requiredContent ?? [], result.requiredContentReport, text);
   const run = state.runs.find((r) => r.runId === result.runId);
   const meta = { status: "draft_for_review", notice: DRAFT_NOTICE, runId: result.runId, proposalId: proposalIdOf(proposal), proposalSha256: proposal.sha256,

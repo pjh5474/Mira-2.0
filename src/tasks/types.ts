@@ -79,6 +79,9 @@ export interface RunRecord {
   /** The Worker version and execution configuration this run was admitted under (recorded at run start; absent on runs before 2026-12-04). */
   deployment?: { workerVersionId: string | null; workerVersionTag: string | null; executionPolicy: string; paidExecution: boolean; thinkEnabled: boolean;
     agentImages: string | null; toolProfile: string | null; seedSetup: boolean; recordedAt: "run_start" };
+  /** Runtime continuity: the Worker version that recorded the terminal outcome. It differs from deployment.workerVersionId when an update
+   * landed while the run was active; the run then continued under different code (ADR-61). Absent on records settled before this field. */
+  settledWorkerVersionId?: string | null;
   /** Studio fields (absent on admin-API runs). */
   role?: "writer" | "judge" | "revision";
   caseId?: string;

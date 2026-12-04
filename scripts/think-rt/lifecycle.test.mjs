@@ -72,6 +72,10 @@ test("the effective outbound request: allowlisted tools, 768 output tokens, low 
   assert.deepEqual(rec.calls[0].request.tools.sort(), names);
   assert.equal(rec.calls[0].request.max_tokens, 768);
   assert.equal(rec.calls[0].finishReason, "stop");
+  // Admission identity (fixed at booking) and runtime continuity (the version that recorded the terminal state) are kept apart.
+  // No version-metadata binding in this runtime: both ids are null, and the shape is still recorded.
+  assert.deepEqual(rec.config.deployment, { workerVersionId: null, workerVersionTag: null, executionPolicy: "legacy", recordedAt: "admission" });
+  assert.ok("settled_version" in rec);
 });
 
 test("a provider error is dispatched once, never retried, and the spend is UNKNOWN (reservation kept, experiment blocked)", async () => {

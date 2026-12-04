@@ -78,6 +78,29 @@ No implementation until approved. Core readiness decisions and S4 limitations un
 
   It also covers the foundation decisions and the mapping of deferred readiness items to slices. **No implementation until approved.** Paid execution and Think stay off; no push.
 
+**Update (2026-12-04, slice 1 pre-acceptance corrections; local; not deployed):** slice 1 acceptance is not granted yet. ADR-61 and the run-start provenance of `c8d3802` are accepted; the drain gate and deploy-during-run verification are prerequisites for operational use, not for synthetic slice 1 acceptance.
+- **Product document reader restored.** The existing reader (same container, lease, deadline and Think-booking checks) now serves product conversations. Scope comes from the case record (`org/<orgId>/d/`), and the file must be the exact registered source version and digest. Before any container start, the Organization store re-checks:
+  - that the conversation is open and owned by the user;
+  - that the user still holds `assistant.use`;
+  - that the user can still read every source (sites, private records, blinding);
+  - that the key is a source version of that conversation.
+- **Required-content verification (assessment schema 2).** The Writer's report and the platform's text check are kept apart. The check reads the body, headers, footers, footnotes and endnotes. It reports `text_present` (with the parts), `text_absent`, `unverified` (counted as needing attention, never as passed) or `not_applicable`. No placement, completeness or correctness claim is made.
+- **Revocation** stays conservative. The UI now explains why a locked conversation never reopens.
+- **Conversation storage purge** stays a mandatory prerequisite before genuine multi-user use.
+- **Provenance** (no new subsystem):
+  - Think requests record their admission identity (`config.deployment`) and `settled_version`;
+  - Writer, Judge and Revision records add `settledWorkerVersionId` (runtime continuity, distinct from admission);
+  - Organization usage rows add `recorded_version` (store schema v2, additive).
+- **[Deployment checklist](deployment-checklist.md)** covers the existing personal account and a fresh company account: Access, identity variables, storage classes and migrations, images, gateway, secrets, bootstrap and the operational requirements. No resource was created or changed.
+- **Verification (local):**
+  - `test:product` 24/24 (allowed XLSX read with the exact registry bytes staged; reader refusals before any container start for non-sources, Studio files, revoked unblinding, revoked site assignment and deleted conversations; schema-2 statuses; header/footer parts);
+  - `test:shim` 72/72 (admission vs settlement version);
+  - `test:think-rt` 85/85 (two stale `2026-12-03.3` Writer-instruction expectations from slice 1 corrected to `2026-12-04.1`);
+  - original-reader suite 22/22;
+  - all pass: typecheck, dry-run check, `test:unit`, `test:s3-contracts`, `test:studio-client`, `test:think-safety`, `test:selftest-shim`, `test:utility-shim`, `test:accounting`, `test:think-responses`, `test:timeline-b` and `test:dev-loop`;
+  - `test:e1-preservation` fails only on the recorded `raw/T01.json` working-copy hash; no evidence was touched.
+- **Next:** independent, focused Product Foundation code review.
+
 **Update (2026-12-04, Product Foundation approved; slice 1 implemented locally; not deployed):**
 - **Approval** ([ADR-58](decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)): plan `dcb462d` accepted with clarifications, folded into the [plan](research/product-foundation-implementation-plan.md). Later the same day: IRB Watch becomes a future Institution Data Service with My IRB in Mira; Cloudflare Access stays the auth provider; no Supabase Auth ([ADR-59](decisions.md#adr-59-irb-watch-integration-direction-and-authentication-provider-owner-decision-2026-12-04)). Shared-foundation and account-portability constraints are in [ADR-60](decisions.md#adr-60-shared-product-foundation-and-cloudflare-account-portability-owner-constraints-2026-12-04). All three are recorded only; none expands slice 1.
 - **Slice 1** ([plan §16](research/product-foundation-implementation-plan.md#16-slice-1-as-implemented-2026-12-04)):

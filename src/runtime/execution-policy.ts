@@ -28,3 +28,9 @@ export function productionStartRefusal(env: ExecutionPolicyEnv): string | null {
   return env.MIRA_RUNTIME !== "claude" || env.MIRA_PAID_EXECUTION !== "true" || env.MIRA_THINK_ENABLED === "true"
     ? "Document production requires separately authorized Claude mode" : null;
 }
+
+/** The running Worker version (version metadata binding), or nulls when the binding is absent (local tests, unconfigured environments). */
+export function workerVersion(env: object): { id: string | null; tag: string | null } {
+  const meta = (env as { CF_VERSION_METADATA?: { id?: string; tag?: string } }).CF_VERSION_METADATA;
+  return { id: meta?.id ?? null, tag: meta?.tag || null };
+}

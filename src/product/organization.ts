@@ -8,7 +8,7 @@ import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 const MIGRATIONS: string[][] = [[
   "CREATE TABLE org (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL)",
   "CREATE TABLE members (user_id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT, org_role TEXT NOT NULL, status TEXT NOT NULL, joined_at INTEGER NOT NULL)",
@@ -24,6 +24,10 @@ const MIGRATIONS: string[][] = [[
   "CREATE TABLE reviews (version_id TEXT NOT NULL, user_id TEXT NOT NULL, at INTEGER NOT NULL, note TEXT)",
   "CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, project_id TEXT, target TEXT, detail TEXT)",
   "CREATE TABLE usage (run_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, user_id TEXT NOT NULL, conversation_id TEXT NOT NULL, role TEXT NOT NULL, cost_usd REAL, settled INTEGER NOT NULL, uncertain INTEGER NOT NULL, at INTEGER NOT NULL)"
+], [
+  // v2 (additive): the Worker version that first recorded a usage row. Admission identity stays on the run itself (run_id → the Writer's
+  // RunRecord.deployment or the Think request's config.deployment); rows recorded before v2 keep NULL.
+  "ALTER TABLE usage ADD COLUMN recorded_version TEXT"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -373,6 +377,26 @@ export class OrganizationStore extends DurableObject<Env> {
     if (action !== "assistant.use" && !projectAllows(member!.role, action)) return DENIED;
     return { ok: true as const, conversation: { id: c.id, projectId: c.project_id, caseId: c.case_id, title: c.title }, sources: sources.map((s) => ({ versionId: s.version_id, name: s.name, role: s.role })) };
   }
+  /**
+   * Read-only authorization at the original-reader boundary (DocumentAgent, before any container or parser work). The conversation must be
+   * open and owned by this user, the user must still hold assistant.use and read every source of the conversation now, and, for a
+   * registry original, the exact storage key and digest must be one of the conversation's source versions. Without a key, only the
+   * conversation is checked (the delivered draft of one of its own production runs). Writes nothing: a revoked conversation is locked by
+   * the product API on its next operation.
+   */
+  async readerAccess(userId: string, conversationId: string, source?: { key: string; sha256: string }): Promise<{ ok: true; versionId: string | null } | { ok: false; reason: string }> {
+    const c = this.#one<{ project_id: string; user_id: string; status: string }>("SELECT project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
+    if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };
+    const member = this.#member(c.project_id, userId);
+    if (!member || !projectAllows(member.role, "assistant.use")) return { ok: false, reason: "assistant access was removed" };
+    const sources = this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId);
+    if (sources.some((s) => !this.#canRead(userId, s.version_id))) return { ok: false, reason: "access to a source of this conversation was removed" };
+    if (!source) return { ok: true, versionId: null };
+    const v = this.#one<{ id: string }>(`SELECT v.id FROM versions v JOIN conversation_sources s ON s.version_id = v.id
+      WHERE s.conversation_id = ? AND v.r2_key = ? AND v.sha256 = ?`, conversationId, source.key, source.sha256);
+    return v ? { ok: true, versionId: v.id } : { ok: false, reason: "not a source version of this conversation" };
+  }
+
   /** An audit event recorded by the Worker for an action it performed after this store authorized it (no content, metadata only). */
   async record(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) { this.#audit(actor, action, projectId, target, detail); }
   async touchConversation(conversationId: string) { this.#sql("UPDATE conversations SET updated_at = ? WHERE id = ?", Date.now(), conversationId); }
@@ -459,13 +483,13 @@ export class OrganizationStore extends DurableObject<Env> {
   // ---- usage and audit ---------------------------------------------------------------------------------------------------------------
 
   /** Usage attribution per run (organization implicit, project, user, conversation); from the conversation's own ledger, idempotent. */
-  async recordUsage(conversationId: string, runs: { runId: string; role: string; spentUsd: number | null; settled: boolean; uncertain: boolean }[]) {
+  async recordUsage(conversationId: string, runs: { runId: string; role: string; spentUsd: number | null; settled: boolean; uncertain: boolean }[], recordedVersion: string | null = null) {
     const c = this.#one<{ project_id: string; user_id: string }>("SELECT project_id, user_id FROM conversations WHERE id = ?", conversationId);
     if (!c) return;
     for (const r of runs) {
-      this.#sql(`INSERT INTO usage (run_id, project_id, user_id, conversation_id, role, cost_usd, settled, uncertain, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      this.#sql(`INSERT INTO usage (run_id, project_id, user_id, conversation_id, role, cost_usd, settled, uncertain, at, recorded_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(run_id) DO UPDATE SET cost_usd = excluded.cost_usd, settled = excluded.settled, uncertain = excluded.uncertain`,
-        r.runId, c.project_id, c.user_id, conversationId, r.role, r.spentUsd, r.settled ? 1 : 0, r.uncertain ? 1 : 0, Date.now());
+        r.runId, c.project_id, c.user_id, conversationId, r.role, r.spentUsd, r.settled ? 1 : 0, r.uncertain ? 1 : 0, Date.now(), recordedVersion);
     }
   }
   async usage(actor: string, projectId?: string) {

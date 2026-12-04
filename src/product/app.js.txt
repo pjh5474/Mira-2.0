@@ -141,7 +141,8 @@
     const list = h("div", { class: "card" }, h("h2", {}, "내 대화 (나만 볼 수 있음)"),
       convs.conversations.length ? h("table", {}, convs.conversations.map((c) => h("tr", {}, h("td", {}, h("a", { href: "#/c/" + c.id }, c.title)),
         h("td", {}, c.status === "locked" ? h("span", { class: "pill bad" }, "잠김: " + (c.status_reason || "")) : ""), h("td", { class: "muted" }, date(c.updated_at)))))
-        : h("p", { class: "muted" }, "방문 확인 서한, 후속 조치 서한 등 기관 대상 문서 작성은 대화에서 시작합니다."));
+        : h("p", { class: "muted" }, "방문 확인 서한, 후속 조치 서한 등 기관 대상 문서 작성은 대화에서 시작합니다."),
+      convs.conversations.some((c) => c.status === "locked") ? h("p", { class: "muted" }, LOCK_NOTICE) : null);
     if (!can(ov.me, "assistant.use")) return h("div", {}, list, h("p", { class: "muted" }, "이 역할은 Assistant를 사용할 수 없습니다."));
     const docs = await api(org("projects/" + pid + "/documents"));
     const pickable = docs.documents.filter((d) => d.kind !== "draft");
@@ -198,10 +199,12 @@
 
   // ---- conversation (the assistant panel) ---------------------------------------------------------------------------------------------
   let poll = null;
+  // Conservative revocation: a conversation whose context included material the user can no longer read stays locked for good.
+  const LOCK_NOTICE = "권한 변경(사이트 배정·맹검 해제·역할·문서 범위)으로 이 대화의 자료 중 하나 이상을 더 이상 볼 수 없게 되어 대화가 잠겼습니다. 이전 내용에 해제된 자료가 들어 있을 수 있으므로, 권한이 다시 부여되어도 잠긴 대화는 다시 열리지 않습니다. 현재 권한으로 새 대화를 시작하세요. 이 대화에서 나온 초안도 더 이상 표시되지 않습니다.";
   async function conversationView(cid) {
     let v;
     try { v = await api(org("conversations/" + cid)); }
-    catch (e) { return h("div", {}, h("h1", {}, "대화"), h("div", { class: "notice" }, e.status === 409 ? "이 대화는 잠겼습니다: " + (e.reason || "") : ""), errBox(e)); }
+    catch (e) { return h("div", {}, h("h1", {}, "대화"), e.status === 409 ? h("div", { class: "notice" }, h("p", {}, "이 대화는 잠겼습니다: " + (e.reason || "")), h("p", {}, LOCK_NOTICE)) : null, errBox(e)); }
     const pending = v.turns.some((t) => t.state === "running" || t.state === "submitted" || t.state === "queued") ||
       v.proposals.some((p) => p.state === "running" || p.state === "queued" || (p.draft && p.draft.state === "running"));
     if (pending) poll = setTimeout(() => { if (location.hash === "#/c/" + cid) route(); }, 5000);
@@ -249,18 +252,22 @@
     const v = await api(org("versions/" + vid + "/meta"));
     const meta = v.meta || {}, a = meta.assessment || { items: [], limitations: [] };
     const ATT = { verified_but_omitted: ["자료로 확인되었으나 문서에 빠짐", "bad"], unresolved_mandatory: ["필수 항목 미해결", "bad"], owner_action: ["소유자 결정 필요", "warn"],
-      not_reported: ["Writer 보고 없음", "warn"], blocked: ["충돌로 보류", "bad"] };
-    const CHECK = { found_in_document: "문서에서 확인됨", not_found_in_document: "문서에서 찾지 못함", not_checked: "확인 안 함" };
+      not_reported: ["Writer 보고 없음", "warn"], blocked: ["충돌로 보류", "bad"],
+      reported_but_not_found: ["포함 보고됐으나 문서에서 찾지 못함", "bad"], inclusion_unverified: ["포함 여부 미확인", "warn"] };
+    // Drafts published before assessment schema 2 carry a plain string here; it is shown as recorded, never upgraded to a pass.
+    const LEGACY = { found_in_document: "본문 문자열 있음 (이전 형식, 본문만 확인)", not_found_in_document: "본문에서 찾지 못함 (이전 형식)", not_checked: "확인 안 함" };
+    const check = (c) => !c ? "" : typeof c === "string" ? (LEGACY[c] || c) : c.status === "text_present" ? "문자열 있음: " + c.parts.join(", ") + " (위치·정확성 미확인)"
+      : c.status === "text_absent" ? "문서에서 찾지 못함" : c.status === "unverified" ? "미확인: " + c.reason : "해당 없음";
     const note = h("textarea", { placeholder: "검토 의견 (내용 검토 기록이며 공식 승인이 아닙니다)" }), msg = h("div", {});
     const docId = (state.ws && state.ws.drafts.find((d) => d.version_id === vid) || {}).id;
     return h("div", {}, h("h1", {}, v.name), h("div", { class: "notice" }, v.notice || "초안"),
       meta.simulated ? h("p", { class: "muted" }, "시뮬레이션(echo) 실행으로 만든 초안입니다.") : null,
       h("div", { class: "card" }, h("h2", {}, "필수 내용 점검"),
         a.needsAttention ? h("p", { class: "err" }, "완료나 발송 전에 사람이 확인해야 할 항목이 있습니다.") : h("p", { class: "muted" }, "표시된 문제 없음 (아래 한계 참고)"),
-        a.items.length ? h("table", {}, h("tr", {}, h("th", {}, "항목"), h("th", {}, "근거 구분"), h("th", {}, "Writer 보고"), h("th", {}, "문서 확인"), h("th", {}, "")),
+        a.items.length ? h("table", {}, h("tr", {}, h("th", {}, "항목"), h("th", {}, "근거 구분"), h("th", {}, "Writer 보고 (자체 보고, 증거 아님)"), h("th", {}, "문서 문자열 확인"), h("th", {}, "")),
           a.items.map((i) => h("tr", {}, h("td", {}, i.item), h("td", {}, i.basis), h("td", {}, i.writer.status, i.writer.value ? h("div", { class: "muted" }, i.writer.value) : null,
             i.writer.sources ? h("div", { class: "muted" }, i.writer.sources.map((s) => s.file + (s.location ? " " + s.location : "")).join("; ")) : null, i.writer.reason ? h("div", { class: "muted" }, i.writer.reason) : null),
-            h("td", {}, CHECK[i.documentCheck]), h("td", {}, i.attention ? h("span", { class: "pill " + ATT[i.attention][1] }, ATT[i.attention][0]) : "")))) : h("p", { class: "muted" }, "보고된 항목이 없습니다."),
+            h("td", {}, check(i.documentCheck)), h("td", {}, i.attention ? h("span", { class: "pill " + ATT[i.attention][1] }, ATT[i.attention][0]) : "")))) : h("p", { class: "muted" }, "보고된 항목이 없습니다."),
         h("h3", {}, "한계"), h("ul", {}, (a.limitations || []).map((l) => h("li", { class: "muted" }, l)))),
       meta.writerNotes ? h("div", { class: "card" }, h("h2", {}, "Writer 메모"), h("div", { class: "text" }, meta.writerNotes)) : null,
       h("div", { class: "card" }, h("h2", {}, "검토"), (v.reviews || []).map((r) => h("p", {}, h("b", {}, r.email || ""), " ", h("span", { class: "muted" }, date(r.at)), h("div", { class: "text" }, r.note || ""))),

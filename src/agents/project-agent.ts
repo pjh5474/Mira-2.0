@@ -19,6 +19,7 @@ import { clinicalSkillEntries, technicalSkillEntries } from "../utilities/skill-
 import { approvedSkillSource, SkillDraftInput } from "../studio/authored-skills";
 import { documentProductionEnabled, ProductionInput, productionResult, productionScope, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../studio/document-production";
 import { TASK_SKILLS } from "../tasks/skills";
+import { executionPolicy, workerVersion } from "../runtime/execution-policy";
 import { checkStagedSet, mergeProposalFiles, REQUEST_NAME, resolveProductionBinding, type ProposalFile } from "../studio/output-binding";
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
@@ -665,6 +666,8 @@ export class ProjectAgent extends Think<Env> {
       const have = s.exec<{ name: string }>("PRAGMA table_info(think_call)").toArray().map((c) => c.name);
       for (const [col, def] of [["cached_tok", "INTEGER NOT NULL DEFAULT 0"], ["write_tok", "INTEGER"], ["usage_raw", "TEXT"]] as const) if (!have.includes(col)) s.exec(`ALTER TABLE think_call ADD COLUMN ${col} ${def}`);
       if (!s.exec<{ name: string }>("PRAGMA table_info(think_req)").toArray().some((c) => c.name === "continuation_limit")) s.exec("ALTER TABLE think_req ADD COLUMN continuation_limit TEXT");
+      // Runtime continuity: the Worker version that recorded the terminal state (admission identity is in config.deployment).
+      if (!s.exec<{ name: string }>("PRAGMA table_info(think_req)").toArray().some((c) => c.name === "settled_version")) s.exec("ALTER TABLE think_req ADD COLUMN settled_version TEXT");
       this.#ready = true;
     }
     return s;
@@ -834,8 +837,8 @@ export class ProjectAgent extends Think<Env> {
     if (!row || row.settle_kind) return false;
     const f: Final = finalCost(row.model, this.#calls(runId).map(({ n, state, inTok, outTok, cachedTok, writeTok }) => ({ n, state, inTok, outTok, cachedTok, writeTok })));
     const why = f.kind === "release" ? note ?? f.why : f.known ? note ?? null : [note, f.why].filter(Boolean).join("; ");
-    this.#sql().exec("UPDATE think_req SET settle_kind = ?, outcome = ?, cost_usd = ?, cost_known = ?, in_tok = ?, out_tok = ?, why = ?, terminal_at = ? WHERE run_id = ?",
-      f.kind, outcome, f.costUsd, f.kind === "release" || f.known ? 1 : 0, f.kind === "release" ? 0 : f.inTok, f.kind === "release" ? 0 : f.outTok, why, Date.now(), runId);
+    this.#sql().exec("UPDATE think_req SET settle_kind = ?, outcome = ?, cost_usd = ?, cost_known = ?, in_tok = ?, out_tok = ?, why = ?, terminal_at = ?, settled_version = ? WHERE run_id = ?",
+      f.kind, outcome, f.costUsd, f.kind === "release" || f.known ? 1 : 0, f.kind === "release" ? 0 : f.inTok, f.kind === "release" ? 0 : f.outTok, why, Date.now(), workerVersion(this.env).id, runId);
     return true;
   }
 
@@ -936,7 +939,9 @@ export class ProjectAgent extends Think<Env> {
       { ...THINK_PROFILE, maxInputTokensPerCall: MAX_INPUT_TOKENS_PER_CALL }), route: thinkRoute(model),
       // The effective model and settings of this run, fixed at booking (the model column is checked on every invocation).
       vendorModel: thinkVendorModel(model), ...(thinkRoute(model) === "openai-responses" ? { cacheRetention: "30m (provider default; prompt_cache_options is never sent)" } : {}),
-      activeTools: interactive ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction) : task ? TIMELINE_TOOLS : ACTIVE_TOOLS, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID };
+      activeTools: interactive ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction) : task ? TIMELINE_TOOLS : ACTIVE_TOOLS, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID,
+      // Admission-time identity: the Worker version and execution policy that booked this request (not where later calls ran).
+      deployment: { workerVersionId: workerVersion(this.env).id, workerVersionTag: workerVersion(this.env).tag, executionPolicy: executionPolicy(this.env), recordedAt: "admission" } };
     // exp_reserved / case_reserved are written as INTENT before the remote reservation; a known refusal clears them.
     s.exec("INSERT INTO think_req (run_id, idem_key, payload_hash, state, exp_name, model, request_usd, created_at, exp_reserved, case_reserved, config) VALUES (?,?,?,?,?,?,?,?,1,1,?)", runId, key, hash, "claimed", expName, model, requestUsd, Date.now(), JSON.stringify(config));
     const label = `request:${runId}`;
