@@ -423,11 +423,11 @@ export default {
       // Test-only Product case (tenant) with registry-style sources under the organization prefix, and the organization stand-in.
       case "org-case": { const c = env.CaseLedger.getByName(id); await c.create(id, "t", { tenant: body.tenant as never }); return j(await c.view()); }
       case "org-file": {
-        const f = body as { name: string; text?: string; base64?: string; role?: string };
+        const f = body as { name: string; text?: string; base64?: string; role?: string; knowledge?: string };
         const bytes = f.text !== undefined ? new TextEncoder().encode(f.text) : Uint8Array.from(atob(String(f.base64)), (v) => v.charCodeAt(0));
         const key = `org/o-1/d/${f.name}`;
         await env.MIRA_FILES.put(key, bytes);
-        return j(await env.CaseLedger.getByName(id).addProductFile({ name: f.name, key, size: bytes.byteLength, sha256: await sha256Hex(bytes), role: (f.role ?? "reference") as never }));
+        return j(await env.CaseLedger.getByName(id).addProductFile({ name: f.name, key, size: bytes.byteLength, sha256: await sha256Hex(bytes), role: (f.role ?? "reference") as never, ...(f.knowledge ? { knowledge: f.knowledge } : {}) }));
       }
       case "org": { const o = (env as unknown as { MiraOrganization: DurableObjectNamespace<FakeOrganization> }).MiraOrganization.getByName(id) as unknown as Record<string, (...x: unknown[]) => Promise<unknown>>;
         return j(await o[u.searchParams.get("m")!]!(...((body.args as unknown[]) ?? []))); }

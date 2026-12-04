@@ -8,7 +8,7 @@ import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -45,6 +45,14 @@ const MIGRATIONS: string[][] = [[
   // owner loses execution.approve in its project; a Writer admitted under an earlier generation can never continue (revoke-then-restore
   // included), while a NEW approval after restoration gets the new generation.
   "ALTER TABLE conversations ADD COLUMN exec_gen INTEGER NOT NULL DEFAULT 0"
+], [
+  // v6 (additive, slice 2 Company Knowledge): organization-scoped documents (scope 'organization', domain 'company', project_id '') with
+  // a free-text applicability statement and a retirement time; each version records when it takes effect and what changed. Older code
+  // never lists them (project-filtered queries) and can still read every row.
+  "ALTER TABLE documents ADD COLUMN applicability TEXT",
+  "ALTER TABLE documents ADD COLUMN retired_at INTEGER",
+  "ALTER TABLE versions ADD COLUMN effective_from TEXT",
+  "ALTER TABLE versions ADD COLUMN change_note TEXT"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -54,8 +62,13 @@ const NOT_FOUND = fail(404, "not found");
 const id = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 type Row = Record<string, SqlStorageValue>;
 
-export interface SourceFile { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference" }
+/** `knowledge`: for a Company Knowledge source, the label the agents see (kind, title, version, effective date, applicability). */
+export interface SourceFile { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference"; knowledge?: string }
 type VersionPurpose = "view" | "meta" | "export" | "review";
+/** Company Knowledge kinds: a procedure (SOP), a working file (guidance, checklist, work instruction) or a blank company template. */
+export type KnowledgeKind = "sop" | "working_file" | "template";
+export const KNOWLEDGE_KINDS: readonly KnowledgeKind[] = ["sop", "working_file", "template"];
+export interface KnowledgeMeta { title: string; kind: KnowledgeKind; applicability: string; effectiveFrom: string | null; note: string }
 export interface DocumentMeta { title: string; kind: "source" | "template"; scope: "project" | "site"; siteId?: string | null; blinded: boolean; domain?: "project" }
 
 export class OrganizationStore extends DurableObject<Env> {
@@ -127,6 +140,8 @@ export class OrganizationStore extends DurableObject<Env> {
     const version = this.#one("SELECT * FROM versions WHERE id = ?", versionId);
     const doc = version ? this.#one("SELECT * FROM documents WHERE id = ?", version.document_id as string) : undefined;
     if (!version || !doc) return null;
+    // Company Knowledge (slice 2): readable by every active member of this organization; never blinded, never derived.
+    if (doc.scope === "organization") return this.#orgRole(userId) ? { doc, version } : null;
     const project = this.#project(doc.project_id as string);
     const member = project ? this.#member(project.id, userId) : null;
     if (!project || !scopeReadable(member, { restrictBySite: !!project.restrict_by_site }, userId, this.#scopeOf(doc as never), !!doc.blinded)) return null;
@@ -391,7 +406,7 @@ export class OrganizationStore extends DurableObject<Env> {
        WHERE d.kind = 'draft' AND d.created_by = ? ORDER BY v.created_at DESC LIMIT 20`, actor)
       .filter((d) => this.#canRead(actor, d.version_id))
       .map(({ meta, ...d }) => ({ ...d, needsAttention: meta ? !!(JSON.parse(meta) as { assessment?: { needsAttention?: boolean } }).assessment?.needsAttention : null }));
-    return { ok: true as const, org, orgRole, orgActions: (["org.members", "org.audit", "org.usage", "project.create", "unblinding.delegate"] as OrgAction[]).filter((a) => orgAllows(orgRole, a)),
+    return { ok: true as const, org, orgRole, orgActions: (["org.members", "org.audit", "org.usage", "project.create", "unblinding.delegate", "knowledge.manage"] as OrgAction[]).filter((a) => orgAllows(orgRole, a)),
       projects: projects.map((p) => ({ ...p, actions: PROJECT_ACTIONS.filter((a) => projectAllows(p.role as ProjectRole, a)) })), sites, conversations, drafts };
   }
 
@@ -455,16 +470,17 @@ export class OrganizationStore extends DurableObject<Env> {
    * draft through its metadata and the read-only text view ("review": draft.review or draft.export). "view" serves the bytes of non-draft
    * documents; "meta" the metadata. Pure decision, no audit.
    */
-  #versionAccess(actor: string, versionId: string, purpose: VersionPurpose): { ok: true; r: { doc: Row; version: Row }; projectId: string } | (Fail & { denial?: string }) {
+  #versionAccess(actor: string, versionId: string, purpose: VersionPurpose): { ok: true; r: { doc: Row; version: Row }; projectId: string | null } | (Fail & { denial?: string }) {
     const r = this.#canRead(actor, versionId);
     if (!r) return NOT_FOUND;
-    const projectId = r.doc.project_id as string, draft = r.doc.kind === "draft";
+    // Company Knowledge has no project: its events are organization-level (project null).
+    const projectId = (r.doc.project_id as string) || null, draft = r.doc.kind === "draft";
     if (purpose === "export") {
-      const a = this.#requireProject(actor, projectId, "draft.export");
+      const a = this.#requireProject(actor, projectId ?? "", "draft.export");
       if (!draft) return { ...DENIED, denial: "not a draft" };
       if (!a || a === "denied") return { ...DENIED, denial: "no draft.export permission" };
     } else if (purpose === "review") {
-      const role = this.#member(projectId, actor)?.role;
+      const role = this.#member(projectId ?? "", actor)?.role;
       if (!draft || !(projectAllows(role, "draft.review") || projectAllows(role, "draft.export"))) return DENIED;
     } else if (purpose === "view" && draft) {
       return fail(403, "the editable bytes of a draft are available only through the audited draft export");
@@ -516,7 +532,7 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#audit(actor, action, this.#projectOfVersion(versionId), versionId, detail);
   }
   #projectOfVersion(versionId: string) {
-    return this.#one<{ project_id: string }>("SELECT d.project_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId)?.project_id ?? null;
+    return this.#one<{ project_id: string }>("SELECT d.project_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId)?.project_id || null;
   }
   /**
    * PF-01: a version's Writer metadata as this actor may see it. The run and proposal identifiers link a draft to the private conversation it
@@ -529,6 +545,69 @@ export class OrganizationStore extends DurableObject<Env> {
     return JSON.stringify(rest);
   }
 
+  // ---- Company Knowledge (slice 2) ---------------------------------------------------------------------------------------------------
+  // Organization-scoped registry documents: SOPs, working files and company templates. Owners and admins register, version and retire
+  // them; every active member reads them and may select a current one as a conversation source, from where the existing Think, Reader and
+  // Writer paths use it like any other registry version (pinned by version and digest). Versions are immutable; a retired document stays
+  // readable (conversations that pinned it keep working) but cannot be selected for new work.
+
+  async canManageKnowledge(actor: string) {
+    return orgAllows(this.#orgRole(actor), "knowledge.manage") ? { ok: true as const } : DENIED;
+  }
+  async registerKnowledge(actor: string, documentId: string, versionId: string, meta: KnowledgeMeta, v: { name: string; sha256: string; size: number; key: string }) {
+    if (!orgAllows(this.#orgRole(actor), "knowledge.manage")) return DENIED;
+    if (!KNOWLEDGE_KINDS.includes(meta.kind) || !meta.title.trim()) return fail(400, "a title and a kind (sop, working_file or template) are required");
+    const org = await this.info();
+    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
+    const now = Date.now();
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at, applicability) VALUES (?, '', 'organization', NULL, NULL, 'company', ?, ?, 0, ?, ?, ?)",
+        documentId, meta.kind, meta.title.trim().slice(0, 200), actor, now, meta.applicability.slice(0, 1000));
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, effective_from, change_note) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)",
+        versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now, meta.effectiveFrom, meta.note.slice(0, 500) || null);
+    });
+    this.#audit(actor, "knowledge.register", null, documentId, { versionId, kind: meta.kind, sha256: v.sha256 });
+    return { ok: true as const, documentId, versionId };
+  }
+  /** A new immutable version of a company document; the previous versions stay readable. */
+  async addKnowledgeVersion(actor: string, documentId: string, versionId: string, m: { effectiveFrom: string | null; note: string; applicability?: string },
+    v: { name: string; sha256: string; size: number; key: string }) {
+    if (!orgAllows(this.#orgRole(actor), "knowledge.manage")) return DENIED;
+    const doc = this.#one<{ id: string; retired_at: number | null }>("SELECT id, retired_at FROM documents WHERE id = ? AND scope = 'organization'", documentId);
+    if (!doc) return NOT_FOUND;
+    if (doc.retired_at) return fail(409, "the document is retired; restore it before adding a version");
+    const org = await this.info();
+    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
+    let seq = 0;
+    this.ctx.storage.transactionSync(() => {
+      seq = Number(this.#one<{ s: number }>("SELECT MAX(seq) AS s FROM versions WHERE document_id = ?", documentId)?.s ?? 0) + 1;
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, effective_from, change_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        versionId, documentId, seq, v.name, v.sha256, v.size, v.key, actor, Date.now(), m.effectiveFrom, m.note.slice(0, 500) || null);
+      if (m.applicability !== undefined) this.#sql("UPDATE documents SET applicability = ? WHERE id = ?", m.applicability.slice(0, 1000), documentId);
+    });
+    this.#audit(actor, "knowledge.version", null, documentId, { versionId, seq, sha256: v.sha256 });
+    return { ok: true as const, documentId, versionId, seq };
+  }
+  async retireKnowledge(actor: string, documentId: string, retired: boolean) {
+    if (!orgAllows(this.#orgRole(actor), "knowledge.manage")) return DENIED;
+    if (!this.#one("SELECT id FROM documents WHERE id = ? AND scope = 'organization'", documentId)) return NOT_FOUND;
+    this.#sql("UPDATE documents SET retired_at = ? WHERE id = ?", retired ? Date.now() : null, documentId);
+    this.#audit(actor, retired ? "knowledge.retire" : "knowledge.restore", null, documentId);
+    return { ok: true as const };
+  }
+  /** The library as every active member sees it: each document with its versions, newest first; the current version is the latest. */
+  async listKnowledge(actor: string) {
+    if (!this.#orgRole(actor)) return DENIED;
+    const docs = this.#sql<{ id: string; kind: string; title: string; applicability: string | null; retired_at: number | null; created_at: number }>(
+      "SELECT id, kind, title, applicability, retired_at, created_at FROM documents WHERE scope = 'organization' ORDER BY title");
+    return { ok: true as const, manage: orgAllows(this.#orgRole(actor), "knowledge.manage"), documents: docs.map((d) => ({
+      id: d.id, kind: d.kind, title: d.title, applicability: d.applicability ?? "", retired: !!d.retired_at, createdAt: d.created_at,
+      versions: this.#sql<{ id: string; seq: number; name: string; size: number; sha256: string; effective_from: string | null; change_note: string | null; created_at: number }>(
+        "SELECT id, seq, name, size, sha256, effective_from, change_note, created_at FROM versions WHERE document_id = ? ORDER BY seq DESC", d.id)
+        .map((v) => ({ id: v.id, seq: v.seq, name: v.name, size: v.size, sha256: v.sha256, effectiveFrom: v.effective_from, note: v.change_note ?? "", createdAt: v.created_at }))
+    })) };
+  }
+
   // ---- private conversations --------------------------------------------------------------------------------------------------------
 
   async createConversation(actor: string, projectId: string, title: string, versionIds: string[], caseId: string) {
@@ -539,9 +618,11 @@ export class OrganizationStore extends DurableObject<Env> {
     const sources: SourceFile[] = [];
     for (const v of versionIds) {
       const r = this.#canRead(actor, v);
-      if (!r || r.doc.project_id !== projectId) return fail(404, "a selected document is not available");
+      const company = r?.doc.scope === "organization";
+      if (!r || (!company && r.doc.project_id !== projectId)) return fail(404, "a selected document is not available");
+      if (company && r.doc.retired_at) return fail(409, "a selected company document is retired");
       sources.push({ versionId: v, documentId: r.doc.id as string, name: r.version.name as string, key: r.version.r2_key as string, size: r.version.size as number,
-        sha256: r.version.sha256 as string, role: r.doc.kind === "template" ? "template" : "reference" });
+        sha256: r.version.sha256 as string, role: r.doc.kind === "template" ? "template" : "reference", ...(company ? { knowledge: knowledgeLabel(r.doc, r.version) } : {}) });
     }
     const names = sources.map((s) => s.name.toLowerCase());
     if (new Set(names).size !== names.length) return fail(409, "two selected documents have the same file name");
@@ -858,10 +939,10 @@ export class OrganizationStore extends DurableObject<Env> {
       sites: all("sites", ["id", "project_id", "institution_id", "institution_name", "site_number", "created_by", "created_at"]),
       site_assignments: all("site_assignments", ["site_id", "user_id", "assigned_by", "at"]),
       documents: this.#sql("SELECT * FROM documents").filter((d) => docIds.has(d.id as string))
-        .map((d) => pick(d, ["id", "project_id", "scope", "site_id", "owner_user_id", "domain", "kind", "title", "blinded", "created_by", "created_at", "shared_at"])),
+        .map((d) => pick(d, ["id", "project_id", "scope", "site_id", "owner_user_id", "domain", "kind", "title", "blinded", "created_by", "created_at", "shared_at", "applicability", "retired_at"])),
       versions: readable.map(({ version: v }) => {
         const linked = typeof v.conversation_id === "string" && ownIds.has(v.conversation_id);
-        return { ...pick(v, ["id", "document_id", "seq", "name", "sha256", "size", "r2_key", "created_by", "created_at", "derived_from"]),
+        return { ...pick(v, ["id", "document_id", "seq", "name", "sha256", "size", "r2_key", "created_by", "created_at", "derived_from", "effective_from", "change_note"]),
           run_id: linked ? v.run_id ?? null : null, conversation_id: linked ? v.conversation_id : null, meta: this.#metaFor(actor, v) };
       }),
       conversations: own.map((c) => pick(c, ["id", "project_id", "user_id", "case_id", "title", "status", "status_reason", "created_at", "updated_at"])),
@@ -878,3 +959,12 @@ export class OrganizationStore extends DurableObject<Env> {
 }
 
 const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];
+
+const KIND_LABEL: Record<string, string> = { sop: "Company SOP", working_file: "Company working file", template: "Company template" };
+/** What the agents are told about a Company Knowledge source: enough to understand and apply it, without interpretation rules. */
+function knowledgeLabel(doc: Row, version: Row) {
+  const parts = [`${KIND_LABEL[String(doc.kind)] ?? "Company document"}: ${String(doc.title)}`, `version ${String(version.seq)}`];
+  if (version.effective_from) parts.push(`effective ${String(version.effective_from)}`);
+  if (doc.applicability) parts.push(`applies to: ${String(doc.applicability)}`);
+  return parts.join("; ").slice(0, 600);
+}

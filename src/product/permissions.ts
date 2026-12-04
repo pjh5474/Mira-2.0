@@ -8,10 +8,11 @@ export const ORG_ROLES: readonly OrgRole[] = ["owner", "admin", "member"];
 export const PROJECT_ROLES: readonly ProjectRole[] = ["pm", "lead_cra", "cra", "reviewer", "contributor", "viewer"];
 
 /** Organization actions. None of them grants access to project content, private conversations or blinded information. */
-export type OrgAction = "org.members" | "org.audit" | "org.usage" | "project.create" | "unblinding.delegate";
+/** knowledge.manage (slice 2): register, version and retire Company Knowledge (SOPs, working files, templates). Reading it needs only membership. */
+export type OrgAction = "org.members" | "org.audit" | "org.usage" | "project.create" | "unblinding.delegate" | "knowledge.manage";
 const ORG_TABLE: Record<OrgRole, readonly OrgAction[]> = {
-  owner: ["org.members", "org.audit", "org.usage", "project.create", "unblinding.delegate"],
-  admin: ["org.members", "org.audit", "org.usage", "project.create"],
+  owner: ["org.members", "org.audit", "org.usage", "project.create", "unblinding.delegate", "knowledge.manage"],
+  admin: ["org.members", "org.audit", "org.usage", "project.create", "knowledge.manage"],
   member: []
 };
 export const orgAllows = (role: OrgRole | null | undefined, action: OrgAction) => !!role && ORG_TABLE[role].includes(action);

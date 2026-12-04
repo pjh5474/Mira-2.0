@@ -39,6 +39,7 @@
     const link = (href, label) => h("a", { href, class: active === href ? "on" : null }, label);
     const groups = [h("div", { class: "group" }, "Workspace"), link("#/", "내 업무 공간"),
       ...(state.ws ? state.ws.projects.map((p) => link("#/p/" + p.id + "/overview", p.name)) : []),
+      h("div", { class: "group" }, "Knowledge"), link("#/knowledge", "회사 지식"),
       h("div", { class: "group" }, "Resources"), link("#/institutions", "기관 목록")];
     const mgmt = [orgCan("org.members") && link("#/admin/members", "구성원"), orgCan("org.usage") && link("#/admin/usage", "사용량"), orgCan("org.audit") && link("#/admin/audit", "감사 기록")].filter(Boolean);
     if (mgmt.length) groups.push(h("div", { class: "group" }, "Management"), ...mgmt);
@@ -145,16 +146,21 @@
         : h("p", { class: "muted" }, "방문 확인 서한, 후속 조치 서한 등 기관 대상 문서 작성은 대화에서 시작합니다."),
       convs.conversations.some((c) => c.status === "locked") ? h("p", { class: "muted" }, LOCK_NOTICE) : null);
     if (!can(ov.me, "assistant.use")) return h("div", {}, list, h("p", { class: "muted" }, "이 역할은 Assistant를 사용할 수 없습니다."));
-    const docs = await api(org("projects/" + pid + "/documents"));
+    const [docs, kn] = await Promise.all([api(org("projects/" + pid + "/documents")), api(org("knowledge")).catch(() => ({ documents: [] }))]);
     const pickable = docs.documents.filter((d) => d.kind !== "draft");
     const checks = pickable.map((d) => ({ d, box: h("input", { type: "checkbox", value: d.version.id }) }));
+    // Company Knowledge: the current version of each document in use (retired documents are not offered for new work).
+    const company = kn.documents.filter((d) => !d.retired && d.versions.length).map((d) => ({ d, v: d.versions[0], box: h("input", { type: "checkbox", value: d.versions[0].id }) }));
     const title = h("input", { type: "text", placeholder: "예: 2차 방문 확인 서한" }), msg = h("div", {});
     const start = h("div", { class: "card" }, h("h2", {}, "새 대화"),
       h("p", { class: "muted" }, "대화에서 사용할 문서를 고르세요. 선택한 문서만 Assistant와 Writer에 제공됩니다."), title,
       pickable.length ? h("table", {}, checks.map(({ d, box }) => h("tr", {}, h("td", {}, h("label", { class: "inline" }, box, d.title)), h("td", { class: "muted" }, d.kind === "template" ? "양식" : "자료"))))
         : h("p", { class: "muted" }, "먼저 Documents에서 문서를 등록하세요."),
+      company.length ? h("div", {}, h("h3", {}, "회사 지식 (SOP · 작업 파일 · 회사 양식)"),
+        h("table", {}, company.map(({ d, v, box }) => h("tr", {}, h("td", {}, h("label", { class: "inline" }, box, d.title)),
+          h("td", { class: "muted" }, KIND[d.kind], " · v" + v.seq, v.effectiveFrom ? " · 시행 " + v.effectiveFrom : ""))))) : null,
       h("button", { onclick: async (ev) => {
-        const ids = checks.filter((c) => c.box.checked).map((c) => c.box.value);
+        const ids = checks.concat(company).filter((c) => c.box.checked).map((c) => c.box.value);
         if (!ids.length) { msg.replaceChildren(h("p", { class: "err" }, "문서를 하나 이상 고르세요.")); return; }
         ev.target.disabled = true;
         try { const r = await api(org("projects/" + pid + "/conversations"), { method: "POST", json: { title: title.value, versionIds: ids } }); location.hash = "#/c/" + r.conversationId; }
@@ -344,6 +350,52 @@
         h("button", { onclick: act(() => api(org("projects"), { method: "POST", json: { name: name.value, protocol: protocol.value, pmUserId: pm.value, blinded: blinded.checked, restrictBySite: restrict.checked } })) }, "만들기"))) : null,
       msg);
   }
+  // ---- Company Knowledge (slice 2) -----------------------------------------------------------------------------------------------------
+  const KIND = { sop: "SOP", working_file: "작업 파일", template: "회사 양식" };
+  async function knowledgeView() {
+    const r = await api(org("knowledge"));
+    const msg = h("div", {});
+    const act = (fn) => async (ev) => { ev.target.disabled = true; try { await fn(); route(); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; } };
+    const put = (path, f, params) => api(org(path + "?" + new URLSearchParams(Object.assign({ name: f.name }, params))), { method: "PUT", body: f });
+    const versionForm = (d) => {
+      const file = h("input", { type: "file" }), eff = h("input", { type: "date" }), note = h("input", { type: "text", placeholder: "변경 내용 (선택)" });
+      return h("div", { class: "row" }, file, eff, note, h("button", { class: "secondary", onclick: act(async () => {
+        const f = file.files[0]; if (!f) throw new Error("파일을 고르세요.");
+        await put("knowledge/" + d.id + "/versions", f, { effectiveFrom: eff.value, note: note.value });
+      }) }, "새 버전 등록"));
+    };
+    const docCard = (d) => {
+      const cur = d.versions[0];
+      return h("div", { class: "card" },
+        h("h2", {}, d.title, " ", h("span", { class: "pill" }, KIND[d.kind] || d.kind), d.retired ? h("span", { class: "pill bad" }, " 폐기됨") : ""),
+        d.applicability ? h("p", {}, "적용 범위: ", d.applicability) : h("p", { class: "muted" }, "적용 범위가 기재되지 않았습니다."),
+        h("table", {}, h("tr", {}, h("th", {}, "버전"), h("th", {}, "파일"), h("th", {}, "시행일"), h("th", {}, "변경 내용"), h("th", {}, "등록")),
+          d.versions.map((v) => h("tr", {}, h("td", {}, "v" + v.seq, v === cur ? h("span", { class: "pill" }, " 현행") : ""),
+            h("td", {}, h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); download(org("versions/" + v.id + "/content")); } }, v.name), h("div", { class: "muted" }, v.sha256.slice(0, 12))),
+            h("td", {}, v.effectiveFrom || ""), h("td", {}, v.note), h("td", { class: "muted" }, date(v.createdAt))))),
+        r.manage ? h("div", {}, d.retired ? null : versionForm(d),
+          h("button", { class: "secondary", onclick: act(() => api(org("knowledge/" + d.id + "/retire"), { method: "POST", json: { retired: !d.retired } })) }, d.retired ? "다시 사용" : "폐기")) : null);
+    };
+    const parts = [h("h1", {}, "회사 지식"), h("p", { class: "muted" }, "조직의 SOP, 작업 파일, 회사 양식입니다. 모든 구성원이 볼 수 있고, 대화를 시작할 때 현행 버전을 골라 Assistant와 Writer에 제공할 수 있습니다. 합성(가상) 자료만 사용하세요.")];
+    for (const k of Object.keys(KIND)) {
+      const list = r.documents.filter((d) => d.kind === k);
+      if (list.length) parts.push(h("h2", {}, KIND[k]), ...list.map(docCard));
+    }
+    if (!r.documents.length) parts.push(h("div", { class: "card" }, h("p", { class: "muted" }, "아직 등록된 회사 지식이 없습니다.")));
+    if (r.manage) {
+      const file = h("input", { type: "file" }), title = h("input", { type: "text", placeholder: "제목" });
+      const kind = h("select", {}, Object.entries(KIND).map(([k, l]) => h("option", { value: k }, l)));
+      const applies = h("input", { type: "text", placeholder: "적용 범위 (예: 모든 모니터링 방문)" }), eff = h("input", { type: "date" });
+      parts.push(h("div", { class: "card" }, h("h2", {}, "회사 지식 등록"), h("div", { class: "row" }, file, title, kind, applies, eff,
+        h("button", { onclick: act(async () => {
+          const f = file.files[0]; if (!f) throw new Error("파일을 고르세요.");
+          await put("knowledge", f, { title: title.value || f.name, kind: kind.value, applicability: applies.value, effectiveFrom: eff.value });
+        }) }, "등록"))));
+    }
+    parts.push(msg);
+    return h("div", {}, parts);
+  }
+
   async function tableView(titleText, path, cols) {
     const r = await api(org(path));
     const rows = r.rows || r.events || [];
@@ -362,6 +414,7 @@
       else if (seg[0] === "c" && seg[1]) layout("", await conversationView(seg[1]));
       else if (seg[0] === "d" && seg[1]) layout("", await draftView(seg[1]));
       else if (seg[0] === "institutions") layout("#/institutions", await institutionsView());
+      else if (seg[0] === "knowledge") layout("#/knowledge", await knowledgeView());
       else if (seg[0] === "admin" && seg[1] === "members") layout("#/admin/members", await membersView());
       else if (seg[0] === "admin" && seg[1] === "usage") layout("#/admin/usage", await tableView("사용량 (추정, 청구 금액 아님)", "usage", ["project_id", "user_id", "role", "runs", "executed", "active", "reservedUsd", "settledUsd", "unknownSpendRuns", "reconciledRuns"]));
       else if (seg[0] === "admin" && seg[1] === "audit") layout("#/admin/audit", await tableView("감사 기록", "audit", ["at", "actor", "action", "project_id", "target"]));

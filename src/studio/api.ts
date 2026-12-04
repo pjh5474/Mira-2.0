@@ -422,8 +422,10 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
         if (!selected || !await writerSource(env, caseId, selected, caseInputPrefix(c))) return json({ error: "A proposed source is unavailable for Writer processing" }, 409);
         total += selected.size;
         // Proposals saved before S3 carry no origin: every file was Think's choice.
+        // A Company Knowledge source tells the Writer what it is (kind, title, version, effective date, applicability) in its brief.
+        const role = selected.role === "template" ? "template to complete (blank institutional form)" : selected.role;
         inputs.push({ name: selected.name, key: selected.key, expectedSha256: selected.sha256, origin: file.origin ?? "think-added", size: selected.size,
-          role: selected.role === "template" ? "template to complete (blank institutional form)" : selected.role });
+          role: selected.knowledge ? `${role}; ${selected.knowledge}` : role });
         provenance.push({ name: selected.name, originalName: selected.name, sha256: selected.sha256, role: selected.role });
       }
       // F1: the verbatim request, pinned in the proposal. A missing or changed object refuses the start before any reservation.

@@ -201,7 +201,7 @@ export class CaseLedger extends DurableObject<Env> {
   }
 
   /** Product cases only: register a reference to an existing registry version (bytes stay where they are, under the organization's prefix). */
-  async addProductFile(f: Pick<CaseFile, "name" | "key" | "size" | "sha256" | "role">): Promise<{ ok: true } | { ok: false; reason: string }> {
+  async addProductFile(f: Pick<CaseFile, "name" | "key" | "size" | "sha256" | "role" | "knowledge">): Promise<{ ok: true } | { ok: false; reason: string }> {
     const c = await this.#load();
     if (!c.tenant) return { ok: false, reason: "not a product case" };
     if (!f.key.startsWith(c.tenant.inputPrefix)) return { ok: false, reason: "outside the organization's document prefix" };

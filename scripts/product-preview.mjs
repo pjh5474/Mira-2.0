@@ -1,0 +1,151 @@
+// Local browser preview of the Product application (slice 2 development). The REAL Worker entry (src/index.ts), Product API, Organization
+// and Directory stores and case engine run under Node with the existing shim, exactly as in test-product.mjs: node:sqlite for Durable
+// Object SQL, a Map for R2, a local RS256 key standing in for Cloudflare Access. Think and the Writer are stubbed (product-echo: no model,
+// nothing leaves the process). Data lives in memory and is lost on exit. Synthetic data only; listens on 127.0.0.1 only.
+//   node --import ./scripts/shim/register.mjs scripts/product-preview.mjs [--port 8788]
+// Then open http://127.0.0.1:8788/preview to pick a synthetic user, which opens /app signed in as that user.
+import { createServer } from "node:http";
+import { Readable } from "node:stream";
+import { DatabaseSync } from "node:sqlite";
+import { createHash, generateKeyPairSync, createSign, randomBytes } from "node:crypto";
+
+const port = Number(process.argv[process.argv.indexOf("--port") + 1]) || 8788;
+
+// ---- Workers runtime stand-ins (as in test-product.mjs) --------------------------------------------------------------------------------
+globalThis.FixedLengthStream ??= class extends TransformStream { constructor() { super(); } };
+if (!crypto.DigestStream) {
+  crypto.DigestStream = class extends WritableStream {
+    constructor() { const h = createHash("sha256"); let done; const p = new Promise((r) => { done = r; });
+      super({ write(chunk) { h.update(chunk); }, close() { done(new Uint8Array(h.digest()).buffer); } }); this.digest = p; }
+  };
+}
+function sqlStorage() {
+  const db = new DatabaseSync(":memory:");
+  let depth = 0;
+  const sql = { exec(q, ...args) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...args).map((r) => ({ ...r })) : (st.run(...args), []); return { toArray: () => rows }; } };
+  return { sql, transactionSync(fn) { const sp = `sp${depth++}`; db.exec(`SAVEPOINT ${sp}`); try { const r = fn(); db.exec(`RELEASE ${sp}`); return r; } catch (e) { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); throw e; } finally { depth--; } } };
+}
+function kvStorage() {
+  const m = new Map();
+  const s = { get: async (k) => (m.has(k) ? structuredClone(m.get(k)) : undefined), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async (k) => m.delete(k),
+    deleteAll: async () => m.clear(), list: async () => new Map(m) };
+  s.transaction = async (fn) => fn(s);
+  return s;
+}
+const R2 = new Map();
+const bytesOf = async (v) => v instanceof Uint8Array ? v : v instanceof ArrayBuffer ? new Uint8Array(v) : typeof v === "string" ? new TextEncoder().encode(v) : new Uint8Array(await new Response(v).arrayBuffer());
+const MIRA_FILES = {
+  async put(key, v, opts) { const b = await bytesOf(v); R2.set(key, { b, meta: opts?.customMetadata ?? {} }); },
+  async get(key) { const o = R2.get(key); return o ? { size: o.b.byteLength, body: new Blob([o.b]).stream(), arrayBuffer: async () => o.b.slice().buffer, text: async () => new TextDecoder().decode(o.b), customMetadata: o.meta } : null; },
+  async head(key) { const o = R2.get(key); return o ? { size: o.b.byteLength, customMetadata: o.meta } : null; },
+  async delete(keys) { for (const k of [keys].flat()) R2.delete(k); },
+  async list({ prefix }) { return { objects: [...R2.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false }; }
+};
+
+// ---- a local Access team: a real RS256 key; the Worker fetches its JWKS through the (stubbed) network --------------------------------
+const TEAM = "mira-preview.cloudflareaccess.com", AUD = "b".repeat(64);
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const jwk = { ...publicKey.export({ format: "jwk" }), kid: "preview", alg: "RS256", use: "sig" };
+const b64u = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
+const tokenFor = (email) => {
+  const t = Math.floor(Date.now() / 1000), head = b64u({ alg: "RS256", kid: "preview", typ: "JWT" });
+  const body = b64u({ iss: `https://${TEAM}`, aud: [AUD], sub: `preview-${email}`, email, exp: t + 3600, iat: t });
+  return `${head}.${body}.${createSign("RSA-SHA256").update(`${head}.${body}`).sign(privateKey).toString("base64url")}`;
+};
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => String(url) === `https://${TEAM}/cdn-cgi/access/certs` ? Response.json({ keys: [jwk] }) : realFetch(url, init);
+
+// ---- the Worker (product-echo: Think off, Writer refused) ---------------------------------------------------------------------------
+const worker = (await import("../src/index.ts")).default;
+const { CaseLedger } = await import("../src/studio/case.ts");
+const { Directory } = await import("../src/product/directory.ts");
+const { OrganizationStore } = await import("../src/product/organization.ts");
+const ADMIN = randomBytes(16).toString("hex");
+const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
+const env = {
+  MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false",
+  MIRA_MODEL: "claude-sonnet-5-5", MIRA_JUDGE_ENABLED: "true", MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25",
+  MIRA_API_TOKEN: ADMIN, MIRA_STUDIO_TOKEN: randomBytes(16).toString("hex"), MIRA_ACCESS_TEAM_DOMAIN: TEAM, MIRA_ACCESS_AUD: AUD, MIRA_FILES,
+  ProjectAgent: { getByName: () => ({
+    ask: async () => ({ accepted: false, reason: "The assistant is not available in the local preview (product-echo)." }),
+    workspaceHistory: async () => [], workspaceRequest: async () => null, approvals: async () => [], requests: async () => [],
+    proposalEvidenceScope: async () => ({ scope: {}, templateOnly: false }) }) },
+  DocumentAgent: { getByName: () => ({ status: async () => null, abort: async () => false, userAbort: async () => ({ aborted: false, state: "unknown" }),
+    writerImage: async () => null, withdrawDispatch: async () => ({ state: "withdrawn" }), startStudio: async () => ({ status: "refused", error: "no Writer in the local preview" }) }) }
+};
+env.CaseLedger = instances(CaseLedger, kvStorage);
+env.MiraDirectory = instances(Directory, sqlStorage);
+env.MiraOrganization = instances(OrganizationStore, sqlStorage);
+
+// ---- synthetic seed: one organization, a project with two sites, a few project documents and Company Knowledge ------------------------
+const USERS = { "owner@preview.test": "Owner", "admin@preview.test": "Admin (manages Company Knowledge)", "pm@preview.test": "PM", "cra@preview.test": "CRA (site 01)", "reviewer@preview.test": "Reviewer/QA" };
+const local = async (method, path, { as, body, raw, bearer } = {}) => {
+  const headers = { ...(as ? { "cf-access-jwt-assertion": tokenFor(as) } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...(path.startsWith("/api/app/") && method !== "GET" ? { "x-mira-app": "1" } : {}) };
+  let payload;
+  if (raw !== undefined) { payload = raw; headers["content-length"] = String(raw.byteLength); } else if (body !== undefined) { payload = JSON.stringify(body); headers["content-type"] = "application/json"; }
+  const res = await worker.fetch(new Request("http://preview.local" + path, { method, headers, body: payload }), env);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status} ${JSON.stringify(data)}`);
+  return data;
+};
+const text = (s) => new TextEncoder().encode(s);
+async function seed() {
+  const inst = await local("POST", "/api/admin/product/institutions", { bearer: ADMIN, body: { name: "Synthetic University Hospital", country: "KR" } });
+  const inst2 = await local("POST", "/api/admin/product/institutions", { bearer: ADMIN, body: { name: "Synthetic Medical Center", country: "KR" } });
+  const { orgId } = await local("POST", "/api/admin/product/orgs", { bearer: ADMIN, body: { name: "Synthetic CRO (preview)", ownerEmail: "owner@preview.test" } });
+  const app = (p) => `/api/app/${p}`, org = (p) => app(`orgs/${orgId}/${p}`);
+  const accept = async (email) => { const me = await local("GET", app("me"), { as: email }); await local("POST", app(`invitations/${orgId}/${me.invitations[0].invitationId}/accept`), { as: email }); };
+  await accept("owner@preview.test");
+  const ids = {};
+  for (const [email, role] of [["admin@preview.test", "admin"], ["pm@preview.test", "member"], ["cra@preview.test", "member"], ["reviewer@preview.test", "member"]]) {
+    await local("POST", org("members"), { as: "owner@preview.test", body: { email, orgRole: role } });
+    await accept(email);
+    ids[email] = (await local("GET", app("me"), { as: email })).user.id;
+  }
+  const { projectId } = await local("POST", org("projects"), { as: "owner@preview.test", body: { name: "SYN-101 Phase II (synthetic)", protocol: "SYN-101-02", pmUserId: ids["pm@preview.test"] } });
+  for (const [email, role] of [["cra@preview.test", "cra"], ["reviewer@preview.test", "reviewer"]]) await local("POST", org(`projects/${projectId}/members`), { as: "pm@preview.test", body: { userId: ids[email], role } });
+  const s1 = await local("POST", org(`projects/${projectId}/sites`), { as: "pm@preview.test", body: { institutionId: inst.institutionId ?? inst.id, siteNumber: "01" } });
+  await local("POST", org(`projects/${projectId}/sites`), { as: "pm@preview.test", body: { institutionId: inst2.institutionId ?? inst2.id, siteNumber: "02" } });
+  await local("POST", org(`sites/${s1.siteId ?? s1.id}/assignments`), { as: "pm@preview.test", body: { userId: ids["cra@preview.test"], on: true } });
+  const put = (path, name, bytes, q, as) => local("PUT", org(`${path}?${new URLSearchParams({ name, ...q })}`), { as, raw: bytes });
+  await put(`projects/${projectId}/documents`, "monitoring-plan.md", text("SYN-101 Monitoring Plan (synthetic). On-site visits every 8 weeks. Follow-up letter after each visit."), { title: "Monitoring Plan v1.0" }, "pm@preview.test");
+  await put(`projects/${projectId}/documents`, "visit-2-notes.md", text("Site 01, visit 2 on 2026-11-02 (synthetic). Open actions: (1) delegation log signature for sub-investigator, owner: site coordinator; (2) temperature log gap 2026-10-14, owner: pharmacist."),
+    { title: "Visit 2 notes (site 01)", scope: "site", siteId: s1.siteId ?? s1.id }, "cra@preview.test");
+  await put("knowledge", "sop-mon-01-follow-up.md", text("SOP-MON-01 Monitoring follow-up (synthetic).\n1. Send the follow-up letter within 7 working days of the visit.\n2. List every open action item with an owner and a due date.\n3. File the letter in the investigator site file."),
+    { kind: "sop", title: "SOP-MON-01 Monitoring follow-up", applicability: "all on-site and remote monitoring visits", effectiveFrom: "2026-12-01" }, "admin@preview.test");
+  await put("knowledge", "wf-action-items-checklist.md", text("Working file (synthetic): action item checklist. Each item: finding, reference, owner, due date, status."),
+    { kind: "working_file", title: "Action item checklist", applicability: "follow-up letters and visit reports" }, "admin@preview.test");
+  return { orgId };
+}
+
+// ---- HTTP: the Worker for /app and /api/app/*, plus a user picker at /preview --------------------------------------------------------
+const seeded = await seed();
+const picker = () => new Response(`<!doctype html><meta charset="utf-8"><title>Mira local preview</title>
+<style>body{font:15px system-ui;margin:40px;max-width:640px}a{display:block;margin:8px 0}</style>
+<h1>Mira local preview</h1><p>Synthetic data in memory; Think and the Writer are not available (product-echo). Choose who to sign in as:</p>
+${Object.entries(USERS).map(([e, l]) => `<a href="/preview/as/${encodeURIComponent(e)}">${l} — ${e}</a>`).join("")}
+<p>Organization ${seeded.orgId}</p>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+
+createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://127.0.0.1:${port}`);
+    if (url.pathname === "/" || url.pathname === "/preview") return send(res, picker());
+    const as = /^\/preview\/as\/(.+)$/.exec(url.pathname);
+    if (as) {
+      const email = decodeURIComponent(as[1]);
+      if (!USERS[email]) return send(res, new Response("unknown preview user", { status: 404 }));
+      return send(res, new Response(null, { status: 302, headers: { location: "/app", "set-cookie": `mira-preview=${encodeURIComponent(email)}; Path=/; HttpOnly; SameSite=Strict` } }));
+    }
+    const email = decodeURIComponent(/(?:^|;\s*)mira-preview=([^;]+)/.exec(req.headers.cookie ?? "")?.[1] ?? "");
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string" && k !== "host" && k !== "cookie") headers.set(k, v);
+    if (USERS[email]) headers.set("cf-access-jwt-assertion", tokenFor(email));
+    const body = req.method === "GET" || req.method === "HEAD" ? undefined : Readable.toWeb(req);
+    send(res, await worker.fetch(new Request(url, { method: req.method, headers, body, duplex: "half" }), env));
+  } catch (e) { send(res, new Response(String(e?.message ?? e), { status: 500 })); }
+}).listen(port, "127.0.0.1", () => console.log(`Mira local preview: http://127.0.0.1:${port}/preview  (Ctrl+C to stop; data is in memory)`));
+
+async function send(res, r) {
+  res.writeHead(r.status, Object.fromEntries(r.headers));
+  res.end(r.body ? Buffer.from(await r.arrayBuffer()) : undefined);
+}

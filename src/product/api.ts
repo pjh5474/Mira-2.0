@@ -4,7 +4,7 @@
 // not open this API, and this API reaches the case engine only through handleStudio's internal product-case path, after authorization.
 import { accessConfig, verifyAccessToken, type AccessIdentity } from "./access";
 import { docxParts } from "./docx-text";
-import type { DocumentMeta } from "./organization";
+import { KNOWLEDGE_KINDS, type DocumentMeta, type KnowledgeKind, type KnowledgeMeta } from "./organization";
 import type { OrgRole, ProjectRole } from "./permissions";
 import { handleStudio, type ProductCaseContext } from "../studio/api";
 import { productionResult, proposalIdOf } from "../studio/document-production";
@@ -101,6 +101,33 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return out(await org.setOrgMemberStatus(userId, a!, x.status));
     }
   }
+  // Company Knowledge (slice 2): the organization's SOPs, working files and templates. Members read; owners and admins manage.
+  if (section === "knowledge") {
+    if (p.length === 3 && m === "GET") return out(await org.listKnowledge(userId));
+    if (p.length === 3 && m === "PUT") {
+      const q = url.searchParams;
+      const kind = q.get("kind") as KnowledgeKind;
+      if (!KNOWLEDGE_KINDS.includes(kind)) return json({ error: "kind must be sop, working_file or template" }, 400);
+      const effectiveFrom = effectiveDate(q.get("effectiveFrom"));
+      if (effectiveFrom === undefined) return json({ error: "effectiveFrom must be a date (YYYY-MM-DD)" }, 400);
+      const meta: KnowledgeMeta = { title: (q.get("title") || q.get("name") || "").slice(0, 200), kind, applicability: q.get("applicability") ?? "", effectiveFrom, note: q.get("note") ?? "" };
+      const documentId = `d-${crypto.randomUUID()}`;
+      return store(req, env, url, org, orgId, () => org.canManageKnowledge(userId), documentId,
+        (versionId, v) => org.registerKnowledge(userId, documentId, versionId, meta, v));
+    }
+    if (ID.doc.test(a ?? "") && b === "versions" && p.length === 5 && m === "PUT") {
+      const q = url.searchParams;
+      const effectiveFrom = effectiveDate(q.get("effectiveFrom"));
+      if (effectiveFrom === undefined) return json({ error: "effectiveFrom must be a date (YYYY-MM-DD)" }, 400);
+      const applicability = q.get("applicability");
+      return store(req, env, url, org, orgId, () => org.canManageKnowledge(userId), a!,
+        (versionId, v) => org.addKnowledgeVersion(userId, a!, versionId, { effectiveFrom, note: q.get("note") ?? "", ...(applicability !== null ? { applicability } : {}) }, v));
+    }
+    if (ID.doc.test(a ?? "") && b === "retire" && p.length === 5 && m === "POST") {
+      const x = await body<{ retired?: boolean }>();
+      return out(await org.retireKnowledge(userId, a!, x?.retired !== false));
+    }
+  }
   if (section === "usage" && p.length === 3 && m === "GET") return usage(env, await org.usageScope(userId));
   if (section === "audit" && p.length === 3 && m === "GET") return out(await org.auditLog(userId));
   if (section === "export" && p.length === 3 && m === "GET") return out(await org.exportRecords(userId));
@@ -141,7 +168,7 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
         const ledger = env.CaseLedger.getByName(caseId);
         await ledger.create(caseId, String(x?.title ?? "conversation").slice(0, 160), { tenant: { orgId, projectId, userId, conversationId: r.conversationId, inputPrefix: `org/${orgId}/d/` } });
         for (const s of r.sources) {
-          const added = await ledger.addProductFile({ name: s.name, key: s.key, size: s.size, sha256: s.sha256, role: s.role });
+          const added = await ledger.addProductFile({ name: s.name, key: s.key, size: s.size, sha256: s.sha256, role: s.role, ...(s.knowledge ? { knowledge: s.knowledge } : {}) });
           if (!added.ok) throw new Error(added.reason);
         }
       } catch (e) {
@@ -254,18 +281,23 @@ async function usage(env: Env, scope: Awaited<ReturnType<DurableObjectStub<impor
     note: "Derived from the case ledgers. Amounts are estimates, not provider billing. reservedUsd: active bookings (not cost). settledUsd: known spend of settled runs. unknownSpendRuns: settled or uncertain runs whose spend is unknown (not zero)." });
 }
 
-async function upload(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, projectId: string) {
-  const q = url.searchParams;
-  const name = q.get("name") ?? "";
+/** An optional effective date: null when absent, undefined when malformed. */
+const effectiveDate = (v: string | null) => !v ? null : /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : undefined;
+
+/**
+ * Stores one uploaded version's bytes under its registry key and registers it (the same streaming, digest and size checks as a project
+ * document upload). `allowed` decides before any byte is written; `register` re-checks and records; a refused registration removes the bytes.
+ */
+async function store(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string,
+  allowed: () => Promise<{ ok: true } | { ok: false; status: number; error: string }>, documentId: string,
+  register: (versionId: string, v: { name: string; sha256: string; size: number; key: string }) => Promise<{ ok: boolean }>) {
+  const name = url.searchParams.get("name") ?? "";
   if (!FILE_NAME.test(name) || name.startsWith("-") || name.startsWith(".")) return json({ error: "a file name with a supported extension is required" }, 400);
-  const scope = q.get("scope") === "site" ? "site" : "project";
-  const meta: DocumentMeta = { title: (q.get("title") || name).slice(0, 200), kind: q.get("kind") === "template" ? "template" : "source", scope,
-    siteId: scope === "site" ? q.get("siteId") : null, blinded: q.get("blinded") === "true" };
   const len = Number(req.headers.get("content-length") ?? "0");
   if (!req.body || !Number.isSafeInteger(len) || len <= 0 || len > MAX_UPLOAD) return json({ error: "content-length required and at most 50 MiB" }, 400);
-  const allowed = await org.canRegister(userId, projectId, meta);
-  if (!allowed.ok) return out(allowed);
-  const documentId = `d-${crypto.randomUUID()}`, versionId = `v-${crypto.randomUUID()}`;
+  const ok = await allowed();
+  if (!ok.ok) return out(ok as never);
+  const versionId = `v-${crypto.randomUUID()}`;
   const key = `org/${orgId}/d/${documentId}/${versionId}/${name}`;
   const [forHash, forStore] = req.body.tee();
   const digest = new (crypto as typeof crypto & { DigestStream: typeof DigestStream }).DigestStream("SHA-256");
@@ -275,9 +307,20 @@ async function upload(req: Request, env: Env, url: URL, org: DurableObjectStub<i
   const sha256 = [...new Uint8Array(await digest.digest)].map((x) => x.toString(16).padStart(2, "0")).join("");
   const stored = await env.MIRA_FILES.head(key);
   if (!stored || stored.size !== len) { await env.MIRA_FILES.delete(key); return json({ error: "upload incomplete" }, 400); }
-  const r = await org.registerDocument(userId, projectId, documentId, versionId, meta, { name, sha256, size: len, key });
-  if (!r.ok) { await env.MIRA_FILES.delete(key); return out(r); }
-  return json({ documentId, versionId, name, sha256, size: len }, 201);
+  const r = await register(versionId, { name, sha256, size: len, key });
+  if (!r.ok) { await env.MIRA_FILES.delete(key); return out(r as never); }
+  return json({ ...r, documentId, versionId, name, sha256, size: len }, 201);
+}
+
+async function upload(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, projectId: string) {
+  const q = url.searchParams;
+  const name = q.get("name") ?? "";
+  const scope = q.get("scope") === "site" ? "site" : "project";
+  const meta: DocumentMeta = { title: (q.get("title") || name).slice(0, 200), kind: q.get("kind") === "template" ? "template" : "source", scope,
+    siteId: scope === "site" ? q.get("siteId") : null, blinded: q.get("blinded") === "true" };
+  const documentId = `d-${crypto.randomUUID()}`;
+  return store(req, env, url, org, orgId, () => org.canRegister(userId, projectId, meta), documentId,
+    (versionId, v) => org.registerDocument(userId, projectId, documentId, versionId, meta, v));
 }
 
 /** The case engine, reached only through its internal product-case path, after the organization store has authorized the operation. */

@@ -90,3 +90,22 @@ test("PF-03: Product Think retrieves document production status only and cannot 
   assert.equal(reuse.error, "prior_draft_unavailable", JSON.stringify(reuse));
   assert.equal((await h.post(`/t/ledger-proposals/${id}`, {})).length, 1, "a prior-draft proposal was saved");
 });
+
+// Slice 2: a Company Knowledge source reaches Think's catalog with its label (kind, title, version, effective date, applicability), so the
+// agent can understand and apply it; nothing interprets the SOP deterministically.
+test("Company Knowledge: the company label is in the catalog Think reads (sources.txt)", async (t) => {
+  const h = await start({ ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt" });
+  t.after(() => h.stop());
+  const id = `case-${crypto.randomUUID()}`;
+  await h.post(`/t/org-case/${id}`, { tenant });
+  const label = "Company SOP: Monitoring follow-up SOP; version 2; effective 2026-12-01; applies to: all monitoring visits";
+  assert.deepEqual(await h.post(`/t/org-file/${id}`, { name: "sop-mon-01.md", text: "Follow-up letters within 7 working days.", knowledge: label }), { ok: true });
+  assert.deepEqual(await h.post(`/t/org-file/${id}`, { name: "visit-note.md", text: "Visit 2026-11-02 completed." }), { ok: true });
+  await h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: null }] });
+  await h.script([{ kind: "tool", name: "read", args: { path: "sources.txt" } }, { kind: "text", text: "ok" }]);
+  assert.equal((await h.agent(id, "ask", "Which SOP applies?", "k1", "workspace")).accepted, true);
+  await h.until(async () => { const r = (await h.ledger(id)).runs.filter((x) => x.role === "think"); return r.length > 0 && r.every((x) => x.settled); });
+  const out = (await h.calls()).at(-1).inputs.body.input.filter((i) => i.type === "function_call_output").map((i) => i.output).join(" ");
+  assert.ok(out.includes(label), out.slice(0, 800));
+  assert.equal((out.match(/Company SOP/g) ?? []).length, 1, "only the company source carries a company label");
+});

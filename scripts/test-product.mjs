@@ -840,10 +840,11 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   raw("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 'legacy', 1)", sA, id.craB);
   // (a) previous-schema fixture: the same storage opened at schema 3 is repaired by the v4 migration.
   raw("UPDATE meta SET v = '3' WHERE k = 'schema'");
-  raw("ALTER TABLE conversations DROP COLUMN exec_gen"); // a faithful schema-3 shape (the v5 column did not exist yet)
+  raw("ALTER TABLE conversations DROP COLUMN exec_gen"); // a faithful schema-3 shape (the v5 and v6 columns did not exist yet)
+  for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 5);
+  assert.equal(await reopened.storedSchema(), 6);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -902,7 +903,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 5);
+  assert.equal(inv.data.persistedSchema.organizationStore, 6);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -1529,12 +1530,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 5 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 6 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(5)), []);
+  assert.deepEqual(targetCompatibility(here, inv(6)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(6)).some((i) => /schema 6/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(7)).some((i) => /schema 7/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
@@ -1551,6 +1552,98 @@ await test("matrix H: run provenance records the configured billing route", asyn
   assert.equal(billingRoute({ MIRA_RUNTIME: "claude", CLOUDFLARE_ACCOUNT_ID: "a", AI_GATEWAY_ID: "g", AI_GATEWAY_TOKEN: "t" }), "ai_gateway_stored_key_or_unified_billing");
   assert.equal(billingRoute({ MIRA_RUNTIME: "claude", CLOUDFLARE_ACCOUNT_ID: "a", AI_GATEWAY_ID: "g", AI_GATEWAY_TOKEN: "t", MIRA_BYOK_ALIAS: "k" }), "ai_gateway_byok_alias");
   assert.equal(billingRoute({ MIRA_RUNTIME: "claude", ANTHROPIC_API_KEY: "x" }), "direct_api_key");
+});
+
+// ---- Slice 2: Company Knowledge (organization-scoped SOPs, working files and templates) ----
+const kput = (as, path, name, bytes, q = {}) => call("PUT", app(`orgs/${orgA}/${path}?${new URLSearchParams({ name, ...q })}`), { as, raw: bytes });
+const SOP_V1 = new TextEncoder().encode("SOP-MON-01 (synthetic). Follow-up letters are sent within 10 working days of the visit and list every open action item.");
+const SOP_V2 = new TextEncoder().encode("SOP-MON-01 v2 (synthetic). Follow-up letters are sent within 7 working days of the visit and list every open action item with an owner.");
+let sop, letterTpl;
+await test("Company Knowledge: owners and admins register and version company documents; members read them; other organizations never see them", async () => {
+  // Registration is a knowledge.manage action (owner, admin); an ordinary member (any project role) cannot register.
+  assert.equal((await kput(U.craA, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "sop", title: "Monitoring follow-up SOP" })).status, 403);
+  assert.equal((await kput(U.admin, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "unknown" })).status, 400);
+  assert.equal((await kput(U.admin, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "sop", effectiveFrom: "next week" })).status, 400);
+  const r = await kput(U.admin, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "sop", title: "Monitoring follow-up SOP", applicability: "all monitoring visits", effectiveFrom: "2026-11-01" });
+  assert.equal(r.status, 201, JSON.stringify(r.data)); sop = r.data;
+  assert.ok(R2.has(`org/${orgA}/d/${sop.documentId}/${sop.versionId}/sop-mon-01.md`), "stored under the organization registry prefix");
+  letterTpl = (await kput(U.owner, "knowledge", "company-follow-up-letter.docx", docx(["Follow-up letter", "Site: [site]", "Open actions: [actions]"]),
+    { kind: "template", title: "Company follow-up letter" })).data;
+  // A new immutable version; the earlier one stays readable.
+  const v2 = await kput(U.admin, `knowledge/${sop.documentId}/versions`, "sop-mon-01.md", SOP_V2, { effectiveFrom: "2026-12-01", note: "7 working days; action owners" });
+  assert.equal(v2.status, 201, JSON.stringify(v2.data)); assert.equal(v2.data.seq, 2); sop.v2 = v2.data.versionId;
+  assert.equal((await kput(U.craA, `knowledge/${sop.documentId}/versions`, "sop-mon-01.md", SOP_V2)).status, 403);
+  // Every active member reads the library, whatever their project roles, with versions newest first.
+  for (const as of [U.pm, U.craA2, U.craA]) {
+    const l = await call("GET", app(`orgs/${orgA}/knowledge`), { as });
+    assert.equal(l.status, 200);
+    const d = l.data.documents.find((x) => x.id === sop.documentId);
+    assert.deepEqual(d.versions.map((v) => [v.seq, v.effectiveFrom]), [[2, "2026-12-01"], [1, "2026-11-01"]]);
+    assert.equal(d.applicability, "all monitoring visits"); assert.equal(l.data.manage, false);
+  }
+  assert.equal((await call("GET", app(`orgs/${orgA}/knowledge`), { as: U.admin })).data.manage, true);
+  const old = await call("GET", app(`orgs/${orgA}/versions/${sop.versionId}/content`), { as: U.craA2 });
+  assert.equal(old.status, 200); assert.deepEqual(Buffer.from(old.data), Buffer.from(SOP_V1));
+  // Another organization: not listed, not readable (not even by its owner), not registrable into.
+  assert.equal((await call("GET", app(`orgs/${orgA}/knowledge`), { as: U.owner2 })).status, 403);
+  assert.equal((await call("GET", app(`orgs/${orgB}/knowledge`), { as: U.owner2 })).data.documents.length, 0);
+  assert.equal((await call("GET", app(`orgs/${orgB}/versions/${sop.versionId}/content`), { as: U.owner2 })).status, 404);
+  // Membership is the boundary: an organization member without any project reads it; once removed from the organization, nothing.
+  const kEmail = "knowledge.member@a.test";
+  const inv = await call("POST", app(`orgs/${orgA}/members`), { as: U.owner, body: { email: kEmail, orgRole: "member" } });
+  assert.equal((await call("POST", app(`invitations/${orgA}/${inv.data.invitationId}/accept`), { as: kEmail })).status, 200);
+  const kId = (await call("GET", app("me"), { as: kEmail })).data.user.id;
+  assert.equal((await call("GET", app(`orgs/${orgA}/knowledge`), { as: kEmail })).status, 200);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${sop.versionId}/content`), { as: kEmail })).status, 200);
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${kId}/status`), { as: U.owner, body: { status: "removed" } })).status, 200);
+  assert.equal((await call("GET", app(`orgs/${orgA}/knowledge`), { as: kEmail })).status, 403);
+  assert.notEqual((await call("GET", app(`orgs/${orgA}/versions/${sop.versionId}/content`), { as: kEmail })).status, 200);
+  // Company Knowledge never appears in a project's document list.
+  assert.ok(!(await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U.pm })).data.documents.some((d) => d.id === sop.documentId));
+});
+
+await test("Company Knowledge in a conversation: a pinned company version reaches the agents with its label; templates stay templates; retirement stops new use only", async () => {
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2,
+    body: { title: "follow-up letter", versionIds: [docs.template.versionId, sop.v2, letterTpl.versionId] } });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const view = (await call("GET", app(`orgs/${orgA}/conversations/${r.data.conversationId}`), { as: U.craA2 })).data;
+  const files = (await env.CaseLedger.getByName(view.conversation.caseId).view()).files;
+  const sopFile = files.find((f) => f.name === "sop-mon-01.md"), tpl = files.find((f) => f.name === "company-follow-up-letter.docx");
+  assert.equal(sopFile.sha256, sha(SOP_V2), "the current version is pinned by digest");
+  assert.equal(sopFile.role, "reference"); assert.equal(tpl.role, "template");
+  assert.match(sopFile.knowledge, /^Company SOP: Monitoring follow-up SOP; version 2; effective 2026-12-01; applies to: all monitoring visits$/);
+  assert.match(tpl.knowledge, /^Company template: Company follow-up letter; version 1/);
+  assert.equal(files.find((f) => f.name === "confirmation-form.docx").knowledge, undefined, "project documents carry no company label");
+  // Think's catalog entry carries the label (the agents understand the document; no interpretation rules).
+  const { sourceAvailability } = await import("../src/studio/think-sources.ts");
+  assert.equal(sourceAvailability(sopFile).knowledge, sopFile.knowledge);
+  // Product agent access: the company version is an authorized source of this conversation (the existing staging boundary).
+  const access = await env.MiraOrganization.getByName(orgA).agentAccess(id.craA2, r.data.conversationId, { purpose: "think.stage", sources: [{ key: sopFile.key, sha256: sopFile.sha256 }] });
+  assert.equal(access.ok, true, JSON.stringify(access));
+  // Retirement: not selectable for new work; the existing conversation and its pinned version keep working.
+  assert.equal((await call("POST", app(`orgs/${orgA}/knowledge/${sop.documentId}/retire`), { as: U.craA, body: {} })).status, 403);
+  assert.equal((await call("POST", app(`orgs/${orgA}/knowledge/${sop.documentId}/retire`), { as: U.admin, body: {} })).status, 200);
+  const again = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "x", versionIds: [sop.v2] } });
+  assert.equal(again.status, 409);
+  assert.equal((await kput(U.admin, `knowledge/${sop.documentId}/versions`, "sop-mon-01.md", SOP_V2)).status, 409);
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${r.data.conversationId}`), { as: U.craA2 })).status, 200, "the existing conversation stays usable");
+  assert.equal((await call("GET", app(`orgs/${orgA}/knowledge`), { as: U.craA2 })).data.documents.find((d) => d.id === sop.documentId).retired, true);
+  assert.equal((await call("POST", app(`orgs/${orgA}/knowledge/${sop.documentId}/retire`), { as: U.admin, body: { retired: false } })).status, 200);
+  // Audit: organization-level events (no project), visible to organization auditors.
+  const audit = (await call("GET", app(`orgs/${orgA}/audit`), { as: U.owner })).data.events;
+  for (const a of ["knowledge.register", "knowledge.version", "knowledge.retire", "knowledge.restore"]) assert.ok(audit.some((e) => e.action === a && e.project_id === null), a);
+});
+
+await test("Company Knowledge with the Writer: a company SOP and a company template are staged with their labels in the Writer's brief", async () => {
+  const x = await readyConversation(U.craA2, [sop.v2, letterTpl.versionId]);
+  assert.ok(!x.error, x.error);
+  const s = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+  assert.equal(s.status, 202, JSON.stringify(s.data));
+  const inputs = writer.started.find((w) => w.runId === s.data.runId).req.inputs;
+  const role = (n) => inputs.find((i) => i.name === n)?.role ?? "";
+  assert.match(role("sop-mon-01.md"), /^reference; Company SOP: Monitoring follow-up SOP; version 2; effective 2026-12-01/);
+  assert.match(role("company-follow-up-letter.docx"), /^template to complete \(blank institutional form\); Company template: Company follow-up letter/);
+  assert.ok(inputs.find((i) => i.name === "sop-mon-01.md").key.startsWith(`org/${orgA}/d/${sop.documentId}/`), "the registry version itself is staged");
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

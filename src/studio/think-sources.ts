@@ -53,7 +53,7 @@ export async function checkLegacyText(bucket: R2Bucket, caseId: string, files: C
 }
 
 export function sourceAvailability(file: CaseFile, originals = false) {
-  const { name, size, sha256, role, at, ackId, representation, textReadingIssue } = file;
+  const { name, size, sha256, role, at, ackId, representation, textReadingIssue, knowledge } = file;
   const reading = representation && { sha256: representation.sha256, size: representation.size,
     reader: representation.reader, locations: representation.locations, limitations: representation.limitations };
   const access = directSource(name) ? size > MAX_SOURCE_BYTES ? "too_large" : textReadingIssue ? "unreadable" : "direct"
@@ -64,7 +64,7 @@ export function sourceAvailability(file: CaseFile, originals = false) {
     nul_byte: "The original contains a NUL byte.",
     source_unavailable: "The original bytes are unavailable or failed integrity verification."
   }[textReadingIssue];
-  return { name, size, sha256, role, at, ackId, access, ...(reason ? { reason } : {}), representation: reading };
+  return { name, size, sha256, role, at, ackId, access, ...(reason ? { reason } : {}), representation: reading, ...(knowledge ? { knowledge } : {}) };
 }
 
 /** Registered names are citation labels; only the staged path (or a documentId for originals) opens a source in this turn's workspace. */
