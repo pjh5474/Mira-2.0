@@ -51,5 +51,7 @@ export function imageObservation(expected: { image: string; skillsSha256: string
   try { manifest = manifestText ? JSON.parse(manifestText) : null; } catch { manifest = null; }
   const imageMatches = observedImage === expected.image;
   const skillsMatch = manifest?.role === expected.role && manifest?.skillsSha256 === expected.skillsSha256;
-  return { image: observedImage ?? null, imageMatches, skillsMatch, manifest, ok: imageMatches && skillsMatch };
+  // "unavailable": nothing was observable (no container to inspect), which is not evidence about the image. It still fails closed (ok false).
+  const state: "match" | "mismatch" | "unavailable" = observedImage == null && manifestText == null ? "unavailable" : imageMatches && skillsMatch ? "match" : "mismatch";
+  return { image: observedImage ?? null, imageMatches, skillsMatch, manifest, ok: imageMatches && skillsMatch, state };
 }

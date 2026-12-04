@@ -53,6 +53,14 @@ test("prebuilt image evidence: a run is ok only when the container's image and i
   assert.equal(imageObservation(expected, expected.image, JSON.stringify({ role: "judge", skillsSha256: "s1" })).ok, false, "a judge image under a writer run");
   assert.equal(imageObservation(expected, expected.image, null).ok, false, "no manifest: the managed image, not a prebuilt one");
   assert.equal(imageObservation(expected, expected.image, "{not json").ok, false);
+  const states = (img, man) => imageObservation(expected, img, man).state;
+  assert.equal(states(undefined, null), "unavailable", "no container to inspect is not evidence about the image: reported as unavailable (still ok:false)");
+  assert.equal(imageObservation(expected, undefined, null).ok, false);
+  assert.equal(states("reg/other@sha256:bb", manifest), "mismatch", "a different digest is a mismatch");
+  assert.equal(states(expected.image, null), "mismatch", "an image without the baked manifest (the managed image) is a mismatch, not unavailable");
+  assert.equal(states(expected.image, JSON.stringify({ role: "judge", skillsSha256: "s1" })), "mismatch", "wrong role");
+  assert.equal(states(expected.image, JSON.stringify({ role: "writer", skillsSha256: "other" })), "mismatch", "wrong Skills digest");
+  assert.equal(states(expected.image, manifest), "match");
 });
 
 const D = "a".repeat(64);

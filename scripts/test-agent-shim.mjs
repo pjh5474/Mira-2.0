@@ -44,7 +44,7 @@ function makeAgent(envOver = {}, name = "run-1") {
   const env = { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", ANTHROPIC_API_KEY: "stub", MIRA_MODEL: "claude-sonnet-5-5", MIRA_RUN_DEADLINE_MIN: "30",
     MIRA_FILES: { get: async () => ({ arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }), put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) },
     CaseLedger: { getByName: () => stub.current }, ...envOver };
-  return { agent: new DocumentAgent(ctx, env), s, bg, stub, ctx };
+  return { agent: new DocumentAgent(ctx, env), s, bg, stub, ctx, env };
 }
 const REQ = { task: "document-edit-smoke", instructions: "i", inputs: [{ name: "a.docx", key: "k" }] };
 const claudeRec = (over = {}) => ({ runId: "run-1", task: "x", runtime: "claude", model: "claude-sonnet-5-5", status: "settled", execution: { status: "unanswered" }, artifactsAvailable: false, draftQuality: "not_assessed", submissionReadiness: "not_assessed", inputs: [], artifacts: [], usage: { live: null, sessionLog: null }, toolCalls: 0, timings: { createdAt: 1, submittedAt: 2, stagedAt: 3, harnessSubmitAt: 2 }, judge: null, caseId: "case-x", limitUsd: 1, ...over });
@@ -1022,6 +1022,92 @@ if (VARIANT === "fixed") {
     await Promise.allSettled(m.bg);
     const r = await m.s.api.get("run");
     return { outcome: r.outcome, settles: settleLog.length, promptly: Date.now() - t0 < 3000 };
+  });
+}
+
+// ---- staging deadline (2026-12-04): absolute from the persisted submission time, bounded harness calls, safe settlement
+if (VARIANT === "fixed") {
+  const { LIFECYCLE_TIMING } = await imp("src/agents/document-agent.ts");
+  const STAGE = 20 * 60_000, DEFAULTS = { ...LIFECYCLE_TIMING };
+  const stagingRun = async (submittedAgo, over = {}) => {
+    const m = makeAgent();
+    const t = Date.now() - submittedAgo;
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "queued" }], abortWithdraws: true, ...over };
+    settleLog.length = 0;
+    await m.s.api.put("run", claudeRec({ status: "staging", execution: { status: "pending" }, caseId: "case-x", limitUsd: 1, timings: { createdAt: t, submittedAt: t, harnessSubmitAt: t } }));
+    await m.s.api.put("stage", { files: [], brief: "", simulate: false });
+    return m;
+  };
+  const view = async (m) => { const r = await m.s.api.get("run"); return { outcome: r.outcome ?? null, status: r.status, settles: settleLog.length, settle: settleLog[0] ? [settleLog[0][1].costUsd, settleLog[0][1].started, settleLog[0][1].uncertain, settleLog[0][1].outcome] : null }; };
+  const fast = () => Object.assign(LIFECYCLE_TIMING, DEFAULTS, { withdrawMs: 150, harnessCallMs: 150, submitWaitMs: 100 });
+  const restore = () => Object.assign(LIFECYCLE_TIMING, DEFAULTS);
+
+  await scenario("deadline: a run submitted longer ago than the staging deadline ends at the first drive (new object, no fresh 20 minutes), settled $0 once", { fixed: { outcome: "not_started", status: "failed", settles: 1, settle: [0, false, false, "failed"], withdrew: true, promptly: true } }, async () => {
+    fast();
+    const m = await stagingRun(STAGE + 60_000);
+    const t0 = Date.now();
+    await m.agent.status(); await Promise.allSettled(m.bg);
+    restore();
+    return { ...(await view(m)), withdrew: CALLS.some((c) => c[0] === "abort" && c[1] === "run-1"), promptly: Date.now() - t0 < 3000 };
+  });
+  await scenario("deadline: repeated polling through NEW objects (eviction, loop re-entry) does not move it", { fixed: { outcome: "not_started", settles: 1, withinBound: true } }, async () => {
+    fast();
+    const m = await stagingRun(STAGE - 1500);
+    const t0 = Date.now();
+    let ended = null;
+    while (Date.now() - t0 < 5000 && !ended) {
+      const again = new DocumentAgent(m.ctx, m.env); // a fresh object each time: nothing in memory survives
+      await again.status(); await new Promise((r) => setTimeout(r, 300));
+      const r = await m.s.api.get("run"); if (r.outcome) ended = Date.now() - t0;
+    }
+    await Promise.allSettled(m.bg);
+    restore();
+    return { outcome: (await m.s.api.get("run")).outcome ?? null, settles: settleLog.length, withinBound: ended !== null && ended < 4000 };
+  });
+  await scenario("blocked harness: a hung pending() cannot hold the deadline handling; nothing is settled while the withdrawal is unconfirmed; once the harness answers (the withdrawn prompt is gone, no container) it settles once, conservatively as uncertain, never as a confirmed $0", { fixed: { hung: { returned: true, outcome: null, settles: 0 }, after: { outcome: "lost", settles: 1, settle: [null, true, true, "container_lost"] } } }, async () => {
+    fast();
+    const m = await stagingRun(STAGE + 60_000, { pendingHangs: true });
+    const t0 = Date.now();
+    await m.agent.status(); await Promise.allSettled(m.bg);
+    const r1 = await m.s.api.get("run");
+    const hung = { returned: Date.now() - t0 < 4000, outcome: r1.outcome ?? null, settles: settleLog.length };
+    globalThis.__harness.pendingHangs = false;
+    await m.agent.status(); await Promise.allSettled(m.bg);
+    restore();
+    const v = await view(m);
+    return { hung, after: { outcome: v.outcome, settles: v.settles, settle: v.settle } };
+  });
+  await scenario("blocked harness with a recorded cancellation: unconfirmed while pending() hangs, then ended aborted, settled $0 once", { fixed: { hung: { outcome: null, settles: 0 }, after: { outcome: "aborted", settles: 1, settle: [0, false, false, "aborted_before_start"] } } }, async () => {
+    fast();
+    const m = await stagingRun(60_000, { pendingHangs: true });
+    await m.s.api.put("abortRequested", { at: Date.now() });
+    await m.agent.status(); await Promise.allSettled(m.bg);
+    const r1 = await m.s.api.get("run");
+    const hung = { outcome: r1.outcome ?? null, settles: settleLog.length };
+    globalThis.__harness.pendingHangs = false;
+    await m.agent.status(); await Promise.allSettled(m.bg);
+    restore();
+    const v = await view(m);
+    return { hung, after: { outcome: v.outcome, settles: v.settles, settle: v.settle } };
+  });
+  await scenario("blocked submit: start() returns after the bound as accepted, the loop and guard run; a late submit failure is accounted once", { fixed: { returned: "staging", promptly: true, armedGuard: true, outcome: "failed", settles: 1 } }, async () => {
+    fast();
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const m = makeAgent();
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "queued" }], abortWithdraws: true, submitGate: gate, submitThrows: "late start failure" };
+    settleLog.length = 0;
+    const t0 = Date.now();
+    const rec = await m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 });
+    const promptly = Date.now() - t0 < 3000;
+    const armedGuard = JOBS.length > 0;
+    release();
+    await new Promise((r) => setTimeout(r, 100));
+    const r = await m.s.api.get("run");
+    // the staging loop observes the terminal record and returns
+    await Promise.allSettled(m.bg);
+    restore();
+    return { returned: rec.status, promptly, armedGuard, outcome: r.outcome ?? null, settles: settleLog.length };
   });
 }
 

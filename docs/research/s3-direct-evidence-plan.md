@@ -389,3 +389,10 @@ The shared rules are one pure module, `src/studio/output-binding.ts`, used by th
 - **Not exercisable in echo:** Think designation and `request.md` (local Think runtime only); the paid confirmation (covered by the shim and client tests).
 - **Owner acceptance case:** `case-235c31c3-92b1-40c4-bdb7-ea02c1cb2159`, "SIM-PLOVER S3 acceptance (synthetic, echo)". It holds two DOCX templates, three evidence files and one reference file, and has no runs. The checklist is in the handoff.
 
+### 9.7 Owner acceptance, qualified (2026-12-04)
+
+**Accepted by the owner, steps 1-5 of the §9.6 checklist, in case `case-235c31c3-92b1-40c4-bdb7-ea02c1cb2159`, on echo `69cd8406-f585-43ba-8d92-6b37ed046af6` (S3 code through `e2ff062`; the cancellation fix `7118f01`).** Steps 1-4 passed on `2e7afb65`. Both records of step 5 are preserved:
+- **Stalled revision `rev-139543c4-f637-49b0-94c6-c777c1795c25`:** no container was ever created; the run ended `not_started` after 30:00 with the misleading staging error "image ... do not match" (observed image and manifest `null`: nothing to inspect). Settled $0. Evidence: `runs/s3-stall/`. It exposed a cancellation defect (fixed in `7118f01`) and two lifecycle defects (staging deadline restarts; the misleading error), see [limitations](../limitations.md#open-lifecycle-issues-from-the-stalled-revision-recorded-2026-12-04).
+- **Successful retry `rev-6f1df4ed…`:** collected, settled $0; all three outputs show the template and digest with basis `inherited` (letter and action log with their templates, `visit-summary.md` with no template).
+
+Qualification: the container provisioning stall is unexplained and was not reproduced. Real Writer behaviour and the Think-coordinated path remain unverified until the paid validation (§7, not authorized).

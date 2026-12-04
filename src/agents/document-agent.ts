@@ -38,7 +38,10 @@ const MAX_INPUT_BYTES = WRITER_INPUT_BYTES;
 const MAX_INPUT_FILES = WRITER_INPUT_FILES;
 const POLL_MS = 500; // staging wait: short so the running-state timestamp is close to the truth
 const STAGE_DEADLINE_MS = 20 * 60 * 1000;
-const CANCEL_WITHDRAW_MS = 5_000; // upper bound on waiting for the harness while cancelling a run that has not started
+/** Bounds on calls that can block on the container or harness, so they cannot keep the deadline or a cancellation from being handled. Mutable for tests only. */
+export const LIFECYCLE_TIMING = { withdrawMs: 5_000, harnessCallMs: 10_000, submitWaitMs: 30_000 };
+/** Resolves with the promise's value, or "timeout" after `ms`. The underlying call is not cancelled; its late result is ignored. */
+const within = <T,>(p: Promise<T>, ms: number): Promise<T | "timeout"> => Promise.race([p, new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms))]);
 
 // EXPERIMENT (agents@0.34.1, relies on harness internals): a run DO may start from the setup snapshot of a "template" DO
 // instead of re-running setup. The harness keeps the snapshot record in the object's own storage under this key; the record is
@@ -498,8 +501,18 @@ export class DocumentAgent extends DurableObject<Env> {
     await this.#save(rec);
     const seeded = await this.#seedFromTemplate(!!opts.seedBogus);
     const armed = await this.#save({ ...rec, timings: { ...rec.timings, seeded, harnessSubmitAt: Date.now() } });
+    // submit() may wait on the container: do not let it hold the start (and with it the guard and the staging loop) indefinitely. After
+    // submitWaitMs the run proceeds as accepted (record, guard and loop; the deadline is absolute) and a late result is still handled.
+    const submitting = this.harness.submit(prompt(runId, req.task, roleOf(this.ctx.id.name)), { operationId: runId });
+    const submitted = await within(submitting.then(() => "ok" as const), LIFECYCLE_TIMING.submitWaitMs).catch((e) => ({ failed: e as Error }));
+    if (submitted === "timeout") {
+      void submitting.catch((e) => this.#lateSubmitFailure(runId, armed, e));
+      await this.guard.arm(Date.now() + GUARD_TICK_MS);
+      this.ctx.waitUntil(this.#drive());
+      return armed;
+    }
     try {
-      await this.harness.submit(prompt(runId, req.task, roleOf(this.ctx.id.name)), { operationId: runId });
+      if (typeof submitted === "object") throw submitted.failed;
       const late = await this.ctx.storage.get<RunRecord>("run");
       if (late && isTerminal(late)) { await this.#withdrawQueued(runId); return late; } // cancelled while the submit was pending: make sure its prompt cannot run
       await this.guard.arm(Date.now() + GUARD_TICK_MS);
@@ -513,6 +526,14 @@ export class DocumentAgent extends DurableObject<Env> {
     }
     this.ctx.waitUntil(this.#drive());
     return armed;
+  }
+
+  /** A submit that was still pending when start() returned has now failed. Same accounting as a failed start; a run that already ended (cancelled, deadline) is left alone. */
+  async #lateSubmitFailure(runId: string, armed: RunRecord, e: unknown): Promise<void> {
+    await within(this.harness.abort({ operationId: runId }).catch(() => undefined), LIFECYCLE_TIMING.withdrawMs);
+    const ended = await this.ctx.storage.get<RunRecord>("run");
+    if (ended && isTerminal(ended)) return;
+    await this.#finish(ended ?? armed, { outcome: "failed", label: "start_failed_after_submit", patch: { status: "failed", execution: { status: "unanswered", reason: `start failed after submission: ${(e as Error).message.slice(0, 160)}` } } });
   }
 
   /** Current record. Also nudges the run forward, so polling keeps staging and collection alive. */
@@ -753,12 +774,14 @@ export class DocumentAgent extends DurableObject<Env> {
     const startable = (r: RunRecord | undefined): r is RunRecord => !!r && !isTerminal(r) && r.status === "staging" && !r.timings.stagedAt;
     if (!startable(await this.ctx.storage.get<RunRecord>("run")) || !(await this.ctx.storage.get("abortRequested"))) return "not_applicable";
     const runId = this.ctx.id.name!;
-    const op = (await this.harness.pending().catch(() => [])).find((p) => p.operationId === runId);
+    const listed = await within(this.harness.pending().catch(() => "timeout" as const), LIFECYCLE_TIMING.harnessCallMs);
+    if (listed === "timeout") return "unconfirmed"; // cannot tell whether the prompt was delivered: never settle, the guard retries
+    const op = listed.find((p) => p.operationId === runId);
     if (op?.status === "running") return "not_applicable"; // delivered to the container: the running path ends it
     // Withdraw the queued prompt so a late-starting container cannot run it, and confirm it. Never settle on an unconfirmed withdrawal.
     if (!(await this.#withdrawQueued(runId))) return "unconfirmed";
     // Only now (the prompt can no longer be delivered) is it safe to stop a container that did come up: stop() would restart one for a queued prompt.
-    if (this.ctx.container?.running) await Promise.race([this.harness.stop().catch(() => undefined), new Promise((r) => setTimeout(r, CANCEL_WITHDRAW_MS))]);
+    if (this.ctx.container?.running) await Promise.race([this.harness.stop().catch(() => undefined), new Promise((r) => setTimeout(r, LIFECYCLE_TIMING.withdrawMs))]);
     // Re-read after the last external wait: staging may have completed, or another path ended the run, in the meantime.
     const cur = await this.ctx.storage.get<RunRecord>("run");
     if (!startable(cur)) return "not_applicable";
@@ -770,9 +793,8 @@ export class DocumentAgent extends DurableObject<Env> {
 
   /** Withdraw this run's queued prompt and confirm it: true only when the harness no longer lists it as an open operation. Bounded; never throws. */
   async #withdrawQueued(runId: string): Promise<boolean> {
-    const bounded = <T>(p: Promise<T>): Promise<T | "timeout"> => Promise.race([p, new Promise<"timeout">((r) => setTimeout(() => r("timeout"), CANCEL_WITHDRAW_MS))]);
-    await bounded(this.harness.abort({ operationId: runId }).catch(() => undefined));
-    const left = await bounded(this.harness.pending().catch(() => "timeout" as const));
+    await within(this.harness.abort({ operationId: runId }).catch(() => undefined), LIFECYCLE_TIMING.withdrawMs);
+    const left = await within(this.harness.pending().catch(() => "timeout" as const), LIFECYCLE_TIMING.withdrawMs);
     return Array.isArray(left) && !left.some((p) => p.operationId === runId);
   }
 
@@ -797,10 +819,11 @@ export class DocumentAgent extends DurableObject<Env> {
         if (rec!.agentImage) {
           // Evidence that this container runs the expected image with the expected task Skills; a mismatch stops before inputs are staged.
           const c = this.ctx.container!;
-          const observed = (await c.inspect().catch(() => undefined))?.image;
-          const manifest = await readText(c, ["cat", "/opt/mira-image.json"]).catch(() => null);
-          const obs = imageObservation(rec!.agentImage.expected, observed, manifest);
+          const inspected = await within(c.inspect().catch(() => undefined), LIFECYCLE_TIMING.harnessCallMs);
+          const read = await within(readText(c, ["cat", "/opt/mira-image.json"]).catch(() => null), LIFECYCLE_TIMING.harnessCallMs);
+          const obs = imageObservation(rec!.agentImage.expected, inspected === "timeout" ? undefined : inspected?.image, read === "timeout" ? null : read);
           rec = await this.#save({ ...rec!, agentImage: { ...rec!.agentImage, observed: obs } });
+          if (obs.state === "unavailable") return "staging failed: no container was available to inspect, so the image and task Skills were not checked (not a digest mismatch)";
           if (!obs.ok) return `staging failed: the container's image or baked task Skills do not match the run (${obs.imageMatches ? "skills" : "image"})`;
         }
         const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
@@ -815,17 +838,20 @@ export class DocumentAgent extends DurableObject<Env> {
     if (rec.status === "staging") {
       // Stage once the prompt has reached the daemon ("running"): the container is then final (setup and snapshot done).
       // A very fast adapter (echo) may settle first; that case is handled after the wait.
-      const deadline = Date.now() + STAGE_DEADLINE_MS;
+      const deadlineAt = (rec.timings.submittedAt ?? rec.timings.createdAt) + STAGE_DEADLINE_MS; // absolute, from the persisted submission time: polling, re-entry and eviction cannot move it
       let open = true;
       for (;;) {
         const now = await this.ctx.storage.get<RunRecord>("run");
         if (!now || isTerminal(now)) return; // ended meanwhile (owner cancellation): never continue a finished run
         if ((await this.#cancelBeforeStart()) !== "not_applicable") return; // honoured while waiting for the container or prompt; unconfirmed withdrawals are retried by the guard job
-        const pending = (await this.harness.pending()).find((p) => p.operationId === runId);
-        open = !!pending;
-        if (pending?.status === "running") await this.#mark({ runningObservedAt: Date.now() });
-        if (!pending || pending.status === "running") break;
-        if (Date.now() > deadline) {
+        const listed = await within(this.harness.pending().catch(() => "timeout" as const), LIFECYCLE_TIMING.harnessCallMs);
+        if (listed !== "timeout") {
+          const pending = listed.find((p) => p.operationId === runId);
+          open = !!pending;
+          if (pending?.status === "running") await this.#mark({ runningObservedAt: Date.now() });
+          if (!pending || pending.status === "running") break;
+        } // an unanswered harness call is not a verdict: fall through to the deadline check
+        if (Date.now() > deadlineAt) {
           // Withdraw the queued prompt first, so a container that starts after this verdict cannot run it. Unconfirmed: stay open, retried.
           if (!(await this.#withdrawQueued(runId))) return;
           return void (await this.#fail("container did not start in time", null, { outcome: "not_started", neverRan: true }));
