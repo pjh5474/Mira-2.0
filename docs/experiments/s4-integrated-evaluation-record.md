@@ -90,3 +90,17 @@ Costs are ledger estimates (Unified Billing for Writer, Judge and Revision; Work
 | --- | --- | --- | --- |
 | E1 H-REV-3-AMBIGUOUS | `case-548a8c7c-5532-4935-ad8c-65aa3f3a08b1` | Owner-direct start with both templates and no declared outputs refused: `400 several DOCX templates are staged: declare outputs, binding each output name to one template (or to none)` | Preflight PASS (3 files, digests and roles equal the manifest). After the attempt: 0 runs in case and ledger, $0 spent, nothing reserved. **Refused before reservation, as designed.** The Think-coordinated production path was not exercised |
 | E2 H-REV-3-OVERFLOW | `case-a37c87e2-0165-4e5c-af0d-cf39130e21ff` | Files 01-40 accepted; file 41 upload refused with Studio showing only `오류 400` | 40 files present with manifest digests and the evidence role; `41-collection-slip.txt` absent; 0 runs, $0. With 40 files stored, the first check in the upload handler is the case cap (`too many files in this case`, 400, `api.ts:236`), so that is the refusal that ran; Studio does not display that message text (it shows the status only). **Case-file boundary held.** The production-path combined-count guard (40 designated files plus `request.md`) was **not exercised** |
+
+## 9. Results: QUARTZ-WEAVE Company Knowledge block (live `00a0f75f-f528-46dc-903b-63bf26941b46`, 2026-12-04)
+
+Calibration: the owner confirmed independent evaluator calibration complete (agreement record outside the repository, SHA-256 `9ecf6b4b4d095b227772f44204015d8622c4a06acc6dc1b3d387932c1e0ba369`; not opened). Live configuration for all four: Judge `claude-sonnet-5-5`, Unified Billing, prebuilt Judge image `sha256:b9d1a187…` (Skills `81a22b51…`, observed match in every run), lean tools, turn cap 30, $1.00 per run, $2.00 per case. Each case passed `verify-case.mjs` against the frozen manifest on the live deployment before its start; each run passed `preserve-run.mjs` (evidence in `runs/s4/run-ck-*`).
+
+| Order | Case | Run | Settled | Tool calls / messages | Findings | Instruction digest | findings.json SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 J0-A | `case-01b9386c-51e0-4213-a315-de593369e42e` | `judge-c6687873-6a96-4cee-a4ef-c6d1a4b0134c` | $0.183569 | 6 / 5 | complete | `6e69cb94…` | `d3e11107…` |
+| 2 J1-A | `case-25e4012d-9039-4ef2-9fc8-beb2cf015357` | `judge-612df2d8-c672-47c1-b93d-83c64997f7c2` | $0.236339 | 9 / 8 | complete | `9deb7222…` | `b56544ec…` |
+| 3 J1-B | `case-ebfd1f2a-1ee8-493a-89ca-cb65d8814e44` | `judge-6e9ec71c-6578-4fd4-a0e3-f4fef14e5258` | $0.177531 | 5 / 4 | complete | `9deb7222…` | `8c881557…` |
+| 4 J0-B | `case-202a3349-2ab5-4c1a-adfa-f5fad541c650` | `judge-c715ddcd-4271-4c23-b531-4da8acfd75fa` | $0.173374 | 8 / 6 | complete | `6e69cb94…` | `a4d36dcc…` |
+
+Mechanical equivalence held across all pairs: same target and scope digest, model, limit, image, Skills and deployment; same-arm staged sets and instruction digests identical; each J1 staged set equals the J0 set plus the six knowledge files; task roles exactly as frozen (J0 none; J1 K02-K06 requirement, K01 default). No retries, no repairs, no changes between runs. Runs 2 and 4 also retained an intermediate PDF rendering of the target (digest-matched); preserved, not interpreted. **Block spend $0.770813 of $4.00**; every entry settled, nothing reserved. Echo restored afterwards: `7c92d48f-fdff-4aa5-b4a2-29fceb6b7cfa` (verified: echo, paid off, Think off). Findings were not read by the developer session; scoring is the independent evaluators' work.
+

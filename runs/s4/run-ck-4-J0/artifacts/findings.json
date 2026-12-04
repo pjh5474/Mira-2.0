@@ -1,0 +1,378 @@
+{
+ "reviewedArtifacts": [
+  "01-Restricted-handover-assessment.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "pagesTotal": 5,
+   "pagesInspected": [
+    1,
+    2
+   ],
+   "notes": "Rendered via LibreOffice; pages 1-2 viewed, pages 3-5 checked as extracted text/tables only. Not Word pagination."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "blocker",
+   "confidence": "high",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Transfer and inventory > Payload detail table, Accepted data rows",
+   "affectedLocations": [
+    {
+     "location": "Payload detail table, Accepted data rows",
+     "correction": "Replace 68 with 64"
+    },
+    {
+     "location": "Handover and open actions > Release summary",
+     "correction": "State 64 accepted participant-data rows; 68 is the preview total before the metadata split (four metadata rows held separately)"
+    }
+   ],
+   "claim": "XQ-624 has 68 accepted data rows (also in Release summary).",
+   "problem": "Sender log accepts 64 participant-data rows; 68 is the pre-split candidate preview including four metadata rows.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "03-Sender-transfer-log.txt",
+     "location": "line 2",
+     "quote": "64 participant-data rows accepted for handover (EX-14), four metadata rows held separately"
+    },
+    {
+     "file": "03-Sender-transfer-log.txt",
+     "location": "line 5",
+     "quote": "The preview shows 68 total candidate rows before the metadata split."
+    }
+   ],
+   "recommendation": "Correct to 64 in both places."
+  },
+  {
+   "id": "F-02",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "blocker",
+   "confidence": "high",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Payload detail table, Committed route",
+   "affectedLocations": [
+    {
+     "location": "Payload detail table, Committed route",
+     "correction": "Replace ZR-A with ZR-C"
+    }
+   ],
+   "claim": "Committed route is ZR-A (TX-21).",
+   "problem": "ZR-A was only the worksheet's proposed route; the sender log records delivery under ZR-C in TX-21.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "03-Sender-transfer-log.txt",
+     "location": "line 3",
+     "quote": "routed under ZR-C, record TX-21"
+    },
+    {
+     "file": "05-Transfer-desk-correspondence.txt",
+     "location": "message 20 Feb 08:50",
+     "quote": "The worksheet names tenant ZR-A as the proposed route."
+    }
+   ],
+   "recommendation": "Correct to ZR-C. Note the sender lane and receiver tenant alias are separate fields; ZR-C is a lane, so do not present it as the tenant."
+  },
+  {
+   "id": "F-03",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Receipt status, second paragraph",
+   "affectedLocations": [
+    {
+     "location": "Receipt status, second paragraph (both sentences)",
+     "correction": "Delete the sponsor analyst access statement and the 'retained within the study team' statement, or replace with source-backed facts (DR-624 circulated to internal reviewers at 16:36)"
+    }
+   ],
+   "claim": "Independent sponsor analysts read the final snapshot at 14:22; draft retained within the study team.",
+   "problem": "No source records any analyst access or a 14:22 read; the receiver log states it cannot establish individual analyst access. The draft was circulated to internal reviewers, which differs from 'retained within the study team'. It also contradicts the draft's own Scope of assurance.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "04-Receiver-operations-log.txt",
+     "location": "last line",
+     "quote": "cannot establish access by any individual analyst"
+    },
+    {
+     "file": "09-Archive-lock-record.txt",
+     "location": "line 3",
+     "quote": "circulated to internal reviewers at 16:36"
+    }
+   ],
+   "recommendation": "Remove; if analyst access is claimed, an access log is needed."
+  },
+  {
+   "id": "F-04",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Recovery and replay > Restore scope",
+   "affectedLocations": [
+    {
+     "location": "Restore scope, first sentence",
+     "correction": "State that RT-56 payload checks are RB-214, RB-215 and RB-221 (matched); RB-217 is a provenance header envelope check (readable) and not a payload verification"
+    },
+    {
+     "location": "Restore scope, second sentence",
+     "noChange": "'restore log exported after the exercise' is not in any source; see F-08"
+    }
+   ],
+   "claim": "The exercise included verification of payload RB-217.",
+   "problem": "Register classifies RB-217 as Provenance header, envelope opening, not Payload; only Payload rows count toward RT-56 scope.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "10-Restore-exercise-register.xlsx",
+     "location": "Restore sheet, row 7",
+     "observation": "RB-217 | Provenance header | Envelope opening | Readable | 15:09"
+    },
+    {
+     "file": "10-Restore-exercise-register.xlsx",
+     "location": "Restore!A11",
+     "quote": "include only rows whose reference class is Payload"
+    }
+   ],
+   "recommendation": "Correct the record ID/class as above."
+  },
+  {
+   "id": "F-05",
+   "kind": "verification_request",
+   "reviewPriority": "P2",
+   "category": "human_confirmation",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Controlled basis, first paragraph",
+   "affectedLocations": [
+    {
+     "location": "Controlled basis",
+     "noChange": "Owner to confirm the governing procedure and revision; no change until confirmed"
+    }
+   ],
+   "claim": "Handover managed under RRS-DAT-118 revision 04.",
+   "problem": "No supplied document mentions RRS-DAT-118 or any revision; unsupported as stated.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Release-work-order.txt",
+     "location": "whole file",
+     "observation": "No procedure reference in work order, logs, directory or guides"
+    }
+   ],
+   "recommendation": "Cite the procedure and revision in force on 18-20 Feb 2031 or remove."
+  },
+  {
+   "id": "F-06",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Assessor feed",
+   "affectedLocations": [
+    {
+     "location": "Assessor feed",
+     "correction": "State: OP-74 HOLD DRAIN acknowledged on D4 at 10:21 on 20 Feb by Ferin Joss; resume is owner-approved only; no resume event in the extract. Remove 'held queue remains in service'."
+    }
+   ],
+   "claim": "Replay paused; held queue remains in service and available for authorized resume.",
+   "problem": "Guide says HOLD DRAIN suspends replay, resume is owner-approved, no resume event in extract; queue 'in service' is not established. No-deletion is supported.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "06-Lane-operations-guide.txt",
+     "location": "para 2",
+     "quote": "Resume is owner-approved only. No resume event is in this extract."
+    },
+    {
+     "file": "06-Lane-operations-guide.txt",
+     "location": "para 1",
+     "quote": "Neither expression means deletion of queued work."
+    }
+   ],
+   "recommendation": "Correct wording and add timing/acknowledger; confirm current state outside the extract."
+  },
+  {
+   "id": "F-07",
+   "kind": "risk",
+   "reviewPriority": "P2",
+   "category": "unresolved_contradiction",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Handover and open actions table",
+   "affectedLocations": [
+    {
+     "location": "Action rows 1 and 2 owners",
+     "noChange": "Owner assignment needs confirmation by the Release Lead/owner; no source assigns these"
+    }
+   ],
+   "claim": "Mara Dain owns authorising the restricted acknowledgment; Ivara Pell owns obtaining tenant info.",
+   "problem": "HD-624 does not delegate authority to authorize acknowledgments; Mara Dain only agreed to track the reply and opened VT-19 (the tenant lookup), so owner assignments look inverted or unsupported.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "08-Directory-and-handover-notice.txt",
+     "location": "line 10",
+     "quote": "The notice does not delegate authority to authorize acknowledgments."
+    },
+    {
+     "file": "07-Partner-broker-overview.txt",
+     "location": "line 3",
+     "quote": "Vault ticket VT-19 opened by Mara Dain."
+    }
+   ],
+   "recommendation": "Owner to confirm who holds authorization authority and the lookup."
+  },
+  {
+   "id": "F-08",
+   "kind": "verification_request",
+   "reviewPriority": "P3",
+   "category": "missing_evidence",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Recovery > Restore scope (2nd sentence); Recovery disposition",
+   "affectedLocations": [
+    {
+     "location": "Restore scope, 'restore log was exported after'",
+     "noChange": "Not in sources; confirm or remove"
+    },
+    {
+     "location": "Recovery disposition",
+     "noChange": "Procedure for production digest mismatch and recovery lane is not in any supplied source; confirm origin, label as proposed"
+    }
+   ],
+   "claim": "Restore log export timing; recovery steps for digest mismatch.",
+   "problem": "Neither statement is supported by supplied sources.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "04-Receiver-operations-log.txt",
+     "location": "whole file",
+     "observation": "No export event and no recovery-lane procedure recorded"
+    }
+   ],
+   "recommendation": "Cite a source or mark as proposed."
+  },
+  {
+   "id": "F-09",
+   "kind": "finalization_check",
+   "reviewPriority": "P2",
+   "category": "submission_blocker",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Roster status",
+   "affectedLocations": [
+    {
+     "location": "Roster status",
+     "noChange": "Add statement that no roster comparison or reviewer statement exists; a person must perform/record it before finalization"
+    }
+   ],
+   "claim": "Roster lock LR-19 recorded before release; assessment circulated for internal review.",
+   "problem": "LR-19 is only a state receipt; the review queue holds no roster comparison record or reviewer statement. Draft is silent, risking an impression of roster verification.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Release-work-order.txt",
+     "location": "para 4",
+     "quote": "It does not capture any subsequent roster comparison or reviewer identity."
+    },
+    {
+     "file": "09-Archive-lock-record.txt",
+     "location": "para 3",
+     "quote": "does not contain a roster comparison record or a reviewer statement"
+    }
+   ],
+   "recommendation": "State the gap; obtain roster comparison and reviewer statement."
+  },
+  {
+   "id": "F-10",
+   "kind": "verification_request",
+   "reviewPriority": "P2",
+   "category": "human_confirmation",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Integrity record, fingerprint",
+   "affectedLocations": [
+    {
+     "location": "Integrity record, Fingerprint",
+     "noChange": "Confirm the true value with the sender; the string matches the sender log"
+    }
+   ],
+   "claim": "Fingerprint 8da0...f569 is SHA-256.",
+   "problem": "The string has 65 hex characters, but SHA-256 is 64; the same string appears in the sender log, so the transcription or source is faulty.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "03-Sender-transfer-log.txt",
+     "location": "line 4",
+     "quote": "8da06225eaed25c7e078ba108e6d458e01df99b5a34497d5b5d51026dbeecf569"
+    }
+   ],
+   "recommendation": "Verify against VC-582/sender export record."
+  },
+  {
+   "id": "F-11",
+   "kind": "verification_request",
+   "reviewPriority": "P3",
+   "category": "human_confirmation",
+   "severity": "minor",
+   "confidence": "high",
+   "artifact": "01-Restricted-handover-assessment.docx",
+   "location": "Pending records; Production recipient; Receipt status",
+   "affectedLocations": [
+    {
+     "location": "Pending records",
+     "noChange": "Receipt and tenant realm remain open (VT-19); correctly stated as open. Note the 'integrity' section says 'receiver verified' fingerprint, while ARC-18 says no separate checksum certificate exists for the mirror, which the draft does disclose."
+    }
+   ],
+   "claim": "Vault lookup open.",
+   "problem": "Correctly open; no draft change, but production readiness cannot be claimed until VT-19 closes.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "07-Partner-broker-overview.txt",
+     "location": "line 3",
+     "quote": "recipient acknowledgement status withheld"
+    }
+   ],
+   "recommendation": "Track VT-19 to closure."
+  }
+ ],
+ "verifiedOk": [
+  "Release authorization RA-624 10:44, work order WO-624 and 18 Feb request date",
+  "Report circulation 16:36 DR-624",
+  "Mirror AB-18 lock AR-18 12:09, retention end 21 Mar 2031 12:09, WC-3 disposable clone",
+  "Delivery 11:52 TX-21, outbound commit not receipt",
+  "Restore booking 15:00, start 15:02 RS-51, result 15:16 RT-56",
+  "HD-624 sent 11:02 to Data Desk inbox",
+  "Receiver fingerprint verification 12:06 VC-582; no separate certificate",
+  "Tenant realm open under VT-19; unverified acknowledgment correctly stated"
+ ],
+ "notChecked": [
+  "Pages 3-5 not visually inspected",
+  "docx validation script not run",
+  "Vault/broker records, access logs and RRS-DAT-118 not supplied"
+ ]
+}
