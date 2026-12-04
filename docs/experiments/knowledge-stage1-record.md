@@ -1,0 +1,65 @@
+# Company Knowledge Stage 1 (J0/J1): experiment record, PACE-LANTERN (QVA-462)
+
+Protocol: [knowledge-stage1-j0-j1-protocol.md](../research/knowledge-stage1-j0-j1-protocol.md) (sections 1-12, binding clarifications in section 10). ADR-52. Prepared 2026-12-04. **Status: fixture accepted and frozen; no run has started.**
+
+## 1. Frozen artifacts (recorded before execution, section 10.2)
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Fixture manifest (PACE-LANTERN, QVA-462) | `86b1620c14422cf6d96813731a44c669c45f3484a96cb95e3ceeeb0ca1b6d9a6` |
+| Sealed criteria digest file | `3cce63650bd141c9c01a7fc955dfcd131a4f777a4ee411972390bb3df611904a` |
+
+The fixture was prepared independently, outside the repository. Claude Code has not inspected, and will not inspect, the owner-only criteria, the answer key or the evaluation worksheet (section 10.8). It does not modify the fixture, the review scope, any prompt, any Skill or any implementation.
+
+## 2. Conditions
+
+| | J0 | J1 |
+| --- | --- | --- |
+| Event files | 10, including the six-page DOCX review target | the byte-identical 10 |
+| Company knowledge | none | 6 files, including a superseded SOP revision |
+| Cases | 2 fresh, independent cases | 2 fresh, independent cases |
+
+Execution order **J0, J1, J1, J0**. Identical review scope (submitted verbatim each time), target, model (`claude-sonnet-5-5`), deployment and per-run budget. Envelope **$4.00 total, $1.00 reserved per run**; expected about $0.50-$0.80. No retry, no repair, no re-review, no tuning between runs. Think stays disabled throughout.
+
+Authorization: live mode is authorized for this evaluation only, **once the first case is verified**. The owner creates the cases, uploads the files and starts each Judge review; Claude Code starts nothing. After all four runs settle, echo is restored and paid execution and Think are confirmed disabled.
+
+Known limitations stay limitations (section 10.6): SOPs are labelled "source document" by the current route; the evaluator's blinding is partial. Four runs on one fixture are not a reliability claim (section 10.7).
+
+## 3. Case verification procedure (developer; read-only; before each run)
+
+Command, per case: `node runs/knowledge-s1/verify-case.mjs --arm J0|J1 --manifest <fixture manifest path> --case <caseId> --target <review target file name> --scope-file <frozen scope text path>`. It makes GET requests only and starts nothing. It checks:
+1. the manifest file's SHA-256 equals the frozen manifest digest;
+2. the file count (J0 10, J1 16), with every file in the manifest, an equal SHA-256 and nothing extra;
+3. roles: event files and the target `evidence`, knowledge files `reference` (the protocol's recommendation, section 4.2);
+4. the review target is present, a DOCX, role `evidence`, and identical across cases;
+5. the first verified J0 case records the 10-file event baseline (`runs/knowledge-s1/baseline.json`); every later case must contain it byte-identically (name, SHA-256, role), J0 adding nothing and J1 adding exactly six `reference` files;
+6. 0 runs and a $2.00 case budget fully available, nothing reserved, accounting reconciled, synthetic acknowledgement recorded;
+7. the review scope text: the scope is submitted with the run, so before the run its digest (from the owner's frozen text file) is compared with the first recorded digest in `runs/knowledge-s1/scope.sha256`; after the run it is compared with the ledger's `reviewInputs.scope`.
+
+The first J0 verification also gives the live-mode authorization. A case that fails any check is not started; I report the exact failure.
+
+## 4. Evidence preservation and mechanical checks (developer; after each run settles)
+
+`node runs/knowledge-s1/preserve-run.mjs --arm J0|J1 --seq 1..4 --case <caseId>` copies into `runs/knowledge-s1/run-<seq>-<arm>/`: the case snapshot (file list with digests), the ledger entry (`reviewInputs`, cost, outcome), the run record (staged inputs with name, size and SHA-256, verification), the run view, the findings JSON and its digest, the review artifacts and trace, and the deployment status at capture. It runs the mechanical checks of section 10.1 from that actual evidence: the run succeeded and settled at no more than $1.00, the staged input digests equal the case file digests, one review target, and against every earlier run the target, scope digest, model and per-run limit are identical and J1's staged inputs are a strict superset of J0's. A failed check stops the experiment before the next run. It saves findings without reading them for scoring. A committed manifest `docs/experiments/knowledge-s1-evidence.sha256` lists the preserved files. The sealed mapping and R1-R4 relabelling are the owner's (section 4.4); I never score.
+
+## 5. Independent evaluation criteria (frozen outside the repository; summary of protocol section 6)
+
+Kept distinguishable: **mechanical correctness** (the checks above); **clinical reasoning** (E-recall and U handling, expected equal across arms; a J1 drop indicates distraction); **company-specific procedural compliance** (K-recall grounded in the applicable, current procedure, version selection, the four applicability states). False confirmed defects take precedence over every positive signal. Results are counts and item-level observations. The decision table is protocol section 8.
+
+## 6. Run log (filled in as runs finish)
+
+| Seq | Arm | Case | Run | Verified | Settled | Mechanical checks |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | J0 | - | - | - | - | - |
+| 2 | J1 | - | - | - | - | - |
+| 3 | J1 | - | - | - | - | - |
+| 4 | J0 | - | - | - | - | - |
+
+## 7. Concise owner Studio instructions
+
+1. Prepare four fresh cases in the order J0, J1, J1, J0 (you may create them one at a time). Tick the synthetic acknowledgement on each upload. Titles should contain `PACE-LANTERN` and the arm (for example `PACE-LANTERN J0-1`), so I can find them.
+2. Upload the 10 event files to every case, with the target and the evidence as `evidence`. Upload the 6 knowledge files to the J1 cases only, as `reference`. Do not start a review. Tell me the case title, the arm, the review target file name, and the paths of the fixture manifest and the frozen scope text. Do not send the criteria, the answer key or the worksheet.
+3. I verify the case read-only and report ready or the exact problem. After the first case is verified I switch to live mode (Think off) and tell you.
+4. Start the Judge review of the uploaded documents once, with the review target, the sources (all other case files), the frozen scope text verbatim, and the paid dialog confirmed. Do not use any other review mode. Wait until it settles; tell me.
+5. I preserve the evidence and run the mechanical checks, then say whether the next case may start. After the fourth run I restore echo and confirm paid execution and Think are off.
+6. Relabel the four outputs R1-R4 in random order, keep the mapping sealed, and score against the frozen criteria. I do not score and do not read the sealed material.
