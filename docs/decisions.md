@@ -1025,7 +1025,11 @@ Contracts adopted. They are coherent ownership and authorization contracts, not 
     - a Think entry is reconciled only through its paired request/case/experiment path.
 11. **Deployment recipes:**
     - explicit `product-echo`, `product-think` and `product-live` presets with a local configuration contract; the existing echo, think and live recipes are unchanged;
-    - the Product isolation level is reported by the Worker; **rollback floor 2** once Product data exists (owner confirmation requested).
+    - the Product isolation level is reported by the Worker; **rollback floor 2** once Product data exists.
+
+**Rollback floor (owner decision 2026-12-04):** Product Isolation Level 2 is the minimum rollback floor for any environment once Product data exists. It is a minimum security compatibility requirement, not a guarantee that every Level 2 deployment is compatible with future persisted schemas: each rollback target must also read every schema and record shape already written (ADR-61 §7). The restriction applies to every deployment and rollback path: `scripts/mode.mjs`, `wrangler deploy`, `wrangler rollback`, the Cloudflare Dashboard (deployments, versions, gradual rollouts) and any CI or other path. Only `scripts/mode.mjs` checks it automatically.
+
+Dependency cleanup incident (recorded 2026-12-04): see the [closure report](research/product-foundation-slice-1-review-corrections-2026-12-04.md#dependency-cleanup-incident-2026-12-04).
 
 Not changed: the architecture, Studio behaviour, the Think and paid gates (`gate.ts`, `think-gate.ts`), budgets, the deployed echo environment, and E1/S4 evidence. Deferred:
 - drain gate;

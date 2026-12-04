@@ -307,7 +307,7 @@ Each entry gives the original failure, root cause, correction, regression covera
 - **Remaining limitations:**
   - The scripts still target `--env dev` (unchanged).
   - Nothing was deployed or exercised against Cloudflare.
-- **Owner decision needed:** confirm `PRODUCT_ROLLBACK_FLOOR = 2` as the floor for any environment once Product data exists.
+- **Owner decision (2026-12-04): approved.** **Rollback floor (owner decision 2026-12-04):** Product Isolation Level 2 is the minimum rollback floor for any environment once Product data exists. It is a minimum security compatibility requirement, not a guarantee that every Level 2 deployment is compatible with future persisted schemas: each rollback target must also read every schema and record shape already written (ADR-61 §7). The restriction applies to every deployment and rollback path: `scripts/mode.mjs`, `wrangler deploy`, `wrangler rollback`, the Cloudflare Dashboard (deployments, versions, gradual rollouts) and any CI or other path. Only `scripts/mode.mjs` checks it automatically. The correction itself remains pending independent closure verification.
 
 ## Section 6: plan discrepancies and adjacent risks
 
@@ -337,6 +337,12 @@ No approved acceptance requirement was redefined.
 4. **Audit action names:** `execution.approve` became `execution.admitted`, `execution.duplicate`, `execution.refused` and `execution.confirmation_required`. `draft.export` is now preceded by `draft.export_attempt`.
 5. **`assessment.schema`:** `mira.required-content-assessment/3`.
 6. **Organization usage response:** the rows now carry `runs`, `executed`, `active`, `reservedUsd`, `settledUsd`, `unknownSpendRuns`, `reconciledRuns` and `complete` (was `usd`/`uncertain` from a snapshot table).
+
+## Dependency cleanup incident (2026-12-04)
+
+Recorded at the owner's request. To run the reproduction probes against the reviewed code, a scratch git worktree was created in the session scratchpad with a directory junction to the project's `node_modules`. Removing it with `git worktree remove --force` after the documentation commit `f095766` followed the junction and **deleted the contents of the project's `node_modules`**. Source, commits, evidence (E1, S4, `runs/`) and untracked files were not affected (`git status` clean; `package.json` and `package-lock.json` unchanged).
+
+Restoration: `npm ci --ignore-scripts` from the unchanged lockfile (357 packages; no new dependency, no version change), then `npm rebuild` to run the install scripts as a normal install would; npm reported that the user's `allowScripts` policy blocked the scripts of 5 packages, as it does for any install. A stray `npx tsc --version` before the reinstall fetched an unrelated `tsc@2.0.4` into the npx cache only; it was not added to the project. After restoration every suite listed above was re-run once with the same results (E1 still 43 differences). Lesson: never link shared dependency folders into scratch worktrees, or unlink them before removal; never use `--force` removal on a tree containing junctions.
 
 ## Next step
 
