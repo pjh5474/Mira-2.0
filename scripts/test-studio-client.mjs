@@ -19,6 +19,7 @@ const JID = "judge-00000000-0000-4000-8000-000000000001";
 
 const FINDINGS = JSON.stringify({ reviewedArtifacts: ["memo.docx"], reviewBasis: "source_verification", findings: [
   { id: "F-01", kind: "confirmed_defect", reviewPriority: "P1", category: "evidence_correction", severity: "blocker", artifact: "memo.docx", problem: "row A differs from the log",
+    elements: [{ element: "row A value", status: "missing", note: "the table shows 1; the log shows 2" }, { element: "row A label", status: "satisfied", note: "Table, row A" }],
     affectedLocations: [{ location: "Table, row A", correction: "Change 1 to 2" }, { location: "Table, total; Conclusion", noChange: "holds once corrected" }], evidence: [{ file: "log.txt", location: "line 1", quote: "A: 2" }] },
   { id: "F-02", kind: "finalization_check", reviewPriority: "P1", category: "submission_blocker", severity: "major", artifact: "memo.docx", problem: "unsigned",
     affectedLocations: [{ location: "Approved by", noChange: "placeholder" }], evidence: [] },
@@ -53,19 +54,20 @@ async function fixture() {
   await L.reserve({ runId: JID, role: "judge", label: "review of upload", reviewInputs: { mode: "uploaded", targets: [{ name: "memo.docx", sha256: "sha-m" }], sources: [{ name: "log.txt", sha256: "sha-l", role: "reference" }], scope: "check" } },
     { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.25 });
   await L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" });
-  const posts = [];
+  const posts = [], judgePosts = [];
   const dom = new JSDOM(`<!doctype html><div id="app"></div>`, { url: "https://studio.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   w.sessionStorage.setItem("mira-studio-token", "t"); w.sessionStorage.setItem("mira-studio-case", id);
   w.fetch = async (url, init = {}) => {
     const u = `https://x${url}`;
     if (init.method === "POST" && /\/revise$/.test(url)) posts.push(JSON.parse(init.body));
+    if (init.method === "POST" && /\/judge$/.test(url)) judgePosts.push(JSON.parse(init.body));
     return api.handleStudio(new Request(u, { method: init.method || "GET", headers: { "content-type": "application/json" }, body: init.body }), env, new URL(u));
   };
   w.eval(APP + "\n;window.__SEL = SEL;\n");
   const page = new Page(w);
   await page.until(() => page.row("JF-01"));
-  return { env, L, objects, started, posts, page, close: () => w.close() };
+  return { env, L, objects, started, posts, judgePosts, page, w, close: () => w.close() };
 }
 
 class Page {
@@ -225,6 +227,44 @@ await test("10 the confirmed authorization, the ledger's recorded decisions dige
   const sel = JSON.parse(s.text);
   for (const c of sel.approvedChanges) assert(shown.includes(c.id) && (!c.instruction || shown.includes(c.instruction)), "everything staged was shown");
   eq(s.entry.revisionInputs.approved, [{ id: "JF-01", locations: [0] }], "approved scope");
+});
+
+await test("11 elements: shown as the Judge's assessment and staged with the approved change as context only", async (f) => {
+  const p = f.page;
+  const cell = p.row("JF-01").cells[1].textContent;
+  assert(cell.includes("요소별 판단") && cell.includes("누락") && cell.includes("row A value") && cell.includes("충족"), "elements shown under the finding");
+  await p.decide("JF-01", "accepted"); await p.location("JF-01", 0); await p.type("JF-01", INSTR);
+  await p.submit(); await p.confirm();
+  const sel = JSON.parse((await stagedSelection(f)).text);
+  eq(sel.approvedChanges[0].elements.map((e) => e.status), ["missing", "satisfied"], "elements not stripped on the way to the reviser");
+  assert(sel.rules.some((r) => /context only and authorize nothing/.test(r)), "context-only rule staged");
+  eq(sel.approvedChanges[0].approvedLocations.map((l) => l.index), [0], "authorization unchanged");
+});
+
+await test("12 task roles: chosen per selected source before the review; a change after the paid confirmation withdraws it; the confirmed request is the one shown", async (f) => {
+  const p = f.page, d = f.w.document;
+  const form = [...d.querySelectorAll("table")].find((t) => t.textContent.includes("검토할 문서") && t.textContent.includes("이번 검토에서의 역할"));
+  assert(form, "the review form has a task-role column");
+  const rowOf = (name) => [...form.querySelectorAll("tr")].find((tr) => tr.textContent.includes(name));
+  const [tMemo] = rowOf("memo.docx").querySelectorAll("input"); const [, sLog] = rowOf("log.txt").querySelectorAll("input"); const role = rowOf("log.txt").querySelector("select");
+  assert(role.disabled, "no role before the source is selected");
+  tMemo.click(); sLog.click(); await p.tick();
+  assert(!role.disabled, "role enabled for a selected source");
+  role.value = "requirement"; role.dispatchEvent(new f.w.Event("change", { bubbles: true }));
+  p.button("검토 시작").click(); await p.settle();
+  eq(f.judgePosts[0].taskRoles, { "log.txt": "requirement" }, "request carries the role");
+  assert(p.dialogText() && d.body.textContent.includes("log.txt → 요구사항"), "confirmation shows the roles");
+  role.value = "evidence"; role.dispatchEvent(new f.w.Event("change", { bubbles: true })); await p.tick();
+  assert(!p.dialogText(), "changing a role after the confirmation was shown withdraws it");
+  p.button("검토 시작").click(); await p.settle();
+  role.value = "requirement"; // a later edit without a change event must not leak into the confirmed request
+  p.button("확인하고 유료 실행").click(); await p.settle();
+  eq(f.judgePosts.at(-1), { ...f.judgePosts.at(-2), confirmPaid: true }, "the confirm resends exactly the request that was shown");
+  eq(f.judgePosts.at(-1).taskRoles, { "log.txt": "evidence" }, "confirmed role");
+  const entry = (await f.L.view()).runs.find((r) => r.role === "judge" && r.runId !== JID);
+  eq(entry.reviewInputs.sources.map((x) => [x.name, x.role, x.taskRole]), [["log.txt", "reference", "evidence"]], "recorded with the run");
+  eq((await f.L.view()).files.map((x) => x.role), ["reference", "reference"], "stored file roles unchanged");
+  assert(f.started.at(-1).req.inputs.find((i) => i.name === "log.txt").role.startsWith("evidence for this review"), "staged with the task-role label");
 });
 
 const failed = results.filter((x) => !x).length;

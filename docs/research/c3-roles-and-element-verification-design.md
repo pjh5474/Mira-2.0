@@ -1,6 +1,6 @@
 # Design note: C3 task-scoped source roles and the general review method
 
-Status: **design only** (owner direction 2026-12-04, revised after the evaluator's causal classification). It authorizes no implementation, Skill or image change, evaluation run, deployment or paid call. Stage 1's non-adoption disposition, scores and evidence are unchanged. It informs the existing Evidence Intelligence design ([architecture](../architecture.md)) and is not a fixture-specific prompt patch. Origin: [Stage 1 record §8](../experiments/knowledge-stage1-record.md), [protocol §2 and §8](knowledge-stage1-j0-j1-protocol.md), ADR-52 §3, ADR-56.
+Status: design approved and **minimum implementation done locally** (owner authorization 2026-12-04; section 9). Not deployed; images not rebuilt. It authorizes no implementation, Skill or image change, evaluation run, deployment or paid call. Stage 1's non-adoption disposition, scores and evidence are unchanged. It informs the existing Evidence Intelligence design ([architecture](../architecture.md)) and is not a fixture-specific prompt patch. Origin: [Stage 1 record §8](../experiments/knowledge-stage1-record.md), [protocol §2 and §8](knowledge-stage1-j0-j1-protocol.md), ADR-52 §3, ADR-56.
 
 ## 0. What the evidence says, and what it does not
 
@@ -103,3 +103,23 @@ None on the unresolved experimental results for design work. Remaining condition
 - Should an invalid optional `elements` block invalidate only that finding's block, or the whole file as today?
 - Should a `confirmed_defect` with an `unclear` element be downgraded to a verification request automatically?
 - Where in Studio does the user pick a task role?
+
+## 9. Owner resolutions and implementation record (2026-12-04)
+
+**Resolutions (owner).**
+1. **Invalid `elements`:** isolating one invalid finding would need a new partial-validation state through the findings view, the decision and revision gates and Studio, so it is a validator redesign. The existing fail-closed behaviour is kept: an invalid block invalidates the file, the raw output is preserved with diagnostics, and no approval or revision can use it. Finding-level isolation is recorded as a Product Foundation improvement ([limitations](../limitations.md)).
+2. **`unclear` elements:** never downgrade a finding automatically. A `confirmed_defect` stated through `elements` needs at least one `missing` element (structural check); the validator never rewrites `kind`; unclear parts go to the existing verification-request mechanism by the reviewer's own choice. A `missing` status alone is not a finding of noncompliance.
+3. **Task-role selection:** a per-source selector in Studio's Judge source-selection area, before the review starts, for this request only.
+
+**Implemented (local, not deployed; images not rebuilt):**
+- `src/studio/findings.ts`: `ELEMENT_STATUSES`, optional `elements` on a finding (1-30 entries of element, status, note; null means not given), the confirmed-defect structural check, carried into `approvedChanges` of `selected-findings.json`; the rule that elements are context only is added to the selection document only when an approved change carries elements, so every other selection document is byte-identical. `checkTaskRoles` and `TASK_ROLE_LABELS` (`requirement`, `evidence`; absent or `source` means the default). `uploadReviewKey` includes roles only when set.
+- `src/studio/api.ts`: `taskRoles` on the uploaded-document Judge request; refused for a target, an unselected file, a template, an unknown role or a run review. The staged role label (`BRIEF.md`) and the recorded `reviewInputs.sources[].taskRole` carry the role; the stored case file is untouched. One instruction sentence about roles is added only when a role is set, so a request without roles has byte-identical instructions.
+- `src/studio/ledger-core.ts`: optional `taskRole` on a recorded source.
+- `src/studio/app.js.txt`: the role column in the review form (enabled only for a selected non-template source); any selection, role or scope change withdraws a shown paid confirmation; the confirm resends the exact request that was shown, and the confirmation lists the roles. Recorded inputs show the roles. Findings show elements labelled as the Judge's assessment, not a verified citation.
+- `skills/tasks/document-review/SKILL.md`: task roles in Inputs; a general section on requirements with several parts and on meaning over wording; `elements` in the deliverable contract; `pagesTotal` omitted for unpaginated artifacts (F1).
+
+**Compatibility verified (focused tests):** existing findings without `elements` validate as before; a selection document without elements is unchanged; elements reach `selected-findings.json` and the authorization stays the approved locations; a review without roles keeps its instructions, staged roles and duplicate key; existing client approval-boundary tests 1-10 unchanged.
+
+**Image rebuild requirement:** the Writer image carries every task Skill and the Judge image carries the Judge Skills, so both Skills digests change (writer `7b9f1cfc…`, judge `81a22b51…`; the reader image is unaffected). One consolidated rebuild of **both** agent images, then `MIRA_AGENT_IMAGE_SKILLS` and the image map in `wrangler.jsonc`, then one deploy with the container rollout ([development guide](../development.md#prebuilt-agent-images-owner-decision-2026-12-03-default-off)). Until then a deployment of this code with the old images refuses container runs (digest mismatch, fail-closed).
+
+**S4 deviations recorded before execution:** see section 6 (method improved in both arms; J1 differs by the knowledge set with its task roles). The comparison evaluates the integrated configuration and does not isolate C3 or the method. Stage 1's non-adoption disposition is unchanged.

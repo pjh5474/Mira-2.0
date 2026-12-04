@@ -42,7 +42,7 @@ export interface CaseRun {
   audit?: RunAudit;
 }
 export interface ReviewInputs {
-  mode: "uploaded" | "run"; targets: { name: string; sha256: string }[]; sources: { name: string; sha256: string; role: string }[]; scope?: string;
+  mode: "uploaded" | "run"; targets: { name: string; sha256: string }[]; sources: { name: string; sha256: string; role: string; /** C3: the source's role within this review only (absent = default). */ taskRole?: string }[]; scope?: string;
   /** Re-review of a revision run: closure verification (decisions and the reviser's notes staged with their own roles) or an independent review. */
   purpose?: "closure" | "independent";
   /** Closure reviews: the version before revision, the owner decisions and the reviser's claims, each staged under its own role. */

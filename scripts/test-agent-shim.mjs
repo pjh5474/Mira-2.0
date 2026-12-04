@@ -329,6 +329,26 @@ if (VARIANT === "fixed") {
       judgeRunId: /^judge-/.test(st.runId), scopeQuoted: st.req.instructions.includes("Check section 3 dates"), internalOnlyNote: /internal document review/.test(st.req.instructions),
       authorshipClaim: /written by|not written|author is (?!not stated)/i.test(st.req.instructions), ledgerInputs: entry.inputNames };
   });
+  await scenario("C3 upload review: task roles label only the chosen sources for this request, are recorded with the inputs, and never change the stored file role",
+    { fixed: { http: 202, inputs: [["tpl.docx", "template (blank institutional form)"], ["ev.txt", "evidence for this review (event evidence: establishes what happened)"], ["b.docx", "requirement for this review (normative source: states what must be done, included or true)"], ["a.docx", "artifact under review"]],
+      recorded: [["tpl.docx", "template", null], ["ev.txt", "evidence", "evidence"], ["b.docx", "reference", "requirement"]], roleNote: true, storedRoles: ["reference", "reference", "template", "evidence", "reference"],
+      noRoleInstructionsUnchanged: true, refusals: [400, 400, 400, 400, 400] } }, async () => {
+    const { env, started } = s1Env();
+    const { id, L } = await s1Case(env);
+    const r = await post(env, `/api/studio/cases/${id}/judge`, { targets: ["a.docx"], sources: ["tpl.docx", "ev.txt", "b.docx"], scope: "roles", taskRoles: { "ev.txt": "evidence", "b.docx": "requirement" } });
+    const entry = (await L.view()).runs[0];
+    const plain = await post(env, `/api/studio/cases/${id}/judge`, { targets: ["b.docx"], sources: ["ev.txt"], scope: "roles" });
+    const e2 = s1Env(); const c2 = await s1Case(e2.env); // a second case: the per-case budget admits two reservations
+    const plainWithEmpty = await post(e2.env, `/api/studio/cases/${c2.id}/judge`, { targets: ["b.docx"], sources: ["ev.txt"], scope: "roles", taskRoles: {} });
+    const go = async (body) => (await post(env, `/api/studio/cases/${id}/judge`, body)).status;
+    const refusals = [await go({ targets: ["a.docx"], sources: ["ev.txt"], taskRoles: { "a.docx": "requirement" } }), await go({ targets: ["a.docx"], sources: ["ev.txt"], taskRoles: { "ev.txt": "rule" } }),
+      await go({ targets: ["a.docx"], sources: ["tpl.docx"], taskRoles: { "tpl.docx": "requirement" } }), await go({ runId: "W", taskRoles: { "ev.txt": "evidence" } }), await go({ targets: ["a.docx"], sources: ["ev.txt"], taskRoles: "evidence" })];
+    const files = (await L.view()).files.map((f) => f.role);
+    return { http: r.status, inputs: started[0].req.inputs.map((i) => [i.name, i.role]), recorded: entry.reviewInputs.sources.map((x) => [x.name, x.role, x.taskRole ?? null]),
+      roleNote: /applies to this review only/.test(started[0].req.instructions), storedRoles: files,
+      noRoleInstructionsUnchanged: plain.status === 202 && plainWithEmpty.status === 202 && !/applies to this review only/.test(started[1].req.instructions) &&
+        e2.started[0].req.instructions === started[1].req.instructions && e2.started[0].req.inputs.every((i) => !/for this review/.test(i.role ?? "")), refusals };
+  });
   await scenario("S1 document-only review is allowed and is labelled an internal review, not source verification", { fixed: { http: 202, staged: ["a.docx"], internalOnlyNote: true } }, async () => {
     const { env, started } = s1Env();
     const { id } = await s1Case(env);

@@ -59,6 +59,9 @@ Object.assign(STR, {
   startReview: "검토 시작", chooseTarget: "검토할 문서를 하나 이상 선택하세요.",
   reviewNoSources: "참고 자료 없이 검토하면 문서 자체의 내부 검토만 수행되며, 근거 자료에 대한 사실·절차·규정 준수 검증이 아닙니다.",
   includeNotes: "작성자 메모(notes.md)도 Judge에게 제공 (기본: 제외)",
+  taskRole: "이번 검토에서의 역할", taskRoleNames: { "": "참고 자료 (기본)", requirement: "요구사항 (규범)", evidence: "사건 증거" },
+  taskRoleNote: "역할은 이번 검토 요청에만 적용되며, 업로드한 문서의 저장된 역할은 바뀌지 않습니다.", taskRolesConfirm: "이번 검토의 자료 역할",
+  elements: "요소별 판단 (Judge의 평가, 검증된 인용 아님)", elementStatus: { satisfied: "충족", missing: "누락", not_applicable: "해당 없음", unclear: "불명확" },
   kindNames: { confirmed_defect: "확인된 결함", risk: "위험", verification_request: "확인 요청", editorial_suggestion: "편집 제안", finalization_check: "최종화 점검", unclassified: "종류 미지정" },
   priority: "검토 우선순위", sopClass: "SOP 분류 (근거 절차)", affected: "해당 위치", correction: "수정 제안", noChange: "문서 수정 제안 없음",
   related: "관련 문서", observation: "관찰", page: "페이지", basis: { text: "텍스트", structure: "구조", render: "렌더링 화면" },
@@ -695,25 +698,41 @@ function renderReviewForm(caseId) {
   clear(HOSTS.reviewForm);
   if (!STATUS.judgeEnabled) return;
   const roleName = { template: STR.roleTemplate, reference: STR.roleReference, evidence: STR.roleEvidence };
-  const rows = CASE.files.map((f) => ({ f, t: h("input", { type: "checkbox" }), s: h("input", { type: "checkbox" }) }));
+  // C3: an optional role per selected source, for this request only (never written to the stored file). Templates keep their template role.
+  const rows = CASE.files.map((f) => ({ f, t: h("input", { type: "checkbox" }), s: h("input", { type: "checkbox" }),
+    tr: f.role === "template" ? null : h("select", { "aria-label": STR.taskRole, disabled: true }, ["", "requirement", "evidence"].map((v) => h("option", { value: v }, STR.taskRoleNames[v]))) }));
+  // Any change to the selection after a paid confirmation was shown withdraws it: the owner must confirm the changed request again.
+  const changed = () => { clear(confirmHost); syncNote(); };
   for (const r of rows) {
-    r.t.addEventListener("change", () => { if (r.t.checked) r.s.checked = false; syncNote(); });
-    r.s.addEventListener("change", () => { if (r.s.checked) r.t.checked = false; syncNote(); });
+    const syncRole = () => { if (r.tr) { r.tr.disabled = !r.s.checked; if (!r.s.checked) r.tr.value = ""; } };
+    r.t.addEventListener("change", () => { if (r.t.checked) r.s.checked = false; syncRole(); changed(); });
+    r.s.addEventListener("change", () => { if (r.s.checked) r.t.checked = false; syncRole(); changed(); });
+    if (r.tr) r.tr.addEventListener("change", changed);
   }
   const scope = h("textarea", { "aria-label": STR.reviewScope, placeholder: STR.reviewScopePlaceholder });
   const note = h("div", { class: "muted" });
-  function syncNote() { note.textContent = rows.some((r) => r.t.checked) && !rows.some((r) => r.s.checked) ? STR.reviewNoSources : ""; }
   const confirmHost = h("div"), msg = h("div", { class: "err" });
-  const submit = async (confirmPaid) => {
+  scope.addEventListener("input", () => clear(confirmHost));
+  function syncNote() { note.textContent = rows.some((r) => r.t.checked) && !rows.some((r) => r.s.checked) ? STR.reviewNoSources : ""; }
+  // The confirmed request is the one shown: the confirm button resends that snapshot, never the form's later state.
+  const submit = async (confirmPaid, snap) => {
     msg.className = "err"; msg.textContent = ""; clear(confirmHost);
-    const targets = rows.filter((r) => r.t.checked).map((r) => r.f.name), sources = rows.filter((r) => r.s.checked).map((r) => r.f.name);
-    if (!targets.length) { msg.textContent = STR.chooseTarget; return; }
-    const r = await apiJson("POST", `/cases/${caseId}/judge`, { targets, sources, scope: scope.value, confirmPaid: confirmPaid === true });
-    await handleStart(r, caseId, confirmHost, msg, () => submit(true));
+    const req = snap || (() => {
+      const taskRoles = {};
+      for (const r of rows) if (r.s.checked && r.tr && r.tr.value) taskRoles[r.f.name] = r.tr.value;
+      return { targets: rows.filter((r) => r.t.checked).map((r) => r.f.name), sources: rows.filter((r) => r.s.checked).map((r) => r.f.name), scope: scope.value,
+        ...(Object.keys(taskRoles).length ? { taskRoles } : {}) };
+    })();
+    if (!req.targets.length) { msg.textContent = STR.chooseTarget; return; }
+    const r = await apiJson("POST", `/cases/${caseId}/judge`, { ...req, confirmPaid: confirmPaid === true });
+    await handleStart(r, caseId, confirmHost, msg, () => submit(true, req));
+    if (r.status === 409 && r.data && r.data.needsConfirmation && req.taskRoles) confirmHost.prepend(h("div", { class: "muted" },
+      `${STR.taskRolesConfirm}: ${Object.entries(req.taskRoles).map(([n, v]) => `${n} → ${STR.taskRoleNames[v] || v}`).join(", ")}`));
   };
   HOSTS.reviewForm.append(
-    h("table", null, h("tbody", null, h("tr", null, h("th", null, STR.reviewTargets), h("th", null, STR.reviewSources), h("th", null, "")),
-      rows.map((r) => h("tr", null, h("td", null, r.t), h("td", null, r.s), h("td", null, r.f.name, h("span", { class: "muted" }, ` (${roleName[r.f.role] || r.f.role})`)))))),
+    h("table", null, h("tbody", null, h("tr", null, h("th", null, STR.reviewTargets), h("th", null, STR.reviewSources), h("th", null, STR.taskRole), h("th", null, "")),
+      rows.map((r) => h("tr", null, h("td", null, r.t), h("td", null, r.s), h("td", null, r.tr), h("td", null, r.f.name, h("span", { class: "muted" }, ` (${roleName[r.f.role] || r.f.role})`)))))),
+    h("div", { class: "muted" }, STR.taskRoleNote),
     h("label", null, STR.reviewScope, scope), note,
     h("div", { class: "row" }, h("button", { onclick: () => submit(false) }, STR.startReview)), confirmHost, msg);
 }
@@ -908,7 +927,7 @@ function findingsPanel(caseId, run, byId) {
   const st = run.findingsStatus;
   // the inputs the server actually staged, next to what the model says about its own review basis
   const ri = run.reviewInputs;
-  if (ri) box.append(h("div", { class: "muted" }, `${STR.recordedInputs}: ${STR.reviewedFiles} ${ri.targets.map((x) => x.name).join(", ")} · ${STR.sourceFiles} ${ri.sources.length ? ri.sources.map((x) => x.name).join(", ") : STR.noSourceFiles}`));
+  if (ri) box.append(h("div", { class: "muted" }, `${STR.recordedInputs}: ${STR.reviewedFiles} ${ri.targets.map((x) => x.name).join(", ")} · ${STR.sourceFiles} ${ri.sources.length ? ri.sources.map((x) => x.taskRole ? `${x.name} [${STR.taskRoleNames[x.taskRole] || x.taskRole}]` : x.name).join(", ") : STR.noSourceFiles}`));
   if (!Array.isArray(f)) {
     box.append(h("div", { class: "err" }, (st && STR.findingsStatus[st]) || (run.findingsError ? STR.findingsInvalid : STR.noFindings)));
     if (run.findingsError) box.append(h("ul", null, run.findingsError.map((x) => h("li", { class: "muted" }, x))));
@@ -936,12 +955,15 @@ function findingsPanel(caseId, run, byId) {
     const ev = Array.isArray(x.evidence) ? x.evidence.map((e) => h("div", { class: "muted" }, `${e.file || ""} ${e.location || ""}${e.page ? ` (${STR.page} ${e.page})` : ""}${e.quote ? ` — "${e.quote}"` : ""}${e.observation ? ` — ${STR.observation}: ${e.observation}` : ""}`)) : [];
     const loc = Array.isArray(x.affectedLocations) && x.affectedLocations.length ? h("div", null, `${STR.affected}:`, h("ul", null, x.affectedLocations.map((a) =>
       h("li", null, `${a.location} — `, a.correction ? `${STR.correction}: ${a.correction}` : h("i", null, `${STR.noChange}: ${a.noChange || ""}`))))) : null;
+    // The Judge's own element-level assessment: shown as its statement, not as a verified citation (citations are the evidence items above).
+    const els = Array.isArray(x.elements) && x.elements.length ? h("div", null, `${STR.elements}:`, h("ul", null, x.elements.map((e) =>
+      h("li", null, h("b", { class: e.status === "missing" ? "err" : "" }, STR.elementStatus[e.status] || e.status), ` · ${e.element}`, h("span", { class: "muted" }, ` — ${e.note}`))))) : null;
     const sop = x.sopClassification ? h("div", null, `${STR.sopClass}: `, h("b", null, x.sopClassification.label), h("span", { class: "muted" }, ` — ${x.sopClassification.source.file} ${x.sopClassification.source.location}${x.sopClassification.source.quote ? ` "${x.sopClassification.source.quote}"` : ""}`)) : null;
     return h("tr", null, h("td", null, pick, controls),
       h("td", null, h("div", null, h("b", null, x.id), " ", x.reviewPriority ? h("b", null, `${x.reviewPriority} `) : null, h("span", { class: `sev-${x.severity}` }, STR.sev[x.severity] || x.severity || ""), " ", h("span", { class: "pill" }, STR.cat[x.category] || x.category || ""), x.basis ? h("span", { class: "muted" }, ` ${STR.basis[x.basis] || x.basis}`) : null, x.confidence ? h("span", { class: "muted" }, ` ${STR.confidence}: ${x.confidence}`) : null),
         h("div", { class: "muted" }, `${x.artifact || ""} ${x.location ? `· ${x.location}` : ""}`), x.relatedArtifacts && x.relatedArtifacts.length ? h("div", { class: "muted" }, `${STR.related}: ${x.relatedArtifacts.join(", ")}`) : null,
         h("div", null, `${STR.claim}: ${x.claim || ""}`), h("div", null, `${STR.problem}: ${x.problem || ""}`),
-        h("div", null, `${STR.evidence}:`, ev), loc, sop, h("div", null, `${STR.recommendation}: ${x.recommendation || ""}`)));
+        h("div", null, `${STR.evidence}:`, ev), els, loc, sop, h("div", null, `${STR.recommendation}: ${x.recommendation || ""}`)));
   };
   const human = f.filter((x) => NEEDS_HUMAN.includes(x.category));
   if (human.length) box.append(h("h3", null, STR.craConfirm), h("ul", null, human.map((x) => h("li", null, `${x.id} · ${STR.cat[x.category] || x.category} · ${x.problem || x.claim || ""} → ${x.recommendation || ""}`))));

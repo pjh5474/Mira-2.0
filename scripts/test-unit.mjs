@@ -15,7 +15,7 @@ import {
 } from "../src/runtime/lifecycle.ts";
 import { parseBudget, parseDeadlineMs } from "../src/runtime/budget-config.ts";
 import { budgetOf, markUncertain, productionAttemptState, reconcileRun, releaseRun, reserveRun, settleRun } from "../src/studio/ledger-core.ts";
-import { canonicalId, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, closureSummary, resolveDecisions, selectionDocument, simulatedClosure, simulatedFindings, unknownIds, uploadReviewKey, validateFindings } from "../src/studio/findings.ts";
+import { canonicalId, checkTaskRoles, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, closureSummary, resolveDecisions, selectionDocument, simulatedClosure, simulatedFindings, unknownIds, uploadReviewKey, validateFindings } from "../src/studio/findings.ts";
 import { summarizeVerification } from "../src/studio/verification.ts";
 import { adminAuthorized, studioAuthorized } from "../src/studio/auth.ts";
 
@@ -619,4 +619,48 @@ test("S2 closure summary: unreported is never done; document state only; open it
   assert.match(all.statement, /does not establish that any clinical or operational issue is resolved/);
   assert.equal(closureSummary(sel, { closure: all.items.map((i) => ({ ...i, observation: "o" })), unapprovedChanges: [{ location: "x", observation: "o" }] }).complete, false);
   assert.deepEqual(simulatedClosure(sel).map((c) => c.locationIndex), [0, 1]);
+});
+
+// ---- C3 task roles and element-level verification (2026-12-04) ------------------------------------------------------------------------------
+test("elements: optional; present blocks are strictly checked, kept (never stripped) and fail the file closed when malformed", () => {
+  const E = (els, extra = {}) => validateFindings({ findings: [F("F-01", { kind: "confirmed_defect", elements: els, ...extra }), F("F-02")] });
+  const ok = E([{ element: "issue ID", status: "satisfied", note: "chronology table" }, { element: "referral", status: "missing", note: "searched the whole text and tables" },
+    { element: "acknowledgement", status: "unclear", note: "not rendered" }]);
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.deepEqual(ok.findings[0].elements.map((e) => e.status), ["satisfied", "missing", "unclear"], "kept in order, unclear does not downgrade the finding");
+  assert.equal(ok.findings[0].kind, "confirmed_defect", "the kind is never rewritten");
+  assert.equal(ok.findings[1].elements, undefined, "a simple finding needs no elements");
+  assert.equal(E(null).ok, true, "null means not given");
+  for (const bad of [[], "x", [{ element: "a", status: "absent", note: "n" }], [{ element: "", status: "missing", note: "n" }], [{ element: "a", status: "missing" }],
+    [{ element: "a", status: "missing", note: " " }], Array.from({ length: 31 }, () => ({ element: "a", status: "missing", note: "n" }))]) {
+    const r = E(bad); assert.equal(r.ok, false, JSON.stringify(bad).slice(0, 80)); assert.equal(r.reason, "invalid"); assert.equal(r.findings, undefined, "no partial list is presented as valid");
+  }
+  const noMissing = E([{ element: "a", status: "satisfied", note: "s1" }, { element: "b", status: "unclear", note: "not inspected" }]);
+  assert.equal(noMissing.ok, false); assert.match(noMissing.errors[0], /confirmed_defect with elements needs at least one missing element/);
+  assert.equal(validateFindings({ findings: [F("F-01", { kind: "verification_request", elements: [{ element: "b", status: "unclear", note: "n" }] })] }).ok, true, "other kinds need no missing element");
+});
+
+test("elements travel into selected-findings.json as context; the context-only rule appears only when an approved change carries elements", () => {
+  const fs = validateFindings({ findings: [
+    { id: "F-01", kind: "confirmed_defect", category: "evidence_correction", severity: "major", problem: "p", artifact: "d.docx", affectedLocations: [{ location: "s2", correction: "add the referral" }],
+      elements: [{ element: "referral", status: "missing", note: "searched all text" }, { element: "issue ID", status: "satisfied", note: "table row 1" }] },
+    { id: "F-02", kind: "editorial_suggestion", category: "format_defect", severity: "minor", problem: "p" }] }).findings;
+  const withEl = resolveDecisions(fs, [{ id: "JF-01", decision: "accepted", modify: [0] }], ["d.docx"]);
+  const doc = selectionDocument({ judgeRunId: "j", findingsSha256: "f", mode: "run", base: [] }, withEl.value);
+  assert.deepEqual(doc.approvedChanges[0].elements, fs[0].elements, "not stripped");
+  assert.equal(doc.rules.length, 5); assert.match(doc.rules[4], /context only and authorize nothing/);
+  assert.deepEqual(doc.approvedChanges[0].approvedLocations.map((l) => l.index), [0], "authorization is still the approved locations only");
+  const plain = selectionDocument({ judgeRunId: "j", findingsSha256: "f", mode: "run", base: [] }, resolveDecisions(fs, [{ id: "JF-02", decision: "accepted", modify: true, instruction: "x" }], ["d.docx"]).value);
+  assert.equal(plain.rules.length, 4, "a selection without elements is unchanged"); assert.equal("elements" in plain.approvedChanges[0], false);
+});
+
+test("task roles: per selected source, only requirement or evidence; the default stays absent; the review key changes only when roles are set", async () => {
+  assert.deepEqual(checkTaskRoles(undefined, ["s.pdf"]), { ok: true, roles: {} });
+  assert.deepEqual(checkTaskRoles({ "s.pdf": "requirement", "e.txt": "source", "x.txt": "" }, ["s.pdf", "e.txt"]).roles, { "s.pdf": "requirement" }, "source and empty mean the default");
+  assert.equal(checkTaskRoles({ "s.pdf": "target" }, ["s.pdf"]).ok, false, "target is not a source role");
+  assert.equal(checkTaskRoles({ "t.docx": "evidence" }, ["s.pdf"]).ok, false, "only a source selected in this request");
+  assert.equal(checkTaskRoles(["s.pdf"], ["s.pdf"]).ok, false);
+  const t = [{ name: "t.docx", sha256: "a" }], s = [{ name: "s.pdf", sha256: "b" }];
+  assert.equal(await uploadReviewKey(t, s, "x"), await uploadReviewKey(t, [{ ...s[0], taskRole: undefined }], "x"), "no role: the key it always had");
+  assert.notEqual(await uploadReviewKey(t, s, "x"), await uploadReviewKey(t, [{ ...s[0], taskRole: "requirement" }], "x"), "a role is part of the execution identity");
 });

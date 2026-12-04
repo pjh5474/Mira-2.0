@@ -27,6 +27,15 @@ export const REVIEW_PRIORITIES = ["P1", "P2", "P3"] as const;
 export const BASES = ["text", "structure", "render"] as const;
 export const REVIEW_BASES = ["internal_document_review", "source_verification"] as const;
 export type Kind = (typeof KINDS)[number];
+/**
+ * Element-level assessment of a compound requirement or an omission (optional, per finding). Four statuses: `missing` is an assessment that the
+ * element was looked for and is absent from the inspected content (its note must say what was inspected); an element that was not fully
+ * inspected is `unclear`, never `missing`. The note is the reviewer's own statement, NOT a verified citation: a citation is a finding's
+ * `evidence` item with a file and a location. The validator checks structure only; whether an assessment is true stays the reviewer's judgment.
+ */
+export const ELEMENT_STATUSES = ["satisfied", "missing", "not_applicable", "unclear"] as const;
+export type ElementStatus = (typeof ELEMENT_STATUSES)[number];
+export interface FindingElement { element: string; status: ElementStatus; note: string }
 
 type EvidenceItem = { file?: string; location?: string; quote?: string; observation?: string; page?: number };
 export interface ValidFinding {
@@ -37,6 +46,7 @@ export interface ValidFinding {
   sopClassification?: { label: string; source: { file: string; location: string; quote?: string } };
   relatedArtifacts?: string[];
   affectedLocations?: { location: string; correction?: string; noChange?: string }[];
+  elements?: FindingElement[];
 }
 export interface ReviewCoverage { artifact: string; pagesTotal?: number; pagesInspected?: number[]; notes?: string }
 export const CLOSURE_STATUSES = ["implemented", "partially_implemented", "not_implemented"] as const;
@@ -50,7 +60,7 @@ export type FindingsResult = { ok: true; findings: ValidFinding[]; coverage?: Re
  * A JSON null in a genuinely optional field means "not given" (models often write null for a field that does not apply). Only optional keys
  * are dropped; required fields (id, category, severity, problem) and every present non-null value keep their strict checks.
  */
-const OPTIONAL_FINDING_KEYS = ["confidence", "artifact", "location", "claim", "recommendation", "evidence", "kind", "reviewPriority", "basis", "sopClassification", "relatedArtifacts", "affectedLocations"];
+const OPTIONAL_FINDING_KEYS = ["confidence", "artifact", "location", "claim", "recommendation", "evidence", "kind", "reviewPriority", "basis", "sopClassification", "elements", "relatedArtifacts", "affectedLocations"];
 const OPTIONAL_EVIDENCE_KEYS = ["file", "location", "quote", "observation", "page"];
 const OPTIONAL_COVERAGE_KEYS = ["pagesTotal", "pagesInspected", "notes"];
 const OPTIONAL_AFFECTED_KEYS = ["correction", "noChange"];
@@ -150,6 +160,23 @@ export function validateFindings(input: unknown): FindingsResult {
       affected = (list as Record<string, string>[]).map((a) => ({ location: a.location.slice(0, 300), ...(typeof a.correction === "string" && a.correction.trim() ? { correction: a.correction.slice(0, 2000) } : {}),
         ...(typeof a.noChange === "string" && a.noChange.trim() ? { noChange: a.noChange.slice(0, 1000) } : {}) }));
     }
+    // Optional element-level assessment: strictly checked when present, never silently dropped, so an invalid block fails the whole file closed
+    // (raw file kept, diagnostics returned) like every other malformed optional field.
+    let elements: FindingElement[] | undefined;
+    if (o.elements !== undefined) {
+      const list = o.elements;
+      const bad = !Array.isArray(list) || list.length < 1 || list.length > 30 || list.some((e) => !e || typeof e !== "object" || Array.isArray(e) ||
+        typeof (e as Record<string, unknown>).element !== "string" || !((e as Record<string, unknown>).element as string).trim() ||
+        !(ELEMENT_STATUSES as readonly unknown[]).includes((e as Record<string, unknown>).status) ||
+        typeof (e as Record<string, unknown>).note !== "string" || !((e as Record<string, unknown>).note as string).trim());
+      if (bad) { errors.push(`${at} (${idRaw}): elements must list 1-30 entries, each with an element, a status (satisfied, missing, not_applicable or unclear) and a note`); return; }
+      elements = (list as Record<string, string>[]).map((e) => ({ element: e.element.trim().slice(0, 500), status: e.status as ElementStatus, note: e.note.trim().slice(0, 1000) }));
+      // Structural consistency only: a confirmed defect stated through elements needs a demonstrated missing element. Unclear elements do not
+      // downgrade a finding, and the kind is never rewritten here.
+      if (o.kind === "confirmed_defect" && !elements.some((e) => e.status === "missing")) {
+        errors.push(`${at} (${idRaw}): a confirmed_defect with elements needs at least one missing element`); return;
+      }
+    }
     out.push({
       id, originalId: idRaw, category: o.category as Category, severity: o.severity as ValidFinding["severity"],
       ...(typeof o.confidence === "string" ? { confidence: o.confidence } : {}),
@@ -158,7 +185,7 @@ export function validateFindings(input: unknown): FindingsResult {
       ...(str(o.recommendation, 2000) !== undefined ? { recommendation: str(o.recommendation, 2000)! } : {}), evidence,
       ...(o.kind !== undefined ? { kind: o.kind as Kind } : {}), ...(o.reviewPriority !== undefined ? { reviewPriority: o.reviewPriority as ValidFinding["reviewPriority"] } : {}),
       ...(o.basis !== undefined ? { basis: o.basis as ValidFinding["basis"] } : {}), ...(sop ? { sopClassification: sop } : {}),
-      ...(related ? { relatedArtifacts: related } : {}), ...(affected ? { affectedLocations: affected } : {})
+      ...(related ? { relatedArtifacts: related } : {}), ...(affected ? { affectedLocations: affected } : {}), ...(elements ? { elements } : {})
     });
   });
   // Top-level optional fields: per-artifact coverage (which pages were actually inspected) and whether the review could verify against sources.
@@ -228,6 +255,32 @@ export function checkUploadReview(files: { name: string; size: number }[], targe
   const bytes = [...t, ...s].reduce((n, name) => n + (files.find((f) => f.name === name)?.size ?? 0), 0);
   if (bytes > limits.maxBytes) return { ok: false, error: "selected files exceed the combined size limit; deselect some", status: 409 };
   return { ok: true, targets: t, sources: s };
+}
+
+/**
+ * Task roles (C3): the meaning of a selected SOURCE within THIS review request only. Per selected source; absent means today's behaviour
+ * ("source document"). `target` is not a source role (targets are always the artifact under review). The stored role of the uploaded file
+ * (reference, evidence, template) is never changed by a task role.
+ */
+export const TASK_ROLES = ["requirement", "evidence"] as const;
+export type TaskRole = (typeof TASK_ROLES)[number];
+export const TASK_ROLE_LABELS: Record<TaskRole, string> = {
+  requirement: "requirement for this review (normative source: states what must be done, included or true)",
+  evidence: "evidence for this review (event evidence: establishes what happened)"
+};
+export function checkTaskRoles(raw: unknown, sources: string[]): { ok: true; roles: Record<string, TaskRole> } | { ok: false; error: string; status: number; names?: string[] } {
+  if (raw === undefined || raw === null) return { ok: true, roles: {} };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "taskRoles must map selected source names to a role", status: 400 };
+  const roles: Record<string, TaskRole> = {};
+  const outside: string[] = [];
+  for (const [name, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v === undefined || v === null || v === "" || v === "source") continue; // absent or the default: nothing to record
+    if (!(TASK_ROLES as readonly unknown[]).includes(v)) return { ok: false, error: `unknown task role for ${name}: use requirement or evidence`, status: 400, names: [name] };
+    if (!sources.includes(name)) { outside.push(name); continue; }
+    roles[name] = v as TaskRole;
+  }
+  if (outside.length) return { ok: false, error: "a task role can be set only for a source selected in this request", status: 400, names: outside.slice(0, 20) };
+  return { ok: true, roles };
 }
 
 export interface RunLite { runId: string; role: string; parentRunId?: string }
@@ -300,9 +353,11 @@ export function checkInputLimits(inputs: { name: string; size?: number }[], limi
  * Execution identity of an uploaded-document review: the pinned targets, the pinned sources and the scope. Order is not meaningful, so names
  * are sorted. Two requests with the same identity are the same review (the ledger refuses a concurrent duplicate); different selections differ.
  */
-export async function uploadReviewKey(targets: { name: string; sha256: string }[], sources: { name: string; sha256: string }[], scope: string): Promise<string> {
+export async function uploadReviewKey(targets: { name: string; sha256: string }[], sources: { name: string; sha256: string; taskRole?: string }[], scope: string): Promise<string> {
   const canon = (xs: { name: string; sha256: string }[]) => [...xs].map((x) => JSON.stringify([x.name, x.sha256])).sort();
-  const text = JSON.stringify({ t: canon(targets), s: canon(sources), scope: scope.trim() });
+  // Task roles are part of the execution identity, but only when set: a review without them keeps exactly the key it always had.
+  const roles = sources.filter((x) => x.taskRole).map((x) => JSON.stringify([x.name, x.taskRole])).sort();
+  const text = JSON.stringify({ t: canon(targets), s: canon(sources), scope: scope.trim(), ...(roles.length ? { r: roles } : {}) });
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
 }
@@ -318,6 +373,8 @@ const MAX_INSTRUCTION = 2000;
 export interface ApprovedChange {
   id: string; kind?: Kind; category: Category; severity: ValidFinding["severity"]; reviewPriority?: ValidFinding["reviewPriority"];
   artifact?: string; claim?: string; problem: string; recommendation?: string; evidence: ValidFinding["evidence"];
+  /** The Judge's element-level assessment, carried as context only. It authorizes no change beyond the approved locations. */
+  elements?: FindingElement[];
   /** Whole finding (it has no affectedLocations) or the approved affectedLocations, by their index in the finding. */
   scope: "finding" | "locations";
   approvedLocations: { index: number; location: string; correction?: string; noChange?: string }[];
@@ -397,7 +454,7 @@ export function resolveDecisions(findings: ValidFinding[], raw: unknown, baseArt
     }
     out.approvedChanges.push({ id, ...(f.kind ? { kind: f.kind } : {}), category: f.category, severity: f.severity, ...(f.reviewPriority ? { reviewPriority: f.reviewPriority } : {}),
       ...(f.artifact ? { artifact: f.artifact } : {}), ...(f.claim ? { claim: f.claim } : {}), problem: f.problem ?? "", ...(f.recommendation ? { recommendation: f.recommendation } : {}),
-      evidence: f.evidence, scope, approvedLocations: approved,
+      evidence: f.evidence, ...(f.elements ? { elements: f.elements } : {}), scope, approvedLocations: approved,
       notApprovedLocations: locs.map((l, k) => ({ index: k, location: l.location })).filter((l) => !approved.some((a) => a.index === l.index)),
       ...(instruction ? { instruction } : {}) });
   }
@@ -415,7 +472,9 @@ export function selectionDocument(binding: { judgeRunId: string; findingsSha256:
       "Change the document ONLY for approvedChanges, and only at their approvedLocations (scope \"finding\": the finding as a whole). Everything else stays as it is.",
       "An owner instruction applies only within its approved locations. It never authorizes any other change. If it conflicts with the sources or the approved scope, do not apply it; report it.",
       "acceptedWithoutModification, rejected, deferred and undecided findings authorize NO document change.",
-      "Accepting a finding, or revising the document, does not mean that any clinical or operational issue is resolved, verified, signed or approved."
+      "Accepting a finding, or revising the document, does not mean that any clinical or operational issue is resolved, verified, signed or approved.",
+      // Only when an approved finding carries elements, so every other selection document stays byte-identical.
+      ...(d.approvedChanges.some((c) => c.elements) ? ["An approved change may carry elements (the Judge's assessment of each part of a compound requirement). They are context only and authorize nothing: change the document only at the approved locations, and only for the elements marked missing there. Do not add or alter content for elements marked satisfied, not_applicable or unclear, and do not treat an element note as a verified citation."] : [])
     ],
     approvedChanges: d.approvedChanges, acceptedWithoutModification: d.acceptedWithoutModification,
     rejectedFindingIds: d.rejectedFindingIds, deferredFindingIds: d.deferredFindingIds, undecidedFindingIds: d.undecidedFindingIds
