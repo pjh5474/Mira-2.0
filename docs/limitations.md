@@ -25,6 +25,13 @@ Classified as **confirmed defect**, **accepted limitation** or **to investigate*
 `npm run test:e1-preservation` fails on this machine: `raw/T01.json` does not match its recorded SHA-256 (actual `dba64aaa…`, expected `e7d0db2c…`). It fails identically with the 2026-12-04 changes stashed, so it predates them. The historical E1 evidence was not modified and the cause (local copy, transfer or line endings) is unknown. Follow the transfer and verification procedure in the [handoff](handoff.md#milestones-and-evidence) before relying on this suite.
 
 
+## Open lifecycle issues from the stalled revision (recorded 2026-12-04)
+Run `rev-139543c4…` (S3 acceptance, echo) never got a container, ended `not_started` after 30:00 and settled at $0. Cancellation while the prompt is queued is fixed in `7118f01` (deployed as `69cd8406`). Still open:
+1. **Container provisioning stall, unexplained.** No instance was ever created; the harness never reported the prompt running. Platform capacity or a lost start; no evidence in the run record. Not reproduced.
+2. **Staging deadline restarts.** `STAGE_DEADLINE_MS` (20 min) is computed inside `#step`, so it restarts whenever the staging loop is re-entered or the object is evicted. The stalled run outlived it and ended at 30:00 by another mechanism (the harness 30-minute idle timeout is the nearest match; unconfirmed). **Must be fixed before paid validation**: anchor the deadline to `submittedAt`.
+3. **Misleading image-mismatch error.** With no container to inspect, the staging check reports `observed image null` and "image or baked task Skills do not match"; the real condition is "no container available". Misclassifies the cause (digests were identical to the successful runs). In a paid run the end path would also count the run as submitted-not-known-never-run (uncertain spend).
+
+
 ## Original-document workspace
 
 - Original PDF, DOCX and XLSX reading is implemented. The owner-confirmed standalone preview passed all seven local acceptance items. The prebuilt reader's image, parser privilege drop, staged hashes, real selections, reuse and termination are Cloudflare runtime verified on SIM-DAL. Recovery verified Luna usage, a source-linked brief and authenticated workbook delivery. The workbook omitted the required typed target date and failed clinical acceptance. [Originals owner procedure](experiments/original-document-owner-test.md) · [Recovery result](experiments/sim-dal-recovery-results.md)
