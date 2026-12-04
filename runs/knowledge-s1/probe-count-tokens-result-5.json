@@ -1,0 +1,9 @@
+{
+ "at": "2026-12-04T03:03:20.559Z",
+ "status": 400,
+ "body": "{\"success\":false,\"result\":[],\"messages\":[],\"error\":[{\"code\":2040,\"message\":\"Provider 'anthropic' has no BYOK credential named 'default'. Configured aliases: (none)\"}],\"name\":\"AiGatewayError\",\"httpCode\":400,\"internalCode\":2040,\"message\":\"Provider 'anthropic' has no BYOK credential named 'default'. Configured aliases: (none)\",\"description\":\"Provider 'anthropic' has no BYOK credential named 'default'. Configured aliases: (none)\"}",
+ "logId": "01a23f01-9c1e-7787-8ea6-4f839079a884",
+ "requestId": "01a23f01-9c1e-7787-8ea6-4f839079a884",
+ "step": "0",
+ "cacheStatus": null
+}

@@ -1,0 +1,9 @@
+{
+ "at": "2026-12-04T03:03:27.076Z",
+ "status": 403,
+ "body": "{\"success\":false,\"result\":[],\"messages\":[],\"error\":[{\"code\":2049,\"message\":\"No provider credentials were supplied, and Unified Billing does not support the 'messages/count_tokens' endpoint for anthropic. Pass your provider API key or store one as a provider key (BYOK).\"}],\"name\":\"AiGatewayError\",\"httpCode\":403,\"internalCode\":2049,\"message\":\"No provider credentials were supplied, and Unified Billing does not support the 'messages/count_tokens' endpoint for anthropic. Pass your provider API key or store one as a provider key (BYOK).\",\"description\":\"No provider credentials were supplied, and Unif",
+ "logId": "01a23f01-b851-7072-af04-d30dbe4baea8",
+ "requestId": "01a23f01-b851-7072-af04-d30dbe4baea8",
+ "step": "0",
+ "cacheStatus": null
+}
