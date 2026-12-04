@@ -580,6 +580,17 @@ Each step is separately authorized.
   These are reasoning issues that knowledge does not fix. That is also why O-3 puts one generic evidence-status definition into S2, instead of waiting for integration.
 - **Hence:** R-CI is investigated in parallel with S2, and integration comes before S3 and before the integrated reassessment.
 
+### 9.x Cross-cutting capability: Interactive Task Resolution (planned)
+
+**Planned cross-cutting capability: Interactive Task Resolution (recorded 2026-12-04; not implemented, not a separate milestone).** Inspired by the interview-me skill. Mira asks the user instead of guessing, and keeps working without holding a container while it waits:
+- clarifies ambiguous intent proactively; identifies missing information and necessary documents;
+- asks when evidence conflicts or an authorized decision is required, before, during and after document execution;
+- Think is the primary user-facing communication layer; Writer and Judge raise structured information requests that Think relays;
+- persistent task state with safe resume after the user responds, with no idle execution container retained;
+- keeps user-provided assertions, source-supported facts and authorized decisions distinct (ADR-53 epistemic states);
+- asks nothing the available evidence already resolves, and may produce a partial draft with explicit unresolved items.
+Placement: initial clarification capabilities during Clinical Intelligence Integration; evaluation during S4; persistent interaction workflows during Product Foundation. It composes existing capabilities (Think, Studio case state, the approval and findings records, run lifecycle) under ADR-50; no change to authorization, budget or accounting boundaries. Detail and open questions belong in the owner's later design review, not here.
+
 ## 10. S2 proposal: approve, revise and re-review (2026-12-03)
 
 **Status:** proposed for owner review. **Not adopted, not authorized.** Code references are at `53c42dc`.

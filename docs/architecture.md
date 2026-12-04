@@ -92,6 +92,15 @@ Agent-authored Skills passed the local and live owner demonstrations. The SIM-LI
 
 Future runtime capabilities include resumable agent execution, adaptive execution capacity, batch document reads and improved context management. Prioritize them against observed workflow needs and preserve case scope, authorization and metering. [Next-session handoff](handoff.md#next-session)
 
+**Planned cross-cutting capability: Interactive Task Resolution (recorded 2026-12-04; not implemented, not a separate milestone).** Inspired by the interview-me skill. Mira asks the user instead of guessing, and keeps working without holding a container while it waits:
+- clarifies ambiguous intent proactively; identifies missing information and necessary documents;
+- asks when evidence conflicts or an authorized decision is required, before, during and after document execution;
+- Think is the primary user-facing communication layer; Writer and Judge raise structured information requests that Think relays;
+- persistent task state with safe resume after the user responds, with no idle execution container retained;
+- keeps user-provided assertions, source-supported facts and authorized decisions distinct (ADR-53 epistemic states);
+- asks nothing the available evidence already resolves, and may produce a partial draft with explicit unresolved items.
+Placement: initial clarification capabilities during Clinical Intelligence Integration; evaluation during S4; persistent interaction workflows during Product Foundation. It composes existing capabilities (Think, Studio case state, the approval and findings records, run lifecycle) under ADR-50; no change to authorization, budget or accounting boundaries. Detail and open questions belong in the owner's later design review, not here.
+
 **Roadmap refresh (2026-12-03, proposed; not adopted).** S1 is in qualified closure. [Proposal section 9](research/mira-2-implementation-proposal.md#9-evidence-based-roadmap-refresh-2026-12-03) classifies capabilities and open observations under the owner's direction of capability sufficiency over premature perfection, and recommends this sequence:
 1. S2 (approve, revise, re-review), with a read-only Clinical Intelligence, Company Knowledge, Think Consultation and identity investigation in parallel;
 2. a decision gate, then minimal integration;
