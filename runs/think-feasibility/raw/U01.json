@@ -1,0 +1,80 @@
+{
+ "id": "U01",
+ "caseId": "case-f347908b-a8ab-4637-8a5e-edb5d4bfe210",
+ "text": "Protocol 선정/제외 기준 스크리닝 체크리스트 만들어줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-7f9af4ff-c014-4d7b-a013-1447881163a5",
+  "submission": {
+   "submissionId": "e90c5081-1df4-4085-b8cd-bb151a236c81",
+   "idempotencyKey": "e1-U01",
+   "requestId": "e90c5081-1df4-4085-b8cd-bb151a236c81",
+   "status": "pending",
+   "createdAt": 1795768160579,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 6617,
+ "submission": {
+  "submissionId": "e90c5081-1df4-4085-b8cd-bb151a236c81",
+  "idempotencyKey": "e1-U01",
+  "requestId": "e90c5081-1df4-4085-b8cd-bb151a236c81",
+  "status": "completed",
+  "createdAt": 1795768160579,
+  "startedAt": 1795768160598,
+  "completedAt": 1795768163824,
+  "messageId": "5bbf7b8d-4ac4-41cb-a343-31901e2e509c"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Protocol 선정/제외 기준 스크리닝 체크리스트 만들어줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’m sorry, but creating a protocol selection/exclusion screening checklist isn’t covered by any of the available utilities.",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-7f9af4ff-c014-4d7b-a013-1447881163a5",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1631,
+  "outputTokens": 161,
+  "steps": 1,
+  "costUsd": 0.0006915999999999999
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-7f9af4ff-c014-4d7b-a013-1447881163a5",
+    "role": "think",
+    "label": "request:e1-U01",
+    "startedAt": 1795768160126,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0007,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0007,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9993,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

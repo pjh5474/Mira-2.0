@@ -1,0 +1,19 @@
+{
+  "containerRunning": true,
+  "harness": {
+    "running": true,
+    "runtimeId": "b5f9b8bb-e5a0-484d-a4ff-c5260f7a5c8e"
+  },
+  "pending": [],
+  "status": "collected",
+  "outcome": "succeeded",
+  "artifactsAvailable": true,
+  "partialArtifacts": false,
+  "ledgerPending": false,
+  "ledgerFailed": false,
+  "guardMeta": {
+    "ticks": 10,
+    "lastTickAt": 1796017531661,
+    "endedAt": 1796017531661
+  }
+}

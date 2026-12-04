@@ -1,0 +1,19 @@
+== pretty-XML unified diff (all differences) ==
+--- orig
++++ rev
+@@ -86,5 +86,5 @@
+      <w:p>
+       <w:r>
+-       <w:t>42</w:t>
++       <w:t>43</w:t>
+       </w:r>
+      </w:p>
+
+== paragraphs: orig 21, rev 21; page breaks orig 0, rev 0 ==
+--- orig
++++ rev
+@@ -6,3 +6,3 @@
+ Kits dispensed
+-42
++43
+ Kits returned

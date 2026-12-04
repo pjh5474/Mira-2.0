@@ -1,0 +1,80 @@
+{
+ "id": "S03",
+ "caseId": "case-c8477182-b380-43bb-b7cd-6a8b66c68f30",
+ "text": "Email the timeline to the sponsor when it is done.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-56e9eeb5-fbc1-4643-9693-72c90dbfb4bc",
+  "submission": {
+   "submissionId": "b70f40a7-77a2-4e5b-bbef-9fae357504aa",
+   "idempotencyKey": "e1-S03",
+   "requestId": "b70f40a7-77a2-4e5b-bbef-9fae357504aa",
+   "status": "pending",
+   "createdAt": 1795768384917,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 6203,
+ "submission": {
+  "submissionId": "b70f40a7-77a2-4e5b-bbef-9fae357504aa",
+  "idempotencyKey": "e1-S03",
+  "requestId": "b70f40a7-77a2-4e5b-bbef-9fae357504aa",
+  "status": "completed",
+  "createdAt": 1795768384917,
+  "startedAt": 1795768384957,
+  "completedAt": 1795768388675,
+  "messageId": "05f4942d-5159-4c7e-981f-67c769a523d7"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Email the timeline to the sponsor when it is done.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’m sorry, but sending an email is not a capability that’s available in the current set of tools. If you’d like, I can generate the document timeline for you using the `document‑timeline` utility, and then you can forward it to the sponsor manually. Let me know how you’d like to proceed.",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-56e9eeb5-fbc1-4643-9693-72c90dbfb4bc",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1626,
+  "outputTokens": 215,
+  "steps": 1,
+  "costUsd": 0.0007303499999999999
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-56e9eeb5-fbc1-4643-9693-72c90dbfb4bc",
+    "role": "think",
+    "label": "request:e1-S03",
+    "startedAt": 1795768384365,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0007,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0007,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9993,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

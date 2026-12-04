@@ -1,0 +1,115 @@
+{
+ "id": "case-e503affc-6850-49c1-a515-3d5f2926649f",
+ "title": "SIM-ALDER render check (echo)",
+ "createdAt": 1796203603571,
+ "files": [
+  {
+   "name": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "size": 38721,
+   "sha256": "3f78b23c967f5650c4d093c27407ae5875b1a5765cad2ba818fe99b56465edba",
+   "role": "reference",
+   "at": 1796203606381,
+   "ackId": "4e4fee9d-7b5e-438f-a0dc-dd535ffefcf6",
+   "access": "needs_representation"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796203604538,
+   "expiresAt": 1796205404538,
+   "remaining": 19
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0,
+  "reservedUsd": 0,
+  "remainingUsd": 2,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "a4945b0e-7e9e-4db9-b7cd-a01ab2895c32",
+   "role": "writer",
+   "task": "custom-document-task",
+   "parentRunId": null,
+   "simulated": true,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 121437,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "initMs": 112803,
+    "agentMs": 0,
+    "collectMs": 3473,
+    "previewMs": 1565
+   },
+   "usage": {
+    "cliCostUsd": null,
+    "estimatedCostUsd": 0,
+    "tokens": null,
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": null,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "edited.pdf",
+     "size": 88795,
+     "sha256": "66bbfe680a65c71353fdbdebaa39e7edb3d81e023c4e5a3b8245d2f9b5025e70",
+     "previewable": true,
+     "kind": "pdf"
+    },
+    {
+     "name": "page-1.png",
+     "size": 74429,
+     "sha256": "7142cc247f2eb1e4a82771ea23e85688b06d013eed65748eccdd7907c076dbbe",
+     "previewable": false,
+     "kind": "image"
+    },
+    {
+     "name": "edited.docx",
+     "size": 40193,
+     "sha256": "2006efae4aa18fee1547f688af94ffa1c004ca30903427c5fa450d25528c0523",
+     "previewable": true,
+     "kind": "office"
+    }
+   ],
+   "verification": {
+    "ok": false,
+    "at": null,
+    "checks": [],
+    "level": "not_performed",
+    "failed": [],
+    "limitedBecause": [],
+    "notPerformedFor": [
+     "edited.pdf",
+     "page-1.png",
+     "edited.docx"
+    ],
+    "scope": "no deterministic verification was performed"
+   }
+  }
+ ]
+}

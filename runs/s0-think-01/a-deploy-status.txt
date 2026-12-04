@@ -1,0 +1,9 @@
+runtime:        echo (simulated, no cost)
+paid execution: disabled
+writer model:   claude-sonnet-5-5   judge model: claude-sonnet-5-5   judge enabled: true
+turn cap: 60   tools: full   snapshot seeding (experimental): false
+budget (estimates, not hard caps): per run $1, per case $2, min start $0.25
+model credentials configured: true
+think agent: ENABLED (billed)   model: openai/gpt-6-luna (openai-responses)   reservation per request: $0.1   budget per case: $0.3   experiment: s0-think-a cap $0.3
+Timeline profile: disabled   version: 926ded61-5357-43bd-9786-15b335e46cc5
+Workspace profile: enabled   original reader: enabled

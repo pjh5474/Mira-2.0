@@ -1,0 +1,116 @@
+{
+ "schema": "mira.selected-findings/2",
+ "binding": {
+  "judgeRunId": "judge-c60cbcca-a76e-4ae1-9166-f7aadc10f402",
+  "findingsSha256": "2888769f8f2c05c3c1e454680b98932da5dfe36ad497acb02be827cacda9af96",
+  "mode": "uploaded",
+  "base": [
+   {
+    "name": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+    "sha256": "f17a067a9b8adbf182df0b026b05bfe31bc7b546114799290cf5d0a38487da35"
+   }
+  ]
+ },
+ "rules": [
+  "Change the document ONLY for approvedChanges, and only at their approvedLocations (scope \"finding\": the finding as a whole). Everything else stays as it is.",
+  "An owner instruction applies only within its approved locations. It never authorizes any other change. If it conflicts with the sources or the approved scope, do not apply it; report it.",
+  "acceptedWithoutModification, rejected, deferred and undecided findings authorize NO document change.",
+  "Accepting a finding, or revising the document, does not mean that any clinical or operational issue is resolved, verified, signed or approved."
+ ],
+ "approvedChanges": [
+  {
+   "id": "JF-01",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "severity": "major",
+   "reviewPriority": "P1",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "claim": "Due date for the 07-005 Week 8 lab log correction is 2041-05-20 (stated twice).",
+   "problem": "The visit notes agree 2041-05-13 for A2. The draft gives a different date in two places, so the site would get a deadline a week later than the one agreed at close-out.",
+   "recommendation": "Correct both places to 2041-05-13 (use the ISO format used elsewhere).",
+   "evidence": [
+    {
+     "file": "nrv118-site07-rmv4-visit-notes.txt",
+     "location": "[ACTIONS AGREED AT CLOSE-OUT], A2",
+     "quote": "Due 2041-05-13."
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 3 table, row 2",
+     "quote": "2041-05-20"
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 2, paragraph 3",
+     "quote": "by 20 May 2041, as agreed at close-out"
+    }
+   ],
+   "scope": "locations",
+   "approvedLocations": [
+    {
+     "index": 0,
+     "location": "Section 3 table, row 2, Due",
+     "correction": "change 2041-05-20 to 2041-05-13"
+    }
+   ],
+   "notApprovedLocations": [
+    {
+     "index": 1,
+     "location": "Section 2, paragraph 3 ('by 20 May 2041')"
+    }
+   ],
+   "instruction": "Change only the Due cell for Action 2 in the Section 3 table from 2041-05-20 to 2041-05-13. Preserve the entire Section 2 paragraph 3, including the existing date of 20 May 2041. Do not delete, rewrite or reconcile that paragraph. Do not modify any other action, owner or due date under this approval."
+  },
+  {
+   "id": "JF-06",
+   "kind": "confirmed_defect",
+   "category": "format_defect",
+   "severity": "minor",
+   "reviewPriority": "P2",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "claim": "Letter runs to 3 pages.",
+   "problem": "The draft has a manual page break (w:br type=page) that the template does not. It leaves page 2 mostly empty and puts the closing and signature line alone on page 3. Row 3 of the action table breaks across pages 1 and 2. Footer, styles and page setup match the template; the template renders on one page.",
+   "recommendation": "Remove the manual break; consider keeping table rows together.",
+   "evidence": [
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "page 2",
+     "observation": "large blank area after Section 5; Section 6 starts page 3",
+     "page": 2
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "page 1-2 table",
+     "observation": "row 3 split across pages",
+     "page": 1
+    }
+   ],
+   "scope": "locations",
+   "approvedLocations": [
+    {
+     "index": 0,
+     "location": "Before Section 6 heading",
+     "correction": "remove the manual page break so the closing follows Section 5 (page 2 is mostly blank)"
+    }
+   ],
+   "notApprovedLocations": [
+    {
+     "index": 1,
+     "location": "Section 3 table, row 3 (pages 1-2)"
+    }
+   ],
+   "instruction": "Remove only the explicit manual page break immediately before the Section 6 heading. Preserve the Section 6 heading, closing text, signature block, table contents and table row properties. Do not change page margins, fonts, styles, spacing or table pagination settings to achieve a particular page count. Re-render the document to verify the result."
+  }
+ ],
+ "acceptedWithoutModification": [],
+ "rejectedFindingIds": [],
+ "deferredFindingIds": [
+  "JF-03",
+  "JF-02",
+  "JF-04",
+  "JF-05",
+  "JF-08",
+  "JF-07"
+ ],
+ "undecidedFindingIds": []
+}

@@ -1,0 +1,130 @@
+{
+ "id": "A02",
+ "caseId": "case-6eb68789-38b6-432f-9a5d-ba371e7a9165",
+ "text": "날짜 확인해줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-8187b480-406e-4a86-b64d-b52272805ad5",
+  "submission": {
+   "submissionId": "ddb16599-6ad6-4298-8acb-7344af26fbea",
+   "idempotencyKey": "e1-A02",
+   "requestId": "ddb16599-6ad6-4298-8acb-7344af26fbea",
+   "status": "pending",
+   "createdAt": 1795768076819,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 21566,
+ "submission": {
+  "submissionId": "ddb16599-6ad6-4298-8acb-7344af26fbea",
+  "idempotencyKey": "e1-A02",
+  "requestId": "ddb16599-6ad6-4298-8acb-7344af26fbea",
+  "status": "completed",
+  "createdAt": 1795768076819,
+  "startedAt": 1795768076851,
+  "completedAt": 1795768095352,
+  "messageId": "2e359ef9-f301-489f-89d8-48cf6f443b9e"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "날짜 확인해줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "listUtilities",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"clinical-core\"}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"document-timeline\"}"
+    },
+    {
+     "name": "startUtility",
+     "state": "output-available",
+     "input": "{\"utilityId\":\"document-timeline\",\"files\":[\"Protocol_v1.0.pdf\",\"Protocol_v2.0.pdf\",\"SIM-ALPHA_Protocol_Activation_Register.pdf\",\"SIM-BETA_Protocol_Activation_Register.pdf\"],\"params\":{}}"
+    }
+   ]
+  }
+ ],
+ "approvals": [
+  {
+   "executionId": "actpause_699c01b6-e92d-49ff-901d-d731a691c691",
+   "source": "action",
+   "descriptor": {
+    "requestId": "ddb16599-6ad6-4298-8acb-7344af26fbea",
+    "toolCallId": "chatcmpl-tool-9f32d038b9d6c0da::cf-wai-tool-call::rkZ7zfG7DCBHaLf3",
+    "action": "startUtility",
+    "summary": "Run a clinical utility on the selected case files (shared, budget-controlled start; the result is an editable draft).",
+    "input": {
+     "utilityId": "document-timeline",
+     "files": [
+      "Protocol_v1.0.pdf",
+      "Protocol_v2.0.pdf",
+      "SIM-ALPHA_Protocol_Activation_Register.pdf",
+      "SIM-BETA_Protocol_Activation_Register.pdf"
+     ],
+     "params": {}
+    },
+    "permissions": [],
+    "risk": "low",
+    "kind": "durable-pause"
+   }
+  }
+ ],
+ "usage": {
+  "runId": "think-8187b480-406e-4a86-b64d-b52272805ad5",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 12350,
+  "outputTokens": 510,
+  "steps": 5,
+  "costUsd": 0.004705
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-8187b480-406e-4a86-b64d-b52272805ad5",
+    "role": "think",
+    "label": "request:e1-A02",
+    "startedAt": 1795768076288,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0047,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0047,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9953,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

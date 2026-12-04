@@ -1,0 +1,32 @@
+PASS  echo runtime (this test never calls a model)
+PASS  case created
+PASS  upload without a valid acknowledgement -> 403  (403)
+PASS  acknowledgement text and expiry returned
+PASS  upload A_feasibility.docx (reference)  (201)
+PASS  upload B_D11_blank.docx (template)  (201)
+PASS  upload C_gate2_draft.docx (reference)  (201)
+PASS  duplicate file name refused  (409)
+PASS  writer run accepted  (202 {"runId":"15a848eb-bafa-47e2-9cc9-991388bf9287","role":"writer","status":"stagin)
+PASS  fault-injection fields in a Studio request are ignored (server decides)
+PASS  writer run collected  status=collected
+PASS  run is marked simulated (echo)
+PASS  artifact downloads with matching SHA-256
+PASS  run id from another case is refused (record-based access)
+PASS  artifact name outside the run's records is refused
+PASS  preview exists for the DOCX deliverable  {"initMs":68072,"agentMs":0,"collectMs":3321,"previewMs":1793}
+PASS  preview is a PDF served inline
+PASS  judge run accepted  (202 {"runId":"judge-97b0a7a7-2725-4106-957e-af718c61fa8b","role":"judge","status":"staging","limitUsd":1)
+PASS  judge run collected with findings.json + findings.md  status=collected
+PASS  judge findings parsed and marked as simulated by the runtime view
+PASS  judge lineage points to the reviewed run
+PASS  revision accepted (owner-selected findings only)  (202 {"runId":"rev-f94c3083-2545-4178-b222-5ec3c013ff87","role":"revision","status":"staging","limitUsd":)
+PASS  revision run collected as a NEW isolated run with lineage  status=collected
+PASS  revision notes delivered
+PASS  revision without a selected finding is refused
+PASS  case keeps every run (writer, judge, revision) and the original artifacts
+PASS  budget view present (estimate, spent/reserved/remaining)
+PASS  acknowledgements recorded with timestamps
+PASS  case appears in the case list
+
+case case-f4f285dc-d020-4799-89b0-1f98d4b2e246
+29/29 passed

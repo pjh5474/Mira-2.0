@@ -1,0 +1,1337 @@
+
+> test:think-rt
+> node --test --test-timeout=180000 scripts/think-rt/*.test.mjs
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mAPICallError [AI_APICallError]: inference refused: no booked request is bound to this turn[0m
+
+      at normalizeBindingError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-error.ts:39:9)
+      at WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:402:10)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: inference refused: no booked request is bound to this turn
+        at refuse (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:731:52)
+        at #bound (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:736:19)
+        at #invokeRun (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:773:22)
+        at Object.run (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:64)
+        at WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:391:41)
+        at doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:48)
+        at tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:36)
+        at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:255:16)
+        at RuntimeTracer.activate (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:250:25)
+        at RuntimeTracer.openSpan (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:221:19),
+    url: 'workers-ai:binding/run/@cf/openai/gpt-oss-120b',
+    requestBodyValues: {
+      max_tokens: 768,
+      messages: [ [Object], [Object], [Object], [Object] ],
+      temperature: undefined,
+      tools: [ [Object], [Object], [Object] ],
+      tool_choice: 'auto',
+      top_p: undefined,
+      stream: true,
+      reasoning_effort: 'low'
+    },
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: 'inference refused: no booked request is bound to this turn',
+    isRetryable: false,
+    data: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+✔ inference without a booked request bound to the turn is refused at the provider boundary (approval continuation: zero invocations) (15905.7968ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ approve() refuses server-side during the routing-only experiment and runs nothing (7917.8102ms)
+✔ with Think disabled the agent refuses and nothing reaches the provider (12347.9372ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ the effective outbound request: allowlisted tools, 768 output tokens, low reasoning, no workspace invitation, bounded size (7925.1019ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: boom Error[0m
+
+      at run (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:289:38)
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mAPICallError [AI_APICallError]: boom[0m
+
+      at normalizeBindingError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-error.ts:39:9)
+      at WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:402:10)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      ... 6 lines matching cause stack trace ...
+      at async retryWithExponentialBackoffInternal (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:87:12) {
+    cause: Error: boom
+        at async #invokeRun (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:778:17)
+        at async WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:391:15)
+        at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+        at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30)
+        at async Object.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:104:11)
+        at async execute (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:370:22)
+        at async runWithTracingChannelSpan (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:78:12)
+        at async executeLanguageModelCall (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:321:14)
+        at async streamLanguageModelCall (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:367:7)
+        at async retryWithExponentialBackoffInternal (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:87:12) {
+      remote: true,
+      durableObjectId: '5dfdaf0003218447d4c2ae812f1d53c46ed9bcf96736a9a406241b741af689c9'
+    },
+    url: 'workers-ai:binding/run/@cf/openai/gpt-oss-120b',
+    requestBodyValues: {
+      max_tokens: 768,
+      messages: [ [Object], [Object] ],
+      temperature: undefined,
+      tools: [ [Object], [Object], [Object] ],
+      tool_choice: 'auto',
+      top_p: undefined,
+      stream: true,
+      reasoning_effort: 'low'
+    },
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: 'boom',
+    isRetryable: false,
+    data: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'ef092efc-f57f-4dd5-b345-dd5ec04d9acf',
+    requestId: 'ef092efc-f57f-4dd5-b345-dd5ec04d9acf',
+    idempotencyKey: 'k1',
+    metadata: undefined,
+    error: 'boom'
+  }
+
+
+✔ a provider error is dispatched once, never retried, and the spend is UNKNOWN (reservation kept, experiment blocked) (11428.185ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ a stream without a usage report is unknown spend, never $0 (9242.0342ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ measured usage settles both ledgers at the priced cost (10354.4671ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mAPICallError [AI_APICallError]: inference refused: would exceed the request reservation ($0.0017 > $0.0001)[0m
+
+      at normalizeBindingError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-error.ts:39:9)
+      at WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:402:10)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: inference refused: would exceed the request reservation ($0.0017 > $0.0001)
+        at #dispatch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:761:13)
+        at #invokeRun (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:776:26)
+        at Object.run (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:64)
+        at WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:391:41)
+        at doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:48)
+        at tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:36)
+        at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:255:16)
+        at RuntimeTracer.activate (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:250:25)
+        at RuntimeTracer.openSpan (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:221:19)
+        at wrapStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:88:23),
+    url: 'workers-ai:binding/run/@cf/openai/gpt-oss-120b',
+    requestBodyValues: {
+      max_tokens: 768,
+      messages: [ [Object], [Object] ],
+      temperature: undefined,
+      tools: [ [Object], [Object], [Object] ],
+      tool_choice: 'auto',
+      top_p: undefined,
+      stream: true,
+      reasoning_effort: 'low'
+    },
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: 'inference refused: would exceed the request reservation ($0.0017 > $0.0001)',
+    isRetryable: false,
+    data: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '8cebe8a7-02d9-4ee9-9938-058397f60d49',
+    requestId: '8cebe8a7-02d9-4ee9-9938-058397f60d49',
+    idempotencyKey: 'k1',
+    metadata: undefined,
+    error: 'inference refused: would exceed the request reservation ($0.0017 > $0.0001)'
+  }
+
+
+✔ a request refused before any dispatch is a PROVEN zero: released, not unknown (18732.6044ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ concurrent asks: the same key twice yields ONE admission; different keys never run two requests at once (14460.2596ms)
+✔ the same key with different text is refused (12122.3586ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ a late poll of an older submission leaves a newer in-flight request reserved (10673.8493ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ an undelivered settlement is redelivered idempotently (outbox) (9792.5024ms)
+✔ a request with no terminal event for 10 minutes is closed from what was recorded (dispatched, no usage = unknown) (8542.7769ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ a proposal is validated like a direct request BEFORE it can be parked (12197.617ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ a valid lookup parks with the exact typed arguments and a deterministic pending-approval outcome (10804.1787ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: boom Error[0m
+
+      at run (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:289:38)
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mAPICallError [AI_APICallError]: boom[0m
+
+      at normalizeBindingError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-error.ts:39:9)
+      at WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:402:10)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      ... 6 lines matching cause stack trace ...
+      at async retryWithExponentialBackoffInternal (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:87:12) {
+    cause: Error: boom
+        at async #invokeRun (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:778:17)
+        at async WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:391:15)
+        at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+        at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30)
+        at async Object.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:104:11)
+        at async execute (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:370:22)
+        at async runWithTracingChannelSpan (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:78:12)
+        at async executeLanguageModelCall (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:321:14)
+        at async streamLanguageModelCall (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:367:7)
+        at async retryWithExponentialBackoffInternal (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:87:12) {
+      remote: true,
+      durableObjectId: '583e290b7f632b09a4e566847d5fb42983a1beb702ec92c85a02a7d153dd707b'
+    },
+    url: 'workers-ai:binding/run/@cf/openai/gpt-oss-120b',
+    requestBodyValues: {
+      max_tokens: 768,
+      messages: [ [Object], [Object] ],
+      temperature: undefined,
+      tools: [ [Object], [Object], [Object] ],
+      tool_choice: 'auto',
+      top_p: undefined,
+      stream: true,
+      reasoning_effort: 'low'
+    },
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: 'boom',
+    isRetryable: false,
+    data: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'af9a2e10-33f9-49cf-af67-9710d2109b08',
+    requestId: 'af9a2e10-33f9-49cf-af67-9710d2109b08',
+    idempotencyKey: 'k1',
+    metadata: undefined,
+    error: 'boom'
+  }
+
+
+✔ operator reconciliation settles BOTH ledgers with an audited amount, is idempotent, and unblocks the experiment (14217.4229ms)
+✔ a request that may still be running cannot be reconciled (10771.4336ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ the per-case Think cap counts measured spend and refuses the next request (20764.7281ms)
+✔ the experiment-wide cap spans cases (13281.8878ms)
+✔ the effective outbound request is exactly the declared Luna profile (URL, headers and body as sent) (10554.2999ms)
+✔ streaming completion: usage read from the terminal event, cached input priced once, both ledgers settled; the raw usage counts are kept (9642.0486ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: inference refused: no booked request is bound to this turn[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-sf11Jk/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: inference refused: no booked request is bound to this turn
+        at refuse (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:731:52)
+        at #bound (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:736:19)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:795:22)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+✔ a valid typed proposal parks for approval; approving is refused and starts NOTHING (no continuation, no second provider call) (12549.8615ms)
+✔ incomplete (token cap) is billed from its usage and reported as incomplete (8664.9514ms)
+✔ an interrupted stream (no terminal event) is unknown spend: reservation kept, case and experiment blocked (9430.3881ms)
+✔ a completed stream without usage, and with malformed usage, are unknown spend, never $0 (45160.4976ms)
+✔ a stream cut before the terminal event delimiter keeps both reservations uncertain (13248.8069ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mAPICallError [AI_APICallError]: provider error[0m
+
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/response-handler.ts:156:16)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:118:28)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-YIx5LI/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30)
+      at async Object.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:104:11)
+      at async execute (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:370:22)
+      at async runWithTracingChannelSpan (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:78:12) {
+    cause: undefined,
+    url: '[4mhttps://api.openai.com/v1/responses'[0m,
+    requestBodyValues: {
+      model: 'gpt-6-luna',
+      input: [ [Object], [Object] ],
+      temperature: undefined,
+      top_p: undefined,
+      max_output_tokens: 768,
+      conversation: undefined,
+      max_tool_calls: undefined,
+      metadata: undefined,
+      parallel_tool_calls: undefined,
+      previous_response_id: undefined,
+      store: false,
+      user: undefined,
+      instructions: undefined,
+      service_tier: undefined,
+      include: [ 'reasoning.encrypted_content' ],
+      prompt_cache_key: undefined,
+      prompt_cache_options: undefined,
+      prompt_cache_retention: undefined,
+      safety_identifier: undefined,
+      top_logprobs: undefined,
+      truncation: undefined,
+      reasoning: { effort: 'low' },
+      tools: [ [Object], [Object], [Object] ],
+      tool_choice: 'auto',
+      stream: true
+    },
+    statusCode: 500,
+    responseHeaders: { 'content-type': 'application/json' },
+    responseBody: '{"error":{"message":"provider error","type":"server_error"}}',
+    isRetryable: true,
+    data: { error: { message: 'provider error', type: 'server_error' } },
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '959c212d-51cf-4074-a5c0-de73b17666b8',
+    requestId: '959c212d-51cf-4074-a5c0-de73b17666b8',
+    idempotencyKey: 'k-500',
+    metadata: undefined,
+    error: 'provider error'
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mAPICallError [AI_APICallError]: provider error[0m
+
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/response-handler.ts:156:16)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:118:28)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-TOx4f4/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30)
+      at async Object.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:104:11)
+      at async execute (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:370:22)
+      at async runWithTracingChannelSpan (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:78:12) {
+    cause: undefined,
+    url: '[4mhttps://api.openai.com/v1/responses'[0m,
+    requestBodyValues: {
+      model: 'gpt-6-luna',
+      input: [ [Object], [Object] ],
+      temperature: undefined,
+      top_p: undefined,
+      max_output_tokens: 768,
+      conversation: undefined,
+      max_tool_calls: undefined,
+      metadata: undefined,
+      parallel_tool_calls: undefined,
+      previous_response_id: undefined,
+      store: false,
+      user: undefined,
+      instructions: undefined,
+      service_tier: undefined,
+      include: [ 'reasoning.encrypted_content' ],
+      prompt_cache_key: undefined,
+      prompt_cache_options: undefined,
+      prompt_cache_retention: undefined,
+      safety_identifier: undefined,
+      top_logprobs: undefined,
+      truncation: undefined,
+      reasoning: { effort: 'low' },
+      tools: [ [Object], [Object], [Object] ],
+      tool_choice: 'auto',
+      stream: true
+    },
+    statusCode: 429,
+    responseHeaders: { 'content-type': 'application/json' },
+    responseBody: '{"error":{"message":"provider error","type":"server_error"}}',
+    isRetryable: true,
+    data: { error: { message: 'provider error', type: 'server_error' } },
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '228bc175-fc16-4718-b710-39f6f6554930',
+    requestId: '228bc175-fc16-4718-b710-39f6f6554930',
+    idempotencyKey: 'k-429',
+    metadata: undefined,
+    error: 'provider error'
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: boom Error[0m
+
+      at fakeGateway (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:310:36)
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: boom [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: boom[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      ... 5 lines matching cause stack trace ...
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: boom
+        at async #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:805:17)
+        at async Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:16)
+        at async Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:16)
+        at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+        at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+        at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+        at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+        at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-clSgjs/entry.js:235677:22)
+        at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+        at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+      remote: true
+    },
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '908f4c17-0acf-4d62-b60d-06afd7233085',
+    requestId: '908f4c17-0acf-4d62-b60d-06afd7233085',
+    idempotencyKey: 'k-throw',
+    metadata: undefined,
+    error: 'boom'
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mStreamProviderError [AI_StreamProviderError]: failed[0m
+
+      at normalizeStreamProviderError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/prompt/normalize-stream-provider-error.ts:53:10)
+      at Object.transform (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:527:20) {
+    cause: undefined,
+    type: 'response.failed',
+    code: 'server_error',
+    statusCode: 500,
+    isRetryable: true,
+    data: {
+      type: 'response.failed',
+      sequence_number: 9,
+      response: {
+        error: [Object],
+        incomplete_details: undefined,
+        service_tier: undefined
+      }
+    },
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_StreamProviderError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '048d1379-1b5e-4c07-a817-ab2ac3afbe33',
+    requestId: '048d1379-1b5e-4c07-a817-ab2ac3afbe33',
+    idempotencyKey: 'k-failed',
+    metadata: undefined,
+    error: 'failed'
+  }
+
+
+✔ provider failures are dispatched once, never retried, and the spend is unknown: HTTP 500, HTTP 429, a thrown error, a failed response without usage (49241.4611ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mStreamProviderError [AI_StreamProviderError]: failed[0m
+
+      at normalizeStreamProviderError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/prompt/normalize-stream-provider-error.ts:53:10)
+      at Object.transform (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:527:20) {
+    cause: undefined,
+    type: 'response.failed',
+    code: 'server_error',
+    statusCode: 500,
+    isRetryable: true,
+    data: {
+      type: 'response.failed',
+      sequence_number: 9,
+      response: {
+        error: [Object],
+        incomplete_details: undefined,
+        service_tier: undefined
+      }
+    },
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_StreamProviderError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '81da701f-e1a0-441f-bcb3-d7c6118451e5',
+    requestId: '81da701f-e1a0-441f-bcb3-d7c6118451e5',
+    idempotencyKey: 'k1',
+    metadata: undefined,
+    error: 'failed'
+  }
+
+
+✔ a failed response that DOES report usage is settled at the measured cost (10741.1102ms)
+✔ a duplicated terminal event is counted once; redelivering the settlement does not double-count (11875.1757ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      ... 5 lines matching cause stack trace ...
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: [4mhttps://developers.cloudflare.com/workers/observability/errors/[0m
+        at async #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:805:17)
+        at async Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:16)
+        at async Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:16)
+        at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+        at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+        at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+        at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+        at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-4Zbg5D/entry.js:235677:22)
+        at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+        at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+      remote: true
+    },
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'd33fbc6a-f78d-4331-b3f5-a5fd2d372d0a',
+    requestId: 'd33fbc6a-f78d-4331-b3f5-a5fd2d372d0a',
+    idempotencyKey: 'k1',
+    metadata: undefined,
+    error: "The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: [4mhttps://developers.cloudflare.com/workers/observability/errors/"[0m
+  }
+
+
+✔ an interrupted request (no terminal event for 10 minutes) is closed from what was recorded: dispatched without usage = unknown (13001.1459ms)
+✔ the binding is metered on BOTH methods: outside a turn neither run nor fetch reaches the provider; no gateway() or raw handle exists (10818.257ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ route fences refuse the wrong method inside a booked turn before dispatch (27702.4384ms)
+✔ a read-only Luna function result is sent on the next step and both ledgers include cache writes (6151.5133ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: inference refused: would exceed the request reservation ($0.0018 > $0.001)[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-VoardY/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: inference refused: would exceed the request reservation ($0.0018 > $0.001)
+        at #dispatch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:761:13)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:803:26)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56)
+        at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-VoardY/entry.js:235677:22),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '356c7bd0-1120-40a6-becf-1156bfdb46c6',
+    requestId: '356c7bd0-1120-40a6-becf-1156bfdb46c6',
+    idempotencyKey: 'k1',
+    metadata: undefined,
+    error: 'inference refused: would exceed the request reservation ($0.0018 > $0.001)'
+  }
+
+
+✔ Luna refuses a follow-up when earlier usage leaves insufficient budget (10281.207ms)
+✔ without the gateway id or the BYOK alias the Luna route refuses and nothing reaches the provider (17192.4008ms)
+✔ an unpriced model id is refused (no unaccounted model, no fallback) (11791.3809ms)
+✔ a Durable Object created by the previous version (think_call without the new columns) is migrated in place and keeps its rows (7198.0387ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ [regression P2-07] the outbound request carries only the allowlisted tools and the candidate generation profile (10181.7165ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: boom Error[0m
+
+      at run (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:289:38)
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mAPICallError [AI_APICallError]: boom[0m
+
+      at normalizeBindingError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-error.ts:39:9)
+      at WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:402:10)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      ... 6 lines matching cause stack trace ...
+      at async retryWithExponentialBackoffInternal (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:87:12) {
+    cause: Error: boom
+        at async #invokeRun (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:778:17)
+        at async WorkersAIChatLanguageModel.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/workers-ai-provider/src/workersai-chat-language-model.ts:391:15)
+        at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+        at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30)
+        at async Object.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:104:11)
+        at async execute (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:370:22)
+        at async runWithTracingChannelSpan (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:78:12)
+        at async executeLanguageModelCall (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:321:14)
+        at async streamLanguageModelCall (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/generate-text/stream-language-model-call.ts:367:7)
+        at async retryWithExponentialBackoffInternal (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:87:12) {
+      remote: true,
+      durableObjectId: 'cd1249e4b075b5c960169013cbb4ccfb3d51706656be7239390913aa333c2126'
+    },
+    url: 'workers-ai:binding/run/@cf/openai/gpt-oss-120b',
+    requestBodyValues: {
+      max_tokens: 768,
+      messages: [ [Object], [Object] ],
+      temperature: undefined,
+      tools: [ [Object], [Object], [Object] ],
+      tool_choice: 'auto',
+      top_p: undefined,
+      stream: true,
+      reasoning_effort: 'low'
+    },
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: 'boom',
+    isRetryable: false,
+    data: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'f365f97b-8f6d-4ec5-a8dc-12ac44d09e23',
+    requestId: 'f365f97b-8f6d-4ec5-a8dc-12ac44d09e23',
+    idempotencyKey: 'k-retry',
+    metadata: undefined,
+    error: 'boom'
+  }
+
+
+✔ [regression P2-04] a provider error is not retried by the SDK (one invocation) (9150.007ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ [regression P2-01] approving a parked action starts NO unadmitted inference (12409.832ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ [regression P2-02] polling an older terminal submission does not settle a newer request (8070.8673ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/ [0m
+
+
+✔ [regression P2-02] an exact retry of an earlier key returns the SAME admission (no second reservation) (10124.0668ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: Timeline task deadline exceeded[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-ad3hWT/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: Timeline task deadline exceeded
+        at #checkDocumentTurn (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:745:31)
+        at #bound (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:735:42)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:795:22)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '5c78c95e-a164-40f2-bc48-38efa36f9733',
+    requestId: '5c78c95e-a164-40f2-bc48-38efa36f9733',
+    idempotencyKey: 'fee655a8-a840-4cd5-9393-a0a7a90ab6d4',
+    metadata: undefined,
+    error: 'Timeline task deadline exceeded'
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: inference refused: would exceed the request reservation ($0.0308 > $0.03)[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-ad3hWT/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: inference refused: would exceed the request reservation ($0.0308 > $0.03)
+        at #dispatch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:761:13)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:803:26)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56)
+        at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-ad3hWT/entry.js:235677:22),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '43445a58-7b8f-4e79-99c5-f7a4c6dd9165',
+    requestId: '43445a58-7b8f-4e79-99c5-f7a4c6dd9165',
+    idempotencyKey: 'ac81cd97-c80a-4338-b52a-8e03628eff93',
+    metadata: undefined,
+    error: 'inference refused: would exceed the request reservation ($0.0308 > $0.03)'
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: inference refused: input must contain supported stateless Responses items[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-ad3hWT/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: inference refused: input must contain supported stateless Responses items
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:802:24)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56)
+        at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-ad3hWT/entry.js:235677:22)
+        at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'aa90aada-4acc-440f-8ca0-81b9b46616f1',
+    requestId: 'aa90aada-4acc-440f-8ca0-81b9b46616f1',
+    idempotencyKey: '169b2d50-df01-4046-b57c-252d777b7352',
+    metadata: undefined,
+    error: 'inference refused: input must contain supported stateless Responses items'
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: inference refused: input too large (about 41585 tokens; limit 32000)[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-ad3hWT/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: inference refused: input too large (about 41585 tokens; limit 32000)
+        at #dispatch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:761:13)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:803:26)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56)
+        at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-ad3hWT/entry.js:235677:22),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'c55b2726-10c7-4c1a-8316-ae71f63c2e1c',
+    requestId: 'c55b2726-10c7-4c1a-8316-ae71f63c2e1c',
+    idempotencyKey: '2afc85a2-f94c-4290-bc77-a8245066fdc7',
+    metadata: undefined,
+    error: 'inference refused: input too large (about 41585 tokens; limit 32000)'
+  }
+
+
+✔ pinned Think produces, settles and downloads one authorized Timeline workbook (16373.2371ms)
+ℹ body-estimates=4558,4976,6886,7607,7754,7932,8101,8271,8953,9636 conservative-serialized-projection-usd=0.024694
+✔ workspace discovers and activates the accepted CRA Skills (12018.6059ms)
+✖ registered TXT sources stay readable by catalog path in a later review turn that inspects the produced DOCX (10659.3971ms)
+✔ document production keeps the exact owner-approved plan with inspection enabled (9882.0075ms)
+✔ document production keeps the exact owner-approved plan with inspection disabled (11914.7503ms)
+✔ document production keeps the exact owner-approved plan with inspection oversized (21104.2667ms)
+✔ authored Skills are isolated until exact Studio approval and discovered natively in a later task (12798.5058ms)
+✔ a user Skill revision preserves the exact approved parent and rejected drafts stay inactive (11158.257ms)
+✔ original-only Studio workflow verifies Korean evidence, typed dates, paired settlement and recorded run history (13979.5471ms)
+✔ owner preview follows the catalog when Studio batch uploads register the originals alphabetically (12625.1558ms)
+✔ owner preview denies a replacement fixture and reports failure without claiming a tracker (12494.6064ms)
+✔ private Studio preserves case context, original sources and a settled workbook across two pinned SDK turns (13246.5039ms)
+✔ workspace completes after twelve reads, protects the final step and rejects a duplicate admission (12308.3426ms)
+✔ the opt-in extended profile allows 24 steps and 16 original reads within the same reservation and protects its final step (14514.0167ms)
+✔ parallel readDocument calls in one model step are serialized and a batch crossing the allowance is refused before execution (13515.7437ms)
+✔ reader closure during a live turn charges the started selection and refuses the queued ones as closed (12574.3511ms)
+✔ a reader that stops itself after a failed selection is not charged for queued requests that never reach parser execution (15860.506ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: Timeline task deadline exceeded[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-0I8oOh/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: Timeline task deadline exceeded
+        at #checkDocumentTurn (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:745:31)
+        at #bound (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:735:42)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:795:22)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '3a94afaf-336b-45f2-92f7-f31a66fa1efd',
+    requestId: '3a94afaf-336b-45f2-92f7-f31a66fa1efd',
+    idempotencyKey: 'ccb47067-3f2a-495b-a1d7-51667d9dee9b',
+    metadata: undefined,
+    error: 'Timeline task deadline exceeded'
+  }
+
+
+✔ at the turn deadline queued reads get the structured refusal and the unanswered selection stays charged with the lane closed (11971.9443ms)
+✔ a selection the reader refuses before its execution boundary is not charged and the next selection runs (9987.118ms)
+✔ after reader self-closure a failing status call cannot cause a second charge (6194.9493ms)
+✔ after reader self-closure a stalled status call cannot hold a read past the turn deadline (6642.2545ms)
+✔ a reader call that fails in transport stays charged as uncertain and nothing else runs in the turn (6525.0925ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: Timeline task deadline exceeded[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-4bxQzb/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: Timeline task deadline exceeded
+        at #checkDocumentTurn (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:745:31)
+        at #bound (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:735:42)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:795:22)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: '51e8c540-f2db-44d1-af12-47db6c8a4947',
+    requestId: '51e8c540-f2db-44d1-af12-47db6c8a4947',
+    idempotencyKey: 'e3c625ac-a37a-4575-8fe3-f86ece1e58a7',
+    metadata: undefined,
+    error: 'Timeline task deadline exceeded'
+  }
+
+
+✔ a reader call that never answers stays charged as uncertain and nothing else runs in the turn (7618.8362ms)
+✔ cancellation while reads are queued charges only the started selection and a partial reply is never served as complete (10154.3198ms)
+✔ a settled reply longer than the preview is labelled as a preview and retrievable in full without a model call (16506.2085ms)
+✔ formatting-only production stays template-only but cannot waive evidence the brief cites (5663.647ms)
+✔ a read issued in the same native batch before the proposal counts toward its evidence scope (5749.1126ms)
+✔ a read issued in the same native batch after the proposal counts toward its evidence scope (5611.3298ms)
+✔ an evidence read through the equivalent path ././source-02.txt counts as inspecting its canonical source (5579.5964ms)
+✔ an evidence read through the equivalent path sub/../source-02.txt counts as inspecting its canonical source (10967.5525ms)
+✔ an evidence read through the equivalent path .//source-02.txt counts as inspecting its canonical source (5762.8247ms)
+✔ a read refused outside the turn's own root never counts as an inspection (6824.3028ms)
+✔ a saved proposal that withholds cited evidence cannot start the Writer and keeps its digest; a valid formatting-only proposal still starts (6694.5982ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: simulated scope lookup failure Error[0m
+
+      at proposalEvidenceScope (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:109:45)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1087:23)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:156:16)
+      at withInvocationScope (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:153:26)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:310:40)
+      at runInInvocation (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:310:23)
+      at enter (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1079:12)
+      at enterStarted (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1104:18)
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: simulated scope lookup failure Error[0m
+
+      at proposalEvidenceScope (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:109:45)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1087:23)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:156:16)
+      at withInvocationScope (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:153:26)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:310:40)
+      at runInInvocation (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:310:23)
+      at enter (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1079:12)
+      at enterStarted (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1104:18)
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mUncaught Error: simulated scope lookup failure Error[0m
+
+      at proposalEvidenceScope (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:109:45)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1087:23)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:156:16)
+      at withInvocationScope (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/tracing/tracer.ts:153:26)
+      at null.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:310:40)
+      at runInInvocation (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:310:23)
+      at enter (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1079:12)
+      at enterStarted (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1104:18)
+
+
+✔ Writer admission fails closed when the evidence-scope lookup cannot complete, including for alias and inspection contradictions (6484.8634ms)
+✔ one Think turn saves up to three independent proposals, each bound to its own output, files and digest (6875.4611ms)
+✔ overlapping Writer starts for two proposals are admitted against one case budget (6759.2858ms)
+✔ a Sol primary-agent turn uses Sol for every call, records its settings, settles at Sol rates and stays recoverable after a Luna deployment (14672.8952ms)
+✔ inspections beyond the 40-row activity log still count toward the evidence scope (7517.5934ms)
+✖ SIM-KESTREL company fixtures register as one coherent case under the extended profile (8549.5682ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: inference refused: input too large (about 38881 tokens; limit 32000)[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-YXCqYx/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: inference refused: input too large (about 38881 tokens; limit 32000)
+        at #dispatch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:761:13)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:803:26)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:726:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56)
+        at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-YXCqYx/entry.js:235677:22),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'c33bd13a-ec9a-4649-b724-7da4a30f013d',
+    requestId: 'c33bd13a-ec9a-4649-b724-7da4a30f013d',
+    idempotencyKey: '05540b1c-9390-4c0d-b892-75eb58f4e49f',
+    metadata: undefined,
+    error: 'inference refused: input too large (about 38881 tokens; limit 32000)'
+  }
+
+
+✔ a settled partial workbook is available and supplies verified draft context to the follow-up (8501.1647ms)
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mTask run "chat_b8b9f5ca-9404-4d3e-b0cb-d48ddbfed745" (definition "__cf_internal_chat_turn") failed: Error: test failure before provider dispatch[0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mError on server: Error: test failure before provider dispatch[0m
+
+      at Wrapper.beforeTurn (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:205:13)
+      at Wrapper.enter (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1075:21)
+      at Wrapper.enterStarted [as beforeTurn] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1104:18)
+      at Wrapper._prepareInferenceInvocation (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@cloudflare/think/src/think.ts:7536:40)
+      at async Wrapper._runInferenceLoop (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@cloudflare/think/src/think.ts:7397:20)
+      at async programmaticBody (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@cloudflare/think/src/think.ts:13197:30)
+      at async Wrapper.keepAliveWhile (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:3582:14)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-JcJsc0/entry.js:73346:23)
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mOverride onError(error) to handle server errors[0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'ca2ce4f6-f93e-4195-b76c-6de1784afbd1',
+    requestId: 'ca2ce4f6-f93e-4195-b76c-6de1784afbd1',
+    idempotencyKey: 'zero-1',
+    metadata: undefined,
+    error: 'test failure before provider dispatch'
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mTask run "chat_d56ae789-4ca2-4592-b14e-e93649d8f43d" (definition "__cf_internal_chat_turn") failed: Error: test failure before provider dispatch[0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mError on server: Error: test failure before provider dispatch[0m
+
+      at Wrapper.beforeTurn (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/entry.ts:205:13)
+      at Wrapper.enter (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1075:21)
+      at Wrapper.enterStarted [as beforeTurn] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:1104:18)
+      at Wrapper._prepareInferenceInvocation (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@cloudflare/think/src/think.ts:7536:40)
+      at async Wrapper._runInferenceLoop (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@cloudflare/think/src/think.ts:7397:20)
+      at async programmaticBody (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@cloudflare/think/src/think.ts:13197:30)
+      at async Wrapper.keepAliveWhile (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/index.ts:3582:14)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-JcJsc0/entry.js:73346:23)
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mOverride onError(error) to handle server errors[0m
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'b13ac2b4-fb06-432a-8d53-09782ec6a9d4',
+    requestId: 'b13ac2b4-fb06-432a-8d53-09782ec6a9d4',
+    idempotencyKey: 'zero-2',
+    metadata: undefined,
+    error: 'test failure before provider dispatch'
+  }
+
+
+✔ zero-dispatch releases return execution slots while active, dispatched and unknown usage occupy them (9351.6722ms)
+✔ Studio resolves an interrupted POST across reload, reusing the original key and dispatching once (8076.2214ms)
+ℹ tests 84
+ℹ suites 0
+ℹ pass 82
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 418332.4286
+
+✖ failing tests:
+
+test at scripts\think-rt\workspace.test.mjs:102:1
+✖ registered TXT sources stay readable by catalog path in a later review turn that inspects the produced DOCX (10659.3971ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-12-03.3'
+  - '2026-12-01.2'
+              ^
+  
+      at TestContext.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/workspace.test.mjs:150:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-03.3',
+    expected: '2026-12-01.2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts\think-rt\workspace.test.mjs:1313:1
+✖ SIM-KESTREL company fixtures register as one coherent case under the extended profile (8549.5682ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      [
+  +     'kst204-protocol-v3.0-excerpt.txt',
+  +     'reference',
+  -     'T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx',
+  -     'template',
+        false
+      ],
+      [
+        'ks07-rmv04-visit-worksheet.txt',
+        'evidence',
+  ...
+      [
+  +     'T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx',
+  +     'template',
+  -     'kst204-protocol-v3.0-excerpt.txt',
+  -     'reference',
+        false
+      ]
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/user/Documents/nomadcoders/Mira/scripts/think-rt/workspace.test.mjs:1344:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'kst204-protocol-v3.0-excerpt.txt', 'reference', false ], [ 'ks07-rmv04-visit-worksheet.txt', 'evidence', true ], [ 'ks07-correspondence.txt', 'evidence', false ], [ 'T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx', 'template', false ] ],
+    expected: [ [ 'T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx', 'template', false ], [ 'ks07-rmv04-visit-worksheet.txt', 'evidence', true ], [ 'ks07-correspondence.txt', 'evidence', false ], [ 'kst204-protocol-v3.0-excerpt.txt', 'reference', false ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+think-rt rc=1

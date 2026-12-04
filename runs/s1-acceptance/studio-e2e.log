@@ -1,0 +1,50 @@
+PASS  echo runtime (this test never calls a model)
+PASS  case created
+PASS  upload without a valid acknowledgement -> 403  (403)
+PASS  acknowledgement text and expiry returned
+PASS  upload A_feasibility.docx (reference)  (201)
+PASS  upload B_D11_blank.docx (template)  (201)
+PASS  upload C_gate2_draft.docx (reference)  (201)
+PASS  duplicate file name refused  (409)
+PASS  writer run accepted  (202 {"runId":"8c9353bf-09d7-40a3-b538-8675fde4195c","role":"writer","status":"stagin)
+PASS  fault-injection fields in a Studio request are ignored (server decides)
+PASS  writer run collected  status=collected
+PASS  run is marked simulated (echo)
+PASS  artifact downloads with matching SHA-256
+PASS  run id from another case is refused (record-based access)
+PASS  artifact name outside the run's records is refused
+PASS  preview exists for the DOCX deliverable  {"initMs":70511,"agentMs":0,"collectMs":3070,"previewMs":1049}
+PASS  preview is a PDF served inline
+PASS  judge run accepted  (202 {"runId":"judge-469de7ba-b7c7-4627-a362-1befa93c55af","role":"judge","status":"staging","limitUsd":1)
+PASS  judge run collected with findings.json + findings.md  status=collected
+PASS  judge findings parsed and marked as simulated by the runtime view
+PASS  judge lineage points to the reviewed run
+PASS  explicit outcome: succeeded runs expose outcome=succeeded and usable artifacts
+PASS  Judge finding ids are namespaced JF-nn (never confused with CRA follow-up F-nn)
+diag status judge/writer 200 200 len 3377 4573
+PASS  judge container: document-review + document Skills present, no writer task Skill
+PASS  writer container still has its task Skills (control)
+PASS  revision accepted (owner-selected findings only)  (202 {"runId":"rev-df7d5f5b-04de-4a74-9d2f-1fc5f33d304f","role":"revision","status":"staging","limitUsd":)
+PASS  revision run collected as a NEW isolated run with lineage  status=collected
+PASS  revision notes delivered
+PASS  server refuses a revision whose base is a Judge run (lineage validated server-side)  (409)
+PASS  server refuses finding ids the owner was never shown (Judge ids are JF-nn)  (400)
+PASS  revision without a selected finding is refused
+PASS  run review: the Writer's notes.md is not staged for the Judge by default  (writer produced notes.md: false)
+PASS  upload review: a file cannot be both target and source  (400)
+PASS  upload review: files outside the case are refused  (400)
+PASS  upload review accepted  (202 {"runId":"judge-4bca44a6-a630-4165-8b36-db6be41334a8","role":"judge","status":"staging","limitUsd":1)
+PASS  upload review collected, no lineage  status=collected
+PASS  upload review staged exactly the selected files
+PASS  case view carries typed findings, coverage, the claimed basis and the recorded inputs
+PASS  upload review cannot be revised (review only)  (409)
+PASS  upload review container: document-review + document Skills, no writer task Skill
+PASS  document-only upload review is labelled internal review, with no basis conflict
+PASS  run review with a scope is accepted and the scope is recorded  (202)
+PASS  case keeps every run (writer, judge, revision) and the original artifacts
+PASS  budget view present (estimate, spent/reserved/remaining)
+PASS  acknowledgements recorded with timestamps
+PASS  case appears in the case list
+
+case case-bc3c5267-e99c-443d-aabf-9a89ab4c06db
+46/46 passed

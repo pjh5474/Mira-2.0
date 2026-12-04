@@ -1,0 +1,38 @@
+{
+  "draftSha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7",
+  "readerSha256": "3f8bda0318db73e28dff309a7774f6873d222d178e11b918f651b27d394d25ca",
+  "pythonDocxVersion": "1.2.0",
+  "selections": [
+    {
+      "selection": {},
+      "result": {
+        "location": "DOCX body outline",
+        "text": "Block 1 (Title): Site monitoring follow-up\nBlock 2 (Normal): Study: SIM-LINDEN    Site: LN-014    Contact date: 18 November 2035\nBlock 3 (Heading 1): Purpose\nBlock 4 (Normal): Record the evidence reviewed and the actions requiring follow-up after a site contact.\nBlock 5 (Heading 1): Evidence reviewed\nBlock 6 (Normal): Monitoring follow-up call held 18 November 2035. On that date the site coordinator sent the updated \nBlock 7 (Heading 1): Action tracker\nBlock 8: table 1\nBlock 9 (Heading 1): Human review\nBlock 10 (Normal): CRA signature: ____________________    Review date: ____________________\nBlock 11 (Normal): For internal review. Follow the applicable approval process before filing.",
+        "limitations": "Main document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included.",
+        "truncated": false
+      }
+    },
+    {
+      "selection": {
+        "table": 1
+      },
+      "result": {
+        "location": "Body table 1",
+        "text": "R1C1: Actions / evidence | R1C2: Responsible role | R1C3: Target date | R1C4: Disposition\nR2C1: Request that the site confirm and provide evidence of backup coordinator training on the revised process. | R2C2: Site coordinator (agreed contact) | R2C3: 25 November 2035 | R2C4: Open – not verified. Human review required.",
+        "limitations": "Main document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included. Merge aliases refer to the originating cell.",
+        "truncated": false
+      }
+    },
+    {
+      "selection": {
+        "block": 6
+      },
+      "result": {
+        "location": "Body blocks 6–11",
+        "text": "Block 6: Monitoring follow-up call held 18 November 2035. On that date the site coordinator sent the updated training register and the CRO reviewer acknowledged receipt the same day. The register does not show whether the backup coordinator completed training on the revised process; completion has not been verified and remains open for human review. The site coordinator agreed to provide confirmation by 25 November 2035. No approval or signature was issued during the call. Source: visit-evidence.txt, lines 1–6.\nBlock 7: Action tracker\nBlock 8: [table]\nBlock 9: Human review\nBlock 10: CRA signature: ____________________    Review date: ____________________\nBlock 11: For internal review. Follow the applicable approval process before filing.",
+        "limitations": "Main document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included.",
+        "truncated": false
+      }
+    }
+  ]
+}

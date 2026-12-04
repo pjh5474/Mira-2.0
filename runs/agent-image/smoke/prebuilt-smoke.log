@@ -1,0 +1,22 @@
+PASS  deployment is echo, paid off  {"runtime":"echo","paid":false}
+INFO  case 1: case-ffe4861c-3f3c-431b-b93b-6691102ce1f3
+PASS  writer 1 accepted  {"status":202,"body":"{\"runId\":\"96ab817c-a19d-407d-9c16-6a39e472fc63\",\"role\":\"writer\",\"status\":\"staging\",\"limitUsd\":1}"}
+PASS  writer 1: outcome succeeded  {"outcome":"succeeded","status":"collected","stageError":null}
+FAIL  writer 1: agentImage observed ok (image and baked manifest match)  null
+INFO  writer 1 init 14s startup {"provisioningS":12,"presetInstallS":null,"setupS":null,"readinessS":2,"stagingS":1.2,"steps":{}}
+PASS  judge 1 accepted  {"status":202,"body":"{\"runId\":\"judge-b878f2a0-d13e-4814-a82a-a7074efd7310\",\"role\":\"judge\",\"status\":\"staging\",\"limitUsd\":1}"}
+PASS  judge 1: outcome succeeded  {"outcome":"succeeded","status":"collected","stageError":null}
+FAIL  judge 1: agentImage observed ok (image and baked manifest match)  null
+INFO  judge 1 init 18s startup {"provisioningS":15,"presetInstallS":null,"setupS":null,"readinessS":3,"stagingS":1.8,"steps":{}}
+PASS  judge container: document-review and docx Skills present, no writer task Skill
+PASS  writer container: its task Skills present (control)
+INFO  case 2: case-9596cc87-7071-4a35-a398-2c63be21837f
+PASS  writer 2 accepted  {"status":202,"body":"{\"runId\":\"63f2b513-042b-42b7-b295-871dec945e0a\",\"role\":\"writer\",\"status\":\"staging\",\"limitUsd\":1}"}
+PASS  writer 2: outcome succeeded  {"outcome":"succeeded","status":"collected","stageError":null}
+FAIL  writer 2: agentImage observed ok (image and baked manifest match)  null
+INFO  writer 2 init 16s startup {"provisioningS":14,"presetInstallS":null,"setupS":null,"readinessS":2,"stagingS":1.1,"steps":{}}
+PASS  judge 2 accepted  {"status":202,"body":"{\"runId\":\"judge-230ec7a5-73af-4612-9752-8e6145f70d62\",\"role\":\"judge\",\"status\":\"staging\",\"limitUsd\":1}"}
+PASS  judge 2: outcome succeeded  {"outcome":"succeeded","status":"collected","stageError":null}
+FAIL  judge 2: agentImage observed ok (image and baked manifest match)  null
+INFO  judge 2 init 18s startup {"provisioningS":14,"presetInstallS":null,"setupS":null,"readinessS":4,"stagingS":2.2,"steps":{}}
+11/15 checks passed

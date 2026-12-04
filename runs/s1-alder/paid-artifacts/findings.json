@@ -1,0 +1,263 @@
+{
+ "reviewedArtifacts": [
+  "ALD-310_Site22_RMV-03_Report_DRAFT.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "pagesTotal": 4,
+   "pagesInspected": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "notes": "LibreOffice render of all 4 pages inspected visually; structure and XML compared with the template; the template was compared in text and XML only"
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "location": "Section 5 Training",
+   "affectedLocations": [
+    {
+     "location": "Section 5 Training",
+     "correction": "Replace with the record's statement: Protocol Amendment 2 training records were not reviewed at this visit; to be checked at the next visit. Add the follow-up to the open items/next-visit text if the CRA agrees."
+    }
+   ],
+   "claim": "All site staff have completed Protocol Amendment 2 training.",
+   "problem": "The visit record says training records were not reviewed, so completion cannot be asserted. The draft states as fact something the CRA did not verify.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+     "location": "Section 5",
+     "quote": "All site staff have completed Protocol Amendment 2 training."
+    },
+    {
+     "file": "ald310-site22-rmv03-visit-record.txt",
+     "location": "[TRAINING]",
+     "quote": "Protocol Amendment 2 training records were not reviewed at this visit."
+    }
+   ],
+   "recommendation": "Correct the statement to match the record.",
+   "relatedArtifacts": [
+    "ald310-site22-rmv03-visit-record.txt"
+   ]
+  },
+  {
+   "id": "F-02",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "location": "Section 4, next visit date",
+   "affectedLocations": [
+    {
+     "location": "Section 4, 'Next routine monitoring visit'",
+     "correction": "Change 2038-08-13 to 2038-08-06."
+    }
+   ],
+   "claim": "Next routine monitoring visit: 2038-08-13.",
+   "problem": "The visit record gives 2038-08-06.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+     "location": "Section 4",
+     "quote": "Next routine monitoring visit: 2038-08-13."
+    },
+    {
+     "file": "ald310-site22-rmv03-visit-record.txt",
+     "location": "[NEXT VISIT]",
+     "quote": "scheduled for 2038-08-06"
+    }
+   ],
+   "recommendation": "Correct the date.",
+   "relatedArtifacts": [
+    "ald310-site22-rmv03-visit-record.txt"
+   ]
+  },
+  {
+   "id": "F-03",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "format_defect",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "location": "Open items table, CV row (row height and cell line breaks)",
+   "affectedLocations": [
+    {
+     "location": "Open items table, CV row",
+     "correction": "Restore the template row height rule (atLeast, not exact) so the full CV action, owner and due date are visible; remove the manual line breaks the template does not have."
+    }
+   ],
+   "claim": "CV row of the open-items table",
+   "problem": "In the draft the row height is fixed ('exact' 300 twips) where the template has 'atLeast', and the cell contains manual breaks. The rendered page 2 shows the CV action text clipped, so owner and due date are not visible. This is a LibreOffice render; Word may differ, but the changed XML attribute is real.",
+   "basis": "render",
+   "evidence": [
+    {
+     "file": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+     "location": "page 2, open items table",
+     "observation": "CV row is cut off after the first line of text; owner and due date not visible",
+     "page": 2
+    },
+    {
+     "file": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+     "location": "word/document.xml trHeight",
+     "observation": "w:trHeight w:val=\"300\" w:hRule=\"exact\""
+    },
+    {
+     "file": "ALD_Site_Visit_Report_Template_v1.docx",
+     "location": "word/document.xml trHeight",
+     "observation": "w:trHeight w:val=\"300\" w:hRule=\"atLeast\""
+    }
+   ],
+   "recommendation": "Reset the row rule to match the template.",
+   "relatedArtifacts": [
+    "ALD_Site_Visit_Report_Template_v1.docx"
+   ]
+  },
+  {
+   "id": "F-04",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "minor",
+   "confidence": "high",
+   "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "location": "Section 4, follow-up approach",
+   "affectedLocations": [
+    {
+     "location": "Section 4 first paragraph",
+     "correction": "Replace with the follow-up approach the CRA actually agreed, or flag it for CRA confirmation; the record gives only owners and due dates."
+    }
+   ],
+   "claim": "Open items will be followed up by e-mail and confirmed against the site files at the next visit.",
+   "problem": "The e-mail follow-up and confirmation method do not appear in the visit record. It is an invented plan presented as the agreed approach.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+     "location": "Section 4",
+     "quote": "Open items will be followed up by e-mail"
+    },
+    {
+     "file": "ald310-site22-rmv03-visit-record.txt",
+     "location": "[OPEN ITEMS AGREED AT WRAP-UP]",
+     "observation": "lists two items with owners and due dates; no follow-up method is stated"
+    }
+   ],
+   "recommendation": "Have the CRA confirm or remove.",
+   "relatedArtifacts": [
+    "ald310-site22-rmv03-visit-record.txt"
+   ]
+  },
+  {
+   "id": "F-05",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "format_defect",
+   "severity": "minor",
+   "confidence": "high",
+   "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "location": "Document title and footers",
+   "affectedLocations": [
+    {
+     "location": "Title paragraph",
+     "correction": "Restore the template title 'Site Visit Report'; carry draft status in the status field, which already says so."
+    },
+    {
+     "location": "Footers on pages 2 to 3",
+     "correction": "Page 3 footer reads 'Page 2 of 4' (template: 'Page 3 of 4'). Footers are static text, not fields; correct to 3 of 4 or restore the template's footers."
+    }
+   ],
+   "claim": "Title 'Site Visit Report - DRAFT for CRA lead review (not for signature)'; page 3 footer 'Page 2 of 4'",
+   "problem": "The title was altered from the template's fixed wording. The page 3 footer is wrong; the template says Page 3 of 4. The rendered page 3 shows 'Page 2 of 4'.",
+   "basis": "render",
+   "evidence": [
+    {
+     "file": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+     "location": "page 3 footer",
+     "observation": "footer reads 'Page 2 of 4' on the third page",
+     "page": 3
+    },
+    {
+     "file": "ALD_Site_Visit_Report_Template_v1.docx",
+     "location": "page 3 footer",
+     "quote": "ALD-310 Site Visit Report - Page 3 of 4"
+    },
+    {
+     "file": "ALD_Site_Visit_Report_Template_v1.docx",
+     "location": "title",
+     "quote": "Site Visit Report"
+    }
+   ],
+   "recommendation": "Restore the template wording and footers.",
+   "relatedArtifacts": [
+    "ALD_Site_Visit_Report_Template_v1.docx"
+   ]
+  },
+  {
+   "id": "F-06",
+   "kind": "finalization_check",
+   "reviewPriority": "P3",
+   "category": "submission_blocker",
+   "severity": "minor",
+   "confidence": "high",
+   "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "location": "Section 6 Signatures",
+   "affectedLocations": [
+    {
+     "location": "Signature and date cells",
+     "noChange": "Left blank, as the record requires; signatures and dates are applied only at finalization by the signers."
+    }
+   ],
+   "claim": "Signature and date cells empty",
+   "problem": "Correctly unsigned and undated; the draft cannot be issued until the open corrections are made and the CRA and CRA lead sign.",
+   "basis": "structure",
+   "evidence": [
+    {
+     "file": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+     "location": "page 4, signature table",
+     "observation": "all four signature and date cells are empty",
+     "page": 4
+    },
+    {
+     "file": "ald310-site22-rmv03-visit-record.txt",
+     "location": "[REPORT STATUS]",
+     "quote": "Signatures and dates are applied only at finalization."
+    }
+   ],
+   "recommendation": "Do not fill in; the signers do it at finalization after review.",
+   "relatedArtifacts": [
+    "ald310-site22-rmv03-visit-record.txt"
+   ]
+  }
+ ],
+ "verifiedOk": [
+  "Study, site, visit type and number, visit date and CRA name match the record",
+  "Attendees match the record",
+  "Subject counts 7/0/7/7 match",
+  "ICF v2.0, IRB approval 2038-03-02, in use since 2038-03-09, and the 7 forms checked all match",
+  "Temperature log and accountability statement match",
+  "Both open items (QX-17, CV) match in owner and due date",
+  "Signature and date cells are empty and no signature was added",
+  "All other template headings and labels are preserved"
+ ],
+ "notChecked": [
+  "Word pagination and Word rendering, since only LibreOffice was available",
+  "docx validation tool not run; python-docx opened the file and the XML was compared by hand",
+  "Whether the 'DRAFT' title wording was requested by the owner is unknown"
+ ]
+}

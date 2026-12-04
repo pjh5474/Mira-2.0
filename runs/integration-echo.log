@@ -1,0 +1,45 @@
+PASS  [config] deployment is echo with paid execution disabled  {"runtime":"echo","paid":false,"seeding":false,"budget":{"perRunUsd":1,"perCaseUsd":2,"minStartUsd":0.25}}
+INFO  [I1] {"caseId":"case-6419e0d1-88c3-460f-8150-ee54ae9c1a39"}
+INFO  [I2] {"caseId":"case-6d108c0b-2af8-499c-9571-3ff7d70207eb","how":"stop"}
+INFO  [I3] {"caseId":"case-ec77627b-6f7c-4b89-8c92-9905072c7bc3","how":"abort"}
+PASS  [I1] 4 simultaneous identical starts: exactly one admitted (202), the rest refused as duplicate_active (409)  [202,409,409,409]
+PASS  [I1] a different request in the same case is admitted  202
+INFO  [I3] {"interruptStatus":200,"interruptBody":{"aborted":true}}
+INFO  [I2] {"interruptStatus":200,"interruptBody":{"ms":5093,"containerRunning":false}}
+INFO  [I3] {"outcome":"aborted","status":"settled","execution":{"status":"unanswered","reason":"aborted"},"collectError":"roundtrip script failed (1): Traceback (most recent call last):\n  File \"/workspace/runs/ea28b97f-1f71-4433-8578-6552cd047714/work/roundtrip.py\", line 5, in <module>\n    from docx import Document\nModuleNotFoundError: No module named 'docx'\n","stageError":null,"partial":false,"artifacts":0,"ledger":{"reservedUsd":1,"spentUsd":0,"settled":true,"unreconciled":false,"uncertain":false,"reconciled":false,"outcome":"aborted"}}
+PASS  [I3] interrupted run (abort) reaches a terminal non-success outcome and is shown finished  {"outcome":"aborted"}
+PASS  [I3] its artifacts (if any) are not usable and the UI view says so  {"partial":false,"usable":false}
+PASS  [I3] the ledger settled it (no stuck reservation); echo spend is $0 and not uncertain  {"reservedUsd":1,"spentUsd":0,"settled":true,"unreconciled":false,"uncertain":false,"reconciled":false,"outcome":"aborted"}
+PASS  [I3] Judge review of this run is refused (409): partial/failed/lost runs are not eligible  {"error":"the run did not finish successfully; partial artifacts are not reviewed by the normal workflow"}
+PASS  [I3] deployed record: outcome set, artifactsAvailable false, no pending ledger intent  {"outcome":"aborted","avail":false}
+PASS  [I3] guard job ended: tick counter constant for >2 guard periods, endedAt recorded, nothing pending  {"ticksBefore":3,"ticksAfter":3,"endedAt":true,"ledgerPending":false}
+PASS  [I1] writer run: outcome succeeded, finished, usable artifacts, not partial  {"status":"collected","outcome":"succeeded"}
+PASS  [I1] terminal-state consistency: execution done, artifacts present, ledger settled with outcome collected and $0 (echo)  {"reservedUsd":1,"spentUsd":0,"settled":true,"unreconciled":false,"uncertain":false,"reconciled":false,"outcome":"collected"}
+PASS  [I1] deployed record agrees: outcome succeeded, artifactsAvailable, no partial flag, no pending ledger intent  {"outcome":"succeeded","ledgerPending":false}
+PASS  [I1] limited-verification presentation: the verification block carries a level and lists deliverables it did not check  {"level":"limited","limitedBecause":["edited.docx: template has no content controls: structure skeleton compared instead","edited.docx: table and paragraph counts equal the template (soft check failed)"],"notPerformedFor":["edited.pdf","page-1.png"]}
+PASS  [I1] guard job ended: tick counter constant for >2 guard periods, endedAt recorded, nothing pending  {"ticksBefore":6,"ticksAfter":6,"endedAt":true,"ledgerPending":false}
+PASS  [I1] Judge of a successful run accepted  202
+PASS  [I1] Judge run succeeded with JF-nn finding ids and no schema error  {"outcome":"succeeded","ids":["JF-01","JF-02"]}
+PASS  [I1] a Judge run cannot itself be reviewed (409)  409
+PASS  [I1] Judge-to-base lineage: revising run B with a Judge run that reviewed run A is refused (409)  {"error":"the Judge run did not review this base run (lineage mismatch)"}
+PASS  [I1] a Judge run as the revision base is refused (409)  the base run must be a writer or revision run, not a Judge run
+PASS  [I1] finding ids the owner was never shown (F-nn instead of JF-nn) are refused (400)  {"error":"unknown finding ids (Judge findings are JF-nn)","ids":["F-02"]}
+PASS  [I1] a finding both applied and rejected is refused (400)  400
+PASS  [I1] a valid revision is accepted (202)  {"runId":"rev-dc0c32fb-5551-479a-9a43-88f2df71975a","role":"revision","status":"staging","limitUsd":1}
+PASS  [I1] revision run succeeded as a new run with lineage to the base  {"outcome":"succeeded"}
+PASS  [I1] second writer run also finished consistently  {"outcome":"succeeded"}
+PASS  [I1] reconcile of a clean settled run: refused (nothing_to_reconcile)  {"ok":false,"reason":"nothing_to_reconcile"}
+PASS  [I1] reconcile without reason and evidence: refused  {"ok":false,"reason":"reason_and_evidence_required"}
+PASS  [I1] reconcile of an unknown case: 404  404
+PASS  [I1] reconcile with the Studio token: 401  401
+PASS  [I1] ledger read route returns accounting without instructions text  [{"role":"writer","settled":true,"spent":0,"outcome":"collected"},{"role":"writer","settled":true,"spent":0,"outcome":"collected"},{"role":"judge","settled":true,"spent":0,"outcome":"collected"},{"role":"revision","settled":true,"spent":0,"outcome":"collected"}]
+INFO  [I2] {"outcome":null,"status":"staging","execution":{"status":"pending"},"collectError":null,"stageError":null,"partial":false,"artifacts":0,"ledger":{"reservedUsd":1,"spentUsd":null,"settled":false,"unreconciled":false,"uncertain":false,"reconciled":false,"outcome":null}}
+FAIL  [I2] interrupted run (stop) reaches a terminal non-success outcome and is shown finished  {"outcome":null}
+PASS  [I2] its artifacts (if any) are not usable and the UI view says so  {"partial":false,"usable":false}
+FAIL  [I2] the ledger settled it (no stuck reservation); echo spend is $0 and not uncertain  {"reservedUsd":1,"spentUsd":null,"settled":false,"unreconciled":false,"uncertain":false,"reconciled":false,"outcome":null}
+PASS  [I2] Judge review of this run is refused (409): partial/failed/lost runs are not eligible  {"error":"the run did not finish successfully; partial artifacts are not reviewed by the normal workflow"}
+PASS  [I2] deployed record: outcome set, artifactsAvailable false, no pending ledger intent  {"outcome":null,"avail":false}
+FAIL  [I2] guard job ended: tick counter constant for >2 guard periods, endedAt recorded, nothing pending  {"ticksBefore":40,"ticksAfter":43,"endedAt":false,"ledgerPending":false}
+
+32/35 integration checks passed
+exit 1

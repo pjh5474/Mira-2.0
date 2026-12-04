@@ -1,0 +1,47 @@
+{
+ "source": "runs/s3/deploy/s3-deployed-check-2.json",
+ "deployment": "f849647d-3d72-42c5-96db-4f84765e558c",
+ "case": "case-ea04d977-e720-4f51-ae0a-5395a7ddde22",
+ "originalResult": "22/24",
+ "w1": {
+  "corrected": "no hard failure and level not 'failed' (limited is truthful: templates without content controls)",
+  "pass": true,
+  "observed": {
+   "level": "limited",
+   "failed": [],
+   "limited": [
+    "pl04-followup-letter.docx: template has no content controls: structure skeleton compared instead",
+    "pl04-action-log.docx: template has no content controls: structure skeleton compared instead",
+    "pl04-action-log.docx: table and paragraph counts equal the template (soft check failed)",
+    "pl04-action-log.docx: table grid (tables, rows, cells) identical to the template (soft check failed)"
+   ]
+  }
+ },
+ "inherited": {
+  "corrected": "every binding inherited; template digest equals the case file digest, or null for a template-less output",
+  "pass": true,
+  "observed": {
+   "mode": "bound",
+   "bindings": [
+    {
+     "name": "pl04-followup-letter.docx",
+     "template": "plv-followup-letter-template.docx",
+     "templateSha256": "7f0f703c91c08379d47d6747a23f7c8d33343684e684604e4adabc865d62129f",
+     "basis": "inherited"
+    },
+    {
+     "name": "pl04-action-log.docx",
+     "template": "plv-action-log-template.docx",
+     "templateSha256": "5dd5d5fe340c5f82989101109110102c0a82e47bb197f8a7be06698e25acce4c",
+     "basis": "inherited"
+    },
+    {
+     "name": "visit-summary.md",
+     "template": null,
+     "templateSha256": null,
+     "basis": "inherited"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,90 @@
+{
+  "runId": "8d638d1a-7534-4b0f-a6dc-8a3653b2bad2",
+  "role": "writer",
+  "task": "custom-document-task",
+  "parentRunId": null,
+  "simulated": false,
+  "status": "collected",
+  "execution": {
+    "status": "done"
+  },
+  "restoration": "not-seeded",
+  "stageError": null,
+  "collectError": null,
+  "elapsedMs": 136339,
+  "finished": true,
+  "outcome": "succeeded",
+  "artifactsUsable": true,
+  "partial": false,
+  "timings": {
+    "initMs": 99241,
+    "agentMs": 27819,
+    "collectMs": 4027,
+    "previewMs": 2152
+  },
+  "usage": {
+    "cliCostUsd": 0.09049789999999999,
+    "estimatedCostUsd": 0.1090992,
+    "tokens": {
+      "inputTokens": 18,
+      "outputTokens": 2867,
+      "cacheReadTokens": 83972,
+      "cacheCreationTokens": 17999,
+      "messages": 7
+    },
+    "note": "estimate, not provider billing"
+  },
+  "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.0881087,
+    "abortReason": null
+  },
+  "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.109099,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+  },
+  "artifacts": [
+    {
+      "name": "site-visit-follow-up-revised.docx",
+      "size": 38769,
+      "sha256": "13dfd939e6530a3be6b4a2c312dabf833bab78cc23a5f9abac593108468ada65",
+      "previewable": true,
+      "kind": "office"
+    },
+    {
+      "name": "notes.md",
+      "size": 1516,
+      "sha256": "49fa91e0b676a08302ea6966e8fbd27b29a6e9c301d87bd28653040d87ffff8c",
+      "previewable": false,
+      "kind": "text"
+    }
+  ],
+  "verification": {
+    "ok": false,
+    "at": null,
+    "checks": [],
+    "level": "not_performed",
+    "failed": [],
+    "limitedBecause": [],
+    "notPerformedFor": [
+      "site-visit-follow-up-revised.docx",
+      "notes.md"
+    ],
+    "scope": "no deterministic verification was performed"
+  },
+  "findings": null,
+  "findingsError": null,
+  "caseBudget": {
+    "perCaseUsd": 2,
+    "spentUsd": 0.246524,
+    "reservedUsd": 0,
+    "remainingUsd": 1.753476,
+    "unreconciled": false,
+    "estimate": true
+  }
+}

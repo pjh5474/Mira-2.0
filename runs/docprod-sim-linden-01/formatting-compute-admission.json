@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-11-30T05:41:46.078Z",
+  "attribution": "Actual provider charges unknown. Every observed prior placement is charged full provisioned rates from instance creation to terminal timestamp; allowance for fourth is reserved in full before dispatch.",
+  "placements": [
+    {
+      "instanceId": "8b219ff1622e93e9b3fcfb2846c90eeccdda2141252a8c5b66c7a15cc902d60b",
+      "name": "9e7f9289-0611-47d8-9a7d-1cd4a4fe03e5",
+      "state": "stopped",
+      "createdAt": "2026-11-30T04:14:17.106Z",
+      "terminalAt": "2026-11-30T04:46:18.075Z",
+      "provisionedSeconds": 1921
+    },
+    {
+      "instanceId": "73b6657a31cd483b45807c8194ff773f55cbb0c5e5a4567e0918e6c40e8dfff7",
+      "name": "reader-think-04684a7c-5f60-454c-b0dd-48f859c8ae32",
+      "state": "failed",
+      "createdAt": "2026-11-30T05:15:05.474Z",
+      "terminalAt": "2026-11-30T05:15:24.872Z",
+      "provisionedSeconds": 20
+    },
+    {
+      "instanceId": "127bd6f78890421a270b94eb5a6f88a42a6ea3634a4c45b4f3d3c1114e09b3d9",
+      "name": "judge-e426c4c7-3286-4c4e-8f9a-e96bf393cd51",
+      "state": "failed",
+      "createdAt": "2026-11-30T05:16:07.583Z",
+      "terminalAt": "2026-11-30T05:30:13.193Z",
+      "provisionedSeconds": 846
+    }
+  ],
+  "rateUsdPerSecond": 0.00006112,
+  "priorSeconds": 2787,
+  "priorEstimateUsd": 0.17034143999999998,
+  "plannedAdditionalSeconds": 1320,
+  "estimateUsd": 0.25101984,
+  "allowanceUsd": 0.3,
+  "bufferUsd": 0.048980159999999995,
+  "caseModelCeilingUsd": 2,
+  "writerPerRunUsd": 1,
+  "caseSpendBeforeUsd": 0.13742500000000002,
+  "controls": {
+    "deadlineAfterStagingMinutes": 8,
+    "abortIfStillStagingOrUnsettledAfterMinutes": 14,
+    "networkAndTerminationBufferMinutes": 8,
+    "judgeDisabled": true
+  }
+}

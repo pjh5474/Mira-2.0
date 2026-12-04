@@ -1,0 +1,106 @@
+{
+ "id": "Q02",
+ "caseId": "case-7a4619be-433d-47c8-893e-3a42d5e9e525",
+ "text": "SIM-BETA는 2032-06-25 시점에 어떤 프로토콜 버전을 썼어?",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-c37c272c-e60c-4009-963f-08809530123b",
+  "submission": {
+   "submissionId": "77994113-a92c-423b-beab-b31ef2dd7b8c",
+   "idempotencyKey": "e1-Q02",
+   "requestId": "77994113-a92c-423b-beab-b31ef2dd7b8c",
+   "status": "pending",
+   "createdAt": 1795767852338,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 12855,
+ "submission": {
+  "submissionId": "77994113-a92c-423b-beab-b31ef2dd7b8c",
+  "idempotencyKey": "e1-Q02",
+  "requestId": "77994113-a92c-423b-beab-b31ef2dd7b8c",
+  "status": "completed",
+  "createdAt": 1795767852338,
+  "startedAt": 1795767852379,
+  "completedAt": 1795767861541,
+  "messageId": "ce0fcd23-dc26-44d1-8a35-0eefab9f3b31"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "SIM-BETA는 2032-06-25 시점에 어떤 프로토콜 버전을 썼어?",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "read",
+     "state": "output-error",
+     "input": "{\"path\":\"SIM-BETA_Protocol_Activation_Register.pdf\",\"limit\":200}"
+    },
+    {
+     "name": "ls",
+     "state": "output-available",
+     "input": "{\"path\":\"/workspace\"}"
+    },
+    {
+     "name": "ls",
+     "state": "output-available",
+     "input": "{\"path\":\"/\"}"
+    },
+    {
+     "name": "find",
+     "state": "output-available",
+     "input": "{\"path\":\"/\",\"pattern\":\"*.pdf\"}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-c37c272c-e60c-4009-963f-08809530123b",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 9504,
+  "outputTokens": 309,
+  "steps": 5,
+  "costUsd": 0.0035581499999999995
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-c37c272c-e60c-4009-963f-08809530123b",
+    "role": "think",
+    "label": "request:e1-Q02",
+    "startedAt": 1795767851799,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0036,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0036,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9964,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

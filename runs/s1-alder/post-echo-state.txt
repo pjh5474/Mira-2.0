@@ -1,0 +1,4 @@
+{"version":"326d9790-bd11-401e-a7e0-64d067b34005","runtime":"echo","paidExecution":false,"thinkEnabled":false,"thinkExperiment":null,"docProd":false,"workspace":false,"originals":false,"timeline":false,"judgeModel":"claude-sonnet-5-5","writerModel":"claude-sonnet-5-5","judgeEnabled":true,"maxTurns":60,"toolProfile":"full","budget":{"perRunUsd":1,"perCaseUsd":2,"minStartUsd":0.25},"runtimeFlags":{"runtime":"echo","paid":"false","think":"false"}}
+cases: 143
+ledger runs: 168 active: [] unreconciled: []
+container instances: 98 non-inactive: []

@@ -1,0 +1,46 @@
+﻿{
+    "instances":  [
+                      {
+                          "id":  "e55371b25d97d753ad41c3b50967bb6d3dd419efd4e80eabbe4f2206df5312f5",
+                          "name":  "8d638d1a-7534-4b0f-a6dc-8a3653b2bad2",
+                          "state":  "inactive",
+                          "location":  null,
+                          "version":  null,
+                          "created":  "2026-11-30T05:43:01.161Z"
+                      },
+                      {
+                          "id":  "127bd6f78890421a270b94eb5a6f88a42a6ea3634a4c45b4f3d3c1114e09b3d9",
+                          "name":  "judge-e426c4c7-3286-4c4e-8f9a-e96bf393cd51",
+                          "state":  "inactive",
+                          "location":  null,
+                          "version":  null,
+                          "created":  "2026-11-30T05:16:07.583Z"
+                      },
+                      {
+                          "id":  "73b6657a31cd483b45807c8194ff773f55cbb0c5e5a4567e0918e6c40e8dfff7",
+                          "name":  "reader-think-04684a7c-5f60-454c-b0dd-48f859c8ae32",
+                          "state":  "inactive",
+                          "location":  null,
+                          "version":  null,
+                          "created":  "2026-11-30T05:15:05.474Z"
+                      },
+                      {
+                          "id":  "8b219ff1622e93e9b3fcfb2846c90eeccdda2141252a8c5b66c7a15cc902d60b",
+                          "name":  "9e7f9289-0611-47d8-9a7d-1cd4a4fe03e5",
+                          "state":  "inactive",
+                          "location":  null,
+                          "version":  null,
+                          "created":  "2026-11-30T04:14:17.106Z"
+                      }
+                  ],
+    "writerTerminal":  {
+                           "state":  "failed",
+                           "updated_at":  "2026-11-30T05:47:40.406Z",
+                           "exit_code":  137
+                       },
+    "fourthPlacementSeconds":  280,
+    "priorPlacementSeconds":  2787,
+    "totalProvisionedSeconds":  3067,
+    "conservativeComputeEstimateUsd":  0.18745504,
+    "attribution":  "Actual provider-attributed compute remains unknown. Estimate uses full provisioned rate and verified creation-to-terminal intervals."
+}

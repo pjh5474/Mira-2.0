@@ -1,0 +1,59 @@
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mCloudflareAIError: Timeline task deadline exceeded[0m
+
+      at CloudflareAIError.fromCore (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:126:12)
+      at toAISDKError (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/errors.ts:151:25)
+      at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:77:15)
+      at async routed (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:22)
+      at async postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:22)
+      at async postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:3)
+      at async OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:50)
+      at null.<anonymous> (async file:///C:/Users/user/Documents/nomadcoders/Mira/.wrangler/tmp/dev-7n9zuQ/entry.js:235677:22)
+      at async doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/ai/src/middleware/wrap-language-model.ts:102:36)
+      at async tracer2.openSpan.boundToInvocation.boundToInvocation [as boundToInvocation] (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/observability/ai/wrapper/model.ts:95:30) {
+    cause: Error: Timeline task deadline exceeded
+        at #checkDocumentTurn (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:712:31)
+        at #bound (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:702:42)
+        at #invokeFetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:762:22)
+        at Object.fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/src/agents/project-agent.ts:693:139)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/core/transport.ts:632:62)
+        at Object.native (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/transport.ts:75:28)
+        at fetch (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/agents/src/models/ai-sdk/models/gateway.ts:221:53)
+        at postToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:98:28)
+        at postJsonToApi (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:31:9)
+        at OpenAIResponsesLanguageModel2.doStream (file:///C:/Users/user/Documents/nomadcoders/Mira/node_modules/@ai-sdk/openai/src/responses/openai-responses-language-model.ts:1663:56),
+    url: 'ai-gateway-binding-native',
+    requestBodyValues: undefined,
+    statusCode: undefined,
+    responseHeaders: undefined,
+    responseBody: undefined,
+    isRetryable: false,
+    data: undefined,
+    status: undefined,
+    code: 'unknown',
+    logId: undefined,
+    model: 'openai/v1/responses',
+    attempts: undefined,
+    Symbol(vercel.ai.error): true,
+    Symbol(vercel.ai.error.AI_APICallError): true
+  }
+
+
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1m[Think] Submission failed {[0m
+
+    submissionId: 'dd44d242-a728-4e45-95f8-1d81957cd34c',
+    requestId: 'dd44d242-a728-4e45-95f8-1d81957cd34c',
+    idempotencyKey: 'ae2add9d-ac3f-461a-b8de-3eae100d4971',
+    metadata: undefined,
+    error: 'Timeline task deadline exceeded'
+  }
+
+
+✔ at the turn deadline queued reads get the structured refusal and the unanswered selection stays charged with the lane closed (8207.0258ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10622.4692

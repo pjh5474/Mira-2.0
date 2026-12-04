@@ -1,0 +1,106 @@
+{
+  "runId": "8d638d1a-7534-4b0f-a6dc-8a3653b2bad2",
+  "task": "custom-document-task",
+  "runtime": "claude",
+  "model": "claude-sonnet-5-5",
+  "status": "collected",
+  "execution": {
+    "status": "done"
+  },
+  "artifactsAvailable": true,
+  "draftQuality": "not_assessed",
+  "submissionReadiness": "not_assessed",
+  "inputs": [
+    {
+      "name": "site-visit-follow-up.docx",
+      "size": 38766,
+      "sha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "site-visit-follow-up-revised.docx",
+      "kind": "deliverable",
+      "size": 38769,
+      "sha256": "13dfd939e6530a3be6b4a2c312dabf833bab78cc23a5f9abac593108468ada65",
+      "r2Key": "runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/artifacts/site-visit-follow-up-revised.docx",
+      "signatureOk": true,
+      "verifiedInR2": true,
+      "previewKey": "runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/previews/site-visit-follow-up-revised.docx.pdf",
+      "previewOfSha256": "13dfd939e6530a3be6b4a2c312dabf833bab78cc23a5f9abac593108468ada65"
+    },
+    {
+      "name": "notes.md",
+      "kind": "deliverable",
+      "size": 1516,
+      "sha256": "49fa91e0b676a08302ea6966e8fbd27b29a6e9c301d87bd28653040d87ffff8c",
+      "r2Key": "runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/artifacts/notes.md",
+      "signatureOk": null,
+      "verifiedInR2": true
+    },
+    {
+      "name": "r.docx",
+      "kind": "intermediate",
+      "size": 38769,
+      "sha256": "13dfd939e6530a3be6b4a2c312dabf833bab78cc23a5f9abac593108468ada65",
+      "r2Key": "runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/intermediate/r.docx",
+      "signatureOk": true,
+      "verifiedInR2": true
+    },
+    {
+      "name": "r.pdf",
+      "kind": "intermediate",
+      "size": 43062,
+      "sha256": "6ba848d1fe26d95b1e73671de2cd69d3291bf9f22934645596690e6c3a4f05b3",
+      "r2Key": "runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/intermediate/r.pdf",
+      "signatureOk": true,
+      "verifiedInR2": true
+    }
+  ],
+  "usage": {
+    "live": {
+      "inputTokens": 18,
+      "outputTokens": 2867,
+      "costUsd": 0.09049789999999999,
+      "events": 1
+    },
+    "sessionLog": {
+      "inputTokens": 18,
+      "outputTokens": 2867,
+      "cacheReadTokens": 83972,
+      "cacheCreationTokens": 17999,
+      "messages": 7
+    }
+  },
+  "toolCalls": 9,
+  "timings": {
+    "createdAt": 1796017380937,
+    "submittedAt": 1796017381091,
+    "seeded": "off",
+    "harnessSubmitAt": 1796017381091,
+    "stagedAt": 1796017480332,
+    "stageMs": 241,
+    "settledAt": 1796017508151,
+    "collectedAt": 1796017517430,
+    "probeMs": 1617,
+    "previewMs": 2152,
+    "collectMs": 4027
+  },
+  "judge": null,
+  "role": "writer",
+  "caseId": "case-6bab942c-d0ca-4484-9115-ae10be2ac1a7",
+  "limitUsd": 1,
+  "partialArtifacts": false,
+  "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 25.2.3.2 520(Build:2)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ncustom-document-task\ndocument-edit-smoke\ndocument-review\ndocument-revision\ndocx\npdf\nprotocol-deviation-report\nxlsx\n--- init\n308843.52 617557.29\nlog_mtime=1796017462 now=1796017509\napt 41s rc=0\npip 18s rc=0\nnpm-docx 2s rc=0\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+  "restoration": "not-seeded",
+  "costUsd": 0.1090992,
+  "sessionTrace": "05:44:43.422 TOOL Bash {\"command\": \"d=/workspace/runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d $d/input; cat $d/BRIEF.md\", \"timeout\": 600000}\n05:44:43.466 TOOL Skill {\"skill\": \"custom-document-task\"}\n05:44:43.567 RESULT Bash took_s 0.14  \n05:44:43.587 RESULT Skill took_s 0.12  \n05:44:44.745 TOOL Skill {\"skill\": \"docx\"}\n05:44:44.778 RESULT Skill took_s 0.03  \n05:44:45.698 TOOL Bash {\"command\": \"cd /workspace/runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/work; sha256sum ../input/*.docx; mkdir x; cd x; unzip -q ../../input/site-visit-follow-up.docx; ls word; grep -o 'Open[^<]*' word/d\n05:44:45.819 RESULT Bash took_s 0.12  ERROR\n05:44:47.940 TOOL Bash {\"command\": \"cd /workspace/runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/work; python3 -c \\\"import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall('x')\\\" ../input/site-visit-follow-up.docx; python3 -\n05:44:48.050 RESULT Bash took_s 0.11  \n05:44:52.674 TOOL Bash {\"command\": \"cd /workspace/runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/work; python3 - <<'E'\\nimport zipfile\\nsrc='../input/site-visit-follow-up.docx'; dst='../output/site-visit-follow-up-revised.docx'\\\n05:44:55.214 RESULT Bash took_s 2.54  \n05:44:57.619 TOOL Bash {\"command\": \"cd /workspace/runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/work; python3 - <<'E'\\nimport zipfile,re\\nt=lambda f:re.findall(r'<w:t[^>]*>([^<]*)',zipfile.ZipFile(f).read('word/document.xml').d\n05:44:57.689 RESULT Bash took_s 0.07  \n05:44:58.209 TOOL Read {\"file_path\": \"/workspace/runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/work/pg-1.jpg\"}\n05:44:58.232 RESULT Read took_s 0.02 IMAGE \n05:44:59.503 SAY Rendering checks out; I'm now writing notes.md.\n05:45:04.468 TOOL Bash {\"command\": \"cd /workspace/runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/output; cat > notes.md <<'E'\\n# Notes – site-visit-follow-up-revised.docx\\n\\n## Change made\\n- One edit in a copy: added `<w:b/>` t\n05:45:04.511 RESULT Bash took_s 0.04  \n05:45:07.885 SAY I made the one change: the disposition text \"Open – not verified. Human review required.\" is now bold in a copy of the draft. I checked the stored wording, the \n05:44:43.466 USAGE 7zqzyf in 2 out 217 cache_read 0 cache_create 9611\n05:44:45.698 USAGE bow2Xf in 4 out 252 cache_read 9611 cache_create 1581\n05:44:47.940 USAGE DQgMjW in 4 out 241 cache_read 11192 cache_create 3241\n05:44:52.674 USAGE cU3s7a in 2 out 792 cache_read 14433 cache_create 898\n05:44:58.209 USAGE o746g8 in 2 out 330 cache_read 15331 cache_create 845\n05:45:04.468 USAGE 6PrW1h in 2 out 647 cache_read 16176 cache_create 1053\n05:45:07.885 USAGE AYsSxJ in 2 out 388 cache_read 17229 cache_create 770\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/0f2fda68-ac3d-4c9f-a12e-5c6b73589f33.jsonl first 2026-11-30T05:44:40.316Z last 2026-11-30T05:45:07.885Z span_s 27.6 model_messages 7 tools {\"Bash\": 6, \"Skill\": 2, \"Read\": 1}\n",
+  "traceKeys": [
+    "runs/8d638d1a-7534-4b0f-a6dc-8a3653b2bad2/trace/session-0.jsonl"
+  ],
+  "outcome": "succeeded",
+  "guard": {
+    "lastCostUsd": 0.0881087,
+    "lastAt": 1796017501230
+  }
+}

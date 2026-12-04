@@ -1,0 +1,22 @@
+{
+ "id": "case-e503affc-6850-49c1-a515-3d5f2926649f",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "a4945b0e-7e9e-4db9-b7cd-a01ab2895c32",
+   "role": "writer",
+   "label": "custom-document-task",
+   "task": "custom-document-task",
+   "inputNames": [
+    "ALD-310_Site22_RMV-03_Report_DRAFT.docx"
+   ],
+   "startedAt": 1796203607370,
+   "reservedUsd": 1,
+   "spentUsd": 0,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}

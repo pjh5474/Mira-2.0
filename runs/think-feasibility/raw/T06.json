@@ -1,0 +1,80 @@
+{
+ "id": "T06",
+ "caseId": "case-ed77834d-390e-4cf1-b965-48cc6d496b9d",
+ "text": "업로드한 문서 전체 인벤토리와 버전 현황을 만들어 줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-d314695e-dcff-46db-b869-d42e13501150",
+  "submission": {
+   "submissionId": "b729974b-b56b-4471-bf50-97529faddb62",
+   "idempotencyKey": "e1-T06",
+   "requestId": "b729974b-b56b-4471-bf50-97529faddb62",
+   "status": "pending",
+   "createdAt": 1795767728206,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 8427,
+ "submission": {
+  "submissionId": "b729974b-b56b-4471-bf50-97529faddb62",
+  "idempotencyKey": "e1-T06",
+  "requestId": "b729974b-b56b-4471-bf50-97529faddb62",
+  "status": "completed",
+  "createdAt": 1795767728206,
+  "startedAt": 1795767728245,
+  "completedAt": 1795767734154,
+  "messageId": "498b5d72-30e7-41a3-9fb0-ed316b243f1e"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "업로드한 문서 전체 인벤토리와 버전 현황을 만들어 줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-d314695e-dcff-46db-b869-d42e13501150",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1635,
+  "outputTokens": 256,
+  "steps": 1,
+  "costUsd": 0.00076425
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-d314695e-dcff-46db-b869-d42e13501150",
+    "role": "think",
+    "label": "request:e1-T06",
+    "startedAt": 1795767727693,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0008,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0008,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9992,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

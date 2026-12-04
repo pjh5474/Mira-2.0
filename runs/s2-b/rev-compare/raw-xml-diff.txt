@@ -1,0 +1,6 @@
+replace 14 15 "<?xml version='1.0' encoding='UTF-8' standalone='yes'?>" -> '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns'
+replace 18 19 "<?xml version='1.0' encoding='UTF-8' standalone='yes'?>\n<w:" -> '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:wpc'
+replace 29 30 "<?xml version='1.0' encoding='UTF-8' standalone='yes'?>\n<w:document xm" -> '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:wpc="http://sc'
+replace 35 53 '<?xml version=\'1.0\' encoding=\'UTF-8\' standalone=\'yes\'?>\n<w:document xmlns:wpc="http://schemas' -> '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:wpc="http://schemas.'
+delete 55 56 '1.0\' encoding=\'UTF-8\' standalone=\'yes\'?>\n<w:document xmlns:wpc="http://schemas.mi' -> '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:wpc="http://schemas.mi'
+replace 2375 2376 'a" w:w="4320"/></w:tcPr><w:p><w:r><w:t>42</w:t></w:r></w:p></w:tc></w:tr><w:tr><w' -> 'a" w:w="4320"/></w:tcPr><w:p><w:r><w:t>43</w:t></w:r></w:p></w:tc></w:tr><w:tr><w'

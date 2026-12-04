@@ -1,0 +1,160 @@
+{
+  "runId": "a8179e04-3d7f-4b2f-932f-b6d8100fcff7",
+  "task": "protocol-deviation-report",
+  "runtime": "claude",
+  "model": "claude-sonnet-5-5",
+  "status": "collected",
+  "execution": {
+    "status": "done"
+  },
+  "artifactsAvailable": true,
+  "draftQuality": "not_assessed",
+  "submissionReadiness": "not_assessed",
+  "inputs": [
+    {
+      "name": "D02_COMET_Project_Management_Plan.pdf",
+      "size": 69390,
+      "sha256": "c246e158f95515013d5f962901f9af0c0c0d16ebacd3e12ea338856da15f8c24"
+    },
+    {
+      "name": "D04_COMET_Deviation_Handling_Guide.pdf",
+      "size": 75684,
+      "sha256": "eab40618af1f540bf1c7c54156f604bf93f164aeef24bc1462c8c49cffbbb25b"
+    },
+    {
+      "name": "D05_COMET_Protocol_v1_0.pdf",
+      "size": 66488,
+      "sha256": "61cc456fa24f993206a7475682ef074302b68947fd3f036393caff293ae37612"
+    },
+    {
+      "name": "D06_COMET_Protocol_v2_0.pdf",
+      "size": 68397,
+      "sha256": "da467c4f5cf6bc444260fba3c2ca08a4809ad17b0ccc75c21a629441e3efd376"
+    },
+    {
+      "name": "D07_ALPHA_Protocol_Activation_Register.pdf",
+      "size": 55814,
+      "sha256": "386797e10cfc32ff8e97211bda482f8c79ab1962573ffecf8d2ae227e3685ee5"
+    },
+    {
+      "name": "D09_ALPHA_IRB_Deviation_Reporting_Rules.pdf",
+      "size": 67624,
+      "sha256": "fb60ea59f9d6a724f73f9c13217f45c8ff9edc772b0599d69ef755986f67e460"
+    },
+    {
+      "name": "D11_ALPHA_AL-PD-02_v2_Blank.docx",
+      "size": 38987,
+      "sha256": "f379f484d52e3a8a746f1ddfb990f4b2a3c88b34956f53ba6d7665521be91515"
+    },
+    {
+      "name": "D13_ALPHA_P007_V03_Visit_Source_Record.pdf",
+      "size": 57222,
+      "sha256": "3d873b06f41028cf445f19a9a273635ecf51dec98173b60458612baf6abe1ad3"
+    },
+    {
+      "name": "D17_ALPHA_Site_Initial_Confirmation.txt",
+      "size": 691,
+      "sha256": "ab1889e09e85578ac4e4894bff7310729bbc0606f637d92dd2df501a1d3f3295"
+    },
+    {
+      "name": "D18_COMET_CRA_Contact_and_PM_Forward.txt",
+      "size": 640,
+      "sha256": "f27541d3cc2d87d26722be841699e68501c9be4399f2c1198bf05f4d6293d94d"
+    },
+    {
+      "name": "D19_ALPHA_PI_Deviation_Classification.pdf",
+      "size": 57652,
+      "sha256": "902bbefc63d9c8fbac947171e9009a39c143197f678c146b4371d2cc9eb6cfe0"
+    },
+    {
+      "name": "D20_ALPHA_PI_Impact_and_IRB_Decision.pdf",
+      "size": 60156,
+      "sha256": "1cb232bd6627f978ae01e9a3d78d4eaf4edc25ab952c98c2b1087f6a85bf7603"
+    },
+    {
+      "name": "D21_ALPHA_Agreed_Action_Plan.txt",
+      "size": 740,
+      "sha256": "7f686ffa5d5c22f98a0c642d42d3b925c3a02f124029b863639558335577eb51"
+    },
+    {
+      "name": "D22_ALPHA_C-R01_Distribution_Audit.pdf",
+      "size": 57759,
+      "sha256": "b1eb2860625640cb12d70ef5ef94791b3a7d29a9d4747e172b559d5c46f14df8"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "pd_report_draft.docx",
+      "kind": "deliverable",
+      "size": 40039,
+      "sha256": "0e00b4b4c5b763cce6ac1b70f0fdf9bfb334a2ccced175f0086cf01bd0556b9d",
+      "r2Key": "runs/a8179e04-3d7f-4b2f-932f-b6d8100fcff7/artifacts/pd_report_draft.docx",
+      "signatureOk": true,
+      "verifiedInR2": true
+    },
+    {
+      "name": "source_review.xlsx",
+      "kind": "deliverable",
+      "size": 7862,
+      "sha256": "0934b8e3d1d3e1f05866b4c75203d6e7a4e1367c5edfad067889588d6f553be2",
+      "r2Key": "runs/a8179e04-3d7f-4b2f-932f-b6d8100fcff7/artifacts/source_review.xlsx",
+      "signatureOk": true,
+      "verifiedInR2": true
+    },
+    {
+      "name": "cra_followups.md",
+      "kind": "deliverable",
+      "size": 2637,
+      "sha256": "0a37d8976746065694c89e6422647cee81b9d478a5de44b62d8b79e6c3b33dbc",
+      "r2Key": "runs/a8179e04-3d7f-4b2f-932f-b6d8100fcff7/artifacts/cra_followups.md",
+      "signatureOk": null,
+      "verifiedInR2": true
+    },
+    {
+      "name": "pd_report_draft.pdf",
+      "kind": "intermediate",
+      "size": 137581,
+      "sha256": "6de4a11ae6ae90fbb174d6a6e12b8e562b46a337a55587ceeb6d0a5e40494c08",
+      "r2Key": "runs/a8179e04-3d7f-4b2f-932f-b6d8100fcff7/intermediate/pd_report_draft.pdf",
+      "signatureOk": true,
+      "verifiedInR2": true
+    }
+  ],
+  "usage": {
+    "live": {
+      "inputTokens": 24,
+      "outputTokens": 11216,
+      "costUsd": 0.37678680000000003,
+      "events": 1
+    },
+    "sessionLog": {
+      "inputTokens": 24,
+      "outputTokens": 11216,
+      "cacheReadTokens": 530144,
+      "cacheCreationTokens": 63420,
+      "messages": 12
+    }
+  },
+  "toolCalls": 12,
+  "timings": {
+    "createdAt": 1795740923250,
+    "submittedAt": 1795740927772,
+    "stagedAt": 1795741050507,
+    "stageMs": 2735,
+    "settledAt": 1795741136908,
+    "collectedAt": 1795741141729,
+    "probeMs": 1267,
+    "collectMs": 3012
+  },
+  "judge": null,
+  "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 25.2.3.2 520(Build:2)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocx\npdf\nxlsx\n",
+  "sessionTrace": "00:57:30.195 TOOL Bash {\"command\": \"d=/workspace/runs/a8179e04-3d7f-4b2f-932f-b6d8100fcff7; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d $d/input; cat $d/BRIEF.md\", \"timeout\": 600000}\n00:57:33.302 RESULT Bash took_s 3.11  \n00:57:35.070 TOOL Bash {\"command\": \"find / -ipath '*protocol-deviation*' 2>/dev/null | head; find / -path '*skills/docx/SKILL.md' 2>/dev/null | head -3; cd /workspace/runs/a8179*/input; cat *.txt; for f in *.pdf; do echo \\\"\n00:57:35.470 RESULT Bash took_s 0.4  \n00:57:38.397 TOOL Bash {\"command\": \"cat /workspace/.claude/skills/protocol-deviation-report/SKILL.md; ls /workspace/.claude/skills/protocol-deviation-report; cat /home/agent/.claude/skills/docx/SKILL.md | head -150\"}\n00:57:38.433 RESULT Bash took_s 0.04  \n00:57:40.080 TOOL Bash {\"command\": \"cd /workspace/runs/a8179*/work; python3 -c \\\"import zipfile;zipfile.ZipFile('../input/D11_ALPHA_AL-PD-02_v2_Blank.docx').extractall('u')\\\"; ls u/word; wc -c u/word/document.xml; pandoc -t\n00:57:40.157 RESULT Bash took_s 0.08  \n00:57:42.158 TOOL Bash {\"command\": \"cd /workspace/runs/a8179*/work; python3 - <<'E'\\nimport re\\nx=open('u/word/document.xml',encoding='utf8').read()\\nbody=x[x.find('<w:body>'):]\\n# print structure compactly\\nbody=re.sub(r'<\n00:57:42.223 RESULT Bash took_s 0.07  \n00:57:54.554 SAY 상태: 템플릿 구조(SDT 17개, 서명·IRB 공란)를 확인했습니다. 지금 사본에 내용을 채운 뒤 검토표와 확인 목록을 만들겠습니다.\n00:58:05.684 TOOL Bash {\"command\": \"cd /workspace/runs/a8179*/work; cat > fill.py <<'E'\\nimport re,html,shutil,os\\nF={\\n1:\\\"SYNTH-COMET-23\\\",\\n2:\\\"AL-32-014\\\",\\n3:\\\"SIM-ALPHA\\\",\\n4:\\\"P007 (D13 원기록 표기 대상자 번호)\\\",\\n5:\\\"V03 (건 \n00:58:06.819 RESULT Bash took_s 1.13  ERROR\n00:58:08.148 TOOL Bash {\"command\": \"cd /workspace/runs/a8179*/work; python3 -c \\\"\\nx=open('u/word/document.xml',encoding='utf8').read();i=x.index('AL_PD_01');print(x[i:i+700])\\\"\"}\n00:58:08.191 RESULT Bash took_s 0.04  \n00:58:13.633 TOOL Bash {\"command\": \"cd /workspace/runs/a8179*/work; sed -i 's|<w:t xml:space=\\\"preserve\\\"> </w:t></w:r>'\\\"'\\\"',seg|<w:t xml:space=\\\"preserve\\\">[^<]*</w:t></w:r>'\\\"'\\\"',seg|' fill.py; grep -n \\\"re.search\\\" fi\n00:58:14.750 RESULT Bash took_s 1.12  ERROR\n00:58:18.097 TOOL Bash {\"command\": \"cd /workspace/runs/a8179*/work; python3 - <<'E'\\nimport zipfile\\nsrc=zipfile.ZipFile('../input/D11_ALPHA_AL-PD-02_v2_Blank.docx')\\nout=zipfile.ZipFile('../output/pd_report_draft.docx','w'\n00:58:20.305 RESULT Bash took_s 2.21  \n00:58:21.758 TOOL Read {\"file_path\": \"/workspace/runs/a8179e04-3d7f-4b2f-932f-b6d8100fcff7/work/pg-1.jpg\"}\n00:58:21.774 RESULT Read took_s 0.02 IMAGE \n00:58:22.100 TOOL Read {\"file_path\": \"/workspace/runs/a8179e04-3d7f-4b2f-932f-b6d8100fcff7/work/pg-2.jpg\"}\n00:58:22.116 RESULT Read took_s 0.02 IMAGE \n00:58:23.144 SAY Good. Now the review table (xlsx) and follow-ups.\n00:58:47.692 TOOL Bash {\"command\": \"cd /workspace/runs/a8179*/output; python3 - <<'E'\\nfrom openpyxl import Workbook\\nfrom openpyxl.styles import Font,Alignment,PatternFill\\nwb=Workbook();ws=wb.active;ws.title=\\\"필드 검토표\\\"\\nw\n00:58:47.941 RESULT Bash took_s 0.25  \n00:58:56.555 SAY 기관 서식을 채운 검토용 초안(DOCX), 필드별 검토표, CRA 확인 목록을 `output/`에 작성했습니다. 초안은 **제출 불가 상태**입니다. PI 서명이 없고, 포털 제출을 맡을 사람(PI 또는 위임받은 CRC)이 자료로 확인되지 않기 때문입니다.  **제출 기한은 2032-0\n00:57:30.195 USAGE Pmp48T in 2 out 166 cache_read 0 cache_create 29505\n00:57:35.070 USAGE wpHry3 in 2 out 210 cache_read 29505 cache_create 2578\n00:57:38.397 USAGE V8F34U in 2 out 361 cache_read 32083 cache_create 7506\n00:57:40.080 USAGE H4Y26s in 2 out 166 cache_read 39589 cache_create 4193\n00:57:42.158 USAGE qqYGou in 2 out 272 cache_read 43782 cache_create 364\n00:58:05.684 USAGE rAaRio in 2 out 3420 cache_read 44146 cache_create 8447\n00:58:08.148 USAGE eFQbsX in 2 out 118 cache_read 52593 cache_create 3586\n00:58:13.633 USAGE aCXka6 in 2 out 763 cache_read 56179 cache_create 595\n00:58:18.097 USAGE U9kXMg in 2 out 523 cache_read 56774 cache_create 946\n00:58:22.100 USAGE uk4J1a in 2 out 185 cache_read 57720 cache_create 573\n00:58:47.692 USAGE kU58nP in 2 out 3812 cache_read 58293 cache_create 1187\n00:58:56.555 USAGE aVYdaL in 2 out 1220 cache_read 59480 cache_create 3940\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/d5b3041e-20aa-46fb-96c5-5a1a18a6ce98.jsonl first 2026-11-27T00:57:27.716Z last 2026-11-27T00:58:56.555Z span_s 88.8 model_messages 12 tools {\"Bash\": 10, \"Read\": 2}\n",
+  "traceKeys": [
+    "runs/a8179e04-3d7f-4b2f-932f-b6d8100fcff7/trace/session-0.jsonl"
+  ],
+  "watchdog": {
+    "maxUsd": "1.0",
+    "peakEstimate": 0.3849904,
+    "aborted": false
+  }
+}

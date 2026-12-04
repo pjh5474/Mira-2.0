@@ -1,0 +1,21 @@
+{
+ "caseId": "case-9c86874e-b0ca-4b92-8037-9e5c1abb69b0",
+ "sources": 14,
+ "template": "D11_ALPHA_AL-PD-02_v2_Blank.docx",
+ "baselineArtifacts": [
+  {
+   "name": "pd_report_draft.docx",
+   "sha256Matches": true
+  },
+  {
+   "name": "source_review.xlsx",
+   "sha256Matches": true
+  },
+  {
+   "name": "cra_followups.md",
+   "sha256Matches": true
+  }
+ ],
+ "mismatched": 0,
+ "importedSpentUsd": 0.3768
+}

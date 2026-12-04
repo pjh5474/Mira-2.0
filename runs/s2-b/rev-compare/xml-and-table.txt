@@ -1,0 +1,31 @@
+raw len 4214 4196 count '<w:t>42</w:t>' 1 0 '<w:t>43</w:t>' 0 1 '44' 0
+raw rev == orig with the single 42->43 substitution: False
+XML declaration/header identical: False
+== orig tables ==
+ t0 r0:  | 
+ t0 r1: Kits received | 80
+ t0 r2: Kits dispensed | 42
+ t0 r3: Kits returned | 6
+ t0 r4: Kits on hand | 31
+ t0 r5: Kits quarantined | 0
+ t0 r6: Unaccounted | 0
+ para: Unaccounted
+ para: Conclusion
+ para: All kits are accounted for. The reconciliation is complete and no discrepancy was found. Returned kits are stored separately pending destruction authorization.
+ para: IP = investigational product; RMV = routine monitoring visit.
+ para: Reviewed by: Lio Marchetti, CRA, 2041-04-18
+ para: Approved by: [Approver name and role]    Date: [Approval date]
+== rev tables ==
+ t0 r0:  | 
+ t0 r1: Kits received | 80
+ t0 r2: Kits dispensed | 43
+ t0 r3: Kits returned | 6
+ t0 r4: Kits on hand | 31
+ t0 r5: Kits quarantined | 0
+ t0 r6: Unaccounted | 0
+ para: Unaccounted
+ para: Conclusion
+ para: All kits are accounted for. The reconciliation is complete and no discrepancy was found. Returned kits are stored separately pending destruction authorization.
+ para: IP = investigational product; RMV = routine monitoring visit.
+ para: Reviewed by: Lio Marchetti, CRA, 2041-04-18
+ para: Approved by: [Approver name and role]    Date: [Approval date]

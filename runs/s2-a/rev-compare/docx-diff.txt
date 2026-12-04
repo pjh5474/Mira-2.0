@@ -1,0 +1,33 @@
+== pretty-XML unified diff (all differences) ==
+--- orig
++++ rev
+@@ -258,5 +258,5 @@
+      <w:p>
+       <w:r>
+-       <w:t>2041-05-20</w:t>
++       <w:t>2041-05-13</w:t>
+       </w:r>
+      </w:p>
+@@ -345,9 +345,4 @@
+    <w:r>
+     <w:t>The next routine monitoring visit is planned for 2041-06-10.</w:t>
+-   </w:r>
+-  </w:p>
+-  <w:p>
+-   <w:r>
+-    <w:br w:type="page"/>
+    </w:r>
+   </w:p>
+
+== paragraphs: orig 46, rev 45; page breaks orig 1, rev 0 ==
+--- orig
++++ rev
+@@ -30,3 +30,3 @@
+ Sub-Investigator
+-2041-05-20
++2041-05-13
+ 3
+@@ -41,3 +41,2 @@
+ The next routine monitoring visit is planned for 2041-06-10.
+-PAGEBREAK
+ 6. Closing

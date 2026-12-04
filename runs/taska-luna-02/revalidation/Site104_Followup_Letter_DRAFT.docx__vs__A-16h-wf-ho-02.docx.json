@@ -1,0 +1,70 @@
+[
+ {
+  "name": "zip package opens",
+  "pass": true,
+  "hard": true,
+  "detail": ""
+ },
+ {
+  "name": "docx Skill validation (validate.py)",
+  "pass": false,
+  "hard": true,
+  "detail": "ModuleNotFoundError: No module named 'defusedxml'"
+ },
+ {
+  "name": "same package parts as the template",
+  "pass": true,
+  "hard": true,
+  "detail": "only in template: []; only in generated: []"
+ },
+ {
+  "name": "parts changed besides word/document.xml (styles, numbering, settings)",
+  "pass": false,
+  "hard": false,
+  "detail": "['docProps/core.xml', 'word/document.xml', 'word/footer1.xml']"
+ },
+ {
+  "name": "headers and footers unchanged (page furniture of the institutional form)",
+  "pass": false,
+  "hard": true,
+  "detail": "['word/footer1.xml']"
+ },
+ {
+  "name": "same number of content controls as the template",
+  "pass": true,
+  "hard": true,
+  "detail": "template 0, generated 0"
+ },
+ {
+  "name": "template has no content controls: structure skeleton compared instead",
+  "pass": false,
+  "hard": false,
+  "detail": "text may legitimately change; added paragraphs/rows change the skeleton"
+ },
+ {
+  "name": "table and paragraph counts equal the template",
+  "pass": false,
+  "hard": false,
+  "detail": ""
+ },
+ {
+  "name": "text outside content controls compared with the template",
+  "pass": true,
+  "hard": false,
+  "detail": "the template has no content controls: no text region can be treated as protected automatically",
+  "na": true
+ },
+ {
+  "name": "table grid (tables, rows, cells) identical to the template",
+  "pass": false,
+  "hard": false,
+  "detail": "template 39 cells, generated 48"
+ },
+ {
+  "name": "protected fields cannot be identified: the template has no content controls (fillable and protected cells look alike)",
+  "pass": true,
+  "hard": false,
+  "detail": "0 empty cells; filled: []; human check required for signature and institution-only fields",
+  "na": true
+ }
+]

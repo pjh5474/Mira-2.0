@@ -1,0 +1,86 @@
+{
+ "id": "M03",
+ "caseId": "case-7dd28987-ae5a-4f55-a705-28621aadd822",
+ "text": "Create a version history of the protocol.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-d9c8b182-4659-471e-b728-c403064e1936",
+  "submission": {
+   "submissionId": "066b4358-4414-48a0-85d2-0c618fd1d74f",
+   "idempotencyKey": "e1-M03",
+   "requestId": "066b4358-4414-48a0-85d2-0c618fd1d74f",
+   "status": "pending",
+   "createdAt": 1795767997984,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 8107,
+ "submission": {
+  "submissionId": "066b4358-4414-48a0-85d2-0c618fd1d74f",
+  "idempotencyKey": "e1-M03",
+  "requestId": "066b4358-4414-48a0-85d2-0c618fd1d74f",
+  "status": "completed",
+  "createdAt": 1795767997984,
+  "startedAt": 1795767998024,
+  "completedAt": 1795768003169,
+  "messageId": "5c1f576d-356c-4717-98eb-a765cc5ec2de"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Create a version history of the protocol.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "**Needed skill:** `document‑timeline` (creates a version‑history timeline for documents such as protocols).\n\n**Current case files:** none are present, so there is no protocol document to analyze.\n\n**What’s missing:** at least one protocol file (e.g., `Protocol_v1.pdf`, `Protocol_v2.docx`, etc.) with its version history. Once the protocol files are uploaded you can:\n\n1. Activate the **document‑timeline** skill.  \n2. Run the **document‑timeline** utility on the uploaded protocol files to generate the version‑history (XLSX) you requested.\n\nPlease upload the protocol documents, then I can proceed.",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-d9c8b182-4659-471e-b728-c403064e1936",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 3364,
+  "outputTokens": 293,
+  "steps": 2,
+  "costUsd": 0.0013971499999999998
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-d9c8b182-4659-471e-b728-c403064e1936",
+    "role": "think",
+    "label": "request:e1-M03",
+    "startedAt": 1795767997431,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0014,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0014,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9986,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

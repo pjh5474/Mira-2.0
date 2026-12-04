@@ -1,0 +1,12 @@
+python3
+python3-pip
+git
+ca-certificates
+libreoffice-writer
+libreoffice-calc
+poppler-utils
+pandoc
+qpdf
+fonts-nanum
+fonts-noto-cjk
+fontconfig

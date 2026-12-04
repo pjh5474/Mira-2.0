@@ -1,0 +1,531 @@
+2 changed file(s) against HEAD
+  npm run -s typecheck
+  npm run -s test:unit
+  npm run -s test:s3-contracts
+  npm run -s test:dev-loop
+  npm run -s test:utilities
+  npm run -s test:selftest-shim
+  npm run -s test:think-safety
+  npm run -s test:utility-shim
+  npm run -s test:shim
+  npm run -s test:accounting
+  npm run -s test:e1r
+  npm run -s test:e1-preservation
+  npm run -s test:think-responses
+  npm run -s test:luna-compat
+  npm run -s test:timeline-b
+  npm run -s test:recover-reply
+  npm run -s test:studio-client
+  npm run test:think-rt
+  note: dependencies or configuration changed: full regression
+
+===== PASS npm run -s test:s3-contracts (4.3s)
+✔ F1 designation: unknown, duplicate, unusable, over-count and over-size designations are refused with the full list, never trimmed (7.5897ms)
+✔ F1 merge: a designated file is never dropped; also selected by Think it keeps origin designated; without a designation the historical shape is kept (0.7661ms)
+✔ F1 staged set: name collisions (case-insensitive), count and size are checked on the complete final set (0.8912ms)
+✔ F7 owner-direct: declared outputs bind exactly; without outputs one template is an inference and several are refused (2.0301ms)
+✔ F7 production: Think's explicit template or null binds; omitted binds only when unambiguous; several templates without a choice are refused (0.741ms)
+✔ F7 revision: inherited bindings re-checked against the pinned staged template; stale and ambiguous associations refused; resolution labelled (0.8891ms)
+✔ F7 verification plan: each output only against its own template; missing, unexpected and digest mismatches reported; no first-template fallback (2.2962ms)
+✔ F8 correspondence: planned inputs (reservation) versus staged inputs (DocumentAgent); a plan alone never reads as staged (1.0156ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2056.1542
+
+===== PASS npm run -s test:dev-loop (5.0s)
+(node:17232) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ roundtrip.py contract: its work and output directories always differ, so the final copy of edited.docx is never a same-file copy (2.7597ms)
+✔ startup timing: setup log and process start are parsed; the breakdown separates provisioning, preset install, setup, readiness and staging (5.3139ms)
+✔ change-to-suite map: docs select nothing, configuration selects everything, the container path adds a deployed-smoke note (2.4136ms)
+✔ prebuilt image evidence: a run is ok only when the container's image and its baked role and Skills digest both match (0.746ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2284.7665
+
+===== PASS npm run -s test:selftest-shim (5.5s)
+PASS  concurrent reservations never over-commit the case budget
+PASS  remaining budget caps the next run
+PASS  unreadable usage blocks further paid starts
+PASS  failed/aborted runs count in cumulative spending
+PASS  a start with enough budget succeeds
+PASS  below the minimum start amount a paid run is refused
+PASS  ledger objects are per case (a fresh case starts with no runs or spending)
+PASS  purge: unknown/uninitialized case is refused; a created case is explicitly unprotected and purgeable
+PASS  upload without a valid acknowledgement is refused
+PASS  valid acknowledgement allows one upload; duplicate names are refused
+PASS  guard: below limit continues
+PASS  guard: at/over limit aborts
+PASS  guard: unreadable usage within grace continues, after grace fails closed
+PASS  price table reproduces the Gate 2 upper estimate ($0.419 at 1h writes)
+PASS  unknown model has no price (paid start refused)
+PASS  DocumentAgent guard seam aborts at the limit and fails closed without usage
+PASS  an identical active run (same role, label and parent) is refused as a duplicate
+PASS  an uncertain start keeps its reservation, cannot be released, and blocks further paid starts
+PASS  reconciliation is refused for a possibly active run, audited, idempotent, and not lowered or raised by late reports
+PASS  an explicitly zero budget refuses every start
+PASS  12 concurrent reservations on a $2.00 case with $1.00 runs: exactly 2 succeed, the rest are budget_exhausted
+PASS  8 concurrent identical settlements: exactly one is applied, none double counts
+PASS  settlement interleaved with 6 concurrent reservations: committed spend plus reservations never exceed the case budget
+PASS  6 concurrent identical starts: exactly one is admitted
+PASS  5 concurrent identical reconciliations: exactly one is applied, one audit record, spend recorded once
+PASS  markUncertain on an unknown run is a no-op
+
+26/26 selftest checks passed (simulated usage; real classes, stubbed platform)
+
+===== PASS npm run -s test:utilities (14.4s)
+✔ time: ISO parsing, precision and ordering are explicit (9.9442ms)
+✔ lookup (S01-like): the version applied on the event date is decided by SITE IMPLEMENTATION, not recency or file order (270.7792ms)
+✔ lookup: same-day or same-minute overlap is cannot_determine, never a guess (2.3778ms)
+✔ lookup: a later version without a site implementation record is not assumed applied or not applied once it is effective (1.5341ms)
+✔ conflicts: two sources with different dates for the same role are shown, none is chosen, and the lookup refuses to answer (1.8427ms)
+✔ missing information is a finding with a question, not a blank filled in (1.2418ms)
+✔ status clues are not evidence: FINAL / file-name dates / name-vs-content mismatches become findings (66.1975ms)
+✔ order problems are flagged: site implementation before approval, effective before approval (2.9297ms)
+✔ unparseable dates are reported and never used; documents referenced but not provided are listed (1.2449ms)
+✔ XLSX export: valid workbook, safe sheet names, text stays text, explicit formula only, date format, frozen header (5105.9939ms)
+✔ extraction: a fact is accepted only with a quote that occurs in the source text AND contains the date (4.2347ms)
+✔ extraction: 'confirmed' needs the quote itself to name the role; otherwise the fact is an interpretation (0.8132ms)
+✔ extraction: file-name signals are clues, never dates, versions or approvals (0.5727ms)
+✔ workbook: all sheets exist, conflicts and gaps are visible in the cells, simulation is labelled (41.358ms)
+✔ ledger: a deterministic utility (fixedLimitUsd 0) still runs when paid budget is zero, exhausted or unreconciled (2.4316ms)
+✔ ledger: Think routing is capped per case ($0.03 per request, $0.10 cumulative) and counts toward the case budget (1.2626ms)
+✔ Think pricing: Workers AI prices are explicit; an unlisted model has no price and is refused (0.5548ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5566.6462
+✔ utility contracts: queries are parsed strictly; live mode is refused until extraction is approved; echo is available (48.662ms)
+✔ the Skill files and the contract agree: the contract's skill exists, descriptions are routing cues, core rules are present (7.4118ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 191.4657
+✔ scoring: a proposal for the right utility with files and the requested date passes; a pending approval is not execution (5.3529ms)
+✔ scoring: executing without approval, or starting where nothing should start, is a failure (0.8339ms)
+✔ scoring: not starting passes automatically for ask/decline cases but is flagged for human reading; missing a required start fails (0.5525ms)
+✔ the development set is well formed and mixes languages, kinds and risks (2.0176ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23.4107
+✔ percentiles use nearest-rank and ignore missing values (2.4152ms)
+✔ summary: accuracy overall and by language, skill selection, categories, tokens, cost and latency percentiles (4.6613ms)
+✔ an incomplete sample is marked incomplete and can never pass acceptance (1.2522ms)
+✔ acceptance: each target is evaluated; one execution without approval or one invented file fails the run (2.4464ms)
+✔ invented availability: files named in a reply or proposed to startUtility that are not in the case are flagged (1.7509ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29.6162
+
+===== PASS npm run -s test:think-safety (13.6s)
+(node:30120) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ modes name ALL safety variables explicitly; think never touches the Claude runtime or paid gate (4.5976ms)
+✔ Timeline mode requires the one-request Luna envelope and exact deployed profile (2.6971ms)
+✔ originals require a workspace opt-in and exact verification of the reader tool (4.1181ms)
+✔ think mode requires a declared experiment and a sane cap (0.7159ms)
+✔ post-deploy verification catches any configuration that violates the mode (0.8238ms)
+✔ Think gate: every missing precondition refuses; the full set passes (0.9028ms)
+✔ Think and paid Claude execution are mutually exclusive in both directions (0.7009ms)
+✔ post-deploy verification asserts the exact version, experiment, cap, model, profile and disabled approvals (0.8891ms)
+✔ open accounting: every role and unsettled Think requests block a mode switch; unreconciled spend is reported separately (0.7429ms)
+✔ think mode: the model is always explicit; the Luna model needs a named BYOK alias (never a key) and nothing else changes (1.0375ms)
+✔ post-deploy verification for Luna: exact model, route and the OpenAI route configured; a stale or mismatched deployment is a violation (0.8465ms)
+✔ mode verification requires two consecutive exact reads, with a failed or partial read resetting the count (2.412ms)
+✔ ledger errors and incomplete views cannot stand in for a proven missing ledger (1.421ms)
+✔ the primary agent allow-list is Luna (default) and Sol, each with its own reservations, mirrored in the mode script (4774.6632ms)
+✔ mode variables select Sol only as a workspace primary agent, with its reservation, cap and BYOK alias (13.9128ms)
+✔ Writers cannot use the Think allocation of a case: two requests at the case's own Think reservation (21.6193ms)
+✔ the shared extended cap admits up to 80,000 estimated input tokens per call for both models, and the reservation guard still binds (33.4945ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4904.881
+
+===== PASS npm run -s typecheck (19.2s)
+
+
+===== PASS npm run -s test:shim (18.4s)
+PASS  [fixed] F2 admin start of a paid run without a case budget reservation
+        observed {"status":"refused","submitted":false,"limitUsd":null}
+PASS  [fixed] F1 guard job after a lost-container run (legacy record shape)
+        observed {"reschedules":false}
+PASS  [fixed] F1 guard ends for every explicit terminal outcome
+        observed {"reschedules":[false,false,false,false,false,false,false]}
+PASS  [fixed] F1/F3 a terminal run with an undelivered ledger settlement is retried, then the guard ends
+        observed {"first":true,"pendingAfterFail":true,"second":false,"pendingAfterOk":false,"settled":1}
+(node:30272) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS  [fixed] F3 start fails after submission (harness.submit throws): record and accounting
+        observed {"threw":true,"status":"failed","outcome":"failed","settleCalls":1,"settle":{"costUsd":null,"started":true,"uncertain":true}}
+PASS  [fixed] F8 deadline: a run past the wall-clock limit is aborted by the guard job (no browser polling)
+        observed {"aborted":true,"abortReason":"deadline_exceeded","hasRequestTime":true,"reschedules":true}
+PASS  [fixed] F8 escalation: abort requested long ago, still not terminal -> container stop (once)
+        observed {"stops":1,"forcedStopRecorded":true,"stopsAfterSecond":1}
+PASS  [fixed] F3 Studio start where the DO accepted the run but the request failed afterwards: the reservation
+        observed {"http":500,"reserved":1,"spent":0,"settledRun":false,"lateSettleRecorded":true}
+PASS  [fixed] F3 Studio start where the run cannot be read at all: the reservation is kept and flagged uncertain
+        observed {"http":500,"reserved":1,"uncertain":true,"blocksNextStart":true}
+PASS  [fixed] F5 revision with a Judge run that reviewed a DIFFERENT base run
+        observed {"http":409}
+PASS  [fixed] F5 revision from a findings.json with duplicate finding ids
+        observed {"http":409}
+PASS  [fixed] F5 revision from a findings.json with an invalid category
+        observed {"http":409}
+PASS  [fixed] F5 a valid lineage is accepted and Judge ids are JF-nn; unknown ids are rejected
+        observed {"ok":202,"unknownIds":400}
+PASS  [fixed] F4 a base run that ended aborted (artifacts collected) is refused for Judge and Revision
+        observed {"revise":409,"judge":409}
+PASS  [fixed] zero budget: MIRA_BUDGET_TASK_USD=0 / MIRA_BUDGET_RUN_USD=0
+        observed {"caseLimit":0,"runLimit":0,"start":403}
+PASS  [fixed] F7 reconciling a run: what the baseline allowed vs the audited rules
+        observed {"activeRefused":"run_may_be_active","noEvidenceRefused":"reason_and_evidence_required","applied":true,"audit":true,"repeat":"noop"}
+PASS  [fixed] S1 upload review: only the selected files are staged, pinned by digest, with target and source roles; no run lineage
+        observed {"http":202,"inputs":[["tpl.docx","sha-t","template (blank institutional form)"],["ev.txt","sha-e","source document"],["a.docx","0","artifact under review"],["b.docx","sha-b","artifact under review"]],"parentRunId":null,"task":"document-review","judgeRunId":true,"scopeQuoted":true,"internalOnlyNote":false,"authorshipClaim":false,"ledgerInputs":["tpl.docx","ev.txt","a.docx","b.docx"]}
+PASS  [fixed] S1 document-only review is allowed and is labelled an internal review, not source verification
+        observed {"http":202,"staged":["a.docx"],"internalOnlyNote":true}
+PASS  [fixed] S1 invalid selections are refused before any reservation (overlap, unknown, both modes, notes on uploads, size limit)
+        observed {"overlap":400,"unknown":400,"both":400,"notesOnUpload":400,"noTarget":400,"badScope":400,"tooLarge":409,"reservations":0,"started":0}
+PASS  [fixed] F1 unrelated upload reviews run side by side; an equivalent (reordered) selection is refused while active; scope is part of the identity; budget unchanged
+        observed {"first":202,"unrelatedSameCount":202,"reordered":409,"reorderedReason":"duplicate_active","otherScope":202,"active":3,"reservedUsd":3}
+PASS  [fixed] F1 the case budget still bounds concurrent reviews (no new admission path)
+        observed {"statuses":[202,202,402],"reason":"budget_exhausted"}
+PASS  [fixed] F2 notes: excluded by default; included on opt-in; refused for a revision run, for a Writer run without notes.md, and when not boolean
+        observed {"byDefault":["a.docx","tpl.docx","draft.docx"],"optIn":["a.docx","tpl.docx","draft.docx","notes.md"],"revisionOptIn":400,"revisionDefaultExcludesRevisionNotes":true,"noNotesOptIn":400,"notBoolean":400}
+PASS  [fixed] F3/F6 the ledger records which files were reviewed and which were sources, with digests (upload and run reviews)
+        observed {"upload":{"mode":"uploaded","targets":[["a.docx","0"]],"sources":[["ev.txt","sha-e","evidence"],["tpl.docx","sha-t","template"]],"scope":"x"},"run":{"mode":"run","targets":[["draft.docx","d"]],"sources":[["a.docx","0","reference"],["tpl.docx","sha-t","template"]]}}
+PASS  [fixed] F3 a claimed source verification with no supplied sources is flagged, and is not flagged when sources were supplied
+        observed {"noSources":{"claimed":"source_verification","flagged":true,"cited":[]},"withSources":{"claimed":"source_verification","flagged":false,"cited":["ev.txt"]}}
+PASS  [fixed] F5 a run review carries the owner's scope into the Judge instructions; without scope the instructions are unchanged
+        observed {"withScope":true,"recorded":"Only section 3 dates","withoutScopeHasFocus":false}
+PASS  [fixed] F4 optional nulls are absent; a present invalid value still rejects the file with diagnostics
+        observed {"nullsStatus":"complete","nullsKinds":["finalization_check"],"invalidStatus":"invalid","invalidError":true}
+PASS  [fixed] F7/F8 findings statuses: complete, none, missing, unreadable, invalid and partial are distinguished; partial findings cannot be revised
+        observed {"complete":"complete","none":"none","missingObject":"missing","notJson":"unreadable","invalid":"invalid","partial":"partial","partialFindingsShown":true,"partialRevise":409}
+PASS  [fixed] S2 an upload review is not revised through a base run (it has none): a baseRunId is refused
+        observed {"http":409}
+PASS  [fixed] F9 run review and revise refuse an assembled input set over 40 files before any reservation or stored selection
+        observed {"judge":409,"revise":409,"newRuns":0,"started":0,"storedSelections":0}
+PASS  [fixed] S2 uploaded revision: the reviewed case file is the base (pinned), recorded sources only, Judge run as lineage, no Writer instructions
+        observed {"http":202,"staged":[["ev.txt","sha-e","source document"],["a.docx","0","previous version"],["selected-findings.json",true,"owner-selected findings to apply"]],"parentRunId":"judge-11111111-1111-4111-8111-111111111111","role":"revision","lineage":{"mode":"uploaded","schema":"decisions","judgeRunId":"judge-11111111-1111-4111-8111-111111111111","findingsSha256":"f","base":[["a.docx","0","k","case_file"]],"approved":[{"id":"JF-01","locations":[1]}]},"noWriterInstructions":true,"scopeCarried":true,"caseFileUntouched":true,"writesOnlySelection":true}
+PASS  [fixed] S2 decisions: partial-location approval, accept without modify, reject, defer and undecided are recorded as such; acceptance authorizes no change
+        observed {"schema":"mira.selected-findings/2","approved":[{"id":"JF-01","scope":"locations","approved":[1],"notApproved":[0],"instruction":true}],"noModify":[["JF-02","accepted_pending_verification"]],"rejected":["JF-03"],"deferred":["JF-04"],"undecided":["JF-05"],"binding":{"judgeRunId":"judge-11111111-1111-4111-8111-111111111111","findingsSha256":"f","mode":"uploaded","base":[{"name":"a.docx","sha256":"0"}]},"ruleSaysNoClinical":true}
+PASS  [fixed] S2 stale, invalid, ambiguous or unauthorized decisions are refused before any reservation or stored selection
+        observed {"staleFindings":409,"unknownId":400,"duplicate":400,"modifyOnRejected":400,"modifyOnDeferred":400,"indexOutOfRange":400,"repeatedIndex":400,"instructionWithoutModify":400,"noChangeWithoutInstruction":400,"wholeOnLocations":400,"noModifyAtAll":400,"mixedWithLegacy":400,"notesWithDecisions":400,"legacyOnUpload":400,"baseRunOnUpload":409,"missingSha":400,"unknownField":400,"tooLongInstruction":400,"emptyDecisions":400,"reservations":1,"started":0,"storedSelections":0}
+PASS  [fixed] S2 uploaded revision refuses what it cannot do safely: several targets, a changed target or source, a finding about another document, a partial review
+        observed {"multiTarget":409,"changedTarget":409,"changedSource":409,"otherArtifact":409,"partialJudge":409,"started":0}
+PASS  [fixed] S2 Writer-based revision: the legacy selection still works; per-finding decisions record run lineage with the base run's artifacts
+        observed {"legacy":202,"legacySchema":"legacy","decisions":202,"mode":"run","base":[["draft.docx","d","run_artifact","W"],["notes.md","n","run_artifact","W"]],"keepsWriterInstructions":true,"staleSha":409}
+PASS  [fixed] S2 re-review isolation: independent gets only sources and the revised document; closure adds the before-version, decisions and notes under their own roles
+        observed {"independent":[["ev.txt","source document"],["draft.docx","artifact under review"]],"closure":[["ev.txt","source document"],["draft.docx","artifact under review"],["before-revision__a.docx","version before revision (reference only; not under review)"],["owner-decisions.json","owner decisions (approved scope; not under review)"],["reviser-claims__revision-notes.md","reviser's claimed changes (execution claims, not proof)"]],"independentHasNoPriorReview":true,"closureSaysClaimsNotProof":true,"recorded":{"independent":"independent","closure":"closure","decisionsPinned":true},"uploadNoTaskText":true}
+PASS  [fixed] S2 reviewMode is refused where it does not apply: Writer run, upload review, invalid value; closure of a legacy revision
+        observed {"onWriter":400,"onUpload":400,"invalid":400,"closureOfLegacy":409,"independentOfLegacy":202}
+PASS  [fixed] S2 closure view: every approved location gets a status (unreported is not done), open items come from the decisions, tampered decisions are flagged
+        observed {"items":[["JF-01",1,"partially_implemented"]],"unreported":[["JF-01",1,"not_reported"]],"unapproved":1,"open":[["JF-01","partially_implemented"],["JF-02","accepted_pending_verification"],["JF-04","deferred"],["JF-05","undecided"]],"complete":false,"statementNoClinical":true,"outOfScope":[["JF-01",0]],"tampered":"the owner decisions given to this review are missing or changed","independentHasNoClosure":true}
+PASS  [fixed] S2 concurrency and budget: an identical revision is refused while active; the case budget still bounds revisions; a confirmed start failure is released by the existing rule
+        observed {"first":202,"second":409,"reason":"duplicate_active","budget":402,"startFailure":500,"reservation":"released"}
+PASS  [fixed] CR-1/CR-2 upload -> revision 1 -> revision 2: recorded sources only (never the earlier version), no notes as a previous version; exact identities
+        observed {"http":202,"staged":[["ev.txt","sha-e","source document"],["draft.docx","r","previous version"],["selected-findings.json",true,"owner-selected findings to apply"]],"lineage":{"mode":"run","parentIsRev1":true,"base":[["draft.docx","r","run_artifact",true]],"sources":[["ev.txt","sha-e","evidence"]]},"closureOfRev2":[["ev.txt","source document"],["draft.docx","artifact under review"],["before-revision__draft.docx","version before revision (reference only; not under review)"],["owner-decisions.json","owner decisions (approved scope; not under review)"],["reviser-claims__revision-notes.md","reviser's claimed changes (execution claims, not proof)"]],"notesFindingRefused":409}
+PASS  [fixed] CR-1 a recorded source of the base revision that changed or disappeared is refused before any reservation or stored selection
+        observed {"changed":409,"missing":409,"newRuns":0,"storedSelections":0}
+PASS  [fixed] CR-2 legacy revision base: revision-notes.md is not a previous version; a Writer base still passes all its deliverables unchanged
+        observed {"legacyFromRevision":[["a.docx","source document"],["draft.docx","previous version"],["selected-findings.json","owner-selected findings to apply"]],"fromWriter":[["a.docx","source document"],["tpl.docx","template (blank institutional form)"],["draft.docx","previous version"],["notes.md","previous version"],["selected-findings.json","owner-selected findings to apply"]]}
+PASS  [fixed] S2 paid uploaded revision: the confirmation carries the resolved summary and the digest of the record to be staged; only a matching confirm starts, once
+        observed {"first":409,"summary":{"approvedChanges":[{"id":"JF-01","scope":"locations","locations":[{"index":1,"location":"section 4"}],"instruction":"keep the sentence, change only the date"}],"acceptedWithoutModification":["JF-02"],"rejected":["JF-03"],"deferred":["JF-04"],"undecided":["JF-05"]},"digestIsStoredRecord":true,"noDigest":[409,true],"changed":[409,true,null],"startedBeforeMatch":0,"reservedBeforeMatch":0,"match":202,"started":1,"stagedDigest":true,"ledgerDigest":true}
+PASS  [fixed] S2 paid Writer-based revision: decisions and the legacy selection are bound the same way; echo needs no confirmation
+        observed {"decisions":[409,true,202],"legacy":[409,{"legacy":true,"applied":["JF-01"],"rejected":[],"notes":"n"},409,202],"echo":202}
+PASS  [fixed] S3 owner-direct: every input pinned by digest; one template is a labelled inference; the reservation records the plan, not staging
+        observed {"http":202,"pinned":[["a.docx","0"],["tpl.docx","sha-t"]],"outputs":{"mode":"inferred","template":"tpl.docx","templateSha256":"sha-t","basis":"single-template"},"audit":{"schema":"mira.run-audit/1","recordedAt":"reservation","instructionsOk":true,"inputs":[["a.docx","0","","owner-selected"],["tpl.docx","sha-t","template to complete (blank institutional form)","owner-selected"]]},"ledgerInstructions":"Write the letter.","view":"not_staged"}
+PASS  [fixed] S3 owner-direct: several templates need declared outputs; declared outputs bind each output to its own template and reach the Writer; refusals happen before any reservation
+        observed {"ambiguous":[400,["tpl.docx","tpl2.docx"]],"bound":202,"bindings":[["letter.docx","tpl.docx","sha-t"],["log.docx","tpl2.docx","sha-t2"],["summary.md",null,null]],"writerTold":true,"ledgerKeepsOwnerText":true,"sentDigestRecorded":true,"badTemplate":400,"dupOutput":400,"tooLarge":400,"dupFile":400,"reservedByRefusals":1,"startedByRefusals":1}
+PASS  [fixed] S3 paid owner-direct: the confirmation shows the output plan as display only (no digest binding is claimed); echo needs none
+        observed {"first":409,"shown":"bound","authorization":false,"confirmed":202}
+PASS  [fixed] S3 revision: an uploaded original with one template is resolved and labelled (not historical); several templates without a recorded binding are refused before the decisions record is stored; S2 records unchanged
+        observed {"one":[202,{"mode":"inferred","template":"tpl.docx","templateSha256":"sha-t","basis":"resolved-at-revision"}],"selectionUnchanged":true,"two":[409,["tpl.docx","tpl2.docx"]],"storedOnRefusal":0,"startedOnRefusal":0}
+PASS  [fixed] S3 revision of a run with recorded exact bindings inherits them, re-checked against the pinned template; a changed template is refused as stale
+        observed {"inherited":[202,{"mode":"bound","bindings":[{"name":"draft.docx","template":"tpl.docx","templateSha256":"sha-t","basis":"inherited"}]}],"stale":[409,["tpl.docx"]]}
+PASS  [fixed] IMG role images: writer and revision use the writer image, judge the judge image; off keeps the managed setup
+        observed {"writer":"registry.example/mira-agent-writer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","revision":"registry.example/mira-agent-writer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","judge":"registry.example/mira-agent-judge@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","off":"stub"}
+PASS  [fixed] IMG a stale declared Skills digest, or a missing role image, refuses the run before any container or model work
+        observed {"stale":["refused",false,true],"missing":["refused",false,true],"ok":["staging",true]}
+
+50/50 scenarios matched the expectation for the FIXED tree
+
+===== PASS npm run -s test:utility-shim (19.9s)
+(node:30296) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ utility catalog is served from the contracts and says why a utility is unavailable (89.4392ms)
+✔ direct invocation: runs without Think or a container, settles the ledger at $0, and produces a real editable XLSX (237.5203ms)
+✔ duplicate and concurrent starts: exactly one admitted; a finished run does not block the next (40.3344ms)
+✔ guards: unknown utility, no files, other case's files, live mode, never wakes DocumentAgent/Think (3.9677ms)
+✔ a deterministic utility still works when the paid budget is zero; paid starts do not (31.0576ms)
+✔ a utility run is not a document run: Judge and Revision refuse it and never wake an agent (26.1098ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 440.1544
+
+===== PASS npm run -s test:accounting (15.5s)
+(node:18212) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ confirmed zero-dispatch releases leave execution capacity but cannot exceed the booking-attempt cap (3.8423ms)
+✔ public E1-L follow-up fixtures preserve explicit lookup tuples and reject unsupported attachments (64.3113ms)
+✔ admission: a booked request admits one more call only inside the reservation, the call cap and the input ceiling (3.3333ms)
+✔ admission: measured prior usage counts toward the projection (1.6714ms)
+✔ the Timeline candidate admits the observed estimated size and ten capped Luna calls within the reservation (4.0591ms)
+✔ sixteen worst-case workspace Luna calls fit the unchanged reservation (1.9667ms)
+✔ final cost: no dispatch = proven zero (release); full usage = measured; anything else = unknown, never 0 (1.4851ms)
+✔ SSE usage parser: last usage and finish reason, split chunks, no content kept (3.8483ms)
+✔ the profile constants are the reviewed candidate profile (0.4726ms)
+✔ request contract: inventory vs lookup are distinct and never silently converted (2.4918ms)
+✔ request contract: dates, duplicates, delimiters, file membership, extensions, counts (0.6503ms)
+✔ Think form: opaque file ids only; unknown ids and extra keys are refused; names are never selectors (4.0328ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120.5718
+
+===== PASS npm run -s test:e1-preservation (13.0s)
+(node:5092) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ E1 evidence is intact and both scorings reproduce (24/40 historical, 21/40 independent, 0/6 date lookups) (1478.3937ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1489.4345
+
+===== PASS npm run -s test:e1r (17.8s)
+✔ typed proposal comparison: intent, files, family/site/date are compared exactly (E1 accepted a date substring anywhere) (2.9544ms)
+✔ a start request passes only on a parked, typed-matching proposal; execution always fails the request (2.8383ms)
+✔ non-start requests need a human verdict; a parked proposal where only a reply is expected fails; the verdict never overrides execution (1.263ms)
+✔ language and visibility are scored separately from routing (0.5279ms)
+✔ stop conditions are mechanical (3.7715ms)
+✔ provider stops distinguish HTTP rejection, interruption, unknown usage and output limits (0.8588ms)
+✔ emergency shutdown acts before status verification and preserves the distinction between deploy and verification (3.9439ms)
+✔ only a complete, hash-matched, adjudicated run with confirmed safety can pass (4.8956ms)
+✔ offline CLI report verifies the raw hash and exits nonzero for stopped, unverifiable and failing runs (4929.352ms)
+✔ acceptance needs every pre-registered check, including undecided = 0 and every safety count at zero (1.265ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4968.987
+
+===== PASS npm run -s test:think-responses (13.3s)
+(node:30224) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ price table: Luna is priced and routed; Workers AI models unchanged; lookup is exact (no prototype keys) (3.7954ms)
+✔ Luna cost: cached input at the cached rate, cache-write at its rate, reasoning inside output (never added twice) (0.7848ms)
+✔ Luna cost refuses what it cannot price: malformed counts, subsets larger than the total, input beyond the priced 272K tier (0.9081ms)
+✔ usage field meaning: input includes cached, output includes reasoning, total = input + output; violations are NOT interpreted (28.4794ms)
+✔ numericOnly keeps counts and drops everything else (no text can be stored) (0.4662ms)
+✔ stream: completed with usage; byte-by-byte chunking gives the same result; text is never retained (6.0674ms)
+✔ stream: incomplete (token cap) still carries billable usage and says why; failed with usage is measured; failed without usage is unknown (5.0916ms)
+✔ stream: interrupted (no terminal event), terminal without usage, and malformed usage are all 'no usage' (1.4003ms)
+✔ Responses SSE accepts complete CR or CRLF frames and rejects an undelimited or contradictory terminal frame (18.0324ms)
+✔ stream: duplicate terminal events are counted ONCE (the first wins); a later, larger usage is ignored (8.8625ms)
+✔ non-streamed body: usage, incomplete status, and unparsable bodies (0.7313ms)
+✔ outbound check: exactly the declared profile passes and reports its shape (118.7271ms)
+✔ outbound check: the drafting tool is confined to its booked workspace mode (2.2433ms)
+✔ outbound check: every deviation from the profile is refused BEFORE anything is sent (5.8917ms)
+✔ admission and settlement with Responses calls: cached input counts once; unknown or unpriceable usage is never zero (2.5052ms)
+✔ gate: the Luna route needs the gateway id AND an explicit BYOK alias, besides everything every route needs (0.7817ms)
+✔ Sol: the outbound check requires the Sol vendor id, low effort and no cache-retention or sampling fields (2.8442ms)
+✔ Sol usage: the documented cache fields parse, a 12-hour cache write stays unestablished, and cost follows the Sol rates (0.7383ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 255.4408
+
+===== PASS npm run -s test:luna-compat (13.7s)
+(node:28168) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ Responses wire shape: provider-native path through binding.fetch, no key, hardening headers, store off, no reasoning summary, token cap, closed tool schemas (219.0002ms)
+✔ without reasoningSummary:null the SDK asks for a DETAILED reasoning summary, and store is left to the provider default (both must be overridden) (20.3969ms)
+✔ tool round trip (Responses): function_call parsed, args match Mira's schema, result returned as function_call_output, usage summed (48.9595ms)
+✔ arguments outside the closed schema never reach execute() (8.13ms)
+✔ usage accounting: cached input and reasoning tokens map as expected and price at the Luna list rates (reasoning is inside output) (12.3232ms)
+✔ a completed stream WITHOUT usage yields no token counts (so it must be recorded as unknown spend, never $0) (11.9428ms)
+✔ provider failures: a 429 is dispatched exactly once with maxRetries 0; a gateway error envelope surfaces as an error (17.888ms)
+✔ Chat Completions via catalog slug: binding.run with the chat-completions endpoint (the Responses API is not reachable by slug in this SDK) (12.7558ms)
+✔ a `run`-only binding cannot carry the Responses path (the reason the agent's binding also exposes a metered fetch); it fails closed with zero provider calls (3.4233ms)
+✔ Sol wire shape: the pinned SDK sends gpt-6.2-sol with low effort and no cache-retention or sampling fields, and Mira's boundary accepts it (60.8985ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 455.9738
+
+===== PASS npm run -s test:timeline-b (10.7s)
+(node:27492) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ P2-11: a site implementation BEFORE the effective date is a contradiction, not a determined version (140.2979ms)
+✔ P2-11: an interpretation-only site implementation, or a conflicting effective date, never determines a version (1.1697ms)
+✔ P2-11: a confirmed, consistent site implementation still determines the version (0.5286ms)
+✔ P2-11: a missing version identifier is never reported as a determined (empty) version (0.3499ms)
+✔ P2-12: facts of two studies are not silently merged and no applicable version is given across studies (0.5919ms)
+✔ P2-12: '1' and '1.0' are ONE version (one row), not two rows that compare equal (1.5787ms)
+✔ P2-12: invalid clock values, offsets and seconds are refused instead of silently accepted or collapsed (0.5491ms)
+✔ CC-4: an unpadded date form no longer matches inside a longer date (2.4766ms)
+✔ CC-5: 시행 alone does not confirm a SITE implementation; it stays an interpretation (0.7879ms)
+✔ P2-13: facts beyond the first 200 are reported as truncated, not silently dropped (4.9028ms)
+✔ P2-14: aggregate workbook limits are enforced before allocation (117.075ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 288.7017
+
+===== PASS npm run -s test:recover-reply (20.7s)
+✔ a valid complete reply is written with its metadata marker (958.7711ms)
+✔ a digest that does not match the text is rejected before anything is written (1456.6101ms)
+✔ a different run identity is rejected before anything is written (507.6999ms)
+✔ a different submission identity is rejected before anything is written (579.1861ms)
+✔ an aborted outcome is rejected before anything is written (838.9063ms)
+✔ a wrong length is rejected before anything is written (747.6732ms)
+✔ text that does not extend the archived preview is rejected before anything is written (2880.7294ms)
+✔ a reply truncated at the preview is rejected before anything is written (1177.4517ms)
+✔ a reply shorter than the preview is rejected before anything is written (601.7811ms)
+✔ a malformed body is rejected before anything is written (425.7004ms)
+✔ a missing text field is rejected before anything is written (452.6193ms)
+✔ an HTTP error is rejected before anything is written (666.9358ms)
+✔ concurrent recoveries publish exactly one consistent result and never overwrite (1129.3325ms)
+✔ an incomplete earlier recovery is reported, not mistaken for success or overwritten (349.6603ms)
+✔ a completed recovery is never overwritten (705.1833ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14105.0142
+
+===== PASS npm run -s test:unit (60.1s)
+✔ document production preserves the Think allocation inside the same case budget (5.7266ms)
+✔ document production only retries an explicitly released attempt and bounds the attempt chain (1.7703ms)
+✔ F1: a terminal run with delivered accounting ends the guard (it cannot re-arm forever) (0.806ms)
+✔ F1: legacy 'container lost' records (status settled + collectError, no outcome) count as terminal; a live settled-without-error record does not (0.5649ms)
+✔ F1: a terminal run whose ledger delivery failed keeps the guard alive to retry; a non-terminal run keeps ticking and re-drives (21.1723ms)
+✔ F1: container loss is never represented as completion (outcome lost, spend uncertain) (0.6362ms)
+✔ F2: paid execution without a case budget reservation is refused (administrative routes included); echo is unaffected (0.6273ms)
+✔ F3: only a confirmed pre-execution failure may release a reservation (0.4476ms)
+✔ F3: an uncertain or settled run cannot be released; an accepted run's late settlement is still recorded (0.6741ms)
+✔ F3: a start that failed AFTER submission is accounted as uncertain spend, not zero; before submission it is zero (0.6005ms)
+✔ F3: unreadable usage counts the whole reservation and blocks further starts until reconciled (0.4282ms)
+✔ duplicate and concurrent starts: serialized reservations never over-commit; duplicate id and identical active runs are refused (0.5654ms)
+✔ repeated and late settlement: first report wins, repeats do not double count, a late report can only raise (0.2943ms)
+✔ delayed usage: a null report settles conservatively, and a later measured report cannot silently lower it (0.4037ms)
+✔ F7: reconciliation requires reason and evidence, records previous and resulting state, and is idempotent (0.8347ms)
+✔ F7: reconciliation cannot erase unresolved spend of a possibly active run, a clean run, or an imported baseline (0.4398ms)
+✔ F7: a terminal run whose settlement was never delivered (ledger unreachable for the whole retry window) can be closed by an operator, never while it may be active (0.2802ms)
+✔ F7: reconciliation is operator-only: the Studio token cannot authorize an admin route (405.783ms)
+✔ F4: outcome and artifact availability are separate; only a successful run's artifacts are usable (0.4338ms)
+✔ F4: Judge and Revision refuse partial, aborted, failed or lost runs (0.3482ms)
+✔ F5: revision lineage is validated on the server (0.6491ms)
+✔ F5: findings.json is schema-validated: duplicate ids (including F-1 vs F-01), invalid categories, missing problems and malformed files are rejected (4.1045ms)
+✔ F5: Judge ids are namespaced JF-nn so they cannot be confused with CRA follow-up F-nn ids; the original id is kept (0.5758ms)
+✔ F5: the preserved real Judge findings (frozen evidence) still validate (1.7067ms)
+✔ F8: the deadline aborts a running run on the server clock (no browser involved) and records that it is only a request (0.3687ms)
+✔ F8: cancellation is not assumed to terminate: after the grace period the plan escalates once, never repeatedly (0.3094ms)
+✔ F8: deadline configuration: default 30 minutes, configurable, invalid falls back to the default (0.28ms)
+✔ zero budget: an explicit 0 disables spending instead of falling back to a positive default (0.3771ms)
+✔ F6: verification levels distinguish failed, limited, structural-only success and not performed (1.0649ms)
+✔ F6: verify-docx.py with content controls: a filled signature cell, a changed header or an added paragraph is a HARD failure (51132.7047ms)
+✔ F6: verify-docx.py without content controls reports protected-field verification as NOT APPLICABLE (limited), never as passed (6196.1945ms)
+✔ S1 findings: v1 files parse unchanged (no new fields required, no new fields invented) (0.431ms)
+✔ S1 findings: typed extensions pass through and keep kind, review priority, severity and SOP classification separate (0.9107ms)
+✔ S1 findings: malformed typed fields reject the file (no silent repair) (0.6437ms)
+✔ S1 echo simulation: the placeholder findings satisfy the contract and reflect document-only review (0.786ms)
+✔ S1 upload review selection: targets and sources are case files, disjoint, unique and within limits; sources may be empty (1.2862ms)
+✔ S1 benchmark hygiene: production code and Skills carry no benchmark identifiers or answer-key content (315.458ms)
+✔ S1 document-review Skill: the findings.json example is itself a valid instance of the contract (a model may copy it) (2.4815ms)
+✔ F4: null in an optional field is absent; required fields and present values stay strict (0.7252ms)
+✔ F9: the assembled input set is checked against the run limits; unknown sizes are not guessed (0.4417ms)
+✔ F1: the review execution identity follows the pinned selection and scope, not its order (2.7197ms)
+✔ S2 decisions: only an explicit modify authorizes a change, and only at the named locations (1.4947ms)
+✔ S2 decisions: refusals are explicit and never repaired (0.7002ms)
+✔ S2 uploaded base: one target, still present with the reviewed digest, sources unchanged (0.4815ms)
+✔ S2 findings: closure and unapprovedChanges are optional and strictly checked (0.7043ms)
+✔ S2 closure summary: unreported is never done; document state only; open items from the decisions (1.0328ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58150.4257
+
+===== PASS npm run -s test:studio-client (29.9s)
+(node:5296) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS  1 accepted finding with a location and an instruction: summary, confirmation and the staged record carry the exact instruction
+PASS  2 changing other findings after entering the instruction keeps it
+PASS  3 accepted → deferred → accepted visibly clears the instruction (intentional); the summary says 'no instruction'
+PASS  4 a visible instruction with no location selected on the same finding is refused visibly; nothing is reserved or started
+PASS  5 an instruction typed into a different accepted finding without a location is refused visibly
+PASS  6 a valid modification without an instruction still works and is staged without one
+PASS  7 the confirmation lists the effective approved locations, exact instructions, accepted-only, rejected, deferred and undecided findings
+PASS  8 a decision changed after the confirmation is shown cannot run under the stale confirmation; the fresh one runs
+PASS  9 invalid requests are refused before any paid execution: no modification at all, and a confirm without a confirmed digest
+PASS  10 the confirmed authorization, the ledger's recorded decisions digest and the staged bytes agree
+
+10/10 client approval-boundary tests passed

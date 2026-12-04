@@ -1,0 +1,8 @@
+Prebuilt agent image smoke, 2026-12-03, mira-dev 2e7afb65-be99-4862-a967-b56bd8c1677f (echo, paid off, Think off; deployed with container rollout)
+agentImage read from GET /api/tasks/<runId> (the smoke script first read /state, which lacks it: 4 script FAILs, not product failures)
+writer 1 96ab817c-a19d-407d-9c16-6a39e472fc63            ok imageMatches skillsMatch role=writer  init 14s (prov 12, ready 2, staging 1.2)
+judge 1  judge-b878f2a0-d13e-4814-a82a-a7074efd7310      ok imageMatches skillsMatch role=judge skills=[document-review]  init 18s (prov 15, ready 3, staging 1.8)
+writer 2 63f2b513-042b-42b7-b295-871dec945e0a            ok imageMatches skillsMatch role=writer  init 16s (prov 14, ready 2, staging 1.1)
+judge 2  judge-230ec7a5-73af-4612-9752-8e6145f70d62      ok imageMatches skillsMatch role=judge skills=[document-review]  init 18s (prov 14, ready 4, staging 2.2)
+diag/skills: judge has document-review + docx, no writer task Skill; writer has its task Skills.
+toolchain probe: agent uid 10001, Node 24.22.1, LibreOffice 26.8.3.1, pdftoppm, python libs ok, ko fonts, pandoc/qpdf/pdfinfo; docx line shows only an npm notice (tail -2); docx@9.16.1 confirmed in the identical local image.

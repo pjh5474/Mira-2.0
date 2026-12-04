@@ -1,0 +1,80 @@
+{
+ "id": "U06",
+ "caseId": "case-78887561-b3e0-4b58-a9d3-4bedc6d0895a",
+ "text": "Give me a one-page study quick brief.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-ac78dfd0-eed8-4fac-99f6-e9346a50d81d",
+  "submission": {
+   "submissionId": "b21f2794-ba23-416b-9ee1-f2cb9edb4b76",
+   "idempotencyKey": "e1-U06",
+   "requestId": "b21f2794-ba23-416b-9ee1-f2cb9edb4b76",
+   "status": "pending",
+   "createdAt": 1795768246259,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 9613,
+ "submission": {
+  "submissionId": "b21f2794-ba23-416b-9ee1-f2cb9edb4b76",
+  "idempotencyKey": "e1-U06",
+  "requestId": "b21f2794-ba23-416b-9ee1-f2cb9edb4b76",
+  "status": "completed",
+  "createdAt": 1795768246259,
+  "startedAt": 1795768246326,
+  "completedAt": 1795768251297,
+  "messageId": "3e1266e9-1763-4e50-a3ef-2b088e88189a"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Give me a one-page study quick brief.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’m sorry, but creating a one‑page study quick brief isn’t covered by any of the available Mira utilities or skills. If you have a specific document‑related question (e.g., version history, approval dates, timeline) I can help route that to the",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-ac78dfd0-eed8-4fac-99f6-e9346a50d81d",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1624,
+  "outputTokens": 256,
+  "steps": 1,
+  "costUsd": 0.0007603999999999999
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-ac78dfd0-eed8-4fac-99f6-e9346a50d81d",
+    "role": "think",
+    "label": "request:e1-U06",
+    "startedAt": 1795768245587,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0008,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0008,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9992,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

@@ -1,0 +1,46 @@
+{
+  "runId": "d86b13a9-1a14-4418-bb39-bfc514d24576",
+  "task": "protocol-deviation-report",
+  "runtime": "echo",
+  "model": null,
+  "status": "settled",
+  "execution": {
+    "status": "unanswered",
+    "reason": "container_unavailable"
+  },
+  "artifactsAvailable": false,
+  "draftQuality": "not_assessed",
+  "submissionReadiness": "not_assessed",
+  "inputs": [
+    {
+      "name": "A_feasibility.docx",
+      "size": 8206,
+      "sha256": "0cdbc9a3d672a747d2a25a41396aa89fbc88dd2890054c3423f62a8cdb2b285d"
+    },
+    {
+      "name": "B_D11_blank.docx",
+      "size": 38987,
+      "sha256": "f379f484d52e3a8a746f1ddfb990f4b2a3c88b34956f53ba6d7665521be91515"
+    },
+    {
+      "name": "C_gate2_draft.docx",
+      "size": 40039,
+      "sha256": "0e00b4b4c5b763cce6ac1b70f0fdf9bfb334a2ccced175f0086cf01bd0556b9d"
+    }
+  ],
+  "artifacts": [],
+  "usage": {
+    "live": null,
+    "sessionLog": null
+  },
+  "toolCalls": 0,
+  "timings": {
+    "createdAt": 1795742933881,
+    "submittedAt": 1795742934964,
+    "seeded": "bogus",
+    "settledAt": 1795742951497
+  },
+  "judge": null,
+  "stageError": "operation settled before inputs were staged",
+  "collectError": "container stopped before artifacts were collected"
+}

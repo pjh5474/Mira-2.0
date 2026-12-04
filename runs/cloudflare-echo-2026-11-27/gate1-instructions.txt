@@ -1,0 +1,6 @@
+Edit the supplied Korean Word document (a synthetic test file) as follows, and change nothing else:
+1. Title paragraph: append the text " (수정본)" at the end of the existing title, keeping the title's formatting.
+2. In the table, change the value cell of the row whose label is "비고" from "시험" to "시험 완료".
+3. Add exactly one new row at the end of the table: label cell "검토일", value cell "2032-01-02". The new row must look like the existing data rows (same cell formatting, fonts, borders, shading, widths).
+Preserve the existing structure and formatting. Render the edited document to PDF and to an image of page 1, look at the image, and confirm the result.
+Deliverables in the output directory: report_edited.docx (editable), report_edited.pdf, report_edited_page1.png.

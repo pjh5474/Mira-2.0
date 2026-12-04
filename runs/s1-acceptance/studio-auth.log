@@ -1,0 +1,32 @@
+PASS  static / is public
+PASS  CSP forbids inline script and external origins
+PASS  static /studio.js is public
+PASS  static /studio.css is public
+PASS  served page and script contain no token
+PASS  script never uses innerHTML/insertAdjacentHTML/eval
+PASS  studio/status without token -> 401
+PASS  studio/status with ADMIN token -> 401
+PASS  studio/status with studio token -> 200
+PASS  status exposes no secret values
+PASS  status reports mode and budget
+PASS  unknown studio path -> 404 (with token)
+PASS  POST /api/admin/template/state: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/admin/template/build: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/admin/template/reset: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/admin/case-purge: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/admin/import-run: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/admin/selftest: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/admin/reconcile: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/echo/<id>/state: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/echo/<id>/diag/skills: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/echo/<id>/stop: studio token -> 401, no token -> 401  (401/401)
+PASS  GET /api/tasks/<id>: studio token -> 401, no token -> 401  (401/401)
+PASS  GET /api/admin/ledger/case-<id>: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/tasks: studio token -> 401, no token -> 401  (401/401)
+PASS  PUT /api/files/x.txt: studio token -> 401, no token -> 401  (401/401)
+PASS  POST /api/project/ask: studio token -> 401, no token -> 401  (401/401)
+PASS  admin token still opens admin routes
+PASS  path traversal out of /api/studio with studio token -> 401  (401)
+PASS  studio token via query string is not accepted
+
+30/30 passed

@@ -1,0 +1,424 @@
+{
+ "id": "case-2104ad4c-f7bc-4d84-a696-f4a67ddc30b2",
+ "title": "S1-LINDEN-REVIEW",
+ "createdAt": 1796204283119,
+ "files": [
+  {
+   "name": "draft-site-visit-follow-up.docx",
+   "size": 38766,
+   "sha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7",
+   "role": "reference",
+   "at": 1796204343462,
+   "ackId": "896ad129-b56d-4d81-94ea-59b77e219103",
+   "access": "needs_representation"
+  },
+  {
+   "name": "visit-evidence.txt",
+   "size": 487,
+   "sha256": "000a57fbac4070b3723e10798331a9eba3f84143f50dcb41b7235687f347710d",
+   "role": "reference",
+   "at": 1796204361789,
+   "ackId": "34bc4324-6674-4dc2-8e5e-1d7de1e79c6f",
+   "access": "direct"
+  },
+  {
+   "name": "site-visit-follow-up-template.docx",
+   "size": 38510,
+   "sha256": "392d928d6fc180a1dcfb0db2b1c8e14b050a06e9abd14bda1bc3652cfb1e2a27",
+   "role": "template",
+   "at": 1796204372808,
+   "ackId": "1f2fa0dc-3855-4f78-b8b4-05a35f6d56c2",
+   "access": "needs_representation"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796204340677,
+   "expiresAt": 1796206140677,
+   "remaining": 19
+  },
+  {
+   "at": 1796204360249,
+   "expiresAt": 1796206160249,
+   "remaining": 19
+  },
+  {
+   "at": 1796204370996,
+   "expiresAt": 1796206170996,
+   "remaining": 19
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0,
+  "reservedUsd": 0,
+  "remainingUsd": 2,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "judge-29512d2d-7aad-43c6-ab6a-ecd11803b32f",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": true,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 83515,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "initMs": 80506,
+    "agentMs": 0,
+    "collectMs": 1627,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": null,
+    "estimatedCostUsd": 0,
+    "tokens": null,
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": null,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 2746,
+     "sha256": "5eeb1a1bf34602a96bff0fed4fc76ddbbe63824387112fc02cde03446a5c7a4c",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 63,
+     "sha256": "c1ec4817d166758639a89ae6caf8cd0ba9caaf5739dac655af0194fe19579caf",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "human_confirmation",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "draft-site-visit-follow-up.docx",
+     "location": "(simulated)",
+     "claim": "(simulated claim)",
+     "problem": "(simulated) a person must confirm an item",
+     "recommendation": "(simulated) confirm with the responsible person",
+     "evidence": [
+      {
+       "file": "visit-evidence.txt",
+       "location": "(simulated)",
+       "quote": "(simulated)"
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "(simulated)",
+       "noChange": "(simulated) verification only; no document change is proposed"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "evidence_correction",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "draft-site-visit-follow-up.docx",
+     "location": "(simulated)",
+     "claim": "(simulated claim)",
+     "problem": "(simulated) a value differs from its source",
+     "recommendation": "(simulated) replace with the source value",
+     "evidence": [
+      {
+       "file": "visit-evidence.txt",
+       "location": "(simulated)",
+       "quote": "(simulated)"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "(simulated)",
+       "correction": "(simulated) replace the value"
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "low",
+     "artifact": "draft-site-visit-follow-up.docx",
+     "location": "(simulated) page 1",
+     "claim": "(simulated claim)",
+     "problem": "(simulated) a layout observation",
+     "recommendation": "(simulated) optional wording or layout change",
+     "evidence": [
+      {
+       "file": "draft-site-visit-follow-up.docx",
+       "location": "(simulated) page 1",
+       "observation": "(simulated) observed on the rendered page",
+       "page": 1
+      }
+     ],
+     "kind": "editorial_suggestion",
+     "reviewPriority": "P3",
+     "basis": "render",
+     "affectedLocations": [
+      {
+       "location": "(simulated) page 1",
+       "correction": "(simulated) adjust the layout"
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "draft-site-visit-follow-up.docx",
+     "pagesTotal": 1,
+     "pagesInspected": [
+      1
+     ],
+     "notes": "(simulated) no page was actually rendered or viewed"
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "draft-site-visit-follow-up.docx",
+      "sha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7"
+     }
+    ],
+    "sources": [
+     {
+      "name": "visit-evidence.txt",
+      "sha256": "000a57fbac4070b3723e10798331a9eba3f84143f50dcb41b7235687f347710d",
+      "role": "reference"
+     },
+     {
+      "name": "site-visit-follow-up-template.docx",
+      "sha256": "392d928d6fc180a1dcfb0db2b1c8e14b050a06e9abd14bda1bc3652cfb1e2a27",
+      "role": "template"
+     }
+    ],
+    "scope": "전체 레이아웃과 내용을 검토해 주세요. 방문 근거 자료와 빈 서식에 비추어 사실 관계, 누락, 서식 보존, 서명·날짜 칸 처리를 확인해 주세요."
+   },
+   "citedSources": [
+    "visit-evidence.txt"
+   ]
+  },
+  {
+   "runId": "judge-0e5f6c94-d3c5-474c-9233-c0f562dee868",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": true,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 118094,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "initMs": 113256,
+    "agentMs": 0,
+    "collectMs": 2701,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": null,
+    "estimatedCostUsd": 0,
+    "tokens": null,
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": null,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 2777,
+     "sha256": "3037db6825cb33eeba55fa21306176ae1e37490087be967fb0617d9e956d4173",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 63,
+     "sha256": "c1ec4817d166758639a89ae6caf8cd0ba9caaf5739dac655af0194fe19579caf",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "human_confirmation",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "draft-site-visit-follow-up.docx",
+     "location": "(simulated)",
+     "claim": "(simulated claim)",
+     "problem": "(simulated) a person must confirm an item",
+     "recommendation": "(simulated) confirm with the responsible person",
+     "evidence": [
+      {
+       "file": "draft-site-visit-follow-up.docx",
+       "location": "(simulated)",
+       "quote": "(simulated)"
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "(simulated)",
+       "noChange": "(simulated) verification only; no document change is proposed"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "evidence_correction",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "draft-site-visit-follow-up.docx",
+     "location": "(simulated)",
+     "claim": "(simulated claim)",
+     "problem": "(simulated) a value differs from its source",
+     "recommendation": "(simulated) replace with the source value",
+     "evidence": [
+      {
+       "file": "draft-site-visit-follow-up.docx",
+       "location": "(simulated)",
+       "quote": "(simulated)"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "(simulated)",
+       "correction": "(simulated) replace the value"
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "low",
+     "artifact": "draft-site-visit-follow-up.docx",
+     "location": "(simulated) page 1",
+     "claim": "(simulated claim)",
+     "problem": "(simulated) a layout observation",
+     "recommendation": "(simulated) optional wording or layout change",
+     "evidence": [
+      {
+       "file": "draft-site-visit-follow-up.docx",
+       "location": "(simulated) page 1",
+       "observation": "(simulated) observed on the rendered page",
+       "page": 1
+      }
+     ],
+     "kind": "editorial_suggestion",
+     "reviewPriority": "P3",
+     "basis": "render",
+     "affectedLocations": [
+      {
+       "location": "(simulated) page 1",
+       "correction": "(simulated) adjust the layout"
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "draft-site-visit-follow-up.docx",
+     "pagesTotal": 1,
+     "pagesInspected": [
+      1
+     ],
+     "notes": "(simulated) no page was actually rendered or viewed"
+    }
+   ],
+   "reviewBasisClaimed": "internal_document_review",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "draft-site-visit-follow-up.docx",
+      "sha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7"
+     }
+    ],
+    "sources": [],
+    "scope": "전체 레이아웃과 내용을 검토해 주세요. 방문 근거 자료와 빈 서식에 비추어 사실 관계, 누락, 서식 보존, 서명·날짜 칸 처리를 확인해 주세요."
+   },
+   "citedSources": []
+  }
+ ]
+}

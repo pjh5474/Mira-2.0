@@ -1,0 +1,58 @@
+{
+ "schema": "mira.selected-findings/2",
+ "binding": {
+  "judgeRunId": "judge-22e74970-a47a-4b3d-84ba-eba9a7032227",
+  "findingsSha256": "f855d9d727285db8c0d3b1dacaf44a100c4555ecab8ac2d6e60de1c4668498c7",
+  "mode": "uploaded",
+  "base": [
+   {
+    "name": "A_feasibility.docx",
+    "sha256": "a7678707ceec239ddb71089cf0252366e5bdf6a1182f9425f6a11f5968035b3f"
+   }
+  ]
+ },
+ "rules": [
+  "Change the document ONLY for approvedChanges, and only at their approvedLocations (scope \"finding\": the finding as a whole). Everything else stays as it is.",
+  "An owner instruction applies only within its approved locations. It never authorizes any other change. If it conflicts with the sources or the approved scope, do not apply it; report it.",
+  "acceptedWithoutModification, rejected, deferred and undecided findings authorize NO document change.",
+  "Accepting a finding, or revising the document, does not mean that any clinical or operational issue is resolved, verified, signed or approved."
+ ],
+ "approvedChanges": [
+  {
+   "id": "JF-02",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "severity": "minor",
+   "reviewPriority": "P2",
+   "artifact": "A_feasibility.docx",
+   "claim": "(simulated claim)",
+   "problem": "(simulated) a value differs from its source",
+   "recommendation": "(simulated) replace with the source value",
+   "evidence": [
+    {
+     "file": "B_D11_blank.docx",
+     "location": "(simulated)",
+     "quote": "(simulated)"
+    }
+   ],
+   "scope": "locations",
+   "approvedLocations": [
+    {
+     "index": 0,
+     "location": "(simulated)",
+     "correction": "(simulated) replace the value"
+    }
+   ],
+   "notApprovedLocations": [],
+   "instruction": "Change only this value to the recorded figure. Do not modify any other cell or paragraph."
+  }
+ ],
+ "acceptedWithoutModification": [],
+ "rejectedFindingIds": [
+  "JF-03"
+ ],
+ "deferredFindingIds": [],
+ "undecidedFindingIds": [
+  "JF-01"
+ ]
+}

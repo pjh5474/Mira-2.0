@@ -1,0 +1,177 @@
+{
+  "id": "case-974e35e0-e02b-4311-9aaa-84aefcfb2a09",
+  "title": "S0-C",
+  "createdAt": 1796193755156,
+  "files": [
+    {
+      "name": "controlled-document-register.txt",
+      "size": 2684,
+      "sha256": "636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda",
+      "role": "reference",
+      "at": 1796193775692,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "direct"
+    },
+    {
+      "name": "HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf",
+      "size": 68142,
+      "sha256": "ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1",
+      "role": "reference",
+      "at": 1796193777240,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "original"
+    },
+    {
+      "name": "HCR_SOP_001_SOS_V3.0_20360115.pdf",
+      "size": 84024,
+      "sha256": "02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d",
+      "role": "reference",
+      "at": 1796193778576,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "original"
+    },
+    {
+      "name": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+      "size": 116106,
+      "sha256": "e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0",
+      "role": "reference",
+      "at": 1796193779933,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "original"
+    },
+    {
+      "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+      "size": 137591,
+      "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+      "role": "reference",
+      "at": 1796193781474,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "original"
+    },
+    {
+      "name": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+      "size": 86897,
+      "sha256": "6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203",
+      "role": "reference",
+      "at": 1796193782944,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "original"
+    },
+    {
+      "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+      "size": 46522,
+      "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+      "role": "reference",
+      "at": 1796193784231,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "original"
+    },
+    {
+      "name": "kst204-protocol-v3.0-excerpt.txt",
+      "size": 1659,
+      "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+      "role": "reference",
+      "at": 1796193785820,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "direct"
+    },
+    {
+      "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+      "size": 50312,
+      "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+      "role": "reference",
+      "at": 1796193787065,
+      "ackId": "3ba2df09-c636-49d1-ab76-9d4b984c2cef",
+      "access": "original"
+    },
+    {
+      "name": "T_007_06_02_CAPA_V2.1.docx",
+      "size": 4907,
+      "sha256": "95574170f0986492196c02300ea56872cfb1864fc49cf63d7315d9ae206a1df5",
+      "role": "template",
+      "at": 1796193842521,
+      "ackId": "bb64d23c-87d8-4491-850e-c47aa51c1972",
+      "access": "original"
+    },
+    {
+      "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx",
+      "size": 8478,
+      "sha256": "ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3",
+      "role": "template",
+      "at": 1796193843948,
+      "ackId": "bb64d23c-87d8-4491-850e-c47aa51c1972",
+      "access": "original"
+    },
+    {
+      "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+      "size": 8533,
+      "sha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+      "role": "template",
+      "at": 1796193845355,
+      "ackId": "bb64d23c-87d8-4491-850e-c47aa51c1972",
+      "access": "original"
+    },
+    {
+      "name": "T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx",
+      "size": 8295,
+      "sha256": "07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d",
+      "role": "template",
+      "at": 1796193846723,
+      "ackId": "bb64d23c-87d8-4491-850e-c47aa51c1972",
+      "access": "original"
+    },
+    {
+      "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+      "size": 5212,
+      "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+      "role": "template",
+      "at": 1796193848020,
+      "ackId": "bb64d23c-87d8-4491-850e-c47aa51c1972",
+      "access": "original"
+    },
+    {
+      "name": "ks07-correspondence.txt",
+      "size": 1309,
+      "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+      "role": "evidence",
+      "at": 1796193860375,
+      "ackId": "da2bc096-f589-4a18-9db2-be001e710775",
+      "access": "direct"
+    },
+    {
+      "name": "ks07-rmv04-visit-worksheet.txt",
+      "size": 3023,
+      "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+      "role": "evidence",
+      "at": 1796193861933,
+      "ackId": "da2bc096-f589-4a18-9db2-be001e710775",
+      "access": "direct"
+    }
+  ],
+  "acks": [
+    {
+      "at": 1796193774091,
+      "expiresAt": 1796195574091,
+      "remaining": 11
+    },
+    {
+      "at": 1796193841269,
+      "expiresAt": 1796195641269,
+      "remaining": 15
+    },
+    {
+      "at": 1796193858935,
+      "expiresAt": 1796195658935,
+      "remaining": 18
+    }
+  ],
+  "budget": {
+    "perCaseUsd": 2,
+    "spentUsd": 0,
+    "reservedUsd": 0,
+    "remainingUsd": 2,
+    "unreconciled": false,
+    "estimate": true
+  },
+  "runs": []
+}

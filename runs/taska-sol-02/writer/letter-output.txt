@@ -1,0 +1,2 @@
+start 202 {"runId":"18738b37-7fdf-487d-864e-ab35b5f5a80b","role":"writer","status":"staging","limitUsd":1}
+{"runId":"18738b37-7fdf-487d-864e-ab35b5f5a80b","settled":true,"outcome":"collected","spentUsd":0.34032,"reservedUsd":1,"uncertain":false,"status":"collected","artifacts":[["NLX-441-202_Site104_Follow-up_DRAFT.docx","office",41018,"746941a655e4"],["notes.md","text",4379,"6006090394a0"]],"verificationOk":true,"elapsedMs":274287}

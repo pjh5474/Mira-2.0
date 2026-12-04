@@ -1,0 +1,7 @@
+NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx reference OK
+nrv118-site07-ip-log-extract.txt reference OK
+files 2 runs [
+  'judge-efa40daa-36bc-41ad-890e-080c8c80a0d4 collected succeeded findings 7d175532c332a8efd97eb487c9cf007a15b258fef5498868d6f931b8e0c0a788'
+] budget {"perCaseUsd":2,"spentUsd":0.117532,"reservedUsd":0,"remainingUsd":1.882468,"unreconciled":false,"estimate":true} ledger [
+  'judge-efa40daa-36bc-41ad-890e-080c8c80a0d4 settled=true unrec=false'
+]

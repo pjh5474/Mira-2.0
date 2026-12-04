@@ -1,0 +1,395 @@
+{
+ "deployment": "f849647d-3d72-42c5-96db-4f84765e558c",
+ "runtime": "echo",
+ "paid": false,
+ "think": false,
+ "case": "case-ea04d977-e720-4f51-ae0a-5395a7ddde22",
+ "runs": [
+  {
+   "runId": "62c03fcc-03bf-467f-aff9-9c0569ee827a",
+   "role": "writer",
+   "settled": true,
+   "spentUsd": 0
+  },
+  {
+   "runId": "fe67ef47-cb59-4079-a3fd-15fee7c2e40a",
+   "role": "writer",
+   "settled": true,
+   "spentUsd": 0
+  },
+  {
+   "runId": "cc266d7a-50d3-4660-8b8a-3d1d0da3b9bf",
+   "role": "writer",
+   "settled": true,
+   "spentUsd": 0
+  },
+  {
+   "runId": "judge-c7eb482a-20e4-49b1-907d-85d5e710251d",
+   "role": "judge",
+   "settled": true,
+   "spentUsd": 0
+  },
+  {
+   "runId": "judge-0ccc8683-3bde-4979-9597-c0569c830411",
+   "role": "judge",
+   "settled": true,
+   "spentUsd": 0
+  },
+  {
+   "runId": "rev-5e5d74c9-9f41-4f04-a2cf-af75bf7c5753",
+   "role": "revision",
+   "settled": true,
+   "spentUsd": 0
+  },
+  {
+   "runId": "judge-a165199d-1430-4699-b6e6-f214d64b493c",
+   "role": "judge",
+   "settled": true,
+   "spentUsd": 0
+  },
+  {
+   "runId": "rev-33ab2c26-6d22-4d12-8717-cc556bbd4f39",
+   "role": "revision",
+   "settled": true,
+   "spentUsd": 0
+  },
+  {
+   "runId": "judge-648cf1a1-791a-432e-8832-c5275dcfd544",
+   "role": "judge",
+   "settled": true,
+   "spentUsd": 0
+  }
+ ],
+ "passed": 22,
+ "total": 24,
+ "results": [
+  {
+   "name": "fixture uploaded with server digests equal to local bytes",
+   "ok": true,
+   "detail": {
+    "case": "case-ea04d977-e720-4f51-ae0a-5395a7ddde22",
+    "files": 7
+   }
+  },
+  {
+   "name": "F7 two templates without declared outputs: 400 naming both templates, nothing reserved",
+   "ok": true,
+   "detail": {
+    "http": 400,
+    "error": "several DOCX templates are staged: declare outputs, binding each output name to one template (or to none)",
+    "files": [
+     "plv-followup-letter-template.docx",
+     "plv-action-log-template.docx"
+    ]
+   }
+  },
+  {
+   "name": "F7 a binding to a non-template file: 400, nothing reserved",
+   "ok": true,
+   "detail": {
+    "http": 400,
+    "error": "a bound template must be a staged DOCX template"
+   }
+  },
+  {
+   "name": "F7 output names that differ only by case: 400, nothing reserved",
+   "ok": true,
+   "detail": {
+    "http": 400,
+    "error": "output names must be unique"
+   }
+  },
+  {
+   "name": "F7 a reserved output name (notes.md): 400, nothing reserved",
+   "ok": true,
+   "detail": {
+    "http": 400,
+    "error": "this output name is reserved by the platform"
+   }
+  },
+  {
+   "name": "F1 a file selected twice: 400, nothing reserved",
+   "ok": true,
+   "detail": {
+    "http": 400,
+    "error": "a file is selected twice"
+   }
+  },
+  {
+   "name": "F1 combined input size over 100 MiB: 400 naming every selected file (nothing trimmed), nothing reserved",
+   "ok": true,
+   "detail": {
+    "http": 400,
+    "error": "inputs exceed the combined size limit",
+    "named": 7
+   }
+  },
+  {
+   "name": "F7 two templates with declared outputs: accepted",
+   "ok": true,
+   "detail": {
+    "http": 202,
+    "runId": "62c03fcc-03bf-467f-aff9-9c0569ee827a"
+   }
+  },
+  {
+   "name": "W1 collected, simulated",
+   "ok": true,
+   "detail": {
+    "status": "collected"
+   }
+  },
+  {
+   "name": "W1 deliverables are exactly the declared outputs plus notes.md",
+   "ok": true,
+   "detail": [
+    "pl04-followup-letter.docx",
+    "pl04-action-log.docx",
+    "visit-summary.md",
+    "notes.md"
+   ]
+  },
+  {
+   "name": "W1 each DOCX verified only against its own template (scope names output → template and digest prefix)",
+   "ok": true,
+   "detail": {
+    "scope": "exact output bindings: pl04-followup-letter.docx → plv-followup-letter-template.docx (7f0f703c91c0, declared); pl04-action-log.docx → plv-action-log-template.docx (5dd5d5fe340c, declared); visit-summary.md → (no template, declared); structural and validator checks only, not semantic correctness"
+   }
+  },
+  {
+   "name": "W1 verification level and per-artifact checks",
+   "ok": false,
+   "detail": {
+    "level": "limited",
+    "failed": [],
+    "limited": [
+     "pl04-followup-letter.docx: template has no content controls: structure skeleton compared instead",
+     "pl04-action-log.docx: template has no content controls: structure skeleton compared instead",
+     "pl04-action-log.docx: table and paragraph counts equal the template (soft check failed)",
+     "pl04-action-log.docx: table grid (tables, rows, cells) identical to the template (soft check failed)"
+    ]
+   }
+  },
+  {
+   "name": "F8 W1 audit: reservation plan with owner-selected inputs pinned to case digests and the declared bindings with template digests",
+   "ok": true,
+   "detail": {
+    "inputs": [
+     [
+      "plv-followup-letter-template.docx",
+      "owner-selected"
+     ],
+     [
+      "plv-action-log-template.docx",
+      "owner-selected"
+     ],
+     [
+      "pl04-visit-notes.txt",
+      "owner-selected"
+     ],
+     [
+      "pl04-query-log.csv",
+      "owner-selected"
+     ],
+     [
+      "pl04-site-email.txt",
+      "owner-selected"
+     ]
+    ],
+    "outputs": {
+     "mode": "bound",
+     "bindings": [
+      {
+       "name": "pl04-followup-letter.docx",
+       "template": "plv-followup-letter-template.docx",
+       "templateSha256": "7f0f703c91c08379d47d6747a23f7c8d33343684e684604e4adabc865d62129f",
+       "basis": "declared"
+      },
+      {
+       "name": "pl04-action-log.docx",
+       "template": "plv-action-log-template.docx",
+       "templateSha256": "5dd5d5fe340c5f82989101109110102c0a82e47bb197f8a7be06698e25acce4c",
+       "basis": "declared"
+      },
+      {
+       "name": "visit-summary.md",
+       "template": null,
+       "templateSha256": null,
+       "basis": "declared"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "F8 W1 staging correspondence: the agent staged exactly the planned names, digests and roles",
+   "ok": true,
+   "detail": {
+    "state": "matches",
+    "inputs": 5
+   }
+  },
+  {
+   "name": "F8 W1 the audit digests the text actually sent (owner text plus the output list), not the owner text alone; the accounting view carries no instruction text",
+   "ok": true,
+   "detail": {
+    "instructionsSha256": "c8996830c9e5"
+   }
+  },
+  {
+   "name": "F7 one template without declared outputs: accepted; plan inferred (single-template), not exact",
+   "ok": true,
+   "detail": {
+    "mode": "inferred",
+    "template": "plv-followup-letter-template.docx",
+    "templateSha256": "7f0f703c91c08379d47d6747a23f7c8d33343684e684604e4adabc865d62129f",
+    "basis": "single-template"
+   }
+  },
+  {
+   "name": "F7 W2 verification scope says INFERRED and not an exact binding",
+   "ok": true,
+   "detail": {
+    "scope": "DOCX deliverables vs template plv-followup-letter-template.docx (7f0f703c91c0), INFERRED (single-template; output names were not declared before execution, not an exact binding); structural and validator checks only, not semantic correctness",
+    "level": "limited"
+   }
+  },
+  {
+   "name": "F7 W3 a declared template-less DOCX that was not produced is a failed 'declared output present' check, never verified",
+   "ok": true,
+   "detail": {
+    "level": "failed",
+    "failed": [
+     "pl04-memo.docx: binding: declared output present"
+    ]
+   }
+  },
+  {
+   "name": "S1 run review without opt-in: notes.md is not staged (planned and actually staged)",
+   "ok": true,
+   "detail": {
+    "inputs": [
+     "plv-followup-letter-template.docx",
+     "plv-action-log-template.docx",
+     "pl04-visit-notes.txt",
+     "pl04-query-log.csv",
+     "pl04-site-email.txt",
+     "pl04-followup-letter.docx",
+     "pl04-action-log.docx",
+     "visit-summary.md"
+    ],
+    "staging": {
+     "state": "matches",
+     "inputs": 8
+    }
+   }
+  },
+  {
+   "name": "S1 run review with opt-in: notes.md is staged, with its role",
+   "ok": true,
+   "detail": {
+    "inputs": [
+     [
+      "plv-followup-letter-template.docx",
+      "template (blank institutional form)"
+     ],
+     [
+      "plv-action-log-template.docx",
+      "template (blank institutional form)"
+     ],
+     [
+      "pl04-visit-notes.txt",
+      "source document"
+     ],
+     [
+      "pl04-query-log.csv",
+      "source document"
+     ],
+     [
+      "pl04-site-email.txt",
+      "source document"
+     ],
+     [
+      "pl04-followup-letter.docx",
+      "artifact under review"
+     ],
+     [
+      "pl04-action-log.docx",
+      "artifact under review"
+     ],
+     [
+      "visit-summary.md",
+      "artifact under review"
+     ],
+     [
+      "notes.md",
+      "artifact under review"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "S2 run-path revision (echo, no confirmation needed): accepted; the staged selected-findings.json digest equals the ledger decisions digest",
+   "ok": true,
+   "detail": {
+    "http": 202,
+    "staging": {
+     "state": "matches",
+     "inputs": 10
+    }
+   }
+  },
+  {
+   "name": "F7 the revision inherits the base run's recorded bindings (basis inherited, same template digests)",
+   "ok": false,
+   "detail": {
+    "mode": "bound",
+    "bindings": [
+     {
+      "name": "pl04-followup-letter.docx",
+      "template": "plv-followup-letter-template.docx",
+      "templateSha256": "7f0f703c91c08379d47d6747a23f7c8d33343684e684604e4adabc865d62129f",
+      "basis": "inherited"
+     },
+     {
+      "name": "pl04-action-log.docx",
+      "template": "plv-action-log-template.docx",
+      "templateSha256": "5dd5d5fe340c5f82989101109110102c0a82e47bb197f8a7be06698e25acce4c",
+      "basis": "inherited"
+     },
+     {
+      "name": "visit-summary.md",
+      "template": null,
+      "templateSha256": null,
+      "basis": "inherited"
+     }
+    ]
+   }
+  },
+  {
+   "name": "F7 uploaded revision with one template: accepted; plan inferred with basis resolved-at-revision (not historical)",
+   "ok": true,
+   "detail": {
+    "http": 202,
+    "outputs": {
+     "mode": "inferred",
+     "template": "plv-followup-letter-template.docx",
+     "templateSha256": "7f0f703c91c08379d47d6747a23f7c8d33343684e684604e4adabc865d62129f",
+     "basis": "resolved-at-revision"
+    }
+   }
+  },
+  {
+   "name": "F7 uploaded revision with two templates and no recorded binding: 409 naming both, nothing reserved",
+   "ok": true,
+   "detail": {
+    "http": 409,
+    "error": "several DOCX templates are staged and the base run records no template binding: the template of the revised document is ambiguous",
+    "files": [
+     "plv-followup-letter-template.docx",
+     "plv-action-log-template.docx"
+    ]
+   }
+  }
+ ]
+}

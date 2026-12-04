@@ -1,0 +1,10 @@
+{
+  "sentAt": 1796118213924,
+  "status": 202,
+  "body": {
+    "runId": "18738b37-7fdf-487d-864e-ab35b5f5a80b",
+    "role": "writer",
+    "status": "staging",
+    "limitUsd": 1
+  }
+}

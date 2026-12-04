@@ -1,0 +1,40 @@
+PASS  echo runtime (this test never calls a model)
+PASS  case created
+PASS  upload without a valid acknowledgement -> 403  (403)
+PASS  acknowledgement text and expiry returned
+PASS  upload A_feasibility.docx (reference)  (201)
+PASS  upload B_D11_blank.docx (template)  (201)
+PASS  upload C_gate2_draft.docx (reference)  (201)
+PASS  duplicate file name refused  (409)
+PASS  writer run accepted  (202 {"runId":"66d0a65b-0405-4f5c-8e6d-190ddfa6d25c","role":"writer","status":"stagin)
+PASS  fault-injection fields in a Studio request are ignored (server decides)
+PASS  writer run collected  status=collected
+PASS  run is marked simulated (echo)
+PASS  artifact downloads with matching SHA-256
+PASS  run id from another case is refused (record-based access)
+PASS  artifact name outside the run's records is refused
+PASS  preview exists for the DOCX deliverable  {"initMs":80076,"agentMs":0,"collectMs":3345,"previewMs":1706}
+PASS  preview is a PDF served inline
+PASS  judge run accepted  (202 {"runId":"judge-60fe7e6a-41aa-450d-89ff-89d5a748d483","role":"judge","status":"staging","limitUsd":1)
+PASS  judge run collected with findings.json + findings.md  status=collected
+PASS  judge findings parsed and marked as simulated by the runtime view
+PASS  judge lineage points to the reviewed run
+PASS  explicit outcome: succeeded runs expose outcome=succeeded and usable artifacts
+PASS  Judge finding ids are namespaced JF-nn (never confused with CRA follow-up F-nn)
+diag status judge/writer 200 200 len 3377 4573
+PASS  judge container: document-review + document Skills present, no writer task Skill
+PASS  writer container still has its task Skills (control)
+PASS  revision accepted (owner-selected findings only)  (202 {"runId":"rev-094b8eac-cd5b-401f-8e47-c4d0f2e33741","role":"revision","status":"staging","limitUsd":)
+PASS  revision run collected as a NEW isolated run with lineage  status=collected
+PASS  revision notes delivered
+PASS  server refuses a revision whose base is a Judge run (lineage validated server-side)  (409)
+PASS  server refuses finding ids the owner was never shown (Judge ids are JF-nn)  (400)
+PASS  revision without a selected finding is refused
+PASS  case keeps every run (writer, judge, revision) and the original artifacts
+PASS  budget view present (estimate, spent/reserved/remaining)
+PASS  acknowledgements recorded with timestamps
+PASS  case appears in the case list
+
+case case-50ea4198-e3c4-4f50-94eb-dc57cf0030e1
+35/35 passed
+exit 0

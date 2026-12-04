@@ -1,0 +1,80 @@
+{
+ "schema": "mira.selected-findings/2",
+ "binding": {
+  "judgeRunId": "judge-efa40daa-36bc-41ad-890e-080c8c80a0d4",
+  "findingsSha256": "7d175532c332a8efd97eb487c9cf007a15b258fef5498868d6f931b8e0c0a788",
+  "mode": "uploaded",
+  "base": [
+   {
+    "name": "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx",
+    "sha256": "40f029605aeff482db3ac5618224802143a5f84606660dc3551ac46b7c6657dd"
+   }
+  ]
+ },
+ "rules": [
+  "Change the document ONLY for approvedChanges, and only at their approvedLocations (scope \"finding\": the finding as a whole). Everything else stays as it is.",
+  "An owner instruction applies only within its approved locations. It never authorizes any other change. If it conflicts with the sources or the approved scope, do not apply it; report it.",
+  "acceptedWithoutModification, rejected, deferred and undecided findings authorize NO document change.",
+  "Accepting a finding, or revising the document, does not mean that any clinical or operational issue is resolved, verified, signed or approved."
+ ],
+ "approvedChanges": [
+  {
+   "id": "JF-01",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "severity": "blocker",
+   "reviewPriority": "P1",
+   "artifact": "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx",
+   "claim": "Kits dispensed 42; Unaccounted 0; all kits accounted for.",
+   "problem": "The source gives 43 dispensed. The memo's figure is wrong, and its table does not sum to 80 with Unaccounted 0.",
+   "recommendation": "Correct to 43 and have the reconciliation re-checked before review and approval.",
+   "evidence": [
+    {
+     "file": "nrv118-site07-ip-log-extract.txt",
+     "location": "line 3",
+     "quote": "Kits dispensed to subjects: 43"
+    },
+    {
+     "file": "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx",
+     "location": "page 1, table",
+     "quote": "Kits dispensed                           42"
+    }
+   ],
+   "scope": "locations",
+   "approvedLocations": [
+    {
+     "index": 0,
+     "location": "Reconciliation table, Kits dispensed",
+     "correction": "Change 42 to 43, the figure in the log extract"
+    }
+   ],
+   "notApprovedLocations": [
+    {
+     "index": 1,
+     "location": "Reconciliation table, Unaccounted; Conclusion"
+    }
+   ]
+  }
+ ],
+ "acceptedWithoutModification": [
+  {
+   "id": "JF-03",
+   "kind": "verification_request",
+   "category": "human_confirmation",
+   "problem": "The source supports separate storage only; destruction authorization status is not established.",
+   "state": "accepted_pending_verification"
+  },
+  {
+   "id": "JF-02",
+   "kind": "finalization_check",
+   "category": "submission_blocker",
+   "problem": "Approval is incomplete. The review entry predates correction of the figures.",
+   "state": "accepted_pending_finalization"
+  }
+ ],
+ "rejectedFindingIds": [
+  "JF-04"
+ ],
+ "deferredFindingIds": [],
+ "undecidedFindingIds": []
+}

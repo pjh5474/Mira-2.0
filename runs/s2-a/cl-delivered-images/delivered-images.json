@@ -1,0 +1,43 @@
+{
+ "trace": "runs/s2-a/cl-trace.jsonl",
+ "traceSha256": "460cf0a5d4b6b268fa446591d67047bf762f74bc64a8ff608c58c7f7a5696350",
+ "traceLines": 45,
+ "imagesDelivered": 2,
+ "images": [
+  {
+   "file": "delivered-01.png",
+   "sha256": "2a398b8b3be06ecaa3381a1d3c859f9c7841c9738be6cbd195b56ed5546e3a1f",
+   "bytes": 83536,
+   "mediaType": "image/png",
+   "dimensions": {
+    "width": 510,
+    "height": 660
+   },
+   "base64Sha256": "fbeb0cd7eb5736a0ee2828bafc356d38eb603577685b11df073d62d4a7e445bb",
+   "traceLine": 33,
+   "traceJsonPath": "$.message.content.0.content.0",
+   "toolUseId": "toolu_01AgSbQeWbX8bU7WLXETeka6",
+   "toolName": "Read",
+   "toolInputPath": "/workspace/runs/judge-d00a83ed-2ed4-4479-bdad-5ecea1dc4f40/work/pg-1.png",
+   "toolUseLine": 32
+  },
+  {
+   "file": "delivered-02.png",
+   "sha256": "f2723551f0a8256fc114937e976a82b7a8fb01b1830dd82d9e77e2f7ca860447",
+   "bytes": 37157,
+   "mediaType": "image/png",
+   "dimensions": {
+    "width": 510,
+    "height": 660
+   },
+   "base64Sha256": "24c5ece8391b5a3d1c62af58a19b70bea3116d3c4716c07d3fbefc95254bebc7",
+   "traceLine": 35,
+   "traceJsonPath": "$.message.content.0.content.0",
+   "toolUseId": "toolu_01Q5x6pgyS85JWFgTDydeUf1",
+   "toolName": "Read",
+   "toolInputPath": "/workspace/runs/judge-d00a83ed-2ed4-4479-bdad-5ecea1dc4f40/work/pg-2.png",
+   "toolUseLine": 34
+  }
+ ],
+ "note": "Each file is the decoded base64 payload of an image block in a tool result, i.e. the bytes delivered to the model. Page association is taken from the tool input path; it is not inferred from content."
+}

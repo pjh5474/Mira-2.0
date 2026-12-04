@@ -1,0 +1,4 @@
+query_id,subject,form,field,status,opened,answered
+Q-2201,PL04-003,Vital signs,Week 4 systolic BP,answered,2036-09-30,2036-10-06
+Q-2214,PL04-005,Vital signs,Week 8 visit date,open,2036-10-14,
+Q-2219,PL04-007,Informed consent,Version signed,open,2036-10-14,

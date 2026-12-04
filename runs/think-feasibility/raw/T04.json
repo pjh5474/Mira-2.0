@@ -1,0 +1,106 @@
+{
+ "id": "T04",
+ "caseId": "case-9afb40bd-15bb-42ac-a5da-eddda771f4b9",
+ "text": "각 기관에서 프로토콜 v2.0을 언제부터 적용했는지 표로 보고 싶어.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-286a2d55-45e6-44d5-bc36-5b6c50c01dba",
+  "submission": {
+   "submissionId": "d771070e-da66-4c7f-b35d-cf0decca58c3",
+   "idempotencyKey": "e1-T04",
+   "requestId": "d771070e-da66-4c7f-b35d-cf0decca58c3",
+   "status": "pending",
+   "createdAt": 1795767677233,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 17734,
+ "submission": {
+  "submissionId": "d771070e-da66-4c7f-b35d-cf0decca58c3",
+  "idempotencyKey": "e1-T04",
+  "requestId": "d771070e-da66-4c7f-b35d-cf0decca58c3",
+  "status": "completed",
+  "createdAt": 1795767677233,
+  "startedAt": 1795767677251,
+  "completedAt": 1795767690774,
+  "messageId": "fc5cc03b-b0de-4378-ad20-64f17c7dbf2e"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "각 기관에서 프로토콜 v2.0을 언제부터 적용했는지 표로 보고 싶어.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"clinical-core\"}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"document-timeline\"}"
+    },
+    {
+     "name": "listUtilities",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "startUtility",
+     "state": "output-error",
+     "input": "{}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-286a2d55-45e6-44d5-bc36-5b6c50c01dba",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 13178,
+  "outputTokens": 516,
+  "steps": 5,
+  "costUsd": 0.004999299999999999
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-286a2d55-45e6-44d5-bc36-5b6c50c01dba",
+    "role": "think",
+    "label": "request:e1-T04",
+    "startedAt": 1795767676695,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.005,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.005,
+  "reservedUsd": 0,
+  "remainingUsd": 1.995,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

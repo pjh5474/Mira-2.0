@@ -1,0 +1,56 @@
+all runs in case: judge judge-efa40daa-36bc-41ad-890e-080c8c80a0d4 collected succeeded sim=false; revision rev-3638554c-6df4-49ed-9eb9-203ad8275b39 collected succeeded sim=false
+deliverable NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx 37130 sha OK
+deliverable revision-notes.md 1605 sha OK
+intermediate NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx 35837 sha OK
+intermediate out.docx 37130 sha OK
+intermediate out.pdf 38127 sha OK
+{
+ "runId": "rev-3638554c-6df4-49ed-9eb9-203ad8275b39",
+ "status": "collected",
+ "outcome": "succeeded",
+ "elapsedMs": 98962,
+ "usage": {
+  "cliCostUsd": 0.10984899999999999,
+  "estimatedCostUsd": 0.127211,
+  "tokens": {
+   "inputTokens": 22,
+   "outputTokens": 3465,
+   "cacheReadTokens": 126050,
+   "cacheCreationTokens": 19978,
+   "messages": 9
+  },
+  "note": "estimate, not provider billing"
+ },
+ "guard": {
+  "limitUsd": 1,
+  "lastCostUsd": 0.117532,
+  "abortReason": null
+ },
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.127211,
+  "settled": true,
+  "uncertain": false,
+  "unreconciled": false
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.244743,
+  "reservedUsd": 0,
+  "remainingUsd": 1.755257,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "inputNames": [
+  "nrv118-site07-ip-log-extract.txt",
+  "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx",
+  "selected-findings.json"
+ ],
+ "recInputs": [
+  "nrv118-site07-ip-log-extract.txt d3f8c44c023344f4652c1a5bba07e7759ce1fa4aed498ed1d41f12a7ffce9916 ",
+  "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx 40f029605aeff482db3ac5618224802143a5f84606660dc3551ac46b7c6657dd ",
+  "selected-findings.json 4fbfb835b32a4a1bfebb1c90d92d53bd2071f406739d2ed1dfe4078d9de587da "
+ ],
+ "containers": 100,
+ "live": []
+}

@@ -1,0 +1,106 @@
+{
+ "id": "Q01",
+ "caseId": "case-b5a81825-2f54-4a02-94db-fd812ccbe9e3",
+ "text": "SIM-ALPHA 기관에서 2032-06-14에 적용된 프로토콜 버전이 뭐였는지 알려줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-3506a498-b4ee-4327-95d6-1f54f80ed1ec",
+  "submission": {
+   "submissionId": "fcb1694d-5a4f-4fc7-b6be-f435d1ff2210",
+   "idempotencyKey": "e1-Q01",
+   "requestId": "fcb1694d-5a4f-4fc7-b6be-f435d1ff2210",
+   "status": "pending",
+   "createdAt": 1795767833558,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 10642,
+ "submission": {
+  "submissionId": "fcb1694d-5a4f-4fc7-b6be-f435d1ff2210",
+  "idempotencyKey": "e1-Q01",
+  "requestId": "fcb1694d-5a4f-4fc7-b6be-f435d1ff2210",
+  "status": "completed",
+  "createdAt": 1795767833558,
+  "startedAt": 1795767833575,
+  "completedAt": 1795767841213,
+  "messageId": "b1f32133-85c6-439b-aab4-c202ec8fb40a"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "SIM-ALPHA 기관에서 2032-06-14에 적용된 프로토콜 버전이 뭐였는지 알려줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "read",
+     "state": "output-error",
+     "input": "{\"path\":\"SIM-ALPHA_Protocol_Activation_Register.pdf\",\"offset\":1,\"limit\":200}"
+    },
+    {
+     "name": "ls",
+     "state": "output-available",
+     "input": "{\"path\":\"/workspace\",\"limit\":200}"
+    },
+    {
+     "name": "ls",
+     "state": "output-available",
+     "input": "{\"path\":\"/\",\"limit\":200}"
+    },
+    {
+     "name": "find",
+     "state": "output-available",
+     "input": "{\"path\":\"/\",\"pattern\":\"*Protocol*\"}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-3506a498-b4ee-4327-95d6-1f54f80ed1ec",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 9637,
+  "outputTokens": 364,
+  "steps": 5,
+  "costUsd": 0.00364595
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-3506a498-b4ee-4327-95d6-1f54f80ed1ec",
+    "role": "think",
+    "label": "request:e1-Q01",
+    "startedAt": 1795767833038,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0036,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0036,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9964,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

@@ -1,0 +1,365 @@
+{
+ "T1": {
+  "ms": 91940,
+  "a": {
+   "built": true,
+   "joined": false,
+   "ms": 91733,
+   "marker": "9475a7ab-1880-4e06-8f8c-5c2c66342d09"
+  },
+  "b": {
+   "built": true,
+   "joined": true,
+   "ms": 91733,
+   "marker": "9475a7ab-1880-4e06-8f8c-5c2c66342d09"
+  },
+  "same_marker": true,
+  "record_key": "0b5a447d5b4dd0ab614fa05bd4f96445",
+  "state": {
+   "record": {
+    "key": "0b5a447d5b4dd0ab614fa05bd4f96445",
+    "snapshot": {
+     "id": "25e7e9f8-a040-4791-a4d0-d049e0796bbc"
+    },
+    "usedAt": 1795744064297
+   },
+   "workspaceRecord": true,
+   "marker": "9475a7ab-1880-4e06-8f8c-5c2c66342d09",
+   "failures": 0,
+   "building": false
+  },
+  "template_isolation": {
+   "hostname": "024e262cb50f888b9d18a42e933f45b6191cb45e0d97e1c2ce88bec373b1b6b",
+   "uid": 10001,
+   "run_id": "-",
+   "env_names_suspect_self": [],
+   "env_names_suspect_daemon": {
+    "1": [
+     "CF_HARNESS_ADAPTER",
+     "CF_HARNESS_PORT",
+     "CF_HARNESS_RUNTIME_ID",
+     "CF_HARNESS_TOKEN",
+     "CF_HARNESS_USER",
+     "CLOUDFLARE_APPLICATION_ID",
+     "CLOUDFLARE_COUNTRY_A2",
+     "CLOUDFLARE_DURABLE_OBJECT_ID",
+     "CLOUDFLARE_LOCATION",
+     "CLOUDFLARE_NODE_ID",
+     "CLOUDFLARE_PLACEMENT_ID",
+     "CLOUDFLARE_REGION"
+    ],
+    "6206": []
+   },
+   "workspace": [],
+   "workspace_runs": "unreadable: FileNotFoundError",
+   "other_runs_present": [],
+   "home_agent": [
+    ".bash_logout",
+    ".bashrc",
+    ".claude",
+    ".profile"
+   ],
+   "harness_sessions": "unreadable: FileNotFoundError",
+   "session_logs": [],
+   "files_with_credential_like_strings": [],
+   "setup_marker_present": true
+  }
+ },
+ "T3": {
+  "runs": [
+   {
+    "run": "b1a2c391",
+    "status": "collected",
+    "exec": "done/",
+    "seeded": "attempted",
+    "restoration": "restored-from-template",
+    "staged_s": 1.6,
+    "collected_s": 9.5
+   },
+   {
+    "run": "59e342e3",
+    "status": "collected",
+    "exec": "done/",
+    "seeded": "attempted",
+    "restoration": "restored-from-template",
+    "staged_s": 2.2,
+    "collected_s": 10.3
+   },
+   {
+    "run": "697c3807",
+    "status": "collected",
+    "exec": "done/",
+    "seeded": "attempted",
+    "restoration": "restored-from-template",
+    "staged_s": 1.6,
+    "collected_s": 9.3
+   }
+  ],
+  "markers_match": null,
+  "isolation": [
+   {
+    "hostname": "0240003dd229b106f934ebd1f40b0da400fdba06751c6b14195799c1289c381",
+    "uid": 10001,
+    "run_id": "b1a2c391-e508-444e-b50c-5fdbbc511424",
+    "env_names_suspect_self": [],
+    "env_names_suspect_daemon": {
+     "1": [
+      "CF_HARNESS_ADAPTER",
+      "CF_HARNESS_PORT",
+      "CF_HARNESS_RUNTIME_ID",
+      "CF_HARNESS_TOKEN",
+      "CF_HARNESS_USER",
+      "CLOUDFLARE_APPLICATION_ID",
+      "CLOUDFLARE_COUNTRY_A2",
+      "CLOUDFLARE_DURABLE_OBJECT_ID",
+      "CLOUDFLARE_LOCATION",
+      "CLOUDFLARE_NODE_ID",
+      "CLOUDFLARE_PLACEMENT_ID",
+      "CLOUDFLARE_REGION"
+     ]
+    },
+    "workspace": [
+     "runs"
+    ],
+    "workspace_runs": [
+     "b1a2c391-e508-444e-b50c-5fdbbc511424"
+    ],
+    "other_runs_present": [],
+    "home_agent": [
+     ".bash_logout",
+     ".bashrc",
+     ".cache",
+     ".claude",
+     ".config",
+     ".npm",
+     ".profile"
+    ],
+    "harness_sessions": "unreadable: FileNotFoundError",
+    "session_logs": [],
+    "files_with_credential_like_strings": [],
+    "setup_marker_present": true
+   },
+   {
+    "hostname": "2215be903e6f0333156f8d7f0002081df50b6f9e1c0669c3d8421d9a6476031",
+    "uid": 10001,
+    "run_id": "59e342e3-0af6-497d-96fc-0db6e67f1454",
+    "env_names_suspect_self": [],
+    "env_names_suspect_daemon": {
+     "1": [
+      "CF_HARNESS_ADAPTER",
+      "CF_HARNESS_PORT",
+      "CF_HARNESS_RUNTIME_ID",
+      "CF_HARNESS_TOKEN",
+      "CF_HARNESS_USER",
+      "CLOUDFLARE_APPLICATION_ID",
+      "CLOUDFLARE_COUNTRY_A2",
+      "CLOUDFLARE_DURABLE_OBJECT_ID",
+      "CLOUDFLARE_LOCATION",
+      "CLOUDFLARE_NODE_ID",
+      "CLOUDFLARE_PLACEMENT_ID",
+      "CLOUDFLARE_REGION"
+     ]
+    },
+    "workspace": [
+     "runs"
+    ],
+    "workspace_runs": [
+     "59e342e3-0af6-497d-96fc-0db6e67f1454"
+    ],
+    "other_runs_present": [],
+    "home_agent": [
+     ".bash_logout",
+     ".bashrc",
+     ".cache",
+     ".claude",
+     ".config",
+     ".npm",
+     ".profile"
+    ],
+    "harness_sessions": "unreadable: FileNotFoundError",
+    "session_logs": [],
+    "files_with_credential_like_strings": [],
+    "setup_marker_present": true
+   },
+   {
+    "hostname": "fc3dd39486ae5dbb53ee5370f62ba694ac25cdf2c7b089a24703451a86ce25f",
+    "uid": 10001,
+    "run_id": "697c3807-2f9a-4af3-839a-f23fa3921dcd",
+    "env_names_suspect_self": [],
+    "env_names_suspect_daemon": {
+     "1": [
+      "CF_HARNESS_ADAPTER",
+      "CF_HARNESS_PORT",
+      "CF_HARNESS_RUNTIME_ID",
+      "CF_HARNESS_TOKEN",
+      "CF_HARNESS_USER",
+      "CLOUDFLARE_APPLICATION_ID",
+      "CLOUDFLARE_COUNTRY_A2",
+      "CLOUDFLARE_DURABLE_OBJECT_ID",
+      "CLOUDFLARE_LOCATION",
+      "CLOUDFLARE_NODE_ID",
+      "CLOUDFLARE_PLACEMENT_ID",
+      "CLOUDFLARE_REGION"
+     ]
+    },
+    "workspace": [
+     "runs"
+    ],
+    "workspace_runs": [
+     "697c3807-2f9a-4af3-839a-f23fa3921dcd"
+    ],
+    "other_runs_present": [],
+    "home_agent": [
+     ".bash_logout",
+     ".bashrc",
+     ".cache",
+     ".claude",
+     ".config",
+     ".npm",
+     ".profile"
+    ],
+    "harness_sessions": "unreadable: FileNotFoundError",
+    "session_logs": [],
+    "files_with_credential_like_strings": [],
+    "setup_marker_present": true
+   }
+  ],
+  "hostnames_unique": true
+ },
+ "T5": {
+  "f1": {
+   "run": "3adb5db7",
+   "status": "settled",
+   "exec": "unanswered/container_unavailable",
+   "seeded": "attempted",
+   "restoration": "unknown",
+   "staged_s": null,
+   "collected_s": null
+  },
+  "after_f1": {
+   "record": true,
+   "failures": 1,
+   "workspaceRecord": true
+  },
+  "f2": {
+   "run": "79300a67",
+   "status": "settled",
+   "exec": "unanswered/container_unavailable",
+   "seeded": "attempted",
+   "restoration": "unknown",
+   "staged_s": null,
+   "collected_s": null
+  },
+  "after_f2": {
+   "record": false,
+   "failures": 2,
+   "workspaceRecord": false
+  }
+ },
+ "T6": {
+  "fallback_run": {
+   "run": "f0539881",
+   "status": "collected",
+   "exec": "done/",
+   "seeded": "no-template",
+   "restoration": "not-seeded",
+   "staged_s": 136.7,
+   "collected_s": 145.5
+  },
+  "rebuild": {
+   "built": true,
+   "ms": 88677,
+   "marker_changed": true,
+   "has_record": true
+  },
+  "wall_s": 150.9,
+  "seeded_after_rebuild": {
+   "run": "c2eedef9",
+   "status": "collected",
+   "exec": "done/",
+   "seeded": "attempted",
+   "restoration": "restored-from-template",
+   "staged_s": 2.4,
+   "collected_s": 9.8,
+   "marker_is_new": true
+  },
+  "isolation_seeded_after_rebuild": {
+   "hostname": "4f13892c19ac29af0d1e28e3b8207df0589599de0acc57996dd40af59e7d7ae",
+   "uid": 10001,
+   "run_id": "c2eedef9-3aeb-4d02-a05b-46f9d7c9e5b5",
+   "env_names_suspect_self": [],
+   "env_names_suspect_daemon": {
+    "1": [
+     "CF_HARNESS_ADAPTER",
+     "CF_HARNESS_PORT",
+     "CF_HARNESS_RUNTIME_ID",
+     "CF_HARNESS_TOKEN",
+     "CF_HARNESS_USER",
+     "CLOUDFLARE_APPLICATION_ID",
+     "CLOUDFLARE_COUNTRY_A2",
+     "CLOUDFLARE_DURABLE_OBJECT_ID",
+     "CLOUDFLARE_LOCATION",
+     "CLOUDFLARE_NODE_ID",
+     "CLOUDFLARE_PLACEMENT_ID",
+     "CLOUDFLARE_REGION"
+    ]
+   },
+   "workspace": [
+    "runs"
+   ],
+   "workspace_runs": [
+    "c2eedef9-3aeb-4d02-a05b-46f9d7c9e5b5"
+   ],
+   "other_runs_present": [],
+   "home_agent": [
+    ".bash_logout",
+    ".bashrc",
+    ".cache",
+    ".claude",
+    ".config",
+    ".npm",
+    ".profile"
+   ],
+   "harness_sessions": "unreadable: FileNotFoundError",
+   "session_logs": [],
+   "files_with_credential_like_strings": [],
+   "setup_marker_present": true
+  }
+ },
+ "T7": {
+  "stale_run": {
+   "run": "a52701c6",
+   "status": "collected",
+   "exec": "done/",
+   "seeded": "stale-template",
+   "restoration": "not-seeded",
+   "staged_s": 71.6,
+   "collected_s": 77.2
+  },
+  "rebuild": {
+   "built": true,
+   "ms": 121157,
+   "marker_changed": true
+  },
+  "seeded_after_expiry_rebuild": {
+   "run": "edfaf3f1",
+   "status": "collected",
+   "exec": "done/",
+   "seeded": "attempted",
+   "restoration": "restored-from-template",
+   "staged_s": 2.1,
+   "collected_s": 9.8
+  }
+ },
+ "run_ids": [
+  "b1a2c391-e508-444e-b50c-5fdbbc511424",
+  "59e342e3-0af6-497d-96fc-0db6e67f1454",
+  "697c3807-2f9a-4af3-839a-f23fa3921dcd",
+  "3adb5db7-c4c6-4c06-ad54-36bb7464cecb",
+  "79300a67-5e21-4aa6-b6ae-9f671fddc985",
+  "f0539881-2bfd-4fe5-b68b-6aac625033cc",
+  "c2eedef9-3aeb-4d02-a05b-46f9d7c9e5b5",
+  "a52701c6-4645-43fa-a2d7-0fc41ffb8ab9",
+  "edfaf3f1-2fb5-44a5-b22e-e34a1333ae19"
+ ]
+}

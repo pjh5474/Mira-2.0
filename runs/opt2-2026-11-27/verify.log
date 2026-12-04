@@ -1,0 +1,13 @@
+2026-11-27T01:46:24.966Z T1 state before: {"record":null,"workspaceRecord":true,"marker":null,"failures":0,"building":false,"isolation":null}
+2026-11-27T01:47:56.908Z T1 concurrent build: {"ms":91940,"a":{"built":true,"joined":false,"ms":91733,"marker":"9475a7ab-1880-4e06-8f8c-5c2c66342d09"},"b":{"built":true,"joined":true,"ms":91733,"marker":"9475a7ab-1880-4e06-8f8c-5c2c66342d09"},"same_marker":true,"record_key":"0b5a447d5b4dd0ab614fa05bd4f96445"}
+2026-11-27T01:47:57.111Z T3 three concurrent seeded runs
+2026-11-27T01:48:14.752Z T3: [{"run":"b1a2c391","status":"collected","exec":"done/","seeded":"attempted","restoration":"restored-from-template","staged_s":1.6,"collected_s":9.5},{"run":"59e342e3","status":"collected","exec":"done/","seeded":"attempted","restoration":"restored-from-template","staged_s":2.2,"collected_s":10.3},{"run":"697c3807","status":"collected","exec":"done/","seeded":"attempted","restoration":"restored-from-template","staged_s":1.6,"collected_s":9.3}]
+2026-11-27T01:48:14.761Z T5 corrupt id
+2026-11-27T01:49:00.593Z T5: {"f1":{"run":"3adb5db7","status":"settled","exec":"unanswered/container_unavailable","seeded":"attempted","restoration":"unknown","staged_s":null,"collected_s":null},"after_f1":{"record":true,"failures":1,"workspaceRecord":true},"f2":{"run":"79300a67","status":"settled","exec":"unanswered/container_unavailable","seeded":"attempted","restoration":"unknown","staged_s":null,"collected_s":null},"after_f2":{"record":false,"failures":2,"workspaceRecord":false}}
+2026-11-27T01:49:00.596Z T6 fallback run + rebuild after invalidation
+2026-11-27T01:51:31.533Z T6: {"fallback_run":{"run":"f0539881","status":"collected","exec":"done/","seeded":"no-template","restoration":"not-seeded","staged_s":136.7,"collected_s":145.5},"rebuild":{"built":true,"ms":88677,"marker_changed":true,"has_record":true},"wall_s":150.9}
+2026-11-27T01:51:45.450Z T6 seeded after rebuild: {"run":"c2eedef9","status":"collected","exec":"done/","seeded":"attempted","restoration":"restored-from-template","staged_s":2.4,"collected_s":9.8,"marker_is_new":true}
+2026-11-27T01:51:45.452Z T7 expiry
+2026-11-27T01:53:50.686Z T7: {"stale_run":{"run":"a52701c6","status":"collected","exec":"done/","seeded":"stale-template","restoration":"not-seeded","staged_s":71.6,"collected_s":77.2},"rebuild":{"built":true,"ms":121157,"marker_changed":true}}
+2026-11-27T01:54:03.929Z T7 seeded after expiry rebuild: {"run":"edfaf3f1","status":"collected","exec":"done/","seeded":"attempted","restoration":"restored-from-template","staged_s":2.1,"collected_s":9.8}
+2026-11-27T01:54:56.095Z DONE; containers stopped

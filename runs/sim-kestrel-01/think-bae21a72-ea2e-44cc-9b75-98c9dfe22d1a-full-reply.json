@@ -1,0 +1,24 @@
+{
+  "recoveredAt": "2026-12-01T05:05:00.977Z",
+  "base": "https://mira-dev.warwarsn.workers.dev",
+  "caseId": "case-6d3845dd-a1ba-489f-b80f-7d8bd4962bb3",
+  "runId": "think-bae21a72-ea2e-44cc-9b75-98c9dfe22d1a",
+  "submissionId": "bae21a72-ea2e-44cc-9b75-98c9dfe22d1a",
+  "messageId": "abf5afa1-e87a-4c98-94bb-5ac6c34e53ca",
+  "outcome": "answered",
+  "chars": 5057,
+  "sha256": "0ba0c7c597091e463738d7097597a2e82ae2bcd4d8167d58f93003f8db181dd7",
+  "archivedPreviewChars": 4000,
+  "textFile": "think-bae21a72-ea2e-44cc-9b75-98c9dfe22d1a-full-reply.md",
+  "checks": {
+    "shape": true,
+    "runId": true,
+    "submissionId": true,
+    "outcome": true,
+    "sha256": true,
+    "chars": true,
+    "previewPrefix": true,
+    "extendsPreview": true
+  },
+  "complete": true
+}

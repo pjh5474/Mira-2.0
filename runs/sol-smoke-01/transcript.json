@@ -1,0 +1,14 @@
+{
+  "transcript": [
+    {
+      "role": "user",
+      "text": "This is a synthetic connectivity check with no case material. Reply with exactly one short sentence confirming you received it. Do not use any tools.",
+      "tools": []
+    },
+    {
+      "role": "assistant",
+      "text": "I received your connectivity check.",
+      "tools": []
+    }
+  ]
+}

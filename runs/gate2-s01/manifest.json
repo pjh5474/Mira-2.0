@@ -1,0 +1,72 @@
+[
+ {
+  "name": "D02_COMET_Project_Management_Plan.pdf",
+  "size": 69390,
+  "sha256": "c246e158f95515013d5f962901f9af0c0c0d16ebacd3e12ea338856da15f8c24"
+ },
+ {
+  "name": "D04_COMET_Deviation_Handling_Guide.pdf",
+  "size": 75684,
+  "sha256": "eab40618af1f540bf1c7c54156f604bf93f164aeef24bc1462c8c49cffbbb25b"
+ },
+ {
+  "name": "D05_COMET_Protocol_v1_0.pdf",
+  "size": 66488,
+  "sha256": "61cc456fa24f993206a7475682ef074302b68947fd3f036393caff293ae37612"
+ },
+ {
+  "name": "D06_COMET_Protocol_v2_0.pdf",
+  "size": 68397,
+  "sha256": "da467c4f5cf6bc444260fba3c2ca08a4809ad17b0ccc75c21a629441e3efd376"
+ },
+ {
+  "name": "D07_ALPHA_Protocol_Activation_Register.pdf",
+  "size": 55814,
+  "sha256": "386797e10cfc32ff8e97211bda482f8c79ab1962573ffecf8d2ae227e3685ee5"
+ },
+ {
+  "name": "D09_ALPHA_IRB_Deviation_Reporting_Rules.pdf",
+  "size": 67624,
+  "sha256": "fb60ea59f9d6a724f73f9c13217f45c8ff9edc772b0599d69ef755986f67e460"
+ },
+ {
+  "name": "D11_ALPHA_AL-PD-02_v2_Blank.docx",
+  "size": 38987,
+  "sha256": "f379f484d52e3a8a746f1ddfb990f4b2a3c88b34956f53ba6d7665521be91515"
+ },
+ {
+  "name": "D13_ALPHA_P007_V03_Visit_Source_Record.pdf",
+  "size": 57222,
+  "sha256": "3d873b06f41028cf445f19a9a273635ecf51dec98173b60458612baf6abe1ad3"
+ },
+ {
+  "name": "D17_ALPHA_Site_Initial_Confirmation.txt",
+  "size": 691,
+  "sha256": "ab1889e09e85578ac4e4894bff7310729bbc0606f637d92dd2df501a1d3f3295"
+ },
+ {
+  "name": "D18_COMET_CRA_Contact_and_PM_Forward.txt",
+  "size": 640,
+  "sha256": "f27541d3cc2d87d26722be841699e68501c9be4399f2c1198bf05f4d6293d94d"
+ },
+ {
+  "name": "D19_ALPHA_PI_Deviation_Classification.pdf",
+  "size": 57652,
+  "sha256": "902bbefc63d9c8fbac947171e9009a39c143197f678c146b4371d2cc9eb6cfe0"
+ },
+ {
+  "name": "D20_ALPHA_PI_Impact_and_IRB_Decision.pdf",
+  "size": 60156,
+  "sha256": "1cb232bd6627f978ae01e9a3d78d4eaf4edc25ab952c98c2b1087f6a85bf7603"
+ },
+ {
+  "name": "D21_ALPHA_Agreed_Action_Plan.txt",
+  "size": 740,
+  "sha256": "7f686ffa5d5c22f98a0c642d42d3b925c3a02f124029b863639558335577eb51"
+ },
+ {
+  "name": "D22_ALPHA_C-R01_Distribution_Audit.pdf",
+  "size": 57759,
+  "sha256": "b1eb2860625640cb12d70ef5ef94791b3a7d29a9d4747e172b559d5c46f14df8"
+ }
+]

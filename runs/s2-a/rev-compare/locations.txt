@@ -1,0 +1,20 @@
+== orig ==
+ table 0 row 0: trPr=- | No. | Observation | Action required | Owner | Due
+ table 0 row 1: trPr=- | 1 | Week 12 PASI for 07-003 not entered in EDC | Enter the Week 12 PASI score and answer the open query | Study coordinator | 2041-04-29
+ table 0 row 2: trPr=- | 2 | Week 8 laboratory log for 07-005 has an uncorrected transcri | Correct and initial the log entry; re-file the lab report | Sub-Investigator | 2041-05-20
+ table 0 row 3: trPr=- | 3 | Temperature log gap 2041-04-06 to 2041-04-07 | File an explanation note for the missing pharmacy temperatur | Pharmacist | 2041-04-25
+ p2: Site: Site 07, Harbourline General Hospital (fictional)
+ p12: Please return the corrected Week 8 laboratory log for subject 07-005 by 20 May 2041, as agreed at close-out.
+ p37: IP storage conditions were reviewed. The site confirmed that the pharmacy refrigerator monitor was recalibrated in March 2041.
+ p42: 6. Closing
+ p44: Enclosures: Action item list (this letter); query listing dated 2041-04-16
+== rev ==
+ table 0 row 0: trPr=- | No. | Observation | Action required | Owner | Due
+ table 0 row 1: trPr=- | 1 | Week 12 PASI for 07-003 not entered in EDC | Enter the Week 12 PASI score and answer the open query | Study coordinator | 2041-04-29
+ table 0 row 2: trPr=- | 2 | Week 8 laboratory log for 07-005 has an uncorrected transcri | Correct and initial the log entry; re-file the lab report | Sub-Investigator | 2041-05-13
+ table 0 row 3: trPr=- | 3 | Temperature log gap 2041-04-06 to 2041-04-07 | File an explanation note for the missing pharmacy temperatur | Pharmacist | 2041-04-25
+ p2: Site: Site 07, Harbourline General Hospital (fictional)
+ p12: Please return the corrected Week 8 laboratory log for subject 07-005 by 20 May 2041, as agreed at close-out.
+ p37: IP storage conditions were reviewed. The site confirmed that the pharmacy refrigerator monitor was recalibrated in March 2041.
+ p41: 6. Closing
+ p43: Enclosures: Action item list (this letter); query listing dated 2041-04-16

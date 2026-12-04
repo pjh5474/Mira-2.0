@@ -1,0 +1,6 @@
+a28bc7617814c2591cf192bb99cc02409b0cb272137c11e4edd7c918c03a44f3 *runs/s2-a/pull-rev.mjs
+e1de296064906f9387560efd2eba26667a6c6c988b558c03d023a5053da0a2c4 *runs/s2-a/rev-pre-live-state.txt
+f5309051a0061f3431b0a2fa079babe041ae573e5d6ba78f5c74b130a9188faf *runs/s2-a/rev-live-deploy.log
+2b097766ec8de57f96d22ff8fe52602bf7f5c93a2323bdb2969b1afa411d99cd *runs/s2-a/rev-live-studio-status.json
+24089dddba434ab8f54bf8aae8d272f6863ca173298d49269c0e6b8b60748eee *runs/s2-a/stage2-decisions.json
+4e47788a4d25741af238cce07a396ec2613d92da7fc2745d85f92ec2ec4ebcda *runs/s2-a/check-stage2.mts

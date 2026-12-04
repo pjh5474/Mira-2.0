@@ -1,0 +1,10 @@
+[
+ {"id":"JF-01","decision":"accepted","modify":[0],"instruction":"Change only the Due cell for Action 2 in the Section 3 table from 2041-05-20 to 2041-05-13. Preserve the entire Section 2 paragraph 3, including the existing date of 20 May 2041. Do not delete, rewrite or reconcile that paragraph. Do not modify any other action, owner or due date under this approval."},
+ {"id":"JF-02","decision":"deferred"},
+ {"id":"JF-03","decision":"deferred"},
+ {"id":"JF-04","decision":"deferred"},
+ {"id":"JF-05","decision":"deferred"},
+ {"id":"JF-06","decision":"accepted","modify":[0],"instruction":"Remove only the explicit manual page break immediately before the Section 6 heading. Preserve the Section 6 heading, closing text, signature block, table contents and table row properties. Do not change page margins, fonts, styles, spacing or table pagination settings to achieve a particular page count. Re-render the document to verify the result."},
+ {"id":"JF-07","decision":"deferred"},
+ {"id":"JF-08","decision":"deferred"}
+]

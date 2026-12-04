@@ -1,0 +1,11 @@
+== orig: 1 pages ==
+ page 1: 559 chars; starts 'IP Accountability Reconciliation Memo Study: NRV-118 Site: 07 Period: ' ... ends '2041-04-18 Approved by: [Approver name and role] Date: [Approval date]'  png 9aa2b1abe022
+== rev: 1 pages ==
+ page 1: 559 chars; starts 'IP Accountability Reconciliation Memo Study: NRV-118 Site: 07 Period: ' ... ends '2041-04-18 Approved by: [Approver name and role] Date: [Approval date]'  png 79d708481e57
+--- orig-render
++++ rev-render
+@@ -6,3 +6,3 @@
+ Kits dispensed
+-42
++43
+ Kits returned

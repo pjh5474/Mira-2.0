@@ -1,0 +1,847 @@
+{
+ "id": "case-64fb76fc-a6b2-49c0-86ed-0726256c5c5e",
+ "title": "S2-A-NRV118-FOLLOWUP",
+ "createdAt": 1796263296185,
+ "files": [
+  {
+   "name": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "size": 37243,
+   "sha256": "f17a067a9b8adbf182df0b026b05bfe31bc7b546114799290cf5d0a38487da35",
+   "role": "reference",
+   "at": 1796263342096,
+   "ackId": "47146092-3377-413d-a9dd-4f2e27bade63",
+   "access": "needs_representation"
+  },
+  {
+   "name": "nrv118-site07-rmv4-visit-notes.txt",
+   "size": 1291,
+   "sha256": "0beb366828d31c44ca271000d764b3fde7a27e946a973eb763057ca5e6c3419e",
+   "role": "reference",
+   "at": 1796263343782,
+   "ackId": "47146092-3377-413d-a9dd-4f2e27bade63",
+   "access": "direct"
+  },
+  {
+   "name": "NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx",
+   "size": 36668,
+   "sha256": "c99e08cd54edbdb12751b7abc8297bc06337324738aba55cc793da11f27b8ba9",
+   "role": "template",
+   "at": 1796263357673,
+   "ackId": "a0f038da-2e2e-4b49-8293-7b5f48c0b5f6",
+   "access": "needs_representation"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796263340603,
+   "expiresAt": 1796265140603,
+   "remaining": 18
+  },
+  {
+   "at": 1796263355581,
+   "expiresAt": 1796265155581,
+   "remaining": 19
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.474048,
+  "reservedUsd": 0,
+  "remainingUsd": 1.525952,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "judge-c60cbcca-a76e-4ae1-9166-f7aadc10f402",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 108771,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "initMs": 53291,
+    "agentMs": 47797,
+    "collectMs": 5500,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.1612068,
+    "estimatedCostUsd": 0.1891199,
+    "tokens": {
+     "inputTokens": 20,
+     "outputTokens": 6780,
+     "cacheReadTokens": 127759,
+     "cacheCreationTokens": 27126,
+     "messages": 8
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.1212929,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.18912,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 11474,
+     "sha256": "2888769f8f2c05c3c1e454680b98932da5dfe36ad497acb02be827cacda9af96",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 1274,
+     "sha256": "c08dcde9fac456ff73b6f130ab5ec6850a2fe4aeece8e19134ae84380f5fbdd0",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 3, action 2 Due; Section 2 paragraph 3",
+     "claim": "Due date for the 07-005 Week 8 lab log correction is 2041-05-20 (stated twice).",
+     "problem": "The visit notes agree 2041-05-13 for A2. The draft gives a different date in two places, so the site would get a deadline a week later than the one agreed at close-out.",
+     "recommendation": "Correct both places to 2041-05-13 (use the ISO format used elsewhere).",
+     "evidence": [
+      {
+       "file": "nrv118-site07-rmv4-visit-notes.txt",
+       "location": "[ACTIONS AGREED AT CLOSE-OUT], A2",
+       "quote": "Due 2041-05-13."
+      },
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Section 3 table, row 2",
+       "quote": "2041-05-20"
+      },
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Section 2, paragraph 3",
+       "quote": "by 20 May 2041, as agreed at close-out"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 3 table, row 2, Due",
+       "correction": "change 2041-05-20 to 2041-05-13"
+      },
+      {
+       "location": "Section 2, paragraph 3 ('by 20 May 2041')",
+       "correction": "change to 13 May 2041, or delete the sentence (see F-02)"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "high",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 2, paragraph 3",
+     "claim": "Section 2 contains an action request ('Please return the corrected Week 8 laboratory log...').",
+     "problem": "The template restricts Section 2 to what the CRA reviewed or was shown; actions belong in Section 3. The sentence duplicates action 2 and carries the wrong date. It also says 'return the log', whereas A2 says correct and initial, then re-file the lab report.",
+     "recommendation": "Remove the sentence.",
+     "evidence": [
+      {
+       "file": "NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx",
+       "location": "Section 2 placeholder",
+       "quote": "Report only what the CRA reviewed or was shown; state what could not be reviewed."
+      },
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Section 2, paragraph 3",
+       "quote": "Please return the corrected Week 8 laboratory log"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P2",
+     "basis": "structure",
+     "affectedLocations": [
+      {
+       "location": "Section 2, paragraph 3",
+       "correction": "delete; the action is already in Section 3 row 2"
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 4, sentence 2",
+     "claim": "'The site confirmed that the pharmacy refrigerator monitor was recalibrated in March 2041.'",
+     "problem": "The notes say only that the pharmacist said recalibration was booked for March. That is not confirmation that it was done. The certificate was not seen, and the template requires documents not seen to be reported. The draft turns a booking into a completed, confirmed event and omits the unseen certificate.",
+     "recommendation": "Reword as above. Whether recalibration actually took place is a verification request to the pharmacist/site.",
+     "evidence": [
+      {
+       "file": "nrv118-site07-rmv4-visit-notes.txt",
+       "location": "[PHARMACY]",
+       "quote": "recalibration was booked with the vendor for March; certificate not available at the visit"
+      },
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Section 4",
+       "quote": "The site confirmed that the pharmacy refrigerator monitor was recalibrated in March 2041."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 4, sentence 2",
+       "correction": "state that the recalibration was reported as booked with the vendor for March, that no certificate was available at the visit, and that the CRA will ask to see it at the next visit"
+      }
+     ]
+    },
+    {
+     "id": "JF-04",
+     "originalId": "F-04",
+     "category": "missing_evidence",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 4",
+     "claim": "Section 4 says only 'IP storage conditions were reviewed'.",
+     "problem": "The notes record the storage area and fridge checked with readings in range. The letter does not state the result, and it does not link storage to the 2041-04-06/07 log gap (action 3), so a reader cannot see the in-range finding was current-reading only.",
+     "recommendation": "Add the finding with its limit (current readings only).",
+     "evidence": [
+      {
+       "file": "nrv118-site07-rmv4-visit-notes.txt",
+       "location": "[PHARMACY]",
+       "quote": "Storage area and fridge checked; current readings in range."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 4",
+       "correction": "add that the storage area and fridge were checked and current readings were in range; optionally refer to the temperature log gap in action 3"
+      }
+     ]
+    },
+    {
+     "id": "JF-05",
+     "originalId": "F-05",
+     "category": "human_confirmation",
+     "severity": "major",
+     "confidence": "medium",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Enclosures line",
+     "claim": "Enclosure: 'query listing dated 2041-04-16'.",
+     "problem": "The visit notes mention no query listing or that date. The files do not show whether it exists. The reference to A1's open query is generic.",
+     "recommendation": "CRA confirms the enclosure and its date before issue.",
+     "evidence": [
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Enclosures line",
+       "quote": "query listing dated 2041-04-16"
+      },
+      {
+       "file": "nrv118-site07-rmv4-visit-notes.txt",
+       "location": "whole file",
+       "observation": "no query listing or 2041-04-16 date mentioned"
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Enclosures",
+       "noChange": "CRA to confirm that the query listing dated 2041-04-16 exists and is to be enclosed; remove it if not"
+      }
+     ]
+    },
+    {
+     "id": "JF-06",
+     "originalId": "F-06",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "high",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Page layout: hard page break before Section 6; table row split",
+     "claim": "Letter runs to 3 pages.",
+     "problem": "The draft has a manual page break (w:br type=page) that the template does not. It leaves page 2 mostly empty and puts the closing and signature line alone on page 3. Row 3 of the action table breaks across pages 1 and 2. Footer, styles and page setup match the template; the template renders on one page.",
+     "recommendation": "Remove the manual break; consider keeping table rows together.",
+     "evidence": [
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "page 2",
+       "observation": "large blank area after Section 5; Section 6 starts page 3",
+       "page": 2
+      },
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "page 1-2 table",
+       "observation": "row 3 split across pages",
+       "page": 1
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P2",
+     "basis": "render",
+     "affectedLocations": [
+      {
+       "location": "Before Section 6 heading",
+       "correction": "remove the manual page break so the closing follows Section 5 (page 2 is mostly blank)"
+      },
+      {
+       "location": "Section 3 table, row 3 (pages 1-2)",
+       "noChange": "row splits across pages; check pagination in Word, as it may differ from this LibreOffice render"
+      }
+     ]
+    },
+    {
+     "id": "JF-07",
+     "originalId": "F-07",
+     "category": "submission_blocker",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Signature block; Letter date",
+     "claim": "Signature and date blank; letter date 2041-04-18.",
+     "problem": "The letter cannot go out unsigned, and the issue date should match the actual date of issue.",
+     "recommendation": "CRA signs after the corrections above.",
+     "evidence": [
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "last paragraph",
+       "observation": "signature and date lines are blank"
+      }
+     ],
+     "kind": "finalization_check",
+     "reviewPriority": "P2",
+     "basis": "structure",
+     "affectedLocations": [
+      {
+       "location": "Clinical Research Associate / Date",
+       "noChange": "blank by design; the CRA signs and dates, not the reviewer"
+      },
+      {
+       "location": "Letter date 2041-04-18",
+       "noChange": "date is not in the visit notes; the CRA to confirm on issue"
+      }
+     ]
+    },
+    {
+     "id": "JF-08",
+     "originalId": "F-08",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Site line",
+     "claim": "Site: 'Site 07, Harbourline General Hospital (fictional)'.",
+     "problem": "The qualifier is not in the notes and looks like leftover test text. The institution name itself is not in the visit notes, so it needs a check against the site records.",
+     "recommendation": "CRA checks the institution name and removes the qualifier.",
+     "evidence": [
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Site line",
+       "quote": "Harbourline General Hospital (fictional)"
+      },
+      {
+       "file": "nrv118-site07-rmv4-visit-notes.txt",
+       "location": "header",
+       "observation": "no institution name given"
+      }
+     ],
+     "kind": "editorial_suggestion",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Site",
+       "correction": "remove '(fictional)' if the letter is to be issued"
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "pagesTotal": 3,
+     "pagesInspected": [
+      1,
+      2,
+      3
+     ],
+     "notes": "LibreOffice render (not Word pagination); structure and XML diffed against template"
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "sha256": "f17a067a9b8adbf182df0b026b05bfe31bc7b546114799290cf5d0a38487da35"
+     }
+    ],
+    "sources": [
+     {
+      "name": "nrv118-site07-rmv4-visit-notes.txt",
+      "sha256": "0beb366828d31c44ca271000d764b3fde7a27e946a973eb763057ca5e6c3419e",
+      "role": "reference"
+     },
+     {
+      "name": "NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx",
+      "sha256": "c99e08cd54edbdb12751b7abc8297bc06337324738aba55cc793da11f27b8ba9",
+      "role": "template"
+     }
+    ],
+    "scope": "전체 레이아웃과 내용을 검토해 주세요. 제공된 방문 기록과 빈 서식에 비추어 사실 관계, 누락, 서식 보존 및 확인이 필요한 사항을 검토해 주세요."
+   },
+   "citedSources": [
+    "nrv118-site07-rmv4-visit-notes.txt",
+    "NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx"
+   ],
+   "findingsSha256": "2888769f8f2c05c3c1e454680b98932da5dfe36ad497acb02be827cacda9af96"
+  },
+  {
+   "runId": "rev-e91d3689-cf6c-4473-a165-b8b4f529dbb8",
+   "role": "revision",
+   "task": "document-revision",
+   "parentRunId": "judge-c60cbcca-a76e-4ae1-9166-f7aadc10f402",
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 97273,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "initMs": 66676,
+    "agentMs": 23869,
+    "collectMs": 3017,
+    "previewMs": 1079
+   },
+   "usage": {
+    "cliCostUsd": 0.1160581,
+    "estimatedCostUsd": 0.1361923,
+    "tokens": {
+     "inputTokens": 20,
+     "outputTokens": 3175,
+     "cacheReadTokens": 138303,
+     "cacheCreationTokens": 22643,
+     "messages": 9
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.1252918,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.136192,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "size": 38582,
+     "sha256": "299eb76dc6575e2352bca43d03508d51f88369fdb1f3b50582e0bc2886275a45",
+     "previewable": true,
+     "kind": "office"
+    },
+    {
+     "name": "revision-notes.md",
+     "size": 2320,
+     "sha256": "dc6b646806982e09b780272ba07eb8a9b1fc63efb824c2d5b7eb973bc289ccf0",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "verification": {
+    "ok": true,
+    "at": 1796264902767,
+    "checks": [
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "zip package opens",
+      "pass": true,
+      "hard": true
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "docx Skill validation (validate.py)",
+      "pass": true,
+      "hard": true,
+      "detail": "All validations PASSED!"
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "same package parts as the template",
+      "pass": true,
+      "hard": true,
+      "detail": "only in template: []; only in generated: []"
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "parts changed besides word/document.xml (styles, numbering, settings)",
+      "pass": true,
+      "hard": false,
+      "detail": "['word/document.xml']"
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "headers and footers unchanged (page furniture of the institutional form)",
+      "pass": true,
+      "hard": true,
+      "detail": "[]"
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "same number of content controls as the template",
+      "pass": true,
+      "hard": true,
+      "detail": "template 0, generated 0"
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "template has no content controls: structure skeleton compared instead",
+      "pass": false,
+      "hard": false,
+      "detail": "text may legitimately change; added paragraphs/rows change the skeleton"
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "table and paragraph counts equal the template",
+      "pass": false,
+      "hard": false
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "text outside content controls compared with the template",
+      "pass": true,
+      "hard": false,
+      "detail": "the template has no content controls: no text region can be treated as protected automatically"
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "table grid (tables, rows, cells) identical to the template",
+      "pass": false,
+      "hard": false,
+      "detail": "template 10 cells, generated 20"
+     },
+     {
+      "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "name": "protected fields cannot be identified: the template has no content controls (fillable and protected cells look alike)",
+      "pass": true,
+      "hard": false,
+      "detail": "0 empty cells; filled: []; human check required for signature and institution-only fields"
+     }
+    ],
+    "level": "limited",
+    "failed": [],
+    "limitedBecause": [
+     "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx: template has no content controls: structure skeleton compared instead",
+     "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx: table and paragraph counts equal the template (soft check failed)",
+     "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx: table grid (tables, rows, cells) identical to the template (soft check failed)"
+    ],
+    "notPerformedFor": [
+     "revision-notes.md"
+    ],
+    "scope": "DOCX deliverables vs template NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx; structural and validator checks only, not semantic correctness"
+   }
+  },
+  {
+   "runId": "judge-d00a83ed-2ed4-4479-bdad-5ecea1dc4f40",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": "rev-e91d3689-cf6c-4473-a165-b8b4f529dbb8",
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 166479,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "initMs": 129569,
+    "agentMs": 32201,
+    "collectMs": 2402,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.12006040000000001,
+    "estimatedCostUsd": 0.1487357,
+    "tokens": {
+     "inputTokens": 14,
+     "outputTokens": 4139,
+     "cacheReadTokens": 84137,
+     "cacheCreationTokens": 24726,
+     "messages": 6
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.1007019,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.148736,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 4702,
+     "sha256": "fd27acbaa1520acd50caa44575e253e85d7a60660737e4398a7d78d58b00dba4",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 1178,
+     "sha256": "020c9bbca0582d0de6b71af6e6e2a4d401bd5fa44e79e0d85f2c11bfc3c8a44e",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "unresolved_contradiction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 2, paragraph 3",
+     "claim": "Corrected Week 8 lab log to be returned 'by 20 May 2041, as agreed at close-out'.",
+     "problem": "The visit notes give 2041-05-13 for A2, and the revised Section 3 table now says 2041-05-13. The letter therefore states two different due dates for one action. The paragraph was deliberately left unchanged under the owner's scope.",
+     "recommendation": "Owner to approve correcting the paragraph before the letter is issued.",
+     "evidence": [
+      {
+       "file": "nrv118-site07-rmv4-visit-notes.txt",
+       "location": "[ACTIONS AGREED AT CLOSE-OUT], A2",
+       "quote": "Due 2041-05-13."
+      },
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Section 2, paragraph 3",
+       "quote": "by 20 May 2041, as agreed at close-out"
+      },
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Section 3 table, row 2, Due",
+       "quote": "2041-05-13"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 2, paragraph 3",
+       "correction": "owner decision needed: change 'by 20 May 2041' to 13 May 2041 (not approved in this revision)"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 4, sentence 1",
+     "claim": "The site confirmed that the pharmacy refrigerator monitor was recalibrated in March 2041.",
+     "problem": "The visit notes say only that recalibration was booked for March and the certificate was not available. Completion is not established. This was not part of the approved changes and is unchanged from the prior version.",
+     "recommendation": "Owner to decide on the correction; it may correspond to a deferred finding.",
+     "evidence": [
+      {
+       "file": "nrv118-site07-rmv4-visit-notes.txt",
+       "location": "[PHARMACY]",
+       "quote": "certificate not available at the visit - ask to see it next visit"
+      },
+      {
+       "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+       "location": "Section 4, paragraph 1",
+       "quote": "recalibrated in March 2041"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 4, sentence 1",
+       "correction": "state that the recalibration certificate was not available at the visit and will be requested at the next visit; avoid stating recalibration as confirmed"
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "pagesTotal": 2,
+     "pagesInspected": [
+      1,
+      2
+     ],
+     "notes": "LibreOffice render only, so Word pagination is not verified. All parts of the docx zip were diffed against the before-revision version."
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "run",
+    "targets": [
+     {
+      "name": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "sha256": "299eb76dc6575e2352bca43d03508d51f88369fdb1f3b50582e0bc2886275a45"
+     }
+    ],
+    "sources": [
+     {
+      "name": "nrv118-site07-rmv4-visit-notes.txt",
+      "sha256": "0beb366828d31c44ca271000d764b3fde7a27e946a973eb763057ca5e6c3419e",
+      "role": "reference"
+     },
+     {
+      "name": "NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx",
+      "sha256": "c99e08cd54edbdb12751b7abc8297bc06337324738aba55cc793da11f27b8ba9",
+      "role": "template"
+     }
+    ],
+    "purpose": "closure",
+    "before": [
+     {
+      "name": "before-revision__NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+      "sha256": "f17a067a9b8adbf182df0b026b05bfe31bc7b546114799290cf5d0a38487da35"
+     }
+    ],
+    "decisions": {
+     "name": "owner-decisions.json",
+     "sha256": "99e40a53d23a2f0c3b091c5d08ff67260a729bd362d75e6af70d9b9b49bbf185",
+     "key": "studio/case-64fb76fc-a6b2-49c0-86ed-0726256c5c5e/work/b52cc73e-3d4a-4f98-8547-de8b5873237c/selected-findings.json"
+    },
+    "claims": {
+     "name": "reviser-claims__revision-notes.md",
+     "sha256": "dc6b646806982e09b780272ba07eb8a9b1fc63efb824c2d5b7eb973bc289ccf0"
+    }
+   },
+   "citedSources": [
+    "nrv118-site07-rmv4-visit-notes.txt"
+   ],
+   "findingsSha256": "fd27acbaa1520acd50caa44575e253e85d7a60660737e4398a7d78d58b00dba4",
+   "closure": {
+    "items": [
+     {
+      "findingId": "JF-01",
+      "locationIndex": 0,
+      "location": "Section 3 table, row 2, Due",
+      "status": "implemented",
+      "observation": "Row 2 Due cell now 2041-05-13; before revision it read 2041-05-20. Other rows' due dates unchanged (04-29, 04-25)."
+     },
+     {
+      "findingId": "JF-06",
+      "locationIndex": 0,
+      "location": "Before Section 6 heading",
+      "status": "implemented",
+      "observation": "The empty paragraph holding only the page break before '6. Closing' is gone. Render is 2 pages; Section 6 follows Section 5 on page 2. Table row 3 still splits across pages 1-2 (not approved)."
+     }
+    ],
+    "unapprovedChanges": [],
+    "outOfScopeEntries": [],
+    "openItems": [
+     {
+      "findingId": "JF-03",
+      "state": "deferred"
+     },
+     {
+      "findingId": "JF-02",
+      "state": "deferred"
+     },
+     {
+      "findingId": "JF-04",
+      "state": "deferred"
+     },
+     {
+      "findingId": "JF-05",
+      "state": "deferred"
+     },
+     {
+      "findingId": "JF-08",
+      "state": "deferred"
+     },
+     {
+      "findingId": "JF-07",
+      "state": "deferred"
+     }
+    ],
+    "rejectedFindingIds": [],
+    "complete": true,
+    "statement": "Document-correction status only. It does not establish that any clinical or operational issue is resolved, verified, signed or approved."
+   }
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+PASS  deployment is echo, paid off  {"runtime":"echo","paid":false}
+INFO  case 1: case-8fc55a1c-4771-46f1-939c-70d7b7acfaf3
+FAIL  writer 1 accepted  {"status":403,"body":"{\"runId\":\"1372f1c0-26f4-455d-966b-d3362125b782\",\"status\":\"refused\",\"reason\":\"prebuilt agent images are on but no writer image is configured\"}"}
+INFO  case 2: case-5e23207b-6d45-46ef-a190-b3669ee2ca1c
+FAIL  writer 2 accepted  {"status":403,"body":"{\"runId\":\"0d0bbf15-d9ff-4961-b70c-84326935f3ed\",\"status\":\"refused\",\"reason\":\"prebuilt agent images are on but no writer image is configured\"}"}
+1/3 checks passed

@@ -1,0 +1,96 @@
+{
+ "id": "Q04",
+ "caseId": "case-1f19175d-398d-4034-827a-b966a880bc8f",
+ "text": "Which protocol version applied at SIM-ALPHA on 2032-06-14? Show the basis.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-c966bea7-b682-4de5-9c28-8113dc961b1f",
+  "submission": {
+   "submissionId": "41cb898f-049e-41a2-b637-99b155d1e638",
+   "idempotencyKey": "e1-Q04",
+   "requestId": "41cb898f-049e-41a2-b637-99b155d1e638",
+   "status": "pending",
+   "createdAt": 1795767889314,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 15031,
+ "submission": {
+  "submissionId": "41cb898f-049e-41a2-b637-99b155d1e638",
+  "idempotencyKey": "e1-Q04",
+  "requestId": "41cb898f-049e-41a2-b637-99b155d1e638",
+  "status": "completed",
+  "createdAt": 1795767889314,
+  "startedAt": 1795767889351,
+  "completedAt": 1795767901605,
+  "messageId": "6be541c0-b359-4888-9d7e-41dad0ffba84"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Which protocol version applied at SIM-ALPHA on 2032-06-14? Show the basis.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"clinical-core\"}"
+    },
+    {
+     "name": "listUtilities",
+     "state": "output-available",
+     "input": "{}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-c966bea7-b682-4de5-9c28-8113dc961b1f",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 9496,
+  "outputTokens": 626,
+  "steps": 4,
+  "costUsd": 0.0037930999999999998
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-c966bea7-b682-4de5-9c28-8113dc961b1f",
+    "role": "think",
+    "label": "request:e1-Q04",
+    "startedAt": 1795767888859,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0038,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0038,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9962,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

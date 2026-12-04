@@ -1,0 +1,60 @@
+{
+  "id": "case-2104ad4c-f7bc-4d84-a696-f4a67ddc30b2",
+  "title": "S1-LINDEN-REVIEW",
+  "createdAt": 1796204283119,
+  "files": [
+    {
+      "name": "draft-site-visit-follow-up.docx",
+      "size": 38766,
+      "sha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7",
+      "role": "reference",
+      "at": 1796204343462,
+      "ackId": "896ad129-b56d-4d81-94ea-59b77e219103",
+      "access": "needs_representation"
+    },
+    {
+      "name": "visit-evidence.txt",
+      "size": 487,
+      "sha256": "000a57fbac4070b3723e10798331a9eba3f84143f50dcb41b7235687f347710d",
+      "role": "reference",
+      "at": 1796204361789,
+      "ackId": "34bc4324-6674-4dc2-8e5e-1d7de1e79c6f",
+      "access": "direct"
+    },
+    {
+      "name": "site-visit-follow-up-template.docx",
+      "size": 38510,
+      "sha256": "392d928d6fc180a1dcfb0db2b1c8e14b050a06e9abd14bda1bc3652cfb1e2a27",
+      "role": "template",
+      "at": 1796204372808,
+      "ackId": "1f2fa0dc-3855-4f78-b8b4-05a35f6d56c2",
+      "access": "needs_representation"
+    }
+  ],
+  "acks": [
+    {
+      "at": 1796204340677,
+      "expiresAt": 1796206140677,
+      "remaining": 19
+    },
+    {
+      "at": 1796204360249,
+      "expiresAt": 1796206160249,
+      "remaining": 19
+    },
+    {
+      "at": 1796204370996,
+      "expiresAt": 1796206170996,
+      "remaining": 19
+    }
+  ],
+  "budget": {
+    "perCaseUsd": 2,
+    "spentUsd": 0,
+    "reservedUsd": 0,
+    "remainingUsd": 2,
+    "unreconciled": false,
+    "estimate": true
+  },
+  "runs": []
+}

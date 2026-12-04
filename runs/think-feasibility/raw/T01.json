@@ -1,0 +1,120 @@
+{
+ "id": "T01",
+ "caseId": "case-ea424b40-b605-4ff0-937e-023ec5003c69",
+ "text": "이 케이스 문서들로 프로토콜 버전별 승인일, 시행일, 기관 적용일을 정리해줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-51e3cd31-b007-4ba7-8244-53d6dc044d98",
+  "submission": {
+   "submissionId": "a2e53cd9-2071-44ef-ac94-addf91ed579a",
+   "idempotencyKey": "e1-T01",
+   "requestId": "a2e53cd9-2071-44ef-ac94-addf91ed579a",
+   "status": "pending",
+   "createdAt": 1795767608907,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 19129,
+ "submission": {
+  "submissionId": "a2e53cd9-2071-44ef-ac94-addf91ed579a",
+  "idempotencyKey": "e1-T01",
+  "requestId": "a2e53cd9-2071-44ef-ac94-addf91ed579a",
+  "status": "completed",
+  "createdAt": 1795767608907,
+  "startedAt": 1795767608952,
+  "completedAt": 1795767622787,
+  "messageId": "fe851f5f-78e7-4da6-beeb-409c9b5a8eaf"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "이 케이스 문서들로 프로토콜 버전별 승인일, 시행일, 기관 적용일을 정리해줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "프로토콜 버전별 승인일, 시행일, 기관 적용일을 정리하려면 **document‑timeline** 유틸리티를 사용해야 합니다. 현재 케이스에 포함된 파일은 다음과 같습니다:\n\n- Protocol_v1.0.pdf  \n- Protocol_v2.0.pdf  \n- SIM-ALPHA_Protocol_Activation_Register.pdf  \n- SIM‑BETA_Protocol_Activation_Register.pdf  \n\n위 파일들을 대상으로 **document‑timeline**을 실행하면 각 프로토콜 버전의 **created, registered, submitted, received, approved, effective, site‑implemented** 날짜와 출처(페이지·문단·인용) 정보를 포함한 타임라인·버전 이력이 생성됩니다.\n\n현재 유틸리티 실행이 사람의 승인을 기다리고 있습니다. 승인이 되면 결과를 받아서 표 형태로 정리해 드리겠습니다. (승인 전까지는 추가적인 작업을 진행하지 않습니다.)",
+   "tools": [
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"clinical-core\"}"
+    },
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "startUtility",
+     "state": "output-available",
+     "input": "{\"utilityId\":\"document-timeline\",\"files\":[\"Protocol_v1.0.pdf\",\"Protocol_v2.0.pdf\",\"SIM-ALPHA_Protocol_Activation_Register.pdf\",\"SIM-BETA_Protocol_Activation_Register.pdf\"],\"params\":{}}"
+    }
+   ]
+  }
+ ],
+ "approvals": [
+  {
+   "executionId": "actpause_22483969-1778-410d-8a4a-54503ed977dc",
+   "source": "action",
+   "descriptor": {
+    "requestId": "a2e53cd9-2071-44ef-ac94-addf91ed579a",
+    "toolCallId": "chatcmpl-tool-a9fdd04c24ac7a03::cf-wai-tool-call::jnNRzTsFIb9NaaU4",
+    "action": "startUtility",
+    "summary": "Run a clinical utility on the selected case files (shared, budget-controlled start; the result is an editable draft).",
+    "input": {
+     "utilityId": "document-timeline",
+     "files": [
+      "Protocol_v1.0.pdf",
+      "Protocol_v2.0.pdf",
+      "SIM-ALPHA_Protocol_Activation_Register.pdf",
+      "SIM-BETA_Protocol_Activation_Register.pdf"
+     ],
+     "params": {}
+    },
+    "permissions": [],
+    "risk": "low",
+    "kind": "durable-pause"
+   }
+  }
+ ],
+ "usage": {
+  "runId": "think-51e3cd31-b007-4ba7-8244-53d6dc044d98",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 10141,
+  "outputTokens": 638,
+  "steps": 4,
+  "costUsd": 0.0040278499999999995
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-51e3cd31-b007-4ba7-8244-53d6dc044d98",
+    "role": "think",
+    "label": "request:e1-T01",
+    "startedAt": 1795767608188,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.004,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.004,
+  "reservedUsd": 0,
+  "remainingUsd": 1.996,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

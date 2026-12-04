@@ -1,0 +1,80 @@
+{
+ "id": "Q03",
+ "caseId": "case-420aff5d-fd33-469d-9579-b8a5a3af310d",
+ "text": "2032-06-21 SIM-ALPHA 기준 적용 버전과 그 근거를 보여줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-53f37d32-72f6-4b4f-96b0-756601de09f1",
+  "submission": {
+   "submissionId": "9a15833b-db9b-49b9-b640-79e1b0f0ddec",
+   "idempotencyKey": "e1-Q03",
+   "requestId": "9a15833b-db9b-49b9-b640-79e1b0f0ddec",
+   "status": "pending",
+   "createdAt": 1795767873268,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 8953,
+ "submission": {
+  "submissionId": "9a15833b-db9b-49b9-b640-79e1b0f0ddec",
+  "idempotencyKey": "e1-Q03",
+  "requestId": "9a15833b-db9b-49b9-b640-79e1b0f0ddec",
+  "status": "completed",
+  "createdAt": 1795767873268,
+  "startedAt": 1795767873315,
+  "completedAt": 1795767878778,
+  "messageId": "7884c3ee-58ba-44ee-86cd-daffaf1b7ea3"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "2032-06-21 SIM-ALPHA 기준 적용 버전과 그 근거를 보여줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-53f37d32-72f6-4b4f-96b0-756601de09f1",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1637,
+  "outputTokens": 256,
+  "steps": 1,
+  "costUsd": 0.0007649499999999999
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-53f37d32-72f6-4b4f-96b0-756601de09f1",
+    "role": "think",
+    "label": "request:e1-Q03",
+    "startedAt": 1795767872828,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0008,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0008,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9992,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

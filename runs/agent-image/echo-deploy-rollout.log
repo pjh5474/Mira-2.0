@@ -1,0 +1,57 @@
+
+ ⛅️ wrangler 4.168.0 (update available 4.170.0)
+───────────────────────────────────────────────
+├ Preparing reader for Cloudflare Containers
+│   registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee
+│
+├ reader is ready to run
+│   registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee
+│
+├ Preparing writer for Cloudflare Containers
+│   registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:6975ed2252c991016a56b06b5e9ad1ad9e0ced1290f02ced983e1df806255356
+│
+├ writer is ready to run
+│   registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:6975ed2252c991016a56b06b5e9ad1ad9e0ced1290f02ced983e1df806255356
+│
+├ Preparing judge for Cloudflare Containers
+│   registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25
+│
+├ judge is ready to run
+│   registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25
+│
+Total Upload: 9944.77 KiB / gzip: 2073.41 KiB
+Worker Startup Time: 91 ms
+Your Worker has access to the following bindings:
+Binding                                                                                      Resource                     
+env.ProjectAgent (ProjectAgent)                                                              Durable Object               
+env.DocumentAgent (DocumentAgent)                                                            Durable Object               
+env.CaseLedger (CaseLedger)                                                                  Durable Object               
+env.MIRA_FILES (mira-files-dev)                                                              R2 Bucket                    
+env.AI                                                                                       AI                           
+env.CF_VERSION_METADATA                                                                      Worker Version Metadata      
+env.MIRA_RUNTIME ("(hidden)")                                                                Environment Variable         
+env.MIRA_PAID_EXECUTION ("(hidden)")                                                         Environment Variable         
+env.MIRA_MODEL ("claude-sonnet-5-5")                                                         Environment Variable         
+env.MIRA_MAX_TURNS ("60")                                                                    Environment Variable         
+env.MIRA_JUDGE_MODEL ("claude-sonnet-5-5")                                                   Environment Variable         
+env.MIRA_JUDGE_ENABLED ("true")                                                              Environment Variable         
+env.MIRA_BUDGET_RUN_USD ("1.00")                                                             Environment Variable         
+env.MIRA_BUDGET_TASK_USD ("2.00")                                                            Environment Variable         
+env.MIRA_BUDGET_MIN_START_USD ("0.25")                                                       Environment Variable         
+env.MIRA_RUN_DEADLINE_MIN ("30")                                                             Environment Variable         
+env.MIRA_THINK_ENABLED ("(hidden)")                                                          Environment Variable         
+env.MIRA_AGENT_IMAGES ("prebuilt")                                                           Environment Variable         
+env.MIRA_AGENT_IMAGE_SKILLS ("{"writer":"65d9b6aef8ec6997ea2e972f8d...")                     Environment Variable         
+env.MIRA_THINK_TIMELINE_ENABLED ("(hidden)")                                                 Environment Variable         
+env.MIRA_THINK_WORKSPACE_ENABLED ("(hidden)")                                                Environment Variable         
+env.MIRA_THINK_ORIGINALS_ENABLED ("(hidden)")                                                Environment Variable         
+env.MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED ("(hidden)")                                      Environment Variable         
+env.MIRA_THINK_WORKSPACE_PROFILE ("(hidden)")                                                Environment Variable         
+
+The following containers are available:
+- DocumentAgent (durable_object)
+
+Uploaded mira-dev (96.30 sec)
+Deployed mira-dev triggers (0.89 sec)
+  https://mira-dev.warwarsn.workers.dev
+Current Version ID: 2e7afb65-be99-4862-a967-b56bd8c1677f

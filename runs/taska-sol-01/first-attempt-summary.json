@@ -1,0 +1,20 @@
+{
+  "arm": "sol",
+  "result": "first attempt saved two proposals, neither eligible for Writer execution; no Writer run",
+  "deployments": { "think": "a2675916-cb74-4c93-be35-2fb90701db03" },
+  "caseId": "case-d227e84f-731f-43d1-90e1-cd30802a7647",
+  "experiment": "taska-sol-01",
+  "thinkRunId": "think-13250d88-53d9-4b6c-8876-0b07dc38099b",
+  "requestsBooked": 1,
+  "terminal": "inference refused: input too large (about 53072 tokens; limit 48000) before call 6; 5 calls dispatched, all completed with usage; reply empty",
+  "reads": { "executed": 16, "executionFailures": 0, "refusedBeforeExecution": 5, "refused": ["A-10-calibration-certificate.pdf", "A-12-dispensing-excerpt.xlsx", "A-13-edc-query-export.pdf", "A-14-email-query.pdf", "A-00-task-request.docx"], "refusalReason": "read_limit (inferred: 21 requested in parallel batches against 16; 16 reader rows, none failed; tool outputs are not exposed by the read-only routes)" },
+  "proposals": [
+    { "id": "think-13250d88-53d9-4b6c-8876-0b07dc38099b", "output": "NLX-441-202 Site 104 - Site follow-up letter - DRAFT.docx", "sha256": "8d7b86c98cb228b23a21809ce47b2ff27ccd3537f664d72480b5ba27ee680f50", "files": 8, "state": "unavailable" },
+    { "id": "think-13250d88-53d9-4b6c-8876-0b07dc38099b-p2", "output": "NLX-441-202 Site 104 - Internal CRA handoff - DRAFT.docx", "sha256": "a24a9cd87494d099716540984dbbc98063b0edbad4cd7cf4e2c43259dc12bdb9", "files": 8, "state": "unavailable" }
+  ],
+  "ineligibilityReason": "readyProposal requires the proposing Think run to be settled with outcome answered; this run settled with outcome error (the final call was refused at the 48,000-token input limit), so Writer admission does not list either proposal",
+  "spend": { "usd": 0.076417, "known": true, "inputTokens": 46559, "outputTokens": 2854, "caseLedger": "settled, error, reserved 2.00", "experimentLedger": "settled, error, reserved 2.00" },
+  "gateway": "call 5 log 01a230c0-315d-7569-a4c7-080c8e51952b: openai/gpt-6.2-sol, BYOK default, wholesale false, 18000 in (13162 cached, 4835 written), 2284 out (22 reasoning), cost 0.0362497",
+  "reader": "reader-think-13250d88-53d9-4b6c-8876-0b07dc38099b inactive (created 2026-12-01T08:36:49.886Z); all 69 instances inactive",
+  "writer": "not deployed: no eligible proposal"
+}

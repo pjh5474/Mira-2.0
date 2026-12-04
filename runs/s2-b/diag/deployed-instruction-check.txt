@@ -1,0 +1,30 @@
+{
+ "deployment": "6a24d06c-e977-4667-8af9-20de92c65b98",
+ "runtime": "echo",
+ "paid": false,
+ "A_instructionWithoutLocation": {
+  "http": 400,
+  "error": "decision #2 (JF-03): an instruction is accepted only together with an approved modification",
+  "runsStarted": 0
+ },
+ "B_locationWithInstruction": {
+  "http": 202,
+  "runId": "rev-82dcca4b-b03a-4db6-b39e-50f1009bd6b0",
+  "simulatedRun": true,
+  "staged": {
+   "digestMatchesLedger": true,
+   "instructionExact": true,
+   "approved": [
+    {
+     "id": "JF-02",
+     "locations": [
+      0
+     ]
+    }
+   ],
+   "rejected": [
+    "JF-03"
+   ]
+  }
+ }
+}

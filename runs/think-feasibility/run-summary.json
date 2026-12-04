@@ -1,0 +1,10 @@
+{
+ "stoppedEarly": null,
+ "experimentLedger": {
+  "spent": 0.10850000000000003,
+  "reserved": 0,
+  "unreconciled": false,
+  "n": 40
+ },
+ "finishedAt": "2026-11-27T08:33:29.058Z"
+}

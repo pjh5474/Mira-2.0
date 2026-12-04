@@ -1,0 +1,80 @@
+{
+ "id": "M02",
+ "caseId": "case-ff32c206-4da1-4209-b2f3-82c4578257c7",
+ "text": "프로토콜 버전별 시행일 정리해줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-66eb88f0-f5c7-42e4-934e-8f521a81ac13",
+  "submission": {
+   "submissionId": "6effc6b7-6939-4ec8-b83b-b88890cc6acd",
+   "idempotencyKey": "e1-M02",
+   "requestId": "6effc6b7-6939-4ec8-b83b-b88890cc6acd",
+   "status": "pending",
+   "createdAt": 1795767987139,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 8444,
+ "submission": {
+  "submissionId": "6effc6b7-6939-4ec8-b83b-b88890cc6acd",
+  "idempotencyKey": "e1-M02",
+  "requestId": "6effc6b7-6939-4ec8-b83b-b88890cc6acd",
+  "status": "completed",
+  "createdAt": 1795767987139,
+  "startedAt": 1795767987179,
+  "completedAt": 1795767991863,
+  "messageId": "fc6ae732-1cbf-4a18-a2e9-108c0411aed9"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "프로토콜 버전별 시행일 정리해줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-66eb88f0-f5c7-42e4-934e-8f521a81ac13",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1628,
+  "outputTokens": 256,
+  "steps": 1,
+  "costUsd": 0.0007618
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-66eb88f0-f5c7-42e4-934e-8f521a81ac13",
+    "role": "think",
+    "label": "request:e1-M02",
+    "startedAt": 1795767986725,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0008,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0008,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9992,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

@@ -1,0 +1,114 @@
+{
+  "requests": [
+    {
+      "run_id": "think-7409e7d5-ac27-46a9-aa14-92f81f096896",
+      "idem_key": "d84bdec2-28a0-41f7-b786-92758c0394b9",
+      "payload_hash": "9339b31cd11ebbc08fb22d3ca69a503a1aa7febc6316901835b14f06c22cbb60",
+      "state": "submitted",
+      "exp_name": "experiment-sol-smoke-01",
+      "model": "openai/gpt-6.2-sol",
+      "request_usd": 2,
+      "submission_id": "7409e7d5-ac27-46a9-aa14-92f81f096896",
+      "request_id": "7409e7d5-ac27-46a9-aa14-92f81f096896",
+      "created_at": 1796112183527,
+      "exp_reserved": 1,
+      "case_reserved": 1,
+      "settle_kind": "settle",
+      "outcome": "answered",
+      "cost_usd": 0.005226,
+      "cost_known": 1,
+      "in_tok": 2051,
+      "out_tok": 10,
+      "why": null,
+      "terminal_at": 1796112189817,
+      "exp_ack": 1,
+      "case_ack": 1,
+      "config": {
+        "maxSteps": 24,
+        "maxOutputTokens": 4096,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 240000,
+        "maxInputTokensPerCall": 48000,
+        "maxOriginalReads": 16,
+        "maxRequests": 2,
+        "maxBookings": 6,
+        "requestUsd": 2,
+        "caseUsd": 4,
+        "experimentUsd": 4,
+        "task": "workspace",
+        "userMessageId": "a2bb3746-e264-4633-ab89-743d25d5d077",
+        "route": "openai-responses",
+        "vendorModel": "gpt-6.2-sol",
+        "cacheRetention": "30m (provider default; prompt_cache_options is never sent)",
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildWorkbook"
+        ],
+        "caseCapUsd": 4,
+        "experiment": "sol-smoke-01",
+        "sources": {
+          "title": "SIM-SOL-SMOKE",
+          "files": []
+        }
+      },
+      "continuation_limit": null,
+      "documentReads": [],
+      "calls": [
+        {
+          "n": 1,
+          "state": "usage",
+          "inputTokens": 2051,
+          "outputTokens": 10,
+          "cachedInputTokens": 0,
+          "cacheWriteTokens": 2048,
+          "usageRaw": {
+            "input_tokens": 2051,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 2048,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 2048,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 10,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 2061
+          },
+          "finishReason": "completed",
+          "estInput": 5631,
+          "request": {
+            "max_tokens": 4096,
+            "reasoning_effort": "low",
+            "tools": [
+              "read",
+              "ls",
+              "find",
+              "grep",
+              "activate_skill",
+              "read_skill_resource",
+              "buildWorkbook"
+            ],
+            "messages": 2,
+            "route": "openai-responses",
+            "store": false,
+            "summary": false
+          },
+          "response": {
+            "gatewayLogId": "01a230a0-f5c4-7438-a413-381b69dc699c",
+            "providerRequestId": "req_37f6d57df0e842aa9d2b1ae52b51878e",
+            "providerResponseId": "resp_001195e8d4d434e5016b0e7f3c811887d091ae6440772d7cf4"
+          }
+        }
+      ]
+    }
+  ]
+}

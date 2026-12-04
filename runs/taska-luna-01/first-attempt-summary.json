@@ -1,0 +1,18 @@
+{
+  "arm": "luna",
+  "result": "first attempt produced no Writer-ready proposals",
+  "deployments": { "think": "1fa7d571-9429-4c06-9afa-6e0d5d3ee008", "echo": "033b21d6-90dc-45b7-9cfb-9bf1d16439bf" },
+  "caseId": "case-f0bbb968-2539-4b25-b12a-448911ef2bd9",
+  "experiment": "taska-luna-01",
+  "thinkRunId": "think-5bb29410-247c-4eee-953a-e599dea046fc",
+  "terminal": "inference refused: input too large (about 52810 tokens; limit 48000) before call 11; 10 calls dispatched, all completed with usage",
+  "firstReply": "I'll inspect the visit scope, governing requirements, templates and only the records needed to support the confirmed sample. Then I'll prepare two reviewable drafts, preserving any unknowns rather than filling them by inference.",
+  "reads": { "executed": 16, "refusedBeforeExecution": 8, "refusalReason": "read_limit (inferred: 16 of 16 executed; the tool outputs are not exposed by the read-only routes)" },
+  "proposalAttempts": [
+    { "output": "NLX-441-202_Site104_Follow-up_Letter_DRAFT.docx", "files": 17, "state": "output-error (input rejected by the 8-file proposal schema; not saved)" },
+    { "output": "NLX-441-202_Site104_Internal_CRA_Handoff_DRAFT.docx", "files": 21, "state": "output-error (input rejected by the 8-file proposal schema; not saved)" }
+  ],
+  "spend": { "usd": 0.003988, "known": true, "inputTokens": 87412, "outputTokens": 2175, "caseLedger": "settled, error, reserved 0.10", "experimentLedger": "settled, error, reserved 0.10" },
+  "reader": "reader-think-5bb29410-247c-4eee-953a-e599dea046fc inactive (created 2026-12-01T08:24:44.706Z); all 68 instances inactive",
+  "writer": "not deployed: no eligible proposal"
+}

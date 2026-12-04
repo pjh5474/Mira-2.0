@@ -1,0 +1,13 @@
+SIM-PLOVER synthetic visit notes (fictional study PLV-310)
+Site PL-04, Riverside Research Unit (fictional). Principal Investigator: Dr. Ilse Marren (fictional).
+Visit: routine monitoring visit RMV-02 on 14 October 2036. Monitor: Tomas Eberly (fictional).
+
+Activities: source data verification for subjects PL04-003, PL04-005 and PL04-007; investigator site file review; drug accountability.
+
+Observations:
+1. PL04-005: the week-8 vital signs were recorded in the source but not entered in the EDC. Site coordinator Ana Ruiz agreed to enter them by 28 October 2036.
+2. The ISF delegation log lacks the signature of the new sub-investigator Dr. Paul Haddon (started 2 October 2036). PI to sign by 21 October 2036.
+3. Drug accountability for kit PLV-K-0412: dispensing log shows 30 tablets returned; the pharmacy count was 28. Pharmacist Lena Cho to reconcile and document by 31 October 2036.
+4. PL04-007: informed consent version 3.0 was signed on 9 September 2036, after version 4.0 was approved by the IRB on 1 September 2036. Re-consent on version 4.0 at the next visit; PI to confirm by 4 November 2036.
+
+Next visit planned for 25 November 2036.

@@ -1,0 +1,2 @@
+start 202 {"runId":"08f12048-883a-850e-8539-c0552053af32","role":"writer","status":"staging","limitUsd":1}
+{"runId":"08f12048-883a-850e-8539-c0552053af32","settled":true,"outcome":"collected","spentUsd":0.337395,"reservedUsd":1,"uncertain":false,"status":"collected","artifacts":[["NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx","office",42261,"055da2967452"],["notes.md","text",3016,"dac9056ff344"]],"verificationOk":true,"elapsedMs":178090}

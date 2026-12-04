@@ -1,0 +1,44 @@
+
+> mode:echo
+> node scripts/mode.mjs echo
+
+
+ ⛅️ wrangler 4.168.0 (update available 4.169.1)
+───────────────────────────────────────────────
+Total Upload: 9833.96 KiB / gzip: 2045.67 KiB
+Worker Startup Time: 110 ms
+Your Worker has access to the following bindings:
+Binding                                                               Resource                     
+env.ProjectAgent (ProjectAgent)                                       Durable Object               
+env.DocumentAgent (DocumentAgent)                                     Durable Object               
+env.CaseLedger (CaseLedger)                                           Durable Object               
+env.MIRA_FILES (mira-files-dev)                                       R2 Bucket                    
+env.AI                                                                AI                           
+env.CF_VERSION_METADATA                                               Worker Version Metadata      
+env.MIRA_RUNTIME ("(hidden)")                                         Environment Variable         
+env.MIRA_PAID_EXECUTION ("(hidden)")                                  Environment Variable         
+env.MIRA_MODEL ("claude-sonnet-5-5")                                  Environment Variable         
+env.MIRA_MAX_TURNS ("60")                                             Environment Variable         
+env.MIRA_JUDGE_MODEL ("claude-sonnet-5-5")                            Environment Variable         
+env.MIRA_JUDGE_ENABLED ("true")                                       Environment Variable         
+env.MIRA_BUDGET_RUN_USD ("1.00")                                      Environment Variable         
+env.MIRA_BUDGET_TASK_USD ("2.20")                                     Environment Variable         
+env.MIRA_BUDGET_MIN_START_USD ("0.25")                                Environment Variable         
+env.MIRA_RUN_DEADLINE_MIN ("30")                                      Environment Variable         
+env.MIRA_THINK_ENABLED ("(hidden)")                                   Environment Variable         
+env.MIRA_THINK_TIMELINE_ENABLED ("(hidden)")                          Environment Variable         
+env.MIRA_THINK_WORKSPACE_ENABLED ("(hidden)")                         Environment Variable         
+env.MIRA_THINK_ORIGINALS_ENABLED ("(hidden)")                         Environment Variable         
+env.MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED ("(hidden)")               Environment Variable         
+env.MIRA_THINK_WORKSPACE_PROFILE ("(hidden)")                         Environment Variable         
+
+The following containers are available:
+- DocumentAgent (durable_object)
+
+Uploaded mira-dev (8.37 sec)
+Deployed mira-dev triggers (0.73 sec)
+  https://mira-dev.warwarsn.workers.dev
+Current Version ID: 45554863-4f47-481c-b0b6-b25a2c1a50e2
+(node:32100) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+verified: version=45554863-4f47-481c-b0b6-b25a2c1a50e2, runtime=echo, paid Claude execution=off, Think=off

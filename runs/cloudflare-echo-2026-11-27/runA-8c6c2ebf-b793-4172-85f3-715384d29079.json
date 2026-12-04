@@ -1,0 +1,79 @@
+{
+  "runId": "8c6c2ebf-b793-4172-85f3-715384d29079",
+  "task": "protocol-deviation-report",
+  "runtime": "echo",
+  "model": null,
+  "status": "collected",
+  "execution": {
+    "status": "done"
+  },
+  "artifactsAvailable": true,
+  "draftQuality": "not_assessed",
+  "submissionReadiness": "not_assessed",
+  "inputs": [
+    {
+      "name": "위반_사례_보고서_시험본.docx",
+      "size": 8206,
+      "sha256": "0cdbc9a3d672a747d2a25a41396aa89fbc88dd2890054c3423f62a8cdb2b285d"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "edited.pdf",
+      "kind": "deliverable",
+      "size": 43763,
+      "sha256": "3c9fabee809055334d201f01015c00eb036810e37cfbfb23cd8bc16e50a1472c",
+      "r2Key": "runs/8c6c2ebf-b793-4172-85f3-715384d29079/artifacts/edited.pdf",
+      "signatureOk": true,
+      "verifiedInR2": true
+    },
+    {
+      "name": "page-1.png",
+      "kind": "deliverable",
+      "size": 31146,
+      "sha256": "6fb11ce1a73fb5b9ac3ffdc42b1b3381d30a2c9b2a8909dd5d5b3b46ada80467",
+      "r2Key": "runs/8c6c2ebf-b793-4172-85f3-715384d29079/artifacts/page-1.png",
+      "signatureOk": null,
+      "verifiedInR2": true
+    },
+    {
+      "name": "edited.docx",
+      "kind": "deliverable",
+      "size": 7226,
+      "sha256": "a7678707ceec239ddb71089cf0252366e5bdf6a1182f9425f6a11f5968035b3f",
+      "r2Key": "runs/8c6c2ebf-b793-4172-85f3-715384d29079/artifacts/edited.docx",
+      "signatureOk": true,
+      "verifiedInR2": true
+    },
+    {
+      "name": "edited.docx",
+      "kind": "intermediate",
+      "size": 7226,
+      "sha256": "a7678707ceec239ddb71089cf0252366e5bdf6a1182f9425f6a11f5968035b3f",
+      "r2Key": "runs/8c6c2ebf-b793-4172-85f3-715384d29079/intermediate/edited.docx",
+      "signatureOk": true,
+      "verifiedInR2": true
+    }
+  ],
+  "usage": {
+    "live": null,
+    "sessionLog": {
+      "error": "no usage found in 0 session file(s)"
+    }
+  },
+  "toolCalls": 0,
+  "timings": {
+    "createdAt": 1795737517225,
+    "submittedAt": 1795737517571,
+    "stagedAt": 1795737587848,
+    "stageMs": 277,
+    "settledAt": 1795737587848,
+    "collectedAt": 1795737594017,
+    "probeMs": 1381,
+    "scriptMs": 1710,
+    "collectMs": 3039
+  },
+  "judge": null,
+  "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 25.2.3.2 520(Build:2)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocx\npdf\nxlsx\n",
+  "echoScript": "{\"input_sha_before\": \"0cdbc9a3d672a747d2a25a41396aa89fbc88dd2890054c3423f62a8cdb2b285d\", \"input_sha_after\": \"0cdbc9a3d672a747d2a25a41396aa89fbc88dd2890054c3423f62a8cdb2b285d\", \"timings\": {\"copy_ms\": 0, \"python_docx_edit_ms\": 6, \"soffice_pdf_ms\": 1459, \"pdftoppm_png_ms\": 103}, \"before\": [\"위반 사례 보고서 시험본\"], \"soffice_rc\": 0, \"soffice_err\": \"Warning: failed to launch javaldx - java may not function correctly\\n\", \"pdftoppm_rc\": 0, \"pdffonts\": \"name                                 type              encoding         emb sub uni object ID\\n------------------------------------ ----------------- ---------------- --- --- --- ---------\\nBAAAAA+NotoSansCJKsc-Bold            Type 1            Builtin          yes yes yes     48  0\\nCAAAAA+DejaVuSans-Bold               TrueType          WinAnsi          yes yes yes     53  0\\nDAAAAA+NotoSansCJKsc-Regular         Type 1            Builtin          yes yes yes     63  0\\nEAAAAA+DejaVuSerif                   TrueType          WinAnsi          yes yes yes     58  0\\n\", \"outputs\": [\"edited.docx\", \"edited.pdf\", \"page-1.png\"]}\n"
+}

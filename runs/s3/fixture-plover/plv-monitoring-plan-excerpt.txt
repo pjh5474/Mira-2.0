@@ -1,0 +1,3 @@
+SIM-PLOVER synthetic monitoring plan excerpt (fictional study PLV-310, version 1.2)
+Section 6.3 Follow-up letters: send a follow-up letter to the PI within 10 working days of each visit. List every action with an owner and a due date.
+Section 6.4 Action item log: keep one action item log per visit; each action from the follow-up letter appears in the log with the same number.

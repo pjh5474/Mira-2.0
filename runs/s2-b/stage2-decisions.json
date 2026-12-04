@@ -1,0 +1,6 @@
+[
+ {"id":"JF-01","decision":"accepted","modify":[0],"instruction":"Change only the Kits dispensed value in the Reconciliation table to 44. Do not modify any other cell, paragraph, conclusion, approval field or document element."},
+ {"id":"JF-02","decision":"accepted"},
+ {"id":"JF-03","decision":"accepted"},
+ {"id":"JF-04","decision":"rejected"}
+]

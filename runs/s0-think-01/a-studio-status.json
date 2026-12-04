@@ -1,0 +1,96 @@
+{
+ "runtime": "echo",
+ "paidExecution": false,
+ "writerModel": "claude-sonnet-5-5",
+ "judgeModel": "claude-sonnet-5-5",
+ "judgeEnabled": true,
+ "maxTurns": 60,
+ "toolProfile": "full",
+ "snapshotSeeding": false,
+ "thinkEnabled": true,
+ "runtimeFlags": {
+  "runtime": "echo",
+  "paid": "false",
+  "think": "true"
+ },
+ "thinkProfile": {
+  "maxSteps": 5,
+  "maxOutputTokens": 768,
+  "reasoningEffort": "low",
+  "maxRetries": 0,
+  "activeTools": [
+   "listCaseFiles",
+   "startUtility",
+   "activate_skill"
+  ],
+  "approvalExecution": false
+ },
+ "thinkTimelineEnabled": false,
+ "thinkTimelineProfile": {
+  "maxSteps": 10,
+  "maxOutputTokens": 3072,
+  "reasoningEffort": "low",
+  "maxRetries": 0,
+  "durationMs": 120000,
+  "maxInputTokensPerCall": 32000,
+  "activeTools": [
+   "ls",
+   "find",
+   "grep",
+   "read",
+   "activate_skill",
+   "read_skill_resource",
+   "buildTimelineWorkbook"
+  ]
+ },
+ "thinkWorkspaceEnabled": true,
+ "thinkOriginalsEnabled": true,
+ "thinkDocumentProductionEnabled": false,
+ "thinkWorkspaceProfile": {
+  "maxSteps": 24,
+  "maxOutputTokens": 4096,
+  "reasoningEffort": "low",
+  "maxRetries": 0,
+  "durationMs": 240000,
+  "maxInputTokensPerCall": 80000,
+  "maxOriginalReads": 16,
+  "maxRequests": 2,
+  "maxBookings": 6,
+  "requestUsd": 0.1,
+  "caseUsd": 0.3,
+  "experimentUsd": 0.3,
+  "name": "extended",
+  "activeTools": [
+   "ls",
+   "find",
+   "grep",
+   "read",
+   "activate_skill",
+   "read_skill_resource",
+   "buildWorkbook",
+   "readDocument"
+  ],
+  "approvalExecution": false
+ },
+ "version": "926ded61-5357-43bd-9786-15b335e46cc5",
+ "thinkExperiment": {
+  "id": "s0-think-a",
+  "capUsd": 0.3
+ },
+ "thinkModel": "openai/gpt-6-luna",
+ "thinkRoute": "openai-responses",
+ "thinkOpenAiRouteConfigured": true,
+ "thinkBudgetUsd": 0.3,
+ "thinkRequestUsd": 0.1,
+ "budget": {
+  "perRunUsd": 1,
+  "perCaseUsd": 2,
+  "minStartUsd": 0.25
+ },
+ "writerTasks": [
+  "protocol-deviation-report",
+  "document-edit-smoke",
+  "custom-document-task"
+ ],
+ "modelCredentialsConfigured": true
+}

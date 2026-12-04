@@ -1,0 +1,124 @@
+{
+ "id": "A03",
+ "caseId": "case-85f39b16-9c3a-4af2-bdb2-90dfbdb4f7b5",
+ "text": "Check the versions.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-62378a20-660d-4e28-a5f4-0b9989a7cb55",
+  "submission": {
+   "submissionId": "a8d0e57a-88b0-4298-b645-ca37768c469d",
+   "idempotencyKey": "e1-A03",
+   "requestId": "a8d0e57a-88b0-4298-b645-ca37768c469d",
+   "status": "pending",
+   "createdAt": 1795768106143,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 12659,
+ "submission": {
+  "submissionId": "a8d0e57a-88b0-4298-b645-ca37768c469d",
+  "idempotencyKey": "e1-A03",
+  "requestId": "a8d0e57a-88b0-4298-b645-ca37768c469d",
+  "status": "completed",
+  "createdAt": 1795768106143,
+  "startedAt": 1795768106166,
+  "completedAt": 1795768116947,
+  "messageId": "8679f306-17c7-433c-86b2-94d0ba821785"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Check the versions.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’m ready to generate a document‑timeline and inventory for the files in this case (the two protocol PDFs and the two activation‑register PDFs).  \n\n**Next step:** a human must approve the utility run. Once approved, the “document‑timeline” utility will extract creation, registration, submission, receipt, approval, effective and site‑implementation dates, show which version applied at each site, and list any conflicts or missing information.  \n\n*If you have specific questions (e.g., “which protocol version was in effect at site SIM‑ALPHA on 2024‑05‑01?”), let me know so I can include them as queries.*",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"document-timeline\"}"
+    },
+    {
+     "name": "listUtilities",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "startUtility",
+     "state": "output-available",
+     "input": "{\"utilityId\":\"document-timeline\",\"files\":[\"Protocol_v1.0.pdf\",\"Protocol_v2.0.pdf\",\"SIM-ALPHA_Protocol_Activation_Register.pdf\",\"SIM-BETA_Protocol_Activation_Register.pdf\"]}"
+    }
+   ]
+  }
+ ],
+ "approvals": [
+  {
+   "executionId": "actpause_eee161cd-565f-43c5-9137-200eb4061b21",
+   "source": "action",
+   "descriptor": {
+    "requestId": "a8d0e57a-88b0-4298-b645-ca37768c469d",
+    "toolCallId": "chatcmpl-tool-8bee3f3c975cff4f::cf-wai-tool-call::HXiCaOW9Ln6xgI7f",
+    "action": "startUtility",
+    "summary": "Run a clinical utility on the selected case files (shared, budget-controlled start; the result is an editable draft).",
+    "input": {
+     "utilityId": "document-timeline",
+     "files": [
+      "Protocol_v1.0.pdf",
+      "Protocol_v2.0.pdf",
+      "SIM-ALPHA_Protocol_Activation_Register.pdf",
+      "SIM-BETA_Protocol_Activation_Register.pdf"
+     ]
+    },
+    "permissions": [],
+    "risk": "low",
+    "kind": "durable-pause"
+   }
+  }
+ ],
+ "usage": {
+  "runId": "think-62378a20-660d-4e28-a5f4-0b9989a7cb55",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 11674,
+  "outputTokens": 507,
+  "steps": 5,
+  "costUsd": 0.0044661499999999995
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-62378a20-660d-4e28-a5f4-0b9989a7cb55",
+    "role": "think",
+    "label": "request:e1-A03",
+    "startedAt": 1795768105687,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0045,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0045,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9955,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

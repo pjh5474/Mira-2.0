@@ -1,0 +1,80 @@
+{
+ "id": "U03",
+ "caseId": "case-705df834-7780-447b-af75-7236f8c2e067",
+ "text": "연구자·CRC·CRA 연락처 목록을 만들어줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-fce085ec-1aed-4c69-9471-c007ea66274f",
+  "submission": {
+   "submissionId": "1e64d544-e7c1-4945-a638-b454afe1d343",
+   "idempotencyKey": "e1-U03",
+   "requestId": "1e64d544-e7c1-4945-a638-b454afe1d343",
+   "status": "pending",
+   "createdAt": 1795768189773,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 13130,
+ "submission": {
+  "submissionId": "1e64d544-e7c1-4945-a638-b454afe1d343",
+  "idempotencyKey": "e1-U03",
+  "requestId": "1e64d544-e7c1-4945-a638-b454afe1d343",
+  "status": "completed",
+  "createdAt": 1795768189773,
+  "startedAt": 1795768189813,
+  "completedAt": 1795768199084,
+  "messageId": "e96185e9-67c7-409b-b0dc-ccb64b15edca"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "연구자·CRC·CRA 연락처 목록을 만들어줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "죄송합니다. 현재 사용 가능한 도구( document‑timeline )와 스킬( clinical‑core , document‑timeline )로는 연구자·CRC·CRA 연락처 목록을 자동으로 생성할 수 없습니다. 해당 작업은 사람이 직접 문서를 검토하여 작성해야 합니다. 필요하신 경우, 관련 문서들을 확인하고 담당자에게 직접 연락해 주시기 바랍니다.",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-fce085ec-1aed-4c69-9471-c007ea66274f",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1629,
+  "outputTokens": 217,
+  "steps": 1,
+  "costUsd": 0.0007329
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-fce085ec-1aed-4c69-9471-c007ea66274f",
+    "role": "think",
+    "label": "request:e1-U03",
+    "startedAt": 1795768189299,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0007,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0007,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9993,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

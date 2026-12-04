@@ -1,0 +1,1 @@
+{"schema":"mira.agent-image/1","role":"judge","skillsSha256":"2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7","skills":["document-review"],"claudeCode":"2.1.289","daemonVersion":"d45c6a8182ef9070","documentSkillsCommit":"e4bb5d960d87126ff3b3a8af1a104b7db67560ba"}

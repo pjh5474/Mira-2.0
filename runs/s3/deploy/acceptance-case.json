@@ -1,0 +1,45 @@
+{
+ "deployment": "f849647d-3d72-42c5-96db-4f84765e558c",
+ "case": "case-235c31c3-92b1-40c4-bdb7-ea02c1cb2159",
+ "title": "SIM-PLOVER S3 acceptance (synthetic, echo)",
+ "files": [
+  {
+   "name": "pl04-query-log.csv",
+   "role": "evidence",
+   "http": 201,
+   "sha256": "204ea45bd1be0a6cd6ed8d5cd60c64cee1074b34c601837b0ea33d97a8ee6683"
+  },
+  {
+   "name": "pl04-site-email.txt",
+   "role": "evidence",
+   "http": 201,
+   "sha256": "f0ae9631abe5e89783df208c9c970a0a76ee6c18af454fa86bde2fd4be258ab4"
+  },
+  {
+   "name": "pl04-visit-notes.txt",
+   "role": "evidence",
+   "http": 201,
+   "sha256": "e5f1eee81915164fef7bdd748490e19f0472d871a9ca54d4fa4accc667fd92e3"
+  },
+  {
+   "name": "plv-action-log-template.docx",
+   "role": "template",
+   "http": 201,
+   "sha256": "5dd5d5fe340c5f82989101109110102c0a82e47bb197f8a7be06698e25acce4c"
+  },
+  {
+   "name": "plv-followup-letter-template.docx",
+   "role": "template",
+   "http": 201,
+   "sha256": "7f0f703c91c08379d47d6747a23f7c8d33343684e684604e4adabc865d62129f"
+  },
+  {
+   "name": "plv-monitoring-plan-excerpt.txt",
+   "role": "reference",
+   "http": 201,
+   "sha256": "913f2e73df6959c9ed30b2f4d467637177a9af87b0c5b56ac2f1875d3027befd"
+  }
+ ],
+ "runs": 0,
+ "ok": true
+}

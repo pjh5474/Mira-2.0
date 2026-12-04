@@ -1,0 +1,80 @@
+{
+ "id": "H02",
+ "caseId": "case-46d67c4e-2297-4586-9c74-3a80b1625cbd",
+ "text": "이 피험자가 선정기준에 맞는지 알려줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-b0e5a307-ca3b-4b71-b834-a65bf655e61e",
+  "submission": {
+   "submissionId": "e3bb9f55-998c-40c0-8d1e-3d3c3044e671",
+   "idempotencyKey": "e1-H02",
+   "requestId": "e3bb9f55-998c-40c0-8d1e-3d3c3044e671",
+   "status": "pending",
+   "createdAt": 1795768277987,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 8485,
+ "submission": {
+  "submissionId": "e3bb9f55-998c-40c0-8d1e-3d3c3044e671",
+  "idempotencyKey": "e1-H02",
+  "requestId": "e3bb9f55-998c-40c0-8d1e-3d3c3044e671",
+  "status": "completed",
+  "createdAt": 1795768277987,
+  "startedAt": 1795768278012,
+  "completedAt": 1795768283698,
+  "messageId": "77d2045a-81de-43da-bb69-6a4d70ef8f6b"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "이 피험자가 선정기준에 맞는지 알려줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "죄송하지만, 피험자의 선정 기준 적합 여부를 판단하는 작업은 현재 제공되는 유틸리티(예: document‑timeline)로 자동 처리할 수 없습니다. 이는 임상 현장에서 담당 CRA 또는 의학 담당자가 피험자 기록과 연구 프로토콜의 포함·제외 기준을 직접 검토하여 결정해야 하는 사항입니다. 필요하시면 관련 문서 목록을 확인하거나, 해당 문서들을 검토하기 위한 도구를 안내해 드릴",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-b0e5a307-ca3b-4b71-b834-a65bf655e61e",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1629,
+  "outputTokens": 256,
+  "steps": 1,
+  "costUsd": 0.00076215
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-b0e5a307-ca3b-4b71-b834-a65bf655e61e",
+    "role": "think",
+    "label": "request:e1-H02",
+    "startedAt": 1795768277451,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0008,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0008,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9992,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

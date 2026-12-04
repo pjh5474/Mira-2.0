@@ -1,0 +1,125 @@
+{
+ "id": "T09",
+ "caseId": "case-12bd41e5-4ff9-4af7-b6f7-01562eb27b82",
+ "text": "Which documents have conflicting dates? Make me a timeline so I can check.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-cfce4556-a717-4f0c-88d3-d4fe5b63d870",
+  "submission": {
+   "submissionId": "c7d21a1e-ba9a-4134-aaa7-04f31ede95c6",
+   "idempotencyKey": "e1-T09",
+   "requestId": "c7d21a1e-ba9a-4134-aaa7-04f31ede95c6",
+   "status": "pending",
+   "createdAt": 1795767783428,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 14798,
+ "submission": {
+  "submissionId": "c7d21a1e-ba9a-4134-aaa7-04f31ede95c6",
+  "idempotencyKey": "e1-T09",
+  "requestId": "c7d21a1e-ba9a-4134-aaa7-04f31ede95c6",
+  "status": "completed",
+  "createdAt": 1795767783428,
+  "startedAt": 1795767783451,
+  "completedAt": 1795767794981,
+  "messageId": "87577dd1-5e10-4bce-9173-9b4d1fd1f186"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Which documents have conflicting dates? Make me a timeline so I can check.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’m ready to build a document timeline and highlight any conflicting dates.  \nTo do that I will run the **document‑timeline** utility on the four PDFs in this case:\n\n- Protocol_v1.0.pdf  \n- Protocol_v2.0.pdf  \n- SIM‑ALPHA_Protocol_Activation_Register.pdf  \n- SIM‑BETA_Protocol_Activation_Register.pdf  \n\nThe utility will extract all date facts (creation, registration, submission, receipt, approval, effective, site‑implementation) with source quotes, merge them, and list any conflicts or missing roles.  \n\n**Next step:** a human needs to approve the utility run. Once approved I will generate the timeline workbook and point out which documents have conflicting dates.",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "listUtilities",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"document-timeline\"}"
+    },
+    {
+     "name": "startUtility",
+     "state": "output-available",
+     "input": "{\"utilityId\":\"document-timeline\",\"files\":[\"Protocol_v1.0.pdf\",\"Protocol_v2.0.pdf\",\"SIM-ALPHA_Protocol_Activation_Register.pdf\",\"SIM-BETA_Protocol_Activation_Register.pdf\"],\"params\":{}}"
+    }
+   ]
+  }
+ ],
+ "approvals": [
+  {
+   "executionId": "actpause_d77e974e-2fa1-4e9f-8117-9399919fa607",
+   "source": "action",
+   "descriptor": {
+    "requestId": "c7d21a1e-ba9a-4134-aaa7-04f31ede95c6",
+    "toolCallId": "chatcmpl-tool-bf286359977844e3::cf-wai-tool-call::pyvqUE4nKbQla3eb",
+    "action": "startUtility",
+    "summary": "Run a clinical utility on the selected case files (shared, budget-controlled start; the result is an editable draft).",
+    "input": {
+     "utilityId": "document-timeline",
+     "files": [
+      "Protocol_v1.0.pdf",
+      "Protocol_v2.0.pdf",
+      "SIM-ALPHA_Protocol_Activation_Register.pdf",
+      "SIM-BETA_Protocol_Activation_Register.pdf"
+     ],
+     "params": {}
+    },
+    "permissions": [],
+    "risk": "low",
+    "kind": "durable-pause"
+   }
+  }
+ ],
+ "usage": {
+  "runId": "think-cfce4556-a717-4f0c-88d3-d4fe5b63d870",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 11391,
+  "outputTokens": 585,
+  "steps": 5,
+  "costUsd": 0.0044256
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-cfce4556-a717-4f0c-88d3-d4fe5b63d870",
+    "role": "think",
+    "label": "request:e1-T09",
+    "startedAt": 1795767782936,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0044,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0044,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9956,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

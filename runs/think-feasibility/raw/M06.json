@@ -1,0 +1,80 @@
+{
+ "id": "M06",
+ "caseId": "case-c878fef1-ae60-41c3-bd5f-8a4b669c17b6",
+ "text": "이 케이스에 어떤 문서가 있고 무엇이 부족한지 알려줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-cc099f6f-179a-4ef2-92f0-2b58df8f0d28",
+  "submission": {
+   "submissionId": "74b8636d-d95f-41b6-ad0c-b40b07e9f8ea",
+   "idempotencyKey": "e1-M06",
+   "requestId": "74b8636d-d95f-41b6-ad0c-b40b07e9f8ea",
+   "status": "pending",
+   "createdAt": 1795768042101,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 6197,
+ "submission": {
+  "submissionId": "74b8636d-d95f-41b6-ad0c-b40b07e9f8ea",
+  "idempotencyKey": "e1-M06",
+  "requestId": "74b8636d-d95f-41b6-ad0c-b40b07e9f8ea",
+  "status": "completed",
+  "createdAt": 1795768042101,
+  "startedAt": 1795768042119,
+  "completedAt": 1795768046126,
+  "messageId": "2491bfa9-126a-4626-b869-d8aeff6e108b"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "이 케이스에 어떤 문서가 있고 무엇이 부족한지 알려줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-cc099f6f-179a-4ef2-92f0-2b58df8f0d28",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1633,
+  "outputTokens": 256,
+  "steps": 1,
+  "costUsd": 0.00076355
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-cc099f6f-179a-4ef2-92f0-2b58df8f0d28",
+    "role": "think",
+    "label": "request:e1-M06",
+    "startedAt": 1795768041629,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0008,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0008,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9992,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

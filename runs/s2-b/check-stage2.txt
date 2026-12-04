@@ -1,0 +1,7 @@
+findingsSha256 7d175532c332a8efd97eb487c9cf007a15b258fef5498868d6f931b8e0c0a788
+JF-01 scope locations approved [[0,"Reconciliation table, Kits dispensed"]] NOT approved [{"index":1,"location":"Reconciliation table, Unaccounted; Conclusion"}] instruction chars 160
+accepted w/o modification ["JF-02","JF-03"] rejected ["JF-04"] deferred [] undecided []
+accepted w/o modification detail {"id":"JF-02","kind":"finalization_check","category":"submission_blocker","problem":"Approval is incomplete. The review entry predates correction of the figures.","state":"accepted_pending_finalization"}
+accepted w/o modification detail {"id":"JF-03","kind":"verification_request","category":"human_confirmation","problem":"The source supports separate storage only; destruction authorization status is not established.","state":"accepted_pending_verification"}
+instruction byte-exact: true "Change only the Kits dispensed value in the Reconciliation table to 44. Do not modify any other cell, paragraph, conclusion, approval field or document element."
+approved location count: 1

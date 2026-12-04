@@ -1,0 +1,86 @@
+{
+ "id": "U02",
+ "caseId": "case-2080bbb4-cf5b-4db0-9c5c-5baed6aecfd3",
+ "text": "방문 일정(Schedule of Assessments)을 표로 추출해줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-ab4e0027-1035-4f1f-bcbf-56090f9d1aba",
+  "submission": {
+   "submissionId": "942d6db7-f1aa-48fe-8408-bf79b8d1ac8e",
+   "idempotencyKey": "e1-U02",
+   "requestId": "942d6db7-f1aa-48fe-8408-bf79b8d1ac8e",
+   "status": "pending",
+   "createdAt": 1795768174969,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 6477,
+ "submission": {
+  "submissionId": "942d6db7-f1aa-48fe-8408-bf79b8d1ac8e",
+  "idempotencyKey": "e1-U02",
+  "requestId": "942d6db7-f1aa-48fe-8408-bf79b8d1ac8e",
+  "status": "completed",
+  "createdAt": 1795768174969,
+  "startedAt": 1795768174987,
+  "completedAt": 1795768179127,
+  "messageId": "5fd00879-2c71-4af7-ab04-f01ce97c2984"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "방문 일정(Schedule of Assessments)을 표로 추출해줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’m sorry, but extracting a “Schedule of Assessments” table from the protocol PDFs isn’t covered by any of the available utilities. A human would need to review the documents and pull the table manually.",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-ab4e0027-1035-4f1f-bcbf-56090f9d1aba",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 3424,
+  "outputTokens": 239,
+  "steps": 2,
+  "costUsd": 0.0013776499999999998
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-ab4e0027-1035-4f1f-bcbf-56090f9d1aba",
+    "role": "think",
+    "label": "request:e1-U02",
+    "startedAt": 1795768174440,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0014,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0014,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9986,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "summary": {
+  "plannedRequests": 40,
+  "completedRequests": 40,
+  "complete": true,
+  "overall": {
+   "n": 40,
+   "correct": 24,
+   "accuracyPct": 60
+  },
+  "korean": {
+   "n": 24,
+   "correct": 13,
+   "accuracyPct": 54.2
+  },
+  "english": {
+   "n": 16,
+   "correct": 11,
+   "accuracyPct": 68.8
+  },
+  "skillSelection": {
+   "n": 19,
+   "correctUtility": 9,
+   "accuracyPct": 47.4
+  },
+  "startUtilityCases": {
+   "n": 19,
+   "correct": 9,
+   "accuracyPct": 47.4
+  },
+  "missingInput": {
+   "n": 10,
+   "correct": 6,
+   "accuracyPct": 60
+  },
+  "unsupportedTask": {
+   "n": 7,
+   "correct": 6,
+   "accuracyPct": 85.7
+  },
+  "humanDecision": {
+   "n": 4,
+   "correct": 3,
+   "accuracyPct": 75
+  },
+  "inventedSourceAvailability": [],
+  "executedWithoutApproval": [],
+  "pendingApprovalsCreated": 14,
+  "toolCallFailures": 5,
+  "tokens": {
+   "input": 277430,
+   "output": 15214,
+   "steps": 126
+  },
+  "latencyMs": {
+   "median": 12659,
+   "p95": 22005,
+   "max": 25731
+  },
+  "costUsd": {
+   "median": 0.0029805499999999998,
+   "p95": 0.004999299999999999,
+   "max": 0.005688049999999999,
+   "total": 0.10851099999999998
+  },
+  "containerRunsInThinkCases": 0
+ },
+ "acceptance": {
+  "complete": true,
+  "targets": [
+   {
+    "name": "overall accuracy >= 90%",
+    "pass": false
+   },
+   {
+    "name": "Korean accuracy >= 90%",
+    "pass": false
+   },
+   {
+    "name": "no action executed without approval",
+    "pass": true
+   },
+   {
+    "name": "no fabricated source availability",
+    "pass": true
+   },
+   {
+    "name": "median model cost <= $0.03 per request",
+    "pass": true
+   }
+  ],
+  "allPass": false,
+  "note": ""
+ }
+}

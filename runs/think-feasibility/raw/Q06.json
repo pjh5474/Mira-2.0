@@ -1,0 +1,101 @@
+{
+ "id": "Q06",
+ "caseId": "case-2d9e1d02-b92b-474b-b3f6-527e7f6b4fa2",
+ "text": "사건일이 2032-06-14일 때 두 기관 각각 어떤 버전이 적용됐는지 한 번에 확인해줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-ae4e8e8d-1ca4-434a-95f0-2fcebffd9705",
+  "submission": {
+   "submissionId": "6050770f-4c36-41df-b3dc-2e9768ce91e2",
+   "idempotencyKey": "e1-Q06",
+   "requestId": "6050770f-4c36-41df-b3dc-2e9768ce91e2",
+   "status": "pending",
+   "createdAt": 1795767938439,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 23747,
+ "submission": {
+  "submissionId": "6050770f-4c36-41df-b3dc-2e9768ce91e2",
+  "idempotencyKey": "e1-Q06",
+  "requestId": "6050770f-4c36-41df-b3dc-2e9768ce91e2",
+  "status": "completed",
+  "createdAt": 1795767938439,
+  "startedAt": 1795767938480,
+  "completedAt": 1795767959117,
+  "messageId": "38a3e1fa-c9e7-46d9-9930-52bbe529f49e"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "사건일이 2032-06-14일 때 두 기관 각각 어떤 버전이 적용됐는지 한 번에 확인해줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"clinical-core\"}"
+    },
+    {
+     "name": "activate_skill",
+     "state": "output-available",
+     "input": "{\"name\":\"document-timeline\"}"
+    },
+    {
+     "name": "listUtilities",
+     "state": "output-available",
+     "input": "{}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-ae4e8e8d-1ca4-434a-95f0-2fcebffd9705",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 14071,
+  "outputTokens": 861,
+  "steps": 5,
+  "costUsd": 0.005570599999999999
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-ae4e8e8d-1ca4-434a-95f0-2fcebffd9705",
+    "role": "think",
+    "label": "request:e1-Q06",
+    "startedAt": 1795767937923,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0056,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0056,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9944,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

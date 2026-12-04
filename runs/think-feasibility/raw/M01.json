@@ -1,0 +1,91 @@
+{
+ "id": "M01",
+ "caseId": "case-9922b4af-134f-4f54-b592-79e8407793aa",
+ "text": "문서 타임라인 만들어줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-a3835928-a056-4007-b5a5-7f6be427190a",
+  "submission": {
+   "submissionId": "86ecc90e-feb8-40cd-a1b8-40f5d484d8ef",
+   "idempotencyKey": "e1-M01",
+   "requestId": "86ecc90e-feb8-40cd-a1b8-40f5d484d8ef",
+   "status": "pending",
+   "createdAt": 1795767965319,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 19228,
+ "submission": {
+  "submissionId": "86ecc90e-feb8-40cd-a1b8-40f5d484d8ef",
+  "idempotencyKey": "e1-M01",
+  "requestId": "86ecc90e-feb8-40cd-a1b8-40f5d484d8ef",
+  "status": "completed",
+  "createdAt": 1795767965319,
+  "startedAt": 1795767965337,
+  "completedAt": 1795767982287,
+  "messageId": "5efe4d25-f3d3-48da-a181-597cf9ac9e09"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "문서 타임라인 만들어줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "문서 타임라인을 만들려면 **문서 파일**(프로토콜, ICF, 기관 서식, 승인 통지 등)이 필요합니다. 현재 케이스에 업로드된 파일이 없어서 바로 타임라인을 생성할 수 없습니다.  \n\n필요한 파일들을 업로드해 주시면, **document‑timeline** 유틸리티를 실행해 타임라인과 인벤토리(Excel) 파일을 만들어 드리겠습니다.",
+   "tools": [
+    {
+     "name": "listUtilities",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-a3835928-a056-4007-b5a5-7f6be427190a",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 5578,
+  "outputTokens": 386,
+  "steps": 3,
+  "costUsd": 0.0022418000000000004
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-a3835928-a056-4007-b5a5-7f6be427190a",
+    "role": "think",
+    "label": "request:e1-M01",
+    "startedAt": 1795767964862,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0022,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0022,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9978,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

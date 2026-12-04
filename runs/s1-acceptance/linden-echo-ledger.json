@@ -1,0 +1,73 @@
+{
+ "id": "case-2104ad4c-f7bc-4d84-a696-f4a67ddc30b2",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "judge-29512d2d-7aad-43c6-ab6a-ecd11803b32f",
+   "role": "judge",
+   "label": "review of 1 uploaded document(s) · ce5b614f380b0dbe",
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "draft-site-visit-follow-up.docx",
+      "sha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7"
+     }
+    ],
+    "sources": [
+     {
+      "name": "visit-evidence.txt",
+      "sha256": "000a57fbac4070b3723e10798331a9eba3f84143f50dcb41b7235687f347710d",
+      "role": "reference"
+     },
+     {
+      "name": "site-visit-follow-up-template.docx",
+      "sha256": "392d928d6fc180a1dcfb0db2b1c8e14b050a06e9abd14bda1bc3652cfb1e2a27",
+      "role": "template"
+     }
+    ],
+    "scope": "전체 레이아웃과 내용을 검토해 주세요. 방문 근거 자료와 빈 서식에 비추어 사실 관계, 누락, 서식 보존, 서명·날짜 칸 처리를 확인해 주세요."
+   },
+   "task": "document-review",
+   "inputNames": [
+    "visit-evidence.txt",
+    "site-visit-follow-up-template.docx",
+    "draft-site-visit-follow-up.docx"
+   ],
+   "startedAt": 1796204456820,
+   "reservedUsd": 1,
+   "spentUsd": 0,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  },
+  {
+   "runId": "judge-0e5f6c94-d3c5-474c-9233-c0f562dee868",
+   "role": "judge",
+   "label": "review of 1 uploaded document(s) · 034bfd748127aeb9",
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "draft-site-visit-follow-up.docx",
+      "sha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7"
+     }
+    ],
+    "sources": [],
+    "scope": "전체 레이아웃과 내용을 검토해 주세요. 방문 근거 자료와 빈 서식에 비추어 사실 관계, 누락, 서식 보존, 서명·날짜 칸 처리를 확인해 주세요."
+   },
+   "task": "document-review",
+   "inputNames": [
+    "draft-site-visit-follow-up.docx"
+   ],
+   "startedAt": 1796204755852,
+   "reservedUsd": 1,
+   "spentUsd": 0,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}

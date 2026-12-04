@@ -1,0 +1,162 @@
+{
+ "files": {
+  "A-16g-wf-let-01.docx": {
+   "sha256": "815e127aa36ffc97a09c5f8d90d357022b4e552f074709bc4c9b4899b2d0e491",
+   "furniture": {
+    "word/footer1.xml": "5045c59375f7"
+   }
+  },
+  "A-16h-wf-ho-02.docx": {
+   "sha256": "a4cbee2df760d9caef68cd7c10d63cc182b5bd879c3f6fa75ffcad68e9b76b1d",
+   "furniture": {
+    "word/footer1.xml": "bc2dac47af97"
+   }
+  },
+  "Site104_Followup_Letter_DRAFT.docx": {
+   "sha256": "29ab267fe06c684bbf8a30781f74e57fd1b3478f3c55a1aeeefaafc41b02be16",
+   "furniture": {
+    "word/footer1.xml": "5045c59375f7"
+   },
+   "sections": {
+    "sectPr": 1,
+    "footerReferences": [
+     "rId9"
+    ]
+   }
+  },
+  "Site104_Internal_Handoff_DRAFT.docx": {
+   "sha256": "da1d7889381e17f0ececd0940e2e3cc6124f294016f9cd4a604a9c8709f8c77d",
+   "furniture": {
+    "word/footer1.xml": "bc2dac47af97"
+   },
+   "sections": {
+    "sectPr": 1,
+    "footerReferences": [
+     "rId9"
+    ]
+   }
+  },
+  "Site104_Followup_Letter_and_Internal_Handoff_DRAFT.docx": {
+   "sha256": "50ac1d9f01ed3a8a0694826a0786dee6893ae110a71d5bbc1d51f85566bcc8b1",
+   "furniture": {
+    "word/footer1.xml": "5045c59375f7"
+   },
+   "sections": {
+    "sectPr": 1,
+    "footerReferences": [
+     "rId9"
+    ]
+   }
+  }
+ },
+ "matrix": [
+  {
+   "output": "Site104_Followup_Letter_DRAFT.docx",
+   "template": "A-16g-wf-let-01.docx",
+   "changedParts": [
+    "word/document.xml"
+   ],
+   "hardOk": false,
+   "hardFailed": [
+    "docx Skill validation (validate.py)"
+   ],
+   "softFailed": [
+    "template has no content controls: structure skeleton compared instead",
+    "table and paragraph counts equal the template",
+    "table grid (tables, rows, cells) identical to the template"
+   ]
+  },
+  {
+   "output": "Site104_Followup_Letter_DRAFT.docx",
+   "template": "A-16h-wf-ho-02.docx",
+   "changedParts": [
+    "docProps/core.xml",
+    "word/document.xml",
+    "word/footer1.xml"
+   ],
+   "hardOk": false,
+   "hardFailed": [
+    "docx Skill validation (validate.py)",
+    "headers and footers unchanged (page furniture of the institutional form)"
+   ],
+   "softFailed": [
+    "parts changed besides word/document.xml (styles, numbering, settings)",
+    "template has no content controls: structure skeleton compared instead",
+    "table and paragraph counts equal the template",
+    "table grid (tables, rows, cells) identical to the template"
+   ]
+  },
+  {
+   "output": "Site104_Internal_Handoff_DRAFT.docx",
+   "template": "A-16g-wf-let-01.docx",
+   "changedParts": [
+    "docProps/core.xml",
+    "word/document.xml",
+    "word/footer1.xml"
+   ],
+   "hardOk": false,
+   "hardFailed": [
+    "docx Skill validation (validate.py)",
+    "headers and footers unchanged (page furniture of the institutional form)"
+   ],
+   "softFailed": [
+    "parts changed besides word/document.xml (styles, numbering, settings)",
+    "template has no content controls: structure skeleton compared instead",
+    "table and paragraph counts equal the template",
+    "table grid (tables, rows, cells) identical to the template"
+   ]
+  },
+  {
+   "output": "Site104_Internal_Handoff_DRAFT.docx",
+   "template": "A-16h-wf-ho-02.docx",
+   "changedParts": [
+    "word/document.xml"
+   ],
+   "hardOk": false,
+   "hardFailed": [
+    "docx Skill validation (validate.py)"
+   ],
+   "softFailed": [
+    "template has no content controls: structure skeleton compared instead",
+    "table and paragraph counts equal the template",
+    "table grid (tables, rows, cells) identical to the template"
+   ]
+  },
+  {
+   "output": "Site104_Followup_Letter_and_Internal_Handoff_DRAFT.docx",
+   "template": "A-16g-wf-let-01.docx",
+   "changedParts": [
+    "word/document.xml"
+   ],
+   "hardOk": false,
+   "hardFailed": [
+    "docx Skill validation (validate.py)"
+   ],
+   "softFailed": [
+    "template has no content controls: structure skeleton compared instead",
+    "table and paragraph counts equal the template",
+    "table grid (tables, rows, cells) identical to the template"
+   ]
+  },
+  {
+   "output": "Site104_Followup_Letter_and_Internal_Handoff_DRAFT.docx",
+   "template": "A-16h-wf-ho-02.docx",
+   "changedParts": [
+    "docProps/core.xml",
+    "word/document.xml",
+    "word/footer1.xml"
+   ],
+   "hardOk": false,
+   "hardFailed": [
+    "docx Skill validation (validate.py)",
+    "headers and footers unchanged (page furniture of the institutional form)"
+   ],
+   "softFailed": [
+    "parts changed besides word/document.xml (styles, numbering, settings)",
+    "template has no content controls: structure skeleton compared instead",
+    "table and paragraph counts equal the template",
+    "table grid (tables, rows, cells) identical to the template"
+   ]
+  }
+ ]
+}

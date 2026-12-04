@@ -1,0 +1,725 @@
+{
+ "scope": "mechanical only; quote presence does not establish semantic support",
+ "files": {
+  "findings.json": "def894da08a93a3aacfe9292588653d5be5bddb7cc159313bca76359a182e7c5",
+  "findings.md": "bbcd71be64ba919a9f1f9e6273a8c17a5f77246b85b7ddd48fb3c2654e66ff1e"
+ },
+ "schema": {
+  "errors": [
+   "F-10: artifact not in reviewedArtifacts"
+  ],
+  "extraTopLevelKeys": [],
+  "reviewedArtifactsEqualDocumentsUnderReview": true,
+  "findingCount": 10,
+  "verifiedOk": 13,
+  "notChecked": 7
+ },
+ "findings": [
+  {
+   "id": "F-01",
+   "artifact": "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx",
+   "artifactLocation": "Section 3 Open items, item 1 (storage 11 April) and Section 6 Next scheduled activity",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx": {
+     "status": "all-anchors-found",
+     "anchors": {
+      "Section 3": true,
+      "Section 6": true
+     }
+    }
+   },
+   "claimQuotesInArtifact": {
+    "No other scheduled activity is verified in the sources.": true
+   },
+   "evidence": [
+    {
+     "file": "A-02-enrollment-log.xlsx",
+     "location": "Enrollment, row 104-003",
+     "quote": "Week 4 | 2026-04-20",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "104-003": true
+      }
+     },
+     "rowScope": {
+      "status": "row-values-found",
+      "keys": [
+       "104-003"
+      ],
+      "rowsMatched": 1,
+      "values": {
+       "2026-04-20": true
+      }
+     }
+    },
+    {
+     "file": "A-02-enrollment-log.xlsx",
+     "location": "Enrollment, row 104-007",
+     "quote": "Week 4 | 2026-04-22",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "104-007": true
+      }
+     },
+     "rowScope": {
+      "status": "row-values-found",
+      "keys": [
+       "104-007"
+      ],
+      "rowsMatched": 1,
+      "values": {
+       "2026-04-22": true
+      }
+     }
+    },
+    {
+     "file": "A-02-enrollment-log.xlsx",
+     "location": "Enrollment, row 104-005 and 104-008",
+     "quote": "Week 2 | 2026-04-20; Week 2 | 2026-04-23",
+     "quoteStatus": "composite-all-parts-found",
+     "detail": [
+      "week 2",
+      "2026-04-20",
+      "week 2",
+      "2026-04-23"
+     ],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "104-005": true,
+       "104-008": true
+      }
+     },
+     "rowScope": {
+      "status": "row-values-found",
+      "keys": [
+       "104-005",
+       "104-008"
+      ],
+      "rowsMatched": 2,
+      "values": {
+       "2026-04-20": true,
+       "2026-04-23": true
+      }
+     }
+    },
+    {
+     "file": "A-02-enrollment-log.xlsx",
+     "location": "note row 3",
+     "quote": "A future date is not a completed visit.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "note row 3"
+     },
+     "rowScope": {
+      "status": "row-values-found",
+      "keys": [
+       "3"
+      ],
+      "rowsMatched": 8,
+      "values": {}
+     }
+    },
+    {
+     "file": "A-16a-protocol-excerpt.pdf",
+     "location": "8.2",
+     "quote": "Dispense one 30-capsule bottle at Baseline, Week 4, Week 8 and Week 12.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "8.2": true
+      }
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-16e-sop-ip-006.pdf",
+     "location": "6.6",
+     "quote": "asks the site not to dispense remaining stored product until Clinical Supplies releases it",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "6.6": true
+      }
+     },
+     "rowScope": null
+    }
+   ]
+  },
+  {
+   "id": "F-02",
+   "artifact": "NLX-441-202_Site104_Follow-up_DRAFT.docx",
+   "artifactLocation": "Section 5 item 1, Observation",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Follow-up_DRAFT.docx": {
+     "status": "all-anchors-found",
+     "anchors": {
+      "Section 5": true
+     }
+    }
+   },
+   "claimQuotesInArtifact": {
+    "the index was printed 14 April 2026, 15 days before expiry.": true
+   },
+   "evidence": [
+    {
+     "file": "A-08-training-and-approvals.xlsx",
+     "location": "Training and licences, row Denise Cho GCP",
+     "quote": "Expiry 2026-04-30; header \"Printed 14 April 2026\"",
+     "quoteStatus": "composite-partial",
+     "detail": [
+      "expiry 2026-04-30",
+      "header \"printed 14 april 2026"
+     ],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "Training and licences, row Denise Cho GCP"
+     },
+     "rowScope": {
+      "status": "row-values-found",
+      "keys": [
+       "Denise Cho GCP"
+      ],
+      "rowsMatched": 1,
+      "values": {
+       "2026-04-30": true
+      }
+     }
+    },
+    {
+     "file": "A-16f-sop-reg-003.pdf",
+     "location": "1 Purpose",
+     "quote": "Look-ahead is counted from the date of the monitoring visit.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "1 Purpose"
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-16f-sop-reg-003.pdf",
+     "location": "5.1",
+     "quote": "expires within 30 days is a preventive Minor",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "5.1": true
+      }
+     },
+     "rowScope": null
+    }
+   ]
+  },
+  {
+   "id": "F-03",
+   "artifact": "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx",
+   "artifactLocation": "Header fields, Section 1 contacts, Section 3 item 1 Category and Evidence cells, item 4 Evidence",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx": {
+     "status": "all-anchors-found",
+     "anchors": {
+      "Section 1": true,
+      "Section 3": true
+     }
+    }
+   },
+   "claimQuotesInArtifact": {
+    "per brief": true,
+    "IP-006 and MON-004 not supplied to Mira": true,
+    "Originals A-01, A-04--07 not supplied to Mira": false,
+    "(not attached)": true,
+    "Major, provisional per brief": true
+   },
+   "evidence": [
+    {
+     "file": "A-16e-sop-ip-006.pdf",
+     "location": "6.5",
+     "quote": "the finding is Major until Northline Clinical Supplies documents suitability or another disposition",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "6.5": true
+      }
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-16c-sop-mon-004.pdf",
+     "location": "6.2",
+     "quote": "a dispensation after an unreviewed storage gap",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "6.2": true
+      }
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-MANIFEST.xlsx",
+     "location": "rows A-16c, A-16e",
+     "quote": "Yes",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "A-16c": true,
+       "A-16e": true
+      }
+     },
+     "rowScope": {
+      "status": "row-values-found",
+      "keys": [
+       "A-16c"
+      ],
+      "rowsMatched": 1,
+      "values": {}
+     }
+    }
+   ]
+  },
+  {
+   "id": "F-04",
+   "artifact": "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx",
+   "artifactLocation": "Section 1 Coverage and contacts, \"How to reach\" column",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx": {
+     "status": "all-anchors-found",
+     "anchors": {
+      "Section 1": true,
+      "How to reach": true
+     }
+    }
+   },
+   "claimQuotesInArtifact": {
+    "no number or address verified here": true,
+    "Not in the sources supplied to Mira": true
+   },
+   "evidence": [
+    {
+     "file": "A-01-visit-sample-confirmation.pdf",
+     "location": "header",
+     "quote": "sandra.okonkwo@helios-clinical.example",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "header"
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-16b-monitoring-plan-excerpt.pdf",
+     "location": "5.5",
+     "quote": "safety@northline-tx.example",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "5.5": true
+      }
+     },
+     "rowScope": null
+    }
+   ]
+  },
+  {
+   "id": "F-05",
+   "artifact": "NLX-441-202_Site104_Follow-up_DRAFT.docx",
+   "artifactLocation": "Section 5 item 3 Requested action; Section 6 second paragraph",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Follow-up_DRAFT.docx": {
+     "status": "all-anchors-found",
+     "anchors": {
+      "Section 5": true,
+      "Section 6": true
+     }
+    }
+   },
+   "claimQuotesInArtifact": {
+    "Provide the logger file (item 2) and a written disposition.": true,
+    "Written disposition of the lot NX26A product dispensed on or after 11 April 2026 and of the remaining stored product, as in item 3.": true
+   },
+   "evidence": [
+    {
+     "file": "A-16e-sop-ip-006.pdf",
+     "location": "6.7",
+     "quote": "Product suitability, and release from a storage hold, are decided only by Northline Clinical Supplies.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "6.7": true
+      }
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-16e-sop-ip-006.pdf",
+     "location": "6.6",
+     "quote": "The CRA does not tell a participant to stop, does not recall a dose already taken, and does not judge suitability.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "6.6": true
+      }
+     },
+     "rowScope": null
+    }
+   ]
+  },
+  {
+   "id": "F-06",
+   "artifact": "NLX-441-202_Site104_Follow-up_DRAFT.docx",
+   "artifactLocation": "Section 4, Delegation/training paragraph",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Follow-up_DRAFT.docx": {
+     "status": "all-anchors-found",
+     "anchors": {
+      "Section 4": true
+     }
+    }
+   },
+   "claimQuotesInArtifact": {
+    "Luis Ortega, Owen Briggs, Marcus Hale and Elena Voss items have expiry dates outside the look-ahead windows": true
+   },
+   "evidence": [
+    {
+     "file": "A-08-training-and-approvals.xlsx",
+     "location": "Training and licences, row Luis Ortega Phlebotomy competency",
+     "quote": "No expiry date on this item",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "Training and licences, row Luis Ortega Phlebotomy competency"
+     },
+     "rowScope": {
+      "status": "row-values-found",
+      "keys": [
+       "Luis Ortega Phlebotomy competency"
+      ],
+      "rowsMatched": 2,
+      "values": {}
+     }
+    }
+   ]
+  },
+  {
+   "id": "F-07",
+   "artifact": "NLX-441-202_Site104_Follow-up_DRAFT.docx",
+   "artifactLocation": "Sections 2-6, Source record column and inline citations",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Follow-up_DRAFT.docx": {
+     "status": "no-mechanical-anchor",
+     "location": "Sections 2-6, Source record column and inline citations"
+    }
+   },
+   "claimQuotesInArtifact": {
+    "A-08 sheet 1": true,
+    "A-03 p. 1": true,
+    "HCP-SRC-A-03": true
+   },
+   "evidence": [
+    {
+     "file": "A-MANIFEST.xlsx",
+     "location": "rows A-03, A-08, A-12",
+     "quote": "Visit attendance and close-out note",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "A-03": true,
+       "A-08": true,
+       "A-12": true
+      }
+     },
+     "rowScope": {
+      "status": "row-values-found",
+      "keys": [
+       "A-03"
+      ],
+      "rowsMatched": 1,
+      "values": {}
+     }
+    },
+    {
+     "file": "A-16g-wf-let-01.docx",
+     "location": "Section 5 table header",
+     "quote": "Source record",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "Section 5 table header"
+     },
+     "rowScope": null
+    }
+   ]
+  },
+  {
+   "id": "F-08",
+   "artifact": "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx",
+   "artifactLocation": "Section 5 Authority limits; Section 3 item 3 Who may close it",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx": {
+     "status": "all-anchors-found",
+     "anchors": {
+      "Section 3": true,
+      "Section 5": true
+     }
+    }
+   },
+   "claimQuotesInArtifact": {
+    "Proposed, for Jordan Ellison's approval (not yet approved; without approval nothing is delegated): Alex Nguyen may set Closed - CRA only for the preventive Minor on Denise Cho's GCP expiry": true
+   },
+   "evidence": [
+    {
+     "file": "A-16d-sop-mon-007.pdf",
+     "location": "4.2",
+     "quote": "only by the assigned CRA or by a covering CRA when the handoff expressly delegates that Minor",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "4.2": true
+      }
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-16d-sop-mon-007.pdf",
+     "location": "4.3",
+     "quote": "The CRA does not set Closed — CTM.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "4.3": true
+      }
+     },
+     "rowScope": null
+    }
+   ]
+  },
+  {
+   "id": "F-09",
+   "artifact": "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx",
+   "artifactLocation": "Section 5, Escalation paragraph; Section 2",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx": {
+     "status": "all-anchors-found",
+     "anchors": {
+      "Section 2": true,
+      "Section 5": true
+     }
+    }
+   },
+   "claimQuotesInArtifact": {
+    "Route the Major to the CTM through this internal handoff, since no visit report exists for this visit. MON-004 §5.3 normally uses the report, so confirm the documentation route with the CTM.": true
+   },
+   "evidence": [
+    {
+     "file": "A-16c-sop-mon-004.pdf",
+     "location": "5.3",
+     "quote": "A Major finding is reported through the monitoring visit report.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "all-anchors-found",
+      "anchors": {
+       "5.3": true
+      }
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-01-visit-sample-confirmation.pdf",
+     "location": "body",
+     "quote": "A monitoring visit report. This visit uses the follow-up letter and the internal handoff.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "body"
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-03-visit-attendance.pdf",
+     "location": "Close-out",
+     "quote": "No telephone call was made to the clinical trial manager during the visit.",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "Close-out"
+     },
+     "rowScope": null
+    }
+   ]
+  },
+  {
+   "id": "F-10",
+   "artifact": "NLX-441-202_Site104_Follow-up_DRAFT.docx; NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx",
+   "artifactLocation": "Header table cells; footers; retained italic instruction lines",
+   "artifactLocationCheck": {
+    "NLX-441-202_Site104_Follow-up_DRAFT.docx": {
+     "status": "no-mechanical-anchor",
+     "location": "Header table cells; footers; retained italic instruction lines"
+    },
+    "NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx": {
+     "status": "no-mechanical-anchor",
+     "location": "Header table cells; footers; retained italic instruction lines"
+    }
+   },
+   "claimQuotesInArtifact": {
+    "Handoff date": true,
+    "17 April 2026 (draft, not yet reviewed by Jordan Ellison)": true,
+    "Related visit": true,
+    "(A-03 p1)": true,
+    "Blank working file": true
+   },
+   "evidence": [
+    {
+     "file": "A-16h-wf-ho-02.docx",
+     "location": "header table",
+     "quote": "[Date]",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "header table"
+     },
+     "rowScope": null
+    },
+    {
+     "file": "A-16g-wf-let-01.docx",
+     "location": "header table",
+     "quote": "[Protocol number and title]",
+     "quoteStatus": "exact",
+     "detail": [],
+     "locationCheck": {
+      "status": "no-mechanical-anchor",
+      "location": "header table"
+     },
+     "rowScope": null
+    }
+   ]
+  }
+ ],
+ "jsonMdConsistency": {
+  "perFinding": {
+   "F-01": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-02-enrollment-log.xlsx": true,
+     "A-16a-protocol-excerpt.pdf": true,
+     "A-16e-sop-ip-006.pdf": true
+    }
+   },
+   "F-02": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-08-training-and-approvals.xlsx": true,
+     "A-16f-sop-reg-003.pdf": true
+    }
+   },
+   "F-03": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-16e-sop-ip-006.pdf": true,
+     "A-16c-sop-mon-004.pdf": true,
+     "A-MANIFEST.xlsx": true
+    }
+   },
+   "F-04": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-01-visit-sample-confirmation.pdf": true,
+     "A-16b-monitoring-plan-excerpt.pdf": true
+    }
+   },
+   "F-05": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-16e-sop-ip-006.pdf": true
+    }
+   },
+   "F-06": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-08-training-and-approvals.xlsx": true
+    }
+   },
+   "F-07": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-MANIFEST.xlsx": true,
+     "A-16g-wf-let-01.docx": true
+    }
+   },
+   "F-08": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-16d-sop-mon-007.pdf": true
+    }
+   },
+   "F-09": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-16c-sop-mon-004.pdf": true,
+     "A-01-visit-sample-confirmation.pdf": true,
+     "A-03-visit-attendance.pdf": true
+    }
+   },
+   "F-10": {
+    "presentInMd": true,
+    "severityInMd": true,
+    "evidenceFilesInMd": {
+     "A-16h-wf-ho-02.docx": true,
+     "A-16g-wf-let-01.docx": true
+    }
+   }
+  },
+  "idsInMdOnly": [],
+  "idsInJsonOnly": []
+ }
+}

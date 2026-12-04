@@ -1,0 +1,27 @@
+PASS  fixture uploaded with server digests equal to local bytes  {"case":"case-afc68fd6-7e9b-480a-bf15-7f04022b5161","files":7}
+PASS  F7 two templates without declared outputs: 400 naming both templates, nothing reserved  {"http":400,"error":"several DOCX templates are staged: declare outputs, binding each output name to one template (or to none)","files":["plv-followup-letter-template.docx","plv-action-log-template.docx"]}
+PASS  F7 a binding to a non-template file: 400, nothing reserved  {"http":400,"error":"a bound template must be a staged DOCX template"}
+PASS  F7 output names that differ only by case: 400, nothing reserved  {"http":400,"error":"output names must be unique"}
+PASS  F7 a reserved output name (notes.md): 400, nothing reserved  {"http":400,"error":"this output name is reserved by the platform"}
+PASS  F1 a file selected twice: 400, nothing reserved  {"http":400,"error":"a file is selected twice"}
+PASS  F1 combined input size over 100 MiB: 400 naming every selected file (nothing trimmed), nothing reserved  {"http":400,"error":"inputs exceed the combined size limit","named":7}
+PASS  F7 two templates with declared outputs: accepted  {"http":202,"runId":"17375730-c362-4c47-bfcd-8df43e27f70b"}
+FAIL  W1 collected, simulated  {"status":"settled"}
+FAIL  W1 deliverables are exactly the declared outputs plus notes.md  []
+FAIL  W1 each DOCX verified only against its own template (scope names output → template and digest prefix)  {"scope":"exact output bindings: (none produced); structural and validator checks only, not semantic correctness"}
+FAIL  W1 verification level and per-artifact checks  {"level":"failed","failed":["pl04-followup-letter.docx: binding: declared output present","pl04-action-log.docx: binding: declared output present","visit-summary.md: binding: declared output present"],"limited":[]}
+PASS  F8 W1 audit: reservation plan with owner-selected inputs pinned to case digests and the declared bindings with template digests  {"inputs":[["plv-followup-letter-template.docx","owner-selected"],["plv-action-log-template.docx","owner-selected"],["pl04-visit-notes.txt","owner-selected"],["pl04-query-log.csv","owner-selected"],["pl04-site-email.txt","owner-selected"]],"outputs":{"mode":"bound","bindings":[{"name":"pl04-followup
+PASS  F8 W1 staging correspondence: the agent staged exactly the planned names, digests and roles  {"state":"matches","inputs":5}
+FAIL  F8 W1 the ledger keeps the owner's instruction text; the audit digests the sent text (owner text + output list)  {"instructionsSha256":"c8996830c9e5"}
+PASS  F7 one template without declared outputs: accepted; plan inferred (single-template), not exact  {"mode":"inferred","template":"plv-followup-letter-template.docx","templateSha256":"7f0f703c91c08379d47d6747a23f7c8d33343684e684604e4adabc865d62129f","basis":"single-template"}
+PASS  F7 W2 verification scope says INFERRED and not an exact binding  {"scope":"DOCX deliverables vs template plv-followup-letter-template.docx (7f0f703c91c0), INFERRED (single-template; output names were not declared before execution, not an exact binding); structural and validator checks only, not semantic correctness","level":"limited"}
+PASS  F7 W3 a declared template-less DOCX that was not produced is a failed 'declared output present' check, never verified  {"level":"failed","failed":["pl04-followup-letter.docx: binding: declared output present","pl04-memo.docx: binding: declared output present"]}
+FAIL  S1 run review without opt-in: notes.md is not staged (planned and actually staged)  {"inputs":[]}
+FAIL  S1 run review with opt-in: notes.md is staged, with its role  {}
+FAIL  S2 run-path revision (echo, no confirmation needed): accepted; the staged selected-findings.json digest equals the ledger decisions digest  {"http":400,"error":"findingsSha256 (the digest of the reviewed findings.json) is required with decisions"}
+FAIL  F7 the revision inherits the base run's recorded bindings (basis inherited, same template digests)
+PASS  F7 uploaded revision with one template: accepted; plan inferred with basis resolved-at-revision (not historical)  {"http":202,"outputs":{"mode":"inferred","template":"plv-followup-letter-template.docx","templateSha256":"7f0f703c91c08379d47d6747a23f7c8d33343684e684604e4adabc865d62129f","basis":"resolved-at-revision"}}
+PASS  F7 uploaded revision with two templates and no recorded binding: 409 naming both, nothing reserved  {"http":409,"error":"several DOCX templates are staged and the base run records no template binding: the template of the revised document is ambiguous","files":["plv-followup-letter-template.docx","plv-action-log-template.docx"]}
+
+15/24 deployed S3 checks passed (case case-afc68fd6-7e9b-480a-bf15-7f04022b5161, deployment 71121956-8a99-4a8e-afa5-615ff6df7a00)
+rc=0

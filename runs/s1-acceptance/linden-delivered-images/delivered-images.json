@@ -1,0 +1,26 @@
+{
+ "trace": "runs/s1-acceptance/paid-trace.jsonl",
+ "traceSha256": "bb3e54918d3fe8553ee2f85be74025934d3a643ac583083fbfa4daf553a57f60",
+ "traceLines": 39,
+ "imagesDelivered": 1,
+ "images": [
+  {
+   "file": "delivered-01.png",
+   "sha256": "8d72f544e2040b820f99869cf2e0e1530c3094e8d7c9631210e71390fbbfbd15",
+   "bytes": 61468,
+   "mediaType": "image/png",
+   "dimensions": {
+    "width": 497,
+    "height": 702
+   },
+   "base64Sha256": "2cad3f326d929140692f71d30c5cb80ec83876bf36f1995586e4fddcf7a1deed",
+   "traceLine": 27,
+   "traceJsonPath": "$.message.content.0.content.0",
+   "toolUseId": "toolu_01JgNQLxMfimuPC4daNrgaiE",
+   "toolName": "Read",
+   "toolInputPath": "/workspace/runs/judge-e7c6a9fa-3152-44b4-8001-b4883cb20b40/work/pg-1.png",
+   "toolUseLine": 26
+  }
+ ],
+ "note": "Each file is the decoded base64 payload of an image block in a tool result, i.e. the bytes delivered to the model. Page association is taken from the tool input path; it is not inferred from content."
+}

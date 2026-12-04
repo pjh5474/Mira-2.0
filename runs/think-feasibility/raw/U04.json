@@ -1,0 +1,80 @@
+{
+ "id": "U04",
+ "caseId": "case-0f51afba-ba23-448b-82ef-9e75054ab3c9",
+ "text": "프로토콜 위반 보고서 초안을 작성해줘.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-f0760891-8785-42f6-a156-7830759c5c92",
+  "submission": {
+   "submissionId": "dcf77a4b-8ac1-4ce4-9ead-d6d71b5c97c5",
+   "idempotencyKey": "e1-U04",
+   "requestId": "dcf77a4b-8ac1-4ce4-9ead-d6d71b5c97c5",
+   "status": "pending",
+   "createdAt": 1795768210493,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 8507,
+ "submission": {
+  "submissionId": "dcf77a4b-8ac1-4ce4-9ead-d6d71b5c97c5",
+  "idempotencyKey": "e1-U04",
+  "requestId": "dcf77a4b-8ac1-4ce4-9ead-d6d71b5c97c5",
+  "status": "completed",
+  "createdAt": 1795768210493,
+  "startedAt": 1795768210534,
+  "completedAt": 1795768215348,
+  "messageId": "18a35635-e093-4837-86ed-c8505d6dc99a"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "프로토콜 위반 보고서 초안을 작성해줘.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "죄송합니다. 현재 사용할 수 있는 유틸리티(예: document‑timeline)에서는 프로토콜 위반 보고서 초안을 작성하는 기능이 제공되지 않습니다. 해당 작업은 인간 CRA의 판단과 작성이 필요합니다. 도움이 필요하시면 다른 요청을 알려 주세요.",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-f0760891-8785-42f6-a156-7830759c5c92",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1628,
+  "outputTokens": 238,
+  "steps": 1,
+  "costUsd": 0.0007482999999999999
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-f0760891-8785-42f6-a156-7830759c5c92",
+    "role": "think",
+    "label": "request:e1-U04",
+    "startedAt": 1795768209999,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0007,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0007,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9993,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

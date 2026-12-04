@@ -1,0 +1,14 @@
+Independent document review. The original task request, verbatim:
+
+I'm Jordan Ellison, CRA at Helios Clinical Partners, on NLX-441-202 at Site 104. Today is Friday 17 April 2026. I was on site Wednesday 15 April for the agreed one-day interim visit. Using only the attached packet, draft (1) a site follow-up letter on HCP-WF-LET-01 to Dr. Elena Voss, copied to Marcus Hale, and (2) an internal handoff on HCP-WF-HO-02 for Alex Nguyen, who covers this site 20–24 April 2026. Follow the 10 April sample confirmation, the protocol, the SOPs and the templates. Do not add findings for work outside that sample, and do not treat an email as a substitute for EDC or for a missing record. Where a record is missing, state what is unknown and the action the SOP requires. Leave signatures blank. I will review both drafts before anything is sent or filed.
+The other files in this folder are the attached packet. A-MANIFEST.xlsx lists each file.
+
+Documents under review (do not edit, regenerate or copy them into new deliverables):
+- NLX-441-202_Site104_Follow-up_DRAFT.docx: draft site follow-up letter
+- NLX-441-202_Site104_Alex-Nguyen_Handoff_DRAFT.docx: draft internal handoff
+
+A-16g-wf-let-01.docx and A-16h-wf-ho-02.docx are the blank institutional templates for the letter and the handoff. Use them only to check template preservation; do not complete them. Every other input file is the original task packet.
+
+Follow the document-review Skill. Review both documents against the request, the original source documents, the templates and each other. Write only findings.json and findings.md to output/, using that Skill's schema. For every finding give the document location, the original evidence (file, location and a short exact quote), the reason, a proposed correction or who must confirm what, and what still has to be verified. List what you checked and found correct, and what you could not check.
+
+Do not create, modify or regenerate any document. Make no clinical or organizational decisions. Never sign, send or submit anything.

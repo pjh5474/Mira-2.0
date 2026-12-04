@@ -1,0 +1,300 @@
+{
+ "reviewedArtifacts": [
+  "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "pagesTotal": 3,
+   "pagesInspected": [
+    1,
+    2,
+    3
+   ],
+   "notes": "LibreOffice render (not Word pagination); structure and XML diffed against template"
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Section 3, action 2 Due; Section 2 paragraph 3",
+   "affectedLocations": [
+    {
+     "location": "Section 3 table, row 2, Due",
+     "correction": "change 2041-05-20 to 2041-05-13"
+    },
+    {
+     "location": "Section 2, paragraph 3 ('by 20 May 2041')",
+     "correction": "change to 13 May 2041, or delete the sentence (see F-02)"
+    }
+   ],
+   "claim": "Due date for the 07-005 Week 8 lab log correction is 2041-05-20 (stated twice).",
+   "problem": "The visit notes agree 2041-05-13 for A2. The draft gives a different date in two places, so the site would get a deadline a week later than the one agreed at close-out.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "nrv118-site07-rmv4-visit-notes.txt",
+     "location": "[ACTIONS AGREED AT CLOSE-OUT], A2",
+     "quote": "Due 2041-05-13."
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 3 table, row 2",
+     "quote": "2041-05-20"
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 2, paragraph 3",
+     "quote": "by 20 May 2041, as agreed at close-out"
+    }
+   ],
+   "recommendation": "Correct both places to 2041-05-13 (use the ISO format used elsewhere)."
+  },
+  {
+   "id": "F-02",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "format_defect",
+   "severity": "minor",
+   "confidence": "high",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Section 2, paragraph 3",
+   "affectedLocations": [
+    {
+     "location": "Section 2, paragraph 3",
+     "correction": "delete; the action is already in Section 3 row 2"
+    }
+   ],
+   "claim": "Section 2 contains an action request ('Please return the corrected Week 8 laboratory log...').",
+   "problem": "The template restricts Section 2 to what the CRA reviewed or was shown; actions belong in Section 3. The sentence duplicates action 2 and carries the wrong date. It also says 'return the log', whereas A2 says correct and initial, then re-file the lab report.",
+   "basis": "structure",
+   "evidence": [
+    {
+     "file": "NB-MF-02_Monitoring_Followup_Letter_TEMPLATE_v3.docx",
+     "location": "Section 2 placeholder",
+     "quote": "Report only what the CRA reviewed or was shown; state what could not be reviewed."
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 2, paragraph 3",
+     "quote": "Please return the corrected Week 8 laboratory log"
+    }
+   ],
+   "recommendation": "Remove the sentence."
+  },
+  {
+   "id": "F-03",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Section 4, sentence 2",
+   "affectedLocations": [
+    {
+     "location": "Section 4, sentence 2",
+     "correction": "state that the recalibration was reported as booked with the vendor for March, that no certificate was available at the visit, and that the CRA will ask to see it at the next visit"
+    }
+   ],
+   "claim": "'The site confirmed that the pharmacy refrigerator monitor was recalibrated in March 2041.'",
+   "problem": "The notes say only that the pharmacist said recalibration was booked for March. That is not confirmation that it was done. The certificate was not seen, and the template requires documents not seen to be reported. The draft turns a booking into a completed, confirmed event and omits the unseen certificate.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "nrv118-site07-rmv4-visit-notes.txt",
+     "location": "[PHARMACY]",
+     "quote": "recalibration was booked with the vendor for March; certificate not available at the visit"
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 4",
+     "quote": "The site confirmed that the pharmacy refrigerator monitor was recalibrated in March 2041."
+    }
+   ],
+   "recommendation": "Reword as above. Whether recalibration actually took place is a verification request to the pharmacist/site."
+  },
+  {
+   "id": "F-04",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "missing_evidence",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Section 4",
+   "affectedLocations": [
+    {
+     "location": "Section 4",
+     "correction": "add that the storage area and fridge were checked and current readings were in range; optionally refer to the temperature log gap in action 3"
+    }
+   ],
+   "claim": "Section 4 says only 'IP storage conditions were reviewed'.",
+   "problem": "The notes record the storage area and fridge checked with readings in range. The letter does not state the result, and it does not link storage to the 2041-04-06/07 log gap (action 3), so a reader cannot see the in-range finding was current-reading only.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "nrv118-site07-rmv4-visit-notes.txt",
+     "location": "[PHARMACY]",
+     "quote": "Storage area and fridge checked; current readings in range."
+    }
+   ],
+   "recommendation": "Add the finding with its limit (current readings only)."
+  },
+  {
+   "id": "F-05",
+   "kind": "verification_request",
+   "reviewPriority": "P2",
+   "category": "human_confirmation",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Enclosures line",
+   "affectedLocations": [
+    {
+     "location": "Enclosures",
+     "noChange": "CRA to confirm that the query listing dated 2041-04-16 exists and is to be enclosed; remove it if not"
+    }
+   ],
+   "claim": "Enclosure: 'query listing dated 2041-04-16'.",
+   "problem": "The visit notes mention no query listing or that date. The files do not show whether it exists. The reference to A1's open query is generic.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Enclosures line",
+     "quote": "query listing dated 2041-04-16"
+    },
+    {
+     "file": "nrv118-site07-rmv4-visit-notes.txt",
+     "location": "whole file",
+     "observation": "no query listing or 2041-04-16 date mentioned"
+    }
+   ],
+   "recommendation": "CRA confirms the enclosure and its date before issue."
+  },
+  {
+   "id": "F-06",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "format_defect",
+   "severity": "minor",
+   "confidence": "high",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Page layout: hard page break before Section 6; table row split",
+   "affectedLocations": [
+    {
+     "location": "Before Section 6 heading",
+     "correction": "remove the manual page break so the closing follows Section 5 (page 2 is mostly blank)"
+    },
+    {
+     "location": "Section 3 table, row 3 (pages 1-2)",
+     "noChange": "row splits across pages; check pagination in Word, as it may differ from this LibreOffice render"
+    }
+   ],
+   "claim": "Letter runs to 3 pages.",
+   "problem": "The draft has a manual page break (w:br type=page) that the template does not. It leaves page 2 mostly empty and puts the closing and signature line alone on page 3. Row 3 of the action table breaks across pages 1 and 2. Footer, styles and page setup match the template; the template renders on one page.",
+   "basis": "render",
+   "evidence": [
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "page 2",
+     "observation": "large blank area after Section 5; Section 6 starts page 3",
+     "page": 2
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "page 1-2 table",
+     "observation": "row 3 split across pages",
+     "page": 1
+    }
+   ],
+   "recommendation": "Remove the manual break; consider keeping table rows together."
+  },
+  {
+   "id": "F-07",
+   "kind": "finalization_check",
+   "reviewPriority": "P2",
+   "category": "submission_blocker",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Signature block; Letter date",
+   "affectedLocations": [
+    {
+     "location": "Clinical Research Associate / Date",
+     "noChange": "blank by design; the CRA signs and dates, not the reviewer"
+    },
+    {
+     "location": "Letter date 2041-04-18",
+     "noChange": "date is not in the visit notes; the CRA to confirm on issue"
+    }
+   ],
+   "claim": "Signature and date blank; letter date 2041-04-18.",
+   "problem": "The letter cannot go out unsigned, and the issue date should match the actual date of issue.",
+   "basis": "structure",
+   "evidence": [
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "last paragraph",
+     "observation": "signature and date lines are blank"
+    }
+   ],
+   "recommendation": "CRA signs after the corrections above."
+  },
+  {
+   "id": "F-08",
+   "kind": "editorial_suggestion",
+   "reviewPriority": "P3",
+   "category": "format_defect",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Site line",
+   "affectedLocations": [
+    {
+     "location": "Site",
+     "correction": "remove '(fictional)' if the letter is to be issued"
+    }
+   ],
+   "claim": "Site: 'Site 07, Harbourline General Hospital (fictional)'.",
+   "problem": "The qualifier is not in the notes and looks like leftover test text. The institution name itself is not in the visit notes, so it needs a check against the site records.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Site line",
+     "quote": "Harbourline General Hospital (fictional)"
+    },
+    {
+     "file": "nrv118-site07-rmv4-visit-notes.txt",
+     "location": "header",
+     "observation": "no institution name given"
+    }
+   ],
+   "recommendation": "CRA checks the institution name and removes the qualifier."
+  }
+ ],
+ "verifiedOk": [
+  "Addressee is the Sub-I with the PI copied, as the notes instruct",
+  "Visit type, number and date (RMV4, 2041-04-15) match",
+  "SDV subjects 07-003/005/006 to Week 12 and eligibility 07-008 match",
+  "Delegation log current; coordinators added 2041-03-28 match",
+  "Consent: 8 enrolled, ICF v3.1 signed before first procedure match",
+  "Actions 1 and 3: owners and due dates match",
+  "Accountability reconciled through 2041-04-14, no discrepancy; RMV-5 2041-06-10 match",
+  "Template headings, order, footer and page setup preserved"
+ ],
+ "notChecked": [
+  "Word-specific pagination",
+  "Existence of the query listing and the institution name (no source)",
+  "Whether the fridge recalibration took place"
+ ]
+}

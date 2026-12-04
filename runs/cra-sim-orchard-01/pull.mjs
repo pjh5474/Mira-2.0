@@ -1,0 +1,14 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const B = "https://mira-dev.warwarsn.workers.dev", D = "runs/cra-sim-orchard-01";
+const st = readFileSync("runs/.studio-token", "utf8").trim(), ad = readFileSync("runs/.admin-token", "utf8").trim();
+const get = async (p, tok, out) => { const r = await fetch(B + p, { headers: { authorization: "Bearer " + tok } }); const t = await r.text(); writeFileSync(`${D}/${out}`, t); return { status: r.status, body: JSON.parse(t) }; };
+const cases = (await get("/api/studio/cases", st, "cases.json")).body.cases.filter((c) => c.title === "SIM-ORCHARD");
+console.log("cases", cases.map((c) => c.id));
+const id = cases[0].id, prefix = process.argv[2] || "brief";
+await get(`/api/studio/cases/${id}`, st, `${prefix}-case.json`);
+await get(`/api/admin/ledger/${id}`, ad, `${prefix}-case-ledger.json`);
+await get(`/api/admin/ledger/experiment-orchard-${process.argv[3]||"brief"}-01`, ad, `${prefix}-experiment-ledger.json`);
+await get(`/api/studio/cases/${id}/ask/history`, st, `${prefix}-history.json`);
+await get(`/api/studio/cases/${id}/ask/transcript?last=50`, st, `${prefix}-transcript.json`);
+await get(`/api/studio/cases/${id}/document-production`, st, `${prefix}-proposals.json`);
+await get(`/api/studio/status`, st, `${prefix}-status-now.json`);

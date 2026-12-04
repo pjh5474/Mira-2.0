@@ -1,0 +1,15 @@
+{
+ "status": 200,
+ "ms": 90055,
+ "data": {
+  "built": true,
+  "ms": 89413,
+  "record": {
+   "key": "42bbec20a181ed872bd4bd28bbdc284e",
+   "snapshot": {
+    "id": "0d34485b-b17a-482a-bc9c-fbe9795eacfe"
+   },
+   "usedAt": 1795742816914
+  }
+ }
+}

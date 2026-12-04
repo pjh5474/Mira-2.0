@@ -1,0 +1,83 @@
+all runs in case: judge judge-efa40daa-36bc-41ad-890e-080c8c80a0d4 collected succeeded sim=false
+deliverable findings.json 4769 sha OK
+deliverable findings.md 1013 sha OK
+intermediate NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.pdf 38126 sha OK
+{
+ "runId": "judge-efa40daa-36bc-41ad-890e-080c8c80a0d4",
+ "status": "collected",
+ "outcome": "succeeded",
+ "elapsedMs": 122389,
+ "usage": {
+  "cliCostUsd": 0.09720939999999999,
+  "estimatedCostUsd": 0.1175317,
+  "tokens": {
+   "inputTokens": 14,
+   "outputTokens": 3843,
+   "cacheReadTokens": 67857,
+   "cacheCreationTokens": 18072,
+   "messages": 6
+  },
+  "note": "estimate, not provider billing"
+ },
+ "guard": {
+  "limitUsd": 1,
+  "lastCostUsd": 0.07219339999999999,
+  "abortReason": null
+ },
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.117532,
+  "settled": true,
+  "uncertain": false,
+  "unreconciled": false
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.117532,
+  "reservedUsd": 0,
+  "remainingUsd": 1.882468,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "inputNames": [
+  "nrv118-site07-ip-log-extract.txt",
+  "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx"
+ ],
+ "reviewInputs": {
+  "mode": "uploaded",
+  "targets": [
+   {
+    "name": "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx",
+    "sha256": "40f029605aeff482db3ac5618224802143a5f84606660dc3551ac46b7c6657dd"
+   }
+  ],
+  "sources": [
+   {
+    "name": "nrv118-site07-ip-log-extract.txt",
+    "sha256": "d3f8c44c023344f4652c1a5bba07e7759ce1fa4aed498ed1d41f12a7ffce9916",
+    "role": "reference"
+   }
+  ],
+  "scope": "전체 레이아웃과 내용을 검토해 주세요. 제공된 근거 자료에 비추어 사실 관계, 문서 내부의 일관성, 누락 및 확인이 필요한 사항을 검토해 주세요."
+ },
+ "recInputs": [
+  "nrv118-site07-ip-log-extract.txt d3f8c44c023344f4652c1a5bba07e7759ce1fa4aed498ed1d41f12a7ffce9916 ",
+  "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx 40f029605aeff482db3ac5618224802143a5f84606660dc3551ac46b7c6657dd "
+ ],
+ "findingsStatus": "complete",
+ "findingsError": null,
+ "claimed": "source_verification",
+ "conflict": null,
+ "coverage": [
+  {
+   "artifact": "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx",
+   "pagesTotal": 1,
+   "pagesInspected": [
+    1
+   ],
+   "notes": "Rendered via LibreOffice (not Word pagination); text and table checked."
+  }
+ ],
+ "containers": 100,
+ "live": []
+}

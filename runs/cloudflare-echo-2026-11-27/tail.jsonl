@@ -1,0 +1,2961 @@
+{
+    "wallTime": 18,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737522614,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd7bc2a74502d",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 139,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "NPL96EfA6oGe37JTHRB838TQgn5tSzWaFrVlccUKw9A=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "6a09b4f7e4a4c919fca1090789e9234cf67c05658a90f78f119e7ec5bd3b82717f33f82424dabe9923127af48af2e292",
+                    "serverHandshake": "919ee782bd0b256bc7a5b9814605e8f1afc249b715c029e0ab5b6fcbed5188f917d08125186d49c63be0e8ed63b66e39",
+                    "clientFinished": "0d8d57fb6006ad21a9b321e9923b087234867e2dd98ae8e4f12005e787011b539bdf05cfd92798e6f6e268f9af94e0c8",
+                    "serverFinished": "aaf60cf122048201a28c10a5bcdd098b9d7e45be4e7e5fa6db41c9ddab746f3349cb3ea58db19fe6ebaced439c0955ee"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 31385
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 34,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737538109,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd81d0b5669c7",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 140,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "bZ7enIHKKEMdoC5jYjO7OOVPlyMPCyVtkC+sK7VdWro=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "136a0aa9f2cbbffb5b8edf5810ef1beed28e7e8cce27800c7f3d58b81095ffb3fc9c5d2ec4df1195698bf9e8ef419fde",
+                    "serverHandshake": "e7c2bd99f9f7df006ffb4977ef5e74513dbc72813406b5d277ef083c7b3ac71b0aee036c99949260e79cc1049bef6c71",
+                    "clientFinished": "8d1a072b8bd74e374b6d8b51e24b71a661cad56655d8b8aebe2c9010f4ce3091f801ded21635ada3da57b089b85fde78",
+                    "serverFinished": "91540117a2ce98d0db9a555620c27cfe4e842f48c331fca0e3772d6048ee9e061c558692d2104c12bfc4d48bcabf4a13"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 31102
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 25,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737553846,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd87f68f8470f",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 137,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "TvyDK2KI+B7Rjh3QBPR2n66rnWug1SID1NP7gE0+AFk=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "cca391de2f77ca61d1233401316fa924e4f2c4569d8003296a81d7488c25e0890690d1f4be2b47a32fef1724721bf20b",
+                    "serverHandshake": "3c2b77f8eab41701a13e5ecf5477ddbf3d3a9833ef27915e673ac8471c5437543f92725e84d7533914b420ca48b4d6d8",
+                    "clientFinished": "3c677c8075411f33a2662b6e4f033a4a5f539ae0b34fecf3a085cc3be2496f10ba8cf5238f398c166abb516f25a5df8c",
+                    "serverFinished": "dfe795867f96df75eee7e15030dd259bfd32a57fee2875c1c6c0ddb2525e3bbe94622614814d343c3471a13131c084e7"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32468
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 30,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737569468,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd8e0fff43c7e",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 140,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "a4aqfbdceTMi1mBDiVbCapA5PRHNO4NSXhxWZq7qP1A=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "9517a3a6a276154927b2874a33fd7bd44b954c42aaffade2909e15615f1e9a4d53bed247cf4ff3fb202acda4817b5d03",
+                    "serverHandshake": "52594d82743e206bae5198b918fb9bc75c82be3b01d9d05df1022c7379985cc331fb85744ff53b813f64966b5343f345",
+                    "clientFinished": "7e2dd327957877505ce67da512550500547a4c24c7ee04a1be7f490f8c51f297169ae64c15a37832fbec8fb2dbcc7985",
+                    "serverFinished": "9f8af81a37de361118fa7980c8b1fadec779bace3f010e384c5b2539595327a8c9ee3bfcce3025210021c6cd8c0ec647"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 31506
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 21,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737585383,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd9444b113969",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 152,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "nFE2aJwdgztimyDHe33l9PTyM9c2ObModBEGxRu2lrE=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "1ee2791fd004fbf5337df43dc28ad7cf3f1716bb9c1e711d20c1b7f60c59ebb6844d66a1b2ebceb0475914e4c458cb81",
+                    "serverHandshake": "f8fcf7d9dbe016fd033f5ae0e5942594425511d34d96cf4f3d5bb88c69107d5210d082de7cb32af390b3eb850c5dc820",
+                    "clientFinished": "62456afa429c4fa495d6023e93a31bd00977ac27bcc8e6f84a70325993435c93f078448e4d9294e51f2b2a660285e24a",
+                    "serverFinished": "6f0cf90de5c19f5528df98f470ebd74449b926b107d3a46f83a35044cee5e7c2de696b5c0d34193155db0ebfebe7dd35"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 17001
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 36,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737600873,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd9a54f057ddc",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 135,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "Lc0VEpPCz/afBbLn9rXjNX+A+XpFUYo1p3EvtwkOjT4=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "90cdbc6840f1a401734c627badf648a0723b4dfda56bc6a627eb60a7aa4f1d66d5f26a418ee1850be36a603f7ca9acda",
+                    "serverHandshake": "ff3f52cc9521752e9bdc0db879e4f8756e5fa2bcc79fa9f37549fc2adeb8540a93206a3cae31403e41cb137e99482cf6",
+                    "clientFinished": "d8461b026ca8e06b4307f2b12cdece685cac231441aca0f0ee873add517d535de6bb8d69d98bc42a326c9cb6e2444b4e",
+                    "serverFinished": "59ced0a14df7dd3e5d7bae0497af8ac3ba7942709c46504651189d80e8cab04d446640fb4ee738e7e4b79164857c0c81"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32592
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 250,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737612767,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED/artifacts/edited.docx",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd9ef9f157c43",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 139,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "EXFmV4W6qvWE629iwWga9BFT6T6zxV/1RbqZPGiXXSs=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "fe6fe90f2a35ae44eb0631d672540dd81a51a70b6e9a1eed06c0e8bea9788777164b82514636fcfc5982b3ca74de844b",
+                    "serverHandshake": "4babdc5a6026165054f4168773b2f11fdbb8472841be623716462d26424542972f966e6b3199652b923dfc668ad0c0df",
+                    "clientFinished": "f5cbc63b66b3fe92411c3d7f72f4d63ae10ce2c086ef6566589a5b30c02051156c4cf6549ea0e6579ebe208363b7610d",
+                    "serverFinished": "9bcdca7ade9093900cfda5016f14fd698ea170e6cc04a4e461071ef2ee855f5dd4959cf123d1d833ff1410f313c479d3"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 31475
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 18,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737612781,
+    "event": {
+        "rpcMethod": "status"
+    }
+}
+{
+    "wallTime": 13,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737614086,
+    "event": {
+        "rpcMethod": "status"
+    }
+}
+{
+    "wallTime": 174,
+    "cpuTime": 3,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737613719,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED/artifacts/edited.pdf",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd9f58881db6e",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 136,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "y36Dask/lCCVtJAo8M1N7aiXi+EGCuRhpIlBfffHm9o=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "ec3d269b246cd445367f74822543ce83e60f076775263df4301e13f1efe273e05156e99f88660814c1a09adfea71ac6d",
+                    "serverHandshake": "76b7c022ef90178c5faf802459196f557b3f20e924f3b1893d70e5d4776bffe3e7109823bf75d7cacd7c15f2cb6ce6a5",
+                    "clientFinished": "d3cf281895c20f10019443051d42f58e3d3d193502450880b40a9c57b7ae0aa853e32639d53cb5882a16fdaa17c3b14c",
+                    "serverFinished": "22af8164066d62c458445898326ab008bfc18e3c7eaf90c5c5b0d7ed4adfb936a08182f54eb36358af9a5f4f46c6a02a"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32168
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 15,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737614973,
+    "event": {
+        "rpcMethod": "status"
+    }
+}
+{
+    "wallTime": 184,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737614955,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED/artifacts/page-1.png",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cd9fd5810a708",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 134,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "XjqaWI63hIQAi/H244RTHHHWoaJJqBWX0TBWC3huXiQ=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "02855d7d39af5b7d84017cdaf19efea360155936dae7682215a169a3f9cb63df624ac1de6501e7fa0c2ba5104bc4584b",
+                    "serverHandshake": "5d144a0d43c13b3e036709a397dec65078d9dbe9bdce9ec8aa93ea446db4dbce88ebc54292fb5d48d954375fe94563e0",
+                    "clientFinished": "0ada9c79c5ecca93db3c882e7f80881140060264f019cc865c32cbc4da2d47e4724ced34260bbbc9fef8825c8bcef4a4",
+                    "serverFinished": "43fa901a1356743ef9b36dcf219972fed3aa1997c60bf9063585b286ab95649535940c2dfdfcf61a62e8102f2bd2ac3b"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32674
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 32,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737623048,
+    "event": {
+        "rpcMethod": "echoState"
+    }
+}
+{
+    "wallTime": 41,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737622813,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/state",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cda2e5d792afa",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 136,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "o26aqEjHKoQ13FOa1h09vIYg3UoJhxYCPsj0ddGEFOQ=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "55314a00b33c13b7febb565471207adc54de41b9d4b77828e2e22457686943048e5707e0c8bc7844f8d4b3e1e6cf5bc6",
+                    "serverHandshake": "559b0c40209ef77f2b4eb905e96d8857498c0a447f8883060066910a6236fc841ba9a5617fc1b57c834dcf0d0ae51476",
+                    "clientFinished": "a1d0e1e9cd76554188f837e7ccecded5b9672be1ce494472d0bb5970df0c410e7555884184c27f44e88253c6136c3080",
+                    "serverFinished": "df4c65e5c25b82d7fbe50370c403a42a3e429251b611def7a92dc80e3d0b2bd8cb396012425af353626d2c79b2fc091c"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32247
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 798,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737623770,
+    "event": {
+        "rpcMethod": "echoRerun"
+    }
+}
+{
+    "wallTime": 802,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737623759,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/rerun",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cda347ded2668",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 136,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "oWhj4Ba87UclZVq+TvGNpCugfyREywgFtKZhZ9gQAWc=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "16ec08ac2ae817b6b48f4f84fa974e0cf24f52e39059a3db4957d4efd60eaacdf6153dd48cb480bb7c854e98d8f5eaff",
+                    "serverHandshake": "558d27af08ccf807261170fa4ec3a9f80c4f6fd62d746c5006b6d0a370a81878f9dd6616bf758e49e55458443da1f2e2",
+                    "clientFinished": "64c379275e2afcd3f98c273d51b2019eca5f087bc67b2563e89273ab2da38f3f0979d5bfb305a12572792e5299943549",
+                    "serverFinished": "ff10c8a4f78b858a3e1e3c55c9394d410f1cb2ccefffe3c0a43e88f7015c1dea3ac0c28ccf16bd1358f1df3a37fc45c4"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32383
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 11440,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737629695,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/stop",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cda596b12b82e",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 133,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "9wPy1W51yt5bwOXoVBNYTJIEzk30iKoUR63FvJghBXg=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "c31e1ca9efbc851b4edb8fe76a3530976a82c5a4e0a41c85e56beef8d0edea1e20c52fd625c2591b2fd3868031570223",
+                    "serverHandshake": "e60391d92bbcf1ac47bd285e8336e87b7eba339ae87f60585ea7eab06c588e8eb94b7f1aec06a4149423f96648c72712",
+                    "clientFinished": "2ef9999fb3b361ca273d0bb0aaa4186c7f868eb09c8b0a50aa04f56a48c1490e647fc0ebeea1d959dd326a1d390cae52",
+                    "serverFinished": "f62949cc229046304783e3bf62424ce8935eaf3b7a17441988f2ddfd9263bba41a6214a0aed899cda3dd3d75857d0932"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32261
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 11434,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737629709,
+    "event": {
+        "rpcMethod": "echoStop"
+    }
+}
+{
+    "wallTime": 24,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737641893,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/state",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cdaa5a9ac9dea",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 160,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "h6ACAt8qaO6neC8BJe1Hqr5+TOH34rEM1BDb55GmDig=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "6b78027b3c20cdd6fc46eab59afd93e8e683eab36ff6fe612c1208b249dd272fc2dc77fca8f8d5ac56374c44000abc11",
+                    "serverHandshake": "7fd40e9c2b898895e1ae96252a48209b3c96fea9f2981a298bd2a0f8a9e8219d1ec231c1d7501e829996e0a0f113aac9",
+                    "clientFinished": "6d86ff5b8a934565eeec971bfcdeeb933350e8b91cb2b134d8af776b3e83bdca881c773ab6991abade55bdeefddcf201",
+                    "serverFinished": "99c944bd85c5b498337bdd8561ed939669467d64871425bba795f42ef33cad5d44b49c2191ae09e31198d2ae4466a096"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32067
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 16,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737641908,
+    "event": {
+        "rpcMethod": "echoState"
+    }
+}
+{
+    "wallTime": 1006,
+    "cpuTime": 14,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737642706,
+    "event": {
+        "scheduledTime": "2026-11-27T00:00:42.663Z"
+    }
+}
+{
+    "wallTime": 1078,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737642662,
+    "event": {
+        "rpcMethod": "echoWake"
+    }
+}
+{
+    "wallTime": 1085,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737642647,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/wake",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cdaaa6d0ab54d",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 136,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "47VyTd1K4AIU9OekwqI6ZQRXH92uK1SY6KjAmhO6Swo=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "232a642996194fdd9aacffa575982a2a88867378a2833d3968833f18ba3ac01fc44bf2468b40fd3f521c5ceeb4dfff69",
+                    "serverHandshake": "336b17aaf347d5bbe60028978d5b4f5b9ab0adad4f1807f37a75f25c3e22cf5554e4cc3dd9e9b477f2b37209dc5d563c",
+                    "clientFinished": "41dabf67e9eeddea883d39e0f6ef59716e8bff5296ad1fff7771c6543b5a8e34e2313751c37e462e2d595621a1b04318",
+                    "serverFinished": "16eba8b811dd8446adb66f96fcc4501937d54c178656cad3f3e3d58052bc7dc8a430f2baf084da109f390b07deaf6039"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32299
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 452,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737651903,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/files/%EC%9C%84%EB%B0%98_%EC%82%AC%EB%A1%80_%EB%B3%B4%EA%B3%A0%EC%84%9C_%EC%8B%9C%ED%97%98%EB%B3%B8.docx",
+            "method": "PUT",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cdae439980240",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "8206",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 131,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "EaToykFlR7KMpQTIJ9nJL2qsVl4nXSaPiJvmBx31HyU=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "c7179092fcb1b0d9a4a572cb90298f301b234ed1ce0a93943ceb8fbbdf3a50bfdaf81ac21175fcc1e7e9a2492d6462a9",
+                    "serverHandshake": "3626d5d5412d709a6b23d1f06b92c4a6570b693a4fc4916252ce3ff549f74f4c15f013e069c4943b6b6e30d96c316020",
+                    "clientFinished": "e296d754f842dba90fe7194fb7d7aa6791b7fc0f84db1a03eb3c32950fc4038805f6685e60b785d7763858b9e8400010",
+                    "serverFinished": "dd2daa82867dea924350b6b74707ebd83f4926cb08ea8d7f919e2363b77c8cff71e87931150500a5190b88791ac14fb0"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 33399
+                }
+            }
+        },
+        "response": {
+            "status": 201
+        }
+    }
+}
+{
+    "wallTime": 664,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737652532,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60cdae82a850240",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "260",
+                "content-type": "application/json",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "content-type",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 131,
+                "clientQuicRtt": 0,
+                "colo": "LAX",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "EaToykFlR7KMpQTIJ9nJL2qsVl4nXSaPiJvmBx31HyU=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "c7179092fcb1b0d9a4a572cb90298f301b234ed1ce0a93943ceb8fbbdf3a50bfdaf81ac21175fcc1e7e9a2492d6462a9",
+                    "serverHandshake": "3626d5d5412d709a6b23d1f06b92c4a6570b693a4fc4916252ce3ff549f74f4c15f013e069c4943b6b6e30d96c316020",
+                    "clientFinished": "e296d754f842dba90fe7194fb7d7aa6791b7fc0f84db1a03eb3c32950fc4038805f6685e60b785d7763858b9e8400010",
+                    "serverFinished": "dd2daa82867dea924350b6b74707ebd83f4926cb08ea8d7f919e2363b77c8cff71e87931150500a5190b88791ac14fb0"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 33399
+                }
+            }
+        },
+        "response": {
+            "status": 202
+        }
+    }
+}
+{
+    "wallTime": 376,
+    "cpuTime": 6,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "c0beb3096ba6cebaa3a1102dbafeb8766f03a47b348891fd00c9599abe9a71b7",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737652826,
+    "event": {
+        "rpcMethod": "start"
+    }
+}
+{
+    "wallTime": 9900,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737643703,
+    "event": {
+        "scheduledTime": "2026-11-27T00:00:43.650Z"
+    }
+}
+{
+    "wallTime": 29994,
+    "cpuTime": 9,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "c0beb3096ba6cebaa3a1102dbafeb8766f03a47b348891fd00c9599abe9a71b7",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737653152,
+    "event": {
+        "scheduledTime": "2026-11-27T00:00:53.113Z"
+    }
+}
+{
+    "wallTime": 30000,
+    "cpuTime": 7,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "c0beb3096ba6cebaa3a1102dbafeb8766f03a47b348891fd00c9599abe9a71b7",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737683152,
+    "event": {
+        "scheduledTime": "2026-11-27T00:01:23.152Z"
+    }
+}
+{
+    "wallTime": 4883,
+    "cpuTime": 9,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "c0beb3096ba6cebaa3a1102dbafeb8766f03a47b348891fd00c9599abe9a71b7",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737713153,
+    "event": {
+        "scheduledTime": "2026-11-27T00:01:53.153Z"
+    }
+}
+{
+    "wallTime": 9811,
+    "cpuTime": 14,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "c0beb3096ba6cebaa3a1102dbafeb8766f03a47b348891fd00c9599abe9a71b7",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737718029,
+    "event": {
+        "scheduledTime": "2026-11-27T00:01:57.890Z"
+    }
+}
+{
+    "wallTime": 148,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "c0beb3096ba6cebaa3a1102dbafeb8766f03a47b348891fd00c9599abe9a71b7",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737899499,
+    "event": {
+        "rpcMethod": "status"
+    }
+}
+{
+    "wallTime": 421,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737899036,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/tasks/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60ce0ecc8287537",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding"
+                ],
+                "clientTcpRtt": 146,
+                "clientQuicRtt": 0,
+                "colo": "SEA",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "pDBrXYxhvsiHJIrQ7+5aHp6O7iaRpXZcaBYX2y7ZV0o=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "fcfbb361a6863ff5de3f0e95d7b7b689bec227cb1f590ac5d57c6e923596f9fc29e27e545224b52d5e23355164c0b185",
+                    "serverHandshake": "399f61e2a8cb8fc54537ac3136af4cdbc3c44602d1cb665cd7eacd67e69a580df1f36c03b519b77efad08e3e91e14bc9",
+                    "clientFinished": "1b753d90941d21d75b4857505b0358eb77337f005f786a86c3aeec6d452d157dceb0cc0e0b83e3bb6c00371b54a180ca",
+                    "serverFinished": "18773305fc27cd87705c569af5b42b6279e083476448cbc4f0130f2678182aa4ade256bf26c37b15bb27c6d198315e5f"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 30022
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 3507,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737917664,
+    "event": {
+        "rpcMethod": "echoStop"
+    }
+}
+{
+    "wallTime": 3535,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737917494,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/stop",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60ce1604b98eb39",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 130,
+                "clientQuicRtt": 0,
+                "colo": "SEA",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "C/Z6H1hs4mIvTr9CzIhka2OMuEc05okeFU2AsCLMM50=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "659a5b191363d6c97197a0549fe43e345207f329369ce50503385a66574c07fa110ea5298ae6c9b90af2ba8210d4a3ac",
+                    "serverHandshake": "1f14ed826bbe86b80880409a1d7429e335685805da75f56a091e9b383dfcd6087ec14761a38206a7d230cc2a776cc593",
+                    "clientFinished": "4e37389e0f96c5e624d55d40e119fcd151ef0c3865121ff0f5078c67db64015ab9790d5056f347693bbf61f0d6e38800",
+                    "serverFinished": "a4316b34fef198b92a7e2b85d43701126e789c45444c887e2f8a011180bd4cf745903b0ba90b2a67a03552d0f134966c"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 33650
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 40,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737921881,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/state",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60ce17b9c9e27b0",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 136,
+                "clientQuicRtt": 0,
+                "colo": "SEA",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "becBJvOnnvCq4AE9sC3RtUIVP05I2mhbBAfAsjJxG1s=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "a8c346b9a780b51da6fe49b6e66de3799d5632a4e0ed9427c220d41ec93f2d6e0af24e8ce1dfd524d75f31dfe42fac4c",
+                    "serverHandshake": "df909f7580268ab8d6e05d6688a7b7ae0dbb55f8e7c4e9ac886d9883eae30f98f165ae21e56415b5638d451ecef1ddc4",
+                    "clientFinished": "e0951ec8d6df0c5371240ef50bd105ee8f5dcb53d8876b2a3cf2ec12e199d06c1f7b1ce574f0306081153ae141206bda",
+                    "serverFinished": "4d43894cf882027d8b8d90df7fd959000aafb9900f3c512bacde19cd9fe92efc37ea37a06fb1966cbfc60cdbadafad2c"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 31851
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 32,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "2b3550b6427dab1610c0307d95b8b2cd9cab04b4ae918b2d9d364ddd13d27c8f",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737921982,
+    "event": {
+        "rpcMethod": "echoState"
+    }
+}
+{
+    "wallTime": 45,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737922701,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/stop",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60ce180bb5532a7",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 134,
+                "clientQuicRtt": 0,
+                "colo": "SEA",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "4BK48oINlOPA1AlFfsAanLzC1T4t3qXLwfqX0TKYngo=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "8845deabe1468811141eab46afc9d0bbbad1de443102c3057d11f97d2a040b2db044ade4de160c14648a6be885216bf1",
+                    "serverHandshake": "1db98b3077b63a7bfbb6946d439d63b53fdfdf9567cc94920b664e534de8b78606e6875d39aa282befe5f8cd9c1bb328",
+                    "clientFinished": "73f13e76ed67ebe0bf72c6a840b5d6daf25141c355ab3278ebaa75eceb8b0d460e029c1098a048228d9b402f9043104f",
+                    "serverFinished": "4491533386e3ebc56d48efde6e8d5550c11b6e19430a763541c656d216c6eb7dbc532f2cf0f375789ebf68ea89cb723d"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 32354
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 38,
+    "cpuTime": 3,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "c0beb3096ba6cebaa3a1102dbafeb8766f03a47b348891fd00c9599abe9a71b7",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737922724,
+    "event": {
+        "rpcMethod": "echoStop"
+    }
+}
+{
+    "wallTime": 37,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737923499,
+    "event": {
+        "request": {
+            "url": "https://mira-dev.warwarsn.workers.dev/api/echo/REDACTED/state",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "accept-language": "*",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "121.141.220.147",
+                "cf-ipcountry": "KR",
+                "cf-ray": "a60ce185bc35dc73",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "mira-dev.warwarsn.workers.dev",
+                "sec-fetch-mode": "cors",
+                "user-agent": "node",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "121.141.220.147"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "clientAcceptEncoding": "gzip, deflate, br",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    ":authority",
+                    ":method",
+                    ":path",
+                    ":scheme",
+                    "authorization",
+                    "accept",
+                    "accept-language",
+                    "sec-fetch-mode",
+                    "user-agent",
+                    "accept-encoding",
+                    "content-length"
+                ],
+                "clientTcpRtt": 145,
+                "clientQuicRtt": 0,
+                "colo": "SEA",
+                "asn": 4766,
+                "asOrganization": "Korea Telecom",
+                "country": "KR",
+                "isEUCountry": false,
+                "city": "Seoul",
+                "continent": "AS",
+                "region": "Seoul",
+                "regionCode": "11",
+                "timezone": "Asia/Seoul",
+                "longitude": "126.9784",
+                "latitude": "37.566",
+                "postalCode": "03141",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientRandom": "Y5IQT03MBcUb/LQulEXiR5KVcpsoVxpOt+r2J0j8bEg=",
+                "tlsClientCiphersSha1": "kXrN3VEKDdzz2cPKTQaKzpxVTxQ=",
+                "tlsClientExtensionsSha1": "1eY97BUYYO8vDaTfHQywB1pcNdM=",
+                "tlsClientExtensionsSha1Le": "u4wtEMFQBY18l3BzHAvORm+KGRw=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "c706d5b7b42bd301771ea3c5a5e7fb9c5f86376b7592d5a3d2e9b31fa76c4436e0c2bbd28613d84f5f8a7b35e524e444",
+                    "serverHandshake": "7888857fa384ccb5f9fe1cec7c0d25d2a425c2be27a8a2fe25dc5a8a40b0a41e4eae07ab2163b0e0e1503d0c0294392d",
+                    "clientFinished": "f923ed267b4d8769f6931b12bb1df335f0a82c2a4505cee8f9d6255564d29c1fe357fc8535c9b31f7bb49b2e8fc3a120",
+                    "serverFinished": "7282865af2dac8dfd316587628de0737c5b8cd290d1d4e940eecdbf72bb5aea30f142f055ca9b655af73211e66476930"
+                },
+                "tlsClientHelloLength": "1615",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 30144
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 33,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "c0beb3096ba6cebaa3a1102dbafeb8766f03a47b348891fd00c9599abe9a71b7",
+    "scriptTags": [
+        "cf:service=mira",
+        "cf:environment=dev"
+    ],
+    "scriptVersion": {
+        "id": "34fe47c5-15bc-47ed-beb6-c8c326f257c9"
+    },
+    "entrypoint": "DocumentAgent",
+    "scriptName": "mira-dev",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1795737923517,
+    "event": {
+        "rpcMethod": "echoState"
+    }
+}

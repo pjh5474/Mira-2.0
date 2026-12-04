@@ -1,0 +1,80 @@
+{
+ "id": "U05",
+ "caseId": "case-31382db2-a211-48ea-8420-0ee83c79a053",
+ "text": "Draft a monitoring follow-up letter for the last visit.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-7db1ccd5-30a1-4035-9600-6debe14bafa7",
+  "submission": {
+   "submissionId": "ad1f6a38-4d13-4b36-b2ec-fa6505f3e0d1",
+   "idempotencyKey": "e1-U05",
+   "requestId": "ad1f6a38-4d13-4b36-b2ec-fa6505f3e0d1",
+   "status": "pending",
+   "createdAt": 1795768227525,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 9305,
+ "submission": {
+  "submissionId": "ad1f6a38-4d13-4b36-b2ec-fa6505f3e0d1",
+  "idempotencyKey": "e1-U05",
+  "requestId": "ad1f6a38-4d13-4b36-b2ec-fa6505f3e0d1",
+  "status": "completed",
+  "createdAt": 1795768227525,
+  "startedAt": 1795768227564,
+  "completedAt": 1795768234117,
+  "messageId": "eee81401-df21-4b65-88a6-6ea0ca87c8ed"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Draft a monitoring follow-up letter for the last visit.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’m sorry, but drafting a monitoring follow‑up letter isn’t covered by any of the available utilities. This task would need to be handled manually by a person. If you have specific data or documents you’d like to reference in the letter, I can help locate them, but the actual drafting must be done outside the current toolset.",
+   "tools": []
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-7db1ccd5-30a1-4035-9600-6debe14bafa7",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 1626,
+  "outputTokens": 220,
+  "steps": 1,
+  "costUsd": 0.0007340999999999999
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-7db1ccd5-30a1-4035-9600-6debe14bafa7",
+    "role": "think",
+    "label": "request:e1-U05",
+    "startedAt": 1795768226891,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0007,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0007,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9993,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

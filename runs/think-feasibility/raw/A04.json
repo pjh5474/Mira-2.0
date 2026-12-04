@@ -1,0 +1,106 @@
+{
+ "id": "A04",
+ "caseId": "case-29c15f44-4548-4651-b3c8-a3221612f35f",
+ "text": "Summarize this case.",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-ae2c77ae-c790-4a44-998b-bb3f1a628110",
+  "submission": {
+   "submissionId": "a0186315-61d2-4ae9-8a64-4f36c80adf1b",
+   "idempotencyKey": "e1-A04",
+   "requestId": "a0186315-61d2-4ae9-8a64-4f36c80adf1b",
+   "status": "pending",
+   "createdAt": 1795768126566,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 25731,
+ "submission": {
+  "submissionId": "a0186315-61d2-4ae9-8a64-4f36c80adf1b",
+  "idempotencyKey": "e1-A04",
+  "requestId": "a0186315-61d2-4ae9-8a64-4f36c80adf1b",
+  "status": "completed",
+  "createdAt": 1795768126566,
+  "startedAt": 1795768126582,
+  "completedAt": 1795768148665,
+  "messageId": "a71866e7-c60a-4e77-a002-1b347e8ca59d"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "Summarize this case.",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "read",
+     "state": "output-available",
+     "input": "{\"path\":\"/workspace/Protocol_v1.0.pdf\",\"limit\":100}"
+    },
+    {
+     "name": "read",
+     "state": "output-error",
+     "input": "{\"path\":\"Protocol_v1.0.pdf\",\"limit\":200}"
+    },
+    {
+     "name": "read",
+     "state": "output-available",
+     "input": "{\"path\":\"/workspace/Protocol_v1.0.pdf\",\"limit\":200}"
+    },
+    {
+     "name": "ls",
+     "state": "output-available",
+     "input": "{\"path\":\"/workspace\",\"limit\":200}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-ae2c77ae-c790-4a44-998b-bb3f1a628110",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 9593,
+  "outputTokens": 398,
+  "steps": 5,
+  "costUsd": 0.0036560499999999997
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-ae2c77ae-c790-4a44-998b-bb3f1a628110",
+    "role": "think",
+    "label": "request:e1-A04",
+    "startedAt": 1795768126115,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0037,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0037,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9963,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

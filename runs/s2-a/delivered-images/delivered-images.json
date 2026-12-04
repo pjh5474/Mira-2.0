@@ -1,0 +1,51 @@
+{
+ "trace": "runs/s2-a/paid-trace.jsonl",
+ "traceSha256": "cc9b0244c0d22896011bfd262d4beb9e58aacbeac4f714e96b5dd435015a0b04",
+ "traceLines": 56,
+ "imagesDelivered": 3,
+ "images": [
+  {
+   "file": "delivered-01.jpg",
+   "sha256": "278c4550b518af2d303018851de448adcfe7db895da6d637f3a2ae2bea113bcf",
+   "bytes": 54332,
+   "mediaType": "image/jpeg",
+   "dimensions": null,
+   "base64Sha256": "4646f46274198bcd3e879cd65ea55bff2df4fd8e9ed1c3d57a07b64bf2d4b002",
+   "traceLine": 36,
+   "traceJsonPath": "$.message.content.0.content.0",
+   "toolUseId": "toolu_01XUkhMaWrXRiGHgfMnDATkn",
+   "toolName": "Read",
+   "toolInputPath": "/workspace/runs/judge-c60cbcca-a76e-4ae1-9166-f7aadc10f402/work/dp-1.jpg",
+   "toolUseLine": 35
+  },
+  {
+   "file": "delivered-02.jpg",
+   "sha256": "e87a8aef3f552e049f62c1f4192a5228fc39f05d0dd2868df2d40fe7c85b587b",
+   "bytes": 19096,
+   "mediaType": "image/jpeg",
+   "dimensions": null,
+   "base64Sha256": "58a2b3697b69be9a6767644a611fac5e45fbd829e483e8b0bf3750cab38a5824",
+   "traceLine": 38,
+   "traceJsonPath": "$.message.content.0.content.0",
+   "toolUseId": "toolu_01EKGaZUHii5QaqWZLRCuswb",
+   "toolName": "Read",
+   "toolInputPath": "/workspace/runs/judge-c60cbcca-a76e-4ae1-9166-f7aadc10f402/work/dp-2.jpg",
+   "toolUseLine": 37
+  },
+  {
+   "file": "delivered-03.jpg",
+   "sha256": "9c0ab2969da9227053354898f15ccffdbe97e53150197d64b374fa7a06a2c4a1",
+   "bytes": 15089,
+   "mediaType": "image/jpeg",
+   "dimensions": null,
+   "base64Sha256": "13dc11baaf3706c299dce2ad82b8f4b81af8529592b51e04e8018e545db3707d",
+   "traceLine": 40,
+   "traceJsonPath": "$.message.content.0.content.0",
+   "toolUseId": "toolu_01Vv53vEWhyhmm1jmFSa2iWC",
+   "toolName": "Read",
+   "toolInputPath": "/workspace/runs/judge-c60cbcca-a76e-4ae1-9166-f7aadc10f402/work/dp-3.jpg",
+   "toolUseLine": 39
+  }
+ ],
+ "note": "Each file is the decoded base64 payload of an image block in a tool result, i.e. the bytes delivered to the model. Page association is taken from the tool input path; it is not inferred from content."
+}

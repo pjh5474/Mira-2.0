@@ -1,0 +1,178 @@
+{
+  "id": "case-098376d2-9736-4ee9-854a-a7ec173a010c",
+  "protectedCase": false,
+  "runs": [
+    {
+      "runId": "think-18738b37-7fdf-487d-864e-ab35b5f5a80b",
+      "role": "think",
+      "label": "request:think-18738b37-7fdf-487d-864e-ab35b5f5a80b",
+      "documentProduction": true,
+      "task": "clinical-workspace",
+      "startedAt": 1796117751443,
+      "reservedUsd": 2,
+      "spentUsd": 0.08959,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    },
+    {
+      "runId": "18738b37-7fdf-487d-864e-ab35b5f5a80b",
+      "role": "writer",
+      "label": "document production from think-18738b37-7fdf-487d-864e-ab35b5f5a80b",
+      "task": "custom-document-task",
+      "inputNames": [
+        "A-16g-wf-let-01.docx",
+        "A-03-visit-attendance.pdf",
+        "A-08-training-and-approvals.xlsx",
+        "A-09-temperature-log.xlsx",
+        "A-10-calibration-certificate.pdf",
+        "A-12-dispensing-excerpt.xlsx",
+        "A-13-edc-query-export.pdf",
+        "A-14-email-query.pdf"
+      ],
+      "productionSha256": "faf6e704420ec598c6a061224e498d13c4f7ce36f7f8bef6fc5bb08bd8d38f38",
+      "productionProposalId": "think-18738b37-7fdf-487d-864e-ab35b5f5a80b",
+      "productionInputs": [
+        {
+          "name": "A-16g-wf-let-01.docx",
+          "originalName": "A-16g-wf-let-01.docx",
+          "sha256": "815e127aa36ffc97a09c5f8d90d357022b4e552f074709bc4c9b4899b2d0e491",
+          "role": "template"
+        },
+        {
+          "name": "A-03-visit-attendance.pdf",
+          "originalName": "A-03-visit-attendance.pdf",
+          "sha256": "a8931a489e2efb39b77f43dd99706ea0248e58954febec05cbfa042b704e50ed",
+          "role": "reference"
+        },
+        {
+          "name": "A-08-training-and-approvals.xlsx",
+          "originalName": "A-08-training-and-approvals.xlsx",
+          "sha256": "1f771d4f96b0d32014a5cd5531ba5e2671328fcef948641e593f6cf53cbf4974",
+          "role": "reference"
+        },
+        {
+          "name": "A-09-temperature-log.xlsx",
+          "originalName": "A-09-temperature-log.xlsx",
+          "sha256": "56f1d9accce14ec60ec69e3f56d672bd36340a33ce4b36e5198b657773c17dbc",
+          "role": "reference"
+        },
+        {
+          "name": "A-10-calibration-certificate.pdf",
+          "originalName": "A-10-calibration-certificate.pdf",
+          "sha256": "f5909e894fecfac305faaf5e1dfe9db790e44bcd931c5d841a9914819d66e0a3",
+          "role": "reference"
+        },
+        {
+          "name": "A-12-dispensing-excerpt.xlsx",
+          "originalName": "A-12-dispensing-excerpt.xlsx",
+          "sha256": "a9c2d0d607bf4f48063564c43c7b22fbee330b1adaff22022df98814ff1c107d",
+          "role": "reference"
+        },
+        {
+          "name": "A-13-edc-query-export.pdf",
+          "originalName": "A-13-edc-query-export.pdf",
+          "sha256": "678a1d0d4e56dd47b0709d05327007f1ffc6d59b409c2c5de1da202837382497",
+          "role": "reference"
+        },
+        {
+          "name": "A-14-email-query.pdf",
+          "originalName": "A-14-email-query.pdf",
+          "sha256": "e37eb722e0c7ec3b2ca09451d1411f83a16dc8bee47bdb197ddd13b9845e7b21",
+          "role": "reference"
+        }
+      ],
+      "writerInstructions": {
+        "version": "2026-12-01.2",
+        "sha256": "868b42867197d9d45c5cedef6ffb96a6e311ffe07cc8dd66df979cdca2ea83f4"
+      },
+      "startedAt": 1796118215967,
+      "reservedUsd": 1,
+      "spentUsd": 0.34032,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "collected",
+      "uncertain": false
+    },
+    {
+      "runId": "08f12048-883a-850e-8539-c0552053af32",
+      "role": "writer",
+      "label": "document production from think-18738b37-7fdf-487d-864e-ab35b5f5a80b-p2",
+      "task": "custom-document-task",
+      "inputNames": [
+        "A-16h-wf-ho-02.docx",
+        "A-03-visit-attendance.pdf",
+        "A-08-training-and-approvals.xlsx",
+        "A-09-temperature-log.xlsx",
+        "A-12-dispensing-excerpt.xlsx",
+        "A-13-edc-query-export.pdf",
+        "A-14-email-query.pdf",
+        "A-16d-sop-mon-007.pdf"
+      ],
+      "productionSha256": "14f60084b5e85584c944a6f36ad623f6c72ca660d00021b1d799502731df3918",
+      "productionProposalId": "think-18738b37-7fdf-487d-864e-ab35b5f5a80b-p2",
+      "productionInputs": [
+        {
+          "name": "A-16h-wf-ho-02.docx",
+          "originalName": "A-16h-wf-ho-02.docx",
+          "sha256": "a4cbee2df760d9caef68cd7c10d63cc182b5bd879c3f6fa75ffcad68e9b76b1d",
+          "role": "template"
+        },
+        {
+          "name": "A-03-visit-attendance.pdf",
+          "originalName": "A-03-visit-attendance.pdf",
+          "sha256": "a8931a489e2efb39b77f43dd99706ea0248e58954febec05cbfa042b704e50ed",
+          "role": "reference"
+        },
+        {
+          "name": "A-08-training-and-approvals.xlsx",
+          "originalName": "A-08-training-and-approvals.xlsx",
+          "sha256": "1f771d4f96b0d32014a5cd5531ba5e2671328fcef948641e593f6cf53cbf4974",
+          "role": "reference"
+        },
+        {
+          "name": "A-09-temperature-log.xlsx",
+          "originalName": "A-09-temperature-log.xlsx",
+          "sha256": "56f1d9accce14ec60ec69e3f56d672bd36340a33ce4b36e5198b657773c17dbc",
+          "role": "reference"
+        },
+        {
+          "name": "A-12-dispensing-excerpt.xlsx",
+          "originalName": "A-12-dispensing-excerpt.xlsx",
+          "sha256": "a9c2d0d607bf4f48063564c43c7b22fbee330b1adaff22022df98814ff1c107d",
+          "role": "reference"
+        },
+        {
+          "name": "A-13-edc-query-export.pdf",
+          "originalName": "A-13-edc-query-export.pdf",
+          "sha256": "678a1d0d4e56dd47b0709d05327007f1ffc6d59b409c2c5de1da202837382497",
+          "role": "reference"
+        },
+        {
+          "name": "A-14-email-query.pdf",
+          "originalName": "A-14-email-query.pdf",
+          "sha256": "e37eb722e0c7ec3b2ca09451d1411f83a16dc8bee47bdb197ddd13b9845e7b21",
+          "role": "reference"
+        },
+        {
+          "name": "A-16d-sop-mon-007.pdf",
+          "originalName": "A-16d-sop-mon-007.pdf",
+          "sha256": "a91286a7fd0cc109d0fc560cdeac3360a8cfa3bfa03c7e77dbd58da777a7c8cf",
+          "role": "reference"
+        }
+      ],
+      "writerInstructions": {
+        "version": "2026-12-01.2",
+        "sha256": "b47ad828b6eeb3300bf04eb924fcf65112879f6520175c19c0afe88d8375c882"
+      },
+      "startedAt": 1796118521955,
+      "reservedUsd": 1,
+      "spentUsd": 0.337395,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "collected",
+      "uncertain": false
+    }
+  ]
+}

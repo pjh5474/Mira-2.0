@@ -1,0 +1,89 @@
+{
+  "runId": "0ffacf6a-b308-4f49-94e6-8c7c3ea5b076",
+  "task": "protocol-deviation-report",
+  "runtime": "echo",
+  "model": null,
+  "status": "collected",
+  "execution": {
+    "status": "done"
+  },
+  "artifactsAvailable": true,
+  "draftQuality": "not_assessed",
+  "submissionReadiness": "not_assessed",
+  "inputs": [
+    {
+      "name": "A_feasibility.docx",
+      "size": 8206,
+      "sha256": "0cdbc9a3d672a747d2a25a41396aa89fbc88dd2890054c3423f62a8cdb2b285d"
+    },
+    {
+      "name": "B_D11_blank.docx",
+      "size": 38987,
+      "sha256": "f379f484d52e3a8a746f1ddfb990f4b2a3c88b34956f53ba6d7665521be91515"
+    },
+    {
+      "name": "C_gate2_draft.docx",
+      "size": 40039,
+      "sha256": "0e00b4b4c5b763cce6ac1b70f0fdf9bfb334a2ccced175f0086cf01bd0556b9d"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "edited.pdf",
+      "kind": "deliverable",
+      "size": 43763,
+      "sha256": "aa355eb2425228b512d3327345b39ff8fde6c0a1c0c24a0fc0bd47db37b6991f",
+      "r2Key": "runs/0ffacf6a-b308-4f49-94e6-8c7c3ea5b076/artifacts/edited.pdf",
+      "signatureOk": true,
+      "verifiedInR2": true
+    },
+    {
+      "name": "page-1.png",
+      "kind": "deliverable",
+      "size": 31146,
+      "sha256": "6fb11ce1a73fb5b9ac3ffdc42b1b3381d30a2c9b2a8909dd5d5b3b46ada80467",
+      "r2Key": "runs/0ffacf6a-b308-4f49-94e6-8c7c3ea5b076/artifacts/page-1.png",
+      "signatureOk": null,
+      "verifiedInR2": true
+    },
+    {
+      "name": "edited.docx",
+      "kind": "deliverable",
+      "size": 7226,
+      "sha256": "303b68f61cde218ce584f3c37489b8725b9e7ec0de160ab071f59643deb26e41",
+      "r2Key": "runs/0ffacf6a-b308-4f49-94e6-8c7c3ea5b076/artifacts/edited.docx",
+      "signatureOk": true,
+      "verifiedInR2": true
+    },
+    {
+      "name": "edited.docx",
+      "kind": "intermediate",
+      "size": 7226,
+      "sha256": "303b68f61cde218ce584f3c37489b8725b9e7ec0de160ab071f59643deb26e41",
+      "r2Key": "runs/0ffacf6a-b308-4f49-94e6-8c7c3ea5b076/intermediate/edited.docx",
+      "signatureOk": true,
+      "verifiedInR2": true
+    }
+  ],
+  "usage": {
+    "live": null,
+    "sessionLog": {
+      "error": "no usage found in 0 session file(s)"
+    }
+  },
+  "toolCalls": 0,
+  "timings": {
+    "createdAt": 1795742333992,
+    "submittedAt": 1795742334940,
+    "stagedAt": 1795742433540,
+    "stageMs": 600,
+    "settledAt": 1795742433540,
+    "collectedAt": 1795742439436,
+    "probeMs": 1254,
+    "scriptMs": 1394,
+    "collectMs": 3201
+  },
+  "judge": null,
+  "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 25.2.3.2 520(Build:2)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocx\npdf\nxlsx\n--- init\n29774.58 59482.18\nlog_mtime=1795742421 now=1795742434\napt 60s rc=0\npip 12s rc=0\nnpm-docx 1s rc=0\n--- extra bins\npandoc=MISSING\nqpdf=MISSING\npdfinfo=/usr/bin/pdfinfo\n",
+  "echoScript": "{\"input_sha_before\": \"0cdbc9a3d672a747d2a25a41396aa89fbc88dd2890054c3423f62a8cdb2b285d\", \"input_sha_after\": \"0cdbc9a3d672a747d2a25a41396aa89fbc88dd2890054c3423f62a8cdb2b285d\", \"timings\": {\"copy_ms\": 0, \"python_docx_edit_ms\": 5, \"soffice_pdf_ms\": 1180, \"pdftoppm_png_ms\": 87}, \"before\": [\"위반 사례 보고서 시험본\"], \"soffice_rc\": 0, \"soffice_err\": \"Warning: failed to launch javaldx - java may not function correctly\\n\", \"pdftoppm_rc\": 0, \"pdffonts\": \"name                                 type              encoding         emb sub uni object ID\\n------------------------------------ ----------------- ---------------- --- --- --- ---------\\nBAAAAA+NotoSansCJKsc-Bold            Type 1            Builtin          yes yes yes     48  0\\nCAAAAA+DejaVuSans-Bold               TrueType          WinAnsi          yes yes yes     53  0\\nDAAAAA+NotoSansCJKsc-Regular         Type 1            Builtin          yes yes yes     63  0\\nEAAAAA+DejaVuSerif                   TrueType          WinAnsi          yes yes yes     58  0\\n\", \"outputs\": [\"edited.docx\", \"edited.pdf\", \"page-1.png\"]}\n"
+}

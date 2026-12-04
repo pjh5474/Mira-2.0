@@ -1,0 +1,18 @@
+{
+  "id": "experiment-sol-smoke-01",
+  "protectedCase": false,
+  "runs": [
+    {
+      "runId": "think-7409e7d5-ac27-46a9-aa14-92f81f096896",
+      "role": "think",
+      "label": "request:think-7409e7d5-ac27-46a9-aa14-92f81f096896",
+      "startedAt": 1796112184057,
+      "reservedUsd": 2,
+      "spentUsd": 0.005226,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    }
+  ]
+}

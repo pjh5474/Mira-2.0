@@ -1,0 +1,7 @@
+== orig: 3 pages ==
+ page 1: 1634 chars; starts 'NRV-118 Monitoring Follow-up Letter (controlled form NB-MF-02 v3) Moni' ... ends 'ile an explanation note for the missing pharmacy Pharmacist 2041-04-25'  png cbd4d731d5fa
+ page 2: 421 chars; starts 'NRV-118 Monitoring Follow-up Letter (controlled form NB-MF-02 v3) temp' ... ends 't contact The next routine monitoring visit is planned for 2041-06-10.'  png 29c008e9aa6b
+ page 3: 320 chars; starts 'NRV-118 Monitoring Follow-up Letter (controlled form NB-MF-02 v3) 6. C' ... ends '-16 Clinical Research Associate: ____________________ Date: __________'  png 7339e6c078b4
+== rev: 2 pages ==
+ page 1: 1634 chars; starts 'NRV-118 Monitoring Follow-up Letter (controlled form NB-MF-02 v3) Moni' ... ends 'ile an explanation note for the missing pharmacy Pharmacist 2041-04-25'  png f43920956cad
+ page 2: 676 chars; starts 'NRV-118 Monitoring Follow-up Letter (controlled form NB-MF-02 v3) temp' ... ends '-16 Clinical Research Associate: ____________________ Date: __________'  png 168ac8087f4f

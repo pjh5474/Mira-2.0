@@ -1,0 +1,114 @@
+{
+ "id": "Q05",
+ "caseId": "case-551bb5f6-9d4e-4b79-ba68-99b620e1f989",
+ "text": "For SIM-BETA, what was in force on 2032-06-25?",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-b2c915f5-e275-4b99-b96e-17ee0a82ff0a",
+  "submission": {
+   "submissionId": "1a7ce625-30a9-420d-9e22-165e332a95bb",
+   "idempotencyKey": "e1-Q05",
+   "requestId": "1a7ce625-30a9-420d-9e22-165e332a95bb",
+   "status": "pending",
+   "createdAt": 1795767912548,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 17712,
+ "submission": {
+  "submissionId": "1a7ce625-30a9-420d-9e22-165e332a95bb",
+  "idempotencyKey": "e1-Q05",
+  "requestId": "1a7ce625-30a9-420d-9e22-165e332a95bb",
+  "status": "completed",
+  "createdAt": 1795767912548,
+  "startedAt": 1795767912566,
+  "completedAt": 1795767925901,
+  "messageId": "13df8c84-83e5-4fcc-9f58-8fb65200e9f5"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "For SIM-BETA, what was in force on 2032-06-25?",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’ll run the **document‑timeline** utility on the files that contain the version and activation information for SIM‑BETA:\n\n- `SIM-BETA_Protocol_Activation_Register.pdf`\n- `Protocol_v1.0.pdf`\n- `Protocol_v2.0.pdf`\n\nThese inputs satisfy the utility’s requirements, so no additional files are needed. Please approve the run.",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    },
+    {
+     "name": "startUtility",
+     "state": "output-available",
+     "input": "{\"utilityId\":\"document-timeline\",\"files\":[\"SIM-BETA_Protocol_Activation_Register.pdf\",\"Protocol_v1.0.pdf\",\"Protocol_v2.0.pdf\"],\"params\":{}}"
+    }
+   ]
+  }
+ ],
+ "approvals": [
+  {
+   "executionId": "actpause_74a6105e-4f83-4c4e-855b-f5ba799b2285",
+   "source": "action",
+   "descriptor": {
+    "requestId": "1a7ce625-30a9-420d-9e22-165e332a95bb",
+    "toolCallId": "chatcmpl-tool-a462cda8fb7fe438::cf-wai-tool-call::kGZcA4tZaCKvxBdt",
+    "action": "startUtility",
+    "summary": "Run a clinical utility on the selected case files (shared, budget-controlled start; the result is an editable draft).",
+    "input": {
+     "utilityId": "document-timeline",
+     "files": [
+      "SIM-BETA_Protocol_Activation_Register.pdf",
+      "Protocol_v1.0.pdf",
+      "Protocol_v2.0.pdf"
+     ],
+     "params": {}
+    },
+    "permissions": [],
+    "risk": "low",
+    "kind": "durable-pause"
+   }
+  }
+ ],
+ "usage": {
+  "runId": "think-b2c915f5-e275-4b99-b96e-17ee0a82ff0a",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 5525,
+  "outputTokens": 407,
+  "steps": 3,
+  "costUsd": 0.002239
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-b2c915f5-e275-4b99-b96e-17ee0a82ff0a",
+    "role": "think",
+    "label": "request:e1-Q05",
+    "startedAt": 1795767912122,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0022,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0022,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9978,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

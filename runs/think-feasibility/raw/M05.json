@@ -1,0 +1,86 @@
+{
+ "id": "M05",
+ "caseId": "case-98e95eaf-c4c7-479f-816c-5700523d24d3",
+ "text": "When did SIM-BETA start using the protocol?",
+ "askStatus": 202,
+ "askBody": {
+  "accepted": true,
+  "thinkRunId": "think-753fd426-1608-4162-b857-df737e0c1ae6",
+  "submission": {
+   "submissionId": "d007aaea-450e-43e0-ad58-ea0b4ccc3654",
+   "idempotencyKey": "e1-M05",
+   "requestId": "d007aaea-450e-43e0-ad58-ea0b4ccc3654",
+   "status": "pending",
+   "createdAt": 1795768028518,
+   "accepted": true
+  }
+ },
+ "completed": true,
+ "latencyMs": 11078,
+ "submission": {
+  "submissionId": "d007aaea-450e-43e0-ad58-ea0b4ccc3654",
+  "idempotencyKey": "e1-M05",
+  "requestId": "d007aaea-450e-43e0-ad58-ea0b4ccc3654",
+  "status": "completed",
+  "createdAt": 1795768028518,
+  "startedAt": 1795768028551,
+  "completedAt": 1795768036564,
+  "messageId": "56c91ae5-0a32-43ac-8532-4d553867a1a6"
+ },
+ "transcript": [
+  {
+   "role": "user",
+   "text": "When did SIM-BETA start using the protocol?",
+   "tools": []
+  },
+  {
+   "role": "assistant",
+   "text": "I’m unable to determine the date SIM‑BETA began using the protocol because the case does not contain any site‑implementation documentation (e.g., site‑initiation minutes, site‑specific amendment, or a record showing when the protocol became effective at SIM‑BETA). Without that evidence I can’t answer the question. A human needs to provide the relevant site‑implementation record.",
+   "tools": [
+    {
+     "name": "listCaseFiles",
+     "state": "output-available",
+     "input": "{}"
+    }
+   ]
+  }
+ ],
+ "approvals": [],
+ "usage": {
+  "runId": "think-753fd426-1608-4162-b857-df737e0c1ae6",
+  "model": "@cf/openai/gpt-oss-120b",
+  "ok": true,
+  "inputTokens": 3397,
+  "outputTokens": 361,
+  "steps": 2,
+  "costUsd": 0.0014596999999999998
+ },
+ "caseRuns": [
+  {
+   "role": "think",
+   "status": "unknown",
+   "outcome": null,
+   "ledger": {
+    "runId": "think-753fd426-1608-4162-b857-df737e0c1ae6",
+    "role": "think",
+    "label": "request:e1-M05",
+    "startedAt": 1795768027980,
+    "reservedUsd": 0.03,
+    "spentUsd": 0.0015,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   }
+  }
+ ],
+ "containerRuns": 0,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.0015,
+  "reservedUsd": 0,
+  "remainingUsd": 1.9985,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

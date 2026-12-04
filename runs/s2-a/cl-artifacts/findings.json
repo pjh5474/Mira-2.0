@@ -1,0 +1,127 @@
+{
+ "reviewedArtifacts": [
+  "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "pagesTotal": 2,
+   "pagesInspected": [
+    1,
+    2
+   ],
+   "notes": "LibreOffice render only, so Word pagination is not verified. All parts of the docx zip were diffed against the before-revision version."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "unresolved_contradiction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Section 2, paragraph 3",
+   "affectedLocations": [
+    {
+     "location": "Section 2, paragraph 3",
+     "correction": "owner decision needed: change 'by 20 May 2041' to 13 May 2041 (not approved in this revision)"
+    }
+   ],
+   "claim": "Corrected Week 8 lab log to be returned 'by 20 May 2041, as agreed at close-out'.",
+   "problem": "The visit notes give 2041-05-13 for A2, and the revised Section 3 table now says 2041-05-13. The letter therefore states two different due dates for one action. The paragraph was deliberately left unchanged under the owner's scope.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "nrv118-site07-rmv4-visit-notes.txt",
+     "location": "[ACTIONS AGREED AT CLOSE-OUT], A2",
+     "quote": "Due 2041-05-13."
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 2, paragraph 3",
+     "quote": "by 20 May 2041, as agreed at close-out"
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 3 table, row 2, Due",
+     "quote": "2041-05-13"
+    }
+   ],
+   "recommendation": "Owner to approve correcting the paragraph before the letter is issued."
+  },
+  {
+   "id": "F-02",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+   "location": "Section 4, sentence 1",
+   "affectedLocations": [
+    {
+     "location": "Section 4, sentence 1",
+     "correction": "state that the recalibration certificate was not available at the visit and will be requested at the next visit; avoid stating recalibration as confirmed"
+    }
+   ],
+   "claim": "The site confirmed that the pharmacy refrigerator monitor was recalibrated in March 2041.",
+   "problem": "The visit notes say only that recalibration was booked for March and the certificate was not available. Completion is not established. This was not part of the approved changes and is unchanged from the prior version.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "nrv118-site07-rmv4-visit-notes.txt",
+     "location": "[PHARMACY]",
+     "quote": "certificate not available at the visit - ask to see it next visit"
+    },
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 4, paragraph 1",
+     "quote": "recalibrated in March 2041"
+    }
+   ],
+   "recommendation": "Owner to decide on the correction; it may correspond to a deferred finding."
+  }
+ ],
+ "closure": [
+  {
+   "findingId": "JF-01",
+   "locationIndex": 0,
+   "status": "implemented",
+   "observation": "Row 2 Due cell now 2041-05-13; before revision it read 2041-05-20. Other rows' due dates unchanged (04-29, 04-25).",
+   "evidence": [
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "Section 3 table, row 2, Due",
+     "quote": "2041-05-13"
+    }
+   ]
+  },
+  {
+   "findingId": "JF-06",
+   "locationIndex": 0,
+   "status": "implemented",
+   "observation": "The empty paragraph holding only the page break before '6. Closing' is gone. Render is 2 pages; Section 6 follows Section 5 on page 2. Table row 3 still splits across pages 1-2 (not approved).",
+   "evidence": [
+    {
+     "file": "NRV-118_Site07_RMV4_Followup_Letter_DRAFT.docx",
+     "location": "page 2",
+     "observation": "Section 6 follows Section 5 directly",
+     "page": 2
+    }
+   ]
+  }
+ ],
+ "unapprovedChanges": [],
+ "verifiedOk": [
+  "Only two differences from the before-revision file: the row 2 Due text and the removed page-break paragraph. Section 2 paragraph 3 preserved as instructed.",
+  "Header fields, addressee (Sub-I), copy to PI, and the other due dates and the next visit date match the visit notes."
+ ],
+ "notChecked": [
+  "Word pagination.",
+  "Template conformance was not re-run beyond the diff, since the only changes are the two approved ones.",
+  "Enclosure 'query listing dated 2041-04-16' is not in the visit notes."
+ ]
+}

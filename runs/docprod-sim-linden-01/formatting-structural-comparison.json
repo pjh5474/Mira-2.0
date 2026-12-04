@@ -1,0 +1,15 @@
+{
+  "originalSha256": "a641f2491850a2c3a32d5710288bb3982cf7a309342ef39a79364a040738aae7",
+  "revisionSha256": "13dfd939e6530a3be6b4a2c312dabf833bab78cc23a5f9abac593108468ada65",
+  "changedParts": [
+    "word/document.xml"
+  ],
+  "allTextUnchanged": true,
+  "target": "Open – not verified. Human review required.",
+  "boldPropertiesAdded": [
+    "b"
+  ],
+  "allUnrelatedXmlPreserved": true,
+  "noDocumentProtection": true,
+  "originalDigestUnchanged": true
+}

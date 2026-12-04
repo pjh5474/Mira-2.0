@@ -1,0 +1,20 @@
+{
+ "before": {
+  "n_messages_kept": 1,
+  "n_messages_total": 2,
+  "all": 25565,
+  "system_only": 2162,
+  "tools_only": 23199,
+  "messages_only": 222,
+  "stub_only": 9
+ },
+ "lean": {
+  "n_messages_kept": 1,
+  "n_messages_total": 2,
+  "all": 5655,
+  "system_only": 2162,
+  "tools_only": 3289,
+  "messages_only": 222,
+  "stub_only": 9
+ }
+}

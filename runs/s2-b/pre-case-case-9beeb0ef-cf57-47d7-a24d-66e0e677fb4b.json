@@ -1,0 +1,41 @@
+{
+ "id": "case-9beeb0ef-cf57-47d7-a24d-66e0e677fb4b",
+ "title": "S2-B-NRV118-IPRECON",
+ "createdAt": 1796277521181,
+ "files": [
+  {
+   "name": "NRV-118_Site07_IP_Reconciliation_Memo_DRAFT.docx",
+   "size": 35837,
+   "sha256": "40f029605aeff482db3ac5618224802143a5f84606660dc3551ac46b7c6657dd",
+   "role": "reference",
+   "at": 1796277639275,
+   "ackId": "a37a2d06-c657-4fff-9d57-c2e02586cdfe",
+   "access": "needs_representation"
+  },
+  {
+   "name": "nrv118-site07-ip-log-extract.txt",
+   "size": 371,
+   "sha256": "d3f8c44c023344f4652c1a5bba07e7759ce1fa4aed498ed1d41f12a7ffce9916",
+   "role": "reference",
+   "at": 1796277642069,
+   "ackId": "a37a2d06-c657-4fff-9d57-c2e02586cdfe",
+   "access": "direct"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796277637597,
+   "expiresAt": 1796279437597,
+   "remaining": 18
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0,
+  "reservedUsd": 0,
+  "remainingUsd": 2,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": []
+}
