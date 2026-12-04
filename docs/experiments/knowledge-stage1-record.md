@@ -50,10 +50,12 @@ Kept distinguishable: **mechanical correctness** (the checks above); **clinical 
 
 | Seq | Arm | Case | Run | Verified | Settled | Mechanical checks |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | J0 | - | - | - | - | - |
-| 2 | J1 | - | - | - | - | - |
-| 3 | J1 | - | - | - | - | - |
-| 4 | J0 | - | - | - | - | - |
+| 1 | J0 | `case-8fca07f6-83bd-4cc5-9e89-c011285ca470` (J0-A) | `judge-eaf892fb-3889-4790-81f2-e0d5a26a4abb` | yes | $0.267485 | passed |
+| 2 | J1 | `case-ff2f9b8b-902f-41bc-a356-7c4e4e64b4a5` (J1-A) | `judge-55190979-1c1f-4db3-95df-d2e005170a06` | yes | $0.210689 | passed (J1 a strict superset of J0; target, scope, model, limit identical) |
+| 3 | J1 | `case-aa752c29-af5e-47f6-9f38-7a59ab67f634` (J1-B) | `judge-ba28f8fd-4f77-4ee5-b9c6-b4be2a66a58d` | yes | $0 | **failed: provider answered "Credit balance is too low"; 0 tokens, no review produced.** Inputs, target, scope and model checks passed |
+| 4 | J0 | - | - | - | - | not started |
+
+**Status (2026-12-04): experiment paused after run 3.** Runs 1 and 2 are complete and preserved; run 3 is preserved as a failed non-execution attempt (no model work, no output). Echo was restored (`855fe93e`, paid and Think off). Runs 1 and 2 used the stored-key (BYOK) Anthropic route. Whether the remaining runs continue on that route (after provider credit is restored) or after a billing migration to Unified Billing is an owner decision; a route change is a material upstream-routing change and must be recorded as such (see the migration assessment in the handoff). Evidence: `runs/knowledge-s1/` with [manifest](knowledge-s1-evidence.sha256).
 
 ## 7. Concise owner Studio instructions
 

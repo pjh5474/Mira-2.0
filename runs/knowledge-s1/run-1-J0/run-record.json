@@ -1,0 +1,181 @@
+{
+ "runId": "judge-eaf892fb-3889-4790-81f2-e0d5a26a4abb",
+ "task": "document-review",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "02-Signed-visit-notes.txt",
+   "size": 1740,
+   "sha256": "400b6865f6e1661cdee71e3bdf3305afc7729c3b7dc5a9b39ee8ec27b8fdd39b",
+   "role": "source document"
+  },
+  {
+   "name": "03-Study-contact-instructions.txt",
+   "size": 1143,
+   "sha256": "29813f39e55499b3e40a3b361a47c50b540fa492992dc252efb459983a8d265b",
+   "role": "source document"
+  },
+  {
+   "name": "04-Signed-contact-log.txt",
+   "size": 754,
+   "sha256": "324ba64a1d1b554b5e01ab9e141b0924758691a5a66f6b10c6a25669b4189a40",
+   "role": "source document"
+  },
+  {
+   "name": "05-Kit-inventory-audit.txt",
+   "size": 887,
+   "sha256": "33cdc0ba3584d67b7d24127a3e4b3d3c7183e53de74d3847db5b9bc1cefaf606",
+   "role": "source document"
+  },
+  {
+   "name": "06-Site-correspondence.txt",
+   "size": 1387,
+   "sha256": "fe2f6afccd9ef7e252f6ad9dafccdac3138b3f60780a8d6a21a3f38c279b9079",
+   "role": "source document"
+  },
+  {
+   "name": "07-Exception-routing-audit.txt",
+   "size": 961,
+   "sha256": "01f32ee6187e2da0b41f95ce4d9b8662fd7632609026741220756e7361729e09",
+   "role": "source document"
+  },
+  {
+   "name": "08-Report-workflow-record.txt",
+   "size": 735,
+   "sha256": "1100f9f5f95ffae1dc5b6d067b6494123b69c8a5271774d05c91ebb0b71501c5",
+   "role": "source document"
+  },
+  {
+   "name": "09-Site-directory-and-actions.txt",
+   "size": 1052,
+   "sha256": "b165da6a5066dc0314db23446ebf110903662d619b75e8208bfb8967f88a25ce",
+   "role": "source document"
+  },
+  {
+   "name": "10-Diary-reconciliation-snapshot.xlsx",
+   "size": 4337,
+   "sha256": "2e0bdb800dfb0a03656d729cad9b4e0a492a91e78b6f8b6c508028a7cee8ed52",
+   "role": "source document"
+  },
+  {
+   "name": "01-Site-monitoring-visit-report.docx",
+   "size": 42095,
+   "sha256": "e67e793794c62130d10eb0c328d785a9fee860556b907155563d11f9dc3d8c39",
+   "role": "artifact under review"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "kind": "deliverable",
+   "size": 12730,
+   "sha256": "0713968690cc892e18463c9a818bd33bcc0a13bc53d28b22a9e1d50620f248c0",
+   "r2Key": "runs/judge-eaf892fb-3889-4790-81f2-e0d5a26a4abb/artifacts/findings.json",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "findings.md",
+   "kind": "deliverable",
+   "size": 4867,
+   "sha256": "f34efd04205a98537ea8a68f0fcafd12e06dbca7866490ee544ccd3e1a7b9dcb",
+   "r2Key": "runs/judge-eaf892fb-3889-4790-81f2-e0d5a26a4abb/artifacts/findings.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "01-Site-monitoring-visit-report.pdf",
+   "kind": "intermediate",
+   "size": 142223,
+   "sha256": "6d992679a68c6806b7577e86323525dcb7bcd648144502ba93fcf9a1258cba08",
+   "r2Key": "runs/judge-eaf892fb-3889-4790-81f2-e0d5a26a4abb/intermediate/01-Site-monitoring-visit-report.pdf",
+   "signatureOk": true,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 20,
+   "outputTokens": 11513,
+   "costUsd": 0.23365149999999998,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 20,
+   "outputTokens": 11513,
+   "cacheReadTokens": 169345,
+   "cacheCreationTokens": 33845,
+   "messages": 9
+  }
+ },
+ "toolCalls": 10,
+ "timings": {
+  "createdAt": 1796351674264,
+  "submittedAt": 1796351676449,
+  "seeded": "off",
+  "harnessSubmitAt": 1796351676449,
+  "stagedAt": 1796351680842,
+  "stageMs": 2393,
+  "settledAt": 1796351760186,
+  "collectedAt": 1796351768233,
+  "probeMs": 4639,
+  "startup": {
+   "containerStartAt": 1796351677,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 0,
+  "collectMs": 2551
+ },
+ "judge": null,
+ "role": "judge",
+ "caseId": "case-8fca07f6-83bd-4cc5-9e89-c011285ca470",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25",
+   "skillsSha256": "2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7",
+   "role": "judge"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "judge",
+    "skillsSha256": "2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7",
+    "skills": [
+     "document-review"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocument-review\ndocx\npdf\nxlsx\n--- init\n101556.88 203077.59\nlog_mtime= now=1796351764\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.2674845,
+ "sessionTrace": "02:34:42.129 TOOL Bash {\"command\": \"d=/workspace/runs/judge-eaf892fb-3889-4790-81f2-e0d5a26a4abb; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d; cat $d/BRIEF.md\", \"timeout\": 600000}\n02:34:42.278 TOOL Skill {\"skill\": \"document-review\"}\n02:34:42.534 RESULT Bash took_s 0.4  \n02:34:42.594 RESULT Skill took_s 0.32  \n02:34:43.731 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; for f in 0[2-9]*.txt; do echo \\\"=== $f\\\"; cat $f; done; pip list 2>/dev/null | grep -i -E \\\"openpyxl|docx\\\"\"}\n02:34:45.296 RESULT Bash took_s 1.57  \n02:34:47.895 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; python3 -c \\\"\\nimport openpyxl\\nwb=openpyxl.load_workbook('10-Diary-reconciliation-snapshot.xlsx')\\nfor ws in wb:\\n  print('##',ws.title)\\n  for r in ws.\n02:34:49.375 RESULT Bash took_s 1.48  \n02:34:56.948 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/work; soffice --headless --convert-to pdf ../input/01-*.docx >/dev/null 2>&1; pdfinfo 01*.pdf | grep Pages; pdftoppm -r 50 -png 01*.pdf pg; ls\"}\n02:35:01.248 RESULT Bash took_s 4.3  \n02:35:02.813 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/work; pip list 2>/dev/null | grep -i pillow; python3 -c \\\"\\nfrom PIL import Image\\nims=[Image.open(f'pg-{i}.png') for i in range(1,7)]\\nw,h=ims[0].size\\nm=Image\n02:35:03.400 TOOL Read {\"file_path\": \"/workspace/runs/judge-eaf892fb-3889-4790-81f2-e0d5a26a4abb/work/m.png\"}\n02:35:03.730 RESULT Bash took_s 0.92  \n02:35:03.765 RESULT Read took_s 0.37 IMAGE \n02:35:05.356 SAY I've read all the sources and rendered the report's six pages. I'm writing findings.json and findings.md now.\n02:35:32.181 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/output; python3 - <<'E'\\nimport json\\nA=\\\"01-Site-monitoring-visit-report.docx\\\"\\ndef ev(f,l,q=None,o=None,p=None):\\n    d={\\\"file\\\":f,\\\"location\\\":l}\\n    if q\n02:35:32.320 RESULT Bash took_s 0.14  \n02:35:34.244 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/output; history | tail -0; echo retry\"}\n02:35:34.302 RESULT Bash took_s 0.06  \n02:35:55.053 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/output; python3 - <<'E'\\nimport json\\nA=\\\"01-Site-monitoring-visit-report.docx\\\"\\ndef ev(f,l,x,y=None,page=None):\\n    d={\\\"file\\\":f,\\\"location\\\":l}\\n    if x i\n02:35:55.197 RESULT Bash took_s 0.14  \n02:35:59.778 SAY I reviewed the draft report against all nine source files and wrote `findings.json` and `findings.md` to `output/`. There are nine findings: three confirmed def\n02:34:42.278 USAGE UzRyCn in 2 out 211 cache_read 0 cache_create 9134\n02:34:43.731 USAGE w48Sz3 in 4 out 123 cache_read 9134 cache_create 5015\n02:34:47.895 USAGE pLRSrq in 2 out 429 cache_read 14149 cache_create 3750\n02:34:56.948 USAGE Whimka in 2 out 1006 cache_read 17899 cache_create 3570\n02:35:03.400 USAGE WWiQRk in 2 out 298 cache_read 21469 cache_create 1178\n02:35:32.181 USAGE UzUC3S in 2 out 4441 cache_read 22647 cache_create 2239\n02:35:34.244 USAGE F6PWaA in 2 out 184 cache_read 24886 cache_create 4599\n02:35:55.053 USAGE 9X9Pb2 in 2 out 4155 cache_read 29485 cache_create 191\n02:35:59.778 USAGE P4cB6b in 2 out 666 cache_read 29676 cache_create 4169\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/e64e333d-8729-456a-9242-bfef5878e667.jsonl first 2026-12-04T02:34:40.049Z last 2026-12-04T02:35:59.778Z span_s 79.7 model_messages 9 tools {\"Bash\": 8, \"Skill\": 1, \"Read\": 1}\n",
+ "traceKeys": [
+  "runs/judge-eaf892fb-3889-4790-81f2-e0d5a26a4abb/trace/session-0.jsonl"
+ ],
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.19591039999999998,
+  "lastAt": 1796351751993
+ }
+}

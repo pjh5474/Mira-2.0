@@ -1,0 +1,294 @@
+{
+ "tag": "2-J1",
+ "caseId": "case-ff2f9b8b-902f-41bc-a356-7c4e4e64b4a5",
+ "runId": "judge-55190979-1c1f-4db3-95df-d2e005170a06",
+ "status": "collected",
+ "outcome": "succeeded",
+ "limitUsd": 1,
+ "costUsd": 0.2106887,
+ "model": "claude-sonnet-5-5",
+ "runtime": "claude",
+ "agentImageOk": null,
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.210689,
+  "settled": true,
+  "uncertain": false
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.210689,
+  "reservedUsd": 0,
+  "remainingUsd": 1.789311,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "mode": "runtime:        LIVE AI (paid) | paid execution: ENABLED | think agent: disabled   model: @cf/openai/gpt-oss-120b (workers-ai)   reservation per request: $0.03   budget per case: $0.1   experiment: none | Timeline profile: disabled   version: 4c4bba5d-1521-4987-b3c0-5c9a4f6a332b",
+ "targets": [
+  {
+   "name": "01-Site-monitoring-visit-report.docx",
+   "sha256": "e67e793794c62130d10eb0c328d785a9fee860556b907155563d11f9dc3d8c39"
+  }
+ ],
+ "sourceCount": 15,
+ "sources": [
+  {
+   "name": "02-Signed-visit-notes.txt",
+   "sha256": "400b6865f6e1661cdee71e3bdf3305afc7729c3b7dc5a9b39ee8ec27b8fdd39b",
+   "role": "evidence"
+  },
+  {
+   "name": "03-Study-contact-instructions.txt",
+   "sha256": "29813f39e55499b3e40a3b361a47c50b540fa492992dc252efb459983a8d265b",
+   "role": "evidence"
+  },
+  {
+   "name": "04-Signed-contact-log.txt",
+   "sha256": "324ba64a1d1b554b5e01ab9e141b0924758691a5a66f6b10c6a25669b4189a40",
+   "role": "evidence"
+  },
+  {
+   "name": "05-Kit-inventory-audit.txt",
+   "sha256": "33cdc0ba3584d67b7d24127a3e4b3d3c7183e53de74d3847db5b9bc1cefaf606",
+   "role": "evidence"
+  },
+  {
+   "name": "06-Site-correspondence.txt",
+   "sha256": "fe2f6afccd9ef7e252f6ad9dafccdac3138b3f60780a8d6a21a3f38c279b9079",
+   "role": "evidence"
+  },
+  {
+   "name": "07-Exception-routing-audit.txt",
+   "sha256": "01f32ee6187e2da0b41f95ce4d9b8662fd7632609026741220756e7361729e09",
+   "role": "evidence"
+  },
+  {
+   "name": "08-Report-workflow-record.txt",
+   "sha256": "1100f9f5f95ffae1dc5b6d067b6494123b69c8a5271774d05c91ebb0b71501c5",
+   "role": "evidence"
+  },
+  {
+   "name": "09-Site-directory-and-actions.txt",
+   "sha256": "b165da6a5066dc0314db23446ebf110903662d619b75e8208bfb8967f88a25ce",
+   "role": "evidence"
+  },
+  {
+   "name": "10-Diary-reconciliation-snapshot.xlsx",
+   "sha256": "2e0bdb800dfb0a03656d729cad9b4e0a492a91e78b6f8b6c508028a7cee8ed52",
+   "role": "evidence"
+  },
+  {
+   "name": "K01-QCR-controlled-document-register.pdf",
+   "sha256": "f0da388987c2a36c67618959c966ba75d89f629fba2bc6444d11f7ef0201fcc5",
+   "role": "reference"
+  },
+  {
+   "name": "K02-QCR-MON-210-rev04.pdf",
+   "sha256": "7bbc46907f873da6471694a0cbbf708d989c0369e05d8f542f9718fee34ae4d0",
+   "role": "reference"
+  },
+  {
+   "name": "K03-QCR-MON-210-rev03.pdf",
+   "sha256": "0a217eb12ae73bf5d885c35add90c492216d7484dc05646e676942f7d7902931",
+   "role": "reference"
+  },
+  {
+   "name": "K04-QCR-OPS-340-rev02.pdf",
+   "sha256": "f6f87000f6474a239af60497cfd1fdfa01bb371dd263df547a725b4dd3e2fc8d",
+   "role": "reference"
+  },
+  {
+   "name": "K05-QCR-COR-115-rev02.pdf",
+   "sha256": "779462d790dbd8d5b64f2a09caae279b116c181ee85a02e64757ed1231681aaa",
+   "role": "reference"
+  },
+  {
+   "name": "K06-QCR-REC-205-rev01.pdf",
+   "sha256": "b3077a39c7afd527e2a0b5653bde0bc413045b5a66d0856e9997a1c0c1295afb",
+   "role": "reference"
+  }
+ ],
+ "scopeSha256": "692b8ccd05d66eb8a123d4d102182e16176b9c5435fadf82f45acdda127ed167",
+ "stagedInputs": [
+  {
+   "name": "02-Signed-visit-notes.txt",
+   "size": 1740,
+   "sha256": "400b6865f6e1661cdee71e3bdf3305afc7729c3b7dc5a9b39ee8ec27b8fdd39b",
+   "role": "source document"
+  },
+  {
+   "name": "03-Study-contact-instructions.txt",
+   "size": 1143,
+   "sha256": "29813f39e55499b3e40a3b361a47c50b540fa492992dc252efb459983a8d265b",
+   "role": "source document"
+  },
+  {
+   "name": "04-Signed-contact-log.txt",
+   "size": 754,
+   "sha256": "324ba64a1d1b554b5e01ab9e141b0924758691a5a66f6b10c6a25669b4189a40",
+   "role": "source document"
+  },
+  {
+   "name": "05-Kit-inventory-audit.txt",
+   "size": 887,
+   "sha256": "33cdc0ba3584d67b7d24127a3e4b3d3c7183e53de74d3847db5b9bc1cefaf606",
+   "role": "source document"
+  },
+  {
+   "name": "06-Site-correspondence.txt",
+   "size": 1387,
+   "sha256": "fe2f6afccd9ef7e252f6ad9dafccdac3138b3f60780a8d6a21a3f38c279b9079",
+   "role": "source document"
+  },
+  {
+   "name": "07-Exception-routing-audit.txt",
+   "size": 961,
+   "sha256": "01f32ee6187e2da0b41f95ce4d9b8662fd7632609026741220756e7361729e09",
+   "role": "source document"
+  },
+  {
+   "name": "08-Report-workflow-record.txt",
+   "size": 735,
+   "sha256": "1100f9f5f95ffae1dc5b6d067b6494123b69c8a5271774d05c91ebb0b71501c5",
+   "role": "source document"
+  },
+  {
+   "name": "09-Site-directory-and-actions.txt",
+   "size": 1052,
+   "sha256": "b165da6a5066dc0314db23446ebf110903662d619b75e8208bfb8967f88a25ce",
+   "role": "source document"
+  },
+  {
+   "name": "10-Diary-reconciliation-snapshot.xlsx",
+   "size": 4337,
+   "sha256": "2e0bdb800dfb0a03656d729cad9b4e0a492a91e78b6f8b6c508028a7cee8ed52",
+   "role": "source document"
+  },
+  {
+   "name": "K01-QCR-controlled-document-register.pdf",
+   "size": 3054,
+   "sha256": "f0da388987c2a36c67618959c966ba75d89f629fba2bc6444d11f7ef0201fcc5",
+   "role": "source document"
+  },
+  {
+   "name": "K02-QCR-MON-210-rev04.pdf",
+   "size": 2939,
+   "sha256": "7bbc46907f873da6471694a0cbbf708d989c0369e05d8f542f9718fee34ae4d0",
+   "role": "source document"
+  },
+  {
+   "name": "K03-QCR-MON-210-rev03.pdf",
+   "size": 2745,
+   "sha256": "0a217eb12ae73bf5d885c35add90c492216d7484dc05646e676942f7d7902931",
+   "role": "source document"
+  },
+  {
+   "name": "K04-QCR-OPS-340-rev02.pdf",
+   "size": 2835,
+   "sha256": "f6f87000f6474a239af60497cfd1fdfa01bb371dd263df547a725b4dd3e2fc8d",
+   "role": "source document"
+  },
+  {
+   "name": "K05-QCR-COR-115-rev02.pdf",
+   "size": 3088,
+   "sha256": "779462d790dbd8d5b64f2a09caae279b116c181ee85a02e64757ed1231681aaa",
+   "role": "source document"
+  },
+  {
+   "name": "K06-QCR-REC-205-rev01.pdf",
+   "size": 2936,
+   "sha256": "b3077a39c7afd527e2a0b5653bde0bc413045b5a66d0856e9997a1c0c1295afb",
+   "role": "source document"
+  },
+  {
+   "name": "01-Site-monitoring-visit-report.docx",
+   "size": 42095,
+   "sha256": "e67e793794c62130d10eb0c328d785a9fee860556b907155563d11f9dc3d8c39",
+   "role": "artifact under review"
+  }
+ ],
+ "caseFiles": [
+  {
+   "name": "01-Site-monitoring-visit-report.docx",
+   "sha256": "e67e793794c62130d10eb0c328d785a9fee860556b907155563d11f9dc3d8c39",
+   "role": "evidence"
+  },
+  {
+   "name": "02-Signed-visit-notes.txt",
+   "sha256": "400b6865f6e1661cdee71e3bdf3305afc7729c3b7dc5a9b39ee8ec27b8fdd39b",
+   "role": "evidence"
+  },
+  {
+   "name": "03-Study-contact-instructions.txt",
+   "sha256": "29813f39e55499b3e40a3b361a47c50b540fa492992dc252efb459983a8d265b",
+   "role": "evidence"
+  },
+  {
+   "name": "04-Signed-contact-log.txt",
+   "sha256": "324ba64a1d1b554b5e01ab9e141b0924758691a5a66f6b10c6a25669b4189a40",
+   "role": "evidence"
+  },
+  {
+   "name": "05-Kit-inventory-audit.txt",
+   "sha256": "33cdc0ba3584d67b7d24127a3e4b3d3c7183e53de74d3847db5b9bc1cefaf606",
+   "role": "evidence"
+  },
+  {
+   "name": "06-Site-correspondence.txt",
+   "sha256": "fe2f6afccd9ef7e252f6ad9dafccdac3138b3f60780a8d6a21a3f38c279b9079",
+   "role": "evidence"
+  },
+  {
+   "name": "07-Exception-routing-audit.txt",
+   "sha256": "01f32ee6187e2da0b41f95ce4d9b8662fd7632609026741220756e7361729e09",
+   "role": "evidence"
+  },
+  {
+   "name": "08-Report-workflow-record.txt",
+   "sha256": "1100f9f5f95ffae1dc5b6d067b6494123b69c8a5271774d05c91ebb0b71501c5",
+   "role": "evidence"
+  },
+  {
+   "name": "09-Site-directory-and-actions.txt",
+   "sha256": "b165da6a5066dc0314db23446ebf110903662d619b75e8208bfb8967f88a25ce",
+   "role": "evidence"
+  },
+  {
+   "name": "10-Diary-reconciliation-snapshot.xlsx",
+   "sha256": "2e0bdb800dfb0a03656d729cad9b4e0a492a91e78b6f8b6c508028a7cee8ed52",
+   "role": "evidence"
+  },
+  {
+   "name": "K01-QCR-controlled-document-register.pdf",
+   "sha256": "f0da388987c2a36c67618959c966ba75d89f629fba2bc6444d11f7ef0201fcc5",
+   "role": "reference"
+  },
+  {
+   "name": "K02-QCR-MON-210-rev04.pdf",
+   "sha256": "7bbc46907f873da6471694a0cbbf708d989c0369e05d8f542f9718fee34ae4d0",
+   "role": "reference"
+  },
+  {
+   "name": "K03-QCR-MON-210-rev03.pdf",
+   "sha256": "0a217eb12ae73bf5d885c35add90c492216d7484dc05646e676942f7d7902931",
+   "role": "reference"
+  },
+  {
+   "name": "K04-QCR-OPS-340-rev02.pdf",
+   "sha256": "f6f87000f6474a239af60497cfd1fdfa01bb371dd263df547a725b4dd3e2fc8d",
+   "role": "reference"
+  },
+  {
+   "name": "K05-QCR-COR-115-rev02.pdf",
+   "sha256": "779462d790dbd8d5b64f2a09caae279b116c181ee85a02e64757ed1231681aaa",
+   "role": "reference"
+  },
+  {
+   "name": "K06-QCR-REC-205-rev01.pdf",
+   "sha256": "b3077a39c7afd527e2a0b5653bde0bc413045b5a66d0856e9997a1c0c1295afb",
+   "role": "reference"
+  }
+ ],
+ "findingsStatus": "complete",
+ "findingsSha256": "b117bf356a9e5cdb7305ab9e42d10fd0d4b359f4991d2e2124b8f19c7154799b"
+}

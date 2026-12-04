@@ -5,11 +5,13 @@
 // reference files; 0 runs; budget $2.00 available; the scope text's digest equals the first recorded one. Exit code 1 on any problem.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { FROZEN, D, sha, get, parseManifest, argv } from "./common.mjs";
+const U = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const arm = argv("--arm"), mpath = argv("--manifest"), caseId = argv("--case"), title = argv("--title"), target = argv("--target"), scopeFile = argv("--scope-file");
 if (!["J0", "J1"].includes(arm) || !mpath) { console.error("usage: --arm J0|J1 --manifest <path> [--case id|--title regex] [--target name] [--scope-file path]"); process.exit(2); }
 const problems = [], note = (ok, msg) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) problems.push(msg); };
 const mbytes = readFileSync(mpath); note(sha(mbytes) === FROZEN.manifestSha256, `fixture manifest digest equals the frozen ${FROZEN.manifestSha256.slice(0, 12)}... (actual ${sha(mbytes).slice(0, 12)}...)`);
-const man = parseManifest(mbytes.toString("utf8")); note(man.size >= 16, `manifest lists ${man.size} file(s) (16 expected)`);
+const man = parseManifest(mbytes.toString("utf8")); note(man.size === 16, `manifest lists ${man.size} file(s) (16 expected)`);
+const meta = parseManifest.meta, armMembers = (meta?.members ?? []).filter((m) => m.arms?.includes(arm));
 const cases = (await get("/api/studio/cases")).cases;
 const pick = caseId ? cases.filter((c) => c.id === caseId) : cases.filter((c) => new RegExp(title ?? "PACE|LANTERN|QVA", "i").test(c.title ?? ""));
 console.log("candidate cases:", JSON.stringify(pick.map((c) => ({ id: c.id, title: c.title, created: new Date(c.createdAt).toISOString() }))));
@@ -20,7 +22,9 @@ note(v.files.length === (arm === "J0" ? 10 : 16), `${arm} case "${v.title}" has 
 note((v.runs?.length ?? 0) === 0 && (led.runs ?? []).length === 0, `0 runs (case ${v.runs?.length ?? 0}, ledger ${(led.runs ?? []).length})`);
 note(v.budget?.perCaseUsd === 2 && v.budget.remainingUsd === 2 && v.budget.reservedUsd === 0 && !v.budget.unreconciled, `budget ${JSON.stringify(v.budget)}`);
 note(v.acks?.length > 0, `synthetic acknowledgement recorded (${v.acks?.length})`);
-for (const f of v.files) { const e = man.get(f.name); note(e === f.sha256, `${f.name} role=${f.role} ${f.size}B ${e ? (e === f.sha256 ? "sha OK" : "SHA MISMATCH") : "NOT IN MANIFEST"}`); }
+for (const f of v.files) { const e = man.get(f.name), mem = armMembers.find((m) => m.name === f.name); note(e === f.sha256 && !!mem && mem.case_role === f.role && mem.bytes === f.size, `${f.name} role=${f.role} ${f.size}B ${e ? (e === f.sha256 ? "sha OK" : "SHA MISMATCH") : "NOT IN MANIFEST"}${mem ? (mem.case_role === f.role ? ", role as manifest" : ", ROLE DIFFERS from manifest " + mem.case_role) : ", not a member of " + arm}`); }
+for (const m of armMembers) if (!v.files.some((f) => f.name === m.name)) note(false, `MISSING ${arm} member ${m.name}`);
+if (meta?.target) { const t = v.files.find((f) => f.name === meta.target.name); note(!!t && t.sha256 === meta.target.sha256 && (!target || target === meta.target.name), `review target equals the manifest target ${meta.target.name} (${meta.target.sha256.slice(0, 12)}...)`); }
 const roles = (names) => Object.fromEntries(v.files.filter((f) => names.includes(f.name)).map((f) => [f.name, f.role]));
 if (target) { const t = v.files.find((f) => f.name === target); note(!!t && /\.docx$/i.test(t.name) && t.role === "evidence", `review target ${target}: present=${!!t}, DOCX, role=${t?.role} (evidence expected)`); }
 const bpath = `${D}/baseline.json`;
@@ -37,6 +41,7 @@ if (arm === "J0" && !existsSync(bpath)) {
 }
 if (scopeFile) {
   const d = sha(Buffer.from(readFileSync(scopeFile, "utf8").trim(), "utf8")), sp = `${D}/scope.sha256`;
+  if (meta?.scopeSha256) note(d === meta.scopeSha256, `scope text digest equals the manifest's frozen scope digest (${d.slice(0, 12)}...)`);
   if (!existsSync(sp)) { writeFileSync(sp, d + "\n"); console.log("scope digest recorded:", d); } else note(readFileSync(sp, "utf8").trim() === d, `scope text digest equals the recorded one (${d.slice(0, 12)}...)`);
 }
 console.log(problems.length ? `\nNOT READY: ${problems.length} problem(s)` : `\nREADY: case ${c.id} verified for ${arm} (read-only; nothing started)`);

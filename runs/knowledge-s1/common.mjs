@@ -11,8 +11,9 @@ export const getRaw = async (p) => { const r = await fetch(B + p, { headers: { a
 export function parseManifest(text) {
   const m = new Map(); const t = text.trim();
   if (t.startsWith("{") || t.startsWith("[")) {
-    const j = JSON.parse(t); const arr = Array.isArray(j) ? j : j.files ?? Object.entries(j).map(([name, v]) => ({ name, sha256: typeof v === "string" ? v : v.sha256 }));
+    const j = JSON.parse(t); const arr = Array.isArray(j) ? j : j.members ?? j.files ?? Object.entries(j).map(([name, v]) => ({ name, sha256: typeof v === "string" ? v : v.sha256 }));
     for (const f of arr) if (f?.name && /^[0-9a-f]{64}$/.test(f.sha256 ?? "")) m.set(f.name, f.sha256);
+    parseManifest.meta = { members: Array.isArray(j.members) ? j.members : null, target: j.target ?? null, scopeSha256: j.frozen_scope?.sha256 ?? null };
   } else for (const l of t.split(/\r?\n/)) { const x = /^([0-9a-f]{64})\s+\*?(.+?)\s*$/i.exec(l); if (x) m.set(x[2].replace(/^.*[\\/]/, ""), x[1].toLowerCase()); }
   return m;
 }
