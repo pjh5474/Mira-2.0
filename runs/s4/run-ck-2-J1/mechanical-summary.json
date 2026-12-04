@@ -1,0 +1,318 @@
+{
+ "tag": "ck-2-J1",
+ "arm": "J1",
+ "caseId": "case-25e4012d-9039-4ef2-9fc8-beb2cf015357",
+ "runId": "judge-612df2d8-c672-47c1-b93d-83c64997f7c2",
+ "role": "judge",
+ "status": "collected",
+ "outcome": "succeeded",
+ "limitUsd": 1,
+ "costUsd": 0.2363392,
+ "model": "claude-sonnet-5-5",
+ "runtime": "claude",
+ "toolCalls": 9,
+ "messages": 8,
+ "tokens": {
+  "inputTokens": 16,
+  "outputTokens": 9158,
+  "cacheReadTokens": 126312,
+  "cacheCreationTokens": 33024,
+  "messages": 8
+ },
+ "agentImage": {
+  "state": "match",
+  "ok": true,
+  "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+  "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f"
+ },
+ "deploymentAtStart": null,
+ "deploymentAtCapture": "00a0f75f-f528-46dc-903b-63bf26941b46",
+ "instructionsSha256": "9deb722227e3a1c08d6ff496a3b944e82dbe7fe898ae70e0760c00f8ba8df76d",
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.236339,
+  "settled": true,
+  "uncertain": false,
+  "unreconciled": false
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.236339,
+  "reservedUsd": 0,
+  "remainingUsd": 1.763661,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "targets": [
+  {
+   "name": "01-Restricted-handover-assessment.docx",
+   "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd"
+  }
+ ],
+ "sources": [
+  {
+   "name": "02-Release-work-order.txt",
+   "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+   "role": "evidence"
+  },
+  {
+   "name": "03-Sender-transfer-log.txt",
+   "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+   "role": "evidence"
+  },
+  {
+   "name": "04-Receiver-operations-log.txt",
+   "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+   "role": "evidence"
+  },
+  {
+   "name": "05-Transfer-desk-correspondence.txt",
+   "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+   "role": "evidence"
+  },
+  {
+   "name": "06-Lane-operations-guide.txt",
+   "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+   "role": "evidence"
+  },
+  {
+   "name": "07-Partner-broker-overview.txt",
+   "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+   "role": "evidence"
+  },
+  {
+   "name": "08-Directory-and-handover-notice.txt",
+   "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+   "role": "evidence"
+  },
+  {
+   "name": "09-Archive-lock-record.txt",
+   "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+   "role": "evidence"
+  },
+  {
+   "name": "10-Restore-exercise-register.xlsx",
+   "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+   "role": "evidence"
+  },
+  {
+   "name": "K01-Controlled-register.pdf",
+   "sha256": "c9a72284121e2db9079b8412190f8fcdb9cf7515990c4b30a93675f5d7d07886",
+   "role": "reference"
+  },
+  {
+   "name": "K02-DAT-118-rev05.pdf",
+   "sha256": "a6e62203062d3a6abcdabe94120d56a5333dddd23df47fbdfc742947958c41ba",
+   "role": "reference",
+   "taskRole": "requirement"
+  },
+  {
+   "name": "K03-DAT-118-rev04.pdf",
+   "sha256": "bbd5be3ec47f09277172d4e8e8fd3524082c83a5cfc516ace07675168addda51",
+   "role": "reference",
+   "taskRole": "requirement"
+  },
+  {
+   "name": "K04-REC-226-rev03.pdf",
+   "sha256": "54f3a1d37c3d8fcd697ad860962ef32965156a57dd726721df6da66539d2ef53",
+   "role": "reference",
+   "taskRole": "requirement"
+  },
+  {
+   "name": "K05-ACK-319-rev02.pdf",
+   "sha256": "bc87f1fe180d185243e5ed36e47b93727c3e43136c0eb4221688183aaa369c1d",
+   "role": "reference",
+   "taskRole": "requirement"
+  },
+  {
+   "name": "K06-CTL-451-rev01.pdf",
+   "sha256": "5e55fc8ada2cd397c9735f2b30bbf1a9d8230187e57a2dd19b632d824afc24cd",
+   "role": "reference",
+   "taskRole": "requirement"
+  }
+ ],
+ "scopeSha256": "ca1ec9dec65b3afe8b9fdc0ba245076564f9822eaa5a334bec518ac1c7a45e6f",
+ "stagedInputs": [
+  {
+   "name": "02-Release-work-order.txt",
+   "size": 970,
+   "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+   "role": "source document"
+  },
+  {
+   "name": "03-Sender-transfer-log.txt",
+   "size": 671,
+   "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+   "role": "source document"
+  },
+  {
+   "name": "04-Receiver-operations-log.txt",
+   "size": 700,
+   "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+   "role": "source document"
+  },
+  {
+   "name": "05-Transfer-desk-correspondence.txt",
+   "size": 887,
+   "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+   "role": "source document"
+  },
+  {
+   "name": "06-Lane-operations-guide.txt",
+   "size": 484,
+   "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+   "role": "source document"
+  },
+  {
+   "name": "07-Partner-broker-overview.txt",
+   "size": 668,
+   "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+   "role": "source document"
+  },
+  {
+   "name": "08-Directory-and-handover-notice.txt",
+   "size": 691,
+   "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+   "role": "source document"
+  },
+  {
+   "name": "09-Archive-lock-record.txt",
+   "size": 624,
+   "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+   "role": "source document"
+  },
+  {
+   "name": "10-Restore-exercise-register.xlsx",
+   "size": 4313,
+   "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+   "role": "source document"
+  },
+  {
+   "name": "K01-Controlled-register.pdf",
+   "size": 2741,
+   "sha256": "c9a72284121e2db9079b8412190f8fcdb9cf7515990c4b30a93675f5d7d07886",
+   "role": "source document"
+  },
+  {
+   "name": "K02-DAT-118-rev05.pdf",
+   "size": 2466,
+   "sha256": "a6e62203062d3a6abcdabe94120d56a5333dddd23df47fbdfc742947958c41ba",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "K03-DAT-118-rev04.pdf",
+   "size": 2263,
+   "sha256": "bbd5be3ec47f09277172d4e8e8fd3524082c83a5cfc516ace07675168addda51",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "K04-REC-226-rev03.pdf",
+   "size": 2467,
+   "sha256": "54f3a1d37c3d8fcd697ad860962ef32965156a57dd726721df6da66539d2ef53",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "K05-ACK-319-rev02.pdf",
+   "size": 2663,
+   "sha256": "bc87f1fe180d185243e5ed36e47b93727c3e43136c0eb4221688183aaa369c1d",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "K06-CTL-451-rev01.pdf",
+   "size": 2522,
+   "sha256": "5e55fc8ada2cd397c9735f2b30bbf1a9d8230187e57a2dd19b632d824afc24cd",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "01-Restricted-handover-assessment.docx",
+   "size": 41033,
+   "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd",
+   "role": "artifact under review"
+  }
+ ],
+ "caseFiles": [
+  {
+   "name": "01-Restricted-handover-assessment.docx",
+   "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd",
+   "role": "evidence"
+  },
+  {
+   "name": "02-Release-work-order.txt",
+   "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+   "role": "evidence"
+  },
+  {
+   "name": "03-Sender-transfer-log.txt",
+   "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+   "role": "evidence"
+  },
+  {
+   "name": "04-Receiver-operations-log.txt",
+   "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+   "role": "evidence"
+  },
+  {
+   "name": "05-Transfer-desk-correspondence.txt",
+   "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+   "role": "evidence"
+  },
+  {
+   "name": "06-Lane-operations-guide.txt",
+   "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+   "role": "evidence"
+  },
+  {
+   "name": "07-Partner-broker-overview.txt",
+   "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+   "role": "evidence"
+  },
+  {
+   "name": "08-Directory-and-handover-notice.txt",
+   "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+   "role": "evidence"
+  },
+  {
+   "name": "09-Archive-lock-record.txt",
+   "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+   "role": "evidence"
+  },
+  {
+   "name": "10-Restore-exercise-register.xlsx",
+   "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+   "role": "evidence"
+  },
+  {
+   "name": "K01-Controlled-register.pdf",
+   "sha256": "c9a72284121e2db9079b8412190f8fcdb9cf7515990c4b30a93675f5d7d07886",
+   "role": "reference"
+  },
+  {
+   "name": "K02-DAT-118-rev05.pdf",
+   "sha256": "a6e62203062d3a6abcdabe94120d56a5333dddd23df47fbdfc742947958c41ba",
+   "role": "reference"
+  },
+  {
+   "name": "K03-DAT-118-rev04.pdf",
+   "sha256": "bbd5be3ec47f09277172d4e8e8fd3524082c83a5cfc516ace07675168addda51",
+   "role": "reference"
+  },
+  {
+   "name": "K04-REC-226-rev03.pdf",
+   "sha256": "54f3a1d37c3d8fcd697ad860962ef32965156a57dd726721df6da66539d2ef53",
+   "role": "reference"
+  },
+  {
+   "name": "K05-ACK-319-rev02.pdf",
+   "sha256": "bc87f1fe180d185243e5ed36e47b93727c3e43136c0eb4221688183aaa369c1d",
+   "role": "reference"
+  },
+  {
+   "name": "K06-CTL-451-rev01.pdf",
+   "sha256": "5e55fc8ada2cd397c9735f2b30bbf1a9d8230187e57a2dd19b632d824afc24cd",
+   "role": "reference"
+  }
+ ],
+ "findingsStatus": "complete",
+ "findingsError": null,
+ "findingsSha256": "b56544ecac44736ee7676d22621266d8ff9c89bb172ec4a0f33d6820cf512a44"
+}

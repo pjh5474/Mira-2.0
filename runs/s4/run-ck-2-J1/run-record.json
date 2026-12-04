@@ -1,0 +1,217 @@
+{
+ "runId": "judge-612df2d8-c672-47c1-b93d-83c64997f7c2",
+ "task": "document-review",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "02-Release-work-order.txt",
+   "size": 970,
+   "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+   "role": "source document"
+  },
+  {
+   "name": "03-Sender-transfer-log.txt",
+   "size": 671,
+   "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+   "role": "source document"
+  },
+  {
+   "name": "04-Receiver-operations-log.txt",
+   "size": 700,
+   "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+   "role": "source document"
+  },
+  {
+   "name": "05-Transfer-desk-correspondence.txt",
+   "size": 887,
+   "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+   "role": "source document"
+  },
+  {
+   "name": "06-Lane-operations-guide.txt",
+   "size": 484,
+   "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+   "role": "source document"
+  },
+  {
+   "name": "07-Partner-broker-overview.txt",
+   "size": 668,
+   "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+   "role": "source document"
+  },
+  {
+   "name": "08-Directory-and-handover-notice.txt",
+   "size": 691,
+   "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+   "role": "source document"
+  },
+  {
+   "name": "09-Archive-lock-record.txt",
+   "size": 624,
+   "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+   "role": "source document"
+  },
+  {
+   "name": "10-Restore-exercise-register.xlsx",
+   "size": 4313,
+   "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+   "role": "source document"
+  },
+  {
+   "name": "K01-Controlled-register.pdf",
+   "size": 2741,
+   "sha256": "c9a72284121e2db9079b8412190f8fcdb9cf7515990c4b30a93675f5d7d07886",
+   "role": "source document"
+  },
+  {
+   "name": "K02-DAT-118-rev05.pdf",
+   "size": 2466,
+   "sha256": "a6e62203062d3a6abcdabe94120d56a5333dddd23df47fbdfc742947958c41ba",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "K03-DAT-118-rev04.pdf",
+   "size": 2263,
+   "sha256": "bbd5be3ec47f09277172d4e8e8fd3524082c83a5cfc516ace07675168addda51",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "K04-REC-226-rev03.pdf",
+   "size": 2467,
+   "sha256": "54f3a1d37c3d8fcd697ad860962ef32965156a57dd726721df6da66539d2ef53",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "K05-ACK-319-rev02.pdf",
+   "size": 2663,
+   "sha256": "bc87f1fe180d185243e5ed36e47b93727c3e43136c0eb4221688183aaa369c1d",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "K06-CTL-451-rev01.pdf",
+   "size": 2522,
+   "sha256": "5e55fc8ada2cd397c9735f2b30bbf1a9d8230187e57a2dd19b632d824afc24cd",
+   "role": "requirement for this review (normative source: states what must be done, included or true)"
+  },
+  {
+   "name": "01-Restricted-handover-assessment.docx",
+   "size": 41033,
+   "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd",
+   "role": "artifact under review"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "kind": "deliverable",
+   "size": 17267,
+   "sha256": "4c574c51417de2b4c529a2cfbb45714fe3e3e5d32f9a7c7d0e8f01152722522b",
+   "r2Key": "runs/judge-612df2d8-c672-47c1-b93d-83c64997f7c2/artifacts/findings.json",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "findings.md",
+   "kind": "deliverable",
+   "size": 6243,
+   "sha256": "7efb19862df3d30081ca6e2175ebb2d2344f82550d72b4f3d58876e134fd3dd8",
+   "r2Key": "runs/judge-612df2d8-c672-47c1-b93d-83c64997f7c2/artifacts/findings.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "01-Restricted-handover-assessment.pdf",
+   "kind": "intermediate",
+   "size": 113573,
+   "sha256": "05a627414fea163f4c6e7ba5327ac8b133560df553b4aebe68144e86278e72a3",
+   "r2Key": "runs/judge-612df2d8-c672-47c1-b93d-83c64997f7c2/intermediate/01-Restricted-handover-assessment.pdf",
+   "signatureOk": true,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 16,
+   "outputTokens": 9158,
+   "costUsd": 0.1994344,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 16,
+   "outputTokens": 9158,
+   "cacheReadTokens": 126312,
+   "cacheCreationTokens": 33024,
+   "messages": 8
+  }
+ },
+ "toolCalls": 9,
+ "timings": {
+  "createdAt": 1796361535613,
+  "submittedAt": 1796361539724,
+  "seeded": "off",
+  "harnessSubmitAt": 1796361539724,
+  "stagedAt": 1796361544249,
+  "stageMs": 3025,
+  "settledAt": 1796361618722,
+  "collectedAt": 1796361624585,
+  "probeMs": 2894,
+  "startup": {
+   "containerStartAt": 1796361540,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 0,
+  "collectMs": 2318
+ },
+ "judge": null,
+ "role": "judge",
+ "caseId": "case-25e4012d-9039-4ef2-9fc8-beb2cf015357",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+   "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+   "role": "judge"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "judge",
+    "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+    "skills": [
+     "document-review"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocument-review\ndocx\npdf\nxlsx\n--- init\n2420.46 4812.53\nlog_mtime= now=1796361621\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.2363392,
+ "sessionTrace": "05:19:05.399 TOOL Bash {\"command\": \"d=/workspace/runs/judge-612df2d8-c672-47c1-b93d-83c64997f7c2; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d $d/input\", \"timeout\": 600000}\n05:19:05.660 RESULT Bash took_s 0.26  \n05:19:07.365 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/; cat BRIEF.md; cat /workspace/.claude/skills/document-review/SKILL.md 2>/dev/null | head -100; find / -path /proc -prune -o -name SKILL.md -path '*document-rev\n05:19:07.919 RESULT Bash took_s 0.55  \n05:19:09.537 TOOL Bash {\"command\": \"cat /home/agent/.claude/skills/document-review/SKILL.md; ls /home/agent/.claude/skills/document-review/\"}\n05:19:09.594 RESULT Bash took_s 0.06  \n05:19:11.201 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; for f in 0[2-9]*.txt; do echo \\\"=== $f\\\"; cat $f; done; for f in K*.pdf; do echo \\\"=== $f\\\"; pdftotext -layout $f -; done\"}\n05:19:11.663 RESULT Bash took_s 0.46  \n05:19:12.111 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; python3 -c \\\"\\nimport openpyxl\\nwb=openpyxl.load_workbook('10-Restore-exercise-register.xlsx')\\nfor ws in wb:\\n  print(ws.title)\\n  for r in ws.iter_rows\n05:19:15.091 RESULT Bash took_s 2.98  \n05:19:27.916 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/; python3 - <<'E'\\nimport re,zipfile\\ns=open('input/03-Sender-transfer-log.txt').read()\\nt=re.sub('<[^>]+>','',zipfile.ZipFile('input/01-Restricted-handover-ass\n05:19:31.087 RESULT Bash took_s 3.17  \n05:19:35.362 SAY Status: I've read all the sources and the draft, and I'm now looking at the rendered pages before writing the findings.\n05:19:35.910 TOOL Read {\"file_path\": \"/workspace/runs/judge-612df2d8-c672-47c1-b93d-83c64997f7c2/work/pg-1.png\"}\n05:19:35.951 RESULT Read took_s 0.04 IMAGE \n05:19:36.227 TOOL Read {\"file_path\": \"/workspace/runs/judge-612df2d8-c672-47c1-b93d-83c64997f7c2/work/pg-4.png\"}\n05:19:36.283 RESULT Read took_s 0.06 IMAGE \n05:20:11.008 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/; python3 - <<'E'\\nimport json\\nA=\\\"01-Restricted-handover-assessment.docx\\\"\\ndef ev(f,l,q=None,o=None):\\n    d={\\\"file\\\":f,\\\"location\\\":l}\\n    if q:d[\\\"quote\\\n05:20:11.138 RESULT Bash took_s 0.13  \n05:20:18.387 SAY I reviewed the draft against the sources and wrote 12 findings: 8 confirmed defects and 4 verification requests. I did not modify anything in `input/`.  **Confi\n05:19:05.399 USAGE GdWmor in 2 out 153 cache_read 0 cache_create 9126\n05:19:07.365 USAGE 5wbfkT in 2 out 150 cache_read 9126 cache_create 1244\n05:19:09.537 USAGE ex4T4V in 2 out 91 cache_read 10370 cache_create 1370\n05:19:12.111 USAGE GYiLhS in 2 out 337 cache_read 11740 cache_create 5075\n05:19:27.916 USAGE g5X4mk in 2 out 1577 cache_read 16815 cache_create 7724\n05:19:36.227 USAGE MYDdbz in 2 out 392 cache_read 24539 cache_create 1773\n05:20:11.008 USAGE hUQaQQ in 2 out 5505 cache_read 26312 cache_create 1098\n05:20:18.387 USAGE 9BpYWQ in 2 out 953 cache_read 27410 cache_create 5614\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/752ba735-754f-49f2-a748-72ed8b3be081.jsonl first 2026-12-04T05:19:02.610Z last 2026-12-04T05:20:18.387Z span_s 75.8 model_messages 8 tools {\"Bash\": 7, \"Read\": 2}\n",
+ "traceKeys": [
+  "runs/judge-612df2d8-c672-47c1-b93d-83c64997f7c2/trace/session-0.jsonl"
+ ],
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.20160820000000002,
+  "lastAt": 1796361615340
+ }
+}
