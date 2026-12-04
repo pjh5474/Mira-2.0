@@ -19,9 +19,8 @@
 
 **Commits.**
 
-- Code and regressions: the "Slice 1 closure corrections" commit that follows `fcbf03a`.
-- Documentation: the docs commit that follows it.
-- Use `git log fcbf03a..` to list both. The code diff is `git diff fcbf03a <code commit> -- src scripts`.
+- Code and regressions: `369f37d`. Diff: `git diff fcbf03a 369f37d -- src scripts`.
+- Documentation: `fa41487`.
 
 **Decisions.** Recorded in [ADR-63](../decisions.md#adr-63-slice-1-closure-corrections-contract-level-2026-12-04).
 
