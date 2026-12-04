@@ -12,12 +12,17 @@
     "bindings": [
       { "name": "ProjectAgent", "class_name": "ProjectAgent" },
       { "name": "DocumentAgent", "class_name": "DocumentAgent" },
-      { "name": "CaseLedger", "class_name": "CaseLedger" }
+      { "name": "CaseLedger", "class_name": "CaseLedger" },
+      // Product Foundation slice 1: the global directory (identities, organization discovery, institutions) and one system-of-record
+      // store per organization. Neither runs a model or a container.
+      { "name": "MiraDirectory", "class_name": "Directory" },
+      { "name": "MiraOrganization", "class_name": "OrganizationStore" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] },
-    { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] }
+    { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] },
+    { "tag": "v3", "new_sqlite_classes": ["Directory", "OrganizationStore"] }
   ],
 
   // One container per DocumentAgent object. The optional harness manages its own image.
@@ -71,10 +76,13 @@
         "bindings": [
           { "name": "ProjectAgent", "class_name": "ProjectAgent" },
           { "name": "DocumentAgent", "class_name": "DocumentAgent" },
-          { "name": "CaseLedger", "class_name": "CaseLedger" }
+          { "name": "CaseLedger", "class_name": "CaseLedger" },
+          { "name": "MiraDirectory", "class_name": "Directory" },
+          { "name": "MiraOrganization", "class_name": "OrganizationStore" }
         ]
       },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }, { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] }],
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }, { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] },
+        { "tag": "v3", "new_sqlite_classes": ["Directory", "OrganizationStore"] }],
       "containers": [{
         "class_name": "DocumentAgent",
         "scheduling_policy": "durable_object",

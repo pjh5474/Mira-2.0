@@ -5,6 +5,7 @@ import { productionAttempts, productionAttemptState, type CaseFile, type CaseSta
 import { ORIGINAL_FILE_BYTES } from "../runtime/document-reader";
 import { workspaceProfile } from "../runtime/think-accounting";
 import { BLOCKING_CONFLICTS, type OutputBinding, type ProposalFile } from "./output-binding";
+import { RequiredContent, REQUIRED_CONTENT_FILE } from "./required-content";
 
 export const WRITER_ARTIFACT_BYTES = MAX_FILE_BYTES;
 export const WRITER_INPUT_BYTES = 100 * 1024 * 1024;
@@ -32,7 +33,9 @@ export const ProductionInput = z.strictObject({
   /** Declares a layout or formatting task that needs no original evidence. Absent on evidence-dependent production. */
   formattingOnly: z.literal(true).optional(),
   /** The DOCX template this output is bound to (a template among the staged files), or null for none. Omitted: bound only when unambiguous. */
-  template: name.nullable().optional()
+  template: name.nullable().optional(),
+  /** Required-content contract (S4 VEILWATER correction). Optional; when absent the proposal content, and so its digest, is unchanged. */
+  requiredContent: RequiredContent.optional()
 });
 export type ProductionInput = z.infer<typeof ProductionInput>;
 /** Non-template sources the brief names or Think read in the proposing turn, but which the Writer will not receive. Shown to the owner and the Writer. */
@@ -76,7 +79,7 @@ export function productionScope(input: Pick<ProductionInput, "instructions" | "f
 }
 
 /** Version of the platform's Writer instruction wrapper. A proposal digest pins the brief, not this wrapper. */
-export const WRITER_INSTRUCTIONS_VERSION = "2026-12-03.3";
+export const WRITER_INSTRUCTIONS_VERSION = "2026-12-04.1"; // + required-content rule and ledger
 
 export const proposalIdOf = (proposal: Pick<ProductionProposal, "runId" | "proposalId">) => proposal.proposalId ?? proposal.runId;
 
@@ -123,6 +126,16 @@ export async function productionResult(env: Env, state: CaseState, proposal: Pro
   if (storedOutput?.size !== output.size || storedOutput.customMetadata?.sha256 !== output.sha256) {
     return { state: "missing_output" as const, runId: id };
   }
+  // The Writer's required-content ledger: a report for review, read as text here; the product assesses it against the document.
+  const required = artifacts.find((item) => item.name === REQUIRED_CONTENT_FILE);
+  let requiredContentReport: string | null = null;
+  if (required?.r2Key.startsWith(expectedPrefix) && required.size <= 200_000) {
+    const stored = await env.MIRA_FILES.get(required.r2Key);
+    const bytes = stored?.size === required.size ? await stored.arrayBuffer() : undefined;
+    if (bytes && await sha256Hex(new Uint8Array(bytes)) === required.sha256) {
+      try { requiredContentReport = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { /* unreadable: not reported */ }
+    }
+  }
   let findings: string | null = null;
   if (notes?.r2Key.startsWith(expectedPrefix) && notes.size <= 8192) {
     const stored = await env.MIRA_FILES.get(notes.r2Key);
@@ -133,12 +146,13 @@ export async function productionResult(env: Env, state: CaseState, proposal: Pro
   }
   const file = { name: output.name, sha256: output.sha256, size: output.size,
     downloadPath: `/api/studio/cases/${state.id}/runs/${id}/artifacts/${encodeURIComponent(output.name)}` };
-  return { state: "succeeded" as const, runId: id, file, findings, verification: record.verification ?? null,
+  return { state: "succeeded" as const, runId: id, file, findings, requiredContentReport, outputKey: output.r2Key, verification: record.verification ?? null,
     previewable: !!output.previewKey, simulated: record.runtime === "echo" };
 }
 
-export async function writerSource(env: Env, caseId: string, file?: Pick<CaseFile, "key" | "size">) {
-  return !!file?.key.startsWith(`studio/${caseId}/inputs/`) && file.size > 0 && file.size <= WRITER_ARTIFACT_BYTES &&
+/** inputPrefix: the case's source prefix (caseInputPrefix); omitted means the Studio upload prefix of caseId. */
+export async function writerSource(env: Env, caseId: string, file?: Pick<CaseFile, "key" | "size">, inputPrefix = `studio/${caseId}/inputs/`) {
+  return !!file?.key.startsWith(inputPrefix) && file.size > 0 && file.size <= WRITER_ARTIFACT_BYTES &&
     (await env.MIRA_FILES.head(file.key))?.size === file.size;
 }
 

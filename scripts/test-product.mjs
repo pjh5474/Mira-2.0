@@ -1,0 +1,485 @@
+// Product Foundation slice 1: focused tests for authorization, tenancy, version identity, conversation context, execution boundaries
+// and the required-content correction. The REAL Worker entry (src/index.ts), product API, Organization and Directory stores, CaseLedger
+// and Studio case engine run under Node with the existing shim: node:sqlite stands in for Durable Object SQL storage, a Map for R2, and
+// stubs for Think and the Writer (nothing calls a model; nothing leaves the process). Synthetic data only.
+//   node --import ./scripts/shim/register.mjs scripts/test-product.mjs
+//   npm run test:product
+import { DatabaseSync } from "node:sqlite";
+import { deflateRawSync } from "node:zlib";
+import { createHash, generateKeyPairSync, createSign } from "node:crypto";
+import assert from "node:assert/strict";
+
+// ---- Workers runtime stand-ins ---------------------------------------------------------------------------------------------------------
+globalThis.FixedLengthStream ??= class extends TransformStream { constructor() { super(); } };
+if (!crypto.DigestStream) {
+  crypto.DigestStream = class extends WritableStream {
+    constructor() { const h = createHash("sha256"); let done; const p = new Promise((r) => { done = r; });
+      super({ write(chunk) { h.update(chunk); }, close() { done(new Uint8Array(h.digest()).buffer); } }); this.digest = p; }
+  };
+}
+function sqlStorage() {
+  const db = new DatabaseSync(":memory:");
+  let depth = 0;
+  const sql = { exec(q, ...args) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...args).map((r) => ({ ...r })) : (st.run(...args), []); return { toArray: () => rows }; } };
+  return { sql, transactionSync(fn) { const sp = `sp${depth++}`; db.exec(`SAVEPOINT ${sp}`); try { const r = fn(); db.exec(`RELEASE ${sp}`); return r; } catch (e) { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); throw e; } finally { depth--; } } };
+}
+function kvStorage() {
+  const m = new Map();
+  const s = { get: async (k) => (m.has(k) ? structuredClone(m.get(k)) : undefined), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async (k) => m.delete(k),
+    deleteAll: async () => m.clear(), list: async () => new Map(m) };
+  s.transaction = async (fn) => fn(s);
+  return s;
+}
+const R2 = new Map();
+async function bytesOf(v) {
+  if (v instanceof Uint8Array) return v;
+  if (v instanceof ArrayBuffer) return new Uint8Array(v);
+  if (typeof v === "string") return new TextEncoder().encode(v);
+  return new Uint8Array(await new Response(v).arrayBuffer());
+}
+const MIRA_FILES = {
+  async put(key, v, opts) { const b = await bytesOf(v); R2.set(key, { b, meta: opts?.customMetadata ?? {} }); },
+  async get(key) { const o = R2.get(key); return o ? { size: o.b.byteLength, body: new Blob([o.b]).stream(), arrayBuffer: async () => o.b.slice().buffer, text: async () => new TextDecoder().decode(o.b), customMetadata: o.meta } : null; },
+  async head(key) { const o = R2.get(key); return o ? { size: o.b.byteLength, customMetadata: o.meta } : null; },
+  async delete(keys) { for (const k of [keys].flat()) R2.delete(k); },
+  async list({ prefix }) { return { objects: [...R2.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false }; }
+};
+
+// ---- Access: a test team with a real RS256 key; the Worker fetches its JWKS through the (stubbed) network --------------------------------
+const TEAM = "mira-test.cloudflareaccess.com", AUD = "a".repeat(64);
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const jwk = { ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" };
+const b64u = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
+function jwt(claims, { kid = "k1", alg = "RS256", key = privateKey } = {}) {
+  const head = b64u({ alg, kid, typ: "JWT" }), body = b64u(claims);
+  const sig = createSign("RSA-SHA256").update(`${head}.${body}`).sign(key).toString("base64url");
+  return `${head}.${body}.${sig}`;
+}
+const now = () => Math.floor(Date.now() / 1000);
+const tokenFor = (email, extra = {}) => jwt({ iss: `https://${TEAM}`, aud: [AUD], sub: `sub-${email}`, email, exp: now() + 600, iat: now(), ...extra });
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => String(url) === `https://${TEAM}/cdn-cgi/access/certs` ? Response.json({ keys: [jwk] }) : realFetch(url, init);
+
+// ---- the Worker under test --------------------------------------------------------------------------------------------------------------
+const worker = (await import("../src/index.ts")).default;
+const { CaseLedger } = await import("../src/studio/case.ts");
+const { Directory } = await import("../src/product/directory.ts");
+const { OrganizationStore } = await import("../src/product/organization.ts");
+const { verifyAccessToken } = await import("../src/product/access.ts");
+const { assessRequiredContent, requiredContentInstruction } = await import("../src/studio/required-content.ts");
+const { promotionScope, scopeReadable } = await import("../src/product/permissions.ts");
+const { docxText } = await import("../src/product/docx-text.ts");
+const { thinkCoexistenceRefusal, productionStartRefusal } = await import("../src/runtime/execution-policy.ts");
+
+const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
+const think = { asks: [] };
+const writer = { started: [], records: new Map() };
+const env = {
+  MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_MODEL: "claude-sonnet-5-5", MIRA_JUDGE_ENABLED: "true",
+  MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25",
+  MIRA_API_TOKEN: "admin-token", MIRA_STUDIO_TOKEN: "studio-token", MIRA_ACCESS_TEAM_DOMAIN: TEAM, MIRA_ACCESS_AUD: AUD,
+  MIRA_FILES,
+  ProjectAgent: { getByName: (name) => ({
+    ask: async (text, key, task, _repeat, _skill, designated) => { think.asks.push({ name, text, task, designated }); return { accepted: true, thinkRunId: `think-${crypto.randomUUID()}`, submission: { status: "queued" } }; },
+    workspaceHistory: async () => [], workspaceRequest: async () => null, approvals: async () => [],
+    proposalEvidenceScope: async () => ({ scope: {}, templateOnly: false }), requests: async () => [] }) },
+  DocumentAgent: { getByName: (id) => ({
+    status: async () => writer.records.get(id) ?? null, abort: async () => false,
+    startStudio: async (runId, req, opts) => { writer.started.push({ runId, req, opts }); return { status: "staging" }; } }) }
+};
+env.CaseLedger = instances(CaseLedger, kvStorage);
+env.MiraDirectory = instances(Directory, sqlStorage);
+env.MiraOrganization = instances(OrganizationStore, sqlStorage);
+
+const BASE = "https://mira.test";
+async function call(method, path, { as, token, body, raw, headers = {}, bearer } = {}) {
+  const h = { ...headers };
+  if (as) h["cf-access-jwt-assertion"] = tokenFor(as);
+  if (token) h["cf-access-jwt-assertion"] = token;
+  if (bearer) h.authorization = `Bearer ${bearer}`;
+  if (method !== "GET" && !("x-mira-app" in h) && path.startsWith("/api/app/")) h["x-mira-app"] = "1";
+  let payload;
+  if (raw !== undefined) { payload = raw; h["content-length"] = String(raw.byteLength); }
+  else if (body !== undefined) { payload = JSON.stringify(body); h["content-type"] = "application/json"; }
+  const res = await worker.fetch(new Request(BASE + path, { method, headers: h, body: payload }), env);
+  const type = res.headers.get("content-type") ?? "";
+  return { status: res.status, headers: res.headers, data: type.includes("json") ? await res.json() : new Uint8Array(await res.arrayBuffer()) };
+}
+const app = (p) => `/api/app/${p}`;
+let failures = 0, passes = 0;
+async function test(name, fn) {
+  try { await fn(); passes++; console.log(`ok   ${name}`); }
+  catch (e) { failures++; console.log(`FAIL ${name}\n     ${String(e.message).split("\n").slice(0, 14).join("\n     ")}\n     ${e.stack?.split("\n").find((l) => l.includes("test-product")) ?? ""}`); }
+}
+
+// ---- minimal DOCX (a real ZIP with a deflated word/document.xml) -------------------------------------------------------------------------
+function zip(files) {
+  const locals = [], centrals = []; let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const data = Buffer.from(text), comp = deflateRawSync(data), nameB = Buffer.from(name);
+    const crc = (() => { let c, crcv = 0xffffffff; for (const b of data) { c = (crcv ^ b) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcv = (crcv >>> 8) ^ c; } return (crcv ^ 0xffffffff) >>> 0; })();
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(nameB.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(8, 10); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(nameB.length, 28); ch.writeUInt32LE(offset, 42);
+    locals.push(lh, nameB, comp); centrals.push(ch, nameB); offset += 30 + nameB.length + comp.length;
+  }
+  const cd = Buffer.concat(centrals), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(centrals.length / 2, 8); end.writeUInt16LE(centrals.length / 2, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+  return new Uint8Array(Buffer.concat([...locals, cd, end]));
+}
+const docx = (paragraphs) => zip({ "[Content_Types].xml": "<Types/>", "word/document.xml":
+  `<w:document><w:body>${paragraphs.map((p) => `<w:p><w:r><w:t>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</w:t></w:r></w:p>`).join("")}</w:body></w:document>` });
+const sha = (b) => createHash("sha256").update(b).digest("hex");
+
+// =========================================================================================================================================
+// Pure contracts
+// =========================================================================================================================================
+await test("access: a valid token verifies; tampered, expired, wrong audience/issuer, unknown key and alg:none are refused", async () => {
+  const cfg = { teamDomain: TEAM, aud: AUD };
+  const keys = async () => [jwk];
+  assert.equal((await verifyAccessToken(tokenFor("a@x.test"), cfg, keys))?.email, "a@x.test");
+  const good = tokenFor("a@x.test"); const [hh, bb, ss] = good.split(".");
+  assert.equal(await verifyAccessToken(`${hh}.${b64u({ iss: `https://${TEAM}`, aud: [AUD], sub: "evil", email: "a@x.test", exp: now() + 600 })}.${ss}`, cfg, keys), null);
+  assert.equal(await verifyAccessToken(tokenFor("a@x.test", { exp: now() - 5 }), cfg, keys), null);
+  assert.equal(await verifyAccessToken(tokenFor("a@x.test", { aud: ["other"] }), cfg, keys), null);
+  assert.equal(await verifyAccessToken(tokenFor("a@x.test", { iss: "https://evil.cloudflareaccess.com" }), cfg, keys), null);
+  assert.equal(await verifyAccessToken(jwt({ iss: `https://${TEAM}`, aud: [AUD], sub: "s", exp: now() + 60 }, { kid: "k9" }), cfg, keys), null);
+  assert.equal(await verifyAccessToken(`${b64u({ alg: "none", kid: "k1" })}.${bb}.`, cfg, keys), null);
+  const other = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
+  assert.equal(await verifyAccessToken(jwt({ iss: `https://${TEAM}`, aud: [AUD], sub: "s", exp: now() + 60 }, { key: other }), cfg, keys), null);
+  assert.ok(hh);
+});
+
+await test("permissions: personal drafts are owner-only; site limits; blinding; promotion never widens scope", async () => {
+  const p = { restrictBySite: true };
+  const cra = { role: "cra", unblinded: false, sites: ["sA"] }, pm = { role: "pm", unblinded: false, sites: [] };
+  assert.equal(scopeReadable(cra, p, "u1", { kind: "site", siteId: "sA" }, false), true);
+  assert.equal(scopeReadable(cra, p, "u1", { kind: "site", siteId: "sB" }, false), false);
+  assert.equal(scopeReadable(pm, p, "u2", { kind: "site", siteId: "sB" }, false), true);
+  assert.equal(scopeReadable(pm, p, "u2", { kind: "project" }, true), false);
+  assert.equal(scopeReadable(pm, p, "u2", { kind: "user", userId: "u1" }, false), false);
+  assert.equal(scopeReadable(null, p, "u2", { kind: "project" }, false), false);
+  assert.deepEqual(promotionScope([{ kind: "project" }, { kind: "site", siteId: "sA" }]), { kind: "site", siteId: "sA" });
+  assert.equal(promotionScope([{ kind: "site", siteId: "sA" }, { kind: "site", siteId: "sB" }]), null);
+  assert.equal(promotionScope([{ kind: "user", userId: "u1" }]), null);
+});
+
+await test("execution policy: legacy coexistence unchanged; per-role gates Think and the Writer independently", async () => {
+  assert.match(thinkCoexistenceRefusal({ MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true" }), /Think does not run/);
+  assert.equal(thinkCoexistenceRefusal({ MIRA_EXECUTION_POLICY: "per-role", MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true" }), null);
+  assert.match(productionStartRefusal({ MIRA_RUNTIME: "echo" }), /separately authorized Claude mode/);
+  assert.match(productionStartRefusal({ MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "true" }), /separately authorized/);
+  assert.equal(productionStartRefusal({ MIRA_EXECUTION_POLICY: "per-role", MIRA_RUNTIME: "echo", MIRA_THINK_ENABLED: "true" }), null);
+  assert.match(productionStartRefusal({ MIRA_EXECUTION_POLICY: "per-role", MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "false" }), /Paid Writer execution is disabled/);
+});
+
+await test("required content: verified-but-omitted, owner action, document check and an absent ledger are kept distinct", async () => {
+  const contract = [{ item: "reply route", basis: "to_resolve_from_sources", sources: ["11.md"] }, { item: "signature", basis: "owner_reserved" },
+    { item: "visit date", basis: "specified", value: "2026-11-02" }, { item: "monitor name", basis: "to_resolve_from_sources" }];
+  const report = JSON.stringify({ items: [
+    { item: "reply route", status: "placeholder", verifiedInSources: true, sources: [{ file: "11.md" }], reason: "brief said owner completes" },
+    { item: "Signature", status: "placeholder", reason: "owner" },
+    { item: "visit date", status: "included", value: "2026-11-02", location: "para 1" },
+    { item: "monitor name", status: "included", value: "Dr. Nobody" }] });
+  const a = assessRequiredContent(contract, report, "Visit on 2026-11-02 was completed.");
+  const by = Object.fromEntries(a.items.map((i) => [i.item, i]));
+  assert.equal(by["reply route"].attention, "verified_but_omitted");
+  assert.equal(by["signature"].attention, "owner_action");
+  assert.equal(by["visit date"].documentCheck, "found_in_document"); assert.equal(by["visit date"].attention, null);
+  assert.equal(by["monitor name"].documentCheck, "not_found_in_document"); assert.equal(by["monitor name"].attention, "unresolved_mandatory");
+  assert.equal(a.needsAttention, true);
+  assert.ok(a.limitations.some((l) => /not independent proof/.test(l)));
+  const none = assessRequiredContent(contract, null, null);
+  assert.equal(none.reportStatus, "not_reported"); assert.equal(none.needsAttention, true);
+  assert.ok(none.items.every((i) => i.writer.status === "not_reported"));
+  assert.equal(assessRequiredContent([], "{bad", "x").reportStatus, "invalid");
+  assert.match(requiredContentInstruction(contract), /not an owner reservation/);
+});
+
+await test("docx text: the document body of a deflated DOCX is read; anything else is null", async () => {
+  assert.match(await docxText(docx(["Hello & <world>", "Second"])), /Hello & <world>\nSecond/);
+  assert.equal(await docxText(new TextEncoder().encode("not a zip")), null);
+});
+
+// =========================================================================================================================================
+// End to end through the Worker entry
+// =========================================================================================================================================
+const U = { owner: "owner@a.test", admin: "admin@a.test", pm: "pm@a.test", craA: "cra.a@a.test", craA2: "cra.a2@a.test", craB: "cra.b@a.test",
+  viewer: "viewer@a.test", other: "other@a.test", owner2: "owner@b.test" };
+const id = {};
+let orgA, orgB, P1, P2, sA, sB, inst1, inst2;
+
+await test("operator bootstrap: organizations and institutions via the admin token only; it grants no membership", async () => {
+  assert.equal((await call("POST", "/api/admin/product/orgs", { body: { name: "A", ownerEmail: U.owner }, bearer: "studio-token" })).status, 401);
+  inst1 = (await call("POST", "/api/admin/product/institutions", { body: { name: "Synthetic Hospital One", country: "KR" }, bearer: "admin-token" })).data.institutionId;
+  inst2 = (await call("POST", "/api/admin/product/institutions", { body: { name: "Synthetic Hospital Two", country: "KR" }, bearer: "admin-token" })).data.institutionId;
+  const a = await call("POST", "/api/admin/product/orgs", { body: { name: "Org A (synthetic)", ownerEmail: U.owner }, bearer: "admin-token" });
+  assert.equal(a.status, 201); orgA = a.data.orgId;
+  orgB = (await call("POST", "/api/admin/product/orgs", { body: { name: "Org B (synthetic)", ownerEmail: U.owner2 }, bearer: "admin-token" })).data.orgId;
+  // The admin token does not open the product API.
+  assert.equal((await call("GET", app(`orgs/${orgA}/workspace`), { bearer: "admin-token" })).status, 401);
+});
+
+await test("sign-in: no token 401; forged token 401; unconfigured Access 503; state change without the app header 400", async () => {
+  assert.equal((await call("GET", app("me"))).status, 401);
+  assert.equal((await call("GET", app("me"), { token: tokenFor(U.owner, { aud: ["x"] }) })).status, 401);
+  const saved = env.MIRA_ACCESS_AUD; env.MIRA_ACCESS_AUD = "";
+  assert.equal((await call("GET", app("me"), { as: U.owner })).status, 503);
+  env.MIRA_ACCESS_AUD = saved;
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects`), { as: U.owner, body: {}, headers: { "x-mira-app": "0" } })).status, 400);
+});
+
+await test("invitations: explicit, email-bound, single use; an uninvited identity gets no organization", async () => {
+  const me = await call("GET", app("me"), { as: U.owner });
+  assert.equal(me.data.user, null); assert.equal(me.data.invitations.length, 1);
+  const inv = me.data.invitations[0];
+  // Someone else cannot accept the owner's invitation, even knowing its id.
+  assert.equal((await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: U.pm })).status, 404);
+  assert.equal((await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: U.owner })).status, 200);
+  assert.equal((await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: U.owner })).status, 404);
+  id.owner = (await call("GET", app("me"), { as: U.owner })).data.user.id;
+  for (const [k, role] of [["admin", "admin"], ["pm", "member"], ["craA", "member"], ["craA2", "member"], ["craB", "member"], ["viewer", "member"], ["other", "member"]]) {
+    const r = await call("POST", app(`orgs/${orgA}/members`), { as: U.owner, body: { email: U[k], orgRole: role } });
+    assert.equal(r.status, 201, k);
+    const acc = await call("POST", app(`invitations/${orgA}/${r.data.invitationId}/accept`), { as: U[k] });
+    assert.equal(acc.status, 200, k);
+    id[k] = (await call("GET", app("me"), { as: U[k] })).data.user.id;
+  }
+  // Same email domain, never invited: no account, no organization.
+  const stranger = await call("GET", app(`orgs/${orgA}/workspace`), { as: "stranger@a.test" });
+  assert.equal(stranger.status, 403);
+  // Org B owner joins Org B only.
+  const b = (await call("GET", app("me"), { as: U.owner2 })).data.invitations[0];
+  assert.equal((await call("POST", app(`invitations/${orgB}/${b.invitationId}/accept`), { as: U.owner2 })).status, 200);
+  id.owner2 = (await call("GET", app("me"), { as: U.owner2 })).data.user.id;
+  // A member cannot invite; an admin cannot invite an owner.
+  assert.equal((await call("POST", app(`orgs/${orgA}/members`), { as: U.pm, body: { email: "x@a.test" } })).status, 403);
+  assert.equal((await call("POST", app(`orgs/${orgA}/members`), { as: U.admin, body: { email: "x@a.test", orgRole: "owner" } })).status, 400);
+});
+
+await test("projects, sites and assignments follow the role table", async () => {
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects`), { as: U.pm, body: { name: "X", pmUserId: id.pm } })).status, 403);
+  P1 = (await call("POST", app(`orgs/${orgA}/projects`), { as: U.admin, body: { name: "Study ONE (synthetic)", protocol: "SYN-001", blinded: true, restrictBySite: true, pmUserId: id.pm } })).data.projectId;
+  P2 = (await call("POST", app(`orgs/${orgA}/projects`), { as: U.admin, body: { name: "Study TWO (synthetic)", pmUserId: id.other } })).data.projectId;
+  assert.ok(P1 && P2);
+  for (const [k, role] of [["craA", "cra"], ["craA2", "cra"], ["craB", "cra"], ["viewer", "viewer"]]) {
+    assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.pm, body: { userId: id[k], role } })).status, 200);
+  }
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.craA, body: { userId: id.other, role: "pm" } })).status, 403);
+  sA = (await call("POST", app(`orgs/${orgA}/projects/${P1}/sites`), { as: U.pm, body: { institutionId: inst1, siteNumber: "01" } })).data.siteId;
+  sB = (await call("POST", app(`orgs/${orgA}/projects/${P1}/sites`), { as: U.pm, body: { institutionId: inst2, siteNumber: "02" } })).data.siteId;
+  for (const [k, s] of [["craA", sA], ["craA2", sA], ["craB", sB]]) assert.equal((await call("POST", app(`orgs/${orgA}/sites/${s}/assignments`), { as: U.pm, body: { userId: id[k], on: true } })).status, 200);
+  assert.equal((await call("POST", app(`orgs/${orgA}/sites/${sB}/assignments`), { as: U.craA, body: { userId: id.craA, on: true } })).status, 403);
+});
+
+const docs = {};
+async function upload(as, name, bytes, q) {
+  const qs = new URLSearchParams({ name, ...q });
+  return call("PUT", app(`orgs/${orgA}/projects/${P1}/documents?${qs}`), { as, raw: bytes });
+}
+const TEMPLATE = docx(["Visit confirmation letter", "To: [recipient]", "Reply to: [route]"]);
+const NOTES_A = new TextEncoder().encode("Visit notes, site 01. Reply route: synthetic-equipment@site01.test. Visit date 2026-11-02.");
+
+await test("document registry: immutable versions under the organization prefix, scope-checked on write", async () => {
+  const t = await upload(U.craA, "confirmation-form.docx", TEMPLATE, { kind: "template", title: "Confirmation form" });
+  assert.equal(t.status, 201); docs.template = t.data;
+  assert.equal(t.data.sha256, sha(TEMPLATE));
+  assert.ok(R2.has(`org/${orgA}/d/${t.data.documentId}/${t.data.versionId}/confirmation-form.docx`));
+  docs.notesA = (await upload(U.craA, "visit-notes-01.md", NOTES_A, { scope: "site", siteId: sA })).data;
+  docs.notesB = (await upload(U.craB, "visit-notes-02.md", new TextEncoder().encode("Site 02 notes"), { scope: "site", siteId: sB })).data;
+  // Cannot place a document in a site one cannot read; a viewer cannot register; a blinded document needs unblinded access.
+  assert.equal((await upload(U.craA, "x.md", new TextEncoder().encode("x"), { scope: "site", siteId: sB })).status, 403);
+  assert.equal((await upload(U.viewer, "x.md", new TextEncoder().encode("x"), {})).status, 403);
+  assert.equal((await upload(U.pm, "unblinded.md", new TextEncoder().encode("arm A"), { blinded: "true" })).status, 403);
+});
+
+await test("isolation: other site, other project, organization admin and another organization see nothing", async () => {
+  const listB = (await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U.craB })).data.documents.map((d) => d.id);
+  assert.ok(!listB.includes(docs.notesA.documentId) && listB.includes(docs.notesB.documentId));
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.notesA.versionId}/content`), { as: U.craB })).status, 404);
+  // The PM is not site-limited.
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.notesA.versionId}/content`), { as: U.pm })).status, 200);
+  for (const who of ["other", "admin", "owner"]) {
+    assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}`), { as: U[who] })).status, 404, who);
+    assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U[who] })).status, 404, who);
+    assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.template.versionId}/content`), { as: U[who] })).status, 404, who);
+  }
+  assert.equal((await call("GET", app(`orgs/${orgA}/workspace`), { as: U.owner2 })).status, 403);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.template.versionId}/content`), { as: U.owner2 })).status, 404);
+  assert.equal((await call("GET", app(`orgs/${orgB}/workspace`), { as: U.owner })).status, 403);
+});
+
+let conv, caseId;
+await test("private conversations: server-set sources; other users, admins and wrong-scope sources are refused", async () => {
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craB, body: { title: "x", versionIds: [docs.notesA.versionId] } })).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.viewer, body: { title: "x", versionIds: [docs.template.versionId] } })).status, 403);
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "Visit 2 confirmation", versionIds: [docs.template.versionId, docs.notesA.versionId] } });
+  assert.equal(r.status, 201); conv = r.data.conversationId;
+  const view = await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA });
+  assert.equal(view.status, 200); caseId = view.data.conversation.caseId;
+  assert.deepEqual(view.data.sources.map((s) => s.name).sort(), ["confirmation-form.docx", "visit-notes-01.md"]);
+  for (const who of ["craA2", "pm", "admin", "owner", "owner2"]) assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U[who] })).status, who === "owner2" ? 404 : 404, who);
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/ask`), { as: U.craA2, body: { text: "hi" } })).status, 404);
+  // The ask reaches Think for this case only, with exactly the conversation's sources designated.
+  const ask = await call("POST", app(`orgs/${orgA}/conversations/${conv}/ask`), { as: U.craA, body: { text: "Draft the visit confirmation letter.", key: "k1" } });
+  assert.equal(ask.status, 202);
+  assert.deepEqual(think.asks.at(-1), { name: caseId, text: "Draft the visit confirmation letter.", task: "workspace", designated: ["confirmation-form.docx", "visit-notes-01.md"] });
+});
+
+await test("studio and operator credentials cannot read or act on a product case or its runs", async () => {
+  assert.equal((await call("GET", `/api/studio/cases/${caseId}`, { bearer: "studio-token" })).status, 404);
+  assert.equal((await call("POST", `/api/studio/cases/${caseId}/ask`, { bearer: "studio-token", body: { text: "x", task: "workspace" } })).status, 404);
+  assert.equal((await call("GET", `/api/admin/ledger/${caseId}`, { bearer: "admin-token" })).status, 404);
+  assert.equal((await call("GET", `/api/admin/think/${caseId}/requests`, { bearer: "admin-token" })).status, 404);
+  assert.equal((await call("POST", "/api/admin/case-purge", { bearer: "admin-token", body: { caseId, confirm: caseId } })).status, 409);
+  assert.equal((await call("POST", "/api/project/ask", { bearer: "admin-token", body: { study: caseId, text: "x" } })).status, 404);
+  const list = await call("GET", "/api/studio/cases", { bearer: "studio-token" });
+  assert.ok(!JSON.stringify(list.data).includes(caseId));
+});
+
+let proposal;
+const THINK_RUN = `think-${crypto.randomUUID()}`;
+await test("execution: approval binds to the exact proposal; legacy policy refuses; viewer and other users cannot start", async () => {
+  const L = env.CaseLedger.getByName(caseId);
+  const c = await L.view();
+  const limits = { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 };
+  assert.ok((await L.reserve({ runId: THINK_RUN, role: "think", label: "turn", task: "clinical-workspace" }, limits)).ok);
+  const snapshot = c.files.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
+  const r = await L.proposeDocument(THINK_RUN, { instructions: "Complete the form as a visit confirmation letter for site 01.", output: "visit-confirmation.docx",
+    files: snapshot.map((f) => f.name), previousProposal: null, template: "confirmation-form.docx",
+    requiredContent: [{ item: "reply route", basis: "to_resolve_from_sources", sources: ["visit-notes-01.md"] }, { item: "signature", basis: "owner_reserved" },
+      { item: "visit date", basis: "specified", value: "2026-11-02" }] }, snapshot);
+  assert.ok(!r.error, r.error);
+  await L.settle(THINK_RUN, { costUsd: 0.001, started: true, outcome: "answered" });
+  const view = await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA });
+  proposal = view.data.proposals[0];
+  assert.equal(proposal.state, "pending"); // ready and never started (Studio engine state)
+  assert.equal(proposal.requiredContent.length, 3);
+  const pid = proposal.proposalId ?? proposal.runId;
+  // Legacy policy (the deployed default): production stays refused in echo mode with Think on.
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: true } })).status, 403);
+  env.MIRA_EXECUTION_POLICY = "per-role";
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA2, body: { sha256: proposal.sha256, reviewed: true } })).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: "0".repeat(64), reviewed: true } })).status, 409);
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: false } })).status, 409);
+  const start = await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: true } });
+  assert.equal(start.status, 202, JSON.stringify(start.data));
+  const w = writer.started.at(-1);
+  assert.equal(w.opts.caseId, caseId);
+  assert.ok(w.req.inputs.every((i) => i.key.startsWith(`org/${orgA}/d/`)), "the Writer stages only registry versions of this organization");
+  assert.match(w.req.instructions, /required-content\.json/);
+  assert.match(w.req.instructions, /not an owner reservation/);
+});
+
+let draftVid, draftDid;
+await test("result: the Writer output becomes a personal, derived draft with the required-content assessment", async () => {
+  const L = env.CaseLedger.getByName(caseId);
+  const runId = writer.started.at(-1).runId;
+  const out = docx(["Visit confirmation letter", "Visit date: 2026-11-02", "Reply to: [owner to complete]", "Signature: [owner]"]);
+  const ledger = new TextEncoder().encode(JSON.stringify({ items: [
+    { item: "reply route", status: "placeholder", verifiedInSources: true, sources: [{ file: "visit-notes-01.md", location: "line 1" }], reason: "left for owner" },
+    { item: "signature", status: "placeholder", reason: "owner signs" },
+    { item: "visit date", status: "included", value: "2026-11-02", location: "para 2" }] }));
+  const art = (name, b) => { const k = `runs/${runId}/artifacts/${name}`; R2.set(k, { b, meta: { sha256: sha(b) } }); return { name, kind: "deliverable", r2Key: k, size: b.byteLength, sha256: sha(b), verifiedInR2: true, signatureOk: true }; };
+  writer.records.set(runId, { runId, caseId, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+    artifacts: [art("visit-confirmation.docx", out), art("required-content.json", ledger), art("notes.md", new TextEncoder().encode("Rendered and checked."))] });
+  await L.settle(runId, { costUsd: 0, started: true, outcome: "collected" });
+  const view = await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA });
+  const d = view.data.proposals[0].draft;
+  assert.equal(d.state, "draft", JSON.stringify(d)); draftVid = d.versionId; draftDid = d.documentId;
+  const again = await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA });
+  assert.equal(again.data.proposals[0].draft.versionId, draftVid, "publication is idempotent per run");
+  const meta = await call("GET", app(`orgs/${orgA}/versions/${draftVid}/meta`), { as: U.craA });
+  assert.equal(meta.status, 200);
+  assert.match(meta.data.notice, /Not approved, issued, released or transmitted/);
+  const items = Object.fromEntries(meta.data.meta.assessment.items.map((i) => [i.item, i]));
+  assert.equal(items["reply route"].attention, "verified_but_omitted");
+  assert.equal(items["signature"].attention, "owner_action");
+  assert.equal(items["visit date"].documentCheck, "found_in_document");
+  assert.equal(meta.data.meta.proposalSha256, proposal.sha256);
+  assert.ok(meta.data.meta.writerInstructions?.version);
+  // Personal: nobody else in the project sees it, whatever their role.
+  for (const who of ["craA2", "pm", "craB", "admin"]) assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/meta`), { as: U[who] })).status, 404, who);
+  const ws = await call("GET", app(`orgs/${orgA}/workspace`), { as: U.craA });
+  assert.ok(ws.data.drafts.some((x) => x.version_id === draftVid && x.needsAttention === true));
+});
+
+await test("draft export is audited and labelled as a draft; content review is not approval", async () => {
+  const ex = await call("GET", app(`orgs/${orgA}/versions/${draftVid}/export`), { as: U.craA });
+  assert.equal(ex.status, 200);
+  assert.match(decodeURIComponent(ex.headers.get("content-disposition")), /DRAFT - visit-confirmation\.docx/);
+  assert.match(ex.headers.get("x-mira-status"), /Draft for review/);
+  // A source document cannot be "exported" as a draft.
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.template.versionId}/export`), { as: U.craA })).status, 403);
+  assert.equal((await call("POST", app(`orgs/${orgA}/versions/${draftVid}/review`), { as: U.craA, body: { note: "Checked the ledger; route still open." } })).status, 200);
+  const audit = await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm });
+  const actions = audit.data.events.map((e) => e.action);
+  for (const a of ["draft.export", "draft.content_review", "draft.publish", "execution.approve", "conversation.create"]) assert.ok(actions.includes(a), a);
+  assert.ok(!actions.includes("approval") && !actions.includes("release"));
+  // CRAs cannot read project audit; organization admins read metadata only.
+  assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.craA })).status, 403);
+  const orgAudit = await call("GET", app(`orgs/${orgA}/audit`), { as: U.admin });
+  assert.equal(orgAudit.status, 200); assert.ok(orgAudit.data.events.every((e) => !("detail" in e)));
+});
+
+await test("sharing promotes to the narrowest source scope: site 01 members see it, site 02 does not", async () => {
+  assert.equal((await call("POST", app(`orgs/${orgA}/documents/${draftDid}/share`), { as: U.craA2 })).status, 404);
+  const s = await call("POST", app(`orgs/${orgA}/documents/${draftDid}/share`), { as: U.craA });
+  assert.equal(s.status, 200); assert.deepEqual(s.data.scope, { kind: "site", siteId: sA });
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/meta`), { as: U.craA2 })).status, 200);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/meta`), { as: U.craB })).status, 404);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/meta`), { as: U.pm })).status, 200);
+});
+
+await test("usage is attributed per run to organization, project, user and conversation", async () => {
+  const u = await call("GET", app(`orgs/${orgA}/projects/${P1}/usage`), { as: U.pm });
+  assert.ok(u.data.rows.some((r) => r.user_id === id.craA && r.role === "writer"));
+  assert.ok(u.data.rows.some((r) => r.user_id === id.craA && r.role === "think"));
+  const mine = await call("GET", app(`orgs/${orgA}/projects/${P1}/usage`), { as: U.craA });
+  assert.ok(mine.data.rows.every((r) => !("user_id" in r)));
+});
+
+await test("unblinding: only a delegated authority grants it, never to itself; PM status alone is not enough", async () => {
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/unblinded`), { as: U.pm, body: { userId: id.craA2, on: true } })).status, 403);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/unblinding-authority`), { as: U.admin, body: { userId: id.pm, on: true } })).status, 403);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/unblinding-authority`), { as: U.owner, body: { userId: id.pm, on: true } })).status, 200);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/unblinded`), { as: U.pm, body: { userId: id.pm, on: true } })).status, 403);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/unblinded`), { as: U.pm, body: { userId: id.craA2, on: true } })).status, 200);
+  const b = await upload(U.craA2, "allocation.md", new TextEncoder().encode("synthetic allocation"), { blinded: "true", scope: "site", siteId: sA });
+  assert.equal(b.status, 201);
+  for (const who of ["craA", "pm"]) assert.equal((await call("GET", app(`orgs/${orgA}/versions/${b.data.versionId}/content`), { as: U[who] })).status, 404, who);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${b.data.versionId}/content`), { as: U.craA2 })).status, 200);
+});
+
+await test("revocation: removing a site assignment locks the conversation for good and hides derived drafts", async () => {
+  assert.equal((await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA, on: false } })).status, 200);
+  const v = await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA });
+  assert.equal(v.status, 409); assert.match(v.data.reason, /source/);
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/ask`), { as: U.craA, body: { text: "and now?" } })).status, 409);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/meta`), { as: U.craA })).status, 404, "a derived draft follows its sources' access");
+  // Re-assignment does not reopen the old context.
+  await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA, on: true } });
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA })).status, 409);
+});
+
+await test("organization removal ends all access; conversation deletion removes it from every product view", async () => {
+  const c2 = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "temp", versionIds: [docs.template.versionId] } });
+  assert.equal(c2.status, 201);
+  assert.equal((await call("DELETE", app(`orgs/${orgA}/conversations/${c2.data.conversationId}`), { as: U.craA })).status, 404);
+  assert.equal((await call("DELETE", app(`orgs/${orgA}/conversations/${c2.data.conversationId}`), { as: U.craA2 })).status, 200);
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${c2.data.conversationId}`), { as: U.craA2 })).status, 404);
+  assert.ok(!(await call("GET", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2 })).data.conversations.some((c) => c.id === c2.data.conversationId));
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${id.craB}/status`), { as: U.admin, body: { status: "removed" } })).status, 200);
+  assert.equal((await call("GET", app(`orgs/${orgA}/workspace`), { as: U.craB })).status, 403);
+  assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U.craB })).status, 404);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.notesB.versionId}/content`), { as: U.craB })).status, 404);
+});
+
+await test("the product page is served with a strict policy and no secret", async () => {
+  const r = await call("GET", "/app");
+  assert.equal(r.status, 200); assert.match(r.headers.get("content-security-policy"), /default-src 'none'/);
+  const js = new TextDecoder().decode((await call("GET", "/app/app.js")).data);
+  assert.ok(!/innerHTML/.test(js) && !/token/i.test(js.replace(/x-mira-app/g, "")));
+});
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

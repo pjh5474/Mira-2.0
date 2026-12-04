@@ -63,8 +63,14 @@ export interface RevisionInputs {
   /** Approved modification scope: finding id and the approved affectedLocations indices ("finding" when the finding has no locations). */
   approved: { id: string; locations: number[] | "finding" }[];
 }
+/**
+ * Product Foundation: a case created by the product as the work session behind one private conversation. Its files are references to
+ * registry document versions under the organization's prefix (never copies), and the Studio routes refuse it (tenant content).
+ */
+export interface CaseTenant { orgId: string; projectId: string; userId: string; conversationId: string; inputPrefix: string }
 export interface CaseState {
   id: string; title: string; createdAt: number;
+  tenant?: CaseTenant;
   acks: { id: string; at: number; expiresAt: number; remaining: number; text: string }[];
   files: CaseFile[]; runs: CaseRun[];
   /** An evaluation baseline: the purge route refuses it (set when a preserved run is imported). */
@@ -72,6 +78,9 @@ export interface CaseState {
 }
 export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number }
 export interface BudgetView { perCaseUsd: number; spentUsd: number; reservedUsd: number; remainingUsd: number; unreconciled: boolean; estimate: true }
+
+/** Where this case's source files may live: the Studio upload prefix, or for a product case its organization's document prefix. */
+export const caseInputPrefix = (c: { id: string; tenant?: CaseTenant }) => c.tenant ? c.tenant.inputPrefix : `studio/${c.id}/inputs/`;
 
 export const round = (n: number) => Math.round(n * 1e6) / 1e6; // micro-dollar precision: sub-cent Think requests must not round to zero
 

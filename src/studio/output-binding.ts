@@ -30,7 +30,7 @@ export type OutputPlan =
 export interface StagedRef { name: string; sha256?: string | null; role?: string }
 
 /** Deliverables the platform itself defines; never "unexpected", never template-verified. */
-export const SUPPLEMENTARY_OUTPUTS = ["notes.md", "revision-notes.md", "blocking-conflicts.md", "findings.json", "findings.md"];
+export const SUPPLEMENTARY_OUTPUTS = ["notes.md", "revision-notes.md", "blocking-conflicts.md", "findings.json", "findings.md", "required-content.json"];
 /** A Writer that cannot complete work without resolving a material conflict writes this file; the platform then reports the run as blocked. */
 export const BLOCKING_CONFLICTS = "blocking-conflicts.md";
 /** The verbatim user request, staged as context (never as an instruction source). */
@@ -181,7 +181,7 @@ export function verificationPlan(plan: OutputPlan | undefined, staged: StagedRef
 export interface DesignatableFile { name: string; size: number; sha256: string; role: string; key: string }
 
 /** Validates a per-request designation against the route's case files. Refuses with the full list; never trims. */
-export function checkDesignation(raw: unknown, files: DesignatableFile[], limits: { maxFiles: number; maxBytes: number; maxFileBytes: number }, caseId: string):
+export function checkDesignation(raw: unknown, files: DesignatableFile[], limits: { maxFiles: number; maxBytes: number; maxFileBytes: number }, caseId: string, inputPrefix?: string):
   { ok: true; designated: string[] } | Fail {
   if (raw === undefined) return { ok: true, designated: [] };
   if (!Array.isArray(raw) || raw.some((x) => typeof x !== "string")) return { ok: false, status: 400, error: "designated must be a list of case file names" };
@@ -191,7 +191,7 @@ export function checkDesignation(raw: unknown, files: DesignatableFile[], limits
   const unknown = names.filter((n) => !files.some((f) => f.name === n));
   if (unknown.length) return { ok: false, status: 400, error: "designated files must be files of this case", names: unknown.slice(0, 20) };
   const picked = names.map((n) => files.find((f) => f.name === n)!);
-  const unusable = picked.filter((f) => !f.key.startsWith(`studio/${caseId}/inputs/`) || f.size <= 0 || f.size > limits.maxFileBytes).map((f) => f.name);
+  const unusable = picked.filter((f) => !f.key.startsWith(inputPrefix ?? `studio/${caseId}/inputs/`) || f.size <= 0 || f.size > limits.maxFileBytes).map((f) => f.name);
   if (unusable.length) return { ok: false, status: 400, error: "designated files must be stored case files within the per-file Writer limit", names: unusable.slice(0, 20) };
   // Room is kept for the platform's request.md and one earlier draft, so a designation that is accepted here can always be staged.
   if (names.length > limits.maxFiles - 2) return { ok: false, status: 400, error: `at most ${limits.maxFiles - 2} designated files per request`, names: names.slice(limits.maxFiles - 2) };
@@ -246,8 +246,8 @@ export interface RunAudit {
 }
 
 /** Mechanical origin from the storage key, when a route does not state a more specific one. */
-export function originOfKey(key: string, caseId: string): Origin {
-  return key.startsWith(`studio/${caseId}/inputs/`) ? "case-file" : key.startsWith("runs/") ? "run-artifact" : "platform-generated";
+export function originOfKey(key: string, caseId: string, inputPrefix = `studio/${caseId}/inputs/`): Origin {
+  return key.startsWith(inputPrefix) ? "case-file" : key.startsWith("runs/") ? "run-artifact" : "platform-generated";
 }
 
 export type Correspondence =

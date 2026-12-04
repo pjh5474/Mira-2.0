@@ -146,3 +146,29 @@ Independent E1-L closed as FAIL on lookup accuracy. Use `evals/think-routing/e1l
 - Deployed echo: `npm run test:integration-utility` (needs `MIRA_BASE`, `IN_DIR`). The utility card in the Studio lists utilities from `/api/studio/utilities`; a run is recorded in the case ledger with role `utility`.
 - Think v0 (billed Workers AI) is OFF by default: `npm run mode:think -- --confirm` enables only Think (needs the AI binding and an approved plan, `docs/phase2-experiment-plan.md`); `npm run mode:echo` restores. `node scripts/think-feasibility.mjs --dry` validates the 40-utterance development set without any call.
 
+## Product Foundation slice 1 (local; not deployed)
+
+- **Test:** `npm run test:product`: the real Worker entry, product API, Organization and Directory stores, CaseLedger and case engine under the shim, with `node:sqlite` for Durable Object SQL, a Map for R2, a real RS256 Access token signer and stubbed Think/Writer. No model, no network.
+- **Configuration (per environment, none set yet):** `MIRA_ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`) and `MIRA_ACCESS_AUD` (the Access application's AUD tag). Unset: every `/api/app/*` request is refused with 503; there is no other sign-in path. `MIRA_EXECUTION_POLICY=per-role` switches from the legacy Think/Writer coexistence gate to independent gates; unset keeps the deployed behaviour.
+- **Access application (owner action):** protect `/app` and `/api/app/*` on the Worker hostname with a Cloudflare Access application; Studio (`/`, `/api/studio/*`) and admin routes keep their own tokens and are not part of it.
+- **Deploy note (not authorized yet):** the next deploy carries migration `v3` (`Directory`, `OrganizationStore`, new SQLite classes). It adds classes only; existing Durable Objects are untouched.
+- **Bootstrap (operator, admin token; grants no content access):** `POST /api/admin/product/institutions {name,country}`, `POST /api/admin/product/orgs {name,ownerEmail}` → the owner accepts the invitation at `/app` after signing in with exactly that email.
+
+## Fresh environment in another Cloudflare account (portability inventory)
+
+ADR-60: a company-owned account gets a **fresh deployment**; historical Studio state is not migrated automatically, and existing development resources and evidence are preserved. Nothing below is authorized until separately approved. Application code and the product domain model contain no account, gateway, resource, domain or Access identifiers; everything account-specific is Wrangler configuration, variables or secrets.
+
+| Resource | Where it is configured | Recreate in the new account |
+| --- | --- | --- |
+| Worker (`mira`, `mira-dev`; future staging/production as separate `env` blocks) | `wrangler.jsonc` `name`, `env.*` | Deploy the same code with a new `env` block per environment |
+| Durable Object classes `ProjectAgent`, `DocumentAgent`, `CaseLedger`, `Directory`, `OrganizationStore` | `wrangler.jsonc` bindings and migrations `v1`–`v3` | Created by the first deploy (fresh namespaces, empty state) |
+| R2 bucket (`mira-files`, `mira-files-dev`) | `r2_buckets` | Create a new bucket per environment; no public access |
+| Containers: `DocumentAgent` with reader, writer, judge images | `containers[].images` (registry paths currently contain the **current account ID**) | Rebuild and push the digest-pinned images to the new account's registry (`npm run image:prepare` flow), then update the image references and `MIRA_AGENT_IMAGE_SKILLS` |
+| Workers AI | `ai` binding | Same binding; billing follows the account |
+| AI Gateway (BYOK) | secrets `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN`; `MIRA_BYOK_ALIAS`, `MIRA_THINK_BYOK_ALIAS` | Create the gateway, store provider keys in it, set the secrets per environment, re-attest ([standing attestation](#standing-mira-dev-ai-gateway-attestation) applies to `mira-dev` only) |
+| Cloudflare Access application (product) | `MIRA_ACCESS_TEAM_DOMAIN`, `MIRA_ACCESS_AUD` | Create the Zero Trust team and an application for `/app` and `/api/app/*`; set the two variables |
+| Tokens | secrets `MIRA_API_TOKEN`, `MIRA_STUDIO_TOKEN` | Generate new values per environment (never reuse the current ones) |
+| Version metadata, observability | `version_metadata`, `observability` | Same configuration |
+| Think experiment envelope and budgets | `MIRA_THINK_*`, `MIRA_BUDGET_*` vars | Set per environment |
+
+**Identity across the move.** Mira user and organization IDs are internal and survive any provider change. A directory identity binding records the Access issuer (`https://<team>.cloudflareaccess.com`) and subject; a new Access team means users bind again by accepting invitations (fresh deployment), or, if records are ever migrated, by an explicit, audited rebinding step (not built).

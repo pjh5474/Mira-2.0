@@ -13,7 +13,11 @@ import type { TaskRequest } from "./tasks/types";
 // ContainerEgress adds credentials to model requests outside the container; it must be exported from the main module.
 export { ContainerEgress } from "agents/harness/container";
 import { CaseLedger } from "./studio/case";
-export { CaseLedger, DocumentAgent, ProjectAgent };
+import { Directory } from "./product/directory";
+import { OrganizationStore } from "./product/organization";
+import { handleProduct } from "./product/api";
+import { serveProductStatic } from "./product/static";
+export { CaseLedger, Directory, DocumentAgent, OrganizationStore, ProjectAgent };
 
 const UUID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
 const MAX_UPLOAD = 50 * 1024 * 1024;
@@ -26,13 +30,27 @@ const TYPES: Record<string, string> = {
 
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 
+// Product tenant content (Product Foundation) is never reachable with the Studio or operator credentials: a product case or a run of
+// one answers exactly as an unknown id. Platform operation does not authorize customer-content access.
+async function isTenantCase(env: Env, id: string | undefined): Promise<boolean> {
+  if (!id || !/^case-[0-9a-f-]{36}$/.test(id)) return false;
+  const c = await env.CaseLedger.getByName(id).view().catch(() => null);
+  return !!c?.tenant;
+}
+async function isTenantRun(env: Env, runId: string): Promise<boolean> {
+  const rec = await env.DocumentAgent.getByName(runId).status().catch(() => null);
+  return !!rec?.caseId && await isTenantCase(env, rec.caseId);
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     // Agents are deliberately NOT exposed through routeAgentRequest: every path goes through one of two disjoint auth checks.
     const url = new URL(req.url);
     // 1. The Studio page and its script/style are public static files and contain no secret.
-    const page = serveStatic(req, url.pathname);
+    const page = serveStatic(req, url.pathname) ?? serveProductStatic(req, url.pathname);
     if (page) return page;
+    // 2a. /api/app/* (Product Foundation): ONLY a verified Cloudflare Access identity of a Mira user; neither token opens it.
+    if (url.pathname.startsWith("/api/app/")) return handleProduct(req, env, url);
     // 2. /api/studio/* accepts ONLY the Studio token; the admin token does not open it.
     if (url.pathname.startsWith("/api/studio/")) {
       if (!(await studioAuthorized(req, env))) return json({ error: "unauthorized" }, 401);
@@ -102,6 +120,7 @@ export default {
 
     if (parts[1] === "tasks" && parts[2] && UUID.test(parts[2])) {
       const runId = parts[2];
+      if (await isTenantRun(env, runId)) return json({ error: "unknown run" }, 404);
       const stub = env.DocumentAgent.getByName(runId);
       if (req.method === "GET" && !parts[3]) {
         const rec = await stub.status();
@@ -151,6 +170,7 @@ export default {
     // Operator-only: Think request accounting (case id + think run id). Reconcile applies one audited amount to BOTH ledgers; flush re-delivers any
     // settlement that was not acknowledged; requests lists the structured request records (identities, config, invocations, usage; no prose).
     if (parts[1] === "admin" && parts[2] === "think" && parts[3] && /^case-[0-9a-f-]{36}$/.test(parts[3])) {
+      if (await isTenantCase(env, parts[3])) return json({ error: "not found" }, 404);
       // RPC result types of the request record are deep; the admin routes treat them as JSON.
       const agent = env.ProjectAgent.getByName(parts[3]) as unknown as { requests(): Promise<string[]>; requestRecord(id: string): Promise<unknown>; flushSettlements(): Promise<unknown>; reconcileRequest(a: { runId: string; costUsd: number; reason: string; evidence: string }): Promise<{ ok: boolean }> };
       if (req.method === "GET" && parts[4] === "requests") {
@@ -168,6 +188,7 @@ export default {
 
     // Operator-only read of a case's accounting (runs, spend, uncertain flags, the reconciliation audit records). Admin token only.
     if (parts[1] === "admin" && parts[2] === "ledger" && parts[3] && /^(case-[0-9a-f-]{36}|experiment-[a-z0-9-]{1,30})$/.test(parts[3]) && req.method === "GET") {
+      if (await isTenantCase(env, parts[3])) return json({ error: "ledger_not_found", id: parts[3] }, 404);
       try {
         const view = await env.CaseLedger.getByName(parts[3]).accountingView();
         return view ? json(view) : json({ error: "ledger_not_found", id: parts[3] }, 404);
@@ -179,6 +200,7 @@ export default {
     if (parts[1] === "admin" && parts[2] === "case-purge" && req.method === "POST") {
       const b = (await req.json().catch(() => null)) as { caseId?: string; confirm?: string } | null;
       if (!b?.caseId || !/^case-[0-9a-f-]{36}$/.test(b.caseId) || b.confirm !== b.caseId) return json({ error: "caseId and confirm (same value) required" }, 400);
+      if (await isTenantCase(env, b.caseId)) return json({ error: "unknown case" }, 409);
       let gone: { runIds: string[]; inputKeys: string[] };
       try { gone = await env.CaseLedger.getByName(b.caseId).purge(); } catch (e) { return json({ error: (e as Error).message === "protected_case" ? "protected evaluation baseline: refused" : "unknown case" }, 409); }
       let deleted = 0;
@@ -200,10 +222,31 @@ export default {
     if (parts[1] === "admin" && parts[2] === "import-run" && req.method === "POST") {
       const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; instructions?: string; inputNames?: string[]; spentUsd?: number; role?: "writer" } | null;
       if (!b?.caseId || !b.runId || !b.instructions || !Array.isArray(b.inputNames) || typeof b.spentUsd !== "number") return json({ error: "caseId, runId, instructions, inputNames, spentUsd required" }, 400);
+      if (await isTenantCase(env, b.caseId) || await isTenantRun(env, b.runId)) return json({ error: "not found" }, 404);
       const rec = await env.DocumentAgent.getByName(b.runId).status();
       if (!rec?.artifactsAvailable) return json({ error: "run has no collected artifacts" }, 409);
       await env.CaseLedger.getByName(b.caseId).importRun({ runId: b.runId, role: "writer", label: "imported baseline", task: rec.task, instructions: b.instructions, inputNames: b.inputNames, spentUsd: b.spentUsd });
       return json({ imported: b.runId, artifacts: rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: a.name, sha256: a.sha256 })) });
+    }
+
+    // Platform operator bootstrap for the product (admin token): creates an organization and its first owner's invitation, or a public
+    // institution reference identity. Grants the operator no membership and no access to any organization's content.
+    if (parts[1] === "admin" && parts[2] === "product" && req.method === "POST" && !parts[4]) {
+      const b = (await req.json().catch(() => null)) as { name?: string; ownerEmail?: string; country?: string } | null;
+      const dir = env.MiraDirectory.getByName("directory");
+      if (parts[3] === "orgs") {
+        if (!b?.name?.trim() || !/^[^\s@]+@[^\s@]+$/.test(b.ownerEmail ?? "")) return json({ error: "name and ownerEmail required" }, 400);
+        const orgId = `o-${crypto.randomUUID()}`;
+        const r = await env.MiraOrganization.getByName(orgId).bootstrap(orgId, b.name.trim(), b.ownerEmail!);
+        if (!r.ok) return json({ error: r.error }, r.status);
+        await dir.addOrganization(orgId, b.name.trim().slice(0, 120));
+        await dir.indexInvitation(r.invitationId, b.ownerEmail!, orgId);
+        return json({ orgId, ownerInvitation: r.invitationId }, 201);
+      }
+      if (parts[3] === "institutions") {
+        if (!b?.name?.trim()) return json({ error: "name required" }, 400);
+        return json({ institutionId: await dir.addInstitution(b.name.trim(), b.country ?? null) }, 201);
+      }
     }
 
     // Template snapshot admin (bearer-authed above). The template DO always runs the echo adapter: no model, no credentials.
@@ -221,6 +264,7 @@ export default {
     // Echo-only measurement routes (bearer-authed above; refused unless MIRA_RUNTIME is echo). Fixed actions, no exec passthrough.
     if (parts[1] === "echo" && parts[2] && UUID.test(parts[2]) && parts[3] && req.method === "POST") {
       if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);
+      if (await isTenantRun(env, parts[2])) return json({ error: "not found" }, 404);
       const stub = env.DocumentAgent.getByName(parts[2]);
       switch (parts[3]) {
         case "state": return json(await stub.echoState());
@@ -237,6 +281,7 @@ export default {
     if (req.method === "POST" && parts[1] === "project" && parts[2] === "ask") {
       const body = (await req.json().catch(() => null)) as { study?: string; text?: string; idempotencyKey?: string } | null;
       if (!body?.text) return json({ error: "text required" }, 400);
+      if (await isTenantCase(env, body.study)) return json({ error: "not found" }, 404);
       const stub = env.ProjectAgent.getByName(body.study ?? "default");
       return json(await stub.ask(body.text, body.idempotencyKey ?? crypto.randomUUID()), 202);
     }

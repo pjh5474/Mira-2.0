@@ -41,11 +41,11 @@ export async function inspectOriginalText(bucket: R2Bucket, file: Pick<CaseFile,
 }
 
 /** Old registrations lack a text check. Resolve them without replacing the original or rewriting previous snapshots. */
-export async function checkLegacyText(bucket: R2Bucket, caseId: string, files: CaseFile[]) {
+export async function checkLegacyText(bucket: R2Bucket, caseId: string, files: CaseFile[], inputPrefix = `studio/${caseId}/inputs/`) {
   const checked: CaseFile[] = [];
   for (const file of files) {
     if (file.textReadingIssue === undefined && boundedOriginalText(file.name, file.size)) {
-      const textReadingIssue = file.key.startsWith(`studio/${caseId}/inputs/`) ? await inspectOriginalText(bucket, file) : "source_unavailable";
+      const textReadingIssue = file.key.startsWith(inputPrefix) ? await inspectOriginalText(bucket, file) : "source_unavailable";
       checked.push({ ...file, textReadingIssue });
     } else checked.push(file);
   }
@@ -72,7 +72,7 @@ export const SOURCE_ACCESS_NOTE = "Open a text source with read at its path. Ope
 
 export type WorkspaceSource =Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null; documentId?: string };
 /** `designated`: case file names the user designated for this request (pinned with the snapshot's own entries). Absent without a designation. */
-export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean; designated?: string[] };
+export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean; designated?: string[]; /** Product cases: the organization document prefix (absent: Studio uploads). */ inputPrefix?: string };
 export const DESIGNATION_NOTE = "The user designated the sources marked designated:true for this request. Every document production proposal stages them for the Writer as originals automatically; list other files in files only as additional evidence. Designation does not change what a source is: a template stays a template.";
 
 export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[] {
@@ -100,7 +100,7 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
     if (!info.alias) continue;
     const file = snapshot.files[index]!;
     const rep = file.representation;
-    if (!file.key.startsWith(`studio/${caseId}/inputs/`) || (rep && !rep.key.startsWith(`studio/${caseId}/representations/`))) {
+    if (!file.key.startsWith(snapshot.inputPrefix ?? `studio/${caseId}/inputs/`) || (rep && !rep.key.startsWith(`studio/${caseId}/representations/`))) {
       throw new Error("invalid case source");
     }
     if (rep && (await env.MIRA_FILES.head(file.key))?.size !== file.size) throw new Error("original source is unavailable");
@@ -119,6 +119,6 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
   return catalog;
 }
 
-export const workspaceSnapshot = async (bucket: R2Bucket, { id, title, files }: CaseState, originals = false): Promise<WorkspaceSnapshot> => ({
-  title, files: await checkLegacyText(bucket, id, files), ...(originals ? { originals } : {})
+export const workspaceSnapshot = async (bucket: R2Bucket, { id, title, files, tenant }: CaseState, originals = false): Promise<WorkspaceSnapshot> => ({
+  title, files: await checkLegacyText(bucket, id, files, tenant?.inputPrefix), ...(originals ? { originals } : {}), ...(tenant ? { inputPrefix: tenant.inputPrefix } : {})
 });

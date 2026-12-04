@@ -1,0 +1,332 @@
+// Mira product application (slice 1). One common layout for every role; navigation and actions follow the permissions the server
+// returns (the server decides; the page only hides what the user cannot do). All text is inserted as text, never as HTML.
+"use strict";
+(function () {
+  const shell = document.getElementById("shell");
+  const state = { me: null, orgId: null, ws: null };
+
+  // ---- helpers ------------------------------------------------------------------------------------------------------------------------
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "class") el.className = v;
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+  async function api(path, opts) {
+    const o = opts || {};
+    const res = await fetch("/api/app/" + path, { method: o.method || "GET", credentials: "same-origin",
+      headers: Object.assign({ "x-mira-app": "1" }, o.json !== undefined ? { "content-type": "application/json" } : {}, o.headers || {}),
+      body: o.json !== undefined ? JSON.stringify(o.json) : o.body });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || ("HTTP " + res.status)); e.status = res.status; e.reason = data.reason; throw e; }
+    return data;
+  }
+  const org = (path) => "orgs/" + state.orgId + "/" + path;
+  const date = (t) => t ? new Date(t).toLocaleString("ko-KR") : "";
+  const errBox = (e) => h("p", { class: "err" }, (e && e.message) || String(e), e && e.reason ? " — " + e.reason : "");
+  const ROLE = { pm: "PM", lead_cra: "Lead CRA", cra: "CRA", reviewer: "Reviewer/QA", contributor: "Contributor", viewer: "Viewer", owner: "Owner", admin: "Admin", member: "Member" };
+  const can = (p, a) => !!p && (p.actions || []).includes(a);
+  const orgCan = (a) => !!state.ws && (state.ws.orgActions || []).includes(a);
+  function download(path) { const a = h("a", { href: "/api/app/" + path }); document.body.append(a); a.click(); a.remove(); }
+
+  // ---- layout -------------------------------------------------------------------------------------------------------------------------
+  function layout(active, content) {
+    const link = (href, label) => h("a", { href, class: active === href ? "on" : null }, label);
+    const groups = [h("div", { class: "group" }, "Workspace"), link("#/", "내 업무 공간"),
+      ...(state.ws ? state.ws.projects.map((p) => link("#/p/" + p.id + "/overview", p.name)) : []),
+      h("div", { class: "group" }, "Resources"), link("#/institutions", "기관 목록")];
+    const mgmt = [orgCan("org.members") && link("#/admin/members", "구성원"), orgCan("org.usage") && link("#/admin/usage", "사용량"), orgCan("org.audit") && link("#/admin/audit", "감사 기록")].filter(Boolean);
+    if (mgmt.length) groups.push(h("div", { class: "group" }, "Management"), ...mgmt);
+    const orgs = state.me ? state.me.organizations : [];
+    const side = h("nav", { class: "side" }, h("div", { class: "brand" }, "Mira"),
+      h("div", { class: "org" }, state.ws && state.ws.org ? state.ws.org.name : "", " · ", state.me && state.me.user ? state.me.user.email : ""),
+      orgs.length > 1 ? h("select", { onchange: (ev) => { state.orgId = ev.target.value; localStorage.setItem("mira.org", state.orgId); boot(); } },
+        orgs.map((o) => h("option", { value: o.id, selected: o.id === state.orgId }, o.name))) : null, ...groups);
+    shell.replaceChildren(side, h("main", {}, content));
+  }
+
+  // ---- views --------------------------------------------------------------------------------------------------------------------------
+  function invitationsView() {
+    const invs = state.me.invitations || [];
+    return h("div", {}, h("h1", {}, "Mira"),
+      h("div", { class: "card" }, h("h2", {}, "초대"),
+        invs.length ? h("table", {}, invs.map((i) => h("tr", {}, h("td", {}, i.orgName), h("td", {}, ROLE[i.orgRole] || i.orgRole),
+          h("td", {}, h("button", { onclick: async (ev) => { ev.target.disabled = true; try { await api("invitations/" + i.orgId + "/" + i.invitationId + "/accept", { method: "POST" }); await boot(); } catch (e) { ev.target.after(errBox(e)); } } }, "수락")))))
+          : h("p", { class: "muted" }, "이 계정(" + (state.me.email || "이메일 없음") + ")으로 받은 초대가 없습니다. 조직 관리자에게 초대를 요청하세요.")));
+  }
+
+  function myWorkspace() {
+    const ws = state.ws;
+    const projects = h("div", { class: "card" }, h("h2", {}, "내 프로젝트"),
+      ws.projects.length ? h("table", {}, h("tr", {}, h("th", {}, "프로젝트"), h("th", {}, "프로토콜"), h("th", {}, "역할")),
+        ws.projects.map((p) => h("tr", {}, h("td", {}, h("a", { href: "#/p/" + p.id + "/overview" }, p.name)), h("td", {}, p.protocol || ""), h("td", {}, ROLE[p.role]))))
+        : h("p", { class: "muted" }, "참여 중인 프로젝트가 없습니다."));
+    const sites = ws.sites.length ? h("div", { class: "card" }, h("h2", {}, "배정된 기관"),
+      h("table", {}, ws.sites.map((s) => h("tr", {}, h("td", {}, s.site_number), h("td", {}, s.institution_name))))) : null;
+    const drafts = h("div", { class: "card" }, h("h2", {}, "내 초안"),
+      ws.drafts.length ? h("table", {}, ws.drafts.map((d) => h("tr", {}, h("td", {}, h("a", { href: "#/d/" + d.version_id }, d.title)),
+        h("td", {}, d.needsAttention ? h("span", { class: "pill warn" }, "확인 필요") : h("span", { class: "pill" }, "초안")),
+        h("td", { class: "muted" }, d.scope === "user" ? "개인" : "공유됨"), h("td", { class: "muted" }, date(d.created_at)))))
+        : h("p", { class: "muted" }, "아직 초안이 없습니다."));
+    const convs = h("div", { class: "card" }, h("h2", {}, "최근 대화"),
+      ws.conversations.length ? h("table", {}, ws.conversations.map((c) => h("tr", {}, h("td", {}, h("a", { href: "#/c/" + c.id }, c.title)),
+        h("td", {}, c.status === "locked" ? h("span", { class: "pill bad" }, "잠김") : ""), h("td", { class: "muted" }, date(c.updated_at)))))
+        : h("p", { class: "muted" }, "대화는 프로젝트의 Monitoring에서 시작합니다."));
+    return h("div", {}, h("h1", {}, "내 업무 공간"), h("div", { class: "split" }, h("div", {}, projects, sites), h("div", {}, drafts, convs)));
+  }
+
+  async function projectView(pid, tab) {
+    const ov = await api(org("projects/" + pid));
+    const me = ov.me;
+    const tabs = h("div", { class: "tabs" }, [["overview", "Overview"], ["documents", "Documents"], ["monitoring", "Monitoring"], ["team", "Team"]]
+      .map(([k, l]) => h("a", { href: "#/p/" + pid + "/" + k, class: tab === k ? "on" : null }, l)));
+    const head = h("div", {}, h("h1", {}, ov.project.name, " ", h("span", { class: "pill" }, ROLE[me.role])),
+      h("div", { class: "muted" }, ov.project.protocol || "", ov.project.blinded ? " · 눈가림 프로젝트" : "", ov.project.restrictBySite ? " · 기관별 접근 제한" : ""), tabs);
+    let body;
+    if (tab === "documents") body = await documentsTab(pid, ov);
+    else if (tab === "monitoring") body = await monitoringTab(pid, ov);
+    else if (tab === "team") body = teamTab(pid, ov);
+    else body = await overviewTab(pid, ov);
+    return h("div", {}, head, body);
+  }
+
+  async function overviewTab(pid, ov) {
+    const [docs, convs] = await Promise.all([api(org("projects/" + pid + "/documents")), api(org("projects/" + pid + "/conversations"))]);
+    const drafts = docs.documents.filter((d) => d.kind === "draft");
+    return h("div", { class: "split" },
+      h("div", { class: "card" }, h("h2", {}, "요약"), h("p", {}, "문서 ", docs.documents.length - drafts.length, "건 · 초안 ", drafts.length, "건 · 내 대화 ", convs.conversations.length, "건"),
+        h("p", {}, "기관 ", ov.sites.length, "곳 · 구성원 ", ov.team.length, "명"),
+        h("p", { class: "muted" }, "내 권한: ", (ov.me.actions || []).join(", ") || "없음")),
+      h("div", { class: "card" }, h("h2", {}, "확인이 필요한 초안"),
+        drafts.filter((d) => d.assessment && d.assessment.needsAttention).length
+          ? h("table", {}, drafts.filter((d) => d.assessment && d.assessment.needsAttention).map((d) => h("tr", {}, h("td", {}, h("a", { href: "#/d/" + d.version.id }, d.title)))))
+          : h("p", { class: "muted" }, "없음")));
+  }
+
+  async function documentsTab(pid, ov) {
+    const docs = await api(org("projects/" + pid + "/documents"));
+    const siteName = (id) => { const s = ov.sites.find((x) => x.id === id); return s ? s.site_number + " " + s.institution_name : "기관"; };
+    const list = h("div", { class: "card" }, h("h2", {}, "문서"),
+      docs.documents.length ? h("table", {}, h("tr", {}, h("th", {}, "제목"), h("th", {}, "종류"), h("th", {}, "범위"), h("th", {}, "버전")),
+        docs.documents.map((d) => h("tr", {},
+          h("td", {}, d.kind === "draft" ? h("a", { href: "#/d/" + d.version.id }, d.title) : d.title, d.blinded ? h("span", { class: "pill warn" }, " 비눈가림 전용") : ""),
+          h("td", {}, d.kind === "template" ? "양식" : d.kind === "draft" ? "초안" : "자료"),
+          h("td", {}, d.scope === "site" ? siteName(d.site_id) : d.scope === "user" ? "개인" : "프로젝트"),
+          h("td", {}, h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); download(org("versions/" + d.version.id + "/content")); } }, d.version.name), h("div", { class: "muted" }, "v" + d.version.seq + " · " + d.version.sha256.slice(0, 12))))))
+        : h("p", { class: "muted" }, "볼 수 있는 문서가 없습니다."));
+    if (!can(ov.me, "doc.register")) return list;
+    const file = h("input", { type: "file" }), title = h("input", { type: "text", placeholder: "제목 (선택)" });
+    const kind = h("select", {}, h("option", { value: "source" }, "자료"), h("option", { value: "template" }, "양식"));
+    const scope = h("select", {}, h("option", { value: "project" }, "프로젝트 전체"), ov.sites.map((s) => h("option", { value: "site:" + s.id }, s.site_number + " " + s.institution_name)));
+    const blinded = h("input", { type: "checkbox" }), msg = h("div", {});
+    const upload = h("div", { class: "card" }, h("h2", {}, "문서 등록"), h("p", { class: "muted" }, "합성(가상) 자료만 사용하세요. 실제 임상 자료는 허용되지 않습니다."),
+      h("div", { class: "row" }, file, title, kind, scope, ov.project.blinded ? h("label", { class: "inline" }, blinded, "비눈가림 자료") : null,
+        h("button", { onclick: async (ev) => {
+          const f = file.files[0]; if (!f) return;
+          ev.target.disabled = true; msg.replaceChildren("등록 중…");
+          const sc = scope.value.startsWith("site:") ? { scope: "site", siteId: scope.value.slice(5) } : { scope: "project" };
+          const q = new URLSearchParams(Object.assign({ name: f.name, title: title.value, kind: kind.value, blinded: blinded.checked ? "true" : "false" }, sc));
+          try { await api(org("projects/" + pid + "/documents?" + q), { method: "PUT", body: f }); route(); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; }
+        } }, "등록")), msg);
+    return h("div", {}, list, upload);
+  }
+
+  async function monitoringTab(pid, ov) {
+    const convs = await api(org("projects/" + pid + "/conversations"));
+    const list = h("div", { class: "card" }, h("h2", {}, "내 대화 (나만 볼 수 있음)"),
+      convs.conversations.length ? h("table", {}, convs.conversations.map((c) => h("tr", {}, h("td", {}, h("a", { href: "#/c/" + c.id }, c.title)),
+        h("td", {}, c.status === "locked" ? h("span", { class: "pill bad" }, "잠김: " + (c.status_reason || "")) : ""), h("td", { class: "muted" }, date(c.updated_at)))))
+        : h("p", { class: "muted" }, "방문 확인 서한, 후속 조치 서한 등 기관 대상 문서 작성은 대화에서 시작합니다."));
+    if (!can(ov.me, "assistant.use")) return h("div", {}, list, h("p", { class: "muted" }, "이 역할은 Assistant를 사용할 수 없습니다."));
+    const docs = await api(org("projects/" + pid + "/documents"));
+    const pickable = docs.documents.filter((d) => d.kind !== "draft");
+    const checks = pickable.map((d) => ({ d, box: h("input", { type: "checkbox", value: d.version.id }) }));
+    const title = h("input", { type: "text", placeholder: "예: 2차 방문 확인 서한" }), msg = h("div", {});
+    const start = h("div", { class: "card" }, h("h2", {}, "새 대화"),
+      h("p", { class: "muted" }, "대화에서 사용할 문서를 고르세요. 선택한 문서만 Assistant와 Writer에 제공됩니다."), title,
+      pickable.length ? h("table", {}, checks.map(({ d, box }) => h("tr", {}, h("td", {}, h("label", { class: "inline" }, box, d.title)), h("td", { class: "muted" }, d.kind === "template" ? "양식" : "자료"))))
+        : h("p", { class: "muted" }, "먼저 Documents에서 문서를 등록하세요."),
+      h("button", { onclick: async (ev) => {
+        const ids = checks.filter((c) => c.box.checked).map((c) => c.box.value);
+        if (!ids.length) { msg.replaceChildren(h("p", { class: "err" }, "문서를 하나 이상 고르세요.")); return; }
+        ev.target.disabled = true;
+        try { const r = await api(org("projects/" + pid + "/conversations"), { method: "POST", json: { title: title.value, versionIds: ids } }); location.hash = "#/c/" + r.conversationId; }
+        catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; }
+      } }, "대화 시작"), msg);
+    return h("div", { class: "split" }, list, start);
+  }
+
+  function teamTab(pid, ov) {
+    const me = ov.me, msg = h("div", {});
+    const act = (fn) => async (ev) => { ev.target.disabled = true; try { await fn(); route(); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; } };
+    const team = h("div", { class: "card" }, h("h2", {}, "구성원"), h("table", {}, h("tr", {}, h("th", {}, "구성원"), h("th", {}, "역할"), h("th", {}, "기관"), h("th", {}, "")),
+      ov.team.map((t) => h("tr", {}, h("td", {}, t.email), h("td", {}, ROLE[t.role], t.unblinded ? h("span", { class: "pill warn" }, " 비눈가림") : "", t.unblinding_authority ? h("span", { class: "pill" }, " 비눈가림 권한자") : ""),
+        h("td", {}, ov.sites.filter((s) => s.assigned.includes(t.user_id)).map((s) => s.site_number).join(", ")),
+        h("td", {}, me.unblindingAuthority && ov.project.blinded && t.user_id !== state.me.user.id
+          ? h("button", { class: "secondary", onclick: act(() => api(org("projects/" + pid + "/unblinded"), { method: "POST", json: { userId: t.user_id, on: !t.unblinded } })) }, t.unblinded ? "비눈가림 해제" : "비눈가림 부여") : "")))));
+    const parts = [team];
+    if (can(me, "project.members")) {
+      const user = h("select", {}), role = h("select", {}, Object.keys(ROLE).slice(0, 6).map((r) => h("option", { value: r }, ROLE[r])));
+      api(org("members")).then((r) => user.replaceChildren(...r.members.map((m) => h("option", { value: m.user_id }, m.email)))).catch(() => {});
+      parts.push(h("div", { class: "card" }, h("h2", {}, "구성원 추가 / 역할 변경"), h("div", { class: "row" }, user, role,
+        h("button", { onclick: act(() => api(org("projects/" + pid + "/members"), { method: "POST", json: { userId: user.value, role: role.value } })) }, "저장"),
+        h("button", { class: "secondary", onclick: act(() => api(org("projects/" + pid + "/members"), { method: "POST", json: { userId: user.value, role: null } })) }, "프로젝트에서 제외"))));
+    }
+    const sites = h("div", { class: "card" }, h("h2", {}, "기관 (Study Site)"), ov.sites.length ? h("table", {}, ov.sites.map((s) => h("tr", {}, h("td", {}, s.site_number), h("td", {}, s.institution_name),
+      h("td", {}, can(me, "site.assign") ? siteAssign(pid, ov, s, act) : "")))) : h("p", { class: "muted" }, "등록된 기관이 없습니다."));
+    parts.push(sites);
+    if (can(me, "site.manage")) {
+      const inst = h("select", {}), num = h("input", { type: "text", placeholder: "기관 번호 (예: 01)" });
+      api("institutions").then((r) => inst.replaceChildren(...r.institutions.map((i) => h("option", { value: i.id }, i.name)))).catch(() => {});
+      parts.push(h("div", { class: "card" }, h("h2", {}, "기관 추가"), h("div", { class: "row" }, inst, num,
+        h("button", { onclick: act(() => api(org("projects/" + pid + "/sites"), { method: "POST", json: { institutionId: inst.value, siteNumber: num.value } })) }, "추가"))));
+    }
+    parts.push(msg);
+    return h("div", {}, parts);
+  }
+  function siteAssign(pid, ov, s, act) {
+    const user = h("select", {}, ov.team.map((t) => h("option", { value: t.user_id }, t.email)));
+    return h("div", { class: "row" }, user,
+      h("button", { class: "secondary", onclick: act(() => api(org("sites/" + s.id + "/assignments"), { method: "POST", json: { userId: user.value, on: true } })) }, "배정"),
+      h("button", { class: "secondary", onclick: act(() => api(org("sites/" + s.id + "/assignments"), { method: "POST", json: { userId: user.value, on: false } })) }, "해제"));
+  }
+
+  // ---- conversation (the assistant panel) ---------------------------------------------------------------------------------------------
+  let poll = null;
+  async function conversationView(cid) {
+    let v;
+    try { v = await api(org("conversations/" + cid)); }
+    catch (e) { return h("div", {}, h("h1", {}, "대화"), h("div", { class: "notice" }, e.status === 409 ? "이 대화는 잠겼습니다: " + (e.reason || "") : ""), errBox(e)); }
+    const pending = v.turns.some((t) => t.state === "running" || t.state === "submitted" || t.state === "queued") ||
+      v.proposals.some((p) => p.state === "running" || p.state === "queued" || (p.draft && p.draft.state === "running"));
+    if (pending) poll = setTimeout(() => { if (location.hash === "#/c/" + cid) route(); }, 5000);
+    const turns = h("div", {}, v.turns.map((t) => h("div", { class: "card" }, h("div", { class: "muted" }, date(t.createdAt), " · ", t.state),
+      h("p", { class: "text" }, h("b", {}, "요청: "), t.request || ""), t.reply ? h("div", { class: "text" }, t.reply) : null, t.notice ? h("p", { class: "muted" }, t.notice) : null)));
+    const text = h("textarea", { placeholder: "예: 첨부한 방문 기록을 바탕으로 기관 양식에 방문 확인 서한 초안을 작성해 주세요." }), msg = h("div", {});
+    const ask = h("div", { class: "card" }, text, h("div", { class: "row" }, h("button", { onclick: async (ev) => {
+      if (!text.value.trim()) return; ev.target.disabled = true;
+      try { await api(org("conversations/" + cid + "/ask"), { method: "POST", json: { text: text.value, key: crypto.randomUUID() } }); route(); }
+      catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; }
+    } }, "보내기"), h("button", { class: "secondary", onclick: async () => {
+      if (!confirm("이 대화를 삭제할까요? 삭제 후에는 Mira에서 다시 열 수 없습니다.")) return;
+      await api(org("conversations/" + cid), { method: "DELETE" }); location.hash = "#/";
+    } }, "대화 삭제")), msg);
+    const proposals = v.proposals.map((p) => proposalCard(cid, p));
+    return h("div", {}, h("h1", {}, v.conversation.title, " ", h("span", { class: "pill" }, "비공개 대화")),
+      h("div", { class: "muted" }, "자료: ", v.sources.map((s) => s.name).join(", ")),
+      h("div", { class: "muted" }, "사용량 — Assistant ", v.usage.think.runs, "회 $", v.usage.think.usd.toFixed(4), " · Writer ", v.usage.writer.runs, "회 $", v.usage.writer.usd.toFixed(4)),
+      turns, proposals, ask);
+  }
+  function proposalCard(cid, p) {
+    const msg = h("div", {});
+    const rc = p.requiredContent || [];
+    const BASIS = { owner_reserved: "소유자 결정 사항", to_resolve_from_sources: "자료에서 확인", specified: "지정됨" };
+    const reviewed = h("input", { type: "checkbox" }), paid = h("input", { type: "checkbox" });
+    const draft = p.draft;
+    return h("div", { class: "card" }, h("h2", {}, "문서 작성 제안: ", p.output),
+      h("div", { class: "text" }, p.instructions),
+      h("h3", {}, "사용 자료"), h("div", { class: "muted" }, (p.files || []).map((f) => f.name).join(", ")),
+      rc.length ? [h("h3", {}, "필수 내용"), h("table", {}, rc.map((r) => h("tr", {}, h("td", {}, r.item), h("td", {}, h("span", { class: "pill" }, BASIS[r.basis] || r.basis)), h("td", { class: "muted" }, (r.sources || []).join(", ")))))] : null,
+      draft && draft.state === "draft" ? h("p", {}, h("a", { href: "#/d/" + draft.versionId }, "초안 검토하기 →"))
+        : p.state === "pending" ? h("div", {}, h("label", { class: "inline" }, reviewed, "제안 내용과 자료를 검토했고 이 작성 실행을 승인합니다."),
+          h("label", { class: "inline" }, paid, "유료 실행일 경우 비용 발생에 동의합니다."),
+          h("button", { onclick: async (ev) => {
+            if (!reviewed.checked) { msg.replaceChildren(h("p", { class: "err" }, "검토 확인이 필요합니다.")); return; }
+            ev.target.disabled = true;
+            try { await api(org("conversations/" + cid + "/production/" + (p.proposalId || p.runId)), { method: "POST", json: { sha256: p.sha256, reviewed: true, confirmPaid: paid.checked } }); route(); }
+            catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; }
+          } }, "작성 실행"))
+        : h("p", {}, h("span", { class: "pill" }, (draft && draft.state) || p.state)), msg);
+  }
+
+  // ---- draft review -------------------------------------------------------------------------------------------------------------------
+  async function draftView(vid) {
+    const v = await api(org("versions/" + vid + "/meta"));
+    const meta = v.meta || {}, a = meta.assessment || { items: [], limitations: [] };
+    const ATT = { verified_but_omitted: ["자료로 확인되었으나 문서에 빠짐", "bad"], unresolved_mandatory: ["필수 항목 미해결", "bad"], owner_action: ["소유자 결정 필요", "warn"],
+      not_reported: ["Writer 보고 없음", "warn"], blocked: ["충돌로 보류", "bad"] };
+    const CHECK = { found_in_document: "문서에서 확인됨", not_found_in_document: "문서에서 찾지 못함", not_checked: "확인 안 함" };
+    const note = h("textarea", { placeholder: "검토 의견 (내용 검토 기록이며 공식 승인이 아닙니다)" }), msg = h("div", {});
+    const docId = (state.ws && state.ws.drafts.find((d) => d.version_id === vid) || {}).id;
+    return h("div", {}, h("h1", {}, v.name), h("div", { class: "notice" }, v.notice || "초안"),
+      meta.simulated ? h("p", { class: "muted" }, "시뮬레이션(echo) 실행으로 만든 초안입니다.") : null,
+      h("div", { class: "card" }, h("h2", {}, "필수 내용 점검"),
+        a.needsAttention ? h("p", { class: "err" }, "완료나 발송 전에 사람이 확인해야 할 항목이 있습니다.") : h("p", { class: "muted" }, "표시된 문제 없음 (아래 한계 참고)"),
+        a.items.length ? h("table", {}, h("tr", {}, h("th", {}, "항목"), h("th", {}, "근거 구분"), h("th", {}, "Writer 보고"), h("th", {}, "문서 확인"), h("th", {}, "")),
+          a.items.map((i) => h("tr", {}, h("td", {}, i.item), h("td", {}, i.basis), h("td", {}, i.writer.status, i.writer.value ? h("div", { class: "muted" }, i.writer.value) : null,
+            i.writer.sources ? h("div", { class: "muted" }, i.writer.sources.map((s) => s.file + (s.location ? " " + s.location : "")).join("; ")) : null, i.writer.reason ? h("div", { class: "muted" }, i.writer.reason) : null),
+            h("td", {}, CHECK[i.documentCheck]), h("td", {}, i.attention ? h("span", { class: "pill " + ATT[i.attention][1] }, ATT[i.attention][0]) : "")))) : h("p", { class: "muted" }, "보고된 항목이 없습니다."),
+        h("h3", {}, "한계"), h("ul", {}, (a.limitations || []).map((l) => h("li", { class: "muted" }, l)))),
+      meta.writerNotes ? h("div", { class: "card" }, h("h2", {}, "Writer 메모"), h("div", { class: "text" }, meta.writerNotes)) : null,
+      h("div", { class: "card" }, h("h2", {}, "검토"), (v.reviews || []).map((r) => h("p", {}, h("b", {}, r.email || ""), " ", h("span", { class: "muted" }, date(r.at)), h("div", { class: "text" }, r.note || ""))),
+        note, h("div", { class: "row" },
+          h("button", { onclick: async (ev) => { ev.target.disabled = true; try { await api(org("versions/" + vid + "/review"), { method: "POST", json: { note: note.value } }); route(); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; } } }, "내용 검토 기록"),
+          h("button", { class: "secondary", onclick: () => download(org("versions/" + vid + "/export")) }, "검토용 초안 내보내기 (기록됨)"),
+          docId ? h("button", { class: "secondary", onclick: async (ev) => { ev.target.disabled = true; try { const r = await api(org("documents/" + docId + "/share"), { method: "POST" }); msg.replaceChildren(h("p", {}, "공유됨: " + (r.scope.kind === "site" ? "해당 기관 범위" : "프로젝트"))); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; } } }, "프로젝트에 공유") : null),
+        msg));
+  }
+
+  // ---- organization resources and management ------------------------------------------------------------------------------------------
+  async function institutionsView() {
+    const r = await api("institutions");
+    return h("div", {}, h("h1", {}, "기관 목록"), h("p", { class: "muted" }, "공개 기관 정보입니다. 조직 내부 메모나 프로젝트 기록은 여기에 표시되지 않습니다."),
+      h("div", { class: "card" }, r.institutions.length ? h("table", {}, r.institutions.map((i) => h("tr", {}, h("td", {}, i.name), h("td", { class: "muted" }, i.country || "")))) : h("p", { class: "muted" }, "등록된 기관이 없습니다.")));
+  }
+  async function membersView() {
+    const r = await api(org("members")), msg = h("div", {});
+    const email = h("input", { type: "email", placeholder: "초대할 이메일" }), role = h("select", {}, ["member", "admin"].map((x) => h("option", { value: x }, ROLE[x])));
+    const name = h("input", { type: "text", placeholder: "프로젝트 이름" }), protocol = h("input", { type: "text", placeholder: "프로토콜 번호" });
+    const pm = h("select", {}, r.members.filter((m) => m.status === "active").map((m) => h("option", { value: m.user_id }, m.email)));
+    const blinded = h("input", { type: "checkbox" }), restrict = h("input", { type: "checkbox" });
+    const act = (fn) => async (ev) => { ev.target.disabled = true; try { await fn(); await boot(); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; } };
+    return h("div", {}, h("h1", {}, "구성원"), h("p", { class: "muted" }, "조직 관리 권한은 프로젝트 내용, 다른 사람의 대화, 비눈가림 정보에 대한 접근을 주지 않습니다."),
+      h("div", { class: "card" }, h("table", {}, r.members.map((m) => h("tr", {}, h("td", {}, m.email), h("td", {}, ROLE[m.org_role] || ""), h("td", {}, m.status === "removed" ? h("span", { class: "pill bad" }, "제외됨") : ""),
+        h("td", {}, m.user_id !== state.me.user.id ? h("button", { class: "secondary", onclick: act(() => api(org("members/" + m.user_id + "/status"), { method: "POST", json: { status: m.status === "removed" ? "active" : "removed" } })) }, m.status === "removed" ? "복원" : "조직에서 제외") : "")))),
+        r.invitations.length ? h("p", { class: "muted" }, "대기 중인 초대: ", r.invitations.map((i) => i.email).join(", ")) : null),
+      h("div", { class: "card" }, h("h2", {}, "초대"), h("div", { class: "row" }, email, role, h("button", { onclick: act(() => api(org("members"), { method: "POST", json: { email: email.value, orgRole: role.value } })) }, "초대"))),
+      orgCan("project.create") ? h("div", { class: "card" }, h("h2", {}, "프로젝트 만들기"), h("div", { class: "row" }, name, protocol, pm,
+        h("label", { class: "inline" }, blinded, "눈가림"), h("label", { class: "inline" }, restrict, "기관별 접근 제한"),
+        h("button", { onclick: act(() => api(org("projects"), { method: "POST", json: { name: name.value, protocol: protocol.value, pmUserId: pm.value, blinded: blinded.checked, restrictBySite: restrict.checked } })) }, "만들기"))) : null,
+      msg);
+  }
+  async function tableView(titleText, path, cols) {
+    const r = await api(org(path));
+    const rows = r.rows || r.events || [];
+    return h("div", {}, h("h1", {}, titleText), h("div", { class: "card" }, rows.length ? h("table", {}, h("tr", {}, cols.map((c) => h("th", {}, c))),
+      rows.map((x) => h("tr", {}, cols.map((c) => h("td", {}, c === "at" ? date(x[c]) : x[c] === null || x[c] === undefined ? "" : typeof x[c] === "number" && c === "usd" ? "$" + x[c].toFixed(4) : String(x[c]))))))
+      : h("p", { class: "muted" }, "기록이 없습니다.")));
+  }
+
+  // ---- routing ------------------------------------------------------------------------------------------------------------------------
+  async function route() {
+    clearTimeout(poll);
+    const hash = location.hash || "#/";
+    const seg = hash.slice(2).split("/");
+    try {
+      if (seg[0] === "p" && seg[1]) layout("#/p/" + seg[1] + "/overview", await projectView(seg[1], seg[2] || "overview"));
+      else if (seg[0] === "c" && seg[1]) layout("", await conversationView(seg[1]));
+      else if (seg[0] === "d" && seg[1]) layout("", await draftView(seg[1]));
+      else if (seg[0] === "institutions") layout("#/institutions", await institutionsView());
+      else if (seg[0] === "admin" && seg[1] === "members") layout("#/admin/members", await membersView());
+      else if (seg[0] === "admin" && seg[1] === "usage") layout("#/admin/usage", await tableView("사용량", "usage", ["project_id", "user_id", "role", "runs", "usd", "uncertain"]));
+      else if (seg[0] === "admin" && seg[1] === "audit") layout("#/admin/audit", await tableView("감사 기록", "audit", ["at", "actor", "action", "project_id", "target"]));
+      else layout("#/", myWorkspace());
+    } catch (e) { layout("", h("div", {}, h("h1", {}, "볼 수 없음"), errBox(e))); }
+  }
+  async function boot() {
+    try { state.me = await api("me"); }
+    catch (e) { shell.replaceChildren(h("main", {}, h("h1", {}, "Mira"), errBox(e))); return; }
+    if (!state.me.user || !state.me.organizations.length) { shell.replaceChildren(h("main", {}, invitationsView())); return; }
+    const saved = localStorage.getItem("mira.org");
+    state.orgId = state.me.organizations.some((o) => o.id === saved) ? saved : state.me.organizations[0].id;
+    try { state.ws = await api(org("workspace")); } catch (e) { shell.replaceChildren(h("main", {}, h("h1", {}, "Mira"), errBox(e), state.me.invitations.length ? invitationsView() : null)); return; }
+    route();
+  }
+  window.addEventListener("hashchange", route);
+  boot();
+})();

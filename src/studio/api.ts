@@ -6,6 +6,7 @@ import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPAC
 import { thinkRoute } from "../runtime/pricing";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { checkGate } from "../runtime/gate";
+import { productionStartRefusal } from "../runtime/execution-policy";
 import { safeName } from "../runtime/workspace";
 import { parseBudget } from "../runtime/budget-config";
 import { limitsOf } from "./limits";
@@ -25,7 +26,8 @@ import { approvedSkills } from "./authored-skills";
 import { startupBreakdown } from "../runtime/startup";
 import { checkDesignation, checkStagedSet, originOfKey, stagingCorrespondence, resolveOutputPlan, resolveProductionBinding, revisionOutputPlan, BLOCKING_CONFLICTS, REQUEST_ROLE, type Origin, type OutputPlan, type RunAudit } from "./output-binding";
 import { documentProductionEnabled, productionResult, productionRunId, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
-import { MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
+import { requiredContentInstruction } from "./required-content";
+import { caseInputPrefix, MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
 const RUN_ID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
@@ -130,7 +132,11 @@ const TYPES: Record<string, string> = {
   pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", md: "text/plain; charset=utf-8", txt: "text/plain; charset=utf-8", json: "text/plain; charset=utf-8", csv: "text/plain; charset=utf-8"
 };
 
-export async function handleStudio(req: Request, env: Env, url: URL): Promise<Response> {
+/**
+ * internal.productCase: set ONLY by the product API (src/product/api.ts) after it has authenticated the user and authorized the operation
+ * on that conversation. Without it, a product (tenant) case is unknown here: Studio credentials never read or act on tenant content.
+ */
+export async function handleStudio(req: Request, env: Env, url: URL, internal?: { productCase: string }): Promise<Response> {
   // Routes match exact segments. An empty segment ("//" or a trailing "/") is malformed and never collapses into a valid route.
   const raw = url.pathname.split("/");
   if (raw[0] !== "" || raw.slice(1).some((segment) => segment === "")) return json({ error: "not found" }, 404);
@@ -170,6 +176,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
   const L = ledger(env, caseId);
   let c: CaseState;
   try { c = await L.view(); } catch { return json({ error: "unknown case" }, 404); }
+  if (c.tenant && internal?.productCase !== caseId) return json({ error: "unknown case" }, 404); // tenant content: product API only
   const limits = limitsOf(env);
 
   // ---- case view ----------------------------------------------------------------------------------------
@@ -297,7 +304,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       // F1: a per-request designation of case files, validated against this route's case before anything is booked. Refused with the
       // complete list (unknown, duplicate, oversize, over the count or size limit); never trimmed.
       if (body?.designated !== undefined && (body.task !== "workspace" || body.skillDraft === true)) return json({ error: "a file designation applies only to a workspace request" }, 400);
-      const designation = checkDesignation(body?.designated, c.files, { maxFiles: WRITER_INPUT_FILES, maxBytes: WRITER_INPUT_BYTES, maxFileBytes: WRITER_ARTIFACT_BYTES }, caseId);
+      const designation = checkDesignation(body?.designated, c.files, { maxFiles: WRITER_INPUT_FILES, maxBytes: WRITER_INPUT_BYTES, maxFileBytes: WRITER_ARTIFACT_BYTES }, caseId, caseInputPrefix(c));
       if (!designation.ok) return json({ error: designation.error, ...(designation.names ? { files: designation.names } : {}) }, designation.status);
       const r = await think.ask(text, String(body?.key ?? crypto.randomUUID()).slice(0, 80), body?.task, repeatOf, body?.skillDraft === true, designation.designated);
       if (!r.accepted && r.code === "workspace_repeat") return json({ error: r.code, reason: r.reason }, 409);
@@ -356,9 +363,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
         ? [{ runId: run.runId, ...run.archivedProduction, state: "unavailable", outcome: run.outcome }] : []) });
     }
     if (m === "POST" && subId && ThinkProductionRun.safeParse(subId).success) {
-      if (env.MIRA_RUNTIME !== "claude" || env.MIRA_PAID_EXECUTION !== "true" || env.MIRA_THINK_ENABLED === "true") {
-        return json({ error: "Document production requires separately authorized Claude mode" }, 403);
-      }
+      const policyRefusal = productionStartRefusal(env); // legacy: Claude mode with Think off; per-role: simulated or paid Writer (execution-policy.ts)
+      if (policyRefusal) return json({ error: policyRefusal }, 403);
       const body = (await req.json().catch(() => null)) as { sha256?: string; reviewed?: boolean; confirmPaid?: boolean; retryFrom?: string } | null;
       // Approval binds to one exact proposal: its ID and its digest (which covers output name, files, scope and brief).
       const proposal = proposals.find((item) => proposalIdOf(item) === subId && item.sha256 === body?.sha256);
@@ -396,7 +402,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       let total = 0;
       for (const file of proposal.files) {
         const selected = c.files.find((entry) => entry.name === file.name && entry.sha256 === file.sha256 && entry.role === file.role);
-        if (!selected || !await writerSource(env, caseId, selected)) return json({ error: "A proposed source is unavailable for Writer processing" }, 409);
+        if (!selected || !await writerSource(env, caseId, selected, caseInputPrefix(c))) return json({ error: "A proposed source is unavailable for Writer processing" }, 409);
         total += selected.size;
         // Proposals saved before S3 carry no origin: every file was Think's choice.
         inputs.push({ name: selected.name, key: selected.key, expectedSha256: selected.sha256, origin: file.origin ?? "think-added", size: selected.size,
@@ -457,6 +463,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
           : "Verify the brief's facts against the supplied evidence, complete the document from it and report omissions or conflicts. Do not merely transfer the brief's conclusions into the template.",
         ...(proposal.scope?.citedNotAuthorized?.length ? ["Sources cited in the brief but not supplied to you: " + JSON.stringify(proposal.scope.citedNotAuthorized) +
           ". Mark content that depends only on them as unverified."] : []),
+        requiredContentInstruction(proposal.requiredContent),
         `Save the editable Word document as the file named ${JSON.stringify(proposal.output)}. Save notes.md separately with changes, pages rendered and checked, layout or structural issues, and unresolved content or evidence discrepancies. Flag discrepancies for Think and the owner without independently deciding clinical facts.`,
         proposal.instructions
       ].join("\n\n");
@@ -996,7 +1003,7 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
   // DocumentAgent's own record of the staged inputs is compared with it separately (runView).
   const audit: RunAudit = { schema: "mira.run-audit/1", recordedAt: "reservation",
     instructionsSha256: await digest(new TextEncoder().encode(a.instructions).buffer as ArrayBuffer), ...(a.request ? { request: a.request } : {}),
-    inputs: a.inputs.map((i) => ({ name: i.name, sha256: i.expectedSha256 ?? null, role: i.role ?? "", origin: i.origin ?? originOfKey(i.key, c.id) })),
+    inputs: a.inputs.map((i) => ({ name: i.name, sha256: i.expectedSha256 ?? null, role: i.role ?? "", origin: i.origin ?? originOfKey(i.key, c.id, caseInputPrefix(c)) })),
     ...(a.outputPlan ? { outputs: a.outputPlan } : {}) };
   const sentInputs = a.inputs.map(({ origin: _origin, size: _size, ...input }) => input);
   const reservation = await L.reserve({ runId, role: a.role, label: a.label, audit, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), ...(a.reviewInputs ? { reviewInputs: a.reviewInputs } : {}), ...(a.revisionInputs ? { revisionInputs: a.revisionInputs } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name),

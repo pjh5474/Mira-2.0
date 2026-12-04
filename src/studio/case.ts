@@ -4,7 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 
 import {
   budgetOf, markUncertain, reconcileRun, releaseRun, reserveRun, settleRun,
-  type CaseFile, type CaseRun, type CaseState, type Limits, type ReadingRepresentation, type ReconcileInput, type ReconcileResult, type ReserveInput, type ReserveResult, type Role, type Settle, type SettleResult
+  type CaseFile, type CaseRun, type CaseState, type CaseTenant, type Limits, type ReadingRepresentation, type ReconcileInput, type ReconcileResult, type ReserveInput, type ReserveResult, type Role, type Settle, type SettleResult
 } from "./ledger-core";
 export { budgetOf };
 export type { BudgetView, CaseFile, CaseRun, CaseState, Limits, Role } from "./ledger-core";
@@ -27,19 +27,20 @@ export class CaseLedger extends DurableObject<Env> {
     await this.ctx.storage.put("case", c);
     // Listing index: a small summary object per case (R2 listing is the Studio's case list). Best effort: the case state above is
     // already durable, so an R2 hiccup must not make a budget mutation look like it failed.
-    if (!c.id.startsWith("case-")) return; // internal ledgers (experiment envelopes) are not cases and never appear in the Studio list
+    if (!c.id.startsWith("case-") || c.tenant) return; // product (tenant) cases are never listed in Studio; internal ledgers (experiment envelopes) are not cases and never appear in the Studio list
     try {
       await this.env.MIRA_FILES.put(`studio/index/${c.id}.json`, JSON.stringify({ id: c.id, title: c.title, createdAt: c.createdAt, runs: c.runs.length, files: c.files.length }));
     } catch { /* the index is rebuilt by the next mutation */ }
   }
 
-  async create(id: string, title: string, options?: { ifMissing: boolean }): Promise<CaseState> {
+  async create(id: string, title: string, options?: { ifMissing?: boolean; tenant?: CaseTenant }): Promise<CaseState> {
     const existing = await this.ctx.storage.get<CaseState>("case");
     if (existing) {
       if (options?.ifMissing && existing.id === id) return existing;
       throw new Error("case exists");
     }
-    const c: CaseState = { id, title: title.slice(0, 120), createdAt: Date.now(), acks: [], files: [], runs: [], protectedCase: false };
+    if (options?.tenant && !/^org\/[0-9a-z-]{1,64}\/d\/$/.test(options.tenant.inputPrefix)) throw new Error("invalid tenant prefix");
+    const c: CaseState = { id, title: title.slice(0, 120), createdAt: Date.now(), acks: [], files: [], runs: [], protectedCase: false, ...(options?.tenant ? { tenant: options.tenant } : {}) };
     await this.#save(c);
     return c;
   }
@@ -183,6 +184,18 @@ export class CaseLedger extends DurableObject<Env> {
     if (!a) return { ok: false, reason: "ack_required" };
     if (Date.now() > a.expiresAt) return { ok: false, reason: "ack_expired" };
     if (a.remaining <= 0) return { ok: false, reason: "ack_exhausted" };
+    return { ok: true };
+  }
+
+  /** Product cases only: register a reference to an existing registry version (bytes stay where they are, under the organization's prefix). */
+  async addProductFile(f: Pick<CaseFile, "name" | "key" | "size" | "sha256" | "role">): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const c = await this.#load();
+    if (!c.tenant) return { ok: false, reason: "not a product case" };
+    if (!f.key.startsWith(c.tenant.inputPrefix)) return { ok: false, reason: "outside the organization's document prefix" };
+    if (c.files.some((x) => x.name.toLowerCase() === f.name.toLowerCase())) return { ok: false, reason: "duplicate_name" };
+    if (c.runs.length) return { ok: false, reason: "sources are fixed once the conversation has started" };
+    c.files.push({ ...f, ackId: "product", at: Date.now() });
+    await this.#save(c);
     return { ok: true };
   }
 

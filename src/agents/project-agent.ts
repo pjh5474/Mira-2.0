@@ -306,7 +306,10 @@ export class ProjectAgent extends Think<Env> {
             "A turn can save up to three proposals, one per deliverable, each with its own output name and files; the owner approves each separately. " +
             "Sources the user designated for this request (designated:true in sources.txt) are always staged and cannot be removed; files adds to them. " +
             "When more than one DOCX template is among the staged files, set template to the template of this output (or null when the output uses none). " +
-            "The user's original request is staged for the specialist as context; your brief, once the owner approves it, governs.",
+            "The user's original request is staged for the specialist as context; your brief, once the owner approves it, governs. " +
+            "List what the document must contain in requiredContent, each with a basis: owner_reserved only for decisions the owner alone makes (signature, issuance, approval); " +
+            "to_resolve_from_sources for any value you have not verified yourself, naming the staged sources the specialist should check; specified for a value you verified, with its citation in value or reason. " +
+            "Never mark an item owner_reserved because you could not inspect a source: the specialist can open every staged file.",
           inputSchema: ProductionInput,
           execute: async (input, options) => {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted ||
@@ -317,7 +320,7 @@ export class ProjectAgent extends Think<Env> {
             const designatedNames = config.sources?.designated ?? [];
             const toFile = async (source: (typeof sources)[number]): Promise<ProposalFile | null> => {
               const file = config.sources?.files.find((item) => item.name === source.name && item.sha256 === source.sha256);
-              if (!await writerSource(this.env, this.name, file)) return null;
+              if (!await writerSource(this.env, this.name, file, config.sources?.inputPrefix)) return null;
               return { name: source.name, sha256: source.sha256, role: source.role, inspected: inspectedSource(source) };
             };
             const selected = sources.filter((source) => input.files.includes(source.name));

@@ -1,6 +1,6 @@
-# Product Foundation implementation plan (proposal for owner approval; refined 2026-12-04)
+# Product Foundation implementation plan (approved 2026-12-04; slice 1 implemented locally)
 
-**Status:** planning only. Nothing here is implemented or authorized.
+**Status:** approved by the owner on 2026-12-04 with clarifications ([ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)). Later decisions on the same day: IRB Watch as a future Institution Data Service ([ADR-59](../decisions.md#adr-59-irb-watch-integration-direction-and-authentication-provider-owner-decision-2026-12-04)), and shared-foundation and account-portability constraints ([ADR-60](../decisions.md#adr-60-shared-product-foundation-and-cloudflare-account-portability-owner-constraints-2026-12-04)). The clarifications are folded into the sections below; [§16](#16-slice-1-as-implemented-2026-12-04) records what slice 1 implements. Where an earlier sentence and §16 differ, §16 and ADR-58 govern.
 
 This plan reconciles:
 - ADR-50 to ADR-57;
@@ -54,11 +54,17 @@ Mira ─┬─ My Workspace      today's work for me: assigned sites, my tasks, 
       ├─ Tasks & Issues    every work item I may see, across projects (a filtered view of project records)
       ├─ Calendar          visits, deadlines, IRB dates and expiries I may see (a filtered view of dated records)
       ├─ Knowledge         Company Knowledge (my organization) and Institution Knowledge
+      ├─ My IRB            followed and assigned institutions: directory and contacts, IRB notices, forms and their versions,
+      │                    review schedules and deadlines, personal subscriptions and notifications (ADR-59; cross-project)
       ├─ Clinical Toolkit  utilities that run on documents I choose (timeline, comparisons, checks)
       └─ Administration    organization only: members, access, organization knowledge, policies, integrations, usage, audit
 
 Studio (separate application, developer and evaluation only; own credentials; never a product route)
 ```
+
+**Navigation grouping (approved).** One common layout for CRA, PM and Admin. Navigation is permission-aware and grouped where useful into **Workspace** (My Workspace, Projects), **Resources** (Documents, Knowledge, My IRB, Clinical Toolkit) and **Management** (Administration items the user holds). Default views depend on the user's roles. Empty future pages are never shown.
+
+**My IRB vs Project › Regulatory / IRB (ADR-59).** My IRB is a cross-project institutional information workspace. Project › Regulatory / IRB is the study-specific operational workspace for actual study and site regulatory activities. Both reference the same Institution identity and Institution Knowledge; neither keeps a duplicate copy of institutional data.
 
 **Documents, Tasks & Issues and Calendar are views, not separate stores.**
 - Each is a query over the records owned by projects (and, for Knowledge, by the organization).
@@ -130,7 +136,16 @@ The table below maps the established inventory:
 | Document Timeline (utility) | Clinical Toolkit | Clinical Toolkit; Project › Timeline | utility | Later (product exposure) |
 | Clinical Skills: core, monitoring-follow-up, site-readiness, issue-deviation-capa | Clinical Toolkit | used by features, not a page | Skills | as features need them |
 | Agent-authored Skills (owner-reviewed) | Administration | Administration › Policies (organization Skill approvals) | Think | Later |
-| Institution Knowledge, IRB Watch | Knowledge | Knowledge › Institutions; Project › Regulatory / IRB | registry | Later |
+| Institution Knowledge, IRB Watch (ADR-59: IRB Watch becomes the Institution Data Service; Mira the user-facing application) | Knowledge | Knowledge › Institutions; My IRB; Project › Regulatory / IRB | IRB Watch Connector (read-only service API) + Think discovery tools | Later |
+| My IRB: followed institutions, directory and contacts, notices, forms and version history, schedules and deadlines, subscriptions and notifications, contextual assistant (ADR-59) | Knowledge | My IRB | IRB Watch Connector; user-scoped preferences in Mira | Later |
+| Backlog (approval 2026-12-04, reconciled; no schedule): Visit Window Calculator | Clinical Toolkit | Clinical Toolkit; Project › Monitoring | utility | Backlog |
+| Protocol Quick Reference; Protocol Screening Checklist | Project | Project › Documents; assistant | Think + registry | Backlog |
+| Protocol and ICF change comparison | Regulatory | Project › Regulatory / IRB | Judge / utility | Backlog |
+| Excel Log Reconciliation | Clinical Toolkit | Clinical Toolkit; Project › Monitoring | utility | Backlog |
+| Voice Memo to Work Record | Communication | Project › Communications | Think (proposes records) | Backlog (after S3 records) |
+| Multi-format Information Output | Document | any document | Harness | Backlog |
+| Living Status Report | Workflow | Project › Overview; Portfolio | Think over approved records | Backlog (after S3 records) |
+| IRB Approval Letter Analysis | Regulatory | Project › Regulatory / IRB; My IRB | Think, Judge | Backlog |
 | Read-only NAS connector, registry freshness | Enterprise Connectivity | Administration › Integrations | connector | Later |
 | Cross-capability consultation (TC) | cross-cutting | — | Think | not scheduled (ADR-57: no separate experiment) |
 
@@ -244,7 +259,7 @@ Each approval is an Audit Event with the actor, the target version digest and th
 
 | Store | Isolation rule |
 | --- | --- |
-| **System of record** (memberships, registry, sessions, work items, audit, usage) | Proposed: **one Durable Object per Organization**, using its own SQLite database. This gives physical isolation per tenant from day one, is native to the current stack (ADR-50), and the cross-project views (Documents, Tasks, Calendar) are queries inside one organization. A small **global directory** maps auth identities to users and users to organizations, and holds the Institution catalogue. The alternative, one D1 database with `org_id` on every row, is simpler for cross-tenant reporting but isolates only by query discipline. |
+| **System of record** (memberships, project records, registry, work items, audit, usage) | **Approved: one SQLite-backed Durable Object per Organization.** It is the authoritative store for that organization's domain records, and authorization of organization content is decided at this boundary. It is a logical tenant boundary inside shared platform infrastructure, not dedicated physical infrastructure, and not complete tenant security by itself: route checks, R2 key discipline, tool and staging scope and the Studio/operator guards are the other layers. Schema is versioned, IDs are stable, and records are exportable; no sharding. A minimal **global directory** holds only stable user IDs, auth-identity bindings, organization discovery and public institution identities. Conversation and Run Durable Objects stay separate; bytes stay in R2 behind permission-checked routes. |
 | **R2 objects** (document versions, run artifacts, staged sources) | New keys under `org/<orgId>/…`, written only by server code that has resolved the scope. Downloads go through permission-checked routes; no public or bucket-level URLs. |
 | **Retrieval and search indexes** (when built) | Per organization: Company and Project Knowledge in that organization's own instances (per the knowledge architecture: one instance per study inside an organization; metadata filters are not an authorization boundary). Never a shared index filtered by tenant. |
 | **Agent conversations** (Think) | One conversation DO per `(orgId, userId, conversationId)`, with project context recorded. The tools inside it are scoped by the server-side context. No conversation is readable by another user, including Admins. A deletion contract comes before multi-user use (C4). |
@@ -265,7 +280,7 @@ Each approval is an Audit Event with the actor, the target version digest and th
 | --- | --- | --- | --- |
 | **Company Knowledge** (SOPs, working files, templates) | Organization; **organization-specific**, never shared across tenants | All organization members may read it; Admins register and retire versions | Documents with scope = organization, domain = company; versioned, with effective dates; used by reference with C3 task roles |
 | **Project Knowledge** (protocol, plans, guidelines, approved decisions) | Organization, project scope | Project members (site-restricted where configured; blinded where marked) | Scope = project or study site, domain = project; applicability by study, site and dates |
-| **Institution Knowledge** (IRB forms, requirements, schedules, contacts; IRB Watch) | Public material: platform catalogue. Organization notes: organization | Public: everyone; notes: organization members | Domain = institution; linked to Institution and referenced by Study Sites |
+| **Institution Knowledge** (IRB forms, requirements, schedules, contacts; IRB Watch) | Shared institutional information permitted for reuse: **owned and maintained by IRB Watch** (ADR-59). Organization-private institution knowledge: the organization. Study and site regulatory records: the project. Personal follows, read states and notification preferences: the user, in Mira | Shared: authorized Mira members regardless of site assignment; organization notes: organization members; project records: project and site authorization | Referenced, not copied: original external identity, version, provenance, collection and effective dates and digests are kept; the exact source version is pinned when used in a task |
 | **Operational Records** (contact logs, communications, monitoring records, issues, actions, milestones) | Organization, project or study-site scope | Project members, by site and blinding | Work items and records reference document versions as provenance; they are not documents themselves |
 
 **Kept separate:**
@@ -351,8 +366,8 @@ None of these is changed by this plan. They determine what slice 1 must add alon
 1. A CRA signs in through Cloudflare Access and lands in My Workspace.
 2. They open a project they are a member of, pick documents in the project or site scope (visit evidence, correspondence, a registry template), and ask the assistant for a site-facing letter.
 3. The assistant proposes it with the required-content contract (§11), asks only about genuine gaps, and starts the Writer once a permitted user approves the run.
-4. The CRA reviews the draft with its required-content ledger and the Evidence Inspector, then gives content approval.
-5. A permitted user releases it by downloading the approved version, recorded as an Audit Event.
+4. The CRA reviews the editable draft with its required-content ledger and records a content review.
+5. The CRA exports the draft for review; the export is audited and labelled as a draft. **Slice 1 ends here** (approval clarification): nothing in slice 1 is represented as formal approval, issuance, release or transmission. Formal approval and release are slice 2.
 
 **Implemented now (minimum, hard-to-change decisions):**
 - **Tenancy and identity:**
@@ -518,3 +533,37 @@ Other Company Knowledge uses beyond the Judge path need their own evidence. Ther
 5. Approve the revised slice 1 scope (§10) and the implement-now list (§12).
 6. Authorize the per-role execution-policy gate (design, then verification) as the first piece of slice 1.
 7. Approve the required-content correction (§11) as part of slice 1, starting with the Worker-only change.
+
+## 16. Slice 1 as implemented (2026-12-04)
+
+Implemented locally under the approval ([ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)); not deployed. Code: `src/product/` (directory, organization store, permissions, Access verification, product API, page) and focused changes to the case engine. Tests: `npm run test:product`.
+
+**User-facing workflow (synthetic data only).**
+1. A platform operator creates an organization and its owner's invitation (admin token; grants no content access).
+2. A user signs in through Cloudflare Access (signed application token verified: RS256, issuer, audience, expiry) and accepts an invitation addressed to exactly that verified email. Membership is never inferred from an email address or domain.
+3. Organization Admins invite members and create projects with a PM. The PM adds project members with fixed roles, creates Study Sites from global institutions and assigns sites.
+4. Members register project or site documents; each upload is an immutable version under `org/<orgId>/d/<docId>/<versionId>/`.
+5. A CRA opens Project › Monitoring, starts a **private conversation** with chosen documents (server-set context), and asks the assistant for a site-facing letter.
+6. Think proposes it with a **required-content contract**; the CRA reviews the exact proposal and approves the Writer run (execution approval is the user's own act on that proposal's ID and digest; Think never supplies it).
+7. The Writer output is published once as the CRA's **personal draft**, derived from the conversation's sources, with the required-content assessment (contract, Writer ledger, document check) and Writer notes.
+8. The CRA records a content review (not approval) and exports the draft for review (audited, file name prefixed `DRAFT -`, status header). Optionally the CRA shares the draft into the narrowest scope its sources allow.
+
+**Layout.** One common layout: Workspace (My Workspace, projects), Resources (institution list), Management (members, usage, audit; shown only with the permission). Project Workspace: Overview, Documents, Monitoring (conversations and drafting), Team (members, roles, sites, assignments, unblinding). No empty sections.
+
+**Material design decisions.**
+- **Authorization at the organization boundary.** The Organization store decides every content operation from its own records on every request; the Worker only authenticates and asks. Deny by default. The permission table is fixed (no custom roles).
+- **Separate permissions.** `assistant.use` (Think), `execution.approve` (Writer), `draft.review`, `draft.export` and `draft.share` are independent; Viewer has none of them. Organization Owner/Admin roles grant no project content, private conversation or blinded access.
+- **Unblinding.** Only the organization Owner delegates unblinding authority (audited); only a delegated authority grants unblinded access to another member (no self-grant, audited). PM status alone does nothing. Blinded documents can be registered and read only by unblinded members; derived drafts inherit blinding.
+- **Product cases.** A conversation is backed by its own case (`CaseState.tenant`), whose files are references to registry versions. The Studio API answers a tenant case as unknown unless called internally by the product API after authorization; admin routes (`/api/tasks`, ledger, Think requests, purge, import, echo diagnostics, `/api/project/ask`) refuse tenant cases and their runs.
+- **Revocation.** Every conversation operation re-checks the owner's membership, permission and current read access to every source. On failure the conversation is locked permanently (re-granting access does not reopen old context). A version is readable only if all versions it was derived from are readable, so derived drafts never escape their sources' scope; sharing promotes only to the narrowest common source scope and refuses drafts mixing sites.
+- **Conversation lifecycle.** open → locked (revocation) → deleted (owner). Deletion removes the conversation from every product view and API immediately; Think session content is retained by the platform until session purge is built (required before genuine multi-user use; [limitations](../limitations.md#product-foundation-slice-1-implemented-locally-2026-12-04)).
+- **Execution policy.** `MIRA_EXECUTION_POLICY=per-role` gates Think and the Writer independently (Think: its own gate and limits; Writer: echo, or Claude with `MIRA_PAID_EXECUTION=true`). Unset keeps the legacy coexistence gate, so the deployed behaviour is unchanged. Request, source-version, proposal, template and Writer-instruction bindings are the existing ones.
+- **Required content (§11).** Worker-only: an optional `requiredContent` contract in the proposal, Think guidance that non-inspection is never an owner reservation, a Writer wrapper rule (`WRITER_INSTRUCTIONS_VERSION` `2026-12-04.1`) and `required-content.json`. The product keeps contract basis, Writer report, document text check and human review distinct; verified-but-omitted content and unresolved mandatory items are flagged before any completion or release claim. No Skill change, no new agent.
+- **Portability (ADR-60).** No account, gateway, domain or Access identifiers in code or the domain model; Access team domain and AUD are per-environment variables. Mira user and organization IDs are internal; identity bindings record the provider issuer and subject.
+
+**Blockers for owner acceptance as a CRA user** (need separate owner action or authorization):
+1. A Cloudflare Access application for the product paths (`/app`, `/api/app/*`) and its team domain and AUD in the environment.
+2. A deployment with the new Durable Object classes (migration `v3`) and `MIRA_EXECUTION_POLICY=per-role` with Think enabled (echo Writer): Think usage is metered Workers AI/Gateway spend.
+3. Paid Writer integration checks (per document type, §11 acceptance) need separate approval.
+
+**Known gaps (accepted for slice 1, recorded in limitations).** The bounded original reader (`readDocument`) is bound to the Studio prefix and is unavailable in product conversations (Think reads staged text sources); the verbatim request object stays under the case's `studio/<caseId>/work/` prefix; conversation deletion does not yet purge Think session content; Interactive Task Resolution v1 and the Evidence Inspector are the required-content table, not a separate component.

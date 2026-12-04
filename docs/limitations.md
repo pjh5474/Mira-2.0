@@ -1,5 +1,18 @@
 # Known limitations
 
+## Product Foundation slice 1 (implemented locally 2026-12-04)
+
+Local implementation of [plan §16](research/product-foundation-implementation-plan.md#16-slice-1-as-implemented-2026-12-04) (ADR-58); not deployed; synthetic data only. Accepted gaps:
+- **Not owner-testable yet:** needs a Cloudflare Access application (team domain and AUD) and a deployment with migration `v3` and `MIRA_EXECUTION_POLICY=per-role` with Think enabled; both need separate authorization. Paid Writer checks per document type (§11 acceptance) are not run.
+- **Conversation deletion** hides the conversation from every product view and API, but the Think session content and run artifacts are retained until a purge path exists. Required before genuine multi-user use.
+- **Original reader:** Think's bounded `readDocument` is bound to the Studio upload prefix and is unavailable in product conversations; Think reads staged text sources; DOCX/PDF/XLSX sources reach the Writer as originals.
+- **Request object** of a product proposal stays at `studio/<caseId>/work/requests/` (keyed by the product case and unreachable through Studio), not under the organization prefix.
+- **Required-content document check** is exact text matching of the Writer-reported value in the DOCX body (no headers, footers, text boxes or tables split across runs); it is not a correctness check and never replaces human review.
+- **Run records** carry `caseId`, and the case carries `orgId`, `projectId`, `userId` and `conversationId`; the run record itself is not yet stamped with the tenant fields or the deployment ID.
+- **Usage** is attributed per run when the owner opens the conversation (idempotent upsert), not pushed at settlement.
+- **Revocation** is enforced at each conversation operation; a Think turn already running when access is revoked completes with what was staged at its start, and its result is not shown (the conversation is locked on the next operation).
+- **No rate limiting** on the product API beyond the existing Think and Writer budgets.
+
 ## Open observations (end of day 2026-12-02)
 
 Classified as **confirmed defect**, **accepted limitation** or **to investigate**. None is being fixed now.

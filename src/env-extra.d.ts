@@ -31,4 +31,12 @@ interface Env {
   MIRA_AGENT_IMAGES?: string;
   /** JSON {"writer": sha256, "judge": sha256}: the task Skills digest each configured image was built with (runtime/agent-image.ts). */
   MIRA_AGENT_IMAGE_SKILLS?: string;
+  /** Product Foundation (slice 1). Cloudflare Access team domain (<team>.cloudflareaccess.com) and the product application's AUD tag.
+   *  Both unset: the product API refuses every request (no sign-in path exists without a verified Access token). */
+  MIRA_ACCESS_TEAM_DOMAIN?: string;
+  MIRA_ACCESS_AUD?: string;
+  /** "per-role" = Think and the Writer are gated independently (execution-policy.ts). Unset or anything else = the legacy coexistence gate. */
+  MIRA_EXECUTION_POLICY?: string;
+  MiraDirectory: DurableObjectNamespace<import("./product/directory").Directory>;
+  MiraOrganization: DurableObjectNamespace<import("./product/organization").OrganizationStore>;
 }
