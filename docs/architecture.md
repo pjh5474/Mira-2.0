@@ -111,6 +111,17 @@ The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays t
   - **I-5 One canonical value, one atomic claim.** Amounts use ledger precision. A decision is claimed after the last asynchronous read, conditionally and synchronously.
   - **I-6 Audit effects.** Staged or read records use the identities returned by the operation.
   - **I-7 One derivation of effective settings** (`runtime/writer-settings.ts`) for the contract, the admitted settings and the harness. Mismatches are refused.
+  - **Simplification (ADR-65; local, verification pending; [report](research/product-foundation-slice-1-simplification-corrections-2026-12-05.md)).** Paths were removed instead of guarded:
+    - Product admission and Think snapshots read no registry bytes;
+    - no pre-submit RPC (a conditional dispatch claim instead);
+    - no response heuristic in deployment.
+
+    Restrictions:
+    - user cancellation only while `running`;
+    - paid Product runs only on the digest-pinned image bound in the contract;
+    - known Think spend immutable.
+
+    The generation is carried to first publication and result delivery.
   - **I-8 Unknown is not absence.** Safeguard-removing classifications (no Product data, visible DOCX text) need positive evidence bound to the real target; otherwise the result is unknown and fails closed.
 - **Run provenance (ADR-61, ADR-62):** runs record the admitting Worker version and configuration (with the configured billing route), the tenant they belong to, and the version that recorded their end (refusals included).
 - **Shared foundation (ADR-60):** later knowledge domains and operational records (contact logs, open issues, Institution Knowledge, EDC, email, NAS) extend the same registry identity, authorization, provenance and applicability contracts and are offered to Think through extensible tools and to Harness and Judge as original sources or attributable structured evidence. Documents and structured records stay distinct.

@@ -22,11 +22,12 @@ Written 2026-12-04 for slice 1 (ADR-58, ADR-60, ADR-61). **Nothing here is autho
   Do not put `MIRA_EXECUTION_POLICY` in `env.dev.vars`: the presets set it per deployment, and a legacy mode refuses to verify under `per-role`.
 
 - **Pre-deployment compatibility (ADR-63, PF-11).** Before any deploy or rollback, `scripts/mode.mjs` establishes what the environment holds:
-  - It probes `GET /api/app/me`. A 404 means no Product API and no Product data. *(ADR-64: only together with target binding. The host's reported version must equal the single 100% version of `wrangler deployments status --env dev --json`; the version must report no isolation level; and the 404 must be the Worker's own JSON answer. A different `MIRA_BASE`, a gradual deployment or a bare 404 fails closed.)*
+  - It probes `GET /api/app/me`. A 404 means no Product API and no Product data. *(Superseded by ADR-65: no response probe is used. The host's reported version must equal the single 100% version of `wrangler deployments status --env dev --json`. A bound version that reports a Product isolation level needs its complete inventory. A bound version that reports none is refused unless the owner explicitly asserts that the environment holds no Product data (`--no-product-data`, for example a freshly provisioned environment). A different `MIRA_BASE`, a gradual deployment or an unreadable deployment fails closed, with or without the assertion.)*
   - Any other answer requires the metadata-only Product inventory (`/api/admin/product/activity`), which must be complete and must report `persistedSchema.organizationStore`.
   - It refuses (exit 1, nothing deployed) unless the checkout's Product isolation level is ≥ 2 and its `SCHEMA_VERSION` is ≥ the persisted schema.
   - Anything that cannot be established fails closed. An environment running `f4d29b8` or `16e88bf` Product code reports no persisted schema and therefore needs a manual, owner-authorized procedure.
   - **The Cloudflare Dashboard (deployments, versions, gradual rollouts), `wrangler deploy`, `wrangler rollback` and CI do not run this check.** Before using any of them, confirm by hand that the target's isolation level and schema are compatible. The script cannot enforce it.
+- **Paid Product Writer image (ADR-65).** A paid Product run executes only the digest-pinned prebuilt Writer image (`MIRA_AGENT_IMAGES=prebuilt`, an `@sha256:` reference in `wrangler.jsonc`). The image is part of the execution contract the user confirms; without one, no paid Product contract is offered.
 - **Paid Writer readiness (`product-live`).** The status must report `modelCredentialsConfigured: true` before and after the deploy. This is a boolean; credentials are never read or printed.
 
 ## A. Existing personal account (`mira-dev`)

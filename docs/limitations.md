@@ -283,3 +283,15 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **E1 evidence checks fail in a CRLF working copy.**
   - `runs/` is not pinned to LF in `.gitattributes`. The committed evidence is intact.
   - `verify:e1-evidence` and `test:e1-preservation` need an LF checkout of `runs/`.
+
+## Product Foundation Slice 1 simplification-first corrections (2026-12-05; local only, not deployed; ADR-65)
+
+[Simplification corrections report](research/product-foundation-slice-1-simplification-corrections-2026-12-05.md).
+
+- **Users cannot cancel a Writer during preparation (staging) or finalization (collection).** Those intervals end by themselves (the staging deadline, collection) or through system cancellation.
+- **Invalid text in a Product source fails Think staging.** It is no longer marked unreadable in the catalog beforehand, because the snapshot does not read Product bytes.
+- **A draft published before an execution-approval withdrawal stays published** (not retroactive). Publication after the withdrawal is refused.
+- **Known Think spend cannot be corrected by an operator.** If a measured amount were itself wrong, that needs a separately authorized procedure.
+- **A target without a Product isolation level needs the owner's explicit `--no-product-data` assertion.** The script cannot verify the assertion.
+- **Product echo runs may run without a prebuilt image** (the contract states `image: null`). Paid Product runs cannot.
+- *(Supersedes the ADR-64 note that admitted settings from code without ADR-64 are refused: still true, and now also for the image.)*

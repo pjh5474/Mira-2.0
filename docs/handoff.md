@@ -35,7 +35,32 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-04, latest): Product Foundation Slice 1 — residual contract corrections implemented locally (ADR-64); independent verification pending.**
+**Resume point (2026-12-05, latest): Product Foundation Slice 1 — simplification-first corrections implemented locally (ADR-65); independent verification pending.**
+
+The independent verification of `9b93121` closed PF-02, PF-07, CV-03 and N-03. It left PF-03, PF-06, PF-08, PF-10, PF-11, N-01 and N-02 partial and found two new defects. Following the owner direction "Simplify Before Correcting", the corrections remove or restrict paths before adding checks ([report](research/product-foundation-slice-1-simplification-corrections-2026-12-05.md), ADR-65). **Slice 1 is not accepted, and no finding is declared closed. Nothing is deployed or pushed.**
+
+- **Removed:** the pre-submit RPC, Product admission and snapshot reads of registry bytes, and the deployment 404 heuristic.
+- **Restricted:**
+  - user cancellation only while running;
+  - paid Product runs only on the digest-pinned image bound in the contract;
+  - known Think spend immutable;
+  - a target without an isolation level needs `--no-product-data`.
+- **Local verification:** typecheck and the dry-run `check` pass.
+
+  | Suite | Result |
+  |---|---|
+  | `test:product` | 48/48 |
+  | `test:shim` | 94/94 |
+  | `test-original-reader` | 29/29 |
+  | full `test:think-rt` | 94/94 |
+  | `test:unit` | 51/51 |
+  | `test:think-safety` | 17/17 |
+  | `test:accounting` | 12/12 |
+
+  Each new probe fails on `9b93121`.
+- **Next:** independent verification of the nine remaining items. Then the later gates: live preflight and Reader checks, owner browser acceptance, and paid quality checks, each separately authorized.
+
+**Previous resume point (2026-12-04): Product Foundation Slice 1 — residual contract corrections implemented locally (ADR-64); independent verification pending.**
 
 The targeted residual closure verification of `369f37d` failed. Residuals remained in PF-02, PF-03, PF-06, PF-07, PF-08, PF-10, PF-11 and CV-03, and it found the new N-01–N-03. The corrections are committed locally after `3183b7c`, with ADR-64, the [residual corrections report](research/product-foundation-slice-1-residual-corrections-2026-12-04.md) and the cross-cutting invariants I-1–I-8 ([architecture](architecture.md), [development checklist](development.md#product-contract-invariants-adr-64)). PF-01, PF-04, PF-05, PF-09, CV-01 and CV-02 are unchanged. **Slice 1 is not accepted, and no finding is declared closed. Nothing is deployed or pushed.**
 
