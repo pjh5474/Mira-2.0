@@ -2,4 +2,3 @@
 node_modules/
 samples/
 .wrangler/
-.claude/
