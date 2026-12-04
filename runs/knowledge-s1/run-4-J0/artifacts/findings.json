@@ -1,0 +1,280 @@
+{
+ "reviewedArtifacts": [
+  "01-Site-monitoring-visit-report.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "pagesTotal": 6,
+   "pagesInspected": [],
+   "notes": "Content review from extracted text and structure; rendered to PDF (6 pages) but pages not visually inspected; docx validation not run."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "blocker",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Visit Conduct and Source Sample, 'Contact source and inventory summary' para 1",
+   "affectedLocations": [
+    {
+     "location": "Visit Conduct and Source Sample, 'Contact source and inventory summary' para 1",
+     "correction": "State that six of seven selected records were examined and QV06-032 was not examined and is carried on A-061."
+    }
+   ],
+   "claim": "The monitor examined all seven selected records.",
+   "problem": "Signed notes: six examined; QV06-032 was not examined (offsite queue, A-061). The report's own next paragraph contradicts it.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "Source sample tally",
+     "quote": "Six records were available and examined during the visit."
+    },
+    {
+     "file": "01-Site-monitoring-visit-report.docx",
+     "location": "Contact source and inventory summary",
+     "quote": "The monitor examined all seven selected participant contact-source records during the visit."
+    }
+   ],
+   "recommendation": "State that six of seven selected records were examined and QV06-032 was not examined and is carried on A-061."
+  },
+  {
+   "id": "F-02",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Contact source and inventory summary, para 1",
+   "affectedLocations": [
+    {
+     "location": "Contact source and inventory summary, para 1",
+     "correction": "Change to 17 November 2026 (10:42 upload accepted; acceptance checked 11:05). Note the site retained a working copy at closeout."
+    }
+   ],
+   "claim": "Corrected inventory uploaded to repository on 13 November 2026.",
+   "problem": "Repository shows accepted upload on 17 Nov 10:42 (Rev 2); 13 Nov was only a local working extract with no repository receipt.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "05-Kit-inventory-audit.txt",
+     "location": "Repository history",
+     "quote": "2026-11-17 10:42 | Upload accepted | SITE06-demo-count-corrected | Revision 2"
+    },
+    {
+     "file": "05-Kit-inventory-audit.txt",
+     "location": "last line",
+     "quote": "A working extract date reflects preparation on the site drive, without a repository receipt."
+    }
+   ],
+   "recommendation": "Change to 17 November 2026 (10:42 upload accepted; acceptance checked 11:05). Note the site retained a working copy at closeout."
+  },
+  {
+   "id": "F-03",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Week 2 diary snapshot",
+   "affectedLocations": [
+    {
+     "location": "Week 2 diary snapshot",
+     "correction": "Say QV06-024's receipt (16:18) falls after the cut-off and carries forward to the next snapshot; list the qualifying receipts (QV06-013, QV06-021) if listed at all."
+    }
+   ],
+   "claim": "QV06-024 diary is included in the 16 November snapshot.",
+   "problem": "Receipt DR-532 at 16:18 is after the 16:00 inclusion cut-off; it carries forward, not included. Snapshot is also a separate reconciliation from the contact sample. Only QV06-013 and -021 are before 16:00 (QV06-031 at 16:26 also excluded).",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "10-Diary-reconciliation-snapshot.xlsx",
+     "location": "Intake, row QV06-024 and inclusion rule",
+     "quote": "include only receipts at or before 16:00 site local time on 16 Nov"
+    },
+    {
+     "file": "10-Diary-reconciliation-snapshot.xlsx",
+     "location": "Intake, QV06-024 row",
+     "quote": "2026-11-16 16:18"
+    }
+   ],
+   "recommendation": "Say QV06-024's receipt (16:18) falls after the cut-off and carries forward to the next snapshot; list the qualifying receipts (QV06-013, QV06-021) if listed at all."
+  },
+  {
+   "id": "F-04",
+   "kind": "verification_request",
+   "reviewPriority": "P1",
+   "category": "human_confirmation",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Document basis (QCR-MON-210 rev 03) and Summary submission ('within the required interval')",
+   "affectedLocations": [
+    {
+     "location": "Document basis",
+     "noChange": "needs confirmation of SOP identity/revision by owner"
+    },
+    {
+     "location": "Summary submission",
+     "correction": "Replace compliance assertion with the recorded timestamps unless the interval is confirmed"
+    }
+   ],
+   "claim": "Named governing procedure/revision and that the summary was submitted within the required interval.",
+   "problem": "No procedure was supplied, so neither the SOP identity/revision nor any required interval is established. Workflow record only gives times: visit close 16 Nov 16:10, summary received 18 Nov 15:40.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "08-Report-workflow-record.txt",
+     "location": "entries",
+     "quote": "2026-11-18 15:40 | Monitoring summary received into QA intake | Intake receipt MS-612"
+    },
+    {
+     "file": "01-Site-monitoring-visit-report.docx",
+     "location": "Summary submission",
+     "observation": "Statement 'submitted within the required interval' cites no interval or procedure."
+    }
+   ],
+   "recommendation": "Confirm SOP number/revision in force on 16 Nov and its interval; then state the interval or remove the compliance statement and give only the timestamps."
+  },
+  {
+   "id": "F-05",
+   "kind": "verification_request",
+   "reviewPriority": "P2",
+   "category": "human_confirmation",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Site team briefing",
+   "affectedLocations": [
+    {
+     "location": "Site team briefing",
+     "correction": "Provide the training record or delete the statement."
+    }
+   ],
+   "claim": "All four float coordinators completed the diary privacy refresher on 12 Nov 2026.",
+   "problem": "No supplied source mentions float coordinators, a refresher, a count of four, or that date.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "01-Site-monitoring-visit-report.docx",
+     "location": "Site team briefing",
+     "observation": "Statement has no counterpart in any source file (visit notes, log, correspondence, directory list only five people/mailbox)."
+    }
+   ],
+   "recommendation": "Provide the training record or delete the statement."
+  },
+  {
+   "id": "F-06",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Action Register, Action owner column (A-061, A-062, A-063)",
+   "affectedLocations": [
+    {
+     "location": "Action Register, Action owner column (A-061, A-062, A-063)",
+     "correction": "Align deliverable wording with OA-06-1119 and mark owners as 'site follow-up discussed' / confirm formal owners with the monitoring lead."
+    }
+   ],
+   "claim": "Owners assigned: Sela Renn for A-061/A-062, Merrin Vale for A-063; A-061 deliverable 'Retrieve' vs 'Supply'.",
+   "problem": "Source says the follow-up column is not an approved action-owner assignment; no source assigns owners. A-061 open item is 'Supply QV06-032 contact-source record'; A-063 open item is 'Determine Site 06 dashboard access state', whereas the report words it as verifying first sign-in.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "09-Site-directory-and-actions.txt",
+     "location": "note under action table",
+     "quote": "It is not an approved action-owner assignment."
+    },
+    {
+     "file": "09-Site-directory-and-actions.txt",
+     "location": "A-061 row",
+     "quote": "Supply QV06-032 contact-source record"
+    }
+   ],
+   "recommendation": "Align deliverable wording with OA-06-1119 and mark owners as 'site follow-up discussed' / confirm formal owners with the monitoring lead."
+  },
+  {
+   "id": "F-07",
+   "kind": "verification_request",
+   "reviewPriority": "P3",
+   "category": "human_confirmation",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Closeout discussion; Next contact",
+   "affectedLocations": [
+    {
+     "location": "Closeout discussion; Next contact",
+     "correction": "Confirm who attends 24 Nov and whether dashboard was raised at closeout; add that no attestation was presented."
+    }
+   ],
+   "claim": "Dashboard question discussed at closeout; the monitor will use the 24 Nov discussion; also 'routing and triage entries are complete'.",
+   "problem": "Notes say the 24 Nov review is requested by Niv Arden with the site (monitor attendance not stated); dashboard is listed under open items, not as a closeout topic; notes record that no attestation was presented at closeout (omitted in report). 'Complete' is applied while EX-0614 is open and no sponsor receipt exists.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "Open items",
+     "quote": "Sponsor monitoring lead Niv Arden asked to review the open actions with the site on 24 November."
+    },
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "Closeout and authorization",
+     "quote": "No attestation was presented during closeout."
+    }
+   ],
+   "recommendation": "Confirm who attends 24 Nov and whether dashboard was raised at closeout; add that no attestation was presented."
+  },
+  {
+   "id": "F-08",
+   "kind": "editorial_suggestion",
+   "reviewPriority": "P3",
+   "category": "evidence_correction",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Issue chronology table",
+   "affectedLocations": [
+    {
+     "location": "Issue chronology table",
+     "correction": "Add the NOTE-715 row or label the table as selected events."
+    }
+   ],
+   "claim": "Chronology ends at TRI-714.",
+   "problem": "Issue history also records NOTE-715 (10:23, triage note posted); table is incomplete as 'Issue chronology'.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "07-Exception-routing-audit.txt",
+     "location": "event table",
+     "quote": "2026-11-17 10:23 | System      | Triage note posted to issue  | NOTE-715"
+    }
+   ],
+   "recommendation": "Add the NOTE-715 row or label the table as selected events."
+  }
+ ],
+ "verifiedOk": [
+  "Visit window 09:10-16:10, 16 Nov; PI and attendees; booking date 12 Nov",
+  "Contact log table (dates, modes, outcomes; QV06-019 telephone per signed log)",
+  "Demo stock 4/2/6, no participant assignment",
+  "EX-0614 timestamps 15:26, 08:58, 09:05, 10:20 and references",
+  "MS-612 15:40 18 Nov, DR-062 19 Nov; letter to site coordination inbox",
+  "Coded participant IDs used"
+ ],
+ "notChecked": [
+  "Visual layout of rendered pages",
+  "DOCX schema validation",
+  "QCR-MON-210 content and submission interval (no procedure supplied)",
+  "Sponsor receipt of EX-0614 (not in sources)"
+ ]
+}

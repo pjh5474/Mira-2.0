@@ -1,5 +1,6 @@
 ec4f481d1918c4ec623d057fb59748eae79a43ac393c9e25a86c070520538b32 *runs/knowledge-s1/baseline.json
 e9c725b4f41abc6005c02c52dc6a237231a9f21ef9fd3fbfab0091bb9db45aa4 *runs/knowledge-s1/common.mjs
+c8e7d499fe2f6c9ce1e38ea637e6f3674dec35616b1eb3d04ec6222c60b36b7a *runs/knowledge-s1/J0-case-6ad95394-5f13-483b-a35e-eb3fbd844699-pre-case.json
 95f6800476757b867ba1cf447a5ff41e77d6a14e0c3e5323e005a4c1075c72ed *runs/knowledge-s1/J0-case-8fca07f6-83bd-4cc5-9e89-c011285ca470-pre-case.json
 e79de871991603d609aefb649f866b9ecf9883897d33118701aa9d952e875a7f *runs/knowledge-s1/J1-case-aa752c29-af5e-47f6-9f38-7a59ab67f634-pre-case.json
 0bb62ec17bdbabb6ebcedddaaba5000e96553c7a6a95a5002ae5d6775ac8f630 *runs/knowledge-s1/J1-case-ff2f9b8b-902f-41bc-a356-7c4e4e64b4a5-pre-case.json
@@ -55,6 +56,19 @@ e79de871991603d609aefb649f866b9ecf9883897d33118701aa9d952e875a7f *runs/knowledge
 c7831b635cd36d60b8a5ffa75cb41c4eeaffc9b2208e2844d65d48d4858c20a5 *runs/knowledge-s1/run-3-J1/run-record.json
 bbd5639e412a3814a22af19b87500c8b9b88121f6160b70ceab63c4945402317 *runs/knowledge-s1/run-3-J1/run-view.json
 372b8699230634d25b7884f5b506f1846a8ad546639ae28a228090b18f54139c *runs/knowledge-s1/run-3-J1/trace.jsonl
+272991d0a3430aaf65bebb5a1fc66b0b1c94547147e3ccd4f645033f804a99af *runs/knowledge-s1/run-4-J0/artifacts/findings.json
+dcefa8fa1116d41a486ce15ac0248aa9936d34f46bbcbcfbfed2f32697ec1f6b *runs/knowledge-s1/run-4-J0/artifacts/findings.md
+3b10f22346289f0c4516cc7e1fb8ea8e7cc6b9611ed8bcbe2eea1ddbf113d034 *runs/knowledge-s1/run-4-J0/artifacts/intermediate-01-Site-monitoring-visit-report.pdf
+1a29520af28280e4631020514467e90d2a96d4a70c3d30705d6a3552e86e8976 *runs/knowledge-s1/run-4-J0/case.json
+d6d6d6efaacd04efb61bb9f655fcfa6969bb45ba2c6b08de07852d861aaf9224 *runs/knowledge-s1/run-4-J0/deployment-status-at-capture.txt
+2700165975f68815c97d605c56eca8e90d497ade1264b6282401d13fee99ac27 *runs/knowledge-s1/run-4-J0/equivalence-check.txt
+8ea93e2ffa0a4983be9de9db514d0db0d791e5fbad5136a1305798a8adc5f08a *runs/knowledge-s1/run-4-J0/findings.json
+dbe26d0de354e619af330532ca06318a8e165f5b11e14742c8e888ec58814fda *runs/knowledge-s1/run-4-J0/findings.sha256
+036e18b4d05e0ca5309f8866472537c9fab7f6179366b585ec82b3d092abe580 *runs/knowledge-s1/run-4-J0/ledger.json
+6358837e4b9b07bbfa95346e849e11bcbd4b6d9e56be70359b1df66b30445ff0 *runs/knowledge-s1/run-4-J0/mechanical-summary.json
+20a963323e77bd55e073c7d3a1dbdd4c35ade8e0158d68b83ffaa880b5c00cc2 *runs/knowledge-s1/run-4-J0/run-record.json
+d3704c804b63d39658e83f69d1166494e3a42f8da85364ff7e6801b6f8443e3f *runs/knowledge-s1/run-4-J0/run-view.json
+cf2b433c6a521ef4c59f7973a8210b85733b434b795d65074c65f705a73bc26c *runs/knowledge-s1/run-4-J0/trace.jsonl
 401dbe3301511c42dc5cdea790e95066e994cd55888574a511fb1a0e919eee30 *runs/knowledge-s1/run-smoke-UB/artifacts/findings.json
 f7ee15c5254a4a366403b4867d0001af9f0a25ca6d4eb7bc3b9b62afef54e633 *runs/knowledge-s1/run-smoke-UB/artifacts/findings.md
 180ed0b001784e0f0576bcf947730e5493953cdcdcbda542282fb88d32a41b47 *runs/knowledge-s1/run-smoke-UB/artifacts/intermediate-19-prior-followup-letter-mv2.pdf

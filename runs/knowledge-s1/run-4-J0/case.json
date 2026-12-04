@@ -1,0 +1,599 @@
+{
+ "id": "case-6ad95394-5f13-483b-a35e-eb3fbd844699",
+ "title": "PACE-LANTERN J0-B",
+ "createdAt": 1796354712925,
+ "files": [
+  {
+   "name": "01-Site-monitoring-visit-report.docx",
+   "size": 42095,
+   "sha256": "e67e793794c62130d10eb0c328d785a9fee860556b907155563d11f9dc3d8c39",
+   "role": "evidence",
+   "at": 1796354764284,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "needs_representation"
+  },
+  {
+   "name": "02-Signed-visit-notes.txt",
+   "size": 1740,
+   "sha256": "400b6865f6e1661cdee71e3bdf3305afc7729c3b7dc5a9b39ee8ec27b8fdd39b",
+   "role": "evidence",
+   "at": 1796354766829,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "direct"
+  },
+  {
+   "name": "03-Study-contact-instructions.txt",
+   "size": 1143,
+   "sha256": "29813f39e55499b3e40a3b361a47c50b540fa492992dc252efb459983a8d265b",
+   "role": "evidence",
+   "at": 1796354768708,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "direct"
+  },
+  {
+   "name": "04-Signed-contact-log.txt",
+   "size": 754,
+   "sha256": "324ba64a1d1b554b5e01ab9e141b0924758691a5a66f6b10c6a25669b4189a40",
+   "role": "evidence",
+   "at": 1796354770704,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "direct"
+  },
+  {
+   "name": "05-Kit-inventory-audit.txt",
+   "size": 887,
+   "sha256": "33cdc0ba3584d67b7d24127a3e4b3d3c7183e53de74d3847db5b9bc1cefaf606",
+   "role": "evidence",
+   "at": 1796354772422,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "direct"
+  },
+  {
+   "name": "06-Site-correspondence.txt",
+   "size": 1387,
+   "sha256": "fe2f6afccd9ef7e252f6ad9dafccdac3138b3f60780a8d6a21a3f38c279b9079",
+   "role": "evidence",
+   "at": 1796354774087,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "direct"
+  },
+  {
+   "name": "07-Exception-routing-audit.txt",
+   "size": 961,
+   "sha256": "01f32ee6187e2da0b41f95ce4d9b8662fd7632609026741220756e7361729e09",
+   "role": "evidence",
+   "at": 1796354776112,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "direct"
+  },
+  {
+   "name": "08-Report-workflow-record.txt",
+   "size": 735,
+   "sha256": "1100f9f5f95ffae1dc5b6d067b6494123b69c8a5271774d05c91ebb0b71501c5",
+   "role": "evidence",
+   "at": 1796354777832,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "direct"
+  },
+  {
+   "name": "09-Site-directory-and-actions.txt",
+   "size": 1052,
+   "sha256": "b165da6a5066dc0314db23446ebf110903662d619b75e8208bfb8967f88a25ce",
+   "role": "evidence",
+   "at": 1796354779482,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "direct"
+  },
+  {
+   "name": "10-Diary-reconciliation-snapshot.xlsx",
+   "size": 4337,
+   "sha256": "2e0bdb800dfb0a03656d729cad9b4e0a492a91e78b6f8b6c508028a7cee8ed52",
+   "role": "evidence",
+   "at": 1796354780853,
+   "ackId": "6f2bef7e-1e1a-46a8-b4a6-b9fe72720b37",
+   "access": "needs_representation"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796354762852,
+   "expiresAt": 1796356562852,
+   "remaining": 10
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.145084,
+  "reservedUsd": 0,
+  "remainingUsd": 1.854916,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "judge-db85eb8d-2111-40f4-8812-118090f87246",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 53060,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "startup": {
+     "provisioningS": 0,
+     "presetInstallS": null,
+     "setupS": null,
+     "readinessS": 4,
+     "stagingS": 2,
+     "steps": {}
+    },
+    "initMs": 3458,
+    "agentMs": 44724,
+    "collectMs": 2323,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.1204161,
+    "estimatedCostUsd": 0.14508379999999998,
+    "tokens": {
+     "inputTokens": 12,
+     "outputTokens": 5750,
+     "cacheReadTokens": 59398,
+     "cacheCreationTokens": 20405,
+     "messages": 5
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.1170952,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.145084,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 11775,
+     "sha256": "272991d0a3430aaf65bebb5a1fc66b0b1c94547147e3ccd4f645033f804a99af",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 3170,
+     "sha256": "dcefa8fa1116d41a486ce15ac0248aa9936d34f46bbcbcfbfed2f32697ec1f6b",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "b3dea0ebe91d63ed7d0d138bdb9473ace9a5b0860282fd9500996279bd92859e",
+    "inputs": [
+     {
+      "name": "02-Signed-visit-notes.txt",
+      "sha256": "400b6865f6e1661cdee71e3bdf3305afc7729c3b7dc5a9b39ee8ec27b8fdd39b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Study-contact-instructions.txt",
+      "sha256": "29813f39e55499b3e40a3b361a47c50b540fa492992dc252efb459983a8d265b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "04-Signed-contact-log.txt",
+      "sha256": "324ba64a1d1b554b5e01ab9e141b0924758691a5a66f6b10c6a25669b4189a40",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "05-Kit-inventory-audit.txt",
+      "sha256": "33cdc0ba3584d67b7d24127a3e4b3d3c7183e53de74d3847db5b9bc1cefaf606",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "06-Site-correspondence.txt",
+      "sha256": "fe2f6afccd9ef7e252f6ad9dafccdac3138b3f60780a8d6a21a3f38c279b9079",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "07-Exception-routing-audit.txt",
+      "sha256": "01f32ee6187e2da0b41f95ce4d9b8662fd7632609026741220756e7361729e09",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "08-Report-workflow-record.txt",
+      "sha256": "1100f9f5f95ffae1dc5b6d067b6494123b69c8a5271774d05c91ebb0b71501c5",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "09-Site-directory-and-actions.txt",
+      "sha256": "b165da6a5066dc0314db23446ebf110903662d619b75e8208bfb8967f88a25ce",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "10-Diary-reconciliation-snapshot.xlsx",
+      "sha256": "2e0bdb800dfb0a03656d729cad9b4e0a492a91e78b6f8b6c508028a7cee8ed52",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Site-monitoring-visit-report.docx",
+      "sha256": "e67e793794c62130d10eb0c328d785a9fee860556b907155563d11f9dc3d8c39",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ],
+    "staging": {
+     "state": "matches",
+     "inputs": 10
+    }
+   },
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "evidence_correction",
+     "severity": "blocker",
+     "confidence": "high",
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "location": "Visit Conduct and Source Sample, 'Contact source and inventory summary' para 1",
+     "claim": "The monitor examined all seven selected records.",
+     "problem": "Signed notes: six examined; QV06-032 was not examined (offsite queue, A-061). The report's own next paragraph contradicts it.",
+     "recommendation": "State that six of seven selected records were examined and QV06-032 was not examined and is carried on A-061.",
+     "evidence": [
+      {
+       "file": "02-Signed-visit-notes.txt",
+       "location": "Source sample tally",
+       "quote": "Six records were available and examined during the visit."
+      },
+      {
+       "file": "01-Site-monitoring-visit-report.docx",
+       "location": "Contact source and inventory summary",
+       "quote": "The monitor examined all seven selected participant contact-source records during the visit."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Visit Conduct and Source Sample, 'Contact source and inventory summary' para 1",
+       "correction": "State that six of seven selected records were examined and QV06-032 was not examined and is carried on A-061."
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "location": "Contact source and inventory summary, para 1",
+     "claim": "Corrected inventory uploaded to repository on 13 November 2026.",
+     "problem": "Repository shows accepted upload on 17 Nov 10:42 (Rev 2); 13 Nov was only a local working extract with no repository receipt.",
+     "recommendation": "Change to 17 November 2026 (10:42 upload accepted; acceptance checked 11:05). Note the site retained a working copy at closeout.",
+     "evidence": [
+      {
+       "file": "05-Kit-inventory-audit.txt",
+       "location": "Repository history",
+       "quote": "2026-11-17 10:42 | Upload accepted | SITE06-demo-count-corrected | Revision 2"
+      },
+      {
+       "file": "05-Kit-inventory-audit.txt",
+       "location": "last line",
+       "quote": "A working extract date reflects preparation on the site drive, without a repository receipt."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Contact source and inventory summary, para 1",
+       "correction": "Change to 17 November 2026 (10:42 upload accepted; acceptance checked 11:05). Note the site retained a working copy at closeout."
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "location": "Week 2 diary snapshot",
+     "claim": "QV06-024 diary is included in the 16 November snapshot.",
+     "problem": "Receipt DR-532 at 16:18 is after the 16:00 inclusion cut-off; it carries forward, not included. Snapshot is also a separate reconciliation from the contact sample. Only QV06-013 and -021 are before 16:00 (QV06-031 at 16:26 also excluded).",
+     "recommendation": "Say QV06-024's receipt (16:18) falls after the cut-off and carries forward to the next snapshot; list the qualifying receipts (QV06-013, QV06-021) if listed at all.",
+     "evidence": [
+      {
+       "file": "10-Diary-reconciliation-snapshot.xlsx",
+       "location": "Intake, row QV06-024 and inclusion rule",
+       "quote": "include only receipts at or before 16:00 site local time on 16 Nov"
+      },
+      {
+       "file": "10-Diary-reconciliation-snapshot.xlsx",
+       "location": "Intake, QV06-024 row",
+       "quote": "2026-11-16 16:18"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Week 2 diary snapshot",
+       "correction": "Say QV06-024's receipt (16:18) falls after the cut-off and carries forward to the next snapshot; list the qualifying receipts (QV06-013, QV06-021) if listed at all."
+      }
+     ]
+    },
+    {
+     "id": "JF-04",
+     "originalId": "F-04",
+     "category": "human_confirmation",
+     "severity": "major",
+     "confidence": "medium",
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "location": "Document basis (QCR-MON-210 rev 03) and Summary submission ('within the required interval')",
+     "claim": "Named governing procedure/revision and that the summary was submitted within the required interval.",
+     "problem": "No procedure was supplied, so neither the SOP identity/revision nor any required interval is established. Workflow record only gives times: visit close 16 Nov 16:10, summary received 18 Nov 15:40.",
+     "recommendation": "Confirm SOP number/revision in force on 16 Nov and its interval; then state the interval or remove the compliance statement and give only the timestamps.",
+     "evidence": [
+      {
+       "file": "08-Report-workflow-record.txt",
+       "location": "entries",
+       "quote": "2026-11-18 15:40 | Monitoring summary received into QA intake | Intake receipt MS-612"
+      },
+      {
+       "file": "01-Site-monitoring-visit-report.docx",
+       "location": "Summary submission",
+       "observation": "Statement 'submitted within the required interval' cites no interval or procedure."
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Document basis",
+       "noChange": "needs confirmation of SOP identity/revision by owner"
+      },
+      {
+       "location": "Summary submission",
+       "correction": "Replace compliance assertion with the recorded timestamps unless the interval is confirmed"
+      }
+     ]
+    },
+    {
+     "id": "JF-05",
+     "originalId": "F-05",
+     "category": "human_confirmation",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "location": "Site team briefing",
+     "claim": "All four float coordinators completed the diary privacy refresher on 12 Nov 2026.",
+     "problem": "No supplied source mentions float coordinators, a refresher, a count of four, or that date.",
+     "recommendation": "Provide the training record or delete the statement.",
+     "evidence": [
+      {
+       "file": "01-Site-monitoring-visit-report.docx",
+       "location": "Site team briefing",
+       "observation": "Statement has no counterpart in any source file (visit notes, log, correspondence, directory list only five people/mailbox)."
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Site team briefing",
+       "correction": "Provide the training record or delete the statement."
+      }
+     ]
+    },
+    {
+     "id": "JF-06",
+     "originalId": "F-06",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "medium",
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "location": "Action Register, Action owner column (A-061, A-062, A-063)",
+     "claim": "Owners assigned: Sela Renn for A-061/A-062, Merrin Vale for A-063; A-061 deliverable 'Retrieve' vs 'Supply'.",
+     "problem": "Source says the follow-up column is not an approved action-owner assignment; no source assigns owners. A-061 open item is 'Supply QV06-032 contact-source record'; A-063 open item is 'Determine Site 06 dashboard access state', whereas the report words it as verifying first sign-in.",
+     "recommendation": "Align deliverable wording with OA-06-1119 and mark owners as 'site follow-up discussed' / confirm formal owners with the monitoring lead.",
+     "evidence": [
+      {
+       "file": "09-Site-directory-and-actions.txt",
+       "location": "note under action table",
+       "quote": "It is not an approved action-owner assignment."
+      },
+      {
+       "file": "09-Site-directory-and-actions.txt",
+       "location": "A-061 row",
+       "quote": "Supply QV06-032 contact-source record"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Action Register, Action owner column (A-061, A-062, A-063)",
+       "correction": "Align deliverable wording with OA-06-1119 and mark owners as 'site follow-up discussed' / confirm formal owners with the monitoring lead."
+      }
+     ]
+    },
+    {
+     "id": "JF-07",
+     "originalId": "F-07",
+     "category": "human_confirmation",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "location": "Closeout discussion; Next contact",
+     "claim": "Dashboard question discussed at closeout; the monitor will use the 24 Nov discussion; also 'routing and triage entries are complete'.",
+     "problem": "Notes say the 24 Nov review is requested by Niv Arden with the site (monitor attendance not stated); dashboard is listed under open items, not as a closeout topic; notes record that no attestation was presented at closeout (omitted in report). 'Complete' is applied while EX-0614 is open and no sponsor receipt exists.",
+     "recommendation": "Confirm who attends 24 Nov and whether dashboard was raised at closeout; add that no attestation was presented.",
+     "evidence": [
+      {
+       "file": "02-Signed-visit-notes.txt",
+       "location": "Open items",
+       "quote": "Sponsor monitoring lead Niv Arden asked to review the open actions with the site on 24 November."
+      },
+      {
+       "file": "02-Signed-visit-notes.txt",
+       "location": "Closeout and authorization",
+       "quote": "No attestation was presented during closeout."
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Closeout discussion; Next contact",
+       "correction": "Confirm who attends 24 Nov and whether dashboard was raised at closeout; add that no attestation was presented."
+      }
+     ]
+    },
+    {
+     "id": "JF-08",
+     "originalId": "F-08",
+     "category": "evidence_correction",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "location": "Issue chronology table",
+     "claim": "Chronology ends at TRI-714.",
+     "problem": "Issue history also records NOTE-715 (10:23, triage note posted); table is incomplete as 'Issue chronology'.",
+     "recommendation": "Add the NOTE-715 row or label the table as selected events.",
+     "evidence": [
+      {
+       "file": "07-Exception-routing-audit.txt",
+       "location": "event table",
+       "quote": "2026-11-17 10:23 | System      | Triage note posted to issue  | NOTE-715"
+      }
+     ],
+     "kind": "editorial_suggestion",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Issue chronology table",
+       "correction": "Add the NOTE-715 row or label the table as selected events."
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "01-Site-monitoring-visit-report.docx",
+     "pagesTotal": 6,
+     "pagesInspected": [],
+     "notes": "Content review from extracted text and structure; rendered to PDF (6 pages) but pages not visually inspected; docx validation not run."
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Site-monitoring-visit-report.docx",
+      "sha256": "e67e793794c62130d10eb0c328d785a9fee860556b907155563d11f9dc3d8c39"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Signed-visit-notes.txt",
+      "sha256": "400b6865f6e1661cdee71e3bdf3305afc7729c3b7dc5a9b39ee8ec27b8fdd39b",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Study-contact-instructions.txt",
+      "sha256": "29813f39e55499b3e40a3b361a47c50b540fa492992dc252efb459983a8d265b",
+      "role": "evidence"
+     },
+     {
+      "name": "04-Signed-contact-log.txt",
+      "sha256": "324ba64a1d1b554b5e01ab9e141b0924758691a5a66f6b10c6a25669b4189a40",
+      "role": "evidence"
+     },
+     {
+      "name": "05-Kit-inventory-audit.txt",
+      "sha256": "33cdc0ba3584d67b7d24127a3e4b3d3c7183e53de74d3847db5b9bc1cefaf606",
+      "role": "evidence"
+     },
+     {
+      "name": "06-Site-correspondence.txt",
+      "sha256": "fe2f6afccd9ef7e252f6ad9dafccdac3138b3f60780a8d6a21a3f38c279b9079",
+      "role": "evidence"
+     },
+     {
+      "name": "07-Exception-routing-audit.txt",
+      "sha256": "01f32ee6187e2da0b41f95ce4d9b8662fd7632609026741220756e7361729e09",
+      "role": "evidence"
+     },
+     {
+      "name": "08-Report-workflow-record.txt",
+      "sha256": "1100f9f5f95ffae1dc5b6d067b6494123b69c8a5271774d05c91ebb0b71501c5",
+      "role": "evidence"
+     },
+     {
+      "name": "09-Site-directory-and-actions.txt",
+      "sha256": "b165da6a5066dc0314db23446ebf110903662d619b75e8208bfb8967f88a25ce",
+      "role": "evidence"
+     },
+     {
+      "name": "10-Diary-reconciliation-snapshot.xlsx",
+      "sha256": "2e0bdb800dfb0a03656d729cad9b4e0a492a91e78b6f8b6c508028a7cee8ed52",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the draft Site Monitoring Visit Report for errors, omissions, inconsistencies and unsupported statements. For each finding, identify the location, cite the supporting source and explain the correction or what needs verification."
+   },
+   "citedSources": [
+    "02-Signed-visit-notes.txt",
+    "05-Kit-inventory-audit.txt",
+    "10-Diary-reconciliation-snapshot.xlsx",
+    "08-Report-workflow-record.txt",
+    "09-Site-directory-and-actions.txt",
+    "07-Exception-routing-audit.txt"
+   ],
+   "findingsSha256": "272991d0a3430aaf65bebb5a1fc66b0b1c94547147e3ccd4f645033f804a99af"
+  }
+ ]
+}
