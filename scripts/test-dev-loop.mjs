@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { parseStartup, roundtripArgs, startupBreakdown } from "../src/runtime/startup.ts";
 import { affected, FAST, imageOnly, serialLane } from "./affected-tests.mjs";
 import { imageObservation } from "../src/runtime/agent-image.ts";
+import { gatewayConfigured, gatewayConnection } from "../src/runtime/gateway.ts";
 
 test("roundtrip.py contract: its work and output directories always differ, so the final copy of edited.docx is never a same-file copy", () => {
   const d = { input: "/w/runs/r/input", work: "/w/runs/r/work", output: "/w/runs/r/output" };
@@ -84,4 +85,17 @@ test("runner rules: the agent-images tag selects the container set plus check; A
   const all = affected(["wrangler.jsonc"]);
   assert.ok(all.suites.includes("check") && all.think[0] === "*", "the full regression runs the wrangler dry-run");
   assert.deepEqual(["npm run test:think-rt", "npm run -s check", "node --test --test-timeout=180000 scripts/think-rt/luna.test.mjs", "npm run -s test:unit"].map(serialLane), [true, true, true, false]);
+});
+
+test("Anthropic gateway route: no BYOK alias header unless MIRA_BYOK_ALIAS is set (Unified Billing fallback needs none); everything else is unchanged", () => {
+  const env = { CLOUDFLARE_ACCOUNT_ID: "acct", AI_GATEWAY_ID: "gw", AI_GATEWAY_TOKEN: "tok" };
+  const unified = gatewayConnection(env, { runId: "r1", role: "judge" });
+  assert.equal("cf-aig-byok-alias" in unified.headers, false, "no alias header: the Gateway may fall back to Unified Billing");
+  assert.equal(unified.baseUrl, "https://gateway.ai.cloudflare.com/v1/acct/gw/anthropic");
+  assert.deepEqual(Object.keys(unified.headers).sort(), ["cf-aig-authorization", "cf-aig-collect-log-payload", "cf-aig-max-attempts", "cf-aig-metadata", "cf-aig-skip-cache"]);
+  assert.equal(unified.headers["cf-aig-authorization"], "Bearer tok");
+  assert.equal(unified.headers["cf-aig-skip-cache"], "true"); assert.equal(unified.headers["cf-aig-max-attempts"], "1"); assert.equal(unified.headers["cf-aig-collect-log-payload"], "false");
+  assert.ok(!("cf-aig-no-wholesale" in unified.headers), "the Anthropic route must not block Unified Billing fallback");
+  assert.equal(gatewayConnection({ ...env, MIRA_BYOK_ALIAS: "anthropic-main" }, { role: "document" }).headers["cf-aig-byok-alias"], "anthropic-main", "an explicit alias still selects a stored key");
+  assert.equal(gatewayConfigured(env), true); assert.equal(gatewayConfigured({ ...env, AI_GATEWAY_TOKEN: "" }), false);
 });

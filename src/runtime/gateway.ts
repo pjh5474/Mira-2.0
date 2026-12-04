@@ -13,8 +13,10 @@ export function gatewayConfigured(env: Env): boolean {
 }
 
 /**
- * Anthropic BYOK through the gateway. No `apiKey` is passed, so no x-api-key is added and the gateway uses the
- * stored key; a named alias that does not exist fails (error 2040) instead of falling back to Unified Billing.
+ * Anthropic through the gateway. No `apiKey` is passed, so no x-api-key is added. With a stored provider key (BYOK) the gateway uses it;
+ * with none, and Unified Billing allowed for third-party providers, the request is billed to Cloudflare credits.
+ * `cf-aig-byok-alias` is sent ONLY when MIRA_BYOK_ALIAS is set explicitly: a named alias that does not exist fails (error 2040, observed 2026-12-04
+ * with alias "default" and no stored key) instead of falling back to Unified Billing, so the header must be absent for the Unified Billing route.
  * Request metadata carries only non-sensitive identifiers (max 5 entries), never document content.
  */
 export function gatewayConnection(env: Env, meta: { runId?: string; role: string }): GatewayConnection {
@@ -23,7 +25,7 @@ export function gatewayConnection(env: Env, meta: { runId?: string; role: string
     baseUrl: `https://gateway.ai.cloudflare.com/v1/${env.CLOUDFLARE_ACCOUNT_ID}/${env.AI_GATEWAY_ID}/anthropic`,
     headers: {
       "cf-aig-authorization": `Bearer ${env.AI_GATEWAY_TOKEN}`,
-      "cf-aig-byok-alias": env.MIRA_BYOK_ALIAS || "default",
+      ...(env.MIRA_BYOK_ALIAS ? { "cf-aig-byok-alias": env.MIRA_BYOK_ALIAS } : {}),
       "cf-aig-skip-cache": "true", // no gateway response cache (Anthropic prompt caching is unaffected)
       "cf-aig-max-attempts": "1", // gateway-side retries: documented minimum; semantics of 1 not confirmed
       "cf-aig-collect-log-payload": "false", // keep request/response bodies (source documents) out of gateway logs
