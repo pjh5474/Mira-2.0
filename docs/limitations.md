@@ -2,6 +2,8 @@
 
 ## Product Foundation slice 1 (implemented locally 2026-12-04)
 
+Status: **implemented; independent review and acceptance pending** ([checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md)). Review target `f4d29b8`.
+
 Local implementation of [plan §16](research/product-foundation-implementation-plan.md#16-slice-1-as-implemented-2026-12-04) (ADR-58); not deployed; synthetic data only. Accepted gaps:
 - **Not owner-testable yet:** needs a Cloudflare Access application (team domain and AUD) and a deployment with migration `v3` and `MIRA_EXECUTION_POLICY=per-role` with Think enabled; both need separate authorization ([deployment checklist](deployment-checklist.md)). Paid Writer checks per document type (§11 acceptance) are not run.
 - **Conversation storage purge (mandatory prerequisite before genuine multi-user use):** deletion hides the conversation from every product view and API, but the Think session content, the product case and run artifacts are retained until a purge path exists.
@@ -131,8 +133,8 @@ Corrected in `e785c8d` (echo `6700266e`) and, for F1, finally in `e645b88` (echo
   This is a mandatory feature-activation prerequisite.
 - **Upgrade verification requirement (`agents` 0.34.1):** the non-execution proof relies on the harness launch-record semantics (`container-harness:runtime` written before the container starts and never deleted; prompts sent only to a launched container; a withdrawn operation is settled locally and never resent). Re-verify against the harness source and re-run the cancel-before-start shim scenarios on any `agents` upgrade.
 - **Review-qualified finding identity** is displayed (`<judgeRunId>#JF-nn` in the paid revision confirmation) but not persisted: closure items, open items and revision notes still record bare `JF-nn`. No ID schema migration.
-- **Start deployment and billing route** are not recorded in run records (the version at capture and the per-run image and Skills digests are).
-- **Container timeout classification:** a 10 s timeout reading the image manifest is reported as an image or Skills mismatch, or as "no container available".
+- **Start deployment and billing route:** since `c8d3802` (ADR-61) Writer, Judge and Revision runs record the admitting Worker version and execution configuration at start, and since `f4d29b8` Think requests do too (both also record the version at settlement). The **billing route** (Unified Billing vs BYOK) is still not recorded per run. Slice 1 plan §10 listed both items as "closed here"; only the deployment part is.
+- **Container timeout classification:** a 10 s timeout reading the image manifest is reported as an image or Skills mismatch, or as "no container available". Still open; slice 1 plan §10 listed it as "closed here", but slice 1 did not change it.
 - **Task roles** are not inherited by revision, closure or independent re-review (unchanged). **Finding-level partial validation** is not implemented (fail-closed per file). **Tracked development credentials** remain deferred.
 - Not ready for real clinical data or production use (readiness disposition); ADR-52 readiness items above still apply.
 

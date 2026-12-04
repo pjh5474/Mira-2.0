@@ -3,7 +3,7 @@
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.
-- **Latest verified deployment** `mira-dev` runs echo version `c0ac4e8f-9776-461a-8189-7a7da1296f32` (2026-12-04, code `64d3722` plus config: C3 task roles, element verification, F1) with rebuilt Writer/Revision and Judge images; before that echo `2e7afb65-be99-4862-a967-b56bd8c1677f` with prebuilt Writer/Judge images (2026-12-03); before that S3 echo `f849647d`; before that echo `326d9790-bd11-401e-a7e0-64d067b34005` (S1 build `8cfae31`, restored after the paid SIM-ALDER review, 2026-12-03); before that, echo `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` (restored after the paid SIM-LINDEN review, 2026-12-02); before that, echo `e89a5f0e` (after S0); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
+- **Latest verified deployment** `mira-dev` runs echo version **`0e3ae6b9-d9bf-4c63-bb57-bff8a4283ab3`** (2026-12-04, final F1 correction `e645b88`; runtime echo, paid execution off, Think off; Product Foundation code not deployed); before that echo `6700266e-e3e3-4599-981e-1a9e2b249530` (F1–F3 corrections `e785c8d`); before that echo `c0ac4e8f-9776-461a-8189-7a7da1296f32` (code `64d3722` plus config: C3 task roles, element verification, F1) with rebuilt Writer/Revision and Judge images; before that echo `2e7afb65-be99-4862-a967-b56bd8c1677f` with prebuilt Writer/Judge images (2026-12-03); before that S3 echo `f849647d`; before that echo `326d9790-bd11-401e-a7e0-64d067b34005` (S1 build `8cfae31`, restored after the paid SIM-ALDER review, 2026-12-03); before that, echo `529b4a3f-fef6-48a8-b4f9-7514bfe9236e` (restored after the paid SIM-LINDEN review, 2026-12-02); before that, echo `e89a5f0e` (after S0); previously echo `c1aeb6f7-a008-4186-96d2-d17fd884c9b2` (code `37787f6`; case budget at the $2.00 default), restored after the Task A Direct Evidence and Standalone Review runs (2026-12-02) and verified by version. Think, paid Claude and document production are disabled.
 - **Gateway** Use the standing owner attestation. Reopen it only on concrete evidence of a configuration change, credential failure or provider routing mismatch. The known management API HTTP 403 and missing per-call credential metadata require no action. [Standing attestation](development.md#standing-mira-dev-ai-gateway-attestation)
 
 ## Milestones and evidence
@@ -35,7 +35,20 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-03): prebuilt agent images live in echo; next is the owner S3 Studio acceptance.**
+**Resume point (2026-12-04): Product Foundation Slice 1 — Implemented, Independent Review and Acceptance Pending.** [Checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md)
+- **Review target:** `f4d29b8` relative to the approved plan `dcb462d` (implementation `c6d22d4`, provenance `c8d3802`, pre-acceptance corrections `f4d29b8`). The documentation checkpoint is a separate, documentation-only commit after it.
+- **Deployed:** echo `0e3ae6b9` unchanged (paid execution off, Think off, `MIRA_SEED_SETUP` off, `MIRA_EXECUTION_POLICY` unset). No Product Foundation code is deployed.
+- **Next:**
+  1. the independent, focused Product Foundation code review;
+  2. correct any material findings, then verify their closure independently;
+  3. prepare the selected Cloudflare account and Access configuration ([checklist](deployment-checklist.md));
+  4. obtain explicit deployment and execution authorization;
+  5. synthetic browser-based owner acceptance;
+  6. authorized paid document-production checks;
+  7. slice 2 after slice 1 acceptance.
+- **Not authorized:** deployment, paid model calls, Think on the deployment, push, account changes, real clinical data, production use.
+
+**Earlier resume point (2026-12-03, superseded): prebuilt agent images live in echo; next is the owner S3 Studio acceptance.**
 - **State:** `mira-dev` version `2e7afb65-be99-4862-a967-b56bd8c1677f` (echo; `MIRA_PAID_EXECUTION=false`, `MIRA_THINK_ENABLED=false`; `MIRA_AGENT_IMAGES=prebuilt`). `main` through `4c2af32` is on `origin/main` per the local remote-tracking ref; the end-of-day report commit is local. [Daily report](daily/2026-12-03.md).
 - **Images** (built from code `d24b350`, tag `3ef18f2`; later commits were docs-only; about 2.9 GB each): writer `registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:6975ed2252c991016a56b06b5e9ad1ad9e0ced1290f02ced983e1df806255356`, judge `...mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25`. Wired in `env.dev`.
 - **Rollout:** the first deploy (`mode:echo`, `199c3426`) skipped the container rollout, so runs were refused fail-closed ("no writer image is configured"). A deploy with the rollout fixed it ([development.md](development.md#prebuilt-agent-images-owner-decision-2026-12-03-default-off)).

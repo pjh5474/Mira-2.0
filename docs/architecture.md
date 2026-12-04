@@ -81,19 +81,26 @@ Adopt mature libraries, native SDK capabilities and appropriately licensed Skill
 
 For high-fidelity DOCX work, Think authors an evidence-grounded production brief. Studio records the exact brief and source digests in the case. The owner reviews the brief and confirms the existing Writer reservation in the separately authorized Claude mode. Claude Code uses the generic document task and adopted Document Skills to preserve the template, produce editable files, render them and record production findings. In a later Think turn, the same case can retrieve the result, read the produced Word body through the bounded reader when enabled, and propose a revision from the exact earlier draft. Visual verification and clinical content review have independent acceptance criteria. [Document production procedure](experiments/document-production-owner-test.md)
 
-### Product Foundation (approved 2026-12-04; slice 1 implemented locally)
+### Product Foundation (approved 2026-12-04; slice 1 implemented, independent review and acceptance pending)
+
+Status and verification: [slice 1 checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md). Not deployed; the points below describe implemented behaviour unless marked as recorded direction.
 
 The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays the developer and evaluation environment with its own tokens. [Plan](research/product-foundation-implementation-plan.md) · [ADR-58](decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)
 
 - **Identity:** Cloudflare Access signed tokens, verified per request and bound to Mira's own stable user IDs in a minimal global directory (users, identity bindings, organization discovery, public institutions). Supabase Auth is not used in Mira (ADR-59).
 - **System of record:** one SQLite-backed Durable Object per organization (memberships, projects, sites, assignments, document registry, conversations' ownership and lifecycle, audit, usage). Authorization of organization content is decided there, deny by default; it is a logical tenant boundary, one of several layers.
 - **Documents:** immutable versions in R2 under `org/<orgId>/d/<docId>/<versionId>/`, reachable only through permission-checked routes; derived drafts carry their source versions and never escape their scope.
-- **Conversations:** private per user; each is backed by its own product case whose sources are registry references. The case engine (Think, Writer, ledger) is reused unchanged in behaviour; Studio and operator credentials cannot reach product cases.
+- **Conversations:** private per user; each is backed by its own product case whose sources are registry references. The case engine (Think, Writer, ledger) is reused unchanged in behaviour; Studio and operator credentials cannot reach product cases. Lifecycle open → locked (revocation, permanent) → deleted (hidden; storage purge not built).
+- **Original reader:** Think's existing bounded reader serves product conversations; the Organization store re-checks the conversation, the user's current access to every source and the exact source version before any container start (locally tested with a fake container).
+- **Draft assessment:** the Writer's required-content report and the platform's exact-text check of the delivered DOCX (body, headers, footers, notes) are kept apart; anything not checkable is unverified, never passed; human review is always required.
+- **Run provenance (ADR-61):** runs record the admitting Worker version and configuration and the version that recorded their end.
 - **Shared foundation (ADR-60):** later knowledge domains and operational records (contact logs, open issues, Institution Knowledge, EDC, email, NAS) extend the same registry identity, authorization, provenance and applicability contracts and are offered to Think through extensible tools and to Harness and Judge as original sources or attributable structured evidence. Documents and structured records stay distinct.
 - **Institution data (ADR-59):** IRB Watch becomes the independent Institution Data Service (collection, versions, change detection, Supabase). Mira becomes the user-facing application with My IRB (cross-project) beside Project › Regulatory / IRB (study-specific), reading through a read-only service connector under two independent authorization boundaries. Recorded only; not implemented.
 - **Deployment portability (ADR-60):** no account, gateway, domain or Access identifiers in code; a company account gets a fresh deployment ([inventory](development.md#fresh-environment-in-another-cloudflare-account-portability-inventory)).
 
 ### Roadmap
+
+**Current (2026-12-04):** Core System readiness is closed (ADR-57) and development has moved to Product Foundation vertical slices: slice 1 document production (implemented, review and acceptance pending), slice 2 document review, revision and Company Knowledge, slice 3 project operations and operational records, then My IRB and Institution Knowledge and Enterprise Connectivity, each extending the shared foundation (ADR-60). [Checkpoint and roadmap](research/product-foundation-slice-1-checkpoint-2026-12-04.md#roadmap). The paragraphs below record the earlier roadmap states.
 
 Agent-authored Skills passed the local and live owner demonstrations. The SIM-LINDEN document-production engineering milestone is closed. The current priority is clinical workflow knowledge and company SOP integration, followed by:
 

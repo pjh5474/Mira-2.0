@@ -1,4 +1,4 @@
-# Product Foundation implementation plan (approved 2026-12-04; slice 1 implemented locally)
+# Product Foundation implementation plan (approved 2026-12-04; slice 1 implemented, independent review and acceptance pending)
 
 **Status:** approved by the owner on 2026-12-04 with clarifications ([ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)). Later decisions on the same day: IRB Watch as a future Institution Data Service ([ADR-59](../decisions.md#adr-59-irb-watch-integration-direction-and-authentication-provider-owner-decision-2026-12-04)), and shared-foundation and account-portability constraints ([ADR-60](../decisions.md#adr-60-shared-product-foundation-and-cloudflare-account-portability-owner-constraints-2026-12-04)). The clarifications are folded into the sections below; [§16](#16-slice-1-as-implemented-2026-12-04) records what slice 1 implements. Where an earlier sentence and §16 differ, §16 and ADR-58 govern.
 
@@ -570,5 +570,12 @@ Implemented locally under the approval ([ADR-58](../decisions.md#adr-58-product-
 3. Paid Writer integration checks (per document type, §11 acceptance) need separate approval.
 
 Provisioning and deployment steps for both the existing account and a fresh company account: [deployment checklist](../deployment-checklist.md).
+
+**Plan items listed in §10 for slice 1 that are not implemented as written** (reconciled 2026-12-04; see the [checkpoint](product-foundation-slice-1-checkpoint-2026-12-04.md)):
+- run records carry `caseId` and the admitting `deployment`, not `orgId`, `projectId` and `userId` (these are on the product case);
+- no separate Work Session entity: the product case backing a conversation plays that role;
+- My Workspace shows projects, conversations and drafts, not "today's tasks" (task data arrives with slice 3);
+- Evidence Inspector v1 and Interactive Task Resolution v1 are the required-content table on the draft page, not separate components;
+- the billing route per run and the container timeout classification (listed as "closed here") are still open.
 
 **Known gaps (accepted for slice 1, recorded in limitations).** The verbatim request object stays under the case's `studio/<caseId>/work/` prefix; conversation deletion does not yet purge Think session content; Interactive Task Resolution v1 and the Evidence Inspector are the required-content table, not a separate component.
