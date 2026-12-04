@@ -138,6 +138,8 @@ export async function stageWorkspaceSourcesChecked(env: Env, workspace: ThinkWor
   }
 }
 
+// Product cases (tenant): no pre-staging read of source text. Staging is the only read of their bytes (authorized per read, digest and text
+// verified there); a Studio case keeps its legacy text check.
 export const workspaceSnapshot = async (bucket: R2Bucket, { id, title, files, tenant }: CaseState, originals = false): Promise<WorkspaceSnapshot> => ({
-  title, files: await checkLegacyText(bucket, id, files, tenant?.inputPrefix), ...(originals ? { originals } : {}), ...(tenant ? { inputPrefix: tenant.inputPrefix } : {})
+  title, files: tenant ? files : await checkLegacyText(bucket, id, files), ...(originals ? { originals } : {}), ...(tenant ? { inputPrefix: tenant.inputPrefix } : {})
 });

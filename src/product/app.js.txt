@@ -260,7 +260,8 @@
       try { await api(org("conversations/" + cid + "/production/" + (p.proposalId || p.runId)), { method: "POST", json: { sha256: p.sha256, reviewed: true, confirmPaid: paid.checked, contractSha256: exec.sha256, ...(retryFrom ? { retryFrom } : {}) } }); route(); }
       catch (e) { msg.replaceChildren(errBox(e), e.status === 409 ? h("p", { class: "muted" }, "실행 조건이 바뀌었을 수 있습니다. 새로 고친 뒤 다시 확인하세요.") : ""); ev.target.disabled = false; }
     };
-    const running = p.productionRunId && (p.state === "running" || p.state === "queued");
+    // Cancellation is offered only while the Writer is executing (the server decides on the run's own state); preparation and finalization end by themselves.
+    const running = p.productionRunId && p.cancellable === true;
     return h("div", { class: "card" }, h("h2", {}, "문서 작성 제안: ", p.output),
       h("div", { class: "text" }, p.instructions),
       h("h3", {}, "사용 자료"), h("div", { class: "muted" }, (p.files || []).map((f) => f.name).join(", ")),

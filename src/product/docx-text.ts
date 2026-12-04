@@ -66,10 +66,11 @@ export function styleVisibility(xml: string): StyleVisibility {
  * value does not simply override the inherited one (false leaves an inherited toggle unchanged; true toggles), so only an unambiguous
  * case is decided here; anything else is uncertain (PF-10).
  */
-function chainSpecs(v: StyleVisibility, id: string | undefined): boolean[] {
+function chainSpecs(v: StyleVisibility, id: string | undefined): boolean[] | null {
   const out: boolean[] = [];
-  for (let s: string | undefined = id, n = 0; s && n < 16; s = v.basedOn.get(s), n++) if (v.hidden.has(s)) out.push(v.hidden.get(s)!);
-  return out;
+  let s: string | undefined = id;
+  for (let n = 0; s && n < 16; s = v.basedOn.get(s), n++) if (v.hidden.has(s)) out.push(v.hidden.get(s)!);
+  return s ? null : out; // null: the chain was not resolved to its end (traversal limit or a cycle): unverified, never visible
 }
 
 /**
@@ -95,7 +96,9 @@ export function visibleTextOf(xml: string, styles: StyleVisibility = NO_STYLES):
     // default decides), or exactly ONE level specifies it over a visible default (true: hidden; false: no change, visible). Two or more
     // levels (a basedOn chain, or a character style over a paragraph style), or a style over a hidden default, combine toggles and are
     // reported as uncertain instead of guessed.
-    const specs = [...chainSpecs(styles, r?.style), ...chainSpecs(styles, p?.style)];
+    const rs = chainSpecs(styles, r?.style), ps = chainSpecs(styles, p?.style);
+    if (!rs || !ps) return "uncertain";
+    const specs = [...rs, ...ps];
     if (!specs.length) return styles.defaultHidden ? "hidden" : "visible";
     if (specs.length === 1 && !styles.defaultHidden) return specs[0] ? "hidden" : "visible";
     return "uncertain";

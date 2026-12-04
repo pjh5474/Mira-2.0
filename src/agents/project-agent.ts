@@ -1162,6 +1162,13 @@ export class ProjectAgent extends Think<Env> {
     const decisionOf = (r: Row | undefined) => r?.reconcile ? JSON.parse(r.reconcile) as Decision : null;
     let decided = decisionOf(row);
     if (decided && !same(decided.costUsd, amount)) return { ok: false as const, reason: "a_different_reconciliation_is_recorded", decided: { costUsd: decided.costUsd, state: decided.state } };
+    // Known measured spend is immutable: no operator amount replaces it. A failed settlement delivery is retried with the KNOWN amount.
+    if (row.cost_known && !decided) {
+      if (!same(row.cost_usd, amount)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: "request", knownUsd: row.cost_usd };
+      await this.#deliver(a.runId);
+      const after = this.#row("run_id = ?", a.runId)!;
+      return after.exp_ack && after.case_ack ? { ok: true as const, applied: false, delivered: true } : { ok: false as const, reason: "settlement_delivery_pending", resumable: true };
+    }
     if (!row.settle_kind) {
       if (Date.now() - row.created_at < STALE_REQUEST_MS) return { ok: false as const, reason: "run_may_be_active" };
       this.#finalize(a.runId, "stale", "closed by operator reconciliation");
@@ -1186,7 +1193,6 @@ export class ProjectAgent extends Think<Env> {
         plan.push({ label, name, apply: false });
       } else plan.push({ label, name, apply: true });
     }
-    if (row.cost_known && !decided && !same(row.cost_usd, amount) && plan.every((p) => !p.apply)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: "request", knownUsd: row.cost_usd };
     if (!decided && plan.every((p) => !p.apply)) {
       // Nothing unknown anywhere and the amount equals the known spend: nothing to reconcile, nothing is overwritten.
       return { ok: true as const, applied: false, ledgers: Object.fromEntries(plan.map((p) => [p.label, { ok: true, applied: false }])) };
@@ -1195,8 +1201,11 @@ export class ProjectAgent extends Think<Env> {
     //    synchronous step (no await in between), and only if no decision was claimed meanwhile. A concurrent caller that claimed first wins:
     //    a different amount is refused without any write, the same amount continues with the WINNING decision (its reason and evidence).
     if (a.reason.trim().length < 10 || a.evidence.trim().length < 10) return { ok: false as const, reason: "reason_and_evidence_required" };
-    decided = decisionOf(this.#row("run_id = ?", a.runId));
+    const fresh = this.#row("run_id = ?", a.runId)!;
+    decided = decisionOf(fresh);
     if (decided && !same(decided.costUsd, amount)) return { ok: false as const, reason: "a_different_reconciliation_is_recorded", decided: { costUsd: decided.costUsd, state: decided.state } };
+    // A spend that became known during the reads above (a late settlement) is equally immutable.
+    if (!decided && fresh.cost_known && !same(fresh.cost_usd, amount)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: "request", knownUsd: fresh.cost_usd };
     const decision: Decision = decided ?? { costUsd: amount, reason: a.reason, evidence: a.evidence, at: Date.now(), state: "applying" };
     if (!decided) this.#sql().exec("UPDATE think_req SET reconcile = ? WHERE run_id = ? AND reconcile IS NULL", JSON.stringify(decision), a.runId);
     let ok = true;

@@ -77,16 +77,24 @@ async function writerMayRun(env: Env, caseId: string, runId: string): Promise<bo
  * this run as a Writer entry, and the reconciliation must be valid and needed for it (the ledger's own rule, evaluated on a copy with
  * the run treated as inactive). Returns the refusal (no mutation has happened) or null.
  */
-async function writerRecoveryRefusal(env: Env, a: { caseId: string; runId: string; costUsd: number; reason: string; evidence: string }): Promise<Response | null> {
+async function writerRecoveryRefusal(env: Env, a: RecoveryInput & { caseId: string }, roles: readonly string[] = ["writer"]): Promise<Response | null> {
   const view = await env.CaseLedger.getByName(a.caseId).view().catch(() => null);
   if (!view) return json({ ok: false, reason: "ledger_unavailable" }, 503);
   const entry = view.runs.find((r) => r.runId === a.runId);
   if (!entry) return json({ ok: false, reason: "unknown_run" }, 409);
-  if (entry.role !== "writer") return json({ ok: false, reason: "not_a_writer_entry" }, 409);
+  if (!roles.includes(entry.role)) return json({ ok: false, reason: "role_not_recoverable_here" }, 409);
   const dry = reconcileRun(structuredClone(view), { ...a, runActive: false }, Date.now());
   if (!dry.ok) return json({ ok: false, reason: dry.reason }, 409);
   if (!dry.applied) return json({ ok: true, applied: false, record: dry.record }, 200); // already reconciled with this amount: nothing to do
   return null;
+}
+/** N-02: a recovery request's fields, typed at the HTTP boundary (no coercion); the same validated object is used for every later step. */
+type RecoveryInput = { runId: string; costUsd: number; reason: string; evidence: string };
+function recoveryInput(b: unknown): (RecoveryInput & { caseId: string }) | null {
+  const x = b as Record<string, unknown> | null;
+  if (!x || typeof x.caseId !== "string" || !/^case-[0-9a-f-]{36}$/.test(x.caseId) || typeof x.runId !== "string" || typeof x.costUsd !== "number" ||
+      !Number.isFinite(x.costUsd) || typeof x.reason !== "string" || typeof x.evidence !== "string") return null;
+  return { caseId: x.caseId, runId: x.runId, costUsd: x.costUsd, reason: x.reason, evidence: x.evidence };
 }
 /** The refusal for an operator route that touches these ids, or null when none of them is (or may be) product content. */
 async function operatorRefusal(env: Env, ids: { caseId?: string; runId?: string }, hidden: Response): Promise<Response | null> {
@@ -239,19 +247,19 @@ export default {
     // Operator-only: replace an UNKNOWN spend (lost execution, unreadable usage, uncertain start) with a known amount, with a mandatory reason and
     // evidence. Refused while the run may still be active. Idempotent for the same amount. See docs/development.md "Operator reconciliation".
     if (parts[1] === "admin" && parts[2] === "reconcile" && req.method === "POST") {
-      const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; costUsd?: number; reason?: string; evidence?: string } | null;
-      if (!b?.caseId || !/^case-[0-9a-f-]{36}$/.test(b.caseId) || !b.runId || !UUID.test(b.runId) || typeof b.costUsd !== "number") return json({ error: "caseId, runId, costUsd (number), reason and evidence required" }, 400);
+      const input = recoveryInput(await req.json().catch(() => null));
+      if (!input || !UUID.test(input.runId)) return json({ error: "caseId, runId, costUsd (number), reason (string) and evidence (string) required" }, 400);
       // PF-06: product cases are reconciled only through /api/admin/product/recovery (metadata only); Think entries only through the paired route.
-      const refused = await operatorRefusal(env, { caseId: b.caseId, runId: b.runId }, json({ error: "unknown case" }, 404));
+      const refused = await operatorRefusal(env, { caseId: input.caseId, runId: input.runId }, json({ error: "unknown case" }, 404));
       if (refused) return refused;
-      // N-02: the booking and the input are validated first; CV-02: then an absent record's dispatch authority is withdrawn (bound to this
-      // case and run); unreachable counts as possibly active.
-      const input = { caseId: b.caseId, runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? "") };
-      const invalid = await writerRecoveryRefusal(env, input);
+      // N-02: the booking and the input are validated first (Studio Writer, Judge and Revision entries); CV-02: then an absent record's
+      // dispatch authority is withdrawn (bound to this case and run); unreachable counts as possibly active.
+      const invalid = await writerRecoveryRefusal(env, input, ["writer", "judge", "revision"]);
       if (invalid) return invalid;
-      const runActive = await writerMayRun(env, b.caseId, b.runId);
+      const runActive = await writerMayRun(env, input.caseId, input.runId);
       try {
-        const r = await env.CaseLedger.getByName(b.caseId).reconcile({ runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? ""), runActive });
+        const { caseId: _c, ...rest } = input;
+        const r = await env.CaseLedger.getByName(input.caseId).reconcile({ ...rest, runActive });
         return json(r, r.ok ? 200 : 409);
       } catch { return json({ error: "unknown case" }, 404); }
     }
@@ -354,12 +362,13 @@ export default {
     // entry through the case ledger (refused while its run may be active), a Think entry through the paired request/case/experiment
     // settlement. The operator sees metadata only; nothing here reads or returns conversation or document content.
     if (parts[1] === "admin" && parts[2] === "product" && parts[3] === "recovery" && !parts[4] && req.method === "POST") {
-      const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; costUsd?: number; reason?: string; evidence?: string } | null;
-      if (!b?.caseId || !/^case-[0-9a-f-]{36}$/.test(b.caseId) || !b.runId || typeof b.costUsd !== "number") return json({ error: "caseId, runId, costUsd (number), reason and evidence required" }, 400);
+      const v = recoveryInput(await req.json().catch(() => null));
+      if (!v) return json({ error: "caseId, runId, costUsd (number), reason (string) and evidence (string) required" }, 400);
+      const b = v;
       const tenancy = await caseTenancy(env, b.caseId);
       if (tenancy === "unknown") return json({ error: "ownership could not be established; refused" }, 503);
       if (tenancy !== "tenant") return json({ error: "not a product case (use the operator reconciliation routes)" }, 404);
-      const input = { runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? "") };
+      const input: RecoveryInput = { runId: b.runId, costUsd: b.costUsd, reason: b.reason, evidence: b.evidence };
       if (/^think-[0-9a-f-]{36}$/.test(b.runId)) {
         const r = await (env.ProjectAgent.getByName(b.caseId) as unknown as { reconcileRequest(a: typeof input): Promise<{ ok: boolean; reason?: string; ledgers?: unknown }> }).reconcileRequest(input);
         return json({ ok: r.ok, kind: "think", ...(r.reason ? { reason: r.reason } : {}), ledgers: r.ledgers ?? null }, r.ok ? 200 : 409);

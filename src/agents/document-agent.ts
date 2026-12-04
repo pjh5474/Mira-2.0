@@ -42,6 +42,8 @@ const MAX_INPUT_FILES = WRITER_INPUT_FILES;
 const POLL_MS = 500; // staging wait: short so the running-state timestamp is close to the truth
 const STAGE_DEADLINE_MS = 20 * 60 * 1000;
 /** Bounds on calls that can block on the container or harness, so they cannot keep the deadline or a cancellation from being handled. Mutable for tests only. */
+/** A registry image reference pinned to its content digest. */
+const PINNED_IMAGE = /@sha256:[0-9a-f]{64}$/;
 export const LIFECYCLE_TIMING = { withdrawMs: 5_000, harnessCallMs: 10_000, submitWaitMs: 30_000, authorizationMs: 5_000 };
 /** N-01: consecutive guard passes whose Product authorization could not be established before a running Writer is cancelled (fail closed). */
 export const AUTH_UNANSWERED_LIMIT = 4;
@@ -126,14 +128,14 @@ export const OPERATOR_INPUT_KEY = /^inputs\/[0-9a-f-]{36}\/[^/]+$/;
  * upload namespace only. A Studio case: its own `studio/<caseId>/` objects and artifacts of runs of the same case. A product case: exactly
  * its registered source versions, its own request objects and artifacts of runs of the same case. Fails closed when the case cannot be read.
  */
-export async function inputBoundary(env: Env, caseId: string | undefined): Promise<{ ok: true; allows: (key: string) => boolean; tenant: CaseState["tenant"] | null } | { ok: false; reason: string }> {
+export async function inputBoundary(env: Env, caseId: string | undefined): Promise<{ ok: true; allows: (key: string) => boolean; tenant: CaseState["tenant"] | null; registered?: CaseState["files"] } | { ok: false; reason: string }> {
   if (!caseId) return { ok: true, tenant: null, allows: (key) => OPERATOR_INPUT_KEY.test(key) };
   let c: CaseState;
   try { c = await env.CaseLedger.getByName(caseId).view(); } catch { return { ok: false, reason: "the run's case could not be established" }; }
   if (c.id !== caseId) return { ok: false, reason: "the run's case could not be established" };
   const runOf = (key: string) => { const m = /^runs\/([^/]+)\/artifacts\//.exec(key); return !!m && c.runs.some((r) => r.runId === m[1]); };
   const registered = new Set(c.files.map((f) => f.key));
-  if (c.tenant) return { ok: true, tenant: c.tenant, allows: (key) => registered.has(key) || key.startsWith(`studio/${caseId}/work/requests/`) || runOf(key) };
+  if (c.tenant) return { ok: true, tenant: c.tenant, registered: c.files, allows: (key) => registered.has(key) || key.startsWith(`studio/${caseId}/work/requests/`) || runOf(key) };
   // A Studio case: its registered files, its own storage prefix, and artifacts of its own runs. Never a product registry key.
   return { ok: true, tenant: null, allows: (key) => !key.startsWith("org/") && (registered.has(key) || (key.startsWith(`studio/${caseId}/`) && !key.includes("..")) || runOf(key)) };
 }
@@ -190,6 +192,11 @@ export class DocumentAgent extends DurableObject<Env> {
     if (!prebuiltImages(this.env) || this.ctx.id.name === TEMPLATE_NAME) return null;
     const image = this.ctx.container?.images?.[imageRoleOf(roleOf(this.ctx.id.name))];
     return image ? { kind: "custom", image } : null;
+  }
+
+  /** PF-08: the Writer image this deployment's harness would run (digest-pinned reference), or null. Read-only; bound into the Product contract. */
+  async writerImage(): Promise<string | null> {
+    return this.#prebuiltImage()?.image ?? null;
   }
 
   /** Internal capability. The named object and its container belong to one already-booked Think turn. */
@@ -605,6 +612,7 @@ export class DocumentAgent extends DurableObject<Env> {
       const differs = settingsMismatch(admitted, writerSettings(this.env, roleOf(this.ctx.id.name) as WriterRole));
       if (admitted.runtime !== rec.runtime || admitted.model !== rec.model) differs.push("runtime/model");
       if (admitted.reservationUsd !== undefined && Math.abs(admitted.reservationUsd - opts.studio!.limitUsd) > 1e-9) differs.push("reservation");
+      if (admitted.image !== undefined && admitted.image !== (this.#prebuiltImage()?.image ?? null)) differs.push("image");
       if (differs.length) return this.#refuse(rec, `the effective execution settings differ from the confirmed execution contract (${[...new Set(differs)].join(", ")})`);
       rec.admitted = admitted;
     }
@@ -626,18 +634,26 @@ export class DocumentAgent extends DurableObject<Env> {
     if (!scope.ok) return this.#refuse(rec, scope.reason);
     const outside = req.inputs.find((i) => !scope.allows(i.key));
     if (outside) return this.#refuse(rec, opts.studio ? "an input is outside this case's storage boundary" : "a direct task input must be an operator upload (inputs/<id>/<name>)");
+    // Product sources are immutable registry versions: their size and digest come from the case's registry entries, so admission reads none
+    // of their bytes (staging reads and verifies each one, re-authorized per read). Only other inputs (the case's own request files) are read here.
+    const registry = new Map((scope.registered ?? []).map((f) => [f.key, f]));
     if (scope.tenant) {
-      // Run attribution (matrix H) and the product admission check (PF-03): the conversation must still be open and authorized.
       const { orgId, projectId, userId, conversationId } = scope.tenant;
       rec.tenant = { orgId, projectId, userId, conversationId };
-      const allowed = await this.#tenantAccess("writer.admit", rec.tenant, opts.studio!.caseId, req.inputs.map((i) => i.key), false, admitted?.execGen);
-      if (allowed) return this.#refuse(rec, allowed);
+      // A paid Product run executes only the digest-pinned prebuilt image bound at confirmation (PF-08).
+      if (rec.runtime === "claude" && !PINNED_IMAGE.test(admitted?.image ?? "")) return this.#refuse(rec, "a paid Product run requires the digest-pinned prebuilt Writer image bound at confirmation");
     }
-
-    // Load originals from R2 now (Worker side) so the hashes are of the preserved originals.
     let total = 0;
     for (const i of req.inputs) {
       safeName(i.name);
+      const reg = scope.tenant ? registry.get(i.key) : undefined;
+      if (reg) {
+        total += reg.size;
+        if (total > MAX_INPUT_BYTES) return this.#refuse(rec, "inputs too large");
+        if (i.expectedSha256 && reg.sha256 !== i.expectedSha256) return this.#refuse(rec, "approved input digest mismatch");
+        rec.inputs.push({ name: i.name, size: reg.size, sha256: reg.sha256, ...(i.role !== undefined ? { role: i.role } : {}) });
+        continue;
+      }
       const obj = await this.env.MIRA_FILES.get(i.key);
       if (!obj) return this.#refuse(rec, `input not found: ${i.key}`);
       const bytes = new Uint8Array(await obj.arrayBuffer());
@@ -647,7 +663,7 @@ export class DocumentAgent extends DurableObject<Env> {
       if (i.expectedSha256 && sha256 !== i.expectedSha256) return this.#refuse(rec, "approved input digest mismatch");
       rec.inputs.push({ name: i.name, size: bytes.length, sha256, ...(i.role !== undefined ? { role: i.role } : {}) });
     }
-    // PF-03: the input reads above are external I/O: authorization is decided again after them, before this start commits to dispatch.
+    // PF-03: the dispatch authorization of a Product run, after every read above and immediately before the dispatch commits (no other await).
     if (rec.tenant) {
       const refused = await this.#tenantAccess("writer.admit", rec.tenant, opts.studio!.caseId, req.inputs.map((i) => i.key), false, admitted?.execGen);
       if (refused) return this.#refuse(rec, refused);
@@ -659,10 +675,12 @@ export class DocumentAgent extends DurableObject<Env> {
     rec.timings.submittedAt = Date.now();
     await this.#save(rec);
     const seeded = await this.#seedFromTemplate(!!opts.seedBogus);
-    // PF-03: and again immediately before the prompt is handed to the harness (nothing has executed yet: a refusal here is a refusal).
-    if (rec.tenant) {
-      const refused = await this.#tenantAccess("writer.admit", rec.tenant, opts.studio!.caseId, req.inputs.map((i) => i.key), false, admitted?.execGen);
-      if (refused) return this.#refuse(rec, refused);
+    // Conditional dispatch claim: a cancellation (or any end) recorded since the commit wins; the prompt is never submitted and the stored
+    // record is never overwritten. The cancellation path settles it (the guard drives it); the check and the write are one storage step.
+    const current = await this.ctx.storage.get<RunRecord>("run");
+    if (!current || isTerminal(current) || await this.ctx.storage.get("abortRequested")) {
+      if (current && !isTerminal(current)) await this.guard.arm(Date.now() + GUARD_TICK_MS);
+      return current ?? rec;
     }
     const armed = await this.#save({ ...rec, timings: { ...rec.timings, seeded, harnessSubmitAt: Date.now() } });
     // submit() may wait on the container: do not let it hold the start (and with it the guard and the staging loop) indefinitely. After
@@ -858,8 +876,9 @@ export class DocumentAgent extends DurableObject<Env> {
     if (!terminal && rec.runtime === "claude" && rec.limitUsd && rec.status === "running" && rec.timings.stagedAt && !g.abortReason) {
       const c = this.ctx.container;
       if (c?.running) {
-        const u = await readSessionUsage(c);
-        if (!("error" in u)) cost = estimateCostUsd(rec.model ?? "", { inputTokens: u.inputTokens, outputTokens: u.outputTokens, cacheReadTokens: u.cacheReadTokens, cacheCreationTokens: u.cacheCreationTokens });
+        // N-01: bounded; a stalled sample counts as unavailable usage (guardPlan's existing policy) and never blocks time-based enforcement.
+        const u = await within(readSessionUsage(c), LIFECYCLE_TIMING.harnessCallMs);
+        if (u !== "timeout" && !("error" in u)) cost = estimateCostUsd(rec.model ?? "", { inputTokens: u.inputTokens, outputTokens: u.outputTokens, cacheReadTokens: u.cacheReadTokens, cacheCreationTokens: u.cacheCreationTokens });
       }
     }
     const now = Date.now();
@@ -962,6 +981,19 @@ export class DocumentAgent extends DurableObject<Env> {
     const c = this.ctx.container;
     if (!c?.running) return { running: false as const };
     return { running: true as const, usage: await readSessionUsage(c) };
+  }
+
+  /**
+   * A Product user's cancellation: only in the authoritative cancellable state, `running` (inputs staged, the model executing). Preparation
+   * (staging) and finalization (collection) are not user-cancellable; they end by themselves, or by the system's own cancellation
+   * (revocation, deadline, budget), which is unchanged.
+   */
+  async userAbort(): Promise<{ aborted: boolean; state: string }> {
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (!rec || isTerminal(rec) || rec.status !== "running") return { aborted: false, state: !rec ? "unknown" : isTerminal(rec) ? "ended" : `not cancellable while ${rec.status}` };
+    await this.ctx.storage.put("abortRequested", { at: Date.now() });
+    const r = await within(this.harness.abort({ operationId: undefined }).catch(() => false), LIFECYCLE_TIMING.withdrawMs);
+    return { aborted: r === true, state: "running" };
   }
 
   async abort(): Promise<boolean> {
@@ -1079,12 +1111,13 @@ export class DocumentAgent extends DurableObject<Env> {
           const differs = settingsMismatch(rec!.admitted, writerSettings(this.env, roleOf(this.ctx.id.name) as WriterRole));
           if (differs.length) return `staging failed: the effective execution settings differ from the confirmed execution contract (${differs.join(", ")})`;
         }
-        // PF-03: a product run is re-authorized immediately before its inputs cross into the container.
-        if (rec!.tenant) {
-          const refused = await this.#tenantAccess("writer.stage", rec!.tenant, rec!.caseId!, st.files.map((f) => f.key), true, rec!.admitted?.execGen);
-          if (refused) return `staging failed: ${refused}`;
-        }
-        const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
+        // PF-03: a product run is re-authorized before EACH source read (the first check is the audited one), and again after the last read.
+        const t = rec!.tenant, keys = st.files.map((f) => f.key);
+        const recheck = t ? async (i: number) => {
+          const refused = await this.#tenantAccess("writer.stage", t, rec!.caseId!, keys, i === 0, rec!.admitted?.execGen);
+          if (refused) throw new Error(refused);
+        } : undefined;
+        const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])), recheck);
         // PF-03: the R2 reads above are external I/O; authorization is decided again after them, immediately before the bytes cross into
         // the container. A revocation committed after this point is handled by the guard (writer.continue): the run is cancelled.
         if (rec!.tenant) {
@@ -1601,9 +1634,10 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 
   /** Re-read the originals from R2 at staging time and verify they still match the hashes recorded at accept time. */
-  async #getInputs(names: string[], expected: RunRecord["inputs"], keys: Map<string, string>): Promise<StageFile[]> {
+  async #getInputs(names: string[], expected: RunRecord["inputs"], keys: Map<string, string>, recheck?: (i: number) => Promise<void>): Promise<StageFile[]> {
     const out: StageFile[] = [];
-    for (const name of names) {
+    for (const [i, name] of names.entries()) {
+      await recheck?.(i);
       const obj = await this.env.MIRA_FILES.get(keys.get(name)!);
       if (!obj) throw new Error(`input vanished from R2: ${name}`);
       const bytes = new Uint8Array(await obj.arrayBuffer());

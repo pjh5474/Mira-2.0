@@ -243,6 +243,28 @@ const failedRequest = async () => {
 };
 const why = { reason: "provider dashboard shows one failed call", evidence: "dashboard export 2026-12-04 line 7" };
 
+test("PF-06: known measured spend whose delivery to both ledgers failed is immutable: a different amount is refused, the same amount retries the known settlement", async () => {
+  const id = await h.newCase();
+  await h.post("/t/settle-fail/x", { on: true });
+  await h.script([text("fine", { p: 400, c: 20 })]);
+  const a = await h.agent(id, "ask", "hello", "k1");
+  const runId = a.thinkRunId;
+  const rec = await h.until(async () => { const r = await h.agent(id, "requestRecord", runId); return r?.cost_known === 1 ? r : null; });
+  const known = rec.cost_usd;
+  assert.ok(known > 0); assert.equal(rec.case_ack, 0); assert.equal(rec.exp_ack, 0);
+  assert.ok(!(await runs(id)).find((x) => x.runId === runId).settled, "the case ledger entry is unresolved (delivery failed)");
+  const wrong = await h.agent(id, "reconcileRequest", { runId, costUsd: known + 0.01, ...why });
+  assert.equal(wrong.ok, false); assert.equal(wrong.reason, "inconsistent_with_known_spend", JSON.stringify(wrong));
+  const after = await h.agent(id, "requestRecord", runId);
+  assert.equal(after.cost_usd, known); assert.equal(after.reconcile, null, "an operator decision was recorded over known spend");
+  await h.post("/t/settle-fail/x", { on: false });
+  const same = await h.agent(id, "reconcileRequest", { runId, costUsd: known, ...why });
+  assert.equal(same.ok, true, JSON.stringify(same));
+  const c = (await runs(id)).find((x) => x.runId === runId), x = (await exp()).runs.find((e) => e.runId === runId);
+  assert.ok(c.settled && !c.unreconciled); assert.equal(c.spentUsd, known); assert.equal(x.spentUsd, known);
+  assert.equal((c.reconciliations ?? []).length, 0, "the known amount was delivered, not reconciled");
+});
+
 test("PF-06: a known settled spend is never overwritten by a different reconciliation amount (request, case and experiment unchanged)", async () => {
   const id = await h.newCase();
   await h.script([text("fine", { p: 400, c: 20 })]);

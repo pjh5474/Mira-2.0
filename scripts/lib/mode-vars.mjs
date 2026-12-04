@@ -187,16 +187,15 @@ export function localTarget(read) {
  * the problems (empty = compatible). The same decision applies to Dashboard, Wrangler and CI deployments, which this script cannot enforce.
  */
 /**
- * PF-11: what the inspected host IS, bound to the deployment target. `deployment` is `wrangler deployments status --json` for the
- * environment the script deploys to (`--env dev`); `status` is /api/studio/status read from the host the script inspects; `appProbe` is the
- * answer of that host to GET /api/app/me ({ status, body }). Returns { productCapable: true | false | null, problems }:
- * - the inspected host must serve exactly the version that is deployed to the target (100% of traffic): otherwise nothing about the
- *   target is established (a fronting route, a wrong MIRA_BASE or a gradual deployment) and the result is null;
- * - code that reports a Product isolation level is Product-capable (whatever /api/app answers): its inventory is required;
- * - pre-Product classification needs POSITIVE, corroborating evidence from that bound version: no isolation level reported AND the Worker's
- *   own JSON 404 for /api/app/me. A bare 404 never suffices on its own.
+ * PF-11: what the deployment target IS, bound by version identity. `deployment` is `wrangler deployments status --json` for the environment
+ * the script deploys to (`--env dev`); `status` is /api/studio/status read from the inspected host. Returns { productCapable, problems }:
+ * - the inspected host must serve exactly the single 100% version deployed to the target; otherwise nothing is established (null);
+ * - a bound version that reports a Product isolation level is Product-capable (its inventory is then required);
+ * - a bound version that reports none is NEVER classified automatically (older Product code reports none and may hold Product data): it is
+ *   unknown (null) unless the owner explicitly asserts that the environment holds no Product data (`noProductData`, the
+ *   `--no-product-data` flag), for example a freshly provisioned environment. No response probe is evidence on its own.
  */
-export function classifyTarget({ deployment, status, appProbe }) {
+export function classifyTarget({ deployment, status, noProductData = false }) {
   const problems = [];
   const versions = (Array.isArray(deployment?.versions) ? deployment.versions : [])
     .map((v) => ({ id: v?.version_id ?? v?.versionId ?? v?.id ?? null, percentage: Number(v?.percentage ?? NaN) }));
@@ -206,9 +205,8 @@ export function classifyTarget({ deployment, status, appProbe }) {
   else if (versions.length === 1 && versions[0].id !== status.version) problems.push(`the inspected host serves version ${status.version}, the target serves ${versions[0].id}: the inspected host is not the deployment target`);
   if (problems.length) return { productCapable: null, problems };
   if (status.productIsolation !== undefined && status.productIsolation !== null) return { productCapable: true, problems };
-  const workerNotFound = appProbe?.status === 404 && appProbe?.body && typeof appProbe.body === "object" && appProbe.body.error === "not found";
-  if (workerNotFound) return { productCapable: false, problems };
-  return { productCapable: appProbe?.status === 404 ? null : true, problems: appProbe?.status === 404 ? ["a 404 that is not the Worker's own answer is not evidence that Product is absent"] : [] };
+  if (noProductData) return { productCapable: false, ownerAsserted: true, problems };
+  return { productCapable: null, problems: ["the target reports no Product isolation level; older Product code reports none and may hold Product data. It is not classified automatically: if the owner has established that this environment holds no Product data, re-run with --no-product-data"] };
 }
 
 export function targetCompatibility(target, deployed) {

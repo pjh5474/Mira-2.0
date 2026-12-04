@@ -27,6 +27,11 @@ export class CaseLedger extends RealCaseLedger {
     }
     return v;
   }
+  /** PF-06: a failing settlement delivery (both ledgers) while test/settle-fail exists. */
+  override async settle(...a: Parameters<RealCaseLedger["settle"]>) {
+    if (await this.env.MIRA_FILES.head("test/settle-fail")) throw new Error("injected delivery failure");
+    return super.settle(...a);
+  }
   override async reconcile(a: Parameters<RealCaseLedger["reconcile"]>[0]) {
     if ((await super.view()).id.startsWith("case-") && await this.env.MIRA_FILES.head(`test/reconcile-fail/${a.runId}`)) throw new Error("injected interruption");
     return super.reconcile(a);
@@ -430,6 +435,7 @@ export default {
         if (body.on) await env.MIRA_FILES.put("test/view-hold", "1"); else await env.MIRA_FILES.delete("test/view-hold");
         return j((await env.MIRA_FILES.list({ prefix: "test/view-held/" })).objects.length);
       }
+      case "settle-fail": { if (body.on) await env.MIRA_FILES.put("test/settle-fail", "1"); else await env.MIRA_FILES.delete("test/settle-fail"); return j(true); }
       case "reconcile-fail": { if (body.on) await env.MIRA_FILES.put(`test/reconcile-fail/${id}`, "1"); else await env.MIRA_FILES.delete(`test/reconcile-fail/${id}`); return j(true); }
       // Test-only: apply a paired reconciliation to ONE ledger, as an interrupted ProjectAgent.reconcileRequest leaves it (PF-06).
       case "ledger-reconcile": return j(await env.CaseLedger.getByName(id).reconcile({ ...(body as { runId: string; costUsd: number; reason: string; evidence: string }), runActive: false, paired: true }));

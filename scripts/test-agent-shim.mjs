@@ -48,6 +48,10 @@ function makeAgent(envOver = {}, name = "run-1") {
   return { agent: new DocumentAgent(ctx, env), s, bg, stub, ctx, env };
 }
 const REQ = { task: "document-edit-smoke", instructions: "i", inputs: [{ name: "a.docx", key: "k" }] };
+// Product authorization scenarios run the echo runtime: a paid Product run additionally needs the digest-pinned image (own scenarios).
+const ECHO = { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false" };
+// The registry entry of the stub source bytes [1, 2, 3] (Product admission takes size and digest from the registry, not from a read).
+const SRC = { sha256: createHash("sha256").update(Buffer.from([1, 2, 3])).digest("hex"), size: 3 };
 const claudeRec = (over = {}) => ({ runId: "run-1", task: "x", runtime: "claude", model: "claude-sonnet-5-5", status: "settled", execution: { status: "unanswered" }, artifactsAvailable: false, draftQuality: "not_assessed", submissionReadiness: "not_assessed", inputs: [], artifacts: [], usage: { live: null, sessionLog: null }, toolCalls: 0, timings: { createdAt: 1, submittedAt: 2, stagedAt: 3, harnessSubmitAt: 2 }, judge: null, caseId: "case-x", limitUsd: 1, ...over });
 
 // ---- finding 2: administrative paid execution
@@ -88,8 +92,8 @@ if (VARIANT === "fixed") await scenario("PF-03: a product run is attributed to i
 }, async () => {
   const calls = [];
   const tenant = { orgId: "o-1", projectId: "p-1", userId: "u-1", conversationId: "c-1", inputPrefix: "org/o-1/d/" };
-  const { agent, s, bg, stub } = makeAgent({ MiraOrganization: { getByName: () => ({ agentAccess: async (...a) => { calls.push(a); return { ok: false, reason: "access to a source of this conversation was removed" }; } }) } });
-  stub.current.view = async () => ({ id: "case-x", tenant, files: [{ key: "org/o-1/d/d-1/v-1/a.docx", sha256: "s" }], runs: [] });
+  const { agent, s, bg, stub } = makeAgent({ ...ECHO, MiraOrganization: { getByName: () => ({ agentAccess: async (...a) => { calls.push(a); return { ok: false, reason: "access to a source of this conversation was removed" }; } }) } });
+  stub.current.view = async () => ({ id: "case-x", tenant, files: [{ key: "org/o-1/d/d-1/v-1/a.docx", ...SRC }], runs: [] });
   CALLS.length = 0;
   await agent.startStudio("run-1", { ...REQ, inputs: [{ name: "a.docx", key: "org/o-1/d/d-1/v-1/a.docx" }] }, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
   await Promise.allSettled(bg);
@@ -1289,10 +1293,10 @@ if (VARIANT === "fixed") {
   const BIND = { caseId: "case-x", runId: "run-1" };
   const productAgent = (access) => {
     const calls = [];
-    const m = makeAgent({ MiraOrganization: { getByName: () => ({
+    const m = makeAgent({ ...ECHO, MiraOrganization: { getByName: () => ({
       agentAccess: async (...a) => { calls.push(a[2]?.purpose); return access(a[2]?.purpose, calls); },
       recordAgentUse: async (...a) => { calls.push(`use:${a[2]?.kind}`); return { recorded: 1 }; } }) } });
-    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, sha256: "s" }], runs: [] });
+    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, ...SRC }], runs: [] });
     return { ...m, calls };
   };
   const PREQ = { ...REQ, inputs: [{ name: "a.docx", key: PKEY }] };
@@ -1368,12 +1372,12 @@ if (VARIANT === "fixed") {
     let revoked = false;
     const calls = [];
     const empty = () => new ReadableStream({ start(c) { c.close(); } });
-    const m = makeAgent({
+    const m = makeAgent({ ...ECHO,
       MIRA_FILES: { get: async () => { if (revokeDuringRead && calls.includes("writer.stage")) revoked = true; return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; }, put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) },
       MiraOrganization: { getByName: () => ({
         agentAccess: async (...a) => { calls.push(a[2]?.purpose); return revoked ? { ok: false, reason: "access to a source of this conversation was removed" } : { ok: true }; },
         recordAgentUse: async (...a) => { calls.push(`use:${a[2]?.kind}`); return { recorded: 1 }; } }) } });
-    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, sha256: "s" }], runs: [] });
+    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, ...SRC }], runs: [] });
     m.ctx.container = { running: true, exec: async () => ({ stdout: empty(), stderr: empty(), exitCode: Promise.resolve(0), stdin: new WritableStream() }) };
     return { ...m, calls };
   };
@@ -1415,10 +1419,10 @@ if (VARIANT === "fixed") {
     stderr: text(""), exitCode: Promise.resolve(0), stdin: new WritableStream() }) });
   const tenantAgent = (access, envOver = {}) => {
     const uses = [];
-    const m = makeAgent({ ...envOver, MiraOrganization: { getByName: () => ({
+    const m = makeAgent({ ...ECHO, ...envOver, MiraOrganization: { getByName: () => ({
       agentAccess: async (...a) => { uses.push(a[2]); return access(a[2], uses); },
       recordAgentUse: async (...a) => { uses.push({ purpose: `use:${a[2]?.kind}` }); return { recorded: 1 }; } }) } });
-    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, sha256: "s" }], runs: [] });
+    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, ...SRC }], runs: [] });
     return { ...m, uses };
   };
 
@@ -1459,17 +1463,71 @@ if (VARIANT === "fixed") {
     return { wrongRun, wrongCase, markers, bound, markerCase: (await c.s.api.get("dispatch:withdrawn"))?.caseId };
   });
 
-  for (const [label, refuseAt] of [["after the input reads", 2], ["immediately before harness submission", 3]]) {
-    await scenario(`PF-03: a revocation ${label} refuses the start before anything is dispatched; checks carry the admitted generation`,
-      { fixed: { outcome: "refused", submitted: false, admits: refuseAt, gens: true } }, async () => {
-      const m = tenantAgent((use, uses) => ({ ...(uses.filter((u) => u.purpose === "writer.admit").length >= refuseAt ? { ok: false, reason: "execution authorization was withdrawn after this run was approved" } : { ok: true, execGen: 7 }) }));
-      await m.agent.startStudio("run-1", PREQ, { caseId: "case-x", limitUsd: 1, admitted: { ...settingsOf(m.env), deadlineMs: 600_000, reservationUsd: 1, execGen: 7 } }).catch(() => undefined);
-      await Promise.allSettled(m.bg);
-      const rec = await m.s.api.get("run");
-      const admits = m.uses.filter((u) => u.purpose === "writer.admit");
-      return { outcome: rec?.outcome, submitted: CALLS.some((c) => c[0] === "submit"), admits: admits.length, gens: admits.every((u) => u.execGen === 7) };
-    });
-  }
+  await scenario("PF-03 (simplified): Product admission reads no registry bytes; one dispatch authorization with the admitted generation, then dispatch",
+    { fixed: { registryReads: 0, admits: 1, gen: 7, submitted: true, inputSha: true } }, async () => {
+    let reads = 0;
+    const m = tenantAgent(async () => ({ ok: true, execGen: 7 }), { MIRA_FILES: { get: async () => { reads++; return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; }, put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) } });
+    // image: null is what an unpinned (echo) Product contract states; it must equal this deployment's (absent) prebuilt image.
+    await m.agent.startStudio("run-1", PREQ, { caseId: "case-x", limitUsd: 1, admitted: { ...settingsOf(m.env), deadlineMs: 600_000, reservationUsd: 1, execGen: 7, image: null } }).catch(() => undefined);
+    const rec = await m.s.api.get("run");
+    const admits = m.uses.filter((u) => u.purpose === "writer.admit");
+    return { registryReads: reads, admits: admits.length, gen: admits[0]?.execGen, submitted: CALLS.some((c) => c[0] === "submit"), inputSha: rec?.inputs?.[0]?.sha256 === SRC.sha256 };
+  });
+  await scenario("PF-03: a revocation at the dispatch authorization refuses the start; nothing is dispatched", { fixed: { outcome: "refused", submitted: false } }, async () => {
+    const m = tenantAgent(async () => ({ ok: false, reason: "execution authorization was withdrawn after this run was approved" }));
+    await m.agent.startStudio("run-1", PREQ, { caseId: "case-x", limitUsd: 1, admitted: { ...settingsOf(m.env), deadlineMs: 600_000, reservationUsd: 1, execGen: 7 } }).catch(() => undefined);
+    await Promise.allSettled(m.bg);
+    return { outcome: (await m.s.api.get("run"))?.outcome, submitted: CALLS.some((c) => c[0] === "submit") };
+  });
+  await scenario("New defect (pre-submit race): a cancellation that settles the run after the dispatch commit wins; never submitted, the terminal record is kept",
+    { fixed: { submitted: false, outcome: "aborted", settled: 1, status: "settled" } }, async () => {
+    let m;
+    m = makeAgent({ ...ECHO, MIRA_SEED_SETUP: "true", DocumentAgent: { getByName: () => ({ templateSeed: async () => { await m.agent.abort(); return null; } }) } });
+    globalThis.__harness = { pending: [], abortWithdraws: true };
+    settleLog.length = 0;
+    await m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
+    await Promise.allSettled(m.bg);
+    const rec = await m.s.api.get("run");
+    return { submitted: CALLS.some((c) => c[0] === "submit"), outcome: rec?.outcome, settled: settleLog.length, status: rec?.status };
+  });
+  await scenario("Cancellation: a Product user cancels only a running execution; preparation and finalization are refused without any change",
+    { fixed: { staging: false, collecting: false, running: true, intent: true, untouched: true } }, async () => {
+    const a = makeAgent(ECHO); await a.s.api.put("run", claudeRec({ status: "staging", outcome: undefined, execution: { status: "pending" } }));
+    const staging = (await a.agent.userAbort()).aborted;
+    const b = makeAgent(ECHO); await b.s.api.put("run", claudeRec({ status: "collecting", outcome: undefined, execution: { status: "done" } }));
+    const collecting = (await b.agent.userAbort()).aborted;
+    const untouched = !(await a.s.api.get("abortRequested")) && !(await b.s.api.get("abortRequested")) && !CALLS.some((c) => c[0] === "abort");
+    const c = makeAgent(ECHO); await c.s.api.put("run", claudeRec({ status: "running", outcome: undefined, execution: { status: "pending" }, timings: { createdAt: 1, submittedAt: 2, stagedAt: 3, harnessSubmitAt: 2 } }));
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "running" }] };
+    const running = (await c.agent.userAbort()).aborted;
+    return { staging, collecting, running, intent: !!(await c.s.api.get("abortRequested")), untouched };
+  });
+  await scenario("N-01 (usage probe): a stalled usage command never blocks the guard; usage counts as unavailable and the deadline is enforced",
+    { fixed: { stalled: false, cost: null, abortReason: "deadline_exceeded" } }, async () => {
+    Object.assign(LT, { harnessCallMs: 100, withdrawMs: 100, authorizationMs: 100 });
+    try {
+      const m = makeAgent();
+      m.ctx.container = { running: true, exec: async (cmd) => cmd[0] === "find" ? new Promise(() => {}) : { stdout: text(""), stderr: text(""), exitCode: Promise.resolve(0) } };
+      globalThis.__harness = { pending: [{ operationId: "run-1", status: "running" }], waitGate: new Promise(() => {}) };
+      const now = Date.now();
+      await m.s.api.put("run", claudeRec({ status: "running", outcome: undefined, execution: { status: "pending" }, limitUsd: 5, timings: { createdAt: now - 32 * 60_000, submittedAt: now - 32 * 60_000, harnessSubmitAt: now - 32 * 60_000, stagedAt: now - 31 * 60_000 } }));
+      const r = await Promise.race([m.agent.guard.onJob({}).then(() => "ok"), sleep(3000).then(() => "stalled")]);
+      const g = await m.s.api.get("guard");
+      return { stalled: r === "stalled", cost: g?.lastCostUsd ?? null, abortReason: g?.abortReason };
+    } finally { Object.assign(LT, LT0); }
+  });
+  await scenario("PF-08 (image): a paid Product run needs the digest-pinned image bound at confirmation; a different bound image is refused",
+    { fixed: { unpinned: "refused", unpinnedWhy: true, differs: "refused", differsWhy: true, submitted: false } }, async () => {
+    const PIN = (c) => "registry.example/mira-agent-writer@sha256:" + c.repeat(64);
+    const a = tenantAgent(async () => ({ ok: true, execGen: 1 }), { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true" });
+    await a.agent.startStudio("run-1", PREQ, { caseId: "case-x", limitUsd: 1, admitted: { ...settingsOf(a.env), deadlineMs: 600_000, reservationUsd: 1, execGen: 1, image: null } }).catch(() => undefined);
+    const ra = await a.s.api.get("run");
+    const b = tenantAgent(async () => ({ ok: true, execGen: 1 }), { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_AGENT_IMAGES: "prebuilt" });
+    b.ctx.container = { running: false, images: { writer: PIN("b") } };
+    await b.agent.startStudio("run-1", PREQ, { caseId: "case-x", limitUsd: 1, admitted: { ...settingsOf(b.env), deadlineMs: 600_000, reservationUsd: 1, execGen: 1, image: PIN("a") } }).catch(() => undefined);
+    const rb = await b.s.api.get("run");
+    return { unpinned: ra?.outcome, unpinnedWhy: /digest-pinned/.test(ra?.execution?.reason ?? ""), differs: rb?.outcome, differsWhy: /\bimage\b/.test(rb?.execution?.reason ?? ""), submitted: CALLS.some((c) => c[0] === "submit") };
+  });
 
   const mismatch = async (envOver, admittedOver, limitUsd = 1) => {
     const m = makeAgent(envOver);

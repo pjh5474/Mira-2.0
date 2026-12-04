@@ -688,7 +688,7 @@ export class OrganizationStore extends DurableObject<Env> {
   // ---- drafts: publication of a Writer output into the registry, review, sharing ----------------------------------------------------
 
   /** Idempotent by run. The draft starts personal to the conversation owner, inherits blinding, and is derived from the staged sources. */
-  async publishDraft(actor: string, conversationId: string, d: { runId: string; documentId: string; versionId: string; title: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: unknown }) {
+  async publishDraft(actor: string, conversationId: string, d: { runId: string; documentId: string; versionId: string; title: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: unknown; execGen?: number }) {
     const existing = this.#one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", d.runId);
     if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
     const access = await this.conversationAccess(actor, conversationId);
@@ -700,6 +700,11 @@ export class OrganizationStore extends DurableObject<Env> {
     const scopes = d.derivedFrom.map((v) => this.#scopeOf(this.#one("SELECT d.scope, d.site_id, d.owner_user_id FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v) as never));
     const narrow = promotionScope(scopes);
     const blinded = d.derivedFrom.some((v) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v)?.blinded);
+    // PF-03: first publication is decided on the execution authorization the run was admitted under (synchronously, with the write below):
+    // a run whose approval was withdrawn after admission (exec_gen changed, even if later restored) is never published.
+    if (d.execGen === undefined || d.execGen !== Number(this.#one<{ exec_gen: number }>("SELECT exec_gen FROM conversations WHERE id = ?", conversationId)?.exec_gen)) {
+      return fail(409, "execution authorization was withdrawn after this run was approved");
+    }
     this.ctx.storage.transactionSync(() => {
       this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, 'user', ?, ?, 'project', 'draft', ?, ?, ?, ?)",
         d.documentId, access.conversation.projectId, narrow?.kind === "site" ? narrow.siteId : null, actor, d.title.slice(0, 200), blinded ? 1 : 0, actor, Date.now());

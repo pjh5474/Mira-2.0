@@ -86,6 +86,10 @@ const env = {
     proposalEvidenceScope: async () => { await think.onEvidence?.(); return { scope: {}, templateOnly: false }; }, requests: async () => [] }) },
   DocumentAgent: { getByName: (id) => ({
     status: async () => writer.records.get(id) ?? null, abort: async () => { writer.aborts.push(id); return true; },
+    // The DocumentAgent contract: a Product user cancels only a running (executing) run; system cancellation uses abort().
+    userAbort: async () => { const r = writer.records.get(id); if (!r || r.status !== "running") return { aborted: false, state: r ? `not cancellable while ${r.status}` : "unknown" };
+      writer.aborts.push(id); return { aborted: true, state: "running" }; },
+    writerImage: async () => writer.image ?? null,
     // The DocumentAgent contract: a record or a staged dispatch is active/terminal; otherwise dispatch authority is withdrawn for good.
     withdrawDispatch: async (bind) => { writer.withdrawCalls.push({ id, ...bind }); if (bind?.runId !== id) return { state: "mismatch" };
       const r = writer.records.get(id); if (r) return { state: r.caseId !== bind.caseId ? "mismatch" : ["done", "failed", "aborted"].includes(r.status) ? "terminal" : "active" };
@@ -978,9 +982,13 @@ await test("PF-08: confirmation binds the material settings; a changed setting n
   assert.ok(x.execution.contract.reservationUsd > 0 && x.execution.contract.runDeadlineMs > 0, JSON.stringify(x.execution.contract).slice(0, 300));
   const run = (await env.CaseLedger.getByName(x.caseId).view()).runs.find((r) => r.runId === ok.data.runId);
   assert.equal(run.audit.approval.by, id.craA2); assert.equal(run.audit.approval.contractSha256, x.execution.sha256);
-  // Abort from Product (the existing cancellation), then deletion with active work cancels it and records what happened.
+  // Abort from Product: refused while the run is being prepared (not an authoritative cancellable state), accepted once it is running.
+  const early = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/runs/${ok.data.runId}/abort`), { as: U.craA2 });
+  assert.equal(early.status, 409); assert.ok(!writer.aborts.includes(ok.data.runId), "a preparing run was cancelled by the user");
+  writer.records.set(ok.data.runId, { runId: ok.data.runId, caseId: x.caseId, status: "running" });
   assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/runs/${ok.data.runId}/abort`), { as: U.craA2 })).status, 200);
   assert.ok(writer.aborts.includes(ok.data.runId));
+  writer.records.delete(ok.data.runId);
   const n = writer.aborts.length;
   const del = await call("DELETE", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 });
   assert.equal(del.status, 200); assert.ok(del.data.activeWork.writer.some((w) => w.runId === ok.data.runId)); assert.ok(writer.aborts.length > n);
@@ -1187,27 +1195,134 @@ await test("Residual PF-10: the reviewer's fixture (hidden base style, derived s
   assert.equal(one.complete, true); assert.ok(!one.parts[0].text.includes("secret@"));
 });
 
-await test("Residual PF-11: the preflight is bound to the deployment target; a 404 alone is never evidence that Product is absent", async () => {
+// ---- Simplification round (independent verification of 9b93121): remaining findings, each with a focused regression
+const completeRun = (runId, cid, files) => {
+  const art = (name, b) => { const k = `runs/${runId}/artifacts/${name}`; R2.set(k, { b, meta: { sha256: sha(b) } }); return { name, kind: "deliverable", r2Key: k, size: b.byteLength, sha256: sha(b), verifiedInR2: true, signatureOk: true }; };
+  writer.records.set(runId, { runId, caseId: cid, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+    artifacts: Object.entries(files).map(([n, b]) => art(n, b)) });
+};
+await test("Simplify PF-03: a Writer result is never published or issued after execution authorization was withdrawn (revoke-then-restore before first view)", async () => {
+  const setRole = (role) => call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.pm, body: { userId: id.craA2, role } });
+  // (a) A succeeded draft: not published.
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  const s1 = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+  assert.equal(s1.status, 202, JSON.stringify(s1.data));
+  const run1 = (await env.CaseLedger.getByName(x.caseId).view()).runs.find((r) => r.runId === s1.data.runId);
+  assert.equal(typeof run1.audit.approval.execGen, "number", "the booking carries the admitted generation");
+  assert.equal((await setRole("reviewer")).status, 200); assert.equal((await setRole("cra")).status, 200);
+  completeRun(s1.data.runId, x.caseId, { "note.docx": docx(["Synthetic note"]), "required-content.json": new TextEncoder().encode(JSON.stringify({ items: [] })) });
+  await env.CaseLedger.getByName(x.caseId).settle(s1.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  const v1 = await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 });
+  assert.equal(v1.status, 200, "the conversation itself stays usable");
+  const d1 = v1.data.proposals[0].draft;
+  assert.equal(d1.state, "unavailable", JSON.stringify(d1)); assert.match(d1.reason ?? "", /execution authorization was withdrawn/);
+  assert.equal(await env.MiraOrganization.getByName(orgA).draftForRun(id.craA2, s1.data.runId), null, "a draft was published");
+  // (b) A blocked result: its conflicts text is withheld (state and digest only).
+  const y = await readyConversation(U.craA2, [docs.template.versionId]);
+  const s2 = await call("POST", app(`orgs/${orgA}/conversations/${y.cid}/production/${y.pid}`), { as: U.craA2, body: startBody(y) });
+  assert.equal(s2.status, 202);
+  assert.equal((await setRole("reviewer")).status, 200); assert.equal((await setRole("cra")).status, 200);
+  completeRun(s2.data.runId, y.caseId, { "blocking-conflicts.md": new TextEncoder().encode("SECRET-CONFLICT between source A and B") });
+  await env.CaseLedger.getByName(y.caseId).settle(s2.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  const v2 = await call("GET", app(`orgs/${orgA}/conversations/${y.cid}`), { as: U.craA2 });
+  const d2 = v2.data.proposals[0].draft;
+  assert.equal(d2.state, "blocked"); assert.equal(d2.blockingConflicts.text, null); assert.match(d2.blockingConflicts.note, /withdrawn/);
+  assert.ok(!JSON.stringify(v2.data).includes("SECRET-CONFLICT")); assert.ok(!("execGen" in d2));
+  // (c) Without any withdrawal the same kind of result is delivered (regression).
+  const z = await readyConversation(U.craA2, [docs.template.versionId]);
+  const s3 = await call("POST", app(`orgs/${orgA}/conversations/${z.cid}/production/${z.pid}`), { as: U.craA2, body: startBody(z) });
+  completeRun(s3.data.runId, z.caseId, { "blocking-conflicts.md": new TextEncoder().encode("Visible conflict text") });
+  await env.CaseLedger.getByName(z.caseId).settle(s3.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${z.cid}`), { as: U.craA2 })).data.proposals[0].draft.blockingConflicts.text, "Visible conflict text");
+});
+
+await test("Simplify N-02 / Studio recovery: fields are typed at the boundary (no coercion); Studio Judge and Revision recovery is preserved", async () => {
+  const studio = (await call("POST", "/api/studio/cases", { bearer: "studio-token", body: { title: "studio-simplify" } })).data.id;
+  const L = env.CaseLedger.getByName(studio);
+  const w = crypto.randomUUID();
+  assert.ok((await L.reserve({ runId: w, role: "writer", label: "w", task: "custom-document-task" }, { perRunUsd: 1, perCaseUsd: 50, minStartUsd: 0.01 })).ok);
+  const before = writer.withdrawCalls.length;
+  const long = { toString: () => "x".repeat(40) }; // would pass a length check if coerced
+  for (const bad of [{ reason: long, evidence: "provider console shows no request" }, { reason: "lost execution record", evidence: ["a", "b".repeat(40)] }, { reason: "lost execution record" }]) {
+    for (const route of ["/api/admin/reconcile", "/api/admin/product/recovery"]) {
+      const r = await call("POST", route, { bearer: "admin-token", body: { caseId: studio, runId: w, costUsd: 0.01, evidence: undefined, ...bad } });
+      assert.equal(r.status, 400, `${route} ${JSON.stringify(r.data)}`);
+    }
+  }
+  assert.equal(writer.withdrawCalls.length, before, "a withdrawal was attempted for an invalid request"); assert.ok(!writer.withdrawn.has(w));
+  // Studio Judge and Revision bookings remain recoverable through the generic route (affirmative booking, inactivity, no record).
+  for (const prefix of ["judge-", "rev-"]) {
+    const rid = prefix + crypto.randomUUID();
+    assert.ok((await L.reserve({ runId: rid, role: prefix === "judge-" ? "judge" : "revision", label: "x", task: "custom-document-task" }, { perRunUsd: 1, perCaseUsd: 50, minStartUsd: 0.01 })).ok);
+    const r = await call("POST", "/api/admin/reconcile", { bearer: "admin-token", body: { caseId: studio, runId: rid, costUsd: 0.02, reason: "lost execution record", evidence: "provider console shows no request" } });
+    assert.equal(r.status, 200, `${prefix} ${JSON.stringify(r.data)}`); assert.ok(writer.withdrawn.has(rid));
+  }
+});
+
+await test("Simplify PF-08: the Product contract binds the exact Writer image; paid Product execution requires a digest-pinned image", async () => {
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  assert.ok("image" in x.execution.contract, JSON.stringify(x.execution.contract).slice(0, 200));
+  const PIN = "registry.example/mira-agent-writer@sha256:" + "a".repeat(64);
+  writer.image = PIN;
+  const pinned = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data.proposals[0].execution;
+  assert.equal(pinned.contract.image, PIN); assert.notEqual(pinned.sha256, x.execution.sha256, "a different image is a different contract");
+  // The approval made under the earlier image is stale: renewed confirmation, nothing dispatched.
+  const started = writer.started.length;
+  const stale = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+  assert.equal(stale.status, 409); assert.equal(stale.data.needsConfirmation, true); assert.equal(writer.started.length, started);
+  // A paid runtime without a digest-pinned image offers no contract at all.
+  const saved = { r: env.MIRA_RUNTIME, p: env.MIRA_PAID_EXECUTION, k: env.ANTHROPIC_API_KEY };
+  writer.image = "registry.example/mira-agent-writer:latest";
+  Object.assign(env, { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", ANTHROPIC_API_KEY: "stub-not-a-key" });
+  try {
+    const live = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data.proposals[0].execution;
+    assert.match(String(live?.unavailable ?? ""), /digest-pinned/, JSON.stringify(live).slice(0, 200));
+  } finally { Object.assign(env, { MIRA_RUNTIME: saved.r, MIRA_PAID_EXECUTION: saved.p, ANTHROPIC_API_KEY: saved.k }); for (const k of ["MIRA_PAID_EXECUTION", "ANTHROPIC_API_KEY"]) if (env[k] === undefined) delete env[k]; writer.image = null; }
+});
+
+await test("Simplify PF-10: a style chain longer than the traversal limit is unverified (never visible, never complete)", async () => {
+  const chain = (n) => {
+    let st = `<w:style w:type="character" w:styleId="S0"><w:rPr><w:vanish/></w:rPr></w:style>`;
+    for (let i = 1; i <= n; i++) st += `<w:style w:type="character" w:styleId="S${i}"><w:basedOn w:val="S${i - 1}"/></w:style>`;
+    return `<w:styles>${st}</w:styles>`;
+  };
+  const body = (n) => `<w:document><w:body><w:p><w:r><w:t>Plain</w:t></w:r><w:r><w:rPr><w:rStyle w:val="S${n}"/></w:rPr><w:t>deep@example.invalid</w:t></w:r></w:p></w:body></w:document>`;
+  for (const n of [15, 16, 17, 40]) {
+    const r = await docxParts(zip({ "word/document.xml": body(n), "word/styles.xml": chain(n) }));
+    assert.ok(!r.parts[0].text.includes("deep@"), `depth ${n}: hidden ancestor text counted as visible`);
+    if (n >= 16) assert.equal(r.complete, false, `depth ${n}: an unresolved chain reported complete inspection`);
+  }
+});
+
+await test("Simplify PF-03: a Product case's Think snapshot reads no source bytes (staging is the only, authorized, read)", async () => {
+  const { workspaceSnapshot } = await import("../src/studio/think-sources.ts");
+  let reads = 0;
+  const bucket = { get: async () => { reads++; return null; }, head: async () => { reads++; return null; } };
+  const files = [{ name: "a.md", key: "org/o-1/d/d-1/v-1/a.md", size: 10, sha256: "s", role: "reference" }];
+  const snap = await workspaceSnapshot(bucket, { id: "case-x", title: "t", files, tenant: { inputPrefix: "org/o-1/d/" } });
+  assert.equal(reads, 0); assert.equal(snap.inputPrefix, "org/o-1/d/");
+  await workspaceSnapshot(bucket, { id: "case-x", title: "t", files: [{ ...files[0], key: "studio/case-x/inputs/a.md" }] });
+  assert.ok(reads > 0, "a Studio case keeps its legacy text check");
+});
+
+await test("Residual PF-11: the preflight is bound to the deployment target; a target without an isolation level is never classified automatically", async () => {
   const { classifyTarget, targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const dep = (id = "v-1", percentage = 100) => ({ versions: [{ version_id: id, percentage }] });
-  const pre = { version: "v-1" }; // pre-Product code: no isolation level reported
-  const notFound = { status: 404, body: { error: "not found" } };
-  assert.deepEqual(classifyTarget({ deployment: dep(), status: pre, appProbe: notFound }), { productCapable: false, problems: [] });
-  // The inspected host is not the target (MIRA_BASE points elsewhere / a fronting route): nothing established.
-  assert.equal(classifyTarget({ deployment: dep("v-2"), status: pre, appProbe: notFound }).productCapable, null);
-  // Unreadable deployment, gradual deployment, unreported version: fail closed.
-  assert.equal(classifyTarget({ deployment: null, status: pre, appProbe: notFound }).productCapable, null);
-  assert.equal(classifyTarget({ deployment: { versions: [{ version_id: "v-1", percentage: 50 }, { version_id: "v-0", percentage: 50 }] }, status: pre, appProbe: notFound }).productCapable, null);
-  assert.equal(classifyTarget({ deployment: dep(), status: {}, appProbe: notFound }).productCapable, null);
-  // A 404 that is not the Worker's own answer is not evidence; code that reports an isolation level is Product-capable whatever /api/app says.
-  assert.equal(classifyTarget({ deployment: dep(), status: pre, appProbe: { status: 404, body: null } }).productCapable, null);
-  assert.equal(classifyTarget({ deployment: dep(), status: { version: "v-1", productIsolation: 2 }, appProbe: notFound }).productCapable, true);
-  assert.equal(classifyTarget({ deployment: dep(), status: pre, appProbe: { status: 401, body: null } }).productCapable, true);
-  // The compatibility decision refuses anything not established, and keeps the floor and schema checks separate.
+  const pre = { version: "v-1" }; // code that reports no Product isolation level (pre-Product, or older Product code)
+  // No response is evidence on its own: without the owner's explicit assertion such a target is unknown, and with it, it is asserted.
+  assert.equal(classifyTarget({ deployment: dep(), status: pre }).productCapable, null);
+  assert.match(classifyTarget({ deployment: dep(), status: pre }).problems[0], /--no-product-data/);
+  assert.deepEqual(classifyTarget({ deployment: dep(), status: pre, noProductData: true }), { productCapable: false, ownerAsserted: true, problems: [] });
+  // The assertion never overrides the target binding.
+  for (const unbound of [{ deployment: dep("v-2"), status: pre }, { deployment: null, status: pre }, { deployment: dep("v-1", 50), status: pre }, { deployment: dep(), status: {} }]) {
+    assert.equal(classifyTarget({ ...unbound, noProductData: true }).productCapable, null, JSON.stringify(unbound));
+  }
+  assert.equal(classifyTarget({ deployment: { versions: [{ version_id: "v-1", percentage: 50 }, { version_id: "v-0", percentage: 50 }] }, status: pre }).productCapable, null);
+  assert.equal(classifyTarget({ deployment: dep(), status: { version: "v-1", productIsolation: 2 }, noProductData: true }).productCapable, true, "a reported isolation level always requires the inventory");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  const unbound = classifyTarget({ deployment: dep("v-2"), status: pre, appProbe: notFound });
-  assert.ok(targetCompatibility(here, unbound).some((i) => /not the deployment target/.test(i)));
+  assert.ok(targetCompatibility(here, classifyTarget({ deployment: dep("v-2"), status: pre })).some((i) => /not the deployment target/.test(i)));
+  assert.ok(targetCompatibility(here, classifyTarget({ deployment: dep(), status: pre })).length, "unknown fails closed");
   const inv = { productCapable: true, inventory: { complete: true, active: [], persistedSchema: { organizationStore: 5 } } };
   assert.deepEqual(targetCompatibility(here, inv), []);
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv).some((i) => /floor/.test(i)));

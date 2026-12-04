@@ -496,7 +496,14 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
       const reservationUsd = writerReservationUsd(c, limits);
       // The settings come from the ONE derivation the agent and its harness also use (runtime/writer-settings.ts).
       const settings = writerSettings(env, "writer");
-      const admitted: AdmittedSettings = { ...settings, deadlineMs: parseDeadlineMs(env.MIRA_RUN_DEADLINE_MIN) };
+      // PF-08 (Product): the exact Writer image the harness would run is part of what the user approves; a paid Product run needs a
+      // digest-pinned prebuilt image (no other image source is offered to Product execution).
+      const product = internal?.productCase === caseId;
+      const image = product ? await env.DocumentAgent.getByName("settings-probe").writerImage().catch(() => null) : undefined;
+      if (product && live && !/@sha256:[0-9a-f]{64}$/.test(image ?? "")) {
+        return json({ error: "paid Product execution requires the digest-pinned prebuilt Writer image; none is configured", status: "not_started" }, 409);
+      }
+      const admitted: AdmittedSettings = { ...settings, deadlineMs: parseDeadlineMs(env.MIRA_RUN_DEADLINE_MIN), ...(product ? { image: image ?? null } : {}) };
       const contract = { schema: "mira.execution-contract/1", proposalId, proposalSha256: proposal.sha256, output: proposal.output, retryFrom: body.retryFrom ?? null,
         inputs: inputs.map((input) => ({ name: input.name, sha256: input.expectedSha256 ?? null, role: input.role ?? "", origin: input.origin ?? null })),
         template: boundTemplate ? { name: boundTemplate, sha256: bound.binding.templateSha256 ?? null } : null,
@@ -504,7 +511,7 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
         instructions: writerInstructions,
         runtime: live ? "claude" : "echo", simulated: !live, model: live ? studioConfig(env).writerModel : null, paidExecution: studioConfig(env).paidExecution,
         executionPolicy: executionPolicy(env), maxTurns: settings.maxTurns, toolProfile: settings.toolProfile, disallowedTools: settings.disallowedTools,
-        agentImages: settings.agentImages, limits: { perRunUsd: limits.perRunUsd, perCaseUsd: limits.perCaseUsd },
+        agentImages: settings.agentImages, ...(product ? { image: image ?? null } : {}), limits: { perRunUsd: limits.perRunUsd, perCaseUsd: limits.perCaseUsd },
         reservationUsd, runDeadlineMs: admitted.deadlineMs };
       const contractSha256 = await digest(new TextEncoder().encode(JSON.stringify(contract)).buffer as ArrayBuffer);
       if (preview) return json({ execution: { contract, sha256: contractSha256 } });
@@ -816,7 +823,11 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
       const view = runView(rec, (await L.view()).runs.find((r) => r.runId === subId));
       return json({ ...view, ...(entry.role === "judge" && view.finished ? await judgeView(env, rec, entry, view.artifactsUsable) : { findings: null }), caseBudget: budgetOf(await L.view(), limits.perCaseUsd) });
     }
-    if (m === "POST" && sub2 === "abort") return json({ aborted: await stub.abort() });
+    if (m === "POST" && sub2 === "abort") {
+      // Product users cancel only a running execution (the agent decides on its own state); Studio keeps the operator's abort.
+      if (internal?.productCase === caseId) { const r = await stub.userAbort(); return json(r, r.aborted ? 200 : 409); }
+      return json({ aborted: await stub.abort() });
+    }
     if (m === "GET" && (sub2 === "artifacts" || sub2 === "previews") && sub3) {
       const name = decodeURIComponent(sub3);
       const rec = await stub.status();
@@ -1038,7 +1049,7 @@ function priorDraftInputs(c: CaseState, run: CaseRun, role: string) {
  * The agent refuses to start or stage when what would run differs; it uses the admitted deadline and reservation. PF-03: `execGen` is the
  * conversation's execution-authorization generation at admission; every later Writer authorization check requires the same generation.
  */
-export interface AdmittedSettings extends WriterSettings { deadlineMs: number; reservationUsd?: number; execGen?: number }
+export interface AdmittedSettings extends WriterSettings { deadlineMs: number; reservationUsd?: number; execGen?: number; image?: string | null }
 
 async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, limits: Limits & { perRunUsd: number }, a: StartArgs): Promise<Response> {
   if (!TASK_SKILLS[a.task]) return json({ error: "unknown task" }, 400);
@@ -1068,6 +1079,9 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
   // PF-03: the last authorization before anything is reserved (after every earlier await of the admission).
   const admitRefusal = a.authorize ? await a.authorize("admit") : null;
   if (admitRefusal) return json({ error: "conversation locked", reason: admitRefusal, status: "not_started" }, 409);
+  // PF-03: the generation the run is admitted under travels with its booking, so publication and result delivery can decide on it.
+  const execGen = a.executionGeneration?.();
+  if (audit.approval && execGen !== undefined) audit.approval = { ...audit.approval, execGen };
   const reservation = await L.reserve({ runId, role: a.role, label: a.label, audit, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), ...(a.reviewInputs ? { reviewInputs: a.reviewInputs } : {}), ...(a.revisionInputs ? { revisionInputs: a.revisionInputs } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name),
     ...(a.productionProposalId ? { productionSha256: a.productionSha256, productionProposalId: a.productionProposalId,
       productionRetryFrom: a.productionRetryFrom, productionInputs: a.productionInputs, ...(a.writerInstructions ? { writerInstructions: a.writerInstructions } : {}) } : {}),

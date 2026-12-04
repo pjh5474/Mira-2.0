@@ -367,7 +367,11 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     for (const proposal of stored) {
       const id = proposalIdOf(proposal);
       const result = await productionResult(env, state, proposal);
-      if (result.state === "blocked") { drafts[id] = { state: "blocked", runId: result.runId, blockingConflicts: await conflictsText(env, result.runId, result.blockingConflicts) }; continue; }
+      if (result.state === "blocked") {
+        drafts[id] = { state: "blocked", runId: result.runId, blockingConflicts: await conflictsText(env, result.runId, result.blockingConflicts),
+          execGen: state.runs.find((r) => r.runId === result.runId)?.audit?.approval?.execGen };
+        continue;
+      }
       if (result.state !== "succeeded") { drafts[id] = { state: result.state, runId: "runId" in result ? result.runId : null }; continue; }
       drafts[id] = await publishDraft(env, org, userId, conversationId, access.sources.map((s) => s.versionId), proposal, result, state.runs);
     }
@@ -380,10 +384,29 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
       const res = await engine(env, url, caseId, "GET", `/document-production/${pid}?${q}`);
       execution[pid] = res.ok ? ((await res.json()) as { execution: unknown }).execution : { unavailable: ((await res.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${res.status}` };
     }
+    // The cancellation control follows the run's own authoritative state (executing), not the ledger's "unsettled".
+    const cancellable: Record<string, boolean> = {};
+    for (const pr of proposals) if (pr.state === "running" && pr.productionRunId) {
+      const rec = await env.DocumentAgent.getByName(pr.productionRunId).status().catch(() => undefined);
+      cancellable[pr.productionRunId] = !!rec && rec.status === "running" && !rec.outcome;
+    }
     const summary = (role: string) => state.runs.filter((r) => r.role === role).reduce((row, r) => (addRun(row, r), row), emptyUsage());
-    return deliver(json({ conversation: access.conversation, sources: access.sources, turns: history,
-      proposals: proposals.map((pr) => ({ ...pr, draft: drafts[proposalIdOf(pr as never)] ?? null, execution: execution[proposalIdOf(pr as never)] ?? null })),
-      usage: { think: summary("think"), writer: summary("writer"), note: "estimates from the case ledger; unknownSpendRuns are not zero" }, notice: DRAFT_NOTICE }));
+    const body = () => ({ conversation: access.conversation, sources: access.sources, turns: history,
+      proposals: proposals.map((pr) => ({ ...pr, cancellable: !!(pr.productionRunId && cancellable[pr.productionRunId]), draft: drafts[proposalIdOf(pr as never)] ?? null, execution: execution[proposalIdOf(pr as never)] ?? null })),
+      usage: { think: summary("think"), writer: summary("writer"), note: "estimates from the case ledger; unknownSpendRuns are not zero" }, notice: DRAFT_NOTICE });
+    const fenced = await deliver(json(body()));
+    if (fenced.status !== 200) return fenced;
+    // PF-03: a Writer result (its blocking-conflicts text) is issued only under the execution authorization the run was admitted under:
+    // decided last, after every other I/O of this response. A withheld result keeps its state and digest, not its text.
+    for (const [id, d] of Object.entries(drafts) as [string, { state?: string; execGen?: number; blockingConflicts?: { text: string | null; note?: string } }][]) {
+      if (d.state !== "blocked") continue;
+      const gen = d.execGen;
+      delete d.execGen;
+      if (!d.blockingConflicts?.text) continue;
+      const r = await org.agentAccess(userId, conversationId, { purpose: "delivery", ...(gen !== undefined ? { execGen: gen } : {}) }).catch(() => null);
+      if (!r?.ok || gen === undefined) drafts[id] = { ...d, blockingConflicts: { ...d.blockingConflicts, text: null, note: "withheld: execution authorization was withdrawn after this run was approved" } };
+    }
+    return json(body());
   }
   return json({ error: "not found" }, 404);
 }
@@ -441,7 +464,7 @@ async function publishDraft(env: Env, org: DurableObjectStub<import("./organizat
     humanReview: "recorded separately (reviews); the ledger and the document check are not a review" };
   await env.MIRA_FILES.put(key, bytes, { customMetadata: { sha256: sha } });
   const r = await org.publishDraft(userId, conversationId, { runId: result.runId, documentId, versionId, title: `Draft: ${result.file.name}`, name: result.file.name,
-    sha256: sha, size: bytes.byteLength, key, derivedFrom: sources, meta });
+    sha256: sha, size: bytes.byteLength, key, derivedFrom: sources, meta, ...(run?.audit?.approval?.execGen !== undefined ? { execGen: run.audit.approval.execGen } : {}) });
   if (!r.ok) { await env.MIRA_FILES.delete(key); return { state: "unavailable", runId: result.runId, reason: r.error }; }
   return { state: "draft", documentId: r.documentId, versionId: r.versionId };
 }

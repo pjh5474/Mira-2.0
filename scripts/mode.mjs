@@ -12,6 +12,8 @@
 //   node scripts/mode.mjs product-live --confirm --experiment <id> --cap-usd <n> --writer-run-usd <n> --writer-case-usd <n> [...]
 //                                                          as product-think with a PAID Claude Writer and its own budget (per-role)
 //   node scripts/mode.mjs product-config <mode> [...]      prints the variable set and its local contract check; deploys nothing
+// Every deploy first binds the inspected host to the target's single deployed version (wrangler deployments status --env dev). A target whose
+// code reports no Product isolation level is refused unless the owner adds --no-product-data (an explicit assertion, never inferred).
 // The deployment is `wrangler deploy --env dev` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -65,14 +67,12 @@ function targetDeployment() {
 }
 async function productState() {
   const headers = { authorization: `Bearer ${admin()}` };
-  // PF-11: the inspected host must be the deployment target (bound by version identity), and "no Product" needs positive evidence.
-  let probe, status;
-  try {
-    status = await get("/api/studio/status");
-    const p = await fetch(BASE + "/api/app/me", { signal: AbortSignal.timeout(15_000), headers });
-    probe = { status: p.status, body: await p.json().catch(() => null) };
-  } catch { return { productCapable: null, problems: ["the target could not be inspected"] }; }
-  const cls = classifyTarget({ deployment: targetDeployment(), status, appProbe: probe });
+  // PF-11: the inspected host must be the deployment target (bound by version identity); "no Product data" is only ever the owner's explicit
+  // assertion (--no-product-data), never inferred from a response.
+  let status;
+  try { status = await get("/api/studio/status"); } catch { return { productCapable: null, problems: ["the target could not be inspected"] }; }
+  const cls = classifyTarget({ deployment: targetDeployment(), status, noProductData: flags.includes("--no-product-data") });
+  if (cls.ownerAsserted) console.log("owner assertion: this environment holds no Product data (--no-product-data); the Product inventory is not read");
   if (cls.productCapable !== true) return cls;
   const r = await fetch(BASE + "/api/admin/product/activity", { signal: AbortSignal.timeout(30_000), headers }).catch(() => null);
   const body = r ? await r.json().catch(() => null) : null;
