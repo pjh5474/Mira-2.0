@@ -1,0 +1,222 @@
+{
+ "id": "case-37640748-7900-4ec9-9b31-96d50b5d5436",
+ "title": "SIM-HERON S3 paid validation (synthetic)",
+ "createdAt": 1796348183018,
+ "files": [
+  {
+   "name": "01-protocol-v3.0-synopsis.pdf",
+   "size": 30665,
+   "sha256": "b77444e0a8e2edf73a1b35bd17925b3e928406e80efa8fac163e7fb20840d033",
+   "role": "reference",
+   "at": 1796348306082,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "needs_representation"
+  },
+  {
+   "name": "02-protocol-amendment-3-summary.docx",
+   "size": 5103,
+   "sha256": "11fe3e9601d61c5089ad0097119b061e5585c873dafb01f84c1393581773dc96",
+   "role": "reference",
+   "at": 1796348307372,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "needs_representation"
+  },
+  {
+   "name": "03-pharmacy-manual-v2.1-excerpt.pdf",
+   "size": 27199,
+   "sha256": "4e8b5a9972a3923a1c127063596a891cc00c36c72732cb008ca3b6cb86aa0eec",
+   "role": "reference",
+   "at": 1796348308791,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "needs_representation"
+  },
+  {
+   "name": "04-sop-hlx-sop-077-v4-ip-excursions.docx",
+   "size": 5539,
+   "sha256": "68fbb646b69d043531b843849a22274f0734b6a89a00fb6a16deb64fbb4f2e2c",
+   "role": "reference",
+   "at": 1796348310052,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "needs_representation"
+  },
+  {
+   "name": "05-monitoring-plan-v2.docx",
+   "size": 5084,
+   "sha256": "8e8dadb4324ce01e898dafc58d53f042d1376f4078b741f7ad837b5e6d98986b",
+   "role": "reference",
+   "at": 1796348311432,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "needs_representation"
+  },
+  {
+   "name": "06-sop-hlx-sop-052-v3-sae-reconciliation.docx",
+   "size": 5048,
+   "sha256": "25b12576fc75afba1f246f0f22f3fd22b5f54ecf5064376eb388a503c0a75124",
+   "role": "reference",
+   "at": 1796348312707,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "needs_representation"
+  },
+  {
+   "name": "07-ip-stability-data-summary.pdf",
+   "size": 25699,
+   "sha256": "17a13aac53aff6f3866e33b4bd415037f4edf3a87d00ca270e5100d044cf5f92",
+   "role": "reference",
+   "at": 1796348314008,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "needs_representation"
+  },
+  {
+   "name": "18-site-contact-sheet-2032-03-20.txt",
+   "size": 471,
+   "sha256": "8a23c76b477bf4015f7794abb135df56d1158db6ca8df057558f8adf4efefde2",
+   "role": "reference",
+   "at": 1796348315715,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "direct"
+  },
+  {
+   "name": "19-prior-followup-letter-mv2.docx",
+   "size": 5208,
+   "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+   "role": "reference",
+   "at": 1796348317195,
+   "ackId": "55ed56e5-230d-4fee-aa13-8cf01438b609",
+   "access": "needs_representation"
+  },
+  {
+   "name": "20-hlx-qa-114-excursion-assessment-memo-template.docx",
+   "size": 5355,
+   "sha256": "21e4d296c4a5cfcc1a4bc71a89e493bcb0b1491f7d5d3baf67591e99553d1a91",
+   "role": "template",
+   "at": 1796348337044,
+   "ackId": "785c81db-09c1-4f80-bd47-82b656bb0edb",
+   "access": "needs_representation"
+  },
+  {
+   "name": "21-hlx-cm-203-sae-query-letter-template.docx",
+   "size": 5169,
+   "sha256": "9cb441af07b04318e5584ab906b46ffd3384536b21cf2f89e32a5ab17332435d",
+   "role": "template",
+   "at": 1796348338363,
+   "ackId": "785c81db-09c1-4f80-bd47-82b656bb0edb",
+   "access": "needs_representation"
+  },
+  {
+   "name": "08-logger-export-fr02.xlsx",
+   "size": 6832,
+   "sha256": "1ff7889cc2f055ac583967c6bf333d7b0f47c45967405f00abcf962037c9db5b",
+   "role": "evidence",
+   "at": 1796348381097,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "needs_representation"
+  },
+  {
+   "name": "09-ip-accountability-log.xlsx",
+   "size": 3004,
+   "sha256": "0e9e34c29d2b36da22721dc0bdbfbfeae29d23f9d2d0ae3c659f4911e448235f",
+   "role": "evidence",
+   "at": 1796348382473,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "needs_representation"
+  },
+  {
+   "name": "10-edc-sae-listing.xlsx",
+   "size": 2483,
+   "sha256": "b77ff0de1fbd9b4fc6acb762e678251dafcfd7002b36d4dab7899b1aa9039e4e",
+   "role": "evidence",
+   "at": 1796348383958,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "needs_representation"
+  },
+  {
+   "name": "11-delegation-log-extract.docx",
+   "size": 5072,
+   "sha256": "85a0121ed6fc56663d85b0ee48f349e9dd8ffd891df52923a722ef348be542a6",
+   "role": "evidence",
+   "at": 1796348385400,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "needs_representation"
+  },
+  {
+   "name": "12-site-email-excursion-report-2032-05-06.txt",
+   "size": 759,
+   "sha256": "aeace811d7f9386055d023d2889326bde90a574e99b8cd23d7d966541e182058",
+   "role": "evidence",
+   "at": 1796348387026,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "direct"
+  },
+  {
+   "name": "13-site-quarantine-record.docx",
+   "size": 5056,
+   "sha256": "3d74f5ee9b20b0cf9695e9b2cb472091283938021612aef74af261aac841145f",
+   "role": "evidence",
+   "at": 1796348388291,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "needs_representation"
+  },
+  {
+   "name": "14-sponsor-quality-email-2032-05-07.txt",
+   "size": 736,
+   "sha256": "e9b5863cfc58f703e44c268f8568a08a4adf215256c7e493d9eb17f19d80199e",
+   "role": "evidence",
+   "at": 1796348390045,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "direct"
+  },
+  {
+   "name": "15-hospital-discharge-summary-0417-004.docx",
+   "size": 5077,
+   "sha256": "1506bd9e59906bf7c6f205a33bf66a222320ec86e9210f323d543d49615b5954",
+   "role": "evidence",
+   "at": 1796348391309,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "needs_representation"
+  },
+  {
+   "name": "16-site-initial-sae-report-0417-004.pdf",
+   "size": 31372,
+   "sha256": "7d253dcc7981bee5ac6a79e72732be870f14f858d0a25a5794687c277e12a351",
+   "role": "evidence",
+   "at": 1796348392582,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "needs_representation"
+  },
+  {
+   "name": "17-cra-visit-notes-mv3-2032-05-19.txt",
+   "size": 1268,
+   "sha256": "5367409f90e02d0c97671b3214d9d675c36896d44e7f2b74a472ea7342b90103",
+   "role": "evidence",
+   "at": 1796348394338,
+   "ackId": "12d5251b-d79a-44af-982d-22ad747d191d",
+   "access": "direct"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796348304724,
+   "expiresAt": 1796350104724,
+   "remaining": 11
+  },
+  {
+   "at": 1796348335759,
+   "expiresAt": 1796350135759,
+   "remaining": 18
+  },
+  {
+   "at": 1796348379740,
+   "expiresAt": 1796350179740,
+   "remaining": 10
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0,
+  "reservedUsd": 0,
+  "remainingUsd": 2,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": []
+}

@@ -160,3 +160,43 @@ Under ADR-53, knowledge belongs to the **Organization** (and project-specific pr
 7. **No reliability claim.** Four runs on one fixture are not a production reliability claim and are not generalized as one.
 8. **Claude Code does not author or inspect** the sealed expected findings, the assessment criteria or unblinded scoring results before evaluation.
 9. **Nothing is changed by Stage 1:** no implementation, Skill, knowledge-library or role-label change.
+
+## 11. Carried observations from the S3 validation (design level only)
+
+The independent SIM-HERON review ([S3 plan section 9.9](s3-direct-evidence-plan.md#99-independent-document-review-of-sim-heron-owner-reported-2026-12-04)) produced three reasoning observations that can inform how the evaluator reads Stage 1 results. They are **generic scoring lenses, not fixture content**:
+- **Support level of a value.** Does a finding distinguish a best-supported value from a final confirmed one, and an unsupported one from both?
+- **Requirement-to-event linkage.** When a procedure applies, is it connected to the event it governs (for example a requirement and the recorded action it constrains)?
+- **Temporal claims.** Does a finding assert only the time relationships the sources support?
+
+They sit under the existing criteria (§6 grounding and applicability handling; §10.3-4). They add no seeded item, prompt, Skill or scope text, and no SIM-HERON material enters the Stage 1 fixture or any held-out fixture. The evaluator decides whether to use them; the sealed criteria are not changed by Claude Code (§10.8).
+
+## 12. Stage 1 readiness (prepared 2026-12-04; not authorized to run)
+
+Everything below restates §1-10. The only open item is the fixture, which the owner or an independent evaluator authors and seals **outside the repository**. Claude Code did not author, see or hold the fixture, the expected findings or the criteria (§10.8).
+
+**Controlled comparison.** J0: event evidence only. J1: the byte-identical event evidence plus the applicable original company SOPs. Same review target, same task and scope text, same deployment version, model (`claude-sonnet-5-5`), tool profile, turn cap and per-run cap. One fresh case per run. Order J0, J1, J1, J0 (four cases, two per arm). No code, Skill, prompt, role-label or knowledge-integration change (ADR-52 §3-4; §10.9).
+
+**Fixture to be supplied (owner or evaluator), per §3:**
+- Event and task evidence, 8-14 files, both arms: a 5-15 page DOCX target (for example a monitoring visit report or site follow-up letter draft), the visit evidence it should reflect (notes, logs, correspondence, one spreadsheet), fictional study, sites and people; no reuse of Task A, SIM-KESTREL, SIM-LINDEN, SIM-ALDER, SIM-HARBOR, SIM-DAL, SIM-ORCHARD, NRV-118 **or SIM-HERON**.
+- Company knowledge, J1 only, 4-8 files: complementary applicable procedures for the one task, one superseded revision with stronger wording than the current one, a Working File or register naming its governing SOP and revision, and a role table separating the letter recipient from the action owner; the four applicability states exercised.
+- Frozen item classes: K (knowledge-dependent, including one requirement with no event record), E (evidence-only controls, including two close independent defects and a table or footnote condition), T (traps), U (unsupported assertion).
+- One scope text, frozen with the fixture, submitted verbatim in every run, with no mention of procedures, SOPs or seeded items.
+
+**Seal and record before any execution (§4, §10.2):** the fixture manifest digest and the **SHA-256 of the sealed criteria file** (never its contents) are recorded in the experiment record. The criteria stay outside the repository, every case, every Think session and every evaluated run.
+
+**Evaluation criteria (§6, §10), kept distinguishable:**
+1. **Mechanical correctness:** the equivalence checks (same target digest, identical event-evidence digests, J1 a strict superset, byte-identical scope, same deployment and model), the run outcome, the settlement and the findings integrity, checked by script from the ledger and run records before scoring.
+2. **Clinical reasoning (evidence-only):** E-recall and U handling, equal across arms; a J1 drop indicates distraction.
+3. **Company-specific procedural compliance (knowledge):** K-recall with grounding in the applicable, current procedure, version selection, the four applicability states and false confirmed defects. **False positives take precedence over every positive signal** (§10.5).
+Results are counts and item-level observations, not reliability estimates (§10.7).
+
+**Budget (§7):** recommended 4 runs, **$4.00 maximum ($1.00 reserved per run)**; expected about $0.50-$0.80 from observed Judge reviews ($0.12-$0.19 each). Minimum option: 2 runs, $2.00. Each run is a separate case with a $2.00 case budget, so the per-case budget does not constrain it. No retries, no output repair, no re-review.
+
+**Concise owner Studio instructions (after the authorizations below):**
+1. Author and freeze the fixture and criteria outside the repository; give me the **manifest digest and the sealed-criteria digest** only.
+2. For each of the four runs, create a fresh case (J0, J1, J1, J0 in that order) and tick the synthetic acknowledgement. Upload the event files (target and evidence as `evidence`) to every case, and the knowledge files (as `reference`) to the J1 cases only.
+3. After I verify each case read-only (names, roles, SHA-256, equivalence), start the Judge review once with the frozen scope text and the target, and confirm the paid dialog. Wait until it has settled before starting the next case.
+4. Do not start any other run. I preserve the ledger entry, run record, findings JSON, deployment status and case file list into `runs/knowledge-s1/`, with a committed manifest.
+5. Relabel each run's findings R1-R4 in random order and keep the mapping sealed; the evaluator scores against the frozen criteria. I do not score.
+
+**Authorizations still required (none given):** the fixture and criteria digests recorded; live-mode authorization for the runs ($4.00); owner Studio starts. Paid execution and Think stay off until then, and the service returns to echo after the last run.

@@ -1,0 +1,341 @@
+{
+ "runId": "28025bbf-d658-4082-901d-3d3426f8add3",
+ "task": "custom-document-task",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "01-protocol-v3.0-synopsis.pdf",
+   "size": 30665,
+   "sha256": "b77444e0a8e2edf73a1b35bd17925b3e928406e80efa8fac163e7fb20840d033",
+   "role": "reference"
+  },
+  {
+   "name": "02-protocol-amendment-3-summary.docx",
+   "size": 5103,
+   "sha256": "11fe3e9601d61c5089ad0097119b061e5585c873dafb01f84c1393581773dc96",
+   "role": "reference"
+  },
+  {
+   "name": "03-pharmacy-manual-v2.1-excerpt.pdf",
+   "size": 27199,
+   "sha256": "4e8b5a9972a3923a1c127063596a891cc00c36c72732cb008ca3b6cb86aa0eec",
+   "role": "reference"
+  },
+  {
+   "name": "04-sop-hlx-sop-077-v4-ip-excursions.docx",
+   "size": 5539,
+   "sha256": "68fbb646b69d043531b843849a22274f0734b6a89a00fb6a16deb64fbb4f2e2c",
+   "role": "reference"
+  },
+  {
+   "name": "05-monitoring-plan-v2.docx",
+   "size": 5084,
+   "sha256": "8e8dadb4324ce01e898dafc58d53f042d1376f4078b741f7ad837b5e6d98986b",
+   "role": "reference"
+  },
+  {
+   "name": "06-sop-hlx-sop-052-v3-sae-reconciliation.docx",
+   "size": 5048,
+   "sha256": "25b12576fc75afba1f246f0f22f3fd22b5f54ecf5064376eb388a503c0a75124",
+   "role": "reference"
+  },
+  {
+   "name": "07-ip-stability-data-summary.pdf",
+   "size": 25699,
+   "sha256": "17a13aac53aff6f3866e33b4bd415037f4edf3a87d00ca270e5100d044cf5f92",
+   "role": "reference"
+  },
+  {
+   "name": "18-site-contact-sheet-2032-03-20.txt",
+   "size": 471,
+   "sha256": "8a23c76b477bf4015f7794abb135df56d1158db6ca8df057558f8adf4efefde2",
+   "role": "reference"
+  },
+  {
+   "name": "19-prior-followup-letter-mv2.docx",
+   "size": 5208,
+   "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+   "role": "reference"
+  },
+  {
+   "name": "20-hlx-qa-114-excursion-assessment-memo-template.docx",
+   "size": 5355,
+   "sha256": "21e4d296c4a5cfcc1a4bc71a89e493bcb0b1491f7d5d3baf67591e99553d1a91",
+   "role": "template to complete (blank institutional form)"
+  },
+  {
+   "name": "21-hlx-cm-203-sae-query-letter-template.docx",
+   "size": 5169,
+   "sha256": "9cb441af07b04318e5584ab906b46ffd3384536b21cf2f89e32a5ab17332435d",
+   "role": "template to complete (blank institutional form)"
+  },
+  {
+   "name": "08-logger-export-fr02.xlsx",
+   "size": 6832,
+   "sha256": "1ff7889cc2f055ac583967c6bf333d7b0f47c45967405f00abcf962037c9db5b",
+   "role": "evidence"
+  },
+  {
+   "name": "09-ip-accountability-log.xlsx",
+   "size": 3004,
+   "sha256": "0e9e34c29d2b36da22721dc0bdbfbfeae29d23f9d2d0ae3c659f4911e448235f",
+   "role": "evidence"
+  },
+  {
+   "name": "10-edc-sae-listing.xlsx",
+   "size": 2483,
+   "sha256": "b77ff0de1fbd9b4fc6acb762e678251dafcfd7002b36d4dab7899b1aa9039e4e",
+   "role": "evidence"
+  },
+  {
+   "name": "11-delegation-log-extract.docx",
+   "size": 5072,
+   "sha256": "85a0121ed6fc56663d85b0ee48f349e9dd8ffd891df52923a722ef348be542a6",
+   "role": "evidence"
+  },
+  {
+   "name": "12-site-email-excursion-report-2032-05-06.txt",
+   "size": 759,
+   "sha256": "aeace811d7f9386055d023d2889326bde90a574e99b8cd23d7d966541e182058",
+   "role": "evidence"
+  },
+  {
+   "name": "13-site-quarantine-record.docx",
+   "size": 5056,
+   "sha256": "3d74f5ee9b20b0cf9695e9b2cb472091283938021612aef74af261aac841145f",
+   "role": "evidence"
+  },
+  {
+   "name": "14-sponsor-quality-email-2032-05-07.txt",
+   "size": 736,
+   "sha256": "e9b5863cfc58f703e44c268f8568a08a4adf215256c7e493d9eb17f19d80199e",
+   "role": "evidence"
+  },
+  {
+   "name": "15-hospital-discharge-summary-0417-004.docx",
+   "size": 5077,
+   "sha256": "1506bd9e59906bf7c6f205a33bf66a222320ec86e9210f323d543d49615b5954",
+   "role": "evidence"
+  },
+  {
+   "name": "16-site-initial-sae-report-0417-004.pdf",
+   "size": 31372,
+   "sha256": "7d253dcc7981bee5ac6a79e72732be870f14f858d0a25a5794687c277e12a351",
+   "role": "evidence"
+  },
+  {
+   "name": "17-cra-visit-notes-mv3-2032-05-19.txt",
+   "size": 1268,
+   "sha256": "5367409f90e02d0c97671b3214d9d675c36896d44e7f2b74a472ea7342b90103",
+   "role": "evidence"
+  },
+  {
+   "name": "request.md",
+   "size": 498,
+   "sha256": "d6a73bbee0dcad56f72b7f89a91feeb808543561e83cf3728bab220833658975",
+   "role": "original user request (context only; the owner-approved brief governs)"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+   "kind": "deliverable",
+   "size": 7746,
+   "sha256": "69003d46a1f067cee356f07bd76678240e84fb3f0322769fa15cc469c3fc80c2",
+   "r2Key": "runs/28025bbf-d658-4082-901d-3d3426f8add3/artifacts/HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+   "signatureOk": true,
+   "verifiedInR2": true,
+   "previewKey": "runs/28025bbf-d658-4082-901d-3d3426f8add3/previews/HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx.pdf",
+   "previewOfSha256": "69003d46a1f067cee356f07bd76678240e84fb3f0322769fa15cc469c3fc80c2"
+  },
+  {
+   "name": "notes.md",
+   "kind": "deliverable",
+   "size": 2483,
+   "sha256": "10c1d12dabf66fd828697526e3fd5424f65a45997da94b898fff58fee0a7edc2",
+   "r2Key": "runs/28025bbf-d658-4082-901d-3d3426f8add3/artifacts/notes.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.pdf",
+   "kind": "intermediate",
+   "size": 66288,
+   "sha256": "1eacd43ae9b8376f36ad7d2567c705b32182043c9d3333982f3ae496d2593da8",
+   "r2Key": "runs/28025bbf-d658-4082-901d-3d3426f8add3/intermediate/HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.pdf",
+   "signatureOk": true,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 22,
+   "outputTokens": 9144,
+   "costUsd": 0.2547684,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 22,
+   "outputTokens": 9144,
+   "cacheReadTokens": 268047,
+   "cacheCreationTokens": 43870,
+   "messages": 10
+  }
+ },
+ "toolCalls": 14,
+ "timings": {
+  "createdAt": 1796348961960,
+  "submittedAt": 1796348968797,
+  "seeded": "off",
+  "harnessSubmitAt": 1796348968797,
+  "stagedAt": 1796348988732,
+  "stageMs": 4435,
+  "settledAt": 1796349065638,
+  "collectedAt": 1796349074534,
+  "probeMs": 3224,
+  "startup": {
+   "containerStartAt": 1796348983,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 1393,
+  "collectMs": 2987
+ },
+ "judge": null,
+ "role": "writer",
+ "caseId": "case-37640748-7900-4ec9-9b31-96d50b5d5436",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:6975ed2252c991016a56b06b5e9ad1ad9e0ced1290f02ced983e1df806255356",
+   "skillsSha256": "65d9b6aef8ec6997ea2e972f8d4999bcae7a3c00efae6af53b9309fca24f06ab",
+   "role": "writer"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:6975ed2252c991016a56b06b5e9ad1ad9e0ced1290f02ced983e1df806255356",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "writer",
+    "skillsSha256": "65d9b6aef8ec6997ea2e972f8d4999bcae7a3c00efae6af53b9309fca24f06ab",
+    "skills": [
+     "custom-document-task",
+     "document-edit-smoke",
+     "document-review",
+     "document-revision",
+     "protocol-deviation-report"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ncustom-document-task\ndocument-edit-smoke\ndocument-review\ndocument-revision\ndocx\npdf\nprotocol-deviation-report\nxlsx\n--- init\n110391.07 220760.68\nlog_mtime= now=1796349068\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.2937687,
+ "sessionTrace": "01:49:48.464 TOOL Bash {\"command\": \"d=/workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d $d/input; cat $d/BRIEF.md\", \"timeout\": 600000}\n01:49:48.547 TOOL Skill {\"skill\": \"custom-document-task\"}\n01:49:51.674 RESULT Bash took_s 3.21  \n01:49:51.704 RESULT Skill took_s 3.16  \n01:49:53.257 TOOL Skill {\"skill\": \"docx\"}\n01:49:53.283 RESULT Skill took_s 0.03  \n01:49:54.097 TOOL Bash {\"command\": \"cd /workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/input; cat request.md 12*.txt 14*.txt 17*.txt 18*.txt; pip list 2>/dev/null | grep -i -E \\\"docx|openpyxl|pdfplumber\\\"; which pandoc\n01:49:55.020 RESULT Bash took_s 0.92  \n01:49:57.381 TOOL Bash {\"command\": \"cd /workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/input; for f in 20*.docx 02*.docx 04*.docx 05*.docx 13*.docx 11*.docx; do echo \\\"=== $f\\\"; pandoc -t markdown $f; done; for f in 01\n01:49:58.283 TOOL Bash {\"command\": \"cd /workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/input; python3 -c \\\"\\nimport openpyxl,glob\\nfor f in ['08','09']:\\n    p=glob.glob(f+'*.xlsx')[0]\\n    wb=openpyxl.load_workbook(p)\n01:49:58.310 RESULT Bash took_s 0.93  \n01:49:59.153 RESULT Bash took_s 0.87  \n01:50:10.880 TOOL Bash {\"command\": \"cd /workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/work; python3 -c \\\"import zipfile;zipfile.ZipFile('../input/20-hlx-qa-114-excursion-assessment-memo-template.docx').extractall('t')\n01:50:11.046 RESULT Bash took_s 0.17  \n01:50:13.485 TOOL Bash {\"command\": \"cd /workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/work; cat t/word/header1.xml t/word/footer1.xml | grep -o '<w:t[^>]*>[^<]*'; grep -o '<w:style [^>]*Guidance.*\\\\?</w:style>' t/word\n01:50:13.604 RESULT Bash took_s 0.12  \n01:50:16.809 SAY Drafting the memo content now. I'm filling the template's fields from the logger, accountability log, quarantine record and emails, and I'll render it afterward\n01:50:39.311 TOOL Bash {\"command\": \"cd /workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/work; cat > fill.py <<'EOF'\\nimport re,html\\np='t/word/document.xml'\\nd=open(p,encoding='utf-8').read()\\ndef esc(s): return html.es\n01:50:39.519 RESULT Bash took_s 0.21  ERROR\n01:50:44.051 TOOL Bash {\"command\": \"R=/workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3; S=/home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/skills/docx/scripts/office; cd $R/work; O=$R/output/HLX-OP\n01:50:47.072 RESULT Bash took_s 3.02  \n01:50:49.654 TOOL Read {\"file_path\": \"/workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/work/pg-1.jpg\"}\n01:50:49.674 TOOL Read {\"file_path\": \"/workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/work/pg-2.jpg\"}\n01:50:49.698 RESULT Read took_s 0.04 IMAGE \n01:50:49.705 RESULT Read took_s 0.03 IMAGE \n01:50:49.891 TOOL Read {\"file_path\": \"/workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/work/pg-3.jpg\"}\n01:50:49.908 RESULT Read took_s 0.02 IMAGE \n01:50:59.704 TOOL Bash {\"command\": \"cat > /workspace/runs/28025bbf-d658-4082-901d-3d3426f8add3/output/notes.md <<'EOF'\\n# Notes: HLX-QA-114 excursion assessment memo, Site 0417 FR-02 (DRAFT, 2032-05-24)\\n\\n## Scope\\nOnly th\n01:50:59.760 RESULT Bash took_s 0.06  \n01:51:05.385 SAY I completed the HLX-QA-114 excursion assessment memo as an editable DOCX draft. I did not write the SAE query letter (template 21). It is in `request.md`, but t\n01:49:48.547 USAGE mFLUtL in 2 out 211 cache_read 0 cache_create 9585\n01:49:54.097 USAGE dUDLru in 4 out 204 cache_read 9585 cache_create 5372\n01:49:58.283 USAGE co4gCi in 2 out 389 cache_read 14957 cache_create 4595\n01:50:10.880 USAGE bod95P in 2 out 1435 cache_read 19552 cache_create 10791\n01:50:13.485 USAGE KxxSif in 2 out 227 cache_read 30343 cache_create 4759\n01:50:39.311 USAGE TmzsYZ in 2 out 4008 cache_read 35102 cache_create 577\n01:50:44.051 USAGE wF8f6h in 2 out 502 cache_read 35679 cache_create 4141\n01:50:49.891 USAGE dJSnzN in 2 out 261 cache_read 39820 cache_create 561\n01:50:59.704 USAGE 2EDYfN in 2 out 1184 cache_read 40381 cache_create 2247\n01:51:05.385 USAGE rWvLFk in 2 out 723 cache_read 42628 cache_create 1242\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/9a089e08-fb0a-4b7d-ba08-d9601365c1ef.jsonl first 2026-12-04T01:49:45.874Z last 2026-12-04T01:51:05.385Z span_s 79.5 model_messages 10 tools {\"Bash\": 9, \"Skill\": 2, \"Read\": 3}\n",
+ "traceKeys": [
+  "runs/28025bbf-d658-4082-901d-3d3426f8add3/trace/session-0.jsonl"
+ ],
+ "verification": {
+  "ok": true,
+  "at": 1796349074534,
+  "scope": "exact output bindings: HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx → 20-hlx-qa-114-excursion-assessment-memo-template.docx (21e4d296c4a5, declared); structural and validator checks only, not semantic correctness",
+  "checks": [
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "zip package opens",
+    "pass": true,
+    "hard": true
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "docx Skill validation (validate.py)",
+    "pass": true,
+    "hard": true,
+    "detail": "All validations PASSED!"
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "same package parts as the template",
+    "pass": true,
+    "hard": true,
+    "detail": "only in template: []; only in generated: []"
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "parts changed besides word/document.xml (styles, numbering, settings)",
+    "pass": true,
+    "hard": false,
+    "detail": "['word/document.xml']"
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "headers and footers unchanged (page furniture of the institutional form)",
+    "pass": true,
+    "hard": true,
+    "detail": "[]"
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "same number of content controls as the template",
+    "pass": true,
+    "hard": true,
+    "detail": "template 0, generated 0"
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "template has no content controls: structure skeleton compared instead",
+    "pass": false,
+    "hard": false,
+    "detail": "text may legitimately change; added paragraphs/rows change the skeleton"
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "table and paragraph counts equal the template",
+    "pass": false,
+    "hard": false
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "text outside content controls compared with the template",
+    "pass": true,
+    "hard": false,
+    "detail": "the template has no content controls: no text region can be treated as protected automatically"
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "table grid (tables, rows, cells) identical to the template",
+    "pass": true,
+    "hard": false,
+    "detail": "template 14 cells, generated 14"
+   },
+   {
+    "artifact": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "name": "protected fields cannot be identified: the template has no content controls (fillable and protected cells look alike)",
+    "pass": true,
+    "hard": false,
+    "detail": "0 empty cells; filled: []; human check required for signature and institution-only fields"
+   }
+  ]
+ },
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.2524338,
+  "lastAt": 1796349059125
+ }
+}

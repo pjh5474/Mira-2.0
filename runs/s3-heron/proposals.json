@@ -1,0 +1,582 @@
+{
+ "proposals": [
+  {
+   "runId": "think-28025bbf-d658-4082-901d-3d3426f8add3",
+   "instructions": "Prepare a reviewable draft IP temperature excursion assessment memo for Sponsor Quality dated 2032-05-24, study HLX-OPH-204, Site 0417, visit MV3 (2032-05-19 to 2032-05-20), refrigerator FR-02. Use template exactly for structure and preserve its formatting/sections. Base findings only on staged originals; distinguish logger readings, excursion duration, site awareness/reporting, quarantine, disposition/stability assessment, and any approvals. Reconcile discrepancies explicitly: present both source accounts and leave resolution open rather than selecting. Do not infer product usability, impact, reportability, or final disposition; identify owner/questions. Use suitable references to locations in source documents. Mark unknown fields and date the memo as requested, not an approval. Keep signature/review fields blank. Produce editable DOCX named HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx. Sources the specialist may open are designated originals and this file set; use only relevant listed documents.",
+   "output": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+   "previousProposal": null,
+   "files": [
+    {
+     "name": "01-protocol-v3.0-synopsis.pdf",
+     "sha256": "b77444e0a8e2edf73a1b35bd17925b3e928406e80efa8fac163e7fb20840d033",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "02-protocol-amendment-3-summary.docx",
+     "sha256": "11fe3e9601d61c5089ad0097119b061e5585c873dafb01f84c1393581773dc96",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "03-pharmacy-manual-v2.1-excerpt.pdf",
+     "sha256": "4e8b5a9972a3923a1c127063596a891cc00c36c72732cb008ca3b6cb86aa0eec",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "04-sop-hlx-sop-077-v4-ip-excursions.docx",
+     "sha256": "68fbb646b69d043531b843849a22274f0734b6a89a00fb6a16deb64fbb4f2e2c",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "05-monitoring-plan-v2.docx",
+     "sha256": "8e8dadb4324ce01e898dafc58d53f042d1376f4078b741f7ad837b5e6d98986b",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "06-sop-hlx-sop-052-v3-sae-reconciliation.docx",
+     "sha256": "25b12576fc75afba1f246f0f22f3fd22b5f54ecf5064376eb388a503c0a75124",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "07-ip-stability-data-summary.pdf",
+     "sha256": "17a13aac53aff6f3866e33b4bd415037f4edf3a87d00ca270e5100d044cf5f92",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "18-site-contact-sheet-2032-03-20.txt",
+     "sha256": "8a23c76b477bf4015f7794abb135df56d1158db6ca8df057558f8adf4efefde2",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "19-prior-followup-letter-mv2.docx",
+     "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "20-hlx-qa-114-excursion-assessment-memo-template.docx",
+     "sha256": "21e4d296c4a5cfcc1a4bc71a89e493bcb0b1491f7d5d3baf67591e99553d1a91",
+     "role": "template",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "21-hlx-cm-203-sae-query-letter-template.docx",
+     "sha256": "9cb441af07b04318e5584ab906b46ffd3384536b21cf2f89e32a5ab17332435d",
+     "role": "template",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "08-logger-export-fr02.xlsx",
+     "sha256": "1ff7889cc2f055ac583967c6bf333d7b0f47c45967405f00abcf962037c9db5b",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "09-ip-accountability-log.xlsx",
+     "sha256": "0e9e34c29d2b36da22721dc0bdbfbfeae29d23f9d2d0ae3c659f4911e448235f",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "10-edc-sae-listing.xlsx",
+     "sha256": "b77ff0de1fbd9b4fc6acb762e678251dafcfd7002b36d4dab7899b1aa9039e4e",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "11-delegation-log-extract.docx",
+     "sha256": "85a0121ed6fc56663d85b0ee48f349e9dd8ffd891df52923a722ef348be542a6",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "12-site-email-excursion-report-2032-05-06.txt",
+     "sha256": "aeace811d7f9386055d023d2889326bde90a574e99b8cd23d7d966541e182058",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "13-site-quarantine-record.docx",
+     "sha256": "3d74f5ee9b20b0cf9695e9b2cb472091283938021612aef74af261aac841145f",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "14-sponsor-quality-email-2032-05-07.txt",
+     "sha256": "e9b5863cfc58f703e44c268f8568a08a4adf215256c7e493d9eb17f19d80199e",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "15-hospital-discharge-summary-0417-004.docx",
+     "sha256": "1506bd9e59906bf7c6f205a33bf66a222320ec86e9210f323d543d49615b5954",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "16-site-initial-sae-report-0417-004.pdf",
+     "sha256": "7d253dcc7981bee5ac6a79e72732be870f14f858d0a25a5794687c277e12a351",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "17-cra-visit-notes-mv3-2032-05-19.txt",
+     "sha256": "5367409f90e02d0c97671b3214d9d675c36896d44e7f2b74a472ea7342b90103",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    }
+   ],
+   "designated": [
+    {
+     "name": "01-protocol-v3.0-synopsis.pdf",
+     "sha256": "b77444e0a8e2edf73a1b35bd17925b3e928406e80efa8fac163e7fb20840d033",
+     "role": "reference"
+    },
+    {
+     "name": "02-protocol-amendment-3-summary.docx",
+     "sha256": "11fe3e9601d61c5089ad0097119b061e5585c873dafb01f84c1393581773dc96",
+     "role": "reference"
+    },
+    {
+     "name": "03-pharmacy-manual-v2.1-excerpt.pdf",
+     "sha256": "4e8b5a9972a3923a1c127063596a891cc00c36c72732cb008ca3b6cb86aa0eec",
+     "role": "reference"
+    },
+    {
+     "name": "04-sop-hlx-sop-077-v4-ip-excursions.docx",
+     "sha256": "68fbb646b69d043531b843849a22274f0734b6a89a00fb6a16deb64fbb4f2e2c",
+     "role": "reference"
+    },
+    {
+     "name": "05-monitoring-plan-v2.docx",
+     "sha256": "8e8dadb4324ce01e898dafc58d53f042d1376f4078b741f7ad837b5e6d98986b",
+     "role": "reference"
+    },
+    {
+     "name": "06-sop-hlx-sop-052-v3-sae-reconciliation.docx",
+     "sha256": "25b12576fc75afba1f246f0f22f3fd22b5f54ecf5064376eb388a503c0a75124",
+     "role": "reference"
+    },
+    {
+     "name": "07-ip-stability-data-summary.pdf",
+     "sha256": "17a13aac53aff6f3866e33b4bd415037f4edf3a87d00ca270e5100d044cf5f92",
+     "role": "reference"
+    },
+    {
+     "name": "18-site-contact-sheet-2032-03-20.txt",
+     "sha256": "8a23c76b477bf4015f7794abb135df56d1158db6ca8df057558f8adf4efefde2",
+     "role": "reference"
+    },
+    {
+     "name": "19-prior-followup-letter-mv2.docx",
+     "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+     "role": "reference"
+    },
+    {
+     "name": "20-hlx-qa-114-excursion-assessment-memo-template.docx",
+     "sha256": "21e4d296c4a5cfcc1a4bc71a89e493bcb0b1491f7d5d3baf67591e99553d1a91",
+     "role": "template"
+    },
+    {
+     "name": "21-hlx-cm-203-sae-query-letter-template.docx",
+     "sha256": "9cb441af07b04318e5584ab906b46ffd3384536b21cf2f89e32a5ab17332435d",
+     "role": "template"
+    },
+    {
+     "name": "08-logger-export-fr02.xlsx",
+     "sha256": "1ff7889cc2f055ac583967c6bf333d7b0f47c45967405f00abcf962037c9db5b",
+     "role": "evidence"
+    },
+    {
+     "name": "09-ip-accountability-log.xlsx",
+     "sha256": "0e9e34c29d2b36da22721dc0bdbfbfeae29d23f9d2d0ae3c659f4911e448235f",
+     "role": "evidence"
+    },
+    {
+     "name": "10-edc-sae-listing.xlsx",
+     "sha256": "b77ff0de1fbd9b4fc6acb762e678251dafcfd7002b36d4dab7899b1aa9039e4e",
+     "role": "evidence"
+    },
+    {
+     "name": "11-delegation-log-extract.docx",
+     "sha256": "85a0121ed6fc56663d85b0ee48f349e9dd8ffd891df52923a722ef348be542a6",
+     "role": "evidence"
+    },
+    {
+     "name": "12-site-email-excursion-report-2032-05-06.txt",
+     "sha256": "aeace811d7f9386055d023d2889326bde90a574e99b8cd23d7d966541e182058",
+     "role": "evidence"
+    },
+    {
+     "name": "13-site-quarantine-record.docx",
+     "sha256": "3d74f5ee9b20b0cf9695e9b2cb472091283938021612aef74af261aac841145f",
+     "role": "evidence"
+    },
+    {
+     "name": "14-sponsor-quality-email-2032-05-07.txt",
+     "sha256": "e9b5863cfc58f703e44c268f8568a08a4adf215256c7e493d9eb17f19d80199e",
+     "role": "evidence"
+    },
+    {
+     "name": "15-hospital-discharge-summary-0417-004.docx",
+     "sha256": "1506bd9e59906bf7c6f205a33bf66a222320ec86e9210f323d543d49615b5954",
+     "role": "evidence"
+    },
+    {
+     "name": "16-site-initial-sae-report-0417-004.pdf",
+     "sha256": "7d253dcc7981bee5ac6a79e72732be870f14f858d0a25a5794687c277e12a351",
+     "role": "evidence"
+    },
+    {
+     "name": "17-cra-visit-notes-mv3-2032-05-19.txt",
+     "sha256": "5367409f90e02d0c97671b3214d9d675c36896d44e7f2b74a472ea7342b90103",
+     "role": "evidence"
+    }
+   ],
+   "request": {
+    "name": "request.md",
+    "key": "studio/case-37640748-7900-4ec9-9b31-96d50b5d5436/work/requests/think-28025bbf-d658-4082-901d-3d3426f8add3/request.md",
+    "sha256": "d6a73bbee0dcad56f72b7f89a91feeb808543561e83cf3728bab220833658975",
+    "size": 498
+   },
+   "binding": {
+    "name": "HLX-OPH-204_Site0417_FR-02_IP-Excursion_Assessment_2032-05-24_DRAFT.docx",
+    "template": "20-hlx-qa-114-excursion-assessment-memo-template.docx",
+    "templateSha256": "21e4d296c4a5cfcc1a4bc71a89e493bcb0b1491f7d5d3baf67591e99553d1a91",
+    "basis": "declared"
+   },
+   "sha256": "78d0920690e2e4aff326625881718bfeeed60b7625b5ff9a12832d2f6cf53f48",
+   "productionRunId": null,
+   "started": false,
+   "state": "pending",
+   "retryable": false
+  },
+  {
+   "proposalId": "think-28025bbf-d658-4082-901d-3d3426f8add3-p2",
+   "runId": "think-28025bbf-d658-4082-901d-3d3426f8add3",
+   "instructions": "Prepare a reviewable draft SAE reconciliation query letter addressed to the Principal Investigator, dated 2032-05-24, study HLX-OPH-204, Site 0417, visit MV3. Use HLX-CM-203 template structure/formatting. Compare the site's initial SAE report, discharge summary, EDC SAE listing, CRA visit notes and governing SAE reconciliation SOP. Clearly identify specific mismatches/omissions as queries, preserve source wording and distinguish reported event facts from EDC fields and dates/awareness/reporting. Do not diagnose, classify causality/expectedness, determine reportability or invent missing details. Ask PI/delegated qualified investigator to reconcile each field and provide/confirm source documentation; show competing accounts rather than choosing. Use only subject identifier supported by records and limit unnecessary personal data. Leave response, signature and sending fields blank. Draft, not sent. Output editable DOCX named HLX-OPH-204_Site0417_SAE_Reconciliation_Query_2032-05-24_DRAFT.docx. Cite locations in the staged originals; unresolved discrepancies are explicit.",
+   "output": "HLX-OPH-204_Site0417_SAE_Reconciliation_Query_2032-05-24_DRAFT.docx",
+   "previousProposal": null,
+   "files": [
+    {
+     "name": "01-protocol-v3.0-synopsis.pdf",
+     "sha256": "b77444e0a8e2edf73a1b35bd17925b3e928406e80efa8fac163e7fb20840d033",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "02-protocol-amendment-3-summary.docx",
+     "sha256": "11fe3e9601d61c5089ad0097119b061e5585c873dafb01f84c1393581773dc96",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "03-pharmacy-manual-v2.1-excerpt.pdf",
+     "sha256": "4e8b5a9972a3923a1c127063596a891cc00c36c72732cb008ca3b6cb86aa0eec",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "04-sop-hlx-sop-077-v4-ip-excursions.docx",
+     "sha256": "68fbb646b69d043531b843849a22274f0734b6a89a00fb6a16deb64fbb4f2e2c",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "05-monitoring-plan-v2.docx",
+     "sha256": "8e8dadb4324ce01e898dafc58d53f042d1376f4078b741f7ad837b5e6d98986b",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "06-sop-hlx-sop-052-v3-sae-reconciliation.docx",
+     "sha256": "25b12576fc75afba1f246f0f22f3fd22b5f54ecf5064376eb388a503c0a75124",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "07-ip-stability-data-summary.pdf",
+     "sha256": "17a13aac53aff6f3866e33b4bd415037f4edf3a87d00ca270e5100d044cf5f92",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "18-site-contact-sheet-2032-03-20.txt",
+     "sha256": "8a23c76b477bf4015f7794abb135df56d1158db6ca8df057558f8adf4efefde2",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "19-prior-followup-letter-mv2.docx",
+     "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+     "role": "reference",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "20-hlx-qa-114-excursion-assessment-memo-template.docx",
+     "sha256": "21e4d296c4a5cfcc1a4bc71a89e493bcb0b1491f7d5d3baf67591e99553d1a91",
+     "role": "template",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "21-hlx-cm-203-sae-query-letter-template.docx",
+     "sha256": "9cb441af07b04318e5584ab906b46ffd3384536b21cf2f89e32a5ab17332435d",
+     "role": "template",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "08-logger-export-fr02.xlsx",
+     "sha256": "1ff7889cc2f055ac583967c6bf333d7b0f47c45967405f00abcf962037c9db5b",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "09-ip-accountability-log.xlsx",
+     "sha256": "0e9e34c29d2b36da22721dc0bdbfbfeae29d23f9d2d0ae3c659f4911e448235f",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "10-edc-sae-listing.xlsx",
+     "sha256": "b77ff0de1fbd9b4fc6acb762e678251dafcfd7002b36d4dab7899b1aa9039e4e",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "11-delegation-log-extract.docx",
+     "sha256": "85a0121ed6fc56663d85b0ee48f349e9dd8ffd891df52923a722ef348be542a6",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "12-site-email-excursion-report-2032-05-06.txt",
+     "sha256": "aeace811d7f9386055d023d2889326bde90a574e99b8cd23d7d966541e182058",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "13-site-quarantine-record.docx",
+     "sha256": "3d74f5ee9b20b0cf9695e9b2cb472091283938021612aef74af261aac841145f",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "14-sponsor-quality-email-2032-05-07.txt",
+     "sha256": "e9b5863cfc58f703e44c268f8568a08a4adf215256c7e493d9eb17f19d80199e",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "15-hospital-discharge-summary-0417-004.docx",
+     "sha256": "1506bd9e59906bf7c6f205a33bf66a222320ec86e9210f323d543d49615b5954",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "16-site-initial-sae-report-0417-004.pdf",
+     "sha256": "7d253dcc7981bee5ac6a79e72732be870f14f858d0a25a5794687c277e12a351",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "17-cra-visit-notes-mv3-2032-05-19.txt",
+     "sha256": "5367409f90e02d0c97671b3214d9d675c36896d44e7f2b74a472ea7342b90103",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated",
+     "thinkSelected": true
+    }
+   ],
+   "designated": [
+    {
+     "name": "01-protocol-v3.0-synopsis.pdf",
+     "sha256": "b77444e0a8e2edf73a1b35bd17925b3e928406e80efa8fac163e7fb20840d033",
+     "role": "reference"
+    },
+    {
+     "name": "02-protocol-amendment-3-summary.docx",
+     "sha256": "11fe3e9601d61c5089ad0097119b061e5585c873dafb01f84c1393581773dc96",
+     "role": "reference"
+    },
+    {
+     "name": "03-pharmacy-manual-v2.1-excerpt.pdf",
+     "sha256": "4e8b5a9972a3923a1c127063596a891cc00c36c72732cb008ca3b6cb86aa0eec",
+     "role": "reference"
+    },
+    {
+     "name": "04-sop-hlx-sop-077-v4-ip-excursions.docx",
+     "sha256": "68fbb646b69d043531b843849a22274f0734b6a89a00fb6a16deb64fbb4f2e2c",
+     "role": "reference"
+    },
+    {
+     "name": "05-monitoring-plan-v2.docx",
+     "sha256": "8e8dadb4324ce01e898dafc58d53f042d1376f4078b741f7ad837b5e6d98986b",
+     "role": "reference"
+    },
+    {
+     "name": "06-sop-hlx-sop-052-v3-sae-reconciliation.docx",
+     "sha256": "25b12576fc75afba1f246f0f22f3fd22b5f54ecf5064376eb388a503c0a75124",
+     "role": "reference"
+    },
+    {
+     "name": "07-ip-stability-data-summary.pdf",
+     "sha256": "17a13aac53aff6f3866e33b4bd415037f4edf3a87d00ca270e5100d044cf5f92",
+     "role": "reference"
+    },
+    {
+     "name": "18-site-contact-sheet-2032-03-20.txt",
+     "sha256": "8a23c76b477bf4015f7794abb135df56d1158db6ca8df057558f8adf4efefde2",
+     "role": "reference"
+    },
+    {
+     "name": "19-prior-followup-letter-mv2.docx",
+     "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+     "role": "reference"
+    },
+    {
+     "name": "20-hlx-qa-114-excursion-assessment-memo-template.docx",
+     "sha256": "21e4d296c4a5cfcc1a4bc71a89e493bcb0b1491f7d5d3baf67591e99553d1a91",
+     "role": "template"
+    },
+    {
+     "name": "21-hlx-cm-203-sae-query-letter-template.docx",
+     "sha256": "9cb441af07b04318e5584ab906b46ffd3384536b21cf2f89e32a5ab17332435d",
+     "role": "template"
+    },
+    {
+     "name": "08-logger-export-fr02.xlsx",
+     "sha256": "1ff7889cc2f055ac583967c6bf333d7b0f47c45967405f00abcf962037c9db5b",
+     "role": "evidence"
+    },
+    {
+     "name": "09-ip-accountability-log.xlsx",
+     "sha256": "0e9e34c29d2b36da22721dc0bdbfbfeae29d23f9d2d0ae3c659f4911e448235f",
+     "role": "evidence"
+    },
+    {
+     "name": "10-edc-sae-listing.xlsx",
+     "sha256": "b77ff0de1fbd9b4fc6acb762e678251dafcfd7002b36d4dab7899b1aa9039e4e",
+     "role": "evidence"
+    },
+    {
+     "name": "11-delegation-log-extract.docx",
+     "sha256": "85a0121ed6fc56663d85b0ee48f349e9dd8ffd891df52923a722ef348be542a6",
+     "role": "evidence"
+    },
+    {
+     "name": "12-site-email-excursion-report-2032-05-06.txt",
+     "sha256": "aeace811d7f9386055d023d2889326bde90a574e99b8cd23d7d966541e182058",
+     "role": "evidence"
+    },
+    {
+     "name": "13-site-quarantine-record.docx",
+     "sha256": "3d74f5ee9b20b0cf9695e9b2cb472091283938021612aef74af261aac841145f",
+     "role": "evidence"
+    },
+    {
+     "name": "14-sponsor-quality-email-2032-05-07.txt",
+     "sha256": "e9b5863cfc58f703e44c268f8568a08a4adf215256c7e493d9eb17f19d80199e",
+     "role": "evidence"
+    },
+    {
+     "name": "15-hospital-discharge-summary-0417-004.docx",
+     "sha256": "1506bd9e59906bf7c6f205a33bf66a222320ec86e9210f323d543d49615b5954",
+     "role": "evidence"
+    },
+    {
+     "name": "16-site-initial-sae-report-0417-004.pdf",
+     "sha256": "7d253dcc7981bee5ac6a79e72732be870f14f858d0a25a5794687c277e12a351",
+     "role": "evidence"
+    },
+    {
+     "name": "17-cra-visit-notes-mv3-2032-05-19.txt",
+     "sha256": "5367409f90e02d0c97671b3214d9d675c36896d44e7f2b74a472ea7342b90103",
+     "role": "evidence"
+    }
+   ],
+   "request": {
+    "name": "request.md",
+    "key": "studio/case-37640748-7900-4ec9-9b31-96d50b5d5436/work/requests/think-28025bbf-d658-4082-901d-3d3426f8add3/request.md",
+    "sha256": "d6a73bbee0dcad56f72b7f89a91feeb808543561e83cf3728bab220833658975",
+    "size": 498
+   },
+   "binding": {
+    "name": "HLX-OPH-204_Site0417_SAE_Reconciliation_Query_2032-05-24_DRAFT.docx",
+    "template": "21-hlx-cm-203-sae-query-letter-template.docx",
+    "templateSha256": "9cb441af07b04318e5584ab906b46ffd3384536b21cf2f89e32a5ab17332435d",
+    "basis": "declared"
+   },
+   "sha256": "e427c67cc73d02a6b0011441136343246ccbe48e9a2d433d522f57cb9297a14b",
+   "productionRunId": null,
+   "started": false,
+   "state": "pending",
+   "retryable": false
+  }
+ ],
+ "archived": []
+}

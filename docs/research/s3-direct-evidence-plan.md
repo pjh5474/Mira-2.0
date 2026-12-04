@@ -396,3 +396,58 @@ The shared rules are one pure module, `src/studio/output-binding.ts`, used by th
 - **Successful retry `rev-6f1df4ed…`:** collected, settled $0; all three outputs show the template and digest with basis `inherited` (letter and action log with their templates, `visit-summary.md` with no template).
 
 Qualification: the container provisioning stall is unexplained and was not reproduced. Real Writer behaviour and the Think-coordinated path remain unverified until the paid validation (§7, not authorized).
+
+### 9.8 Paid capability validation SIM-HERON and closure (2026-12-04)
+
+**Owner decision: S3 paid validation accepted; S3 closed with qualified acceptance.** This is a mechanical capability evaluation of S3 (designation, `request.md`, per-output template binding, audit). It is **not** an independent held-out quality evaluation.
+
+**Fixture.** SIM-HERON (study HLX-OPH-204, Site 0417): a fresh synthetic case outside the repository, with 21 files (19 sources, two templates), two deliverables, deliberate conflicts and facts available only in spreadsheet cells. No earlier fixture was reused. The upload manifest digest is `29fc1f35768f50543c6c58e250a7d68a693cf5adc7b3cdddae57dc79aecacc8d`. The owner-only answer key stayed outside the repository, the case and every Agent's context. Case `case-37640748-7900-4ec9-9b31-96d50b5d5436`; the owner created it and uploaded the files; roles and every SHA-256 were verified read-only against the manifest (21 of 21, 0 runs, $2.00 available).
+
+**Owner steps 1-5 (all Studio operations by the owner):** case created and synthetic acknowledgements given; the 21 files uploaded with roles (9 reference, 2 template, 10 evidence); one Think request with all 21 files designated; the two proposals reviewed; both Writer productions started and confirmed one at a time. No Judge review was started.
+
+**Deployments (all normal `mode.mjs` paths):** Think `581047f8-9706-486a-8b73-e242ebcf2175` (Luna workspace, originals, document production, extended profile; experiment `s3-heron-01`, $0.30 experiment cap, $0.10 per request, at most 2 requests per case, so a $0.20 ceiling); live `3bc8b6c8-abd3-4393-a7e9-89c9a2c26e05` (paid on, Think off); **echo restored `9a509b48-419a-41ce-a4a6-3633327db853` (verified: runtime echo, paid execution off, Think off).** The prebuilt image map was unchanged.
+
+**Mechanical acceptance (developer run records):**
+
+| Check | Result |
+| --- | --- |
+| Think turn | `think-28025bbf-d658-4082-901d-3d3426f8add3`, answered, settled **$0.002112** of $0.10 reserved. Two proposals, each with all 21 files `designated` and the booked `request.md` (sha256 `d6a73bbe...`) |
+| Memo production `28025bbf-d658-4082-901d-3d3426f8add3` | succeeded, collected, settled **$0.293769** (limit $1.00). 22 staged inputs (21 designated plus `request.md`, digests equal the manifest). Verified against template 20 only (`21e4d296c4a5`, basis `declared`). DOCX validation passed; deliverable SHA matches the run record |
+| Letter production `0667aced-55c1-8413-97be-30e0ee5d21df` | succeeded, collected, settled **$0.192103** (limit $1.00). 22 staged inputs. Verified against template 21 only (`9cb441af07b0`, basis `declared`). DOCX validation passed; SHA matches |
+| Image | prebuilt Writer image matched on both runs |
+| Accounting | total **$0.487984** of the $2.20 envelope; both ledgers settled, nothing reserved, $1.512016 remaining; echo restoration verified |
+
+**Observations (not acceptance gates):**
+- **Spreadsheet-only facts:** extracted correctly: the 21:15 total, the 12.1 °C peak and its time, the calibration certificate expiry (2032-04-30) and the 10:15 dispensing of K-0418 with the logger reading at that time (9.5 °C).
+- **Source precedence:** the protocol and Amendment 3 govern over the superseded Pharmacy Manual rule, with the reason stated; the stability summary is treated as supportive only; the assessment trigger (SOP-077) is distinguished from the release tolerance; the logger record outranks the site email's narrative values, which are reported as differences and not as findings; the unrelated consent item and the superseded address are absent.
+- **Conflict handling:** the quarantine time (about 09:00 versus 11:30, with the 10:15 dispensing between), the quarantine-record count versus the accountability log, three SAE onset dates, the outcome, the treatments and the reporting delay (both timestamps) are reported with both accounts and not silently resolved.
+- **Audience-aware writing:** a Quality-facing memo with a labelled recommendation and unresolved items; a site-facing letter with no medical judgement, no non-compliance wording, the new site address and the 5-working-day deadline (2032-05-31).
+- **Recommendation versus decision:** the memo recommends Category B and states that it is the CRA's recommendation and not a disposition decision, although the Think-authored instruction said not to infer a final disposition.
+
+**Remaining quality weaknesses (developer observation; none blocks S3):** excessive conservatism in identifying supported values (the letter's "not settled" for the onset date and the awareness timestamps although SOP-052 makes the source document prevail); citation precision (some citations are by file number or sheet and not by exact location); information completeness; document layout.
+
+**Limitations that stay open (unchanged):** the container provisioning stall (§9.7) is unexplained and was not reproduced; the E1 evidence-integrity issue (`test:e1-preservation`, a raw `T01.json` hash mismatch) is recorded in [limitations](../limitations.md) and not investigated. Neither materially affected this evaluation. One real Writer behaviour caveat: two runs on one fixture are not a reliability claim.
+
+**Evidence retention.** The runs directory `runs/s3-heron/` (case and ledger snapshots, proposals, both run views and records, both deliverables with `notes.md`, the verification scripts) is preserved under the existing practice, with the committed manifest [`s3-heron-paid-evidence.sha256`](../experiments/s3-heron-paid-evidence.sha256). The stalled-revision evidence (`runs/s3-stall/`) and every historical record are unchanged. The owner-only answer key and the fixture builder are not in the repository.
+
+### 9.9 Independent document review of SIM-HERON (owner-reported, 2026-12-04)
+
+An independent review of the two deliverables is complete. **Evidence boundaries:**
+- **Runtime mechanical acceptance** (§9.8) was verified through the developer's run records.
+- **Independently reviewed:** fixture integrity, output-to-template structural fidelity, source accuracy and Microsoft Word rendering.
+- **Not independently verified:** full runtime acceptance, because the run records were outside the independent review's scope.
+- LibreOffice rendering verification and Microsoft Word rendering verification are different checks and are recorded separately; neither stands in for the other.
+
+**Independent quality conclusions:** the IP excursion memo is **suitable for Sponsor Quality review**. The SAE query letter **needs a substantive correction before sending**: it must identify **2032-04-09 as the best-supported onset date, pending PI confirmation**. S3 qualified acceptance is retained. The outputs are not revised, no task-specific prompt patch is added, and no further S3 evaluation is run.
+
+**Quality findings recorded for future evaluation:**
+1. Distinguish the **best-supported value** from a final confirmed value (the letter withheld a supported value; a final value must not be asserted either).
+2. Connect applicable **immediate-quarantine and no-dispensing requirements** to the observed dispensing event.
+3. Avoid **unsupported temporal relationships**, such as turning a review on May 3 and an email on May 6 into a continuous May 3-6 review period.
+4. Improve **follow-up completeness**, including alarm routing.
+5. Address **missing relevant measurements**, including mean kinetic temperature (MKT).
+6. Improve **source citation precision**.
+7. Improve **table pagination and readability**.
+8. Keep the **LibreOffice versus Microsoft Word** rendering distinction.
+
+**Where the findings go.** Findings 1-3 are generic reasoning categories (support level of a value, linking a requirement to an event, temporal claims). They carry into the Company Knowledge evaluation criteria ([protocol section 11](knowledge-stage1-j0-j1-protocol.md#11-carried-observations-from-the-s3-validation-design-level-only)) and into the S4 evaluation design as **scoring dimensions** only. No SIM-HERON file, wording or fact is reused in a held-out S4 fixture or in the Stage 1 fixture, and no finding becomes a prompt or Skill patch before the evaluation results. Findings 4-8 are quality-improvement candidates for a later, separately approved task.
