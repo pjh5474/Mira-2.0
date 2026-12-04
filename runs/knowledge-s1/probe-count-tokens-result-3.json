@@ -1,0 +1,9 @@
+{
+ "at": "2026-12-04T03:00:54.656Z",
+ "status": 400,
+ "body": "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011ChfwSsn9YyZNKAZZb7WB5\"}",
+ "logId": "01a23eff-638e-750b-8f1c-019d3c23bd6e",
+ "requestId": "01a23eff-638e-750b-8f1c-019d3c23bd6e",
+ "step": "0",
+ "cacheStatus": "DYNAMIC"
+}
