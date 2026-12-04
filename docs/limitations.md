@@ -308,3 +308,10 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 [Complete PF-03 report](research/product-foundation-slice-1-complete-pf03-2026-12-05.md).
 - **A conversation view whose access is withdrawn before its final decision returns only the denial,** including history and sources that were already loaded. A withdrawal after the decision applies from the next response.
 - **Product Think's production status is classified from the run record and the output's object metadata.** Result content is not loaded.
+
+## Slice 2 increment 1: Company Knowledge (2026-12-05; branch `slice-2`, local only, ADR-68)
+
+- **No content search or automatic applicability matching.** Users choose company documents when they start a conversation. Applicability is a stated text, and the agents interpret it.
+- **Company documents reach the Judge only through a later review workflow.** The Slice 2 review and approval workflow is not built yet.
+- **Sources are fixed when a conversation starts.** A new SOP version does not update existing conversations, which stay pinned to the version they selected.
+- **The local preview is not Cloudflare.** It uses in-memory storage and local identities, and Think and the Writer are unavailable. It is for browsing and workflow checks only.

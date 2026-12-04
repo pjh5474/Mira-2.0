@@ -35,7 +35,21 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-05, latest): Product Foundation Slice 1 — implementation CLOSED; deployment preparation.**
+**Resume point (2026-12-05, latest): Slice 2 development on branch `slice-2` while the company deployment waits for account access.**
+
+`main` stays at the verified Slice 1 baseline (`1406664`, deployment preparation `e950981`) and is deployable once the company account is available ([checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)).
+
+On `slice-2`, increment 1 is the **Company Knowledge library** (ADR-68):
+- organization-scoped SOPs, working files and templates;
+- versioned, with effective dates and an applicability statement;
+- managed by owners and admins, readable by all members;
+- selectable as pinned conversation sources, labelled for Think and the Writer.
+
+It also adds a local browser preview, `npm run product:preview`, with synthetic seed data at `http://127.0.0.1:8788/preview`.
+
+Not deployed or pushed; no paid calls. Next Slice 2 increment: the review request and queue on registered drafts (Judge with Company Knowledge), per plan §10.
+
+**Previous resume point (2026-12-05): Product Foundation Slice 1 — implementation CLOSED; deployment preparation.**
 
 The final independent verification of `1406664` returned **PASS**: all nineteen cumulative findings are independently closed. Code baseline: `1406664` (docs `3a12f1e`). Slice 1 has not been deployed anywhere. The next objective is the first `product-echo` deployment in a fresh company-owned Cloudflare environment, followed by owner browser acceptance. The procedure, the required owner steps and the open decisions are in [deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05). Nothing is created or deployed until the owner authorizes it. Slice 2 has not started. The personal `mira-dev` environment and E1/S4 evidence are unchanged.
 
