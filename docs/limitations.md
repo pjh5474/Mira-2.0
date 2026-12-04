@@ -242,3 +242,23 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **Template-less DOCX outputs are not validated.** A DOCX declared with no template is marked not-applicable and the verification summary is `limited`.
 - **The reservation audit is a plan.** It records what was authorized at reservation; staging is shown separately as a correspondence with DocumentAgent's staged inputs.
 - **Verified with scripted turns only.** Live Think and real Writer behaviour need the separately approved paid validation.
+
+## Product Foundation Slice 1 closure corrections (2026-12-04; local only, not deployed; ADR-63)
+
+[Closure corrections report](research/product-foundation-slice-1-closure-corrections-2026-12-04.md).
+
+- **Organization-level PM designation is disabled.** A project whose only PM becomes unavailable cannot be recovered in Slice 1. Removing the sole active PM is refused. Recovery needs a separately authorized procedure.
+- **Revocation is not retroactive.** Authorization is decided synchronously in the OrganizationStore, but cross-object RPC and container I/O are not serialized with it.
+  - Content delivered before the decision is not withdrawn.
+  - Bytes already staged in a container are not recalled.
+  - A running Writer is cancelled by the guard within one tick (≤ 15 s).
+  - Think turns cannot be cancelled; they are refused at staging.
+- **A plain user abort whose RPC fails is not persisted.** The user can retry. Deletion and revocation are persisted.
+- **The Writer agent compares only runtime and model** with the admitted settings. Other contract settings are bound at admission by digest and by the quiescence check.
+- **The Think staged-use record is not covered by a test.** The Writer and Reader call sites are.
+- **DOCX visibility** models `vanish` through direct properties, styles (`basedOn`) and `docDefaults`. Colour, size, `webHidden` and similar hiding methods are not modelled.
+- **Required-content evidence checks citations against approved sources only.** Whether a cited file supports the value is for human review.
+- **The pre-deployment compatibility check runs only in `scripts/mode.mjs`.** It is not exercised against a live environment.
+  - An environment running `f4d29b8` or `16e88bf` Product code reports no persisted schema, so the script refuses to change it.
+  - The Dashboard, Wrangler and CI paths are not checked.
+

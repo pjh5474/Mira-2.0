@@ -11,7 +11,7 @@ Written 2026-12-04 for slice 1 (ADR-58, ADR-60, ADR-61). **Nothing here is autho
 - **Rollback** restores code only. Durable Object storage, applied migrations, R2 and ledgers stay. **Rollback floor (PF-11):** once Product data exists in an environment, never deploy or roll back to code whose `/api/studio/status` reports `productIsolation` below **2** (`PRODUCT_ROLLBACK_FLOOR`; code before `16e88bf` reports none). Every `scripts/mode.mjs` verification refuses such code. **The same restriction applies to every other deployment or rollback path** (`wrangler deploy`, `wrangler rollback`, the Cloudflare Dashboard's deployments, versions and gradual rollouts, CI): none of them checks it, so confirm the target version's level before using them and read `/api/studio/status` afterwards. Level 2 is a minimum security compatibility requirement (owner decision 2026-12-04, ADR-62), not a guarantee: a rollback target must also read every persisted schema and record shape already written (OrganizationStore schema v3 adds one nullable column and is readable by level-2 code; later schemas must state their own minimum).
 - **Execution configuration** (deployed environment unless the owner decides otherwise):
   - `MIRA_PAID_EXECUTION=false`;
-  - `MIRA_SEED_SETUP` unset or `false`;
+  - `MIRA_SEED_SETUP` unset or `false` (the Product presets set `false` explicitly and verification requires the deployed status to report `snapshotSeeding: false`; ADR-63);
   - `MIRA_EXECUTION_POLICY` unset (the legacy coexistence gate).
 
   The product workflow uses explicit presets (PF-11), each a separate authorization; inspect any of them first with `node scripts/mode.mjs product-config <mode> [...]` (prints the variables and the local configuration-contract check; deploys nothing):
@@ -20,6 +20,14 @@ Written 2026-12-04 for slice 1 (ADR-58, ADR-60, ADR-61). **Nothing here is autho
   - `product-live`: as `product-think` plus the paid Claude Writer, with its own explicit budget (`--writer-run-usd`, `--writer-case-usd`) separate from the Think experiment cap.
 
   Do not put `MIRA_EXECUTION_POLICY` in `env.dev.vars`: the presets set it per deployment, and a legacy mode refuses to verify under `per-role`.
+
+- **Pre-deployment compatibility (ADR-63, PF-11).** Before any deploy or rollback, `scripts/mode.mjs` establishes what the environment holds:
+  - It probes `GET /api/app/me`. A 404 means no Product API and no Product data.
+  - Any other answer requires the metadata-only Product inventory (`/api/admin/product/activity`), which must be complete and must report `persistedSchema.organizationStore`.
+  - It refuses (exit 1, nothing deployed) unless the checkout's Product isolation level is ≥ 2 and its `SCHEMA_VERSION` is ≥ the persisted schema.
+  - Anything that cannot be established fails closed. An environment running `f4d29b8` or `16e88bf` Product code reports no persisted schema and therefore needs a manual, owner-authorized procedure.
+  - **The Cloudflare Dashboard (deployments, versions, gradual rollouts), `wrangler deploy`, `wrangler rollback` and CI do not run this check.** Before using any of them, confirm by hand that the target's isolation level and schema are compatible. The script cannot enforce it.
+- **Paid Writer readiness (`product-live`).** The status must report `modelCredentialsConfigured: true` before and after the deploy. This is a boolean; credentials are never read or printed.
 
 ## A. Existing personal account (`mira-dev`)
 

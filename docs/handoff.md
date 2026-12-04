@@ -35,7 +35,30 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-04, later): Product Foundation Slice 1 — review corrections PF-01–PF-11 implemented locally; independent closure verification pending.** The independent review of `f4d29b8` failed (PF-01–PF-11). The corrections are in `16e88bf` (code and regressions) with ADR-62 and the [closure report](research/product-foundation-slice-1-review-corrections-2026-12-04.md). Slice 1 is not accepted, and no finding is declared closed.
+**Resume point (2026-12-04, latest): Product Foundation Slice 1 — closure corrections implemented locally; targeted independent verification pending.**
+
+The closure verification of `16e88bf` failed. PF-01–PF-11 were only partially closed, and it raised the new High findings CV-01–CV-03. The contract-level corrections and regressions are committed locally after `fcbf03a`, with ADR-63 and the [closure corrections report](research/product-foundation-slice-1-closure-corrections-2026-12-04.md). Slice 1 is not accepted, and no finding is declared closed. Nothing is deployed or pushed.
+
+- **Local verification:** typecheck and the dry-run `check` pass.
+
+  | Suite | Result |
+  |---|---|
+  | `test:product` | 39/39 |
+  | `test:shim` | 84/84 |
+  | `test-original-reader` | 26/26 |
+  | `test:think-safety` | 17/17 |
+  | `test:accounting` | 12/12 |
+  | think-rt reconciliation subset | 4/4 |
+
+  The residual-scenario probes fail on `fcbf03a`.
+- **Owner attention:**
+  - Organization-level PM designation is removed (CV-01), so a project whose only PM leaves has no recovery path in Slice 1.
+  - The Think staged-use call site is not covered by a test.
+  - A failed plain abort RPC is not persisted.
+  - See the report's "Not fully addressed" section.
+- **Next:** targeted independent verification of PF-01–PF-11 and CV-01–CV-03 against the closure-corrections commits.
+
+**Previous resume point:** Product Foundation Slice 1 — review corrections PF-01–PF-11 implemented locally; independent closure verification pending.** The independent review of `f4d29b8` failed (PF-01–PF-11). The corrections are in `16e88bf` (code and regressions) with ADR-62 and the [closure report](research/product-foundation-slice-1-review-corrections-2026-12-04.md). Slice 1 is not accepted, and no finding is declared closed.
 - **Local verification:** `test:product` 36/36; `test:shim` 74/74; `test:think-safety` 17/17; typecheck and the dry-run `check` pass. The 11 reproduction probes fail on the reviewed code and pass on the corrected code. E1 evidence still reports the 43 pre-existing raw-byte (CRLF) differences: not passing, untouched.
 - **Next:** independent closure verification of PF-01–PF-11 against `16e88bf`. Owner decision (2026-12-04): Product Isolation Level 2 approved as the minimum rollback floor once Product data exists, on every deployment path including the Cloudflare Dashboard (a minimum, not a schema-compatibility guarantee; ADR-62). A dependency cleanup incident during this round (`node_modules` deleted and restored from the lockfile) is recorded in the closure report. Then the previous steps 3–7 below. Not authorized: further implementation, deployment, push, paid execution.
 - **Deployed:** unchanged (echo `0e3ae6b9`). Nothing deployed or pushed; no paid call.

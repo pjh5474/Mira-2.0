@@ -81,7 +81,7 @@ Adopt mature libraries, native SDK capabilities and appropriately licensed Skill
 
 For high-fidelity DOCX work, Think authors an evidence-grounded production brief. Studio records the exact brief and source digests in the case. The owner reviews the brief and confirms the existing Writer reservation in the separately authorized Claude mode. Claude Code uses the generic document task and adopted Document Skills to preserve the template, produce editable files, render them and record production findings. In a later Think turn, the same case can retrieve the result, read the produced Word body through the bounded reader when enabled, and propose a revision from the exact earlier draft. Visual verification and clinical content review have independent acceptance criteria. [Document production procedure](experiments/document-production-owner-test.md)
 
-### Product Foundation (approved 2026-12-04; slice 1 implemented, review corrections PF-01–PF-11 pending closure verification)
+### Product Foundation (approved 2026-12-04; slice 1 implemented; closure corrections (ADR-63) pending targeted verification)
 
 Status and verification: [slice 1 checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md), [review corrections](research/product-foundation-slice-1-review-corrections-2026-12-04.md) (ADR-62). Not deployed; the points below describe implemented behaviour unless marked as recorded direction.
 
@@ -94,6 +94,15 @@ The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays t
 - **Original reader:** Think's existing bounded reader serves product conversations; the Organization store re-checks the conversation, the user's current access to every source and the exact source version before any container start (locally tested with a fake container).
 - **Draft assessment:** the Writer's required-content report and the platform's exact-text check of the delivered DOCX (visible text of body, headers, footers, notes; bounded) are kept apart against a declared contract; anything not checkable is unverified, never passed; human review is always required.
 - **Authorization contracts (ADR-62):** ownership is decided from records (fail closed when unknown), not storage prefixes; organization ownership confers no content authority (export included); one agent-boundary check (`agentAccess`) is repeated at admission, dispatch, staging, reading and delivery; drafts leave only through the audited, digest-verified export; execution confirmation binds an execution-contract digest; usage is derived from the case ledgers.
+- **Closure corrections (ADR-63):**
+  - **Linearization point.** Authorization is a synchronous OrganizationStore decision.
+    - Access reductions lock conversations in the same transaction, and the locks are permanent.
+    - Responses, including draft issuance through `issue()`, are decided after their last I/O.
+    - Running Writers are re-checked on each guard tick (`writer.continue`) and cancelled with a persisted intent.
+  - **Ownership and recovery.** Legacy ownership is positive and re-checked inside the agent. Writer reconciliation needs terminal evidence or `withdrawDispatch`.
+  - **Think reconciliation** is one persisted, binding, resumable decision across the request and both ledgers.
+  - **PM recovery.** Organization-level PM designation is removed.
+  - **Deployment.** `scripts/mode.mjs` decides target compatibility before any deploy.
 - **Run provenance (ADR-61, ADR-62):** runs record the admitting Worker version and configuration (with the configured billing route), the tenant they belong to, and the version that recorded their end (refusals included).
 - **Shared foundation (ADR-60):** later knowledge domains and operational records (contact logs, open issues, Institution Knowledge, EDC, email, NAS) extend the same registry identity, authorization, provenance and applicability contracts and are offered to Think through extensible tools and to Harness and Judge as original sources or attributable structured evidence. Documents and structured records stay distinct.
 - **Institution data (ADR-59):** IRB Watch becomes the independent Institution Data Service (collection, versions, change detection, Supabase). Mira becomes the user-facing application with My IRB (cross-project) beside Project › Regulatory / IRB (study-specific), reading through a read-only service connector under two independent authorization boundaries. Recorded only; not implemented.
