@@ -75,3 +75,11 @@ Studio upload roles: **참고 문서** = `reference`, **추가 근거(수정용)
 | **Total** | **$2.0–4.7** | **$9.30** |
 
 Costs are ledger estimates (Unified Billing for Writer, Judge and Revision; Workers AI for Think), not provider invoices.
+
+## 7. Owner approval (2026-12-04)
+
+- Preparation in `1f6cbda` accepted, including fixture integrity, both deviations and the corrected identification of the sealed scoring manifest digest.
+- **Envelope approved: $9.30**, block limits not to be exceeded without separate authorization: Company Knowledge $4.00; Think $0.30; integrated live $5.00 (including L13 if justified); boundary checks $0.
+- **Order:** (1) E1-E2; (2) QUARTZ-WEAVE L1-L4; (3) Think T1-T2; (4) remaining integrated scenarios in dependency order; (5) independent evaluation.
+- **Re-review scope (note A):** the frozen closure and independent scopes are applied through the existing supported server request path (`POST /api/studio/cases/<id>/judge` with `runId`, `reviewMode` and `scope`), issued by the owner with the Studio token and the normal paid confirmation. If that path cannot be used properly, the affected requirement is recorded as **not exercised**; a default-scope run may be reported only separately, as limited evidence. No Studio or API change for S4.
+- Paid execution starts only after evaluator calibration is confirmed and the case preflight passes. Mode-switch deployments for the authorized blocks are permitted; echo is restored and all accounting reconciled at the end. No Git push.
