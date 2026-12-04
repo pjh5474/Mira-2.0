@@ -35,7 +35,15 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-05, latest): Product Foundation Slice 1 — final PF-03 result-boundary corrections implemented locally (ADR-66); targeted independent verification pending.**
+**Resume point (2026-12-05, latest): Product Foundation Slice 1 — PF-03 simplification completed locally (ADR-67); targeted independent verification pending.**
+
+The verification of `3b4603c`/`a2b1eaa` confirmed the raw-draft, prior-draft and split-report corrections and found two gaps ([report](research/product-foundation-slice-1-complete-pf03-2026-12-05.md)). Both are now closed by simplification:
+- Product Think's status comes from the existing classification without loading result content.
+- The conversation view is decided by one final `conversationAccess`: a denial alone, or content with stale-generation reports withheld. One RPC fewer.
+
+**PF-03 is not declared closed, Slice 1 is not accepted, and nothing is deployed or pushed.** Local results: `test:product` 52/52, full `test:think-rt` 95/95, shim 94/94, Reader 29/29; typecheck and dry-run `check` pass. Each new probe fails on `3b4603c`. **Next:** targeted verification, then controlled synthetic deployment and owner browser acceptance (separately authorized).
+
+**Previous resume point (2026-12-05): Product Foundation Slice 1 — final PF-03 result-boundary corrections implemented locally (ADR-66); targeted independent verification pending.**
 
 The verification of `32488bf`/`c38cdee` closed eight of the nine remaining findings (eighteen cumulative closures). PF-03 had two open result paths. Both are corrected by restriction ([report](research/product-foundation-slice-1-final-pf03-corrections-2026-12-05.md), ADR-66):
 - Product Think sees production status only; produced drafts are not Reader-readable and not reused raw as prior drafts in Product cases.

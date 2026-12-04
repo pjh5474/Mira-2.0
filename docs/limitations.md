@@ -302,3 +302,9 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 
 - **In a Product conversation Think cannot inspect, read or revise a Writer draft.** It sees the production status only. The user reviews drafts in the Product document view; a revision is a new brief without the earlier draft.
 - **Blocked-result text in one response is decided at one point.** A revocation after that point applies from the next response.
+
+## Completing the PF-03 simplification (2026-12-05; local only, not deployed; ADR-67)
+
+[Complete PF-03 report](research/product-foundation-slice-1-complete-pf03-2026-12-05.md).
+- **A conversation view whose access is withdrawn before its final decision returns only the denial,** including history and sources that were already loaded. A withdrawal after the decision applies from the next response.
+- **Product Think's production status is classified from the run record and the output's object metadata.** Result content is not loaded.

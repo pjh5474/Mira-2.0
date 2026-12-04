@@ -1172,3 +1172,10 @@ Not changed: `gate.ts`, `think-gate.ts`, budgets, Studio behaviour other than re
 4. **Blocked-result text is issued under one final organization decision** for the assembled response; every report's admitted generation is compared with that decision's generation; one serialization, no later await.
 
 No new authorization subsystem. Studio behaviour unchanged. Published Product drafts stay available through the registry. Future revision builds on the Product document lifecycle.
+
+## ADR-67 Complete the PF-03 simplification (2026-12-05)
+
+**Source:** the independent verification of `3b4603c`/`a2b1eaa` (two gaps: Product Think computed status through the full result, which loads unpublished reports; a conversation denial at the final check still returned other conversation content) and the owner direction "Complete the PF-03 Simplification". Report: [complete PF-03](research/product-foundation-slice-1-complete-pf03-2026-12-05.md). **Status: implemented locally; targeted verification pending; PF-03 not declared closed.**
+
+1. **Status before content.** `productionResult()` is split into the existing classification (`classifyProduction`) and the content loading. `productionStatus()` returns the classification only. Product Think refuses a selection before any lookup and otherwise returns status from `productionStatus()`. Studio is unchanged.
+2. **One final decision for the entire response.** The conversation view's closing checks (the delivery fence and the separate `agentAccess("delivery")`) are replaced by one final `conversationAccess`, which now also returns the execution generation. A denial returns only the denial. An allowed conversation keeps its content and withholds reports whose admitted generation differs. The response is serialized once. One RPC fewer; none added.
