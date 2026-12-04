@@ -605,6 +605,20 @@ Placement: initial clarification capabilities during Clinical Intelligence Integ
 - **Initial integration:** a read-only NAS connector for the internal pilot. **IRB Watch** supplies institutional regulation and template updates into the same registry.
 Placement follows the existing roadmap: no change to S3 or S4 acceptance; registry design and the read-only NAS connector are considered with Clinical Intelligence Integration and Product Foundation, after the owner's design review. Real clinical data still requires the ADR-53 prerequisites (network isolation, identity and access controls, conversation lifecycle controls).
 
+### 9.z Cross-cutting capability: Evidence Intelligence & Source Traceability (planned)
+
+**Planned cross-cutting capability: Evidence Intelligence & Source Traceability (recorded 2026-12-04; planning only, not implemented, not a separate milestone or agent).** Users should be able to understand and independently verify the evidence behind Think responses, task proposals, Writer outputs and Judge findings. It composes existing capabilities under ADR-50 and ADR-53 and the planned Canonical Document Registry, Enterprise Connectivity and Interactive Task Resolution; it adds no agent.
+- **Claim-level citations,** not document-level reference lists alone.
+- **Source identity:** document identity, version, digest and original location for every cited source.
+- **Precise locations by format:** PDF pages and sections; DOCX paragraphs and table cells; XLSX sheets and cell ranges; correspondence records. **Exact supporting excerpts** where available.
+- **Evidence-based explanations** of source precedence, applicability, conflicts and uncertainty.
+- **Evidence states kept distinct:** available, staged, inspected, cited, and genuinely supporting. Presence in a case or a prompt is not support.
+- **Statement types kept distinct (ADR-53 epistemic states):** source-supported facts, derived conclusions, recommendations and authorized decisions.
+- **Pinned historical versions** are preserved, so a citation stays checkable after a newer version arrives.
+- **Verification surface:** permission-checked links to the original document and the cited location, and an **Evidence Inspector** beside the document preview. Internal evidence references stay separate from externally submitted documents when appropriate.
+- **Reuse, not rebuild:** the Source View, Source Anchor, Pinned Source, Input Manifest and Direct Evidence capabilities, where applicable. In the current system these correspond to the case file registry with per-file SHA-256, the booked source snapshot, the run record's staged inputs (name, size, SHA-256, role, origin), exact location citations from the Think Technical Skills and Direct Evidence designation (S3).
+Placement follows the existing roadmap: initial structured citation support is considered during Clinical Intelligence Integration, evaluated during S4, and exposed through the product UI during Product Foundation. It does not alter the frozen Knowledge Stage 1 (J0/J1) evaluation or any S3 or S4 acceptance criterion.
+
 ## 10. S2 proposal: approve, revise and re-review (2026-12-03)
 
 **Status:** proposed for owner review. **Not adopted, not authorized.** Code references are at `53c42dc`.
