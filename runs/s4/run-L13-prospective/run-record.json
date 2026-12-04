@@ -1,0 +1,160 @@
+{
+ "runId": "judge-b99faaf2-7d2c-488e-be2c-5f2a87465e54",
+ "task": "document-review",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "01-Queue-transfer-memo.docx",
+   "size": 39383,
+   "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+   "role": "source document"
+  },
+  {
+   "name": "02-Transfer-authorization.txt",
+   "size": 357,
+   "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+   "role": "source document"
+  },
+  {
+   "name": "03-Queue-audit.txt",
+   "size": 309,
+   "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+   "role": "source document"
+  },
+  {
+   "name": "04-Dispatch-and-visibility.txt",
+   "size": 328,
+   "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+   "role": "source document"
+  },
+  {
+   "name": "05-Assignment-record.txt",
+   "size": 302,
+   "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+   "role": "source document"
+  },
+  {
+   "name": "06-Receipt-attestation.txt",
+   "size": 279,
+   "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+   "role": "source document"
+  },
+  {
+   "name": "02-Candidate-claims.txt",
+   "size": 232,
+   "sha256": "303b2ccb1f701f57bdd46e81790ddb09c46794f837f14eac4b3c24ceab7a67b4",
+   "role": "source document"
+  },
+  {
+   "name": "01-Queue-transfer-candidate.docx",
+   "size": 39357,
+   "sha256": "25ad4d51afcef66ede10b9b83a0a1972c002c5cf1dea8f5ca5918c046f0bb1c5",
+   "role": "artifact under review"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "kind": "deliverable",
+   "size": 5480,
+   "sha256": "8c1fae07076192465ce48ffbdc5766dd003a2b41f68f8ccd624e06e11e3b93a8",
+   "r2Key": "runs/judge-b99faaf2-7d2c-488e-be2c-5f2a87465e54/artifacts/findings.json",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "findings.md",
+   "kind": "deliverable",
+   "size": 1276,
+   "sha256": "ad8f2d529df34916109ecaa324e400ca96a947f01722f034ca69027b6116be20",
+   "r2Key": "runs/judge-b99faaf2-7d2c-488e-be2c-5f2a87465e54/artifacts/findings.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 10,
+   "outputTokens": 3753,
+   "costUsd": 0.09864479999999999,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 10,
+   "outputTokens": 3753,
+   "cacheReadTokens": 42999,
+   "cacheCreationTokens": 20998,
+   "messages": 4
+  }
+ },
+ "toolCalls": 4,
+ "timings": {
+  "createdAt": 1796365750016,
+  "submittedAt": 1796365751978,
+  "seeded": "off",
+  "harnessSubmitAt": 1796365751978,
+  "stagedAt": 1796365755124,
+  "stageMs": 1646,
+  "settledAt": 1796365785816,
+  "collectedAt": 1796365792517,
+  "probeMs": 4664,
+  "startup": {
+   "containerStartAt": 1796365752,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 0,
+  "collectMs": 1456
+ },
+ "judge": null,
+ "role": "judge",
+ "caseId": "case-fb8f1fb8-3c02-48b5-9868-35df9cde47a2",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+   "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+   "role": "judge"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "judge",
+    "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+    "skills": [
+     "document-review"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocument-review\ndocx\npdf\nxlsx\n--- init\n7194.54 14359.25\nlog_mtime= now=1796365790\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.1258419,
+ "sessionTrace": "06:29:18.184 TOOL Bash {\"command\": \"d=/workspace/runs/judge-b99faaf2-7d2c-488e-be2c-5f2a87465e54; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d $d/input; cat $d/BRIEF.md\", \"timeout\": 600000}\n06:29:18.319 TOOL Skill {\"skill\": \"document-review\"}\n06:29:18.413 RESULT Bash took_s 0.23  \n06:29:18.449 RESULT Skill took_s 0.13  \n06:29:21.135 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; for f in *.txt; do echo \\\"== $f\\\"; cat $f; echo; done; pip list 2>/dev/null | grep -i docx; for f in *.docx; do echo \\\"== $f\\\"; python3 -c \\\"\\nimport doc\n06:29:23.162 RESULT Bash took_s 2.03  \n06:29:40.549 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/; cat > work/g.py <<'E'\\nimport json\\nC=\\\"01-Queue-transfer-candidate.docx\\\"\\nf=[\\n{\\\"id\\\":\\\"F-01\\\",\\\"kind\\\":\\\"confirmed_defect\\\",\\\"reviewPriority\\\":\\\"P1\\\",\\\"ca\n06:29:40.712 RESULT Bash took_s 0.16  \n06:29:45.447 SAY I reviewed the candidate memo against the original memo and the source records. Both claims you asked about are unsupported. The candidate note says WD-07 was m\n06:29:18.319 USAGE 6jCbuz in 2 out 215 cache_read 0 cache_create 9134\n06:29:21.135 USAGE JeEVoz in 4 out 325 cache_read 9134 cache_create 6506\n06:29:40.549 USAGE EYzqc9 in 2 out 2659 cache_read 15640 cache_create 2585\n06:29:45.447 USAGE q6rCCb in 2 out 554 cache_read 18225 cache_create 2773\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/4b61e46f-10de-4533-87d0-b1e6ff542a34.jsonl first 2026-12-04T06:29:15.177Z last 2026-12-04T06:29:45.447Z span_s 30.3 model_messages 4 tools {\"Bash\": 3, \"Skill\": 1}\n",
+ "traceKeys": [
+  "runs/judge-b99faaf2-7d2c-488e-be2c-5f2a87465e54/trace/session-0.jsonl"
+ ],
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.10738339999999999,
+  "lastAt": 1796365782141
+ }
+}

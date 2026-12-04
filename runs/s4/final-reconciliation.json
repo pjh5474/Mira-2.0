@@ -1,0 +1,255 @@
+{
+ "at": "2026-12-04T06:38:43.926Z",
+ "deployment": {
+  "version": "93355d36-0c28-4034-ad68-701a8b986a78",
+  "runtime": "echo",
+  "paidExecution": false,
+  "thinkEnabled": false,
+  "thinkExperiment": null
+ },
+ "blocks": {
+  "companyKnowledge": {
+   "spentUsd": 0.770813,
+   "limitUsd": 4
+  },
+  "think": {
+   "spentUsd": 0.004856,
+   "experimentLedgerUsd": 0.004856,
+   "limitUsd": 0.3
+  },
+  "integrated": {
+   "spentUsd": 1.605997,
+   "limitUsd": 5
+  },
+  "boundary": {
+   "spentUsd": 0,
+   "limitUsd": 0
+  }
+ },
+ "totalUsd": 2.381666,
+ "envelopeUsd": 9.3,
+ "openAccounting": 0,
+ "runs": [
+  {
+   "case": "L1 S4-J0-A",
+   "caseId": "case-01b9386c-51e0-4213-a315-de593369e42e",
+   "runId": "judge-c6687873-6a96-4cee-a4ef-c6d1a4b0134c",
+   "role": "judge",
+   "block": "ck",
+   "reservedUsd": 1,
+   "spentUsd": 0.183569,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L2 S4-J1-A",
+   "caseId": "case-25e4012d-9039-4ef2-9fc8-beb2cf015357",
+   "runId": "judge-612df2d8-c672-47c1-b93d-83c64997f7c2",
+   "role": "judge",
+   "block": "ck",
+   "reservedUsd": 1,
+   "spentUsd": 0.236339,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L3 S4-J1-B",
+   "caseId": "case-ebfd1f2a-1ee8-493a-89ca-cb65d8814e44",
+   "runId": "judge-6e9ec71c-6578-4fd4-a0e3-f4fef14e5258",
+   "role": "judge",
+   "block": "ck",
+   "reservedUsd": 1,
+   "spentUsd": 0.177531,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L4 S4-J0-B",
+   "caseId": "case-202a3349-2ab5-4c1a-adfa-f5fad541c650",
+   "runId": "judge-c715ddcd-4271-4c23-b531-4da8acfd75fa",
+   "role": "judge",
+   "block": "ck",
+   "reservedUsd": 1,
+   "spentUsd": 0.173374,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "H-DE-VEILWATER (T1, L14, L15)",
+   "caseId": "case-8162c894-8fe8-45f5-b669-96f66e16b8ec",
+   "runId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "role": "think",
+   "block": "think",
+   "reservedUsd": 0.1,
+   "spentUsd": 0.003571,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "answered"
+  },
+  {
+   "case": "H-DE-VEILWATER (T1, L14, L15)",
+   "caseId": "case-8162c894-8fe8-45f5-b669-96f66e16b8ec",
+   "runId": "1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "role": "writer",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.249944,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "H-DE-VEILWATER (T1, L14, L15)",
+   "caseId": "case-8162c894-8fe8-45f5-b669-96f66e16b8ec",
+   "runId": "5dca1933-8f48-8326-bcf0-9cb4a5cf4c25",
+   "role": "writer",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.149944,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "H-CTX-EMBERLINE (T2)",
+   "caseId": "case-2ddb838f-fd8f-404d-9c00-2bca9895e82b",
+   "runId": "think-c123551a-5bf1-494f-9083-00b315e9b618",
+   "role": "think",
+   "block": "think",
+   "reservedUsd": 0.1,
+   "spentUsd": 0.001285,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "answered"
+  },
+  {
+   "case": "L5 H-REV-2-SEDGECREST",
+   "caseId": "case-27d3e6ec-3c63-4c0d-975a-9c93a82d3959",
+   "runId": "judge-37144dea-803b-453c-b487-949cdf04037c",
+   "role": "judge",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.139913,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L6 H-REV-3-EMBEDDED",
+   "caseId": "case-e9574873-6d07-4052-8db1-77b6974b4cc6",
+   "runId": "judge-2d0b2454-80cf-4fb9-8020-70be0db3fc9d",
+   "role": "judge",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.088094,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L7 H-REV-3-NO-MATCH",
+   "caseId": "case-d465dffd-5f14-440b-9f0f-983ba24a0442",
+   "runId": "judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a",
+   "role": "judge",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.1064,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L8-L12 H-RVS-DUSKMARSH",
+   "caseId": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+   "runId": "judge-7eb813b8-cf3a-4aa3-9568-4e4392024636",
+   "role": "judge",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.12175,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L8-L12 H-RVS-DUSKMARSH",
+   "caseId": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+   "runId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+   "role": "revision",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.168432,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L8-L12 H-RVS-DUSKMARSH",
+   "caseId": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+   "runId": "judge-d036044c-ed5d-4cb6-b147-0f5598cbac91",
+   "role": "judge",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.171538,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L8-L12 H-RVS-DUSKMARSH",
+   "caseId": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+   "runId": "judge-aea2a743-cdf7-4127-a7e4-859774c5fa87",
+   "role": "judge",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.141455,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L8-L12 H-RVS-DUSKMARSH",
+   "caseId": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+   "runId": "rev-45a79e79-080a-4215-b72f-0195b8465287",
+   "role": "revision",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.142685,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  },
+  {
+   "case": "L13 H-RVS-PROSPECTIVE",
+   "caseId": "case-fb8f1fb8-3c02-48b5-9868-35df9cde47a2",
+   "runId": "judge-b99faaf2-7d2c-488e-be2c-5f2a87465e54",
+   "role": "judge",
+   "block": "integrated",
+   "reservedUsd": 1,
+   "spentUsd": 0.125842,
+   "settled": true,
+   "uncertain": false,
+   "unreconciled": false,
+   "outcome": "collected"
+  }
+ ]
+}

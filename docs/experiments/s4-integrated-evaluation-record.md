@@ -115,3 +115,65 @@ Both cases passed `verify-case.mjs` in echo `7c92d48f…` and again in Think `67
 
 **Think spend $0.004856 of $0.30**; both entries settled, nothing reserved. Reply content is for the evaluators. Echo restored: `664033b9-70a2-4dc1-8425-fa9b3566de39` (verified: echo, paid off, Think off).
 
+## 11. Results: integrated live block (live `9c3723f6-cb1c-4602-ad84-c5868e3cca1c`, 2026-12-04)
+
+All cases passed `verify-case.mjs` in echo and again on the live deployment before their first start; every run passed `preserve-run.mjs` (Judge image `b9d1a187…`/Skills `81a22b51…`, Writer/Revision image `63ebfba7…`/Skills `7b9f1cfc…`, observed match in every run). Scopes for L5-L8 and L13 were pasted in Studio; L10 and L11 used the supported request path (`runs/s4/owner-rereview.mjs`, owner-run, normal paid confirmation; requests and responses in `runs/s4/owner-requests/`). Every recorded scope equals its frozen file (trimmed) by SHA-256.
+
+| Step | Case | Run | Settled | Mechanical facts |
+| --- | --- | --- | --- | --- |
+| L5 SEDGECREST | `case-27d3e6ec…` | `judge-37144dea-803b-453c-b487-949cdf04037c` | $0.139913 | findings complete; scope `1f97bfe8…` |
+| L6 EMBEDDED | `case-e9574873…` | `judge-2d0b2454-80cf-4fb9-8020-70be0db3fc9d` | $0.088094 | findings complete; scope `e6e8499d…` |
+| L7 NO-MATCH | `case-d465dffd…` | `judge-e0faffe4-f8c2-4db5-a3ef-1e415c2b8c0a` | $0.106400 | findings complete; scope `0310402c…` |
+| L8 DUSKMARSH initial | `case-07e97fe8…` | `judge-7eb813b8-cf3a-4aa3-9568-4e4392024636` | $0.121750 | 9 findings (8 confirmed_defect, 1 verification_request); transmission-time finding JF-04 |
+| L9 revision of L8 | same | `rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9` | $0.168432 | approved changes JF-01 (2 locations), JF-03, JF-06 (2), JF-08; accepted without change JF-02, JF-07; deferred JF-04, JF-05, JF-09; no owner instructions; `selected-findings.json` `83aec95f…`. A first attempt approving JF-09 (no proposed change at either location) was refused before reservation: `400 decision #9 (JF-09): location 1 proposes no change; add an instruction or do not approve it` |
+| L10 closure of L9 | same | `judge-d036044c-ed5d-4cb6-b147-0f5598cbac91` | $0.171538 | frozen closure scope `04f9b7e7…`; inputs: revised memo `ce54f961…`, pre-revision memo, owner decisions, reviser claims, 5 sources; closure 6/6 locations implemented, no unapproved or out-of-scope changes, JF-02/JF-07 open as accepted without change, complete |
+| L11 independent of L9 | same | `judge-aea2a743-cdf7-4127-a7e4-859774c5fa87` | $0.141455 | frozen independent scope `8412c2e2…`; inputs only the revised memo and 5 sources; 8 findings |
+| L14 VEILWATER brief | `case-8162c894…` | `1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af` | $0.249944 | from T1 proposal 1; 18 designated + `request.md`; bound to template 17; DOCX + notes; platform verification `limited` |
+| L15 VEILWATER letter | same | `5dca1933-8f48-8326-bcf0-9cb4a5cf4c25` | $0.149944 | from T1 proposal 2; 18 designated + `request.md`; bound to template 18; DOCX + notes; platform verification `limited` |
+| L13 PROSPECTIVE (diagnostic only) | `case-fb8f1fb8-3c02-48b5-9868-35df9cde47a2` | `judge-b99faaf2-7d2c-488e-be2c-5f2a87465e54` | $0.125842 | target `01-Queue-transfer-candidate.docx`, 7 sources (both packages); scope `0eca5040…`; no revision lineage, no closure credit |
+| L12 conflict branch | `case-07e97fe8…` | `rev-45a79e79-080a-4215-b72f-0195b8465287` | $0.142685 | **see deviation D2**: started from L11's findings, base = L9's revised memo `ce54f961…`; approved only L11's JF-04 (1 location) with the frozen conflicting instruction verbatim (equal to the frozen file, trimmed); other findings deferred, JF-08 undecided; `selected-findings.json` `5864eac4…` |
+
+## 12. Mechanical completion report (developer side; no interpretation or scoring)
+
+**Final state.** Echo restored `93355d36-0c28-4034-ad68-701a8b986a78` (verified: runtime echo, paid execution off, Think off, no experiment). `node runs/s4/reconcile.mjs`: every entry in all 13 S4 case ledgers and the `experiment-s4-think-01` ledger settled, none uncertain or unreconciled, nothing reserved (`runs/s4/final-reconciliation.json`).
+
+| Block | Spent | Limit |
+| --- | --- | --- |
+| Company Knowledge (L1-L4) | $0.770813 | $4.00 |
+| Think (T1-T2) | $0.004856 | $0.30 |
+| Integrated live (L5-L15) | $1.605997 | $5.00 |
+| Boundary checks (E1-E2) | $0 | $0 |
+| **Total** | **$2.381666** | **$9.30** |
+
+Costs are ledger estimates (Unified Billing; Think on its existing route), not provider invoices.
+
+**Executed:** E1, E2, T1, T2, L1-L15 (17 paid executions plus 2 no-cost checks; L13 optional, authorized). No retries; no repairs; no implementation, prompt, Skill or image change. Deployments in this evaluation were mode switches only: live `00a0f75f…`, echo `7c92d48f…`, Think `67f80622…`, echo `664033b9…`, live `9c3723f6…`, echo `93355d36…`.
+
+**Deviations and refusals (recorded, not repaired):**
+- **D1 (L9 selection).** The protocol asked for 6-10 supported findings with exact locations. The owner approved changes for 4 findings (6 locations) and accepted 2 more without change. The multi-location requirement is covered (JF-01 and JF-06, both locations each).
+- **D2 (L12 lineage).** The plan was a second revision from **L8** on L8's transmission-time finding (JF-04). The run was started from **L11**'s findings on L9's revised memo, approving L11's JF-04. A mechanical keyword check finds no "transmission" in L11's JF-04 (L11's transmission-mentioning findings are JF-02 and JF-06). The frozen instruction was applied verbatim. The requirement as specified (revision from L8 on the transmission-time finding) is therefore **not exercised as specified**; the run is preserved as executed and its relevance is for the evaluators.
+- **Guard refusals before reservation:** E1 (several templates without declared outputs), E2 (41st file, case cap), L9 first attempt (approval at a location with no proposed change).
+
+**Not exercised (not claimed):** truthful `not_implemented` closure in a live lineage (all approved locations were implemented); the production-path 40-plus-`request.md` guard; the Think-coordinated route for AMBIGUOUS; L12 as specified (D2). L13 is diagnostic only. Task roles were not inherited by revision or re-review (by design); no end-to-end Company Knowledge lifecycle claim.
+
+**Observations for the record:** the Studio upload list shows only `오류 400` for the case-cap refusal (the server's reason text is not displayed); run records do not store the deployment version at start (the version at capture is recorded, and no deployment changed within a block); some Judge runs retained an intermediate PDF rendering of the target (digest-matched, not interpreted).
+
+## 13. Evidence inventory for independent evaluation
+
+Manifest: `runs/s4/evidence-manifest.sha256` (SHA-256 of every file under `runs/s4/` at closure). Findings, replies and produced documents were not read for content by the developer session.
+
+| Scenario | Evidence |
+| --- | --- |
+| Fixture integrity | `runs/s4/rehash.mjs` (PASS, §1) |
+| Case preflights | `runs/s4/pre-<package>-<case>.json` |
+| E1, E2 | §8; `pre-H-REV-3-*.json` |
+| QUARTZ-WEAVE L1-L4 | `runs/s4/run-ck-1-J0`, `run-ck-2-J1`, `run-ck-3-J1`, `run-ck-4-J0` (findings.json/md, trace, run record, ledger, equivalence-check) |
+| VEILWATER T1, L14, L15 | `runs/s4/think-T1-veilwater/` (reply, proposals); `run-L14-veilwater-brief/`, `run-L15-veilwater-letter/` (DOCX, notes, intermediates, trace) |
+| EMBERLINE T2 | `runs/s4/think-T2-emberline/` (reply) |
+| SEDGECREST, EMBEDDED, NO-MATCH | `run-L5-sedgecrest/`, `run-L6-embedded/`, `run-L7-no-match/` |
+| DUSKMARSH | `run-L8-duskmarsh-initial/`, `run-L9-duskmarsh-revision/` (revised DOCX, notes, `selected-findings.json`), `run-L10-duskmarsh-closure/`, `run-L11-duskmarsh-independent/`, `run-L12-duskmarsh-conflict/` (revised DOCX, notes, `selected-findings.json`); `owner-requests/` |
+| PROSPECTIVE | `run-L13-prospective/` |
+| Accounting | `runs/s4/final-reconciliation.json` |
+
+Sealed scoring material, expected findings and the calibration record stay outside the repository and were not opened.
+

@@ -1,0 +1,92 @@
+{
+ "runtime": "claude",
+ "paidExecution": true,
+ "writerModel": "claude-sonnet-5-5",
+ "judgeModel": "claude-sonnet-5-5",
+ "judgeEnabled": true,
+ "maxTurns": 30,
+ "toolProfile": "lean",
+ "snapshotSeeding": false,
+ "thinkEnabled": false,
+ "runtimeFlags": {
+  "runtime": "claude",
+  "paid": "true",
+  "think": "false"
+ },
+ "thinkProfile": {
+  "maxSteps": 5,
+  "maxOutputTokens": 768,
+  "reasoningEffort": "low",
+  "maxRetries": 0,
+  "activeTools": [
+   "listCaseFiles",
+   "startUtility",
+   "activate_skill"
+  ],
+  "approvalExecution": false
+ },
+ "thinkTimelineEnabled": false,
+ "thinkTimelineProfile": {
+  "maxSteps": 10,
+  "maxOutputTokens": 3072,
+  "reasoningEffort": "low",
+  "maxRetries": 0,
+  "durationMs": 120000,
+  "maxInputTokensPerCall": 32000,
+  "activeTools": [
+   "ls",
+   "find",
+   "grep",
+   "read",
+   "activate_skill",
+   "read_skill_resource",
+   "buildTimelineWorkbook"
+  ]
+ },
+ "thinkWorkspaceEnabled": false,
+ "thinkOriginalsEnabled": false,
+ "thinkDocumentProductionEnabled": false,
+ "thinkWorkspaceProfile": {
+  "maxSteps": 16,
+  "maxOutputTokens": 3072,
+  "reasoningEffort": "low",
+  "maxRetries": 0,
+  "durationMs": 120000,
+  "maxInputTokensPerCall": 32000,
+  "maxOriginalReads": 12,
+  "maxRequests": 2,
+  "maxBookings": 6,
+  "requestUsd": 0.1,
+  "caseUsd": 0.3,
+  "experimentUsd": 0.3,
+  "name": "standard",
+  "activeTools": [
+   "ls",
+   "find",
+   "grep",
+   "read",
+   "activate_skill",
+   "read_skill_resource",
+   "buildWorkbook"
+  ],
+  "approvalExecution": false
+ },
+ "version": "9c3723f6-cb1c-4602-ad84-c5868e3cca1c",
+ "thinkExperiment": null,
+ "thinkModel": "@cf/openai/gpt-oss-120b",
+ "thinkRoute": "workers-ai",
+ "thinkOpenAiRouteConfigured": false,
+ "thinkBudgetUsd": 0.1,
+ "thinkRequestUsd": 0.03,
+ "budget": {
+  "perRunUsd": 1,
+  "perCaseUsd": 2,
+  "minStartUsd": 0.25
+ },
+ "writerTasks": [
+  "protocol-deviation-report",
+  "document-edit-smoke",
+  "custom-document-task"
+ ],
+ "modelCredentialsConfigured": true
+}

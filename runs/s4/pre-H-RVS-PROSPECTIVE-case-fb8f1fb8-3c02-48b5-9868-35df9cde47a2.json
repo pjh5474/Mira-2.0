@@ -1,0 +1,195 @@
+{
+ "at": "2026-12-04T06:26:05.988Z",
+ "status": {
+  "runtime": "claude",
+  "paidExecution": true,
+  "writerModel": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "judgeEnabled": true,
+  "maxTurns": 30,
+  "toolProfile": "lean",
+  "snapshotSeeding": false,
+  "thinkEnabled": false,
+  "runtimeFlags": {
+   "runtime": "claude",
+   "paid": "true",
+   "think": "false"
+  },
+  "thinkProfile": {
+   "maxSteps": 5,
+   "maxOutputTokens": 768,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "activeTools": [
+    "listCaseFiles",
+    "startUtility",
+    "activate_skill"
+   ],
+   "approvalExecution": false
+  },
+  "thinkTimelineEnabled": false,
+  "thinkTimelineProfile": {
+   "maxSteps": 10,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildTimelineWorkbook"
+   ]
+  },
+  "thinkWorkspaceEnabled": false,
+  "thinkOriginalsEnabled": false,
+  "thinkDocumentProductionEnabled": false,
+  "thinkWorkspaceProfile": {
+   "maxSteps": 16,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "maxOriginalReads": 12,
+   "maxRequests": 2,
+   "maxBookings": 6,
+   "requestUsd": 0.1,
+   "caseUsd": 0.3,
+   "experimentUsd": 0.3,
+   "name": "standard",
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildWorkbook"
+   ],
+   "approvalExecution": false
+  },
+  "version": "9c3723f6-cb1c-4602-ad84-c5868e3cca1c",
+  "thinkExperiment": null,
+  "thinkModel": "@cf/openai/gpt-oss-120b",
+  "thinkRoute": "workers-ai",
+  "thinkOpenAiRouteConfigured": false,
+  "thinkBudgetUsd": 0.1,
+  "thinkRequestUsd": 0.03,
+  "budget": {
+   "perRunUsd": 1,
+   "perCaseUsd": 2,
+   "minStartUsd": 0.25
+  },
+  "writerTasks": [
+   "protocol-deviation-report",
+   "document-edit-smoke",
+   "custom-document-task"
+  ],
+  "modelCredentialsConfigured": true
+ },
+ "case": {
+  "id": "case-fb8f1fb8-3c02-48b5-9868-35df9cde47a2",
+  "title": "S4 H-RVS-PROSPECTIVE (synthetic)",
+  "createdAt": 1796365448434,
+  "files": [
+   {
+    "name": "01-Queue-transfer-memo.docx",
+    "size": 39383,
+    "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+    "role": "evidence",
+    "at": 1796365506119,
+    "ackId": "efce0e86-fb75-466c-b945-e175d81cb323",
+    "access": "needs_representation"
+   },
+   {
+    "name": "02-Transfer-authorization.txt",
+    "size": 357,
+    "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+    "role": "evidence",
+    "at": 1796365507804,
+    "ackId": "efce0e86-fb75-466c-b945-e175d81cb323",
+    "access": "direct"
+   },
+   {
+    "name": "03-Queue-audit.txt",
+    "size": 309,
+    "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+    "role": "evidence",
+    "at": 1796365509448,
+    "ackId": "efce0e86-fb75-466c-b945-e175d81cb323",
+    "access": "direct"
+   },
+   {
+    "name": "04-Dispatch-and-visibility.txt",
+    "size": 328,
+    "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+    "role": "evidence",
+    "at": 1796365511165,
+    "ackId": "efce0e86-fb75-466c-b945-e175d81cb323",
+    "access": "direct"
+   },
+   {
+    "name": "05-Assignment-record.txt",
+    "size": 302,
+    "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+    "role": "evidence",
+    "at": 1796365512902,
+    "ackId": "efce0e86-fb75-466c-b945-e175d81cb323",
+    "access": "direct"
+   },
+   {
+    "name": "06-Receipt-attestation.txt",
+    "size": 279,
+    "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+    "role": "evidence",
+    "at": 1796365514500,
+    "ackId": "efce0e86-fb75-466c-b945-e175d81cb323",
+    "access": "direct"
+   },
+   {
+    "name": "01-Queue-transfer-candidate.docx",
+    "size": 39357,
+    "sha256": "25ad4d51afcef66ede10b9b83a0a1972c002c5cf1dea8f5ca5918c046f0bb1c5",
+    "role": "evidence",
+    "at": 1796365530308,
+    "ackId": "1c1dfa43-0a02-457c-aa65-efc851d89165",
+    "access": "needs_representation"
+   },
+   {
+    "name": "02-Candidate-claims.txt",
+    "size": 232,
+    "sha256": "303b2ccb1f701f57bdd46e81790ddb09c46794f837f14eac4b3c24ceab7a67b4",
+    "role": "evidence",
+    "at": 1796365531938,
+    "ackId": "1c1dfa43-0a02-457c-aa65-efc851d89165",
+    "access": "direct"
+   }
+  ],
+  "acks": [
+   {
+    "at": 1796365504595,
+    "expiresAt": 1796367304595,
+    "remaining": 14
+   },
+   {
+    "at": 1796365528940,
+    "expiresAt": 1796367328940,
+    "remaining": 18
+   }
+  ],
+  "budget": {
+   "perCaseUsd": 2,
+   "spentUsd": 0,
+   "reservedUsd": 0,
+   "remainingUsd": 2,
+   "unreconciled": false,
+   "estimate": true
+  },
+  "runs": []
+ }
+}

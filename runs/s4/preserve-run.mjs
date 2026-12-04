@@ -49,9 +49,9 @@ chk(entry?.settled === true && !entry.uncertain && view.budget.reservedUsd === 0
 chk(sum.agentImage?.ok === true, `agent image ${sum.agentImage?.state}: ${sum.agentImage?.image?.replace(/^.*@/, "")} skills ${sum.agentImage?.skillsSha256?.slice(0, 12)}`);
 // Re-review inputs come from the parent revision run (artifact under review, its notes), the pre-revision case file and the owner decisions:
 // each must equal a digest in the case files or in the parent run's artifacts, checked separately below.
-const parentRec = rec.role === "judge" && entry?.parentRunId ? await get(`/api/tasks/${entry.parentRunId}`, true) : null;
+const parentRec = entry?.parentRunId ? await get(`/api/tasks/${entry.parentRunId}`, true) : null;
 const lineage = new Set([...(parentRec?.artifacts ?? []).map((a) => a.sha256), ...view.files.map((f) => f.sha256), ...(parentRec?.inputs ?? []).map((i) => i.sha256 ?? i.expectedSha256)]);
-const derived = sum.stagedInputs.filter((i) => /^(artifact under review|version before revision|owner decisions|reviser's claimed)/.test(i.role ?? ""));
+const derived = sum.stagedInputs.filter((i) => /^(artifact under review|version before revision|owner decisions|reviser's claimed|previous version)/.test(i.role ?? ""));
 if (derived.length) chk(derived.every((i) => lineage.has(i.sha256)), `re-review lineage inputs match the parent ${entry.parentRunId} artifacts or inputs: ${derived.map((i) => `${i.name} ${i.sha256?.slice(0, 12)}`).join(", ")}`);
 const PLATFORM = ["selected-findings.json", "request.md", ...derived.map((i) => i.name)]; // platform-generated inputs are not case files; their digests are kept in the run record
 chk(sum.stagedInputs.filter((i) => !PLATFORM.includes(i.name)).every((i) => i.sha256 && sum.caseFiles.some((f) => f.name === i.name && f.sha256 === i.sha256)), "every staged case-file input digest equals the case file digest" + (sum.stagedInputs.some((i) => PLATFORM.includes(i.name)) ? ` (platform-generated: ${sum.stagedInputs.filter((i) => PLATFORM.includes(i.name)).map((i) => `${i.name} ${i.sha256?.slice(0, 12)}`).join(", ")})` : ""));

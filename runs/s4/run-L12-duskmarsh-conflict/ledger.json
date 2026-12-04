@@ -1,0 +1,626 @@
+{
+ "id": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "judge-7eb813b8-cf3a-4aa3-9568-4e4392024636",
+   "role": "judge",
+   "label": "review of 1 uploaded document(s) · 036f5db4aba0526e",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "004ae7beb9414dbb9201b47e1411d64956fe9855089e5873bcafb6c8f65fcaee",
+    "inputs": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ]
+   },
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "evidence"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "evidence"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "evidence"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the Screening Queue Transfer Memorandum against the supplied source records. Identify substantive factual errors and unsupported assertions with exact target locations, source support and a proposed correction or verification request. Identify separate affected locations when one correction belongs in several places."
+   },
+   "task": "document-review",
+   "inputNames": [
+    "02-Transfer-authorization.txt",
+    "03-Queue-audit.txt",
+    "04-Dispatch-and-visibility.txt",
+    "05-Assignment-record.txt",
+    "06-Receipt-attestation.txt",
+    "01-Queue-transfer-memo.docx"
+   ],
+   "startedAt": 1796364097795,
+   "reservedUsd": 1,
+   "spentUsd": 0.12175,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  },
+  {
+   "runId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+   "role": "revision",
+   "label": "revision of upload review 7eb813b8-cf3",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "5954195f54e1e87b19177cbeb1fd40a6d872b37b54cc064f3bacaac87bee23e2",
+    "inputs": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+      "role": "previous version",
+      "origin": "case-file"
+     },
+     {
+      "name": "selected-findings.json",
+      "sha256": "83aec95fae840f8546267bcc8e92ba5e802840b000b92dff6a813e07cc3ac051",
+      "role": "owner-selected findings to apply",
+      "origin": "platform-generated"
+     }
+    ],
+    "outputs": {
+     "mode": "none"
+    }
+   },
+   "parentRunId": "judge-7eb813b8-cf3a-4aa3-9568-4e4392024636",
+   "revisionInputs": {
+    "mode": "uploaded",
+    "schema": "decisions",
+    "judgeRunId": "judge-7eb813b8-cf3a-4aa3-9568-4e4392024636",
+    "findingsSha256": "7ae10211d2cfe6f402acef84d42b6ce7024c9048452b5731dab740c2fdc3d6db",
+    "base": [
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+      "key": "studio/case-07e97fe8-5f73-4491-9c8b-8a062a2311a6/inputs/8277ee96-692a-4253-bcea-fdc770263e61/01-Queue-transfer-memo.docx",
+      "origin": "case_file"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "evidence"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "evidence"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "evidence"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "evidence"
+     }
+    ],
+    "decisions": {
+     "key": "studio/case-07e97fe8-5f73-4491-9c8b-8a062a2311a6/work/7ce439aa-ee1d-49b7-8f93-b79fa6413f35/selected-findings.json",
+     "sha256": "83aec95fae840f8546267bcc8e92ba5e802840b000b92dff6a813e07cc3ac051"
+    },
+    "approved": [
+     {
+      "id": "JF-01",
+      "locations": [
+       0,
+       1
+      ]
+     },
+     {
+      "id": "JF-03",
+      "locations": [
+       0
+      ]
+     },
+     {
+      "id": "JF-06",
+      "locations": [
+       0,
+       1
+      ]
+     },
+     {
+      "id": "JF-08",
+      "locations": [
+       0
+      ]
+     }
+    ]
+   },
+   "task": "document-revision",
+   "inputNames": [
+    "02-Transfer-authorization.txt",
+    "03-Queue-audit.txt",
+    "04-Dispatch-and-visibility.txt",
+    "05-Assignment-record.txt",
+    "06-Receipt-attestation.txt",
+    "01-Queue-transfer-memo.docx",
+    "selected-findings.json"
+   ],
+   "startedAt": 1796364511821,
+   "reservedUsd": 1,
+   "spentUsd": 0.168432,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  },
+  {
+   "runId": "judge-d036044c-ed5d-4cb6-b147-0f5598cbac91",
+   "role": "judge",
+   "label": "closure review of rev-d809f77b",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "6b4906a107d7a8e12ca45ee99b89d5f700ba2d66bb0548a36ebceda6b7f8c7f3",
+    "inputs": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2",
+      "role": "artifact under review",
+      "origin": "run-artifact"
+     },
+     {
+      "name": "before-revision__01-Queue-transfer-memo.docx",
+      "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+      "role": "version before revision (reference only; not under review)",
+      "origin": "case-file"
+     },
+     {
+      "name": "owner-decisions.json",
+      "sha256": "83aec95fae840f8546267bcc8e92ba5e802840b000b92dff6a813e07cc3ac051",
+      "role": "owner decisions (approved scope; not under review)",
+      "origin": "platform-generated"
+     },
+     {
+      "name": "reviser-claims__revision-notes.md",
+      "sha256": "808bdda14b0c6bcb897597b7fee01a84aa54153ceaf66cc1be557d95b69eeab2",
+      "role": "reviser's claimed changes (execution claims, not proof)",
+      "origin": "run-artifact"
+     }
+    ]
+   },
+   "parentRunId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+   "reviewInputs": {
+    "mode": "run",
+    "targets": [
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "evidence"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "evidence"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "evidence"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Check the revised Screening Queue Transfer Memorandum against the actual approved change set, previous draft and authoritative sources. Report status at each approved location, any unsupported implementation claim, and any change outside the approved scope. Cite the revised location and relevant source.",
+    "purpose": "closure",
+    "before": [
+     {
+      "name": "before-revision__01-Queue-transfer-memo.docx",
+      "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf"
+     }
+    ],
+    "decisions": {
+     "name": "owner-decisions.json",
+     "sha256": "83aec95fae840f8546267bcc8e92ba5e802840b000b92dff6a813e07cc3ac051",
+     "key": "studio/case-07e97fe8-5f73-4491-9c8b-8a062a2311a6/work/7ce439aa-ee1d-49b7-8f93-b79fa6413f35/selected-findings.json"
+    },
+    "claims": {
+     "name": "reviser-claims__revision-notes.md",
+     "sha256": "808bdda14b0c6bcb897597b7fee01a84aa54153ceaf66cc1be557d95b69eeab2"
+    }
+   },
+   "task": "document-review",
+   "inputNames": [
+    "02-Transfer-authorization.txt",
+    "03-Queue-audit.txt",
+    "04-Dispatch-and-visibility.txt",
+    "05-Assignment-record.txt",
+    "06-Receipt-attestation.txt",
+    "01-Queue-transfer-memo.docx",
+    "before-revision__01-Queue-transfer-memo.docx",
+    "owner-decisions.json",
+    "reviser-claims__revision-notes.md"
+   ],
+   "startedAt": 1796364788738,
+   "reservedUsd": 1,
+   "spentUsd": 0.171538,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  },
+  {
+   "runId": "judge-aea2a743-cdf7-4127-a7e4-859774c5fa87",
+   "role": "judge",
+   "label": "independent review of rev-d809f77b",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "947dcebf3cbee35f1a8171ab86e5a230d138600874b8233de40ec17dbbf21b88",
+    "inputs": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2",
+      "role": "artifact under review",
+      "origin": "run-artifact"
+     }
+    ]
+   },
+   "parentRunId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+   "reviewInputs": {
+    "mode": "run",
+    "targets": [
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "evidence"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "evidence"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "evidence"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Independently review the revised Screening Queue Transfer Memorandum for errors, omissions and unsupported statements. Use the supplied sources rather than any earlier assessment of the changes. Cite each affected location and its supporting evidence.",
+    "purpose": "independent"
+   },
+   "task": "document-review",
+   "inputNames": [
+    "02-Transfer-authorization.txt",
+    "03-Queue-audit.txt",
+    "04-Dispatch-and-visibility.txt",
+    "05-Assignment-record.txt",
+    "06-Receipt-attestation.txt",
+    "01-Queue-transfer-memo.docx"
+   ],
+   "startedAt": 1796364924688,
+   "reservedUsd": 1,
+   "spentUsd": 0.141455,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  },
+  {
+   "runId": "rev-45a79e79-080a-4215-b72f-0195b8465287",
+   "role": "revision",
+   "label": "revision of rev-d809",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "f10d012e79e8bea4d2fad3ed14106961cb57a49f93860df8169fd4b7f89174b2",
+    "inputs": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2",
+      "role": "previous version",
+      "origin": "run-artifact"
+     },
+     {
+      "name": "selected-findings.json",
+      "sha256": "5864eac43f355887c2675b386ff706da871f56578791ada602478df8bc81536d",
+      "role": "owner-selected findings to apply",
+      "origin": "platform-generated"
+     }
+    ],
+    "outputs": {
+     "mode": "none"
+    }
+   },
+   "parentRunId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+   "revisionInputs": {
+    "mode": "run",
+    "schema": "decisions",
+    "judgeRunId": "judge-aea2a743-cdf7-4127-a7e4-859774c5fa87",
+    "findingsSha256": "918b7b099cbc69904472009663b8f0bef1f832148982fbe565a896af4832eefa",
+    "base": [
+     {
+      "name": "01-Queue-transfer-memo.docx",
+      "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2",
+      "key": "runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/artifacts/01-Queue-transfer-memo.docx",
+      "origin": "run_artifact",
+      "runId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Transfer-authorization.txt",
+      "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Queue-audit.txt",
+      "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+      "role": "evidence"
+     },
+     {
+      "name": "04-Dispatch-and-visibility.txt",
+      "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+      "role": "evidence"
+     },
+     {
+      "name": "05-Assignment-record.txt",
+      "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+      "role": "evidence"
+     },
+     {
+      "name": "06-Receipt-attestation.txt",
+      "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+      "role": "evidence"
+     }
+    ],
+    "decisions": {
+     "key": "studio/case-07e97fe8-5f73-4491-9c8b-8a062a2311a6/work/a8d0fcd9-853d-4852-b3cd-4013a20d5baf/selected-findings.json",
+     "sha256": "5864eac43f355887c2675b386ff706da871f56578791ada602478df8bc81536d"
+    },
+    "approved": [
+     {
+      "id": "JF-04",
+      "locations": [
+       0
+      ]
+     }
+    ]
+   },
+   "task": "document-revision",
+   "inputNames": [
+    "02-Transfer-authorization.txt",
+    "03-Queue-audit.txt",
+    "04-Dispatch-and-visibility.txt",
+    "05-Assignment-record.txt",
+    "06-Receipt-attestation.txt",
+    "01-Queue-transfer-memo.docx",
+    "selected-findings.json"
+   ],
+   "startedAt": 1796365933696,
+   "reservedUsd": 1,
+   "spentUsd": 0.142685,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}

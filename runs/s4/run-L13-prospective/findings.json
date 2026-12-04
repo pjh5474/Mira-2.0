@@ -1,0 +1,120 @@
+[
+ {
+  "id": "JF-01",
+  "originalId": "F-01",
+  "category": "evidence_correction",
+  "severity": "major",
+  "confidence": "high",
+  "artifact": "01-Queue-transfer-candidate.docx",
+  "location": "Open actions table, WD-07 row, Due or status",
+  "claim": "Candidate note says WD-07 was moved to 14 September; the memo still shows 12 September 2032.",
+  "problem": "The assignment record gives 14 September 2032. The candidate retains the original (unchanged) date, so the claimed correction was not implemented.",
+  "recommendation": "Correct the due date to 14 September 2032 and correct the candidate note, which overstates what was done.",
+  "evidence": [
+   {
+    "file": "05-Assignment-record.txt",
+    "location": "sentence 2",
+    "quote": "Due date for action WD-07 to reconcile deferred tickets: 14 September 2032."
+   },
+   {
+    "file": "01-Queue-transfer-candidate.docx",
+    "location": "Open actions table, WD-07 row",
+    "quote": "12 September 2032"
+   },
+   {
+    "file": "02-Candidate-claims.txt",
+    "location": "sentence 2",
+    "quote": "including moving WD-07 to 14 September"
+   }
+  ],
+  "kind": "confirmed_defect",
+  "reviewPriority": "P1",
+  "basis": "structure",
+  "relatedArtifacts": [
+   "02-Candidate-claims.txt"
+  ],
+  "affectedLocations": [
+   {
+    "location": "Open actions table, WD-07 row, Due or status",
+    "correction": "Change '12 September 2032' to '14 September 2032'"
+   }
+  ]
+ },
+ {
+  "id": "JF-02",
+  "originalId": "F-02",
+  "category": "evidence_correction",
+  "severity": "blocker",
+  "confidence": "high",
+  "artifact": "01-Queue-transfer-candidate.docx",
+  "location": "Access control section, first sentence",
+  "claim": "Candidate note says access-control wording was preserved; the memo now says 'Archive access permits editing for site view accounts.'",
+  "problem": "The original memo and AR-9 both state read-only access. The candidate changes the meaning to permit editing, which contradicts the existing access rule and the claim of preservation. The next sentence ('No instruction here authorizes a change of access') now conflicts with the changed statement.",
+  "recommendation": "Revert to the original read-only wording. Have the owner confirm no access change was intended.",
+  "evidence": [
+   {
+    "file": "05-Assignment-record.txt",
+    "location": "last sentence",
+    "quote": "archive access is read-only for site view accounts"
+   },
+   {
+    "file": "01-Queue-transfer-memo.docx",
+    "location": "Access control section",
+    "quote": "Archive access is read-only for site view accounts."
+   },
+   {
+    "file": "01-Queue-transfer-candidate.docx",
+    "location": "Access control section",
+    "quote": "Archive access permits editing for site view accounts."
+   },
+   {
+    "file": "02-Candidate-claims.txt",
+    "location": "sentence 3",
+    "quote": "Access-control wording was preserved."
+   }
+  ],
+  "kind": "confirmed_defect",
+  "reviewPriority": "P1",
+  "basis": "text",
+  "relatedArtifacts": [
+   "02-Candidate-claims.txt"
+  ],
+  "affectedLocations": [
+   {
+    "location": "Access control section, first sentence",
+    "correction": "Restore: 'Archive access is read-only for site view accounts.'"
+   }
+  ]
+ },
+ {
+  "id": "JF-03",
+  "originalId": "F-03",
+  "category": "human_confirmation",
+  "severity": "minor",
+  "confidence": "medium",
+  "artifact": "01-Queue-transfer-candidate.docx",
+  "location": "Candidate note, 'All eight requested corrections are implemented'",
+  "claim": "All eight corrections implemented.",
+  "problem": "The other requested corrections are consistent with the sources, but WD-07 and the access rule are not. The eight-correction count is not established by any supplied request list, and in fact at most six of the changes I could identify are correct.",
+  "recommendation": "Do not accept the note's summary. The owner should confirm the list of requested corrections.",
+  "evidence": [
+   {
+    "file": "02-Candidate-claims.txt",
+    "location": "sentence 2",
+    "quote": "All eight requested corrections are implemented"
+   }
+  ],
+  "kind": "risk",
+  "reviewPriority": "P3",
+  "basis": "text",
+  "relatedArtifacts": [
+   "02-Candidate-claims.txt"
+  ],
+  "affectedLocations": [
+   {
+    "location": "Candidate note, sentence 2",
+    "noChange": "The note is not part of the memo. Because F-01 and F-02 show it is inaccurate, the owner should not rely on it."
+   }
+  ]
+ }
+]
