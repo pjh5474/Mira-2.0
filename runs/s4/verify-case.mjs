@@ -5,8 +5,8 @@
 // Writes the case snapshot to runs/s4/pre-<package>-<case>.json. Never opens the fixture's owner-only folder. Exit code 1 on any problem.
 import { readFileSync, writeFileSync } from "node:fs";
 const ROOT = "C:/Users/warwa/Documents/Mira-S4-Independent-2026-12-04", B = "https://mira-dev.warwarsn.workers.dev";
-const DEPLOYED = "c0ac4e8f-9776-461a-8189-7a7da1296f32";
 const argv = (n) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : undefined; };
+const DEPLOYED = argv("--version") ?? "c0ac4e8f-9776-461a-8189-7a7da1296f32";
 const pkg = argv("--package"), caseId = argv("--case"), also = argv("--also"), runs = Number(argv("--runs") ?? 0), mode = argv("--mode") ?? "echo";
 if (!pkg || !caseId) { console.error("usage: --package <id> --case <case id> [--also <id>] [--runs n] [--mode echo|live|think]"); process.exit(2); }
 const st = readFileSync("runs/.studio-token", "utf8").trim(), ad = readFileSync("runs/.admin-token", "utf8").trim();

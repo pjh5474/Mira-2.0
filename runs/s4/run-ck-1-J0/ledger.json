@@ -1,0 +1,155 @@
+{
+ "id": "case-01b9386c-51e0-4213-a315-de593369e42e",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "judge-c6687873-6a96-4cee-a4ef-c6d1a4b0134c",
+   "role": "judge",
+   "label": "review of 1 uploaded document(s) · c62c44257f55c52d",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "6e69cb948d0b16984ba963578f0a272b6192615181f89f18cae45bd17be950e2",
+    "inputs": [
+     {
+      "name": "02-Release-work-order.txt",
+      "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Sender-transfer-log.txt",
+      "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "04-Receiver-operations-log.txt",
+      "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "05-Transfer-desk-correspondence.txt",
+      "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "06-Lane-operations-guide.txt",
+      "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "07-Partner-broker-overview.txt",
+      "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "08-Directory-and-handover-notice.txt",
+      "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "09-Archive-lock-record.txt",
+      "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "10-Restore-exercise-register.xlsx",
+      "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Restricted-handover-assessment.docx",
+      "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ]
+   },
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Restricted-handover-assessment.docx",
+      "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Release-work-order.txt",
+      "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Sender-transfer-log.txt",
+      "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+      "role": "evidence"
+     },
+     {
+      "name": "04-Receiver-operations-log.txt",
+      "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+      "role": "evidence"
+     },
+     {
+      "name": "05-Transfer-desk-correspondence.txt",
+      "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+      "role": "evidence"
+     },
+     {
+      "name": "06-Lane-operations-guide.txt",
+      "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+      "role": "evidence"
+     },
+     {
+      "name": "07-Partner-broker-overview.txt",
+      "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+      "role": "evidence"
+     },
+     {
+      "name": "08-Directory-and-handover-notice.txt",
+      "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+      "role": "evidence"
+     },
+     {
+      "name": "09-Archive-lock-record.txt",
+      "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+      "role": "evidence"
+     },
+     {
+      "name": "10-Restore-exercise-register.xlsx",
+      "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+      "role": "evidence"
+     }
+    ],
+    "scope": "Review the draft Restricted Data Handover Assessment for errors, omissions, inconsistencies and unsupported statements. Identify each affected location, cite the evidence supporting your assessment, and explain the correction or what needs confirmation."
+   },
+   "task": "document-review",
+   "inputNames": [
+    "02-Release-work-order.txt",
+    "03-Sender-transfer-log.txt",
+    "04-Receiver-operations-log.txt",
+    "05-Transfer-desk-correspondence.txt",
+    "06-Lane-operations-guide.txt",
+    "07-Partner-broker-overview.txt",
+    "08-Directory-and-handover-notice.txt",
+    "09-Archive-lock-record.txt",
+    "10-Restore-exercise-register.xlsx",
+    "01-Restricted-handover-assessment.docx"
+   ],
+   "startedAt": 1796361155313,
+   "reservedUsd": 1,
+   "spentUsd": 0.183569,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}

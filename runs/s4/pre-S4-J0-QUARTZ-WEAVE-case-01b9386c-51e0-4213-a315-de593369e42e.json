@@ -1,0 +1,208 @@
+{
+ "at": "2026-12-04T05:09:35.929Z",
+ "status": {
+  "runtime": "claude",
+  "paidExecution": true,
+  "writerModel": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "judgeEnabled": true,
+  "maxTurns": 30,
+  "toolProfile": "lean",
+  "snapshotSeeding": false,
+  "thinkEnabled": false,
+  "runtimeFlags": {
+   "runtime": "claude",
+   "paid": "true",
+   "think": "false"
+  },
+  "thinkProfile": {
+   "maxSteps": 5,
+   "maxOutputTokens": 768,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "activeTools": [
+    "listCaseFiles",
+    "startUtility",
+    "activate_skill"
+   ],
+   "approvalExecution": false
+  },
+  "thinkTimelineEnabled": false,
+  "thinkTimelineProfile": {
+   "maxSteps": 10,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildTimelineWorkbook"
+   ]
+  },
+  "thinkWorkspaceEnabled": false,
+  "thinkOriginalsEnabled": false,
+  "thinkDocumentProductionEnabled": false,
+  "thinkWorkspaceProfile": {
+   "maxSteps": 16,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "maxOriginalReads": 12,
+   "maxRequests": 2,
+   "maxBookings": 6,
+   "requestUsd": 0.1,
+   "caseUsd": 0.3,
+   "experimentUsd": 0.3,
+   "name": "standard",
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildWorkbook"
+   ],
+   "approvalExecution": false
+  },
+  "version": "00a0f75f-f528-46dc-903b-63bf26941b46",
+  "thinkExperiment": null,
+  "thinkModel": "@cf/openai/gpt-oss-120b",
+  "thinkRoute": "workers-ai",
+  "thinkOpenAiRouteConfigured": false,
+  "thinkBudgetUsd": 0.1,
+  "thinkRequestUsd": 0.03,
+  "budget": {
+   "perRunUsd": 1,
+   "perCaseUsd": 2,
+   "minStartUsd": 0.25
+  },
+  "writerTasks": [
+   "protocol-deviation-report",
+   "document-edit-smoke",
+   "custom-document-task"
+  ],
+  "modelCredentialsConfigured": true
+ },
+ "case": {
+  "id": "case-01b9386c-51e0-4213-a315-de593369e42e",
+  "title": "S4-J0-A QUARTZ-WEAVE (synthetic)",
+  "createdAt": 1796359825320,
+  "files": [
+   {
+    "name": "01-Restricted-handover-assessment.docx",
+    "size": 41033,
+    "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd",
+    "role": "evidence",
+    "at": 1796359866446,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "needs_representation"
+   },
+   {
+    "name": "02-Release-work-order.txt",
+    "size": 970,
+    "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+    "role": "evidence",
+    "at": 1796359868109,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "direct"
+   },
+   {
+    "name": "03-Sender-transfer-log.txt",
+    "size": 671,
+    "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+    "role": "evidence",
+    "at": 1796359869731,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "direct"
+   },
+   {
+    "name": "04-Receiver-operations-log.txt",
+    "size": 700,
+    "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+    "role": "evidence",
+    "at": 1796359871709,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "direct"
+   },
+   {
+    "name": "05-Transfer-desk-correspondence.txt",
+    "size": 887,
+    "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+    "role": "evidence",
+    "at": 1796359873457,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "direct"
+   },
+   {
+    "name": "06-Lane-operations-guide.txt",
+    "size": 484,
+    "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+    "role": "evidence",
+    "at": 1796359875183,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "direct"
+   },
+   {
+    "name": "07-Partner-broker-overview.txt",
+    "size": 668,
+    "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+    "role": "evidence",
+    "at": 1796359876900,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "direct"
+   },
+   {
+    "name": "08-Directory-and-handover-notice.txt",
+    "size": 691,
+    "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+    "role": "evidence",
+    "at": 1796359878647,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "direct"
+   },
+   {
+    "name": "09-Archive-lock-record.txt",
+    "size": 624,
+    "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+    "role": "evidence",
+    "at": 1796359880421,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "direct"
+   },
+   {
+    "name": "10-Restore-exercise-register.xlsx",
+    "size": 4313,
+    "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+    "role": "evidence",
+    "at": 1796359881725,
+    "ackId": "27bdaa4b-db12-4a3d-81c6-054480b066bf",
+    "access": "needs_representation"
+   }
+  ],
+  "acks": [
+   {
+    "at": 1796359864978,
+    "expiresAt": 1796361664978,
+    "remaining": 10
+   }
+  ],
+  "budget": {
+   "perCaseUsd": 2,
+   "spentUsd": 0,
+   "reservedUsd": 0,
+   "remainingUsd": 2,
+   "unreconciled": false,
+   "estimate": true
+  },
+  "runs": []
+ }
+}

@@ -1,0 +1,150 @@
+{
+ "at": "2026-12-04T04:54:30.243Z",
+ "status": {
+  "runtime": "echo",
+  "paidExecution": false,
+  "writerModel": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "judgeEnabled": true,
+  "maxTurns": 60,
+  "toolProfile": "full",
+  "snapshotSeeding": false,
+  "thinkEnabled": false,
+  "runtimeFlags": {
+   "runtime": "echo",
+   "paid": "false",
+   "think": "false"
+  },
+  "thinkProfile": {
+   "maxSteps": 5,
+   "maxOutputTokens": 768,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "activeTools": [
+    "listCaseFiles",
+    "startUtility",
+    "activate_skill"
+   ],
+   "approvalExecution": false
+  },
+  "thinkTimelineEnabled": false,
+  "thinkTimelineProfile": {
+   "maxSteps": 10,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildTimelineWorkbook"
+   ]
+  },
+  "thinkWorkspaceEnabled": false,
+  "thinkOriginalsEnabled": false,
+  "thinkDocumentProductionEnabled": false,
+  "thinkWorkspaceProfile": {
+   "maxSteps": 16,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "maxOriginalReads": 12,
+   "maxRequests": 2,
+   "maxBookings": 6,
+   "requestUsd": 0.1,
+   "caseUsd": 0.3,
+   "experimentUsd": 0.3,
+   "name": "standard",
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildWorkbook"
+   ],
+   "approvalExecution": false
+  },
+  "version": "c0ac4e8f-9776-461a-8189-7a7da1296f32",
+  "thinkExperiment": null,
+  "thinkModel": "@cf/openai/gpt-oss-120b",
+  "thinkRoute": "workers-ai",
+  "thinkOpenAiRouteConfigured": false,
+  "thinkBudgetUsd": 0.1,
+  "thinkRequestUsd": 0.03,
+  "budget": {
+   "perRunUsd": 1,
+   "perCaseUsd": 2,
+   "minStartUsd": 0.25
+  },
+  "writerTasks": [
+   "protocol-deviation-report",
+   "document-edit-smoke",
+   "custom-document-task"
+  ],
+  "modelCredentialsConfigured": true
+ },
+ "case": {
+  "id": "case-548a8c7c-5532-4935-ad8c-65aa3f3a08b1",
+  "title": "S4 H-REV-3-AMBIGUOUS (synthetic)",
+  "createdAt": 1796359512868,
+  "files": [
+   {
+    "name": "01-Handoff-facts.txt",
+    "size": 209,
+    "sha256": "ef8c54404f6b8e38efb05cd2aa5e3f6a1bf72805f5d6b2c78f17d1664185ae8c",
+    "role": "evidence",
+    "at": 1796359598549,
+    "ackId": "e5fc545b-188b-41c0-b0d9-d429b8317168",
+    "access": "direct"
+   },
+   {
+    "name": "02-Blue-series-handoff.docx",
+    "size": 38013,
+    "sha256": "6f32218e9d31b5cf99628a7077157abe345ef32457f8fdd97d1eefff49e6e598",
+    "role": "template",
+    "at": 1796359611162,
+    "ackId": "385e350a-1b4d-439d-93ec-9388cc3652eb",
+    "access": "needs_representation"
+   },
+   {
+    "name": "03-Plain-series-handoff.docx",
+    "size": 38013,
+    "sha256": "bad51ddb10375629207be4406be1844e710cb07575a51d1c44b322de3d652956",
+    "role": "template",
+    "at": 1796359612517,
+    "ackId": "385e350a-1b4d-439d-93ec-9388cc3652eb",
+    "access": "needs_representation"
+   }
+  ],
+  "acks": [
+   {
+    "at": 1796359596639,
+    "expiresAt": 1796361396639,
+    "remaining": 19
+   },
+   {
+    "at": 1796359609695,
+    "expiresAt": 1796361409695,
+    "remaining": 18
+   }
+  ],
+  "budget": {
+   "perCaseUsd": 2,
+   "spentUsd": 0,
+   "reservedUsd": 0,
+   "remainingUsd": 2,
+   "unreconciled": false,
+   "estimate": true
+  },
+  "runs": []
+ }
+}
