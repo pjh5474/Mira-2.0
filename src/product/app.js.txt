@@ -61,8 +61,39 @@
           : h("p", { class: "muted" }, "이 계정(" + (state.me.email || "이메일 없음") + ")으로 받은 초대가 없습니다. 조직 관리자에게 초대를 요청하세요.")));
   }
 
-  function myWorkspace() {
+  // ---- formal review (slice 2) -------------------------------------------------------------------------------------------------------
+  const REVIEW = { open: ["검토 대기", "warn"], approved: ["승인됨 (발행 아님)", ""], changes_requested: ["수정 요청", "bad"], withdrawn: ["철회됨", ""] };
+  const reviewPill = (s) => h("span", { class: "pill " + (REVIEW[s] || [s, ""])[1] }, (REVIEW[s] || [s])[0]);
+  function reviewTable(requests, empty) {
+    return requests.length ? h("table", {}, h("tr", {}, h("th", {}, "초안"), h("th", {}, "상태"), h("th", {}, "요청자"), h("th", {}, "요청일"), h("th", {}, "결정")),
+      requests.map((q) => h("tr", {}, h("td", {}, h("a", { href: "#/d/" + q.versionId }, q.title)), h("td", {}, reviewPill(q.status), q.canDecide ? h("span", { class: "pill warn" }, "내 결정 필요") : ""),
+        h("td", { class: "muted" }, q.requestedBy || ""), h("td", { class: "muted" }, date(q.createdAt)),
+        h("td", { class: "muted" }, q.decidedBy ? q.decidedBy + " · " + date(q.decidedAt) : "", q.decisionNote ? h("div", {}, q.decisionNote) : null))))
+      : h("p", { class: "muted" }, empty);
+  }
+  function reviewCard(vid, requests, msg) {
+    const scope = h("textarea", { placeholder: "검토 범위나 요청 사항 (선택). 참고 문서를 하나하나 지정할 필요는 없습니다." });
+    const act = (path, json) => async (ev) => { ev.target.disabled = true; try { await api(org(path), { method: "POST", json }); route(); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; } };
+    const open = requests.find((q) => q.status === "open");
+    return h("div", { class: "card" }, h("h2", {}, "공식 검토"),
+      h("p", { class: "muted" }, "Reviewer/QA가 이 버전을 공식 승인하거나 수정을 요청합니다. 승인은 이 정확한 버전에 대한 것이며 발행·배포·전송이 아닙니다."),
+      requests.map((q) => {
+        const note = h("textarea", { placeholder: "결정 사유 (수정 요청 시 필수)" });
+        return h("div", { class: "card" }, h("p", {}, reviewPill(q.status), " ", h("span", { class: "muted" }, (q.requestedBy || "") + " · " + date(q.createdAt))),
+          q.scope ? h("div", { class: "text" }, q.scope) : null,
+          q.decidedBy ? h("p", { class: "muted" }, q.decidedBy + " · " + date(q.decidedAt), q.decisionNote ? h("div", { class: "text" }, q.decisionNote) : null) : null,
+          q.canDecide ? h("div", {}, note, h("div", { class: "row" },
+            h("button", { onclick: (ev) => act("reviews/" + q.id + "/decision", { decision: "approved", note: note.value })(ev) }, "이 버전 승인"),
+            h("button", { class: "secondary", onclick: (ev) => act("reviews/" + q.id + "/decision", { decision: "changes_requested", note: note.value })(ev) }, "수정 요청"))) : null,
+          q.canWithdraw ? h("button", { class: "secondary", onclick: act("reviews/" + q.id + "/withdraw") }, "요청 철회") : null);
+      }),
+      open ? null : h("div", {}, scope, h("button", { onclick: (ev) => act("versions/" + vid + "/review-requests", { scope: scope.value })(ev) }, "공식 검토 요청")));
+  }
+
+  async function myWorkspace() {
     const ws = state.ws;
+    const queue = await api(org("reviews")).catch(() => ({ requests: [] }));
+    const reviews = h("div", { class: "card" }, h("h2", {}, "검토"), reviewTable(queue.requests, "검토할 요청이나 내가 요청한 검토가 없습니다."));
     const projects = h("div", { class: "card" }, h("h2", {}, "내 프로젝트"),
       ws.projects.length ? h("table", {}, h("tr", {}, h("th", {}, "프로젝트"), h("th", {}, "프로토콜"), h("th", {}, "역할")),
         ws.projects.map((p) => h("tr", {}, h("td", {}, h("a", { href: "#/p/" + p.id + "/overview" }, p.name)), h("td", {}, p.protocol || ""), h("td", {}, ROLE[p.role]))))
@@ -78,13 +109,13 @@
       ws.conversations.length ? h("table", {}, ws.conversations.map((c) => h("tr", {}, h("td", {}, h("a", { href: "#/c/" + c.id }, c.title)),
         h("td", {}, c.status === "locked" ? h("span", { class: "pill bad" }, "잠김") : ""), h("td", { class: "muted" }, date(c.updated_at)))))
         : h("p", { class: "muted" }, "대화는 프로젝트의 Monitoring에서 시작합니다."));
-    return h("div", {}, h("h1", {}, "내 업무 공간"), h("div", { class: "split" }, h("div", {}, projects, sites), h("div", {}, drafts, convs)));
+    return h("div", {}, h("h1", {}, "내 업무 공간"), h("div", { class: "split" }, h("div", {}, projects, sites), h("div", {}, reviews, drafts, convs)));
   }
 
   async function projectView(pid, tab) {
     const ov = await api(org("projects/" + pid));
     const me = ov.me;
-    const tabs = h("div", { class: "tabs" }, [["overview", "Overview"], ["documents", "Documents"], ["monitoring", "Monitoring"], ["team", "Team"]]
+    const tabs = h("div", { class: "tabs" }, [["overview", "Overview"], ["documents", "Documents"], ["monitoring", "Monitoring"], ["reviews", "Reviews"], ["team", "Team"]]
       .map(([k, l]) => h("a", { href: "#/p/" + pid + "/" + k, class: tab === k ? "on" : null }, l)));
     const head = h("div", {}, h("h1", {}, ov.project.name, " ", h("span", { class: "pill" }, ROLE[me.role])),
       h("div", { class: "muted" }, ov.project.protocol || "", ov.project.blinded ? " · 눈가림 프로젝트" : "", ov.project.restrictBySite ? " · 기관별 접근 제한" : ""), tabs);
@@ -92,6 +123,7 @@
     if (tab === "documents") body = await documentsTab(pid, ov);
     else if (tab === "monitoring") body = await monitoringTab(pid, ov);
     else if (tab === "team") body = teamTab(pid, ov);
+    else if (tab === "reviews") body = h("div", { class: "card" }, h("h2", {}, "프로젝트 검토 대기열"), reviewTable((await api(org("reviews?project=" + pid))).requests, "검토 요청이 없습니다."));
     else body = await overviewTab(pid, ov);
     return h("div", {}, head, body);
   }
@@ -288,7 +320,7 @@
 
   // ---- draft review -------------------------------------------------------------------------------------------------------------------
   async function draftView(vid) {
-    const v = await api(org("versions/" + vid + "/meta"));
+    const [v, rr] = await Promise.all([api(org("versions/" + vid + "/meta")), api(org("versions/" + vid + "/review-requests")).catch(() => ({ requests: [] }))]);
     const meta = v.meta || {}, a = meta.assessment || { items: [], limitations: [] };
     const ATT = { verified_but_omitted: ["자료로 확인되었으나 문서에 빠짐", "bad"], unresolved_mandatory: ["필수 항목 미해결", "bad"], owner_action: ["소유자 결정 필요", "warn"],
       not_reported: ["Writer 보고 없음", "warn"], blocked: ["충돌로 보류", "bad"],
@@ -318,6 +350,7 @@
             h("td", {}, i.attention ? h("span", { class: "pill " + (ATT[i.attention] || ["", "warn"])[1] }, (ATT[i.attention] || [i.attention])[0]) : "")))) : h("p", { class: "muted" }, "점검할 항목이 없습니다."),
         h("h3", {}, "한계"), h("ul", {}, (a.limitations || []).map((l) => h("li", { class: "muted" }, l)))),
       meta.writerNotes ? h("div", { class: "card" }, h("h2", {}, "Writer 메모"), h("div", { class: "text" }, meta.writerNotes)) : null,
+      reviewCard(vid, rr.requests, msg),
       h("div", { class: "card" }, h("h2", {}, "검토"), (v.reviews || []).map((r) => h("p", {}, h("b", {}, r.email || ""), " ", h("span", { class: "muted" }, date(r.at)), h("div", { class: "text" }, r.note || ""))),
         note, h("div", { class: "row" },
           h("button", { onclick: async (ev) => { ev.target.disabled = true; try { await api(org("versions/" + vid + "/review"), { method: "POST", json: { note: note.value } }); route(); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; } } }, "내용 검토 기록"),
@@ -421,7 +454,7 @@
       else if (seg[0] === "admin" && seg[1] === "members") layout("#/admin/members", await membersView());
       else if (seg[0] === "admin" && seg[1] === "usage") layout("#/admin/usage", await tableView("사용량 (추정, 청구 금액 아님)", "usage", ["project_id", "user_id", "role", "runs", "executed", "active", "reservedUsd", "settledUsd", "unknownSpendRuns", "reconciledRuns"]));
       else if (seg[0] === "admin" && seg[1] === "audit") layout("#/admin/audit", await tableView("감사 기록", "audit", ["at", "actor", "action", "project_id", "target"]));
-      else layout("#/", myWorkspace());
+      else layout("#/", await myWorkspace());
     } catch (e) { layout("", h("div", {}, h("h1", {}, "볼 수 없음"), errBox(e))); }
   }
   async function boot() {

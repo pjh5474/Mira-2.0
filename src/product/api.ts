@@ -19,7 +19,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 type R = { ok: true } | { ok: false; status: number; error: string; reason?: string | null };
 const out = <T extends R>(r: T, status = 200) => r.ok ? json(r, status) : json({ error: r.error, ...("reason" in r && r.reason ? { reason: r.reason } : {}) }, r.status);
 const ID = { org: /^o-[0-9a-f-]{36}$/, project: /^p-[0-9a-f-]{36}$/, site: /^s-[0-9a-f-]{36}$/, user: /^u-[0-9a-f-]{36}$/, doc: /^d-[0-9a-f-]{36}$/,
-  version: /^v-[0-9a-f-]{36}$/, conversation: /^c-[0-9a-f-]{36}$/, invitation: /^i-[0-9a-f-]{36}$/, proposal: /^think-[0-9a-f-]{36}(-p[23])?$/ };
+  version: /^v-[0-9a-f-]{36}$/, conversation: /^c-[0-9a-f-]{36}$/, invitation: /^i-[0-9a-f-]{36}$/, review: /^r-[0-9a-f-]{36}$/, proposal: /^think-[0-9a-f-]{36}(-p[23])?$/ };
 const MAX_UPLOAD = 50 * 1024 * 1024;
 const FILE_NAME = /^[^\\/\u0000-\u001f]{1,180}\.(docx|xlsx|pdf|md|txt|csv|pptx)$/i;
 const TYPES: Record<string, string> = {
@@ -230,6 +230,28 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       const x = await body<{ note?: string }>();
       return out(await org.reviewDraft(userId, a!, String(x?.note ?? "")));
     }
+    // Slice 2 formal review: request a review of this exact shared version (the draft and an optional scope; no file roles), or list its requests.
+    if (b === "review-requests" && p.length === 5 && m === "POST") {
+      const x = await body<{ scope?: unknown }>();
+      if (x?.scope !== undefined && typeof x.scope !== "string") return json({ error: "scope must be text" }, 400);
+      return out(await org.requestReview(userId, a!, x?.scope ?? ""), 201);
+    }
+    if (b === "review-requests" && p.length === 5 && m === "GET") return out(await org.reviewRequests(userId, { versionId: a! }));
+  }
+  // Review queues: my queue (requests I can decide or made), or a project's queue (any project member; permission-filtered per version).
+  if (section === "reviews") {
+    if (p.length === 3 && m === "GET") {
+      const project = url.searchParams.get("project");
+      if (project !== null && !ID.project.test(project)) return json({ error: "unknown project" }, 404);
+      return out(await org.reviewRequests(userId, project ? { projectId: project } : { mine: true }));
+    }
+    if (ID.review.test(a ?? "") && b === "decision" && p.length === 5 && m === "POST") {
+      const x = await body<{ decision?: unknown; note?: unknown }>();
+      if (x?.decision !== "approved" && x?.decision !== "changes_requested") return json({ error: "decision must be approved or changes_requested" }, 400);
+      if (x.note !== undefined && typeof x.note !== "string") return json({ error: "note must be text" }, 400);
+      return out(await org.decideReview(userId, a!, x.decision, x.note ?? ""));
+    }
+    if (ID.review.test(a ?? "") && b === "withdraw" && p.length === 5 && m === "POST") return out(await org.withdrawReview(userId, a!));
   }
   if (section === "documents" && ID.doc.test(a ?? "") && b === "share" && p.length === 5 && m === "POST") return out(await org.shareDraft(userId, a!));
   if (section === "conversations" && ID.conversation.test(a ?? "")) return conversation(req, env, url, org, userId, a!, b, c2, p.length);

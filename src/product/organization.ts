@@ -52,7 +52,10 @@ const MIGRATIONS: string[][] = [[
   "ALTER TABLE documents ADD COLUMN applicability TEXT",
   "ALTER TABLE documents ADD COLUMN retired_at INTEGER",
   "ALTER TABLE versions ADD COLUMN effective_from TEXT",
-  "ALTER TABLE versions ADD COLUMN change_note TEXT"
+  "ALTER TABLE versions ADD COLUMN change_note TEXT",
+  // Slice 2 review workflow (same unreleased v6 step): a formal review request on one exact shared draft version, decided once by a
+  // Reviewer/QA (approved or changes requested) or withdrawn by its requester.
+  "CREATE TABLE review_requests (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, version_id TEXT NOT NULL, sha256 TEXT NOT NULL, requested_by TEXT NOT NULL, scope TEXT, status TEXT NOT NULL, created_at INTEGER NOT NULL, decided_by TEXT, decided_at INTEGER, decision_note TEXT)"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -821,6 +824,74 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, reviews: this.#sql<{ user_id: string; at: number; note: string | null; email: string | null }>("SELECT r.user_id, r.at, r.note, m.email FROM reviews r LEFT JOIN members m ON m.user_id = r.user_id WHERE r.version_id = ? ORDER BY r.at", versionId) };
   }
 
+  // ---- formal review workflow (slice 2) -----------------------------------------------------------------------------------------------
+  // A review request pins one shared draft version by id and digest. Only a Reviewer/QA (draft.approve) who can read that version now, and
+  // who is neither the requester nor the draft's author, decides it: approved (formal approval of that exact version; not release, issuance
+  // or transmission) or changes requested (with a reason). The requester may withdraw an open request. One open request per version.
+  // Nothing here needs the user to list reference documents or assign their purposes: a request carries the draft and an optional scope.
+
+  async requestReview(actor: string, versionId: string, scope: string) {
+    const r = this.#canRead(actor, versionId);
+    if (!r || r.doc.kind !== "draft") return NOT_FOUND;
+    const projectId = r.doc.project_id as string;
+    const a = this.#requireProject(actor, projectId, "draft.share");
+    if (!a) return NOT_FOUND;
+    if (a === "denied") return DENIED;
+    if (r.doc.scope === "user") return fail(409, "share the draft with the project before requesting a formal review");
+    if (this.#one("SELECT id FROM review_requests WHERE version_id = ? AND status = 'open'", versionId)) return fail(409, "this version already has an open review request");
+    const rid = id("r");
+    this.#sql("INSERT INTO review_requests (id, project_id, version_id, sha256, requested_by, scope, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', ?)",
+      rid, projectId, versionId, String(r.version.sha256), actor, scope.trim().slice(0, 2000) || null, Date.now());
+    this.#audit(actor, "review.request", projectId, versionId, { requestId: rid, sha256: r.version.sha256 });
+    return { ok: true as const, requestId: rid };
+  }
+  #reviewView(actor: string, q: Row) {
+    const r = this.#canRead(actor, String(q.version_id));
+    if (!r) return null; // permission-filtered: a request on an unreadable version is not visible
+    const role = this.#member(String(q.project_id), actor)?.role;
+    const email = (u: unknown) => u ? this.#one<{ email: string }>("SELECT email FROM members WHERE user_id = ?", String(u))?.email ?? null : null;
+    return { id: String(q.id), projectId: String(q.project_id), versionId: String(q.version_id), sha256: String(q.sha256), title: String(r.doc.title), name: String(r.version.name),
+      status: String(q.status), scope: q.scope ?? null, requestedBy: email(q.requested_by), createdAt: Number(q.created_at),
+      decidedBy: email(q.decided_by), decidedAt: q.decided_at ?? null, decisionNote: q.decision_note ?? null,
+      canDecide: q.status === "open" && projectAllows(role, "draft.approve") && q.requested_by !== actor && r.version.created_by !== actor,
+      canWithdraw: q.status === "open" && q.requested_by === actor, mine: q.requested_by === actor };
+  }
+  async decideReview(actor: string, requestId: string, decision: "approved" | "changes_requested", note: string) {
+    const q = this.#one("SELECT * FROM review_requests WHERE id = ?", requestId);
+    const view = q ? this.#reviewView(actor, q) : null;
+    if (!q || !view) return NOT_FOUND;
+    const a = this.#requireProject(actor, String(q.project_id), "draft.approve");
+    if (!a || a === "denied") return DENIED;
+    if (q.status !== "open") return fail(409, "the review request is no longer open");
+    if (!view.canDecide) return fail(403, "the requester or the draft's author cannot decide its formal review");
+    if (decision === "changes_requested" && !note.trim()) return fail(400, "say what needs to change");
+    const current = this.#one<{ sha256: string }>("SELECT sha256 FROM versions WHERE id = ?", String(q.version_id));
+    if (current?.sha256 !== q.sha256) return fail(409, "the version changed after the review was requested");
+    this.#sql("UPDATE review_requests SET status = ?, decided_by = ?, decided_at = ?, decision_note = ? WHERE id = ? AND status = 'open'",
+      decision, actor, Date.now(), note.trim().slice(0, 2000) || null, requestId);
+    this.#audit(actor, decision === "approved" ? "review.approved" : "review.changes_requested", String(q.project_id), String(q.version_id),
+      { requestId, sha256: q.sha256, ...(decision === "approved" ? { note: "formal approval of this exact version; not release, issuance or transmission" } : {}) });
+    return { ok: true as const, status: decision };
+  }
+  async withdrawReview(actor: string, requestId: string) {
+    const q = this.#one("SELECT * FROM review_requests WHERE id = ?", requestId);
+    if (!q || q.requested_by !== actor || !this.#reviewView(actor, q)) return NOT_FOUND;
+    if (q.status !== "open") return fail(409, "the review request is no longer open");
+    this.#sql("UPDATE review_requests SET status = 'withdrawn', decided_at = ? WHERE id = ? AND status = 'open'", Date.now(), requestId);
+    this.#audit(actor, "review.withdrawn", String(q.project_id), String(q.version_id), { requestId });
+    return { ok: true as const };
+  }
+  /** Review requests the actor may see: of one version, of one project (the PM queue), or the actor's own queue across projects. */
+  async reviewRequests(actor: string, filter: { versionId?: string; projectId?: string; mine?: boolean }) {
+    if (!this.#orgRole(actor)) return DENIED;
+    if (filter.projectId && !this.#member(filter.projectId, actor)) return NOT_FOUND;
+    const rows = filter.versionId ? this.#sql("SELECT * FROM review_requests WHERE version_id = ? ORDER BY created_at DESC", filter.versionId)
+      : filter.projectId ? this.#sql("SELECT * FROM review_requests WHERE project_id = ? ORDER BY created_at DESC LIMIT 200", filter.projectId)
+      : this.#sql("SELECT * FROM review_requests WHERE status = 'open' OR requested_by = ? ORDER BY created_at DESC LIMIT 200", actor);
+    const views = rows.map((q) => this.#reviewView(actor, q)).filter((v): v is NonNullable<typeof v> => !!v);
+    return { ok: true as const, requests: filter.mine ? views.filter((v) => v.canDecide || v.mine) : views };
+  }
+
   /** Promotion of one's own draft into the shared project record: explicit, authorized, and never wider than its sources' scope. */
   async shareDraft(actor: string, documentId: string) {
     const d = this.#one<{ id: string; project_id: string; scope: string; owner_user_id: string | null; kind: string }>("SELECT * FROM documents WHERE id = ?", documentId);
@@ -954,6 +1025,8 @@ export class OrganizationStore extends DurableObject<Env> {
       conversation_sources: this.#sql("SELECT * FROM conversation_sources").filter((s) => ownIds.has(s.conversation_id as string) && !!this.#canRead(actor, s.version_id as string))
         .map((s) => pick(s, ["conversation_id", "version_id", "name", "role"])),
       reviews: this.#sql("SELECT * FROM reviews").filter((r) => readable.some((x) => x.version.id === r.version_id)).map((r) => pick(r, ["version_id", "user_id", "at", "note"])),
+      review_requests: this.#sql("SELECT * FROM review_requests").filter((r) => readable.some((x) => x.version.id === r.version_id))
+        .map((r) => pick(r, ["id", "project_id", "version_id", "sha256", "requested_by", "scope", "status", "created_at", "decided_by", "decided_at", "decision_note"])),
       audit: this.#sql("SELECT * FROM audit ORDER BY id").map((e) => ({ ...pick(e, ["id", "at", "actor", "action", "project_id"]), ...this.#eventView(actor, e, mayDetail(e.project_id)) }))
     };
     this.#audit(actor, "org.export", null, null, { boundary: "organization structure; content limited to what the exporting owner can read", documents: tables.documents.length, conversations: tables.conversations.length });
@@ -963,7 +1036,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async storedSchema() { this.#sql("SELECT 1"); return Number(this.#one<{ v: string }>("SELECT v FROM meta WHERE k = 'schema'")?.v ?? 0); }
 }
 
-const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];
+const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "draft.approve", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];
 
 const KIND_LABEL: Record<string, string> = { sop: "Company SOP", working_file: "Company working file", template: "Company template" };
 /** What the agents are told about a Company Knowledge source: enough to understand and apply it, without interpretation rules. */

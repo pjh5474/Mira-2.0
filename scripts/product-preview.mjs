@@ -78,7 +78,7 @@ env.MiraDirectory = instances(Directory, sqlStorage);
 env.MiraOrganization = instances(OrganizationStore, sqlStorage);
 
 // ---- synthetic seed: one organization, a project with two sites, a few project documents and Company Knowledge ------------------------
-const USERS = { "owner@preview.test": "Owner", "admin@preview.test": "Admin (manages Company Knowledge)", "pm@preview.test": "PM", "cra@preview.test": "CRA (site 01)", "reviewer@preview.test": "Reviewer/QA" };
+const USERS = { "owner@preview.test": "Owner", "admin@preview.test": "Admin (manages Company Knowledge)", "pm@preview.test": "PM", "cra@preview.test": "CRA (site 01)", "reviewer@preview.test": "Reviewer/QA (decides formal reviews)" };
 const local = async (method, path, { as, body, raw, bearer } = {}) => {
   const headers = { ...(as ? { "cf-access-jwt-assertion": tokenFor(as) } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...(path.startsWith("/api/app/") && method !== "GET" ? { "x-mira-app": "1" } : {}) };
   let payload;
@@ -115,6 +115,24 @@ async function seed() {
     { kind: "sop", title: "SOP-MON-01 Monitoring follow-up", applicability: "all on-site and remote monitoring visits", effectiveFrom: "2026-12-01" }, "admin@preview.test");
   await put("knowledge", "wf-action-items-checklist.md", text("Working file (synthetic): action item checklist. Each item: finding, reference, owner, due date, status."),
     { kind: "working_file", title: "Action item checklist", applicability: "follow-up letters and visit reports" }, "admin@preview.test");
+  // A shared draft with an open formal review request, so the review workflow can be tried without a Writer run. The draft is published
+  // through the store's own publication path from a CRA conversation, exactly as a finished Writer run would be (bytes written to its key).
+  const craId = ids["cra@preview.test"];
+  const store = env.MiraOrganization.getByName(orgId);
+  const docs = (await local("GET", org(`projects/${projectId}/documents`), { as: "cra@preview.test" })).documents;
+  const notes = docs.find((d) => d.title.startsWith("Visit 2 notes")).version.id;
+  const { conversationId } = await local("POST", org(`projects/${projectId}/conversations`), { as: "cra@preview.test", body: { title: "Visit 2 follow-up letter", versionIds: [notes] } });
+  const access = await store.conversationAccess(craId, conversationId);
+  const bytes = text(["Follow-up letter, site 01, visit 2 (synthetic, seeded for the local preview).", "", "Open actions:", "1. Delegation log signature for the sub-investigator. Owner: site coordinator.", "2. Temperature log gap on 2026-10-14. Owner: pharmacist.", ""].join(String.fromCharCode(10)));
+  const documentId = `d-${crypto.randomUUID()}`, versionId = `v-${crypto.randomUUID()}`, name = "follow-up-letter-site01-v2.md";
+  const key = `org/${orgId}/d/${documentId}/${versionId}/${name}`;
+  await MIRA_FILES.put(key, bytes);
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const pub = await store.publishDraft(craId, conversationId, { runId: `preview-${crypto.randomUUID()}`, documentId, versionId, title: "Follow-up letter, site 01 visit 2", name, sha256, size: bytes.byteLength, key,
+    derivedFrom: [notes], execGen: access.execGen, meta: { simulated: true, assessment: { items: [], limitations: ["Seeded for the local preview: no Writer ran and no required-content check was made."] } } });
+  if (!pub.ok) throw new Error("preview draft: " + pub.error);
+  await local("POST", org(`documents/${documentId}/share`), { as: "cra@preview.test" });
+  await local("POST", org(`versions/${versionId}/review-requests`), { as: "cra@preview.test", body: { scope: "Check the letter against SOP-MON-01 and the visit notes." } });
   return { orgId };
 }
 

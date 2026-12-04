@@ -26,13 +26,17 @@ export const orgAllows = (role: OrgRole | null | undefined, action: OrgAction) =
  * - draft.share: promoting one's own draft into the shared project scope.
  * Formal approval, issue closure and external release are not in slice 1 (slice 2, with the applicable procedure and explicit authority).
  */
+/**
+ * Slice 2 review workflow: draft.share holders request a formal review of a shared draft; draft.approve (Reviewer/QA) formally approves
+ * the exact version or requests changes. Approval is not release, issuance or transmission.
+ */
 export type ProjectAction = "doc.read" | "doc.register" | "assistant.use" | "execution.approve" | "draft.review" | "draft.export" | "draft.share" |
-  "project.members" | "site.manage" | "site.assign" | "audit.read" | "usage.read";
+  "draft.approve" | "project.members" | "site.manage" | "site.assign" | "audit.read" | "usage.read";
 const PROJECT_TABLE: Record<ProjectRole, readonly ProjectAction[]> = {
   pm: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"],
   lead_cra: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "site.assign"],
   cra: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share"],
-  reviewer: ["doc.read", "assistant.use", "draft.review", "audit.read"],
+  reviewer: ["doc.read", "assistant.use", "draft.review", "draft.approve", "audit.read"],
   contributor: ["doc.read", "doc.register", "assistant.use"],
   viewer: ["doc.read"] // read-only; no Think usage and no execution unless the table is changed explicitly
 };

@@ -842,6 +842,7 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   raw("UPDATE meta SET v = '3' WHERE k = 'schema'");
   raw("ALTER TABLE conversations DROP COLUMN exec_gen"); // a faithful schema-3 shape (the v5 and v6 columns did not exist yet)
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
+  raw("DROP TABLE review_requests");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
   assert.equal(await reopened.storedSchema(), 6);
@@ -1657,6 +1658,71 @@ await test("Company Knowledge with the Writer: a company SOP and a company templ
   assert.match(role("sop-mon-01.md"), /^reference; Company SOP: Monitoring follow-up SOP; version 3; effective 2027-01-01/);
   assert.match(role("company-follow-up-letter.docx"), /^template to complete \(blank institutional form\); Company template: Company follow-up letter/);
   assert.ok(inputs.find((i) => i.name === "sop-mon-01.md").key.startsWith(`org/${orgA}/d/${sop.documentId}/`), "the registry version itself is staged");
+});
+
+await test("Slice 2 review workflow: a shared draft version is formally reviewed by a Reviewer/QA; requester and author cannot decide; permission-filtered queues", async () => {
+  // A fresh draft by craA2, built from a project document only (no file roles or reference selection is needed to request its review).
+  const x = await readyConversation(U.craA2, [docs.notesA.versionId]);
+  assert.ok(!x.error, x.error);
+  const s = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+  assert.equal(s.status, 202, JSON.stringify(s.data));
+  const runId = s.data.runId, b = docx(["Follow-up letter (synthetic)", "Visit date: 2026-11-02"]);
+  const k = `runs/${runId}/artifacts/note.docx`; R2.set(k, { b, meta: { sha256: sha(b) } });
+  writer.records.set(runId, { runId, caseId: x.caseId, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+    artifacts: [{ name: "note.docx", kind: "deliverable", r2Key: k, size: b.byteLength, sha256: sha(b), verifiedInR2: true, signatureOk: true }] });
+  await env.CaseLedger.getByName(x.caseId).settle(runId, { costUsd: 0, started: true, outcome: "collected" });
+  const d = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data.proposals.at(-1).draft;
+  assert.equal(d.state, "draft", JSON.stringify(d));
+  const rr = (as, body) => call("POST", app(`orgs/${orgA}/versions/${d.versionId}/review-requests`), { as, body });
+  // A personal draft is not reviewable until it is shared; others cannot even see it.
+  assert.equal((await rr(U.craA2, {})).status, 409);
+  assert.equal((await rr(U.pm, {})).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/documents/${d.documentId}/share`), { as: U.craA2 })).status, 200);
+  assert.equal((await rr(U.craA2, { scope: 7 })).status, 400);
+  const req = await rr(U.craA2, { scope: "Check the follow-up letter against the monitoring SOP." });
+  assert.equal(req.status, 201, JSON.stringify(req.data));
+  assert.equal((await rr(U.craA2, {})).status, 409, "one open request per version");
+  // A dedicated Reviewer/QA (the role reads every site of the project; CRAs are site-limited).
+  const rEmail = "reviewer.qa@a.test";
+  const inv = await call("POST", app(`orgs/${orgA}/members`), { as: U.owner, body: { email: rEmail, orgRole: "member" } });
+  assert.equal((await call("POST", app(`invitations/${orgA}/${inv.data.invitationId}/accept`), { as: rEmail })).status, 200);
+  const rId = (await call("GET", app("me"), { as: rEmail })).data.user.id;
+  const queue = async (as, q = "") => (await call("GET", app(`orgs/${orgA}/reviews${q}`), { as })).data.requests ?? [];
+  assert.equal((await queue(rEmail)).length, 0, "the request is not visible before the reviewer is a project member");
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.pm, body: { userId: rId, role: "reviewer" } })).status, 200);
+  const mine = await queue(rEmail);
+  assert.equal(mine.length, 1); assert.equal(mine[0].canDecide, true); assert.equal(mine[0].sha256, sha(b));
+  assert.equal((await queue(U.pm, `?project=${P1}`)).some((q) => q.id === req.data.requestId), true, "the PM's project queue");
+  assert.equal((await queue(U.craB, `?project=${P1}`)).some((q) => q.id === req.data.requestId), false, "site 02 does not see a site 01 draft's request");
+  const decide = (as, body) => call("POST", app(`orgs/${orgA}/reviews/${req.data.requestId}/decision`), { as, body });
+  // Only draft.approve decides; a CRA (even the requester) cannot; changes need a reason.
+  assert.equal((await decide(U.craA2, { decision: "approved" })).status, 403);
+  assert.equal((await decide(U.craA, { decision: "approved" })).status, 403);
+  assert.equal((await decide(rEmail, { decision: "maybe" })).status, 400);
+  assert.equal((await decide(rEmail, { decision: "changes_requested", note: " " })).status, 400);
+  assert.equal((await decide(rEmail, { decision: "changes_requested", note: "Add the reply route." })).status, 200);
+  assert.equal((await decide(rEmail, { decision: "approved" })).status, 409, "decided once");
+  assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${req.data.requestId}/withdraw`), { as: U.craA2 })).status, 409);
+  // A new request, withdrawn by its requester (nobody else can withdraw), then a third approved.
+  const r2 = await rr(U.craA2, {});
+  assert.equal(r2.status, 201);
+  assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r2.data.requestId}/withdraw`), { as: rEmail })).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r2.data.requestId}/withdraw`), { as: U.craA2 })).status, 200);
+  const r3 = await rr(U.craA2, {});
+  assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r3.data.requestId}/decision`), { as: rEmail, body: { decision: "approved" } })).status, 200);
+  const hist = (await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/review-requests`), { as: U.craA2 })).data.requests.map((q) => q.status);
+  assert.deepEqual(hist.sort(), ["approved", "changes_requested", "withdrawn"]);
+  // Approval is not release: the draft keeps its draft notice; the audit says what the approval is.
+  assert.match((await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/meta`), { as: U.craA2 })).data.notice, /Not approved, issued, released or transmitted/);
+  const ev = (await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events;
+  const approved = ev.find((e) => e.action === "review.approved" && e.target === d.versionId);
+  assert.ok(approved, "approval audited"); assert.match(JSON.stringify(approved.detail), /not release, issuance or transmission/);
+  for (const a of ["review.request", "review.changes_requested", "review.withdrawn"]) assert.ok(ev.some((e) => e.action === a), a);
+  // Losing access ends it: a reviewer removed from the organization sees no queue and cannot act.
+  const r4 = await rr(U.craA2, {});
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${rId}/status`), { as: U.owner, body: { status: "removed" } })).status, 200);
+  assert.equal((await call("GET", app(`orgs/${orgA}/reviews`), { as: rEmail })).status, 403);
+  assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r4.data.requestId}/decision`), { as: rEmail, body: { decision: "approved" } })).status, 404, "not found: existence is not revealed");
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);
