@@ -213,6 +213,23 @@ Placement follows the existing roadmap: no change to S3 or S4 acceptance; regist
 - **Reuse, not rebuild:** the Source View, Source Anchor, Pinned Source, Input Manifest and Direct Evidence capabilities, where applicable. In the current system these correspond to the case file registry with per-file SHA-256, the booked source snapshot, the run record's staged inputs (name, size, SHA-256, role, origin), exact location citations from the Think Technical Skills and Direct Evidence designation (S3).
 Placement follows the existing roadmap: initial structured citation support is considered during Clinical Intelligence Integration, evaluated during S4, and exposed through the product UI during Product Foundation. It does not alter the frozen Knowledge Stage 1 (J0/J1) evaluation or any S3 or S4 acceptance criterion.
 
+### Slice 2 (in development on branch `slice-2`; not deployed)
+
+- **Company Knowledge** ([ADR-68](decisions.md#adr-68-slice-2-increment-1-company-knowledge-library-2026-12-05)).
+  - Organization-scoped registry documents (SOPs, working files, templates): immutable versions with an effective date and an applicability statement.
+  - Owners and admins manage them (`knowledge.manage`); every active member reads them.
+  - A conversation pins the current version of a company document selected in the picker, so it reaches Think and the Writer through the ordinary conversation-source path, with a label.
+- **Formal review** ([ADR-69](decisions.md#adr-69-slice-2-increment-2-formal-review-requests-and-queues-and-the-agent-driven-knowledge-direction-2026-12-05)).
+  - A holder of `draft.share` requests a review of one shared draft version, pinned by id and digest, with an optional scope. No reference list or file roles are needed.
+  - Requests appear in My Workspace and in the project's Reviews queue, filtered by what each viewer may read.
+  - A Reviewer/QA (`draft.approve`) who is not the requester or the author decides once: approved, which is approval of that exact version and not release, or changes requested, with a reason.
+  - OrganizationStore schema v6 holds both: added columns plus the `review_requests` table.
+- **Direction (owner, 2026-12-05).**
+  - Manual document selection and explicit task-role assignment are interim mechanisms.
+  - The intended workflow is conversational: Think discovers the accessible Company, Project and Institution Knowledge and Operational Records, inspects them with the existing registry, Reader and retrieval capabilities, and decides each document's role for the task at hand.
+  - Roles are contextual, not stored on files. Manual selection remains an optional way to direct the agent.
+- **Local preview:** `npm run product:preview` runs the real Worker under the Node shim with synthetic seed data (127.0.0.1, in-memory).
+
 **Roadmap refresh (2026-12-03, proposed; not adopted).** S1 is in qualified closure. [Proposal section 9](research/mira-2-implementation-proposal.md#9-evidence-based-roadmap-refresh-2026-12-03) classifies capabilities and open observations under the owner's direction of capability sufficiency over premature perfection, and recommends this sequence:
 1. S2 (approve, revise, re-review), with a read-only Clinical Intelligence, Company Knowledge, Think Consultation and identity investigation in parallel;
 2. a decision gate, then minimal integration;

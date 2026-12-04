@@ -47,7 +47,16 @@ On `slice-2`, increment 1 is the **Company Knowledge library** (ADR-68):
 
 It also adds a local browser preview, `npm run product:preview`, with synthetic seed data at `http://127.0.0.1:8788/preview`.
 
-Not deployed or pushed; no paid calls. Next Slice 2 increment: the review request and queue on registered drafts (Judge with Company Knowledge), per plan §10.
+Owner accepted the Company Knowledge review. Corrected (`a317c38`): a stale picker gets a refresh instruction, and impossible dates are refused. Historical versions stay readable, and existing pins are unchanged.
+
+Increment 2, **formal review requests and queues** (ADR-69):
+- a shared draft version is submitted for review with an optional scope; no reference list or file roles are needed;
+- a Reviewer/QA approves the exact version (not release) or requests changes;
+- queues appear in My Workspace and in the project's Reviews tab.
+
+ADR-69 also records the owner's direction: agent-driven discovery of documents and contextual roles; manual selection is optional and interim.
+
+Not deployed or pushed; no paid calls. Next: Judge-assisted review on a request, with Company Knowledge discovered by the agent (ADR-57 path on registered drafts); then location approval, revision, re-review and release.
 
 **Previous resume point (2026-12-05): Product Foundation Slice 1 — implementation CLOSED; deployment preparation.**
 

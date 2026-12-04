@@ -315,3 +315,11 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **Company documents reach the Judge only through a later review workflow.** The Slice 2 review and approval workflow is not built yet.
 - **Sources are fixed when a conversation starts.** A new SOP version does not update existing conversations, which stay pinned to the version they selected.
 - **The local preview is not Cloudflare.** It uses in-memory storage and local identities, and Think and the Writer are unavailable. It is for browsing and workflow checks only.
+
+## Slice 2 increment 2: formal review requests (2026-12-05; branch `slice-2`, local only, ADR-69)
+
+- **Review is human only so far.** No Judge findings, Evidence Inspector, revision or re-review are attached to a request yet.
+- **Approval is not release.** No release, issuance or transmission step exists, and an approved draft still carries the draft notice.
+- **No notifications.** Requests appear in My Workspace and the project's Reviews tab only.
+- **Approval does not prove completeness.** It records a Reviewer/QA decision on one exact version, not a verification that the document is complete or correct.
+- **Document discovery is still manual.** Users choose documents for a conversation. Agent-driven discovery (ADR-69, decision 1) is the intended direction and is not built.
