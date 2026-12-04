@@ -911,6 +911,120 @@ if (VARIANT === "fixed") {
   });
 }
 
+// ---- cancellation while the container or prompt has not started (2026-12-04): owner abort must end the run at once, settle once, and never let a late start continue it
+if (VARIANT === "fixed") {
+  const waiting = async (name, over = {}) => {
+    const m = makeAgent({}, name);
+    globalThis.__harness = { pending: [{ operationId: name, status: "queued" }], abortWithdraws: true, ...over }; // abortWithdraws: the harness drops the withdrawn operation, as the real one does
+    settleLog.length = 0;
+    const started = m.agent.startStudio(name, REQ, { caseId: "case-x", limitUsd: 1 });
+    return { ...m, started };
+  };
+  const ended = async (m, name) => { const r = await m.s.api.get("run"); return { status: r?.status, outcome: r?.outcome, execution: r?.execution, settles: settleLog.length, settle: settleLog[0] ? { runId: settleLog[0][0], ...settleLog[0][1] } : null, withdrew: CALLS.some((c) => c[0] === "abort" && c[1] === name) }; };
+  for (const name of ["run-1", "judge-j1", "rev-r1"]) {
+    await scenario(`cancel before start: ${name} (Writer, Judge and Revision share one path) ends at once, settles $0 once, withdraws the queued prompt`, { fixed: {
+      status: "settled", outcome: "aborted", execution: { status: "unanswered", reason: "aborted" }, settles: 1,
+      settle: { runId: name, costUsd: 0, started: false, uncertain: false, outcome: "aborted_before_start" }, withdrew: true, aborted: true, promptly: true, bgDone: true } }, async () => {
+      const m = await waiting(name);
+      await m.started;
+      const t0 = Date.now();
+      const aborted = await m.agent.abort();
+      await Promise.allSettled(m.bg); // the staging loop observes the terminal record and returns
+      return { ...(await ended(m, name)), aborted, promptly: Date.now() - t0 < 3000, bgDone: true };
+    });
+  }
+  await scenario("cancel before start: two concurrent cancellations settle once", { fixed: { settles: 1, outcome: "aborted", both: [true, true] } }, async () => {
+    const m = await waiting("run-1");
+    await m.started;
+    const both = await Promise.all([m.agent.abort(), m.agent.abort()]);
+    await Promise.allSettled(m.bg);
+    const e = await ended(m, "run-1");
+    return { settles: e.settles, outcome: e.outcome, both };
+  });
+  await scenario("race: the prompt reached the container (operation running) -> the running-execution path, no early settlement", { fixed: { outcome: null, status: "staging", settles: 0, abortAll: true, aborted: true } }, async () => {
+    const m = makeAgent();
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "running" }] };
+    settleLog.length = 0;
+    await m.s.api.put("run", claudeRec({ status: "staging", execution: { status: "pending" }, caseId: "case-x", limitUsd: 1, timings: { createdAt: 1, submittedAt: 2, harnessSubmitAt: 2 } }));
+    const aborted = await m.agent.abort();
+    const r = await m.s.api.get("run");
+    return { outcome: r.outcome ?? null, status: r.status, settles: settleLog.length, abortAll: CALLS.some((c) => c[0] === "abort" && c[1] === undefined), aborted };
+  });
+  await scenario("race: inputs already staged (status running) -> not cancelled before start", { fixed: { status: "running", outcome: null, settles: 0 } }, async () => {
+    const m = makeAgent();
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "queued" }] };
+    settleLog.length = 0;
+    await m.s.api.put("run", claudeRec({ status: "running", execution: { status: "pending" }, caseId: "case-x", limitUsd: 1, timings: { createdAt: 1, submittedAt: 2, harnessSubmitAt: 2, stagedAt: 3 } }));
+    await m.agent.abort();
+    const r = await m.s.api.get("run");
+    return { status: r.status, outcome: r.outcome ?? null, settles: settleLog.length };
+  });
+  await scenario("race: cancelled while harness.submit is still starting the container; the late submit failure cannot re-settle or overwrite", { fixed: { settles: 1, outcome: "aborted", lateStartReturned: "settled", settleOutcome: "aborted_before_start" } }, async () => {
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const m = makeAgent();
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "queued" }], abortWithdraws: true, submitGate: gate, submitThrows: "container start failed late" };
+    settleLog.length = 0;
+    const start = m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).then((r) => r.status, (e) => `threw:${e.message}`);
+    await new Promise((r) => setTimeout(r, 20)); // start() is blocked inside submit; the run record already exists
+    await m.agent.abort();
+    release();
+    const lateStartReturned = await start;
+    await Promise.allSettled(m.bg);
+    const r = await m.s.api.get("run");
+    return { settles: settleLog.length, outcome: r.outcome, lateStartReturned, settleOutcome: settleLog[0]?.[1].outcome };
+  });
+  await scenario("late submit SUCCESS after cancellation: the run stays aborted, settles once, and the late prompt is withdrawn again", { fixed: { settles: 1, outcome: "aborted", lateStartReturned: "settled", withdrawCalls: 2 } }, async () => {
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const m = makeAgent();
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "queued" }], abortWithdraws: true, submitGate: gate };
+    settleLog.length = 0;
+    const start = m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).then((r) => r.status, (e) => `threw:${e.message}`);
+    await new Promise((r) => setTimeout(r, 20));
+    await m.agent.abort();
+    globalThis.__harness.pending = [{ operationId: "run-1", status: "queued" }]; // the late enqueue re-creates the operation
+    release();
+    const lateStartReturned = await start;
+    await Promise.allSettled(m.bg);
+    const r = await m.s.api.get("run");
+    return { settles: settleLog.length, outcome: r.outcome, lateStartReturned, withdrawCalls: CALLS.filter((c) => c[0] === "abort" && c[1] === "run-1").length };
+  });
+  await scenario("withdrawal NOT confirmed (the operation is still open): the run is not settled; once the harness withdraws it, one retry settles once", { fixed: { first: { returned: true, settles: 0, outcome: null, status: "staging", stops: 0 }, retry: { returned: true, settles: 1, outcome: "aborted" } } }, async () => {
+    const m = await waiting("run-1", { abortWithdraws: false });
+    await m.started;
+    const returned = await m.agent.abort();
+    const r1 = await m.s.api.get("run");
+    const first = { returned, settles: settleLog.length, outcome: r1.outcome ?? null, status: r1.status, stops: CALLS.filter((c) => c[0] === "stop").length };
+    globalThis.__harness.abortWithdraws = true;
+    const returned2 = await m.agent.abort();
+    await Promise.allSettled(m.bg);
+    const r2 = await m.s.api.get("run");
+    return { first, retry: { returned: returned2, settles: settleLog.length, outcome: r2.outcome } };
+  });
+  await scenario("withdrawal TIMES OUT (the harness hangs): the run stays open and unsettled; a later confirmed withdrawal settles once", { fixed: { hung: { settles: 0, outcome: null }, retry: { settles: 1, outcome: "aborted" } } }, async () => {
+    const m = await waiting("run-1", { abortHangs: true });
+    await m.started;
+    await m.agent.abort(); // bounded: returns after the withdrawal wait, without settling
+    const r1 = await m.s.api.get("run");
+    const hung = { settles: settleLog.length, outcome: r1.outcome ?? null };
+    globalThis.__harness.abortHangs = false; globalThis.__harness.abortWithdraws = true;
+    await m.agent.abort();
+    await Promise.allSettled(m.bg);
+    const r2 = await m.s.api.get("run");
+    return { hung, retry: { settles: settleLog.length, outcome: r2.outcome } };
+  });
+  await scenario("cancellation is honoured by the staging loop itself (abort recorded, no direct finish): ends without waiting for the deadline", { fixed: { outcome: "aborted", settles: 1, promptly: true } }, async () => {
+    const m = await waiting("run-1");
+    await m.started;
+    await m.s.api.put("abortRequested", { at: Date.now() }); // e.g. the abort RPC was lost after recording the request
+    const t0 = Date.now();
+    await Promise.allSettled(m.bg);
+    const r = await m.s.api.get("run");
+    return { outcome: r.outcome, settles: settleLog.length, promptly: Date.now() - t0 < 3000 };
+  });
+}
+
 const failed = rows.filter((x) => !x).length;
 console.log(`\n${rows.length - failed}/${rows.length} scenarios matched the expectation for the ${VARIANT.toUpperCase()} tree`);
 process.exit(failed ? 1 : 0);

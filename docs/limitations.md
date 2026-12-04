@@ -21,6 +21,10 @@ Classified as **confirmed defect**, **accepted limitation** or **to investigate*
 | Experiment 1 evaluator disagreements (A2, S1-03 and A-false); GPT inconsistency on byte-identical drafts | Unresolved (owner adjudication) | [Results](experiments/taska-direct-evidence-review-01-results.md) |
 
 
+## Existing evidence-integrity issue (recorded 2026-12-04, not investigated)
+`npm run test:e1-preservation` fails on this machine: `raw/T01.json` does not match its recorded SHA-256 (actual `dba64aaa…`, expected `e7d0db2c…`). It fails identically with the 2026-12-04 changes stashed, so it predates them. The historical E1 evidence was not modified and the cause (local copy, transfer or line endings) is unknown. Follow the transfer and verification procedure in the [handoff](handoff.md#milestones-and-evidence) before relying on this suite.
+
+
 ## Original-document workspace
 
 - Original PDF, DOCX and XLSX reading is implemented. The owner-confirmed standalone preview passed all seven local acceptance items. The prebuilt reader's image, parser privilege drop, staged hashes, real selections, reuse and termination are Cloudflare runtime verified on SIM-DAL. Recovery verified Luna usage, a source-linked brief and authenticated workbook delivery. The workbook omitted the required typed target date and failed clinical acceptance. [Originals owner procedure](experiments/original-document-owner-test.md) · [Recovery result](experiments/sim-dal-recovery-results.md)

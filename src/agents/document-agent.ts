@@ -38,6 +38,7 @@ const MAX_INPUT_BYTES = WRITER_INPUT_BYTES;
 const MAX_INPUT_FILES = WRITER_INPUT_FILES;
 const POLL_MS = 500; // staging wait: short so the running-state timestamp is close to the truth
 const STAGE_DEADLINE_MS = 20 * 60 * 1000;
+const CANCEL_WITHDRAW_MS = 5_000; // upper bound on waiting for the harness while cancelling a run that has not started
 
 // EXPERIMENT (agents@0.34.1, relies on harness internals): a run DO may start from the setup snapshot of a "template" DO
 // instead of re-running setup. The harness keeps the snapshot record in the object's own storage under this key; the record is
@@ -499,11 +500,15 @@ export class DocumentAgent extends DurableObject<Env> {
     const armed = await this.#save({ ...rec, timings: { ...rec.timings, seeded, harnessSubmitAt: Date.now() } });
     try {
       await this.harness.submit(prompt(runId, req.task, roleOf(this.ctx.id.name)), { operationId: runId });
+      const late = await this.ctx.storage.get<RunRecord>("run");
+      if (late && isTerminal(late)) { await this.#withdrawQueued(runId); return late; } // cancelled while the submit was pending: make sure its prompt cannot run
       await this.guard.arm(Date.now() + GUARD_TICK_MS);
     } catch (e) {
       // After this point a model process may exist and the guard may not be armed: stop it, and account for it as UNCERTAIN spend.
       await this.harness.abort({ operationId: runId }).catch(() => undefined);
-      await this.#finish((await this.ctx.storage.get<RunRecord>("run")) ?? armed, { outcome: "failed", label: "start_failed_after_submit", patch: { status: "failed", execution: { status: "unanswered", reason: `start failed after submission: ${(e as Error).message.slice(0, 160)}` } } });
+      const ended = await this.ctx.storage.get<RunRecord>("run");
+      if (ended && isTerminal(ended)) { await this.#withdrawQueued(runId); return ended; } // cancelled while the submit was pending: already ended and accounted once
+      await this.#finish(ended ?? armed, { outcome: "failed", label: "start_failed_after_submit", patch: { status: "failed", execution: { status: "unanswered", reason: `start failed after submission: ${(e as Error).message.slice(0, 160)}` } } });
       throw e;
     }
     this.ctx.waitUntil(this.#drive());
@@ -725,7 +730,50 @@ export class DocumentAgent extends DurableObject<Env> {
   async abort(): Promise<boolean> {
     const rec = await this.ctx.storage.get<RunRecord>("run");
     if (rec && !isTerminal(rec)) await this.ctx.storage.put("abortRequested", { at: Date.now() }); // lets the end path tell an owner abort from a completed run
+    if ((await this.#cancelBeforeStart()) !== "not_applicable") return true; // ended, or recorded and retried until the withdrawal is confirmed
     return this.harness.abort({ operationId: undefined });
+  }
+
+  /**
+   * Owner cancellation of a run that has not started: the prompt is still queued (container not up, not ready, or not yet staged).
+   * It ends the run here, at once, instead of waiting for the staging deadline: the queued prompt is withdrawn (a container that starts
+   * later finds nothing to run), the reservation is settled at zero exactly once (the ledger keeps the first report), and the run is
+   * terminal "aborted". Returns false, changing nothing, when the run is terminal, was never asked to stop, or has started: a prompt
+   * delivered to the container (operation "running") or inputs already staged keep the running-execution path (harness abort, then collection).
+   * The run is settled ONLY once the withdrawal is confirmed (the prompt is no longer an open operation of the harness). If the harness
+   * does not confirm in time ("unconfirmed"), the run stays open and unsettled, with the abort request recorded: the staging loop and the
+   * guard job retry, so a prompt that is still queued can never start after the reservation was settled.
+   */
+  #cancelBeforeStart(): Promise<"ended" | "unconfirmed" | "not_applicable"> {
+    this.#cancelling ??= this.#cancelBeforeStartOnce().finally(() => { this.#cancelling = null; });
+    return this.#cancelling;
+  }
+
+  async #cancelBeforeStartOnce(): Promise<"ended" | "unconfirmed" | "not_applicable"> {
+    const startable = (r: RunRecord | undefined): r is RunRecord => !!r && !isTerminal(r) && r.status === "staging" && !r.timings.stagedAt;
+    if (!startable(await this.ctx.storage.get<RunRecord>("run")) || !(await this.ctx.storage.get("abortRequested"))) return "not_applicable";
+    const runId = this.ctx.id.name!;
+    const op = (await this.harness.pending().catch(() => [])).find((p) => p.operationId === runId);
+    if (op?.status === "running") return "not_applicable"; // delivered to the container: the running path ends it
+    // Withdraw the queued prompt so a late-starting container cannot run it, and confirm it. Never settle on an unconfirmed withdrawal.
+    if (!(await this.#withdrawQueued(runId))) return "unconfirmed";
+    // Only now (the prompt can no longer be delivered) is it safe to stop a container that did come up: stop() would restart one for a queued prompt.
+    if (this.ctx.container?.running) await Promise.race([this.harness.stop().catch(() => undefined), new Promise((r) => setTimeout(r, CANCEL_WITHDRAW_MS))]);
+    // Re-read after the last external wait: staging may have completed, or another path ended the run, in the meantime.
+    const cur = await this.ctx.storage.get<RunRecord>("run");
+    if (!startable(cur)) return "not_applicable";
+    await this.#finish(cur, { outcome: "aborted", label: "aborted_before_start", neverRan: true,
+      patch: { status: "settled", execution: { status: "unanswered", reason: "aborted" }, timings: { ...cur.timings, settledAt: Date.now() } } });
+    return "ended";
+  }
+  #cancelling: Promise<"ended" | "unconfirmed" | "not_applicable"> | null = null;
+
+  /** Withdraw this run's queued prompt and confirm it: true only when the harness no longer lists it as an open operation. Bounded; never throws. */
+  async #withdrawQueued(runId: string): Promise<boolean> {
+    const bounded = <T>(p: Promise<T>): Promise<T | "timeout"> => Promise.race([p, new Promise<"timeout">((r) => setTimeout(() => r("timeout"), CANCEL_WITHDRAW_MS))]);
+    await bounded(this.harness.abort({ operationId: runId }).catch(() => undefined));
+    const left = await bounded(this.harness.pending().catch(() => "timeout" as const));
+    return Array.isArray(left) && !left.some((p) => p.operationId === runId);
   }
 
   // ---- internals -----------------------------------------------------------------------------------
@@ -770,19 +818,29 @@ export class DocumentAgent extends DurableObject<Env> {
       const deadline = Date.now() + STAGE_DEADLINE_MS;
       let open = true;
       for (;;) {
+        const now = await this.ctx.storage.get<RunRecord>("run");
+        if (!now || isTerminal(now)) return; // ended meanwhile (owner cancellation): never continue a finished run
+        if ((await this.#cancelBeforeStart()) !== "not_applicable") return; // honoured while waiting for the container or prompt; unconfirmed withdrawals are retried by the guard job
         const pending = (await this.harness.pending()).find((p) => p.operationId === runId);
         open = !!pending;
         if (pending?.status === "running") await this.#mark({ runningObservedAt: Date.now() });
         if (!pending || pending.status === "running") break;
-        if (Date.now() > deadline) return void (await this.#fail("container did not start in time", null, { outcome: "not_started", neverRan: true }));
+        if (Date.now() > deadline) {
+          // Withdraw the queued prompt first, so a container that starts after this verdict cannot run it. Unconfirmed: stay open, retried.
+          if (!(await this.#withdrawQueued(runId))) return;
+          return void (await this.#fail("container did not start in time", null, { outcome: "not_started", neverRan: true }));
+        }
         await new Promise((r) => setTimeout(r, POLL_MS));
       }
       if (open) {
         const err = await stage();
+        const after = await this.ctx.storage.get<RunRecord>("run");
+        if (!after || isTerminal(after)) return; // ended while staging: do not overwrite or continue it
         if (err) {
           await this.harness.abort({ operationId: runId });
           return void (await this.#fail(err, err, { outcome: "failed", neverRan: false }));
         }
+        if (await this.ctx.storage.get("abortRequested")) await this.harness.abort({ operationId: runId }).catch(() => undefined); // asked to stop during staging
       }
     }
 
@@ -804,6 +862,7 @@ export class DocumentAgent extends DurableObject<Env> {
     } finally {
       await stream.stop();
     }
+    { const ended = await this.ctx.storage.get<RunRecord>("run"); if (!ended || isTerminal(ended)) return; } // cancelled before start while waiting: already ended and accounted
     if (result.status === "unanswered" && result.reason === "container_unavailable" && (await this.ctx.storage.get<RunRecord>("run"))?.timings.seeded === "attempted") {
       // A seeded start failed. Count it; the template is dropped only after repeated failures. No automatic retry of this run.
       await this.env.DocumentAgent.getByName(TEMPLATE_NAME).templateReportFailure().catch(() => undefined);
