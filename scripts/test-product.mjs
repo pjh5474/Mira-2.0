@@ -1261,24 +1261,107 @@ await test("Final PF-03: blocked-result text is issued under ONE final organizat
   }
   // The reviewer's sequence: a revocation lands right after the first final check. One decision covers the response: it is either
   // authorized as a whole (decided before the revocation) or withheld as a whole, never one report from before and one from after.
-  const real = store.agentAccess;
-  let decisions = 0;
-  store.agentAccess = async function (...a) {
-    const r = await real.apply(this, a);
-    if (a[2]?.purpose === "delivery") { decisions++; store.ctx.storage.sql.exec("UPDATE conversations SET exec_gen = exec_gen + 1 WHERE id = ?", x.cid); }
+  // ADR-67: the final decision is the response's last conversation check (the first is the initial access); no separate delivery RPC.
+  const realC = store.conversationAccess, realA = store.agentAccess;
+  let checks = 0, deliveryChecks = 0;
+  store.conversationAccess = async function (...a) {
+    const r = await realC.apply(this, a);
+    if (++checks === 2) store.ctx.storage.sql.exec("UPDATE conversations SET exec_gen = exec_gen + 1 WHERE id = ?", x.cid);
     return r;
   };
+  store.agentAccess = async function (...a) { if (a[2]?.purpose === "delivery") deliveryChecks++; return realA.apply(this, a); };
   let v1;
-  try { v1 = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data; } finally { store.agentAccess = real; }
-  assert.equal(decisions, 1, "one final organization decision for the assembled response");
+  try { v1 = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data; } finally { store.conversationAccess = realC; store.agentAccess = realA; }
+  assert.equal(checks, 2, "the initial access and ONE final decision"); assert.equal(deliveryChecks, 0, "a separate delivery authorization RPC");
   const texts = v1.proposals.map((p) => p.draft?.blockingConflicts?.text ?? null);
   assert.deepEqual(texts, ["CONFLICT-REPORT-0", "CONFLICT-REPORT-1"], JSON.stringify(texts));
   // After the revocation (generation changed), the next response withholds both, keeping state and digest.
   const v2 = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data;
+  // The conversation itself is still authorized: its ordinary content stays; only the stale-generation reports are withheld.
+  assert.ok(v2.conversation && Array.isArray(v2.sources) && v2.sources.length > 0 && Array.isArray(v2.turns) && v2.proposals.length === 2);
   for (const p of v2.proposals) {
     assert.equal(p.draft.state, "blocked"); assert.equal(p.draft.blockingConflicts.text, null); assert.match(p.draft.blockingConflicts.sha256, /^[0-9a-f]{64}$/);
   }
   assert.ok(!JSON.stringify(v2).includes("CONFLICT-REPORT-"));
+});
+
+await test("Complete PF-03: a conversation denial at the final decision returns only the denial (no history, sources, proposals or reports)", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  const s = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+  assert.equal(s.status, 202);
+  completeRun(s.data.runId, x.caseId, { "blocking-conflicts.md": new TextEncoder().encode("DENIED-CONFLICT-TEXT") });
+  await env.CaseLedger.getByName(x.caseId).settle(s.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  const ok = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data;
+  assert.equal(ok.proposals[0].draft.blockingConflicts.text, "DENIED-CONFLICT-TEXT", "control: delivered while authorized");
+  // Project access is withdrawn after the response content was loaded, immediately before the final decision.
+  const sql = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
+  const member = sql("SELECT * FROM project_members WHERE project_id = ? AND user_id = ?", P1, id.craA2)[0];
+  const realC = store.conversationAccess;
+  let checks = 0;
+  store.conversationAccess = async function (...a) {
+    if (++checks === 2) sql("DELETE FROM project_members WHERE project_id = ? AND user_id = ?", P1, id.craA2);
+    return realC.apply(this, a);
+  };
+  let r;
+  try { r = await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 }); }
+  finally {
+    store.conversationAccess = realC;
+    const cols = Object.keys(member);
+    sql(`INSERT INTO project_members (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`, ...cols.map((c) => member[c]));
+  }
+  assert.equal(checks, 2);
+  assert.notEqual(r.status, 200, JSON.stringify(r.data).slice(0, 300));
+  assert.deepEqual(Object.keys(r.data).filter((k) => !["error", "reason"].includes(k)), [], JSON.stringify(r.data).slice(0, 300));
+  const text = JSON.stringify(r.data);
+  for (const needle of ["DENIED-CONFLICT-TEXT", "turns", "sources", "proposals", docs.template.versionId, x.pid]) assert.ok(!text.includes(needle), `denial leaks ${needle}`);
+  // The reviewer's interleaving on 32488bf/3b4603c: a revocation after the response's conversation check but before a later delivery
+  // check. The response must be ONE decision: either the denial alone or the complete authorized response, never conversation content
+  // returned under a conversation denial. (Now there is no later check; the response is decided by its single final decision.)
+  const y = await readyConversation(U.craA2, [docs.template.versionId]);
+  const s2 = await call("POST", app(`orgs/${orgA}/conversations/${y.cid}/production/${y.pid}`), { as: U.craA2, body: startBody(y) });
+  completeRun(s2.data.runId, y.caseId, { "blocking-conflicts.md": new TextEncoder().encode("LATE-CONFLICT-TEXT") });
+  await env.CaseLedger.getByName(y.caseId).settle(s2.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  const realA = store.agentAccess;
+  store.agentAccess = async function (...a) {
+    if (a[2]?.purpose === "delivery") sql("DELETE FROM project_members WHERE project_id = ? AND user_id = ?", P1, id.craA2);
+    return realA.apply(this, a);
+  };
+  let r2;
+  try { r2 = await call("GET", app(`orgs/${orgA}/conversations/${y.cid}`), { as: U.craA2 }); }
+  finally {
+    store.agentAccess = realA;
+    if (!sql("SELECT 1 FROM project_members WHERE project_id = ? AND user_id = ?", P1, id.craA2).length) {
+      const cols = Object.keys(member);
+      sql(`INSERT INTO project_members (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`, ...cols.map((c) => member[c]));
+    }
+  }
+  const denied = r2.status !== 200;
+  if (denied) assert.ok(!("proposals" in r2.data) && !("turns" in r2.data) && !("sources" in r2.data), "conversation content returned under a denial");
+  else assert.equal(r2.data.proposals[0].draft.blockingConflicts.text, "LATE-CONFLICT-TEXT", "a mixed response: content issued, report withheld by a later denial");
+});
+
+await test("Complete PF-03: the status-only classification reads no result content (Product Think's path); the full result does (Studio control)", async () => {
+  const { productionStatus, productionResult } = await import("../src/studio/document-production.ts");
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  const s = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+  assert.equal(s.status, 202);
+  completeRun(s.data.runId, x.caseId, { "note.docx": docx(["Synthetic note"]), "notes.md": new TextEncoder().encode("specialist notes"),
+    "required-content.json": new TextEncoder().encode(JSON.stringify({ items: [] })) });
+  const L = env.CaseLedger.getByName(x.caseId);
+  await L.settle(s.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  const state = await L.view(), proposal = (await L.documentProposals()).find((p) => p.runId === x.proposal.runId || p.sha256 === x.proposal.sha256);
+  const gets = [];
+  const spy = { ...env, MIRA_FILES: { ...env.MIRA_FILES, get: async (k, ...o) => { gets.push(k); return env.MIRA_FILES.get(k, ...o); }, head: (...a) => env.MIRA_FILES.head(...a) } };
+  assert.deepEqual(await productionStatus(spy, state, proposal), { state: "succeeded", runId: s.data.runId });
+  assert.deepEqual(gets, [], `status read result content: ${gets.join(", ")}`);
+  const full = await productionResult(spy, state, proposal);
+  assert.equal(full.state, "succeeded"); assert.equal(full.findings, "specialist notes");
+  assert.ok(gets.length >= 2, "control: the full result loads the notes and the required-content report");
+  // Blocked and other states classify identically.
+  completeRun(s.data.runId, x.caseId, { "blocking-conflicts.md": new TextEncoder().encode("conflict") });
+  gets.length = 0;
+  assert.equal((await productionStatus(spy, state, proposal)).state, "blocked"); assert.deepEqual(gets, []);
 });
 
 await test("Final PF-03: Product Writer output is not readable through the Reader by Think and is never reused raw as a prior draft", async () => {

@@ -17,7 +17,7 @@ import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilitie
 import { startUtility } from "../utilities/service";
 import { clinicalSkillEntries, technicalSkillEntries } from "../utilities/skill-files";
 import { approvedSkillSource, SkillDraftInput } from "../studio/authored-skills";
-import { documentProductionEnabled, ProductionInput, productionResult, productionScope, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../studio/document-production";
+import { documentProductionEnabled, ProductionInput, productionResult, productionScope, productionStatus, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../studio/document-production";
 import { TASK_SKILLS } from "../tasks/skills";
 import { executionPolicy, workerVersion } from "../runtime/execution-policy";
 import { checkStagedSet, mergeProposalFiles, REQUEST_NAME, resolveProductionBinding, type ProposalFile } from "../studio/output-binding";
@@ -432,11 +432,11 @@ export class ProjectAgent extends Think<Env> {
             if (own) return own;
             const proposal = allowed.find((entry) => proposalIdOf(entry) === proposalId);
             if (!proposal) return { error: "No matching proposal in this case" };
+            // PF-03 (ADR-66, ADR-67): in a Product conversation Think gets the production status only, decided before any result content is
+            // loaded. A draft selection is refused first; the status comes from the classification alone (no draft, notes or report reads).
+            if (product && selection) return { error: "draft_not_inspectable", detail: "Writer drafts are reviewed by the user in the Product document view, not by Think", proposalId };
+            if (product) return { proposalId, output: proposal.output, state: (await productionStatus(this.env, state, proposal)).state };
             const result = await productionResult(this.env, state, proposal);
-            // PF-03 (ADR-66): in a Product conversation Think sees the production status only. Writer content (draft, notes, required-content
-            // report) reaches the user through the Product registry, never Think, and no draft is read through the Reader.
-            if (product) return selection ? { error: "draft_not_inspectable", detail: "Writer drafts are reviewed by the user in the Product document view, not by Think", proposalId, state: result.state }
-              : { proposalId, output: proposal.output, state: result.state };
             if (selection && result.state === "succeeded") {
               if (!this.#originals(row)) return { error: "originals_disabled", detail: "Enable originals to inspect the delivered DOCX", file: result.file };
               if (result.file.size > ORIGINAL_FILE_BYTES) return { error: "artifact_too_large", detail: "Think can inspect DOCX files up to 8 MiB", file: result.file };

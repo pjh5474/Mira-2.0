@@ -394,17 +394,16 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     const body = () => ({ conversation: access.conversation, sources: access.sources, turns: history,
       proposals: proposals.map((pr) => ({ ...pr, cancellable: !!(pr.productionRunId && cancellable[pr.productionRunId]), draft: drafts[proposalIdOf(pr as never)] ?? null, execution: execution[proposalIdOf(pr as never)] ?? null })),
       usage: { think: summary("think"), writer: summary("writer"), note: "estimates from the case ledger; unknownSpendRuns are not zero" }, notice: DRAFT_NOTICE });
-    const fenced = await deliver(json(body()));
-    if (fenced.status !== 200) return fenced;
-    // PF-03 (ADR-66): Writer result text (blocking-conflicts reports) is issued under ONE final organization decision for the whole response,
-    // taken after every other I/O; each report's admitted generation is compared with the generation of that decision, and the response
-    // is serialized once, with no later await. A withheld result keeps its state and digest, not its text.
+    // PF-03 (ADR-66, ADR-67): ONE final organization decision for the whole response (the existing delivery fence), taken after every other
+    // I/O. A conversation denial returns only the denial. An allowed conversation keeps its ordinary content, and each Writer report is
+    // issued only when its admitted generation equals the generation of that same decision. Serialized once, with no later await.
+    const decision = await org.conversationAccess(userId, conversationId, action);
+    if (!decision.ok) return out(decision);
     const blocked = (Object.values(drafts) as { state?: string; execGen?: number; blockingConflicts?: { text: string | null; note?: string } }[]).filter((d) => d.state === "blocked");
-    const decision = blocked.some((d) => d.blockingConflicts?.text) ? await org.agentAccess(userId, conversationId, { purpose: "delivery" }).catch(() => null) : null;
     for (const d of blocked) {
       const gen = d.execGen;
       delete d.execGen;
-      if (d.blockingConflicts?.text && !(decision?.ok && gen !== undefined && gen === decision.execGen)) {
+      if (d.blockingConflicts?.text && !(gen !== undefined && gen === decision.execGen)) {
         d.blockingConflicts = { ...d.blockingConflicts, text: null, note: "withheld: execution authorization was withdrawn after this run was approved" };
       }
     }

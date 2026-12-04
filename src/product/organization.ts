@@ -586,7 +586,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * after the operation's work and before its result is delivered (PF-03).
    */
   async conversationAccess(actor: string, conversationId: string, action: "assistant.use" | "execution.approve" = "assistant.use") {
-    const c = this.#one<{ id: string; project_id: string; user_id: string; case_id: string; title: string; status: string; status_reason: string | null }>("SELECT * FROM conversations WHERE id = ?", conversationId);
+    const c = this.#one<{ id: string; project_id: string; user_id: string; case_id: string; title: string; status: string; status_reason: string | null; exec_gen: number }>("SELECT * FROM conversations WHERE id = ?", conversationId);
     if (!c || c.user_id !== actor || c.status === "deleted") return NOT_FOUND;
     if (c.status === "locked") return { ok: false as const, status: 409 as const, error: "conversation locked", reason: c.status_reason };
     const revoked = this.#revocation(c);
@@ -596,7 +596,8 @@ export class OrganizationStore extends DurableObject<Env> {
     }
     if (action !== "assistant.use" && !projectAllows(this.#member(c.project_id, actor)!.role, action)) return DENIED;
     const sources = this.#sql<{ version_id: string; name: string; role: string }>("SELECT version_id, name, role FROM conversation_sources WHERE conversation_id = ? ORDER BY name", conversationId);
-    return { ok: true as const, conversation: { id: c.id, projectId: c.project_id, caseId: c.case_id, title: c.title }, sources: sources.map((s) => ({ versionId: s.version_id, name: s.name, role: s.role })) };
+    return { ok: true as const, conversation: { id: c.id, projectId: c.project_id, caseId: c.case_id, title: c.title }, sources: sources.map((s) => ({ versionId: s.version_id, name: s.name, role: s.role })),
+      execGen: Number(c.exec_gen) };
   }
 
   /**

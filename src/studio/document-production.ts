@@ -104,7 +104,45 @@ export function readyProposal(state: CaseState, proposal: ProductionProposal) {
     run.task === "clinical-workspace" && run.outcome === "answered" && run.settled && !run.unreconciled && !run.uncertain);
 }
 
+/**
+ * The existing result classification, without loading result content: Product Think's status-only path (ADR-67). It reads the run record
+ * and the output object's metadata; it never reads or decodes the draft, specialist notes, required-content or conflict reports.
+ */
+export async function productionStatus(env: Env, state: CaseState, proposal: ProductionProposal) {
+  const r = await classifyProduction(env, state, proposal);
+  return r.state === "verified" ? { state: "succeeded" as const, runId: r.runId } : { state: r.state, ...("runId" in r ? { runId: r.runId } : {}) };
+}
+
 export async function productionResult(env: Env, state: CaseState, proposal: ProductionProposal) {
+  const r = await classifyProduction(env, state, proposal);
+  if (r.state !== "verified") return r;
+  const { runId: id, record, notes, output, artifacts, expectedPrefix } = r;
+  // The Writer's required-content ledger: a report for review, read as text here; the product assesses it against the document.
+  const required = artifacts.find((item) => item.name === REQUIRED_CONTENT_FILE);
+  let requiredContentReport: string | null = null;
+  if (required?.r2Key.startsWith(expectedPrefix) && required.size <= 200_000) {
+    const stored = await env.MIRA_FILES.get(required.r2Key);
+    const bytes = stored?.size === required.size ? await stored.arrayBuffer() : undefined;
+    if (bytes && await sha256Hex(new Uint8Array(bytes)) === required.sha256) {
+      try { requiredContentReport = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { /* unreadable: not reported */ }
+    }
+  }
+  let findings: string | null = null;
+  if (notes?.r2Key.startsWith(expectedPrefix) && notes.size <= 8192) {
+    const stored = await env.MIRA_FILES.get(notes.r2Key);
+    const bytes = stored?.size === notes.size ? await stored.arrayBuffer() : undefined;
+    if (bytes && await sha256Hex(new Uint8Array(bytes)) === notes.sha256) {
+      try { findings = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { /* Unreadable notes remain unavailable. */ }
+    }
+  }
+  const file = { name: output.name, sha256: output.sha256, size: output.size,
+    downloadPath: `/api/studio/cases/${state.id}/runs/${id}/artifacts/${encodeURIComponent(output.name)}` };
+  return { state: "succeeded" as const, runId: id, file, findings, requiredContentReport, outputKey: output.r2Key, verification: record.verification ?? null,
+    previewable: !!output.previewKey, simulated: record.runtime === "echo" };
+}
+
+/** Classification only: run state, record and output identity (object metadata). No result content is read here. */
+async function classifyProduction(env: Env, state: CaseState, proposal: ProductionProposal) {
   const entry = productionAttempts(state, proposalIdOf(proposal), proposal.sha256).at(-1);
   if (!entry) return { state: "pending" as const };
   const id = entry.runId;
@@ -131,28 +169,7 @@ export async function productionResult(env: Env, state: CaseState, proposal: Pro
   if (storedOutput?.size !== output.size || storedOutput.customMetadata?.sha256 !== output.sha256) {
     return { state: "missing_output" as const, runId: id };
   }
-  // The Writer's required-content ledger: a report for review, read as text here; the product assesses it against the document.
-  const required = artifacts.find((item) => item.name === REQUIRED_CONTENT_FILE);
-  let requiredContentReport: string | null = null;
-  if (required?.r2Key.startsWith(expectedPrefix) && required.size <= 200_000) {
-    const stored = await env.MIRA_FILES.get(required.r2Key);
-    const bytes = stored?.size === required.size ? await stored.arrayBuffer() : undefined;
-    if (bytes && await sha256Hex(new Uint8Array(bytes)) === required.sha256) {
-      try { requiredContentReport = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { /* unreadable: not reported */ }
-    }
-  }
-  let findings: string | null = null;
-  if (notes?.r2Key.startsWith(expectedPrefix) && notes.size <= 8192) {
-    const stored = await env.MIRA_FILES.get(notes.r2Key);
-    const bytes = stored?.size === notes.size ? await stored.arrayBuffer() : undefined;
-    if (bytes && await sha256Hex(new Uint8Array(bytes)) === notes.sha256) {
-      try { findings = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { /* Unreadable notes remain unavailable. */ }
-    }
-  }
-  const file = { name: output.name, sha256: output.sha256, size: output.size,
-    downloadPath: `/api/studio/cases/${state.id}/runs/${id}/artifacts/${encodeURIComponent(output.name)}` };
-  return { state: "succeeded" as const, runId: id, file, findings, requiredContentReport, outputKey: output.r2Key, verification: record.verification ?? null,
-    previewable: !!output.previewKey, simulated: record.runtime === "echo" };
+  return { state: "verified" as const, runId: id, record, notes, output, artifacts, expectedPrefix };
 }
 
 /** inputPrefix: the case's source prefix (caseInputPrefix); omitted means the Studio upload prefix of caseId. */
