@@ -35,7 +35,15 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-05, latest): Product Foundation Slice 1 — simplification-first corrections implemented locally (ADR-65); independent verification pending.**
+**Resume point (2026-12-05, latest): Product Foundation Slice 1 — final PF-03 result-boundary corrections implemented locally (ADR-66); targeted independent verification pending.**
+
+The verification of `32488bf`/`c38cdee` closed eight of the nine remaining findings (eighteen cumulative closures). PF-03 had two open result paths. Both are corrected by restriction ([report](research/product-foundation-slice-1-final-pf03-corrections-2026-12-05.md), ADR-66):
+- Product Think sees production status only; produced drafts are not Reader-readable and not reused raw as prior drafts in Product cases.
+- Blocked-result text is issued under one final organization decision per response.
+
+**PF-03 is not declared closed, Slice 1 is not accepted, and nothing is deployed or pushed.** Local results: `test:product` 50/50, shim 94/94, Reader 29/29, full `test:think-rt` 95/95; typecheck and dry-run `check` pass. Each new probe fails on `32488bf`. **Next:** targeted independent verification of the two paths, then controlled synthetic deployment and owner browser acceptance (separately authorized).
+
+**Previous resume point (2026-12-05): Product Foundation Slice 1 — simplification-first corrections implemented locally (ADR-65); independent verification pending.**
 
 The independent verification of `9b93121` closed PF-02, PF-07, CV-03 and N-03. It left PF-03, PF-06, PF-08, PF-10, PF-11, N-01 and N-02 partial and found two new defects. Following the owner direction "Simplify Before Correcting", the corrections remove or restrict paths before adding checks ([report](research/product-foundation-slice-1-simplification-corrections-2026-12-05.md), ADR-65). **Slice 1 is not accepted, and no finding is declared closed. Nothing is deployed or pushed.**
 

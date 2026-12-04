@@ -295,3 +295,10 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **A target without a Product isolation level needs the owner's explicit `--no-product-data` assertion.** The script cannot verify the assertion.
 - **Product echo runs may run without a prebuilt image** (the contract states `image: null`). Paid Product runs cannot.
 - *(Supersedes the ADR-64 note that admitted settings from code without ADR-64 are refused: still true, and now also for the image.)*
+
+## Product Foundation Slice 1 final PF-03 corrections (2026-12-05; local only, not deployed; ADR-66)
+
+[Final PF-03 corrections report](research/product-foundation-slice-1-final-pf03-corrections-2026-12-05.md).
+
+- **In a Product conversation Think cannot inspect, read or revise a Writer draft.** It sees the production status only. The user reviews drafts in the Product document view; a revision is a new brief without the earlier draft.
+- **Blocked-result text in one response is decided at one point.** A revocation after that point applies from the next response.

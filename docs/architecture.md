@@ -122,6 +122,7 @@ The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays t
     - known Think spend immutable.
 
     The generation is carried to first publication and result delivery.
+  - **Final PF-03 (ADR-66; local, verification pending; [report](research/product-foundation-slice-1-final-pf03-corrections-2026-12-05.md)).** Product Think sees Writer production status only. Produced drafts are not Reader-readable and not reused raw as prior drafts in Product cases. Blocked-result text is issued under one final organization decision per response.
   - **I-8 Unknown is not absence.** Safeguard-removing classifications (no Product data, visible DOCX text) need positive evidence bound to the real target; otherwise the result is unknown and fails closed.
 - **Run provenance (ADR-61, ADR-62):** runs record the admitting Worker version and configuration (with the configured billing route), the tenant they belong to, and the version that recorded their end (refusals included).
 - **Shared foundation (ADR-60):** later knowledge domains and operational records (contact logs, open issues, Institution Knowledge, EDC, email, NAS) extend the same registry identity, authorization, provenance and applicability contracts and are offered to Think through extensible tools and to Harness and Judge as original sources or attributable structured evidence. Documents and structured records stay distinct.
