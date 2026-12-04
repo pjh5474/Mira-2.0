@@ -591,6 +591,20 @@ Each step is separately authorized.
 - asks nothing the available evidence already resolves, and may produce a partial draft with explicit unresolved items.
 Placement: initial clarification capabilities during Clinical Intelligence Integration; evaluation during S4; persistent interaction workflows during Product Foundation. It composes existing capabilities (Think, Studio case state, the approval and findings records, run lifecycle) under ADR-50; no change to authorization, budget or accounting boundaries. Detail and open questions belong in the owner's later design review, not here.
 
+### 9.y Cross-cutting capability: Document Intelligence Infrastructure & Enterprise Connectivity (planned)
+
+**Planned cross-cutting capability: Document Intelligence Infrastructure & Enterprise Connectivity (recorded 2026-12-04; planning only, not implemented, not a separate milestone).** Direction for how Mira holds and uses a company's documents. It extends ADR-53 (Document and Version, Project Record and Site entities; epistemic states stay distinct) and ADR-50; it selects no database, vector-search technology or connector implementation.
+- **Canonical Document Registry** independent of customer folder structures; a document is identified by registry identity and version, not by path.
+- **Record systems:** existing company repositories remain the authoritative record systems initially; Mira does not replace them.
+- **Hybrid ingestion:** manual uploads and repository connectors. Inbound synchronization is automatic; outbound filing to a repository happens only when explicitly authorized.
+- **Immutable versions and provenance:** every document version is immutable; execution inputs are pinned to versions (digests) and keep source provenance.
+- **Applicability:** per-Study and per-Site document applicability with effective dates (for example a superseded manual versus a governing amendment).
+- **Pre-task freshness checks** against the source repository, resolved through Interactive Task Resolution when a newer or conflicting version appears.
+- **Retrieval:** metadata-first (study, site, document type, version, effective date); RAG is a complementary discovery mechanism, never the authority for applicability.
+- **Governance:** tenant isolation, access revocation that propagates to synchronized copies, synchronization conflict handling, and retention policies.
+- **Initial integration:** a read-only NAS connector for the internal pilot. **IRB Watch** supplies institutional regulation and template updates into the same registry.
+Placement follows the existing roadmap: no change to S3 or S4 acceptance; registry design and the read-only NAS connector are considered with Clinical Intelligence Integration and Product Foundation, after the owner's design review. Real clinical data still requires the ADR-53 prerequisites (network isolation, identity and access controls, conversation lifecycle controls).
+
 ## 10. S2 proposal: approve, revise and re-review (2026-12-03)
 
 **Status:** proposed for owner review. **Not adopted, not authorized.** Code references are at `53c42dc`.
