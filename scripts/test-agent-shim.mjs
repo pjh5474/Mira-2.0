@@ -43,7 +43,8 @@ function makeAgent(envOver = {}, name = "run-1") {
   const stub = { current: fakeLedgerStub() };
   const env = { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", ANTHROPIC_API_KEY: "stub", MIRA_MODEL: "claude-sonnet-5-5", MIRA_RUN_DEADLINE_MIN: "30",
     MIRA_FILES: { get: async () => ({ arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }), put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) },
-    CaseLedger: { getByName: () => stub.current }, ...envOver };
+    // view(): the run's case record (DocumentAgent.start reads it for the input boundary); a Studio case holding the request's input key.
+    CaseLedger: { getByName: (n) => Object.assign(stub.current, { view: stub.current.view ?? (async () => ({ id: n, files: [{ key: "k" }], runs: [] })) }) }, ...envOver };
   return { agent: new DocumentAgent(ctx, env), s, bg, stub, ctx, env };
 }
 const REQ = { task: "document-edit-smoke", instructions: "i", inputs: [{ name: "a.docx", key: "k" }] };
@@ -62,13 +63,38 @@ await scenario("F2 admin start of a paid run without a case budget reservation",
 
 // ---- operational provenance (2026-12-04): the admitting Worker version and execution configuration are recorded at run start
 if (VARIANT === "fixed") await scenario("Run start records the Worker version and execution configuration (no secrets)", {
-  fixed: { workerVersionId: "ver-1", workerVersionTag: "t1", executionPolicy: "per-role", paidExecution: true, thinkEnabled: false, agentImages: "prebuilt", toolProfile: null, seedSetup: false, recordedAt: "run_start", secretFree: true }
+  fixed: { workerVersionId: "ver-1", workerVersionTag: "t1", executionPolicy: "per-role", paidExecution: true, thinkEnabled: false, agentImages: "prebuilt", toolProfile: null, seedSetup: false, billingRoute: "direct_api_key", recordedAt: "run_start", secretFree: true }
 }, async () => {
   const { agent, s, bg } = makeAgent({ CF_VERSION_METADATA: { id: "ver-1", tag: "t1" }, MIRA_EXECUTION_POLICY: "per-role", MIRA_AGENT_IMAGES: "prebuilt" });
   await agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
   await Promise.allSettled(bg);
   const d = (await s.api.get("run"))?.deployment;
   return { ...d, secretFree: !JSON.stringify(d ?? {}).includes("stub") };
+});
+
+// ---- PF-02 / PF-03 (product review corrections): the input boundary and product admission are enforced by the agent itself
+if (VARIANT === "fixed") await scenario("PF-02: a Studio run never stages a product registry key or another case's object; refusal records its terminal version", {
+  fixed: { outcome: "refused", boundary: true, submitted: false, settledVersion: "ver-9" }
+}, async () => {
+  const { agent, s, bg } = makeAgent({ CF_VERSION_METADATA: { id: "ver-9" } });
+  CALLS.length = 0;
+  await agent.startStudio("run-1", { ...REQ, inputs: [{ name: "a.docx", key: "org/o-1/d/d-1/v-1/a.docx" }] }, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
+  await Promise.allSettled(bg);
+  const rec = await s.api.get("run");
+  return { outcome: rec?.outcome, boundary: /storage boundary/.test(rec?.execution?.reason ?? ""), submitted: CALLS.some((c) => c[0] === "submit"), settledVersion: rec?.settledWorkerVersionId };
+});
+if (VARIANT === "fixed") await scenario("PF-03: a product run is attributed to its tenant and refused at admission when the conversation's access was revoked", {
+  fixed: { outcome: "refused", reason: true, tenant: "c-1", purpose: "writer.admit", submitted: false }
+}, async () => {
+  const calls = [];
+  const tenant = { orgId: "o-1", projectId: "p-1", userId: "u-1", conversationId: "c-1", inputPrefix: "org/o-1/d/" };
+  const { agent, s, bg, stub } = makeAgent({ MiraOrganization: { getByName: () => ({ agentAccess: async (...a) => { calls.push(a); return { ok: false, reason: "access to a source of this conversation was removed" }; } }) } });
+  stub.current.view = async () => ({ id: "case-x", tenant, files: [{ key: "org/o-1/d/d-1/v-1/a.docx", sha256: "s" }], runs: [] });
+  CALLS.length = 0;
+  await agent.startStudio("run-1", { ...REQ, inputs: [{ name: "a.docx", key: "org/o-1/d/d-1/v-1/a.docx" }] }, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
+  await Promise.allSettled(bg);
+  const rec = await s.api.get("run");
+  return { outcome: rec?.outcome, reason: /product authorization refused/.test(rec?.execution?.reason ?? ""), tenant: rec?.tenant?.conversationId, purpose: calls[0]?.[2]?.purpose, submitted: CALLS.some((c) => c[0] === "submit") };
 });
 
 // ---- finding 1: guard never ends after container loss

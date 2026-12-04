@@ -1,4 +1,4 @@
-import { DocumentAgent } from "./agents/document-agent";
+import { DocumentAgent, OPERATOR_INPUT_KEY } from "./agents/document-agent";
 import { ProjectAgent } from "./agents/project-agent";
 import { checkGate } from "./runtime/gate";
 import { isTerminal, paidStartRefusal } from "./runtime/lifecycle";
@@ -32,14 +32,51 @@ const json = (data: unknown, status = 200) => Response.json(data, { status });
 
 // Product tenant content (Product Foundation) is never reachable with the Studio or operator credentials: a product case or a run of
 // one answers exactly as an unknown id. Platform operation does not authorize customer-content access.
-async function isTenantCase(env: Env, id: string | undefined): Promise<boolean> {
-  if (!id || !/^case-[0-9a-f-]{36}$/.test(id)) return false;
-  const c = await env.CaseLedger.getByName(id).view().catch(() => null);
-  return !!c?.tenant;
+// PF-02: classification is tri-state and fails closed. "unknown" (the record could not be read) is NOT "not a tenant": the operator route
+// is refused with 503 instead of proceeding as if the case or run were a Studio one.
+type Tenancy = "tenant" | "studio" | "absent" | "unknown";
+async function caseTenancy(env: Env, id: string | undefined): Promise<Tenancy> {
+  if (!id) return "absent";
+  if (!/^case-[0-9a-f-]{36}$/.test(id)) return /^experiment-[a-z0-9-]{1,30}$/.test(id) ? "studio" : "absent";
+  try { const c = await env.CaseLedger.getByName(id).tenancy(); return c === null ? "absent" : c ? "tenant" : "studio"; } catch { return "unknown"; }
 }
-async function isTenantRun(env: Env, runId: string): Promise<boolean> {
-  const rec = await env.DocumentAgent.getByName(runId).status().catch(() => null);
-  return !!rec?.caseId && await isTenantCase(env, rec.caseId);
+async function runTenancy(env: Env, runId: string | undefined): Promise<Tenancy> {
+  if (!runId) return "absent";
+  let rec: Awaited<ReturnType<ReturnType<Env["DocumentAgent"]["getByName"]>["status"]>>;
+  try { rec = await env.DocumentAgent.getByName(runId).status(); } catch { return "unknown"; }
+  if (!rec) return "absent";
+  if (rec.tenant) return "tenant";
+  return rec.caseId ? caseTenancy(env, rec.caseId) : "studio";
+}
+/** The refusal for an operator route that touches these ids, or null when none of them is (or may be) product content. */
+async function operatorRefusal(env: Env, ids: { caseId?: string; runId?: string }, hidden: Response): Promise<Response | null> {
+  const states = await Promise.all([caseTenancy(env, ids.caseId), runTenancy(env, ids.runId)]);
+  if (states.includes("tenant")) return hidden;
+  if (states.includes("unknown")) return json({ error: "ownership could not be established; refused" }, 503);
+  return null;
+}
+
+/** PF-06: every product case's unsettled runs (metadata only), across all organizations. */
+export async function productActivity(env: Env) {
+  const problems: string[] = [];
+  const active: { orgId: string; caseId: string; runId: string; role: string; state: string }[] = [];
+  let orgs: { id: string }[];
+  try { orgs = await env.MiraDirectory.getByName("directory").organizationIds(); } catch { return { complete: false, active, problems: ["directory unreadable"], cases: 0 }; }
+  let cases = 0;
+  for (const o of orgs) {
+    let list: { caseId: string }[];
+    try { list = await env.MiraOrganization.getByName(o.id).activityCases(); } catch { problems.push(`organization ${o.id} unreadable`); continue; }
+    for (const c of list) {
+      cases++;
+      const view = await env.CaseLedger.getByName(c.caseId).accountingView().catch(() => undefined);
+      if (view === undefined) { problems.push(`ledger ${c.caseId} unreadable`); continue; }
+      if (view === null) continue; // conversation whose case was never created
+      for (const r of view.runs.filter((x) => !x.settled || x.uncertain || x.unreconciled)) {
+        active.push({ orgId: o.id, caseId: c.caseId, runId: r.runId, role: r.role, state: !r.settled ? (r.uncertain ? "uncertain" : "active") : "unknown_spend" });
+      }
+    }
+  }
+  return { complete: problems.length === 0, cases, active, problems };
 }
 
 export default {
@@ -99,6 +136,9 @@ export default {
     if (req.method === "POST" && parts[1] === "tasks" && !parts[2]) {
       const body = (await req.json().catch(() => null)) as (TaskRequest & { simulateOutput?: boolean }) | null;
       if (!body?.task || !body.instructions || !Array.isArray(body.inputs)) return json({ error: "task, instructions, inputs required" }, 400);
+      // PF-02: a direct task stages only operator uploads (PUT /api/files), never an arbitrary storage key (product sources, other cases).
+      // The Document Agent enforces the same boundary itself.
+      if (body.inputs.some((i) => typeof i?.key !== "string" || !OPERATOR_INPUT_KEY.test(i.key))) return json({ error: "inputs must be operator uploads (inputs/<id>/<name>)" }, 400);
       // Paid execution accepts only the task contract: fault-injection / test options (seedBogus, simulateOutput, anything unknown) are refused.
       if (env.MIRA_RUNTIME === "claude") {
         const extra = Object.keys(body).filter((k) => !["task", "instructions", "inputs", "asOf", "review"].includes(k));
@@ -120,7 +160,8 @@ export default {
 
     if (parts[1] === "tasks" && parts[2] && UUID.test(parts[2])) {
       const runId = parts[2];
-      if (await isTenantRun(env, runId)) return json({ error: "unknown run" }, 404);
+      const refused = await operatorRefusal(env, { runId }, json({ error: "unknown run" }, 404));
+      if (refused) return refused;
       const stub = env.DocumentAgent.getByName(runId);
       if (req.method === "GET" && !parts[3]) {
         const rec = await stub.status();
@@ -158,6 +199,9 @@ export default {
     if (parts[1] === "admin" && parts[2] === "reconcile" && req.method === "POST") {
       const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; costUsd?: number; reason?: string; evidence?: string } | null;
       if (!b?.caseId || !/^case-[0-9a-f-]{36}$/.test(b.caseId) || !b.runId || !UUID.test(b.runId) || typeof b.costUsd !== "number") return json({ error: "caseId, runId, costUsd (number), reason and evidence required" }, 400);
+      // PF-06: product cases are reconciled only through /api/admin/product/recovery (metadata only); Think entries only through the paired route.
+      const refused = await operatorRefusal(env, { caseId: b.caseId, runId: b.runId }, json({ error: "unknown case" }, 404));
+      if (refused) return refused;
       // An unreadable run is treated as possibly active.
       const rec = await env.DocumentAgent.getByName(b.runId).status().catch(() => undefined);
       const runActive = rec === undefined ? true : rec !== null && !isTerminal(rec);
@@ -170,7 +214,8 @@ export default {
     // Operator-only: Think request accounting (case id + think run id). Reconcile applies one audited amount to BOTH ledgers; flush re-delivers any
     // settlement that was not acknowledged; requests lists the structured request records (identities, config, invocations, usage; no prose).
     if (parts[1] === "admin" && parts[2] === "think" && parts[3] && /^case-[0-9a-f-]{36}$/.test(parts[3])) {
-      if (await isTenantCase(env, parts[3])) return json({ error: "not found" }, 404);
+      const refused = await operatorRefusal(env, { caseId: parts[3] }, json({ error: "not found" }, 404));
+      if (refused) return refused;
       // RPC result types of the request record are deep; the admin routes treat them as JSON.
       const agent = env.ProjectAgent.getByName(parts[3]) as unknown as { requests(): Promise<string[]>; requestRecord(id: string): Promise<unknown>; flushSettlements(): Promise<unknown>; reconcileRequest(a: { runId: string; costUsd: number; reason: string; evidence: string }): Promise<{ ok: boolean }> };
       if (req.method === "GET" && parts[4] === "requests") {
@@ -188,7 +233,8 @@ export default {
 
     // Operator-only read of a case's accounting (runs, spend, uncertain flags, the reconciliation audit records). Admin token only.
     if (parts[1] === "admin" && parts[2] === "ledger" && parts[3] && /^(case-[0-9a-f-]{36}|experiment-[a-z0-9-]{1,30})$/.test(parts[3]) && req.method === "GET") {
-      if (await isTenantCase(env, parts[3])) return json({ error: "ledger_not_found", id: parts[3] }, 404);
+      const refused = await operatorRefusal(env, { caseId: parts[3] }, json({ error: "ledger_not_found", id: parts[3] }, 404));
+      if (refused) return refused;
       try {
         const view = await env.CaseLedger.getByName(parts[3]).accountingView();
         return view ? json(view) : json({ error: "ledger_not_found", id: parts[3] }, 404);
@@ -200,7 +246,8 @@ export default {
     if (parts[1] === "admin" && parts[2] === "case-purge" && req.method === "POST") {
       const b = (await req.json().catch(() => null)) as { caseId?: string; confirm?: string } | null;
       if (!b?.caseId || !/^case-[0-9a-f-]{36}$/.test(b.caseId) || b.confirm !== b.caseId) return json({ error: "caseId and confirm (same value) required" }, 400);
-      if (await isTenantCase(env, b.caseId)) return json({ error: "unknown case" }, 409);
+      const refused = await operatorRefusal(env, { caseId: b.caseId }, json({ error: "unknown case" }, 409));
+      if (refused) return refused;
       let gone: { runIds: string[]; inputKeys: string[] };
       try { gone = await env.CaseLedger.getByName(b.caseId).purge(); } catch (e) { return json({ error: (e as Error).message === "protected_case" ? "protected evaluation baseline: refused" : "unknown case" }, 409); }
       let deleted = 0;
@@ -222,7 +269,8 @@ export default {
     if (parts[1] === "admin" && parts[2] === "import-run" && req.method === "POST") {
       const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; instructions?: string; inputNames?: string[]; spentUsd?: number; role?: "writer" } | null;
       if (!b?.caseId || !b.runId || !b.instructions || !Array.isArray(b.inputNames) || typeof b.spentUsd !== "number") return json({ error: "caseId, runId, instructions, inputNames, spentUsd required" }, 400);
-      if (await isTenantCase(env, b.caseId) || await isTenantRun(env, b.runId)) return json({ error: "not found" }, 404);
+      const refused = await operatorRefusal(env, { caseId: b.caseId, runId: b.runId }, json({ error: "not found" }, 404));
+      if (refused) return refused;
       const rec = await env.DocumentAgent.getByName(b.runId).status();
       if (!rec?.artifactsAvailable) return json({ error: "run has no collected artifacts" }, 409);
       await env.CaseLedger.getByName(b.caseId).importRun({ runId: b.runId, role: "writer", label: "imported baseline", task: rec.task, instructions: b.instructions, inputNames: b.inputNames, spentUsd: b.spentUsd });
@@ -231,7 +279,7 @@ export default {
 
     // Platform operator bootstrap for the product (admin token): creates an organization and its first owner's invitation, or a public
     // institution reference identity. Grants the operator no membership and no access to any organization's content.
-    if (parts[1] === "admin" && parts[2] === "product" && req.method === "POST" && !parts[4]) {
+    if (parts[1] === "admin" && parts[2] === "product" && (parts[3] === "orgs" || parts[3] === "institutions") && req.method === "POST" && !parts[4]) {
       const b = (await req.json().catch(() => null)) as { name?: string; ownerEmail?: string; country?: string } | null;
       const dir = env.MiraDirectory.getByName("directory");
       if (parts[3] === "orgs") {
@@ -249,6 +297,47 @@ export default {
       }
     }
 
+    // PF-06: Product activity for the deployment quiescence check, metadata only (ids, roles, states; no titles, content or names).
+    // Incomplete when any organization, conversation index or ledger could not be read: then 503, never "no activity".
+    if (parts[1] === "admin" && parts[2] === "product" && parts[3] === "activity" && !parts[4] && req.method === "GET") {
+      const r = await productActivity(env);
+      return json(r, r.complete ? 200 : 503);
+    }
+    // PF-06: scoped Product recovery. Reconciles one unknown-spend entry of a product case, keeping the coupled records together: a Writer
+    // entry through the case ledger (refused while its run may be active), a Think entry through the paired request/case/experiment
+    // settlement. The operator sees metadata only; nothing here reads or returns conversation or document content.
+    if (parts[1] === "admin" && parts[2] === "product" && parts[3] === "recovery" && !parts[4] && req.method === "POST") {
+      const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; costUsd?: number; reason?: string; evidence?: string } | null;
+      if (!b?.caseId || !/^case-[0-9a-f-]{36}$/.test(b.caseId) || !b.runId || typeof b.costUsd !== "number") return json({ error: "caseId, runId, costUsd (number), reason and evidence required" }, 400);
+      const tenancy = await caseTenancy(env, b.caseId);
+      if (tenancy === "unknown") return json({ error: "ownership could not be established; refused" }, 503);
+      if (tenancy !== "tenant") return json({ error: "not a product case (use the operator reconciliation routes)" }, 404);
+      const input = { runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? "") };
+      if (/^think-[0-9a-f-]{36}$/.test(b.runId)) {
+        const r = await (env.ProjectAgent.getByName(b.caseId) as unknown as { reconcileRequest(a: typeof input): Promise<{ ok: boolean; reason?: string; ledgers?: unknown }> }).reconcileRequest(input);
+        return json({ ok: r.ok, kind: "think", ...(r.reason ? { reason: r.reason } : {}), ledgers: r.ledgers ?? null }, r.ok ? 200 : 409);
+      }
+      if (!UUID.test(b.runId)) return json({ error: "runId must be a Writer run id or think-<uuid>" }, 400);
+      const rec = await env.DocumentAgent.getByName(b.runId).status().catch(() => undefined);
+      if (rec && rec.caseId !== b.caseId) return json({ error: "run does not belong to this case" }, 409);
+      const runActive = rec === undefined ? true : rec !== null && !isTerminal(rec);
+      const r = await env.CaseLedger.getByName(b.caseId).reconcile({ ...input, runActive }).catch(() => ({ ok: false as const, reason: "ledger_unavailable" }));
+      return json(r.ok ? { ok: true, kind: "writer", applied: r.applied, record: r.record } : { ok: false, kind: "writer", reason: r.reason }, r.ok ? 200 : 409);
+    }
+    // Owner recovery (PF-05): revoke an outstanding invitation, or issue a new owner invitation when the organization has no active owner.
+    if (parts[1] === "admin" && parts[2] === "product" && parts[3] === "orgs" && parts[4] && /^o-[0-9a-f-]{36}$/.test(parts[4]) && req.method === "POST") {
+      const org = env.MiraOrganization.getByName(parts[4]);
+      const b = (await req.json().catch(() => null)) as { invitationId?: string; ownerEmail?: string } | null;
+      if (parts[5] === "revoke-invitation" && b?.invitationId) { const r = await org.platformRevokeInvitation(b.invitationId); return json(r, r.ok ? 200 : r.status); }
+      if (parts[5] === "owner-invitation" && /^[^\s@]+@[^\s@]+$/.test(b?.ownerEmail ?? "")) {
+        const r = await org.platformOwnerInvitation(b!.ownerEmail!);
+        if (!r.ok) return json({ error: r.error }, r.status);
+        await env.MiraDirectory.getByName("directory").indexInvitation(r.invitationId, b!.ownerEmail!, parts[4]);
+        return json({ ownerInvitation: r.invitationId }, 201);
+      }
+      return json({ error: "not found" }, 404);
+    }
+
     // Template snapshot admin (bearer-authed above). The template DO always runs the echo adapter: no model, no credentials.
     if (parts[1] === "admin" && parts[2] === "template" && req.method === "POST") {
       const tpl = env.DocumentAgent.getByName("template-setup");
@@ -264,7 +353,8 @@ export default {
     // Echo-only measurement routes (bearer-authed above; refused unless MIRA_RUNTIME is echo). Fixed actions, no exec passthrough.
     if (parts[1] === "echo" && parts[2] && UUID.test(parts[2]) && parts[3] && req.method === "POST") {
       if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);
-      if (await isTenantRun(env, parts[2])) return json({ error: "not found" }, 404);
+      const refused = await operatorRefusal(env, { runId: parts[2] }, json({ error: "not found" }, 404));
+      if (refused) return refused;
       const stub = env.DocumentAgent.getByName(parts[2]);
       switch (parts[3]) {
         case "state": return json(await stub.echoState());
@@ -281,7 +371,8 @@ export default {
     if (req.method === "POST" && parts[1] === "project" && parts[2] === "ask") {
       const body = (await req.json().catch(() => null)) as { study?: string; text?: string; idempotencyKey?: string } | null;
       if (!body?.text) return json({ error: "text required" }, 400);
-      if (await isTenantCase(env, body.study)) return json({ error: "not found" }, 404);
+      const refused = await operatorRefusal(env, { caseId: body.study }, json({ error: "not found" }, 404));
+      if (refused) return refused;
       const stub = env.ProjectAgent.getByName(body.study ?? "default");
       return json(await stub.ask(body.text, body.idempotencyKey ?? crypto.randomUUID()), 202);
     }

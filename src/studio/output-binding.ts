@@ -243,6 +243,8 @@ export interface RunAudit {
   inputs: PlannedInput[];
   /** Absent for runs whose deliverables are not documents (Judge). */
   outputs?: OutputPlan;
+  /** PF-08 (product runs): the user whose explicit confirmation admitted the run, and the execution-contract digest they confirmed. */
+  approval?: { by: string | null; contractSha256: string };
 }
 
 /** Mechanical origin from the storage key, when a route does not state a more specific one. */

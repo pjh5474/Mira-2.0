@@ -227,7 +227,9 @@ export function settleRun(c: CaseState, runId: string, s: Settle): SettleResult 
   return { applied: "first" };
 }
 
-export interface ReconcileInput { runId: string; costUsd: number; reason: string; evidence: string; runActive: boolean }
+export interface ReconcileInput { runId: string; costUsd: number; reason: string; evidence: string; runActive: boolean;
+  /** PF-06: set only by ProjectAgent.reconcileRequest, which settles a Think entry in its case AND experiment ledgers together. */
+  paired?: boolean }
 export type ReconcileResult = { ok: true; applied: boolean; record: Reconciliation | null } | { ok: false; reason: string };
 
 /**
@@ -242,6 +244,8 @@ export function reconcileRun(c: CaseState, a: ReconcileInput, now: number): Reco
   if (reason.length < 10 || evidence.length < 10) return { ok: false, reason: "reason_and_evidence_required" };
   if (!Number.isFinite(a.costUsd) || a.costUsd < 0 || a.costUsd > 1000) return { ok: false, reason: "invalid_cost" };
   if (r.outcome === "imported") return { ok: false, reason: "imported_baseline" };
+  // PF-06: a Think entry is coupled to its request record and its experiment-envelope entry; reconciling one ledger alone would split them.
+  if ((r.role === "think" || a.runId.startsWith("think-")) && !a.paired) return { ok: false, reason: "think_entry_requires_paired_reconciliation" };
   const done = r.reconciliations?.[r.reconciliations.length - 1];
   if (done && !r.uncertain && !r.unreconciled) return Math.abs(done.costUsd - a.costUsd) < 1e-9 ? { ok: true, applied: false, record: done } : { ok: false, reason: "already_reconciled" };
   // Unresolved: a settled run with unknown spend, OR any still-unsettled run (uncertain start, or a terminal run whose settlement was never delivered

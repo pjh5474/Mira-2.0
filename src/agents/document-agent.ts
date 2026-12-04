@@ -103,7 +103,35 @@ function runDeployment(env: Env): NonNullable<RunRecord["deployment"]> {
   const meta = workerVersion(env);
   return { workerVersionId: meta.id, workerVersionTag: meta.tag, executionPolicy: executionPolicy(env),
     paidExecution: env.MIRA_PAID_EXECUTION === "true", thinkEnabled: env.MIRA_THINK_ENABLED === "true", agentImages: env.MIRA_AGENT_IMAGES ?? null,
-    toolProfile: env.MIRA_TOOL_PROFILE ?? null, seedSetup: env.MIRA_SEED_SETUP === "true", recordedAt: "run_start" };
+    toolProfile: env.MIRA_TOOL_PROFILE ?? null, seedSetup: env.MIRA_SEED_SETUP === "true", billingRoute: billingRoute(env), recordedAt: "run_start" };
+}
+/**
+ * The model billing route the run was configured with (plan §10, matrix H). Configuration, not attestation: with a gateway and no BYOK
+ * alias, the gateway uses a stored provider key when one exists and otherwise Unified Billing if the account allows it; which one applied
+ * to a request is not observable here.
+ */
+export function billingRoute(env: Env): NonNullable<RunRecord["deployment"]>["billingRoute"] {
+  if (env.MIRA_RUNTIME !== "claude") return "none_echo";
+  if (!gatewayConfigured(env)) return env.ANTHROPIC_API_KEY ? "direct_api_key" : "unconfigured";
+  return env.MIRA_BYOK_ALIAS ? "ai_gateway_byok_alias" : "ai_gateway_stored_key_or_unified_billing";
+}
+/** PF-02: the only keys a direct (operator) task may stage: objects written by the operator upload route (PUT /api/files). */
+export const OPERATOR_INPUT_KEY = /^inputs\/[0-9a-f-]{36}\/[^/]+$/;
+/**
+ * PF-02: where a run's inputs may come from, decided from the run's own case record (never from the request). A direct task: the operator
+ * upload namespace only. A Studio case: its own `studio/<caseId>/` objects and artifacts of runs of the same case. A product case: exactly
+ * its registered source versions, its own request objects and artifacts of runs of the same case. Fails closed when the case cannot be read.
+ */
+export async function inputBoundary(env: Env, caseId: string | undefined): Promise<{ ok: true; allows: (key: string) => boolean; tenant: CaseState["tenant"] | null } | { ok: false; reason: string }> {
+  if (!caseId) return { ok: true, tenant: null, allows: (key) => OPERATOR_INPUT_KEY.test(key) };
+  let c: CaseState;
+  try { c = await env.CaseLedger.getByName(caseId).view(); } catch { return { ok: false, reason: "the run's case could not be established" }; }
+  if (c.id !== caseId) return { ok: false, reason: "the run's case could not be established" };
+  const runOf = (key: string) => { const m = /^runs\/([^/]+)\/artifacts\//.exec(key); return !!m && c.runs.some((r) => r.runId === m[1]); };
+  const registered = new Set(c.files.map((f) => f.key));
+  if (c.tenant) return { ok: true, tenant: c.tenant, allows: (key) => registered.has(key) || key.startsWith(`studio/${caseId}/work/requests/`) || runOf(key) };
+  // A Studio case: its registered files, its own storage prefix, and artifacts of its own runs. Never a product registry key.
+  return { ok: true, tenant: null, allows: (key) => !key.startsWith("org/") && (registered.has(key) || (key.startsWith(`studio/${caseId}/`) && !key.includes("..")) || runOf(key)) };
 }
 
 export class DocumentAgent extends DurableObject<Env> {
@@ -178,9 +206,19 @@ export class DocumentAgent extends DurableObject<Env> {
     // Studio cases read their uploads; a product case reads its organization's registry versions. The prefix comes from the case record,
     // never from the request, and a product read is re-authorized below against the organization's current records.
     let prefix = production ? "runs/" : `studio/${req.caseId}/inputs/`;
+    let tenant: CaseState["tenant"] | undefined;
     const tenantAccess = async (study: CaseState, source?: { key: string; sha256: string }) => {
       if (!study.tenant) return;
+      tenant = study.tenant;
       const r = await this.env.MiraOrganization.getByName(study.tenant.orgId).readerAccess(study.tenant.userId, study.tenant.conversationId, source);
+      if (!r.ok) throw new Error(`original is outside the authorized product scope: ${r.reason}`);
+    };
+    // PF-03: a product selection is re-authorized at each step after its first authorization (before the boundary, after container start,
+    // before and after staging the bytes, and before its result is returned), so a revocation during the selection stops it.
+    const recheck = async () => {
+      if (!tenant) return;
+      const r = await this.env.MiraOrganization.getByName(tenant.orgId).agentAccess(tenant.userId, tenant.conversationId, { purpose: "reader.check" })
+        .catch(() => ({ ok: false as const, reason: "authorization could not be confirmed" }));
       if (!r.ok) throw new Error(`original is outside the authorized product scope: ${r.reason}`);
     };
     return this.#readScopedOriginal(req, async () => {
@@ -204,7 +242,7 @@ export class DocumentAgent extends DurableObject<Env> {
         await tenantAccess(study, { key: file.key, sha256: file.sha256 });
       }
       return file;
-    }, () => prefix, boundary);
+    }, () => prefix, boundary, recheck);
   }
 
   async originalPreflightStatus() {
@@ -294,7 +332,7 @@ export class DocumentAgent extends DurableObject<Env> {
    */
   async #readScopedOriginal(req: Omit<DocumentReadRequest, "runId">,
     authorize: () => Promise<Pick<CaseFile, "key" | "size" | "sha256"> | undefined>,
-    bucketPrefix: string | (() => string) = `studio/${req.caseId}/inputs/`, boundary: ExecutionBoundary = { started: false }): Promise<DocumentReadResult> {
+    bucketPrefix: string | (() => string) = `studio/${req.caseId}/inputs/`, boundary: ExecutionBoundary = { started: false }, recheck?: () => Promise<void>): Promise<DocumentReadResult> {
     if (this.#readingOriginal) throw new Error("read one original selection at a time");
     this.#readingOriginal = true;
     try {
@@ -318,6 +356,7 @@ export class DocumentAgent extends DurableObject<Env> {
         if (Date.now() >= req.deadlineAt) throw new Error("reader turn has ended");
         const closed = await this.ctx.storage.get("reader:closed");
         if (closed || Date.now() >= req.deadlineAt) throw new Error("reader turn has ended");
+        if (recheck) await recheck();
       };
       await check();
       const c = containerOf(this.ctx);
@@ -509,6 +548,18 @@ export class DocumentAgent extends DurableObject<Env> {
     if (img.image) rec.agentImage = { expected: { image: img.image, skillsSha256: img.skillsSha256, role: imageRoleOf(roleOf(this.ctx.id.name)) } };
     if (req.inputs.length === 0 || req.inputs.length > MAX_INPUT_FILES) {
       return this.#refuse(rec, "input file count out of range");
+    }
+    // PF-02: inputs only from the run's own authorized storage boundary, decided here (not only by the route) before any byte is read.
+    const scope = await inputBoundary(this.env, opts.studio?.caseId);
+    if (!scope.ok) return this.#refuse(rec, scope.reason);
+    const outside = req.inputs.find((i) => !scope.allows(i.key));
+    if (outside) return this.#refuse(rec, opts.studio ? "an input is outside this case's storage boundary" : "a direct task input must be an operator upload (inputs/<id>/<name>)");
+    if (scope.tenant) {
+      // Run attribution (matrix H) and the product admission check (PF-03): the conversation must still be open and authorized.
+      const { orgId, projectId, userId, conversationId } = scope.tenant;
+      rec.tenant = { orgId, projectId, userId, conversationId };
+      const allowed = await this.#tenantAccess("writer.admit", rec.tenant, opts.studio!.caseId, req.inputs.map((i) => i.key));
+      if (allowed) return this.#refuse(rec, allowed);
     }
 
     // Load originals from R2 now (Worker side) so the hashes are of the preserved originals.
@@ -878,12 +929,19 @@ export class DocumentAgent extends DurableObject<Env> {
           const c = this.ctx.container!;
           const inspected = await within(c.inspect().catch(() => undefined), LIFECYCLE_TIMING.harnessCallMs);
           const read = await within(readText(c, ["cat", "/opt/mira-image.json"]).catch(() => null), LIFECYCLE_TIMING.harnessCallMs);
-          const obs = imageObservation(rec!.agentImage.expected, inspected === "timeout" ? undefined : inspected?.image, read === "timeout" ? null : read);
+          // Timeout classification (plan §10): a timed-out inspection is neither an image mismatch nor "no container".
+          if (inspected === "timeout" || read === "timeout") return `staging failed: timed out reading the container's ${inspected === "timeout" ? "image identity" : "image manifest"} (not a mismatch; the image and task Skills were not checked)`;
+          const obs = imageObservation(rec!.agentImage.expected, inspected?.image, read);
           const observed = await this.#update((r) => ({ ...r, agentImage: { ...r.agentImage!, observed: obs } }));
           if (!observed) return null; // ended meanwhile: the caller sees the terminal record and stops
           rec = observed;
           if (obs.state === "unavailable") return "staging failed: no container was available to inspect, so the image and task Skills were not checked (not a digest mismatch)";
           if (!obs.ok) return `staging failed: the container's image or baked task Skills do not match the run (${obs.imageMatches ? "skills" : "image"})`;
+        }
+        // PF-03: a product run is re-authorized immediately before its inputs cross into the container.
+        if (rec!.tenant) {
+          const refused = await this.#tenantAccess("writer.stage", rec!.tenant, rec!.caseId!, st.files.map((f) => f.key));
+          if (refused) return `staging failed: ${refused}`;
         }
         const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
         await stageRun(this.ctx.container!, runId, files, {}, st.brief); // task Skills are baked into the snapshot (setup.ts)
@@ -1146,7 +1204,23 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 
   async #refuse(rec: RunRecord, reason: string): Promise<RunRecord> {
-    return this.#save({ ...rec, status: "refused", outcome: "refused", execution: { status: "unanswered", reason } });
+    // Terminal provenance (matrix H): a refusal is a terminal outcome and records the Worker version that recorded it, like #finish.
+    return this.#save({ ...rec, status: "refused", outcome: "refused", execution: { status: "unanswered", reason }, settledWorkerVersionId: workerVersion(this.env).id });
+  }
+
+  /**
+   * Product runs (PF-03, PF-07): the conversation's current authorization at the Writer's admission and again immediately before its inputs
+   * are staged (with the blinded-use audit at staging). Returns the refusal reason, or null; fails closed when it cannot be established.
+   */
+  async #tenantAccess(purpose: "writer.admit" | "writer.stage", tenant: NonNullable<RunRecord["tenant"]>, caseId: string, keys: string[]): Promise<string | null> {
+    const files = (await this.env.CaseLedger.getByName(caseId).view().catch(() => null))?.files;
+    if (!files) return "product authorization could not be established";
+    // Only registered source versions are checked against the conversation's sources; request objects and run artifacts of the same case
+    // were already bounded by inputBoundary.
+    const sources = keys.flatMap((k) => { const f = files.find((x) => x.key === k && x.key.startsWith("org/")); return f ? [{ key: f.key, sha256: f.sha256 }] : []; });
+    const r = await this.env.MiraOrganization.getByName(tenant.orgId).agentAccess(tenant.userId, tenant.conversationId, { purpose, sources, audit: purpose === "writer.stage" })
+      .catch(() => ({ ok: false as const, reason: "product authorization could not be established" }));
+    return r.ok ? null : `product authorization refused: ${r.reason}`;
   }
 
   /**

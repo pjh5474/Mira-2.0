@@ -261,6 +261,16 @@ export class ProjectAgent extends Think<Env> {
       }) } };
       if (!config.sources) throw new Error("booked workspace sources are unavailable");
       const messages: ModelMessage[] = [];
+      // PF-03 / PF-07: a product turn is re-authorized immediately before its sources are staged (a revocation after admission refuses the
+      // turn here), and the blinded sources it actually stages are recorded as agent use. Fails closed when the case cannot be read.
+      if (config.sources.inputPrefix?.startsWith("org/")) {
+        const tenant = (await this.env.CaseLedger.getByName(this.name).view().catch(() => null))?.tenant;
+        if (!tenant) throw new Error("product authorization could not be established");
+        const staged = config.sources.files.map((f) => ({ key: f.key, sha256: f.sha256 }));
+        const access = await this.env.MiraOrganization.getByName(tenant.orgId).agentAccess(tenant.userId, tenant.conversationId, { purpose: "think.stage", sources: staged, audit: true })
+          .catch(() => ({ ok: false as const, reason: "product authorization could not be established" }));
+        if (!access.ok) throw new Error(`product authorization refused: ${access.reason}`);
+      }
       const sources = await stageWorkspaceSources(this.env, this.workspace, this.name, row.run_id, config.sources);
       let context: string | undefined;
       const earlier = this.#sql().exec<Row>(`SELECT * FROM think_req WHERE run_id <> ? AND settle_kind = 'settle'
@@ -310,7 +320,8 @@ export class ProjectAgent extends Think<Env> {
             "The user's original request is staged for the specialist as context; your brief, once the owner approves it, governs. " +
             "List what the document must contain in requiredContent, each with a basis: owner_reserved only for decisions the owner alone makes (signature, issuance, approval); " +
             "to_resolve_from_sources for any value you have not verified yourself, naming the staged sources the specialist should check; specified for a value you verified, with its citation in value or reason. " +
-            "Never mark an item owner_reserved because you could not inspect a source: the specialist can open every staged file.",
+            "Never mark an item owner_reserved because you could not inspect a source: the specialist can open every staged file. " +
+            "A specified item needs its exact value; name in sources only files in files. If nothing specific is required, give an empty requiredContent with requiredContentRationale saying why (product conversations require one or the other).",
           inputSchema: ProductionInput,
           execute: async (input, options) => {
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted ||
@@ -1121,7 +1132,7 @@ export class ProjectAgent extends Think<Env> {
     for (const [label, name, reserved] of [["experiment", row.exp_name, row.exp_reserved], ["case", this.name, row.case_reserved]] as const) {
       if (!reserved) { ledgers[label] = { ok: true, skipped: "no reservation" }; continue; }
       try {
-        const r = await this.env.CaseLedger.getByName(name).reconcile({ runId: a.runId, costUsd: a.costUsd, reason: a.reason, evidence: a.evidence, runActive: false });
+        const r = await this.env.CaseLedger.getByName(name).reconcile({ runId: a.runId, costUsd: a.costUsd, reason: a.reason, evidence: a.evidence, runActive: false, paired: true });
         ledgers[label] = r;
         if (!r.ok && r.reason !== "nothing_to_reconcile") ok = false;
       } catch (e) { ledgers[label] = { ok: false, reason: (e as Error).message.slice(0, 100) }; ok = false; }

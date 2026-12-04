@@ -49,94 +49,196 @@ export function parseWriterReport(text: string | null): { ok: true; report: Writ
 }
 
 /**
- * The platform's text check of one Writer-reported inclusion. It never establishes correctness, completeness or placement:
- * - text_present: the exact reported value (normalized for case and whitespace) occurs in the named document parts;
- * - text_absent: the document was read and the value does not occur in any part that was read;
- * - unverified: it could not be checked (no value reported, a value too short to identify by text, or the document not readable);
- * - not_applicable: the item was not reported as included (placeholder, blocked, not reported).
+ * The contract's own validity (PF-09). Basis-specific fields must be present: a `specified` item states its value; a
+ * `to_resolve_from_sources` item names the staged sources it is to be resolved from; any source named must be one of the files the
+ * Writer is given (`staged`, when known). Duplicate items make the contract ambiguous. An empty contract is valid only with a rationale
+ * (a genuinely justified "nothing is required"); an absent one is not established. Returns human-readable issues, empty when valid.
  */
-export type DocumentCheck = { status: "text_present"; parts: string[] } | { status: "text_absent" } | { status: "unverified"; reason: string } | { status: "not_applicable" };
-export type Attention = "verified_but_omitted" | "unresolved_mandatory" | "owner_action" | "not_reported" | "blocked" | "reported_but_not_found" | "inclusion_unverified" | null;
+export function contractIssues(contract: RequiredItem[] | undefined, rationale: string | null | undefined, staged?: string[] | null): string[] {
+  if (contract === undefined) return ["the proposal declares no required-content contract"];
+  if (!contract.length) return rationale?.trim() ? [] : ["an empty required-content contract needs a rationale (why nothing is required)"];
+  const out: string[] = [];
+  const stagedSet = staged ? new Set(staged) : null;
+  const seen = new Set<string>();
+  for (const c of contract) {
+    if (seen.has(key(c.item))) out.push(`"${c.item}" is listed more than once`);
+    seen.add(key(c.item));
+    if (c.basis === "specified" && !c.value?.trim()) out.push(`"${c.item}" is specified without a value`);
+    if (c.basis === "to_resolve_from_sources" && !c.sources?.length) out.push(`"${c.item}" names no source to resolve it from`);
+    for (const s of c.sources ?? []) if (stagedSet && !stagedSet.has(s)) out.push(`"${c.item}" names a source the Writer is not given: ${s}`);
+  }
+  return out;
+}
+const itemIssues = (c: RequiredItem, staged?: string[] | null) => contractIssues([c], null, staged).filter((i) => !i.includes("more than once"));
+
+/**
+ * The platform's text check of one inclusion. It never establishes correctness, completeness or placement:
+ * - text_present: the exact value (normalized for case and whitespace) occurs in the named document parts;
+ * - text_absent: every supported part was read and the value occurs in none of them;
+ * - not_found_in_inspected: not found, but some supported parts could not be inspected (skipped or unreadable), so absence is not established;
+ * - unverified: it could not be checked (no value, a value too short to identify by text, or the document not readable);
+ * - not_applicable: the item was not reported as included (placeholder, blocked, not reported).
+ * For a `specified` item the APPROVED value is checked, not the value the Writer reports.
+ */
+export type DocumentCheck = { status: "text_present"; parts: string[] } | { status: "text_absent" } | { status: "not_found_in_inspected"; skipped: string[] }
+  | { status: "unverified"; reason: string } | { status: "not_applicable" };
+export type Attention = "contract_invalid" | "ledger_conflict" | "value_conflict" | "blocked" | "verified_but_omitted" | "unresolved_mandatory" | "reported_but_not_found"
+  | "source_unverified" | "inclusion_unverified" | "owner_action" | "not_reported" | "ledger_duplicate" | null;
+/** Most to least severe; an item shows the first that applies and lists every issue. */
+const SEVERITY: Exclude<Attention, null>[] = ["contract_invalid", "ledger_conflict", "value_conflict", "blocked", "verified_but_omitted", "unresolved_mandatory",
+  "reported_but_not_found", "source_unverified", "inclusion_unverified", "owner_action", "not_reported", "ledger_duplicate"];
+type Reported = WriterReport["items"][number];
 export interface AssessedItem {
   item: string; basis: z.infer<typeof RequiredBasis> | "writer_added";
+  /** The approved value of a `specified` item (what the document must contain), separately from what the Writer reports. */
+  approvedValue?: string;
   /** What the Writer reported: a claim for review, not proof. */
   writer: { status: "included" | "placeholder" | "blocked" | "not_reported"; value?: string; location?: string; verifiedInSources?: boolean; sources?: { file: string; location?: string }[]; reason?: string };
+  /** The number of ledger entries for this item (more than one is a duplicate or a contradiction). */
+  ledgerEntries: number;
   documentCheck: DocumentCheck;
   attention: Attention;
+  issues: Exclude<Attention, null>[];
+  notes: string[];
 }
 export interface Assessment {
-  schema: "mira.required-content-assessment/2";
+  schema: "mira.required-content-assessment/3";
+  /** declared: items listed; none_required: an empty contract with a rationale; empty_unjustified / missing: requirements not established. */
+  contract: { status: "declared" | "none_required" | "empty_unjustified" | "missing"; rationale: string | null; issues: string[] };
   reportStatus: "reported" | "not_reported" | "invalid";
   /** Which document parts the text check read; null when the document could not be read. */
   partsRead: string[] | null;
+  /** Whether every supported part was inspected; skipped parts with the reason. Null when no document inspection was available. */
+  inspection: { complete: boolean; skipped: { name: string; reason: string }[] } | null;
   items: AssessedItem[];
   /** True when anything needs a person before any completion or release claim. Human review is required in every case. */
   needsAttention: boolean;
   limitations: string[];
 }
 export type DocumentPartText = { part: string; name?: string; text: string };
+export interface AssessmentContext {
+  /** Why an empty contract is justified (the proposal's requiredContentRationale). */
+  rationale?: string | null;
+  /** The file names the Writer was given; a source named outside them cannot verify anything. */
+  staged?: string[] | null;
+  /** Inspection coverage of the document text (docxParts). */
+  inspection?: { complete: boolean; skipped: { name: string; reason: string }[] } | null;
+}
 
 const norm = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 const key = (s: string) => norm(s);
 /** Values shorter than this (after normalization) are too generic to identify by text ("1", "Yes", "N/A"). */
 const MIN_VERIFIABLE = 4;
+const worst = (issues: Exclude<Attention, null>[]): Attention => SEVERITY.find((a) => issues.includes(a)) ?? null;
 
-/** Combines the contract, the Writer's report and the document's text parts (null: not readable) into a per-item view. */
-export function assessRequiredContent(contract: RequiredItem[], reportText: string | null, documentParts: DocumentPartText[] | null): Assessment {
+/**
+ * Combines the contract, the Writer's report and the document's text parts (null: not readable) into a per-item view (PF-09). A missing,
+ * unjustified-empty or invalid contract, an absent or invalid ledger, and any item issue each need attention: missing evidence is never
+ * presented as an all-clear. Only a declared (or justified-empty) valid contract, a valid ledger and items without issues can end without
+ * attention, and even then a person must review the draft.
+ */
+export function assessRequiredContent(contract: RequiredItem[] | undefined, reportText: string | null, documentParts: DocumentPartText[] | null, ctx: AssessmentContext = {}): Assessment {
   const parsed = parseWriterReport(reportText);
   const reported = parsed.ok ? parsed.report.items : [];
   const used = new Set<number>();
   const parts = documentParts?.map((p) => ({ label: p.part !== "body" && p.name ? `${p.part} (${p.name})` : p.part, text: norm(p.text) })) ?? null;
-  const check = (status: string, value?: string): DocumentCheck => {
-    if (status !== "included") return { status: "not_applicable" };
-    if (!value || !norm(value)) return { status: "unverified", reason: "the Writer reported no value to check" };
+  const inspection = documentParts ? ctx.inspection ?? { complete: true, skipped: [] } : null;
+  const staged = ctx.staged ? new Set(ctx.staged) : null;
+  const check = (value?: string): DocumentCheck => {
+    if (!value || !norm(value)) return { status: "unverified", reason: "no value to check" };
     if (norm(value).length < MIN_VERIFIABLE) return { status: "unverified", reason: "the value is too short to identify by text" };
     if (!parts) return { status: "unverified", reason: "the document text could not be read" };
     const hits = parts.filter((p) => p.text.includes(norm(value))).map((p) => p.label);
-    return hits.length ? { status: "text_present", parts: hits } : { status: "text_absent" };
+    if (hits.length) return { status: "text_present", parts: hits };
+    return inspection && !inspection.complete ? { status: "not_found_in_inspected", skipped: inspection.skipped.map((s) => s.name) } : { status: "text_absent" };
   };
-  const includedAttention = (c: DocumentCheck): Attention => c.status === "text_absent" ? "reported_but_not_found" : c.status === "unverified" ? "inclusion_unverified" : null;
-  const items: AssessedItem[] = contract.map((c) => {
-    const i = reported.findIndex((r, n) => !used.has(n) && key(r.item) === key(c.item));
-    if (i < 0) return { item: c.item, basis: c.basis, writer: { status: "not_reported" as const }, documentCheck: { status: "not_applicable" as const },
-      attention: c.basis === "owner_reserved" ? "owner_action" as const : "not_reported" as const };
-    used.add(i);
-    const r = reported[i]!;
-    const documentCheck = check(r.status, r.value);
-    const attention: Attention = r.status === "blocked" ? "blocked"
-      : r.status === "placeholder" ? (c.basis === "owner_reserved" ? "owner_action" : r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory")
-      : includedAttention(documentCheck);
-    return { item: c.item, basis: c.basis, writer: { ...r }, documentCheck, attention };
+  const checkIssue = (c: DocumentCheck): Exclude<Attention, null> | null => c.status === "text_absent" ? "reported_but_not_found"
+    : c.status === "unverified" || c.status === "not_found_in_inspected" ? "inclusion_unverified" : null;
+  const sourcesVerified = (r: Reported) => r.verifiedInSources === true && !!r.sources?.length && (!staged || r.sources.every((s) => staged.has(s.file)));
+  const ledgerIssue = (entries: Reported[]): Exclude<Attention, null> | null => entries.length < 2 ? null
+    : entries.every((e) => e.status === entries[0]!.status && norm(e.value ?? "") === norm(entries[0]!.value ?? "")) ? "ledger_duplicate" : "ledger_conflict";
+
+  const items: AssessedItem[] = (contract ?? []).map((c) => {
+    const idx = reported.flatMap((r, n) => !used.has(n) && key(r.item) === key(c.item) ? [n] : []);
+    idx.forEach((n) => used.add(n));
+    const entries = idx.map((n) => reported[n]!);
+    const issues: Exclude<Attention, null>[] = [];
+    const notes: string[] = [];
+    const invalid = itemIssues(c, ctx.staged);
+    if (invalid.length) { issues.push("contract_invalid"); notes.push(...invalid); }
+    const base = { item: c.item, basis: c.basis, ...(c.basis === "specified" && c.value ? { approvedValue: c.value } : {}), ledgerEntries: entries.length };
+    if (!entries.length) {
+      issues.push(c.basis === "owner_reserved" ? "owner_action" : "not_reported");
+      return { ...base, writer: { status: "not_reported" as const }, documentCheck: { status: "not_applicable" as const }, attention: worst(issues), issues, notes };
+    }
+    const dup = ledgerIssue(entries);
+    if (dup) { issues.push(dup); notes.push(`the Writer's ledger has ${entries.length} entries for this item`); }
+    const r = entries[0]!;
+    let documentCheck: DocumentCheck = { status: "not_applicable" };
+    if (c.basis === "owner_reserved") {
+      issues.push("owner_action");
+      if (r.status === "included") { notes.push("an owner-reserved item was reported as filled in by the Writer"); documentCheck = check(r.value); }
+    } else if (r.status === "blocked") issues.push("blocked");
+    else if (r.status === "placeholder") issues.push(r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory");
+    else {
+      // Included. A specified item is checked against the APPROVED value; a differing reported value is a conflict, never a pass.
+      documentCheck = check(c.basis === "specified" ? c.value : r.value);
+      const ci = checkIssue(documentCheck);
+      if (ci) issues.push(ci);
+      if (c.basis === "specified" && c.value && r.value !== undefined && norm(r.value) !== norm(c.value)) {
+        issues.push("value_conflict"); notes.push("the value the Writer reports differs from the approved value");
+      }
+      if (c.basis === "to_resolve_from_sources" && !sourcesVerified(r)) {
+        issues.push("source_unverified"); notes.push("the Writer did not report verifying the value in a staged source");
+      }
+    }
+    return { ...base, writer: { ...r }, documentCheck, attention: worst(issues), issues, notes };
   });
-  reported.forEach((r, n) => {
-    if (used.has(n)) return;
-    const documentCheck = check(r.status, r.value);
-    items.push({ item: r.item, basis: "writer_added", writer: { ...r }, documentCheck,
-      attention: r.status === "placeholder" ? (r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory") : r.status === "blocked" ? "blocked" : includedAttention(documentCheck) });
-  });
+  const extra = new Map<string, Reported[]>();
+  reported.forEach((r, n) => { if (!used.has(n)) extra.set(key(r.item), [...(extra.get(key(r.item)) ?? []), r]); });
+  for (const entries of extra.values()) {
+    const r = entries[0]!;
+    const issues: Exclude<Attention, null>[] = [];
+    const dup = ledgerIssue(entries);
+    if (dup) issues.push(dup);
+    let documentCheck: DocumentCheck = { status: "not_applicable" };
+    if (r.status === "placeholder") issues.push(r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory");
+    else if (r.status === "blocked") issues.push("blocked");
+    else { documentCheck = check(r.value); const ci = checkIssue(documentCheck); if (ci) issues.push(ci); }
+    items.push({ item: r.item, basis: "writer_added", writer: { ...r }, ledgerEntries: entries.length, documentCheck, attention: worst(issues), issues, notes: [] });
+  }
+  const contractStatus = contract === undefined ? "missing" as const : !contract.length ? (ctx.rationale?.trim() ? "none_required" as const : "empty_unjustified" as const) : "declared" as const;
+  const issues = contractIssues(contract, ctx.rationale, ctx.staged);
   const limitations = [
     "The Writer's ledger is its own report of what it did; it is not proof that the document contains the content.",
-    "\"Text present\" means only that the exact reported value occurs in the document parts read. It does not check placement, completeness, context or factual correctness.",
-    "Parts read: the main body (with its tables and text boxes), headers, footers, footnotes and endnotes. Comments, embedded objects, charts and images are not read; content there is reported as not found or unverified.",
+    "\"Text present\" means only that the exact value occurs in the document parts read. It does not check placement, completeness, context or factual correctness.",
+    "Parts read: the visible text of the main body (with its tables and text boxes), headers, footers, footnotes and endnotes. Deleted revisions, field instructions and hidden text are not counted. Comments, embedded objects, charts and images are not read; content there is reported as not found or unverified.",
+    "An explicit contract lists what the proposal declared. It does not prove that every requirement applicable to this document was identified.",
     "Items that could not be checked are marked unverified, never as passed.",
     "A person must review the draft before any completion, approval or release claim.",
-    ...(documentParts === null ? ["The document text could not be read, so no reported value was checked in the document."] : []),
+    ...(contractStatus === "missing" ? ["The proposal declared no required-content contract, so the requirements were not established."] : []),
+    ...(contractStatus === "empty_unjustified" ? ["The proposal's required-content contract is empty without a rationale, so the requirements were not established."] : []),
+    ...(contractStatus === "none_required" ? [`The proposal declared that nothing specific is required: ${ctx.rationale!.trim()}`] : []),
+    ...(documentParts === null ? ["The document text could not be read, so no value was checked in the document."] : []),
+    ...(inspection && !inspection.complete ? [`Some document parts could not be inspected (${inspection.skipped.map((s) => `${s.name}: ${s.reason}`).join("; ")}); a value not found may be in them.`] : []),
     ...(parsed.ok ? [] : [parsed.reason === "not_reported" ? "The Writer did not return a required-content ledger." : "The Writer's required-content ledger was invalid and was not used."])
   ];
-  return { schema: "mira.required-content-assessment/2", reportStatus: parsed.ok ? "reported" : parsed.reason, partsRead: parts ? parts.map((p) => p.label) : null, items,
-    needsAttention: (!parsed.ok && contract.length > 0) || items.some((x) => x.attention !== null), limitations };
+  return { schema: "mira.required-content-assessment/3", contract: { status: contractStatus, rationale: ctx.rationale?.trim() || null, issues },
+    reportStatus: parsed.ok ? "reported" : parsed.reason, partsRead: parts ? parts.map((p) => p.label) : null, inspection, items,
+    needsAttention: !parsed.ok || issues.length > 0 || items.some((x) => x.attention !== null), limitations };
 }
 
 /** The Writer rule added to the platform's instruction wrapper (Worker-only; no Skill change). */
-export function requiredContentInstruction(contract: RequiredItem[] | undefined): string {
+export function requiredContentInstruction(contract: RequiredItem[] | undefined, rationale?: string | null): string {
   return [
-    `Required content. ${contract?.length ? "The approved proposal lists required items: " + JSON.stringify(contract) + "." : "The proposal lists no required items; still report every field the template or brief requires."}`,
+    `Required content. ${contract?.length ? "The approved proposal lists required items: " + JSON.stringify(contract) + "." : "The proposal lists no required items" +
+      (rationale?.trim() ? ` (stated reason: ${JSON.stringify(rationale.trim())})` : "") + "; still report every field the template or brief requires."}`,
     "Basis rules: owner_reserved items are decisions only the owner makes (for example signature, issuance, approval): leave them as visible placeholders and say so. " +
       "to_resolve_from_sources items were NOT verified by the planner: resolve each from the staged sources when they verify it, cite the source and location, and include it; " +
-      "a planner's statement that it could not inspect a source is not an owner reservation. specified items: use the given value after checking it against the sources. " +
+      "a planner's statement that it could not inspect a source is not an owner reservation. specified items: use exactly the given value after checking it against the sources; if the sources contradict it, do not substitute another value: report the item as blocked with the reason. " +
       "Leave a placeholder only for owner_reserved items or values the staged sources do not verify, and give the reason. Route material conflicts through the blocking-conflicts file as instructed.",
     `Save ${REQUIRED_CONTENT_FILE} in the output folder: {"items":[{"item":"...","status":"included|placeholder|blocked","value":"the exact text as written in the document when included",` +
       `"location":"where in the document","verifiedInSources":true|false,"sources":[{"file":"...","location":"..."}],"reason":"why, for a placeholder or block"}]}. ` +
-      "Report every required item and every mandatory template field you left as a placeholder. This ledger is your report for human review, not a completion claim."
+      "Report every required item exactly once, and every mandatory template field you left as a placeholder. This ledger is your report for human review, not a completion claim."
   ].join("\n");
 }

@@ -5,10 +5,17 @@
 //                                  the runtime is set to echo and paid Claude execution to false EXPLICITLY, then verified
 //   npm run mode:echo              restore echo mode after accounting is established and no run is active
 //   node scripts/mode.mjs shutdown --confirm   emergency intake shutdown with separately verified runtime state
+// Product Foundation presets (PF-11; each a separate owner authorization, see docs/deployment-checklist.md):
+//   node scripts/mode.mjs product-echo                     product UI/API, every model execution disabled
+//   node scripts/mode.mjs product-think --confirm --experiment <id> --cap-usd <n> [--model ... --byok-alias <name>]
+//                                                          Think + Reader + proposal tool, simulated Writer (per-role)
+//   node scripts/mode.mjs product-live --confirm --experiment <id> --cap-usd <n> --writer-run-usd <n> --writer-case-usd <n> [...]
+//                                                          as product-think with a PAID Claude Writer and its own budget (per-role)
+//   node scripts/mode.mjs product-config <mode> [...]      prints the variable set and its local contract check; deploys nothing
 // The deployment is `wrangler deploy --env dev` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { accountingRuns, emergencyEcho, modeVars, openRuns, verifyMode } from "./lib/mode-vars.mjs";
+import { accountingRuns, emergencyEcho, modeVars, openRuns, productConfigIssues, PRODUCT_MODES, verifyMode } from "./lib/mode-vars.mjs";
 
 const BASE = process.env.MIRA_BASE || "https://mira-dev.warwarsn.workers.dev";
 const [cmd, ...flags] = process.argv.slice(2);
@@ -30,7 +37,8 @@ async function status() {
   console.log(`model credentials configured: ${s.modelCredentialsConfigured}`);
   console.log(`think agent: ${s.thinkEnabled ? "ENABLED (billed)" : "disabled"}   model: ${s.thinkModel}${s.thinkRoute ? " (" + s.thinkRoute + ")" : ""}   reservation per request: $${s.thinkRequestUsd ?? "unknown"}   budget per case: $${s.thinkBudgetUsd}   experiment: ${s.thinkExperiment ? s.thinkExperiment.id + " cap $" + s.thinkExperiment.capUsd : "none"}`);
   console.log(`Timeline profile: ${s.thinkTimelineEnabled === true ? "enabled" : "disabled"}   version: ${s.version ?? "unknown"}`);
-  console.log(`Workspace profile: ${s.thinkWorkspaceEnabled === true ? "enabled" : "disabled"}   original reader: ${s.thinkOriginalsEnabled === true ? "enabled" : "disabled"}`);
+  console.log(`Workspace profile: ${s.thinkWorkspaceEnabled === true ? "enabled" : "disabled"}   original reader: ${s.thinkOriginalsEnabled === true ? "enabled" : "disabled"}   proposal tool: ${s.thinkDocumentProductionEnabled === true ? "enabled" : "disabled"}`);
+  console.log(`execution policy: ${s.executionPolicy ?? "unreported (older version)"}   Product isolation level: ${s.productIsolation ?? "unreported (below the rollback floor)"}`);
   return s;
 }
 
@@ -39,7 +47,8 @@ async function status() {
  * Two consecutive matching reads are required; any persistent mismatch is reported loudly and exits non-zero.
  */
 async function verify(mode, expect) {
-  const s = await verifyMode(() => get("/api/studio/status"), mode, expect, { wait: () => new Promise((r) => setTimeout(r, 8000)) });
+  // productFloor (PF-11): every mode, including emergency echo, refuses to verify code below the Product isolation floor.
+  const s = await verifyMode(() => get("/api/studio/status"), mode, { ...expect, productFloor: true }, { wait: () => new Promise((r) => setTimeout(r, 8000)) });
   console.log("verified: version=" + (s.version ?? "n/a") + ", runtime=" + s.runtime + ", paid Claude execution=" + (s.paidExecution ? "ON" : "off") + ", Think=" + (s.thinkEnabled ? "ON" : "off"));
 }
 
@@ -69,6 +78,13 @@ async function activeRuns(s) {
   const add = (r) => { out.active.push(...r.active); out.unreconciled.push(...r.unreconciled); };
   for (const c of list) add(openRuns(await ledger(c.id), c.title));
   if (s.thinkExperiment) add(openRuns(await ledger(`experiment-${s.thinkExperiment.id}`, true), `experiment ${s.thinkExperiment.id}`));
+  // PF-06: Product cases are not in the Studio list. Their activity comes from the metadata-only product activity route; a deployment
+  // without the route (404) predates Product executions only if it also reports no Product isolation level; anything else fails closed.
+  const r = await fetch(BASE + "/api/admin/product/activity", { signal: AbortSignal.timeout(30_000), headers: { authorization: `Bearer ${admin()}` } });
+  if (r.status === 404 && s.productIsolation === undefined) return out;
+  const a = await r.json().catch(() => null);
+  if (r.status !== 200 || a?.complete !== true || !Array.isArray(a.active)) throw new Error(`Product activity could not be established (${(a?.problems ?? [`HTTP ${r.status}`]).join("; ")})`);
+  for (const x of a.active) (x.state === "unknown_spend" ? out.unreconciled : out.active).push(`product ${x.caseId.slice(-8)} / ${x.role} ${String(x.runId).slice(-8)} (${x.state})`);
   return out;
 }
 
@@ -104,6 +120,26 @@ else if (cmd === "live") {
   if (open.active.length) { console.error(`open accounting blocks normal echo restoration:\n  ${open.active.join("\n  ")}`); process.exit(1); }
   const version = deploy(modeVars("echo"));
   await verify("echo", { version });
+} else if (cmd === "product-config") {
+  const mode = flags[0];
+  const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] : undefined; };
+  const vars = modeVars(mode, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") });
+  const issues = productConfigIssues(mode, vars);
+  console.log(JSON.stringify({ mode, vars, issues }, null, 2));
+  process.exit(issues.length ? 1 : 0);
+} else if (PRODUCT_MODES.includes(cmd)) {
+  if (cmd !== "product-echo" && !flags.includes("--confirm")) { console.log(`This enables ${cmd === "product-live" ? "Think (billed) AND the PAID Claude Writer" : "Think (billed) with a simulated Writer"} for product conversations. Each needs separate owner authorization. Re-run with --confirm. Restore with: node scripts/mode.mjs product-echo`); process.exit(1); }
+  const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] : undefined; };
+  let vars;
+  try { vars = modeVars(cmd, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") }); } catch (e) { console.error(e.message); process.exit(1); }
+  const issues = productConfigIssues(cmd, vars);
+  if (issues.length) { console.error("configuration contract failed:\n  " + issues.join("\n  ")); process.exit(1); }
+  const open = await activeRuns(await get("/api/studio/status"));
+  if (open.active.length) { console.error(`open accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
+  if (cmd !== "product-echo" && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
+  const version = deploy(vars, cmd !== "product-live");
+  await verify(cmd, { version, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL }),
+    ...(cmd === "product-live" ? { writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD } : {}) });
 } else if (cmd === "shutdown") {
   if (!flags.includes("--confirm")) throw new Error("Emergency shutdown requires explicit authorization and --confirm.");
   await emergencyEcho(deploy, verify);

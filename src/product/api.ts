@@ -3,13 +3,14 @@
 // re-checked on every request (a pinned version or an old conversation never carries access forward). The Studio and operator tokens do
 // not open this API, and this API reaches the case engine only through handleStudio's internal product-case path, after authorization.
 import { accessConfig, verifyAccessToken, type AccessIdentity } from "./access";
-import { workerVersion } from "../runtime/execution-policy";
 import { docxParts } from "./docx-text";
 import type { DocumentMeta } from "./organization";
 import type { OrgRole, ProjectRole } from "./permissions";
-import { handleStudio } from "../studio/api";
+import { handleStudio, type ProductCaseContext } from "../studio/api";
 import { productionResult, proposalIdOf } from "../studio/document-production";
 import { assessRequiredContent } from "../studio/required-content";
+import type { CaseRun } from "../studio/ledger-core";
+import { sha256Hex } from "../runtime/workspace";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
 
@@ -53,12 +54,22 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
     const invitations = [];
     if (who.email) for (const orgId of await dir.organizationsInvited(who.email)) invitations.push(...await env.MiraOrganization.getByName(orgId).pendingInvitations(who.email));
     const user = userId ? await dir.user(userId) : null;
+    // PF-05: Directory discovery is repairable. If accepting an invitation committed in the organization but its Directory link failed,
+    // the link is restored here from the organization's own (authoritative) membership.
+    if (userId && who.email) {
+      const linked = new Set((await dir.organizationsOf(userId)).map((o) => o.id));
+      for (const orgId of await dir.organizationsInvited(who.email)) {
+        if (!linked.has(orgId) && await env.MiraOrganization.getByName(orgId).isActiveMember(userId).catch(() => false)) await dir.linkUser(userId, orgId).catch(() => undefined);
+      }
+    }
     return json({ user, email: who.email, organizations: userId ? await dir.organizationsOf(userId) : [], invitations });
   }
   if (p[0] === "invitations" && ID.org.test(p[1] ?? "") && ID.invitation.test(p[2] ?? "") && p[3] === "accept" && p.length === 4 && m === "POST") {
     if (!who.email) return json({ error: "the sign-in carries no verified email" }, 403);
     const org = env.MiraOrganization.getByName(p[1]!);
-    if (!(await org.pendingInvitations(who.email)).some((i) => i.invitationId === p[2])) return json({ error: "not found" }, 404);
+    // The organization decides: it checks the exact email, single use, revocation and expiry in the same transaction that consumes the
+    // invitation. A repeated acceptance by the same user is answered as already accepted, so a failed Directory link can be retried.
+    if (!userId && !(await org.pendingInvitations(who.email)).some((i) => i.invitationId === p[2])) return json({ error: "not found" }, 404);
     const id = userId ?? await dir.bind(who.issuer, who.subject, who.email, null);
     const r = await org.acceptInvitation(p[2]!, id, who.email, null);
     if (r.ok) await dir.linkUser(id, p[1]!);
@@ -83,13 +94,14 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       if (r.ok) await dir.indexInvitation(r.invitationId, r.email, orgId);
       return out(r, 201);
     }
+    if (ID.invitation.test(a ?? "") && b === "revoke" && p.length === 5 && m === "POST") return out(await org.revokeInvitation(userId, a!));
     if (ID.user.test(a ?? "") && b === "status" && p.length === 5 && m === "POST") {
       const x = await body<{ status?: string }>();
       if (x?.status !== "active" && x?.status !== "removed") return json({ error: "status must be active or removed" }, 400);
       return out(await org.setOrgMemberStatus(userId, a!, x.status));
     }
   }
-  if (section === "usage" && p.length === 3 && m === "GET") return out(await org.usage(userId));
+  if (section === "usage" && p.length === 3 && m === "GET") return usage(env, await org.usageScope(userId));
   if (section === "audit" && p.length === 3 && m === "GET") return out(await org.auditLog(userId));
   if (section === "export" && p.length === 3 && m === "GET") return out(await org.exportRecords(userId));
 
@@ -101,6 +113,10 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   if (section === "projects" && ID.project.test(a ?? "")) {
     const projectId = a!;
     if (p.length === 4 && m === "GET") return out(await org.projectOverview(userId, projectId));
+    if (b === "pm" && p.length === 5 && m === "POST") {
+      const x = await body<{ userId?: string }>();
+      return out(await org.designatePm(userId, projectId, String(x?.userId ?? "")));
+    }
     if (b === "members" && p.length === 5 && m === "POST") {
       const x = await body<{ userId?: string; role?: ProjectRole | null }>();
       return out(await org.setProjectMember(userId, projectId, String(x?.userId ?? ""), x?.role ?? null));
@@ -138,7 +154,8 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       }
       return json({ conversationId: r.conversationId }, 201);
     }
-    if ((b === "usage" || b === "audit") && p.length === 5 && m === "GET") return out(b === "usage" ? await org.usage(userId, projectId) : await org.auditLog(userId, projectId));
+    if (b === "usage" && p.length === 5 && m === "GET") return usage(env, await org.usageScope(userId, projectId));
+    if (b === "audit" && p.length === 5 && m === "GET") return out(await org.auditLog(userId, projectId));
   }
   if (section === "sites" && ID.site.test(a ?? "") && b === "assignments" && p.length === 5 && m === "POST") {
     const x = await body<{ userId?: string; on?: boolean }>();
@@ -146,20 +163,38 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   }
   if (section === "versions" && ID.version.test(a ?? "")) {
     if ((b === "content" || b === "export") && p.length === 5 && m === "GET") {
+      // PF-04: one path per purpose. "content" serves non-draft documents; a draft's editable bytes only through "export" (draft.export,
+      // DRAFT-labelled filename, audited as attempted, denied, issued or failed). The bytes are verified against the registered version
+      // (size and SHA-256) before any byte is sent.
       const r = await org.readVersion(userId, a!, b === "export" ? "export" : "view");
       if (!r.ok) return out(r);
-      const obj = await env.MIRA_FILES.get(r.key);
-      if (!obj || obj.size !== r.size) return json({ error: "content unavailable" }, 410);
-      const name = b === "export" ? `DRAFT - ${r.name}` : r.name;
-      return new Response(obj.body, { headers: { ...H, "content-type": TYPES[r.name.split(".").pop()!.toLowerCase()] ?? "application/octet-stream",
+      const verified = await verifiedBytes(env, r);
+      if (!verified) {
+        await org.outcome(userId, a!, b === "export" ? "draft.export_failed" : "document.content_failed", { reason: "stored bytes do not match the registered version", sha256: r.sha256 });
+        return json({ error: "content unavailable or failed its integrity check" }, 410);
+      }
+      if (b === "export") await org.outcome(userId, a!, "draft.export", { note: "draft export for review issued; not approval, issuance or transmission", sha256: r.sha256 });
+      const name = r.kind === "draft" ? `DRAFT - ${r.name}` : r.name;
+      return new Response(verified, { headers: { ...H, "content-type": TYPES[r.name.split(".").pop()!.toLowerCase()] ?? "application/octet-stream",
         "content-length": String(r.size), "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "x-mira-sha256": r.sha256,
         ...(r.kind === "draft" ? { "x-mira-status": DRAFT_NOTICE } : {}) } });
     }
+    if (b === "review-text" && p.length === 5 && m === "GET") {
+      // PF-04: the review view for a reviewer without export permission: the draft's verified visible text, read-only, no editable bytes.
+      const r = await org.readVersion(userId, a!, "review");
+      if (!r.ok) return out(r);
+      const verified = await verifiedBytes(env, r);
+      if (!verified) return json({ error: "content unavailable or failed its integrity check" }, 410);
+      const inspection = r.name.toLowerCase().endsWith(".docx") ? await docxParts(verified) : null;
+      return json({ name: r.name, sha256: r.sha256, notice: DRAFT_NOTICE, parts: inspection?.parts ?? null, skipped: inspection?.skipped ?? null,
+        note: "Read-only text of the draft's supported parts; layout, comments and images are not shown. Export needs draft.export." });
+    }
     if (b === "meta" && p.length === 5 && m === "GET") {
-      const r = await org.readVersion(userId, a!, "view");
+      const r = await org.readVersion(userId, a!, "meta");
       if (!r.ok) return out(r);
       const reviews = await org.reviewsOf(userId, a!);
-      return json({ name: r.name, size: r.size, sha256: r.sha256, kind: r.kind, meta: r.metaJson ? JSON.parse(r.metaJson) as unknown : null, reviews: reviews.ok ? reviews.reviews : [], notice: r.kind === "draft" ? DRAFT_NOTICE : null });
+      return json({ name: r.name, size: r.size, sha256: r.sha256, kind: r.kind, meta: r.metaJson ? JSON.parse(r.metaJson) as unknown : null, derivedFrom: r.derivedFrom,
+        reviews: reviews.ok ? reviews.reviews : [], notice: r.kind === "draft" ? DRAFT_NOTICE : null });
     }
     if (b === "review" && p.length === 5 && m === "POST") {
       const x = await body<{ note?: string }>();
@@ -169,6 +204,49 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   if (section === "documents" && ID.doc.test(a ?? "") && b === "share" && p.length === 5 && m === "POST") return out(await org.shareDraft(userId, a!));
   if (section === "conversations" && ID.conversation.test(a ?? "")) return conversation(req, env, url, org, userId, a!, b, c2, p.length);
   return json({ error: "not found" }, 404);
+}
+
+/** The stored bytes of a registered version, only if their size and SHA-256 match the registry (PF-04); null otherwise. */
+async function verifiedBytes(env: Env, r: { key: string; size: number; sha256: string }): Promise<Uint8Array<ArrayBuffer> | null> {
+  const obj = await env.MIRA_FILES.get(r.key);
+  if (!obj || obj.size !== r.size) return null;
+  const bytes = new Uint8Array(await obj.arrayBuffer());
+  return bytes.byteLength === r.size && await sha256Hex(bytes) === r.sha256 ? bytes : null;
+}
+
+/**
+ * PF-07: a run's accounting state, from its case ledger (the authoritative settlement record). Reservations are bookings, not cost; a
+ * settled run with known spend has an (estimated) cost; uncertain or unreconciled runs have UNKNOWN spend, never zero.
+ */
+export function runAccounting(r: CaseRun) {
+  const state = !r.settled ? (r.uncertain ? "unknown" : "active") : r.uncertain || r.unreconciled || r.spentUsd === null ? "unknown" : "settled";
+  return { state, executed: r.settled ? r.outcome !== "not_started" && r.outcome !== "refused" : null, reservedUsd: !r.settled ? r.reservedUsd : 0,
+    settledUsd: state === "settled" ? r.spentUsd ?? 0 : 0, reconciled: !!r.reconciliations?.length } as const;
+}
+type UsageRow = { runs: number; executed: number; active: number; reservedUsd: number; settledUsd: number; unknownSpendRuns: number; reconciledRuns: number };
+const emptyUsage = (): UsageRow => ({ runs: 0, executed: 0, active: 0, reservedUsd: 0, settledUsd: 0, unknownSpendRuns: 0, reconciledRuns: 0 });
+function addRun(row: UsageRow, r: CaseRun) {
+  const a = runAccounting(r);
+  row.runs++; if (a.executed) row.executed++; if (a.state === "active") row.active++; if (a.state === "unknown") row.unknownSpendRuns++; if (a.reconciled) row.reconciledRuns++;
+  row.reservedUsd = Math.round((row.reservedUsd + a.reservedUsd) * 1e6) / 1e6; row.settledUsd = Math.round((row.settledUsd + a.settledUsd) * 1e6) / 1e6;
+}
+/** Organization or project usage, derived now from the authorized conversations' case ledgers (PF-07). Unreadable ledgers are reported. */
+async function usage(env: Env, scope: Awaited<ReturnType<DurableObjectStub<import("./organization").OrganizationStore>["usageScope"]>>) {
+  if (!scope.ok) return out(scope);
+  const groups = new Map<string, UsageRow & { project_id: string; user_id?: string; role: string }>();
+  const unavailable: string[] = [];
+  for (const c of scope.conversations) {
+    let runs: CaseRun[];
+    try { runs = (await env.CaseLedger.getByName(c.case_id).view()).runs; } catch { unavailable.push(c.id); continue; }
+    for (const r of runs) {
+      const k = [c.project_id, scope.attributed ? c.user_id : "", r.role].join("|");
+      const g = groups.get(k) ?? { project_id: c.project_id, ...(scope.attributed ? { user_id: c.user_id } : {}), role: r.role, ...emptyUsage() };
+      addRun(g, r);
+      groups.set(k, g);
+    }
+  }
+  return json({ ok: true, rows: [...groups.values()], complete: unavailable.length === 0, unavailableConversations: unavailable,
+    note: "Derived from the case ledgers. Amounts are estimates, not provider billing. reservedUsd: active bookings (not cost). settledUsd: known spend of settled runs. unknownSpendRuns: settled or uncertain runs whose spend is unknown (not zero)." });
 }
 
 async function upload(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, projectId: string) {
@@ -198,89 +276,161 @@ async function upload(req: Request, env: Env, url: URL, org: DurableObjectStub<i
 }
 
 /** The case engine, reached only through its internal product-case path, after the organization store has authorized the operation. */
-function engine(env: Env, url: URL, caseId: string, method: string, path: string, payload?: unknown) {
+function engine(env: Env, url: URL, caseId: string, method: string, path: string, payload?: unknown, ctx: Omit<ProductCaseContext, "productCase"> = {}) {
   const target = new URL(`/api/studio/cases/${caseId}${path}`, url.origin);
   return handleStudio(new Request(target, { method, headers: { "content-type": "application/json" }, body: payload === undefined ? undefined : JSON.stringify(payload) }),
-    env, target, { productCase: caseId });
+    env, target, { productCase: caseId, ...ctx });
 }
 
 async function conversation(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, userId: string,
   conversationId: string, sub: string | undefined, subId: string | undefined, length: number): Promise<Response> {
   const m = req.method;
-  if (m === "DELETE" && length === 4) return out(await org.deleteConversation(userId, conversationId));
+  if (m === "DELETE" && length === 4) {
+    const r = await org.deleteConversation(userId, conversationId);
+    if (!r.ok) return out(r);
+    // PF-08: deletion cancels the conversation's active Writer runs through their own abort path (settlement preserved); a Think turn has no
+    // cancellation entry point: it settles normally, its staging and reads are refused from now on, and nothing is delivered.
+    const work = await cancelActiveWork(env, r.caseId);
+    await org.record(userId, "conversation.delete_work", r.projectId, conversationId, work);
+    return json({ ok: true, activeWork: work });
+  }
   const startsExecution = m === "POST" && sub === "production";
-  const access = await org.conversationAccess(userId, conversationId, startsExecution ? "execution.approve" : "assistant.use");
+  const controlsExecution = m === "POST" && sub === "runs";
+  const action = startsExecution || controlsExecution ? "execution.approve" : "assistant.use";
+  const access = await org.conversationAccess(userId, conversationId, action);
   if (!access.ok) return out(access);
   const { caseId, projectId } = access.conversation;
+  // PF-03: the delivery fence. Access is checked again after the operation's work and before its result leaves the Worker; a revocation
+  // that committed in between (it locks the conversation durably) suppresses the result.
+  const deliver = async (res: Response) => {
+    if (res.status >= 400) return res; // a refusal carries no conversation content (and keeps e.g. the cancellation outcome visible)
+    const again = await org.conversationAccess(userId, conversationId, action);
+    return again.ok ? res : out(again);
+  };
 
   if (m === "POST" && sub === "ask" && length === 5) {
     const x = (await req.json().catch(() => null)) as { text?: string; key?: string } | null;
     const res = await engine(env, url, caseId, "POST", "/ask", { text: String(x?.text ?? ""), key: String(x?.key ?? crypto.randomUUID()).slice(0, 80),
       task: "workspace", designated: access.sources.map((s) => s.name) });
     await org.touchConversation(conversationId);
-    return res;
+    // An admitted turn whose conversation was locked meanwhile is refused at its own staging boundary (agentAccess "think.stage").
+    return deliver(res);
   }
   if (m === "GET" && sub === "ask-status" && length === 5) {
     const key = url.searchParams.get("key") ?? "";
-    return engine(env, url, caseId, "GET", `/ask/request-status?key=${encodeURIComponent(key)}`);
+    return deliver(await engine(env, url, caseId, "GET", `/ask/request-status?key=${encodeURIComponent(key)}`));
   }
   if (startsExecution && subId && ID.proposal.test(subId) && length === 6) {
-    // Execution approval is the user's own explicit act on one exact proposal (id and digest), checked against current access just above;
-    // a Think turn can never supply it. Paid confirmation, when the deployment is paid, is the user's separate explicit confirmation.
-    const x = (await req.json().catch(() => null)) as { sha256?: string; reviewed?: boolean; confirmPaid?: boolean } | null;
-    const res = await engine(env, url, caseId, "POST", `/document-production/${subId}`, { sha256: x?.sha256, reviewed: x?.reviewed === true, confirmPaid: x?.confirmPaid === true });
-    await org.record(userId, "execution.approve", projectId, conversationId, { proposalId: subId, proposalSha256: x?.sha256 ?? null, status: res.status });
-    return res;
+    // Execution approval is the user's own explicit act on one exact proposal (id and digest) AND the execution contract they were shown
+    // (PF-08): template, inputs, required content, effective instructions, model, runtime and limits, by digest. A Think turn can never
+    // supply it. Authorization is re-checked immediately before the reservation and after dispatch (PF-03).
+    const x = (await req.json().catch(() => null)) as { sha256?: string; reviewed?: boolean; confirmPaid?: boolean; retryFrom?: string; contractSha256?: string } | null;
+    const ctx: Omit<ProductCaseContext, "productCase"> = { approver: userId, authorize: async (stage) => {
+      const r = await org.agentAccess(userId, conversationId, { purpose: stage === "admit" ? "writer.admit" : "delivery" });
+      return r.ok ? null : r.reason;
+    } };
+    const res = await engine(env, url, caseId, "POST", `/document-production/${subId}`, { sha256: x?.sha256, reviewed: x?.reviewed === true, confirmPaid: x?.confirmPaid === true,
+      ...(typeof x?.retryFrom === "string" ? { retryFrom: x.retryFrom } : {}), ...(typeof x?.contractSha256 === "string" ? { contractSha256: x.contractSha256 } : {}) }, ctx);
+    const data = await res.clone().json().catch(() => ({})) as { runId?: string; duplicate?: boolean; needsConfirmation?: boolean; reason?: string; error?: string };
+    const outcome = res.status === 202 ? (data.duplicate ? "execution.duplicate" : "execution.admitted") : data.needsConfirmation ? "execution.confirmation_required" : "execution.refused";
+    await org.record(userId, outcome, projectId, conversationId, { proposalId: subId, proposalSha256: x?.sha256 ?? null, contractSha256: x?.contractSha256 ?? null,
+      runId: data.runId ?? null, status: res.status, ...(outcome === "execution.refused" ? { reason: String(data.reason ?? data.error ?? "").slice(0, 200) } : {}) });
+    return deliver(res);
+  }
+  if (controlsExecution && subId && /^[0-9a-f-]{36}$/.test(subId) && length === 7) {
+    // PF-08: the existing Writer cancellation, for this conversation's own runs (the engine refuses a run of another case).
+    if (req.url.endsWith("/abort")) {
+      const res = await engine(env, url, caseId, "POST", `/runs/${subId}/abort`);
+      await org.record(userId, "execution.abort", projectId, conversationId, { runId: subId, status: res.status });
+      return res;
+    }
   }
   if (m === "GET" && length === 4) {
     const ledger = env.CaseLedger.getByName(caseId);
     const [historyRes, proposalsRes] = await Promise.all([engine(env, url, caseId, "GET", "/ask/history"), engine(env, url, caseId, "GET", "/document-production")]);
     const history = historyRes.ok ? (await historyRes.json() as { turns: unknown[] }).turns : [];
-    const proposals = proposalsRes.ok ? (await proposalsRes.json() as { proposals: (Record<string, unknown> & { sha256: string; productionRunId: string | null })[] }).proposals : [];
+    const proposals = proposalsRes.ok ? (await proposalsRes.json() as { proposals: (Record<string, unknown> & { sha256: string; state: string; retryable?: boolean; productionRunId: string | null })[] }).proposals : [];
     const state = await ledger.view();
     const stored = await ledger.documentProposals();
     const drafts: Record<string, unknown> = {};
     for (const proposal of stored) {
       const id = proposalIdOf(proposal);
       const result = await productionResult(env, state, proposal);
+      if (result.state === "blocked") { drafts[id] = { state: "blocked", runId: result.runId, blockingConflicts: await conflictsText(env, result.runId, result.blockingConflicts) }; continue; }
       if (result.state !== "succeeded") { drafts[id] = { state: result.state, runId: "runId" in result ? result.runId : null }; continue; }
-      const published = await publishDraft(env, org, userId, conversationId, access.sources.map((s) => s.versionId), proposal, result, state);
-      drafts[id] = published;
+      drafts[id] = await publishDraft(env, org, userId, conversationId, access.sources.map((s) => s.versionId), proposal, result, state.runs);
     }
-    await org.recordUsage(conversationId, state.runs.map((r) => ({ runId: r.runId, role: r.role, spentUsd: r.spentUsd, settled: r.settled, uncertain: !!r.uncertain })), workerVersion(env).id);
-    const think = state.runs.filter((r) => r.role === "think"), writer = state.runs.filter((r) => r.role === "writer");
-    const sum = (rs: typeof state.runs) => rs.reduce((n, r) => n + (r.spentUsd ?? 0), 0);
-    return json({ conversation: access.conversation, sources: access.sources, turns: history, proposals: proposals.map((pr) => ({ ...pr, draft: drafts[proposalIdOf(pr as never)] ?? null })),
-      usage: { think: { runs: think.length, usd: sum(think) }, writer: { runs: writer.length, usd: sum(writer) } }, notice: DRAFT_NOTICE });
+    // PF-08: the execution contract the user would approve, shown before confirmation (pending proposals and retryable attempts).
+    const execution: Record<string, unknown> = {};
+    for (const pr of proposals) {
+      const pid = proposalIdOf(pr as never);
+      if (pr.state !== "pending" && !(pr.state === "not_started" && pr.retryable)) continue;
+      const q = new URLSearchParams({ sha256: pr.sha256, ...(pr.state === "not_started" && pr.productionRunId ? { retryFrom: pr.productionRunId } : {}) });
+      const res = await engine(env, url, caseId, "GET", `/document-production/${pid}?${q}`);
+      execution[pid] = res.ok ? ((await res.json()) as { execution: unknown }).execution : { unavailable: ((await res.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${res.status}` };
+    }
+    const summary = (role: string) => state.runs.filter((r) => r.role === role).reduce((row, r) => (addRun(row, r), row), emptyUsage());
+    return deliver(json({ conversation: access.conversation, sources: access.sources, turns: history,
+      proposals: proposals.map((pr) => ({ ...pr, draft: drafts[proposalIdOf(pr as never)] ?? null, execution: execution[proposalIdOf(pr as never)] ?? null })),
+      usage: { think: summary("think"), writer: summary("writer"), note: "estimates from the case ledger; unknownSpendRuns are not zero" }, notice: DRAFT_NOTICE }));
   }
   return json({ error: "not found" }, 404);
 }
 
+/** The text of a Writer's blocking-conflicts report (owner-facing; digest-checked, bounded), or null when it cannot be read. */
+async function conflictsText(env: Env, runId: string, f: { name: string; sha256: string; size: number }) {
+  if (f.size > 64 * 1024) return { name: f.name, sha256: f.sha256, text: null, note: "too large to show here" };
+  const obj = await env.MIRA_FILES.get(`runs/${runId}/artifacts/${f.name}`);
+  const bytes = obj?.size === f.size ? new Uint8Array(await obj.arrayBuffer()) : null;
+  const text = bytes && await sha256Hex(bytes) === f.sha256 ? new TextDecoder("utf-8", { fatal: false }).decode(bytes) : null;
+  return { name: f.name, sha256: f.sha256, text, ...(text === null ? { note: "unavailable or failed its integrity check" } : {}) };
+}
+
+/** Cancels a case's active Writer runs through their own abort path (each settles itself). Think turns cannot be cancelled here. */
+export async function cancelActiveWork(env: Env, caseId: string) {
+  const runs = await env.CaseLedger.getByName(caseId).view().then((c) => c.runs).catch(() => null);
+  if (!runs) return { writer: [], think: [], ledger: "unavailable" };
+  const active = runs.filter((r) => !r.settled);
+  const writer = [];
+  for (const r of active.filter((x) => x.role === "writer")) writer.push({ runId: r.runId, aborted: await env.DocumentAgent.getByName(r.runId).abort().catch(() => false) });
+  return { writer, think: active.filter((x) => x.role === "think").map((r) => ({ runId: r.runId, cancellation: "not available: settles normally; staging, reads and delivery are refused" })) };
+}
+
 type Succeeded = Extract<Awaited<ReturnType<typeof productionResult>>, { state: "succeeded" }>;
-/** Publishes a succeeded Writer output once, as the conversation owner's personal draft, derived from the conversation's sources. */
+/** Registry identities derived from the run (UUID-shaped), so a retried publication after an interruption reuses the same key (no orphan). */
+async function draftIds(runId: string) {
+  const u = (h: string) => `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+  return { documentId: `d-${u(await sha256Hex(new TextEncoder().encode(`mira-draft-document:${runId}`)))}`, versionId: `v-${u(await sha256Hex(new TextEncoder().encode(`mira-draft-version:${runId}`)))}` };
+}
+/**
+ * Publishes a succeeded Writer output once, as the conversation owner's personal draft, derived from the conversation's sources.
+ * Interruption (matrix C): the registry identity and storage key are derived from the run, so if the registration RPC fails after the object
+ * was written, the next view writes the same bytes to the same key and registers it (idempotent by run); the object is deleted only when
+ * the store definitively refused it, and never when it is the registered version's own key.
+ */
 async function publishDraft(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, userId: string, conversationId: string, sources: string[],
-  proposal: Awaited<ReturnType<ReturnType<Env["CaseLedger"]["getByName"]>["documentProposals"]>>[number], result: Succeeded, state: Awaited<ReturnType<ReturnType<Env["CaseLedger"]["getByName"]>["view"]>>) {
+  proposal: Awaited<ReturnType<ReturnType<Env["CaseLedger"]["getByName"]>["documentProposals"]>>[number], result: Succeeded, runs: CaseRun[]) {
   const existing = await org.draftForRun(userId, result.runId);
   if (existing) return { state: "draft", ...existing };
   const obj = await env.MIRA_FILES.get(result.outputKey);
   if (!obj || obj.size !== result.file.size) return { state: "unavailable", runId: result.runId };
   const bytes = new Uint8Array(await obj.arrayBuffer());
-  const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const sha = await sha256Hex(bytes);
   if (sha !== result.file.sha256) return { state: "unavailable", runId: result.runId };
   const info = await org.info();
   if (!info) return { state: "unavailable", runId: result.runId };
-  const documentId = `d-${crypto.randomUUID()}`, versionId = `v-${crypto.randomUUID()}`;
+  const { documentId, versionId } = await draftIds(result.runId);
   const key = `org/${info.id}/d/${documentId}/${versionId}/${result.file.name}`;
-  const text = result.file.name.toLowerCase().endsWith(".docx") ? await docxParts(bytes) : null;
-  const assessment = assessRequiredContent(proposal.requiredContent ?? [], result.requiredContentReport, text);
-  const run = state.runs.find((r) => r.runId === result.runId);
+  const inspection = result.file.name.toLowerCase().endsWith(".docx") ? await docxParts(bytes) : null;
+  const assessment = assessRequiredContent(proposal.requiredContent, result.requiredContentReport, inspection?.parts ?? null,
+    { rationale: proposal.requiredContentRationale ?? null, staged: proposal.files.map((f) => f.name), inspection: inspection ? { complete: inspection.complete, skipped: inspection.skipped } : null });
+  const run = runs.find((r) => r.runId === result.runId);
   const meta = { status: "draft_for_review", notice: DRAFT_NOTICE, runId: result.runId, proposalId: proposalIdOf(proposal), proposalSha256: proposal.sha256,
-    binding: proposal.binding ?? null, writerInstructions: run?.writerInstructions ?? null, simulated: result.simulated, writerNotes: result.findings, assessment,
+    binding: proposal.binding ?? null, writerInstructions: run?.writerInstructions ?? null, approval: run?.audit?.approval ?? null, simulated: result.simulated, writerNotes: result.findings, assessment,
     humanReview: "recorded separately (reviews); the ledger and the document check are not a review" };
   await env.MIRA_FILES.put(key, bytes, { customMetadata: { sha256: sha } });
   const r = await org.publishDraft(userId, conversationId, { runId: result.runId, documentId, versionId, title: `Draft: ${result.file.name}`, name: result.file.name,
     sha256: sha, size: bytes.byteLength, key, derivedFrom: sources, meta });
   if (!r.ok) { await env.MIRA_FILES.delete(key); return { state: "unavailable", runId: result.runId, reason: r.error }; }
-  if (r.existing) await env.MIRA_FILES.delete(key);
   return { state: "draft", documentId: r.documentId, versionId: r.versionId };
 }

@@ -53,6 +53,8 @@ export class Directory extends DurableObject<Env> {
   async organizationsOf(userId: string) {
     return this.#sql<{ id: string; name: string }>("SELECT o.id, o.name FROM user_orgs u JOIN organizations o ON o.id = u.org_id WHERE u.user_id = ?", userId);
   }
+  /** Operator activity check (PF-06): organization ids only. */
+  async organizationIds() { return this.#sql<{ id: string }>("SELECT id FROM organizations ORDER BY created_at"); }
   async linkUser(userId: string, orgId: string) { this.#sql("INSERT OR IGNORE INTO user_orgs (user_id, org_id) VALUES (?, ?)", userId, orgId); }
   async indexInvitation(invitationId: string, email: string, orgId: string) {
     this.#sql("INSERT OR IGNORE INTO invitation_index (invitation_id, email, org_id) VALUES (?, ?, ?)", invitationId, email.toLowerCase(), orgId);

@@ -11,6 +11,7 @@ export type { BudgetView, CaseFile, CaseRun, CaseState, Limits, Role } from "./l
 import { approvedSkills, draftContent, type SkillDraftInput, type SkillRevision } from "./authored-skills";
 import { ProductionInput, readyProposal, type ProductionProposal, MAX_PROPOSALS_PER_TURN, proposalIdOf } from "./document-production";
 import { sha256Hex } from "../runtime/workspace";
+import { contractIssues } from "./required-content";
 
 const ACK_TTL_MS = 30 * 60 * 1000;
 const ACK_MAX_FILES = 20;
@@ -47,6 +48,12 @@ export class CaseLedger extends DurableObject<Env> {
 
   async view(): Promise<CaseState> {
     return this.#load();
+  }
+
+  /** PF-02: ownership classification for operator routes: null (no case), true (product tenant case) or false (Studio case). */
+  async tenancy(): Promise<boolean | null> {
+    const c = await this.ctx.storage.get<CaseState>("case");
+    return c ? !!c.tenant : null;
   }
 
   async accountingView() {
@@ -100,6 +107,12 @@ export class CaseLedger extends DurableObject<Env> {
       if (base.files.some((file) => !state.files.some((current) =>
         current.name === file.name && current.sha256 === file.sha256 && current.role === file.role))) {
         return { error: "Selected case sources changed" };
+      }
+      // PF-09: a product conversation's proposal declares its required-content contract explicitly and validly (basis-specific fields,
+      // sources among the files the Writer receives). Studio proposals keep the earlier optional contract.
+      if (state.tenant) {
+        const issues = contractIssues(brief.requiredContent, brief.requiredContentRationale, base.files.map((file) => file.name));
+        if (issues.length) return { error: `Declare the required-content contract: ${issues.slice(0, 5).join("; ")}` };
       }
       if (entries.length >= 12) {
         const invalid = entries.findIndex((item) =>

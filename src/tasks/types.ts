@@ -78,7 +78,12 @@ export interface RunRecord {
   agentImage?: { expected: { image: string; skillsSha256: string; role: "writer" | "judge" }; observed?: { image: string | null; imageMatches: boolean; skillsMatch: boolean; manifest: { role?: string; skillsSha256?: string; skills?: string[]; claudeCode?: string; daemonVersion?: string; documentSkillsCommit?: string } | null; ok: boolean } };
   /** The Worker version and execution configuration this run was admitted under (recorded at run start; absent on runs before 2026-12-04). */
   deployment?: { workerVersionId: string | null; workerVersionTag: string | null; executionPolicy: string; paidExecution: boolean; thinkEnabled: boolean;
-    agentImages: string | null; toolProfile: string | null; seedSetup: boolean; recordedAt: "run_start" };
+    agentImages: string | null; toolProfile: string | null; seedSetup: boolean;
+    /** Configured model billing route (configuration, not attestation of which route billed a request). Absent on earlier runs. */
+    billingRoute?: "none_echo" | "direct_api_key" | "unconfigured" | "ai_gateway_byok_alias" | "ai_gateway_stored_key_or_unified_billing";
+    recordedAt: "run_start" };
+  /** Product run attribution (matrix H): the organization, project, user and conversation a product (tenant) case's run belongs to. */
+  tenant?: { orgId: string; projectId: string; userId: string; conversationId: string };
   /** Runtime continuity: the Worker version that recorded the terminal outcome. It differs from deployment.workerVersionId when an update
    * landed while the run was active; the run then continued under different code (ADR-61). Absent on records settled before this field. */
   settledWorkerVersionId?: string | null;

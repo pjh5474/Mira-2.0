@@ -29,6 +29,14 @@ export function productionStartRefusal(env: ExecutionPolicyEnv): string | null {
     ? "Document production requires separately authorized Claude mode" : null;
 }
 
+/**
+ * PF-11: the Product isolation level of this code. 1: slice 1 as first implemented (c6d22d4..f4d29b8; independent review FAIL). 2: the
+ * PF-01..PF-11 corrections (tenant-aware operator guards that fail closed, raw-key boundary, durable revocation, audited draft export).
+ * Once Product data exists in an environment, never deploy or roll back to code reporting a lower level than the floor in
+ * docs/deployment-checklist.md (PRODUCT_ROLLBACK_FLOOR in scripts/lib/mode-vars.mjs).
+ */
+export const PRODUCT_ISOLATION_LEVEL = 2;
+
 /** The running Worker version (version metadata binding), or nulls when the binding is absent (local tests, unconfigured environments). */
 export function workerVersion(env: object): { id: string | null; tag: string | null } {
   const meta = (env as { CF_VERSION_METADATA?: { id?: string; tag?: string } }).CF_VERSION_METADATA;

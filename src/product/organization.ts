@@ -8,7 +8,9 @@ import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+/** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
+export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
   "CREATE TABLE org (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL)",
   "CREATE TABLE members (user_id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT, org_role TEXT NOT NULL, status TEXT NOT NULL, joined_at INTEGER NOT NULL)",
@@ -28,6 +30,11 @@ const MIGRATIONS: string[][] = [[
   // v2 (additive): the Worker version that first recorded a usage row. Admission identity stays on the run itself (run_id → the Writer's
   // RunRecord.deployment or the Think request's config.deployment); rows recorded before v2 keep NULL.
   "ALTER TABLE usage ADD COLUMN recorded_version TEXT"
+], [
+  // v3 (additive, PF-05): an explicit expiry per invitation. NULL (written before v3) means created_at + INVITATION_TTL_MS.
+  // The v1 `usage` table is no longer written (PF-07): organization usage is derived from the case ledgers, the authoritative settlement
+  // records; rows written before v3 are kept as they are and are no longer read.
+  "ALTER TABLE invitations ADD COLUMN expires_at INTEGER"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -75,6 +82,12 @@ export class OrganizationStore extends DurableObject<Env> {
     return m?.status === "active" && (ORG_ROLES as readonly string[]).includes(m.org_role) ? m.org_role as OrgRole : null;
   }
   #orgAllows(userId: string, action: OrgAction) { return orgAllows(this.#orgRole(userId), action); }
+  /** The member's stored organization role and status, whatever the status (PF-05: privilege checks use the stored role). */
+  #stored(userId: string) { return this.#one<{ org_role: string; status: string }>("SELECT org_role, status FROM members WHERE user_id = ?", userId) ?? null; }
+  /** Project managers of a project who are active organization members (PF-05: a removed member is not a PM in practice). */
+  #activePms(projectId: string) {
+    return this.#sql<{ user_id: string }>("SELECT p.user_id FROM project_members p JOIN members m ON m.user_id = p.user_id WHERE p.project_id = ? AND p.role = 'pm' AND m.status = 'active'", projectId).map((r) => r.user_id);
+  }
 
   #project(projectId: string) {
     return this.#one<{ id: string; name: string; protocol: string | null; blinded: number; restrict_by_site: number }>("SELECT * FROM projects WHERE id = ?", projectId);
@@ -117,11 +130,15 @@ export class OrganizationStore extends DurableObject<Env> {
     if (this.#one("SELECT id FROM org")) return fail(409, "organization exists");
     this.#sql("INSERT INTO org (id, name, created_at) VALUES (?, ?, ?)", orgId, name.slice(0, 120), Date.now());
     const inv = id("i");
-    this.#sql("INSERT INTO invitations (id, email, org_role, invited_by, created_at) VALUES (?, ?, 'owner', 'platform', ?)", inv, ownerEmail.toLowerCase(), Date.now());
+    this.#sql("INSERT INTO invitations (id, email, org_role, invited_by, created_at, expires_at) VALUES (?, ?, 'owner', 'platform', ?, ?)", inv, ownerEmail.toLowerCase(), Date.now(), Date.now() + INVITATION_TTL_MS);
     this.#audit("platform", "org.bootstrap", null, orgId, { ownerInvitation: inv });
     return { ok: true as const, invitationId: inv };
   }
   async info() { const o = this.#one<{ id: string; name: string }>("SELECT id, name FROM org"); return o ? { id: o.id, name: o.name } : null; }
+
+  /** An invitation is open while it is neither accepted, revoked nor expired (PF-05). */
+  #openInvitation = (r: { accepted_by: unknown; revoked: unknown; created_at: unknown; expires_at?: unknown }, now = Date.now()) =>
+    !r.accepted_by && !r.revoked && now < (r.expires_at == null ? Number(r.created_at) + INVITATION_TTL_MS : Number(r.expires_at));
 
   async invite(actor: string, email: string, orgRole: OrgRole) {
     if (!this.#orgAllows(actor, "org.members")) return DENIED;
@@ -129,41 +146,110 @@ export class OrganizationStore extends DurableObject<Env> {
     const e = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+$/.test(e) || e.length > 200) return fail(400, "invalid email");
     const inv = id("i");
-    this.#sql("INSERT INTO invitations (id, email, org_role, invited_by, created_at) VALUES (?, ?, ?, ?, ?)", inv, e, orgRole, actor, Date.now());
-    this.#audit(actor, "org.invite", null, inv, { email: e, orgRole });
-    return { ok: true as const, invitationId: inv, email: e };
+    const expiresAt = Date.now() + INVITATION_TTL_MS;
+    this.#sql("INSERT INTO invitations (id, email, org_role, invited_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)", inv, e, orgRole, actor, Date.now(), expiresAt);
+    this.#audit(actor, "org.invite", null, inv, { email: e, orgRole, expiresAt });
+    return { ok: true as const, invitationId: inv, email: e, expiresAt };
   }
-  /** Open invitations addressed to exactly this verified email (an explicit invitation, never a domain match). */
+  /** Open invitations addressed to exactly this verified email (an explicit invitation, never a domain match); expired ones are not offered. */
   async pendingInvitations(email: string) {
     const org = await this.info();
-    return this.#sql<{ id: string; org_role: string; created_at: number }>("SELECT id, org_role, created_at FROM invitations WHERE email = ? AND accepted_by IS NULL AND revoked = 0", email.toLowerCase())
-      .map((r) => ({ orgId: org?.id, orgName: org?.name, invitationId: r.id, orgRole: r.org_role, createdAt: r.created_at }));
+    return this.#sql<{ id: string; org_role: string; created_at: number; expires_at: number | null; accepted_by: string | null; revoked: number }>("SELECT * FROM invitations WHERE email = ?", email.toLowerCase())
+      .filter((r) => this.#openInvitation(r))
+      .map((r) => ({ orgId: org?.id, orgName: org?.name, invitationId: r.id, orgRole: r.org_role, createdAt: r.created_at, expiresAt: r.expires_at ?? r.created_at + INVITATION_TTL_MS }));
   }
+  /**
+   * Single use, bound to the exact verified email, and checked for revocation and expiry in the same synchronous transaction that consumes
+   * it (no await between the check and the write, so a concurrent acceptance or revocation cannot interleave). Accepting again as the same
+   * user is answered as already accepted, so the caller can repair a failed Directory link (PF-05).
+   */
   async acceptInvitation(invitationId: string, userId: string, verifiedEmail: string, name: string | null) {
-    const inv = this.#one<{ email: string; org_role: string; accepted_by: string | null; revoked: number }>("SELECT * FROM invitations WHERE id = ?", invitationId);
-    if (!inv || inv.revoked || inv.accepted_by || inv.email !== verifiedEmail.toLowerCase()) return NOT_FOUND;
-    if (this.#one("SELECT user_id FROM members WHERE user_id = ?", userId)) return fail(409, "already a member");
-    this.ctx.storage.transactionSync(() => {
+    return this.ctx.storage.transactionSync(() => {
+      const inv = this.#one<{ email: string; org_role: string; accepted_by: string | null; revoked: number; created_at: number; expires_at: number | null }>("SELECT * FROM invitations WHERE id = ?", invitationId);
+      if (!inv || inv.email !== verifiedEmail.toLowerCase()) return NOT_FOUND;
+      if (inv.accepted_by === userId && this.#stored(userId)) return { ok: true as const, orgRole: inv.org_role, already: true };
+      if (!this.#openInvitation(inv)) return NOT_FOUND;
+      if (this.#stored(userId)) return fail(409, "already a member");
       this.#sql("UPDATE invitations SET accepted_by = ?, accepted_at = ? WHERE id = ?", userId, Date.now(), invitationId);
       this.#sql("INSERT INTO members (user_id, email, name, org_role, status, joined_at) VALUES (?, ?, ?, ?, 'active', ?)", userId, inv.email, name, inv.org_role, Date.now());
+      this.#audit(userId, "org.join", null, invitationId, { orgRole: inv.org_role });
+      return { ok: true as const, orgRole: inv.org_role, already: false };
     });
-    this.#audit(userId, "org.join", null, invitationId, { orgRole: inv.org_role });
-    return { ok: true as const, orgRole: inv.org_role };
   }
+  /** Revokes an open invitation. Organization admins; an owner invitation only by an owner (the platform operator uses platformRevokeInvitation). */
+  async revokeInvitation(actor: string, invitationId: string) {
+    if (!this.#orgAllows(actor, "org.members")) return DENIED;
+    const inv = this.#one<{ org_role: string; accepted_by: string | null; revoked: number; created_at: number; expires_at: number | null }>("SELECT * FROM invitations WHERE id = ?", invitationId);
+    if (!inv) return NOT_FOUND;
+    if (inv.org_role === "owner" && this.#orgRole(actor) !== "owner") return DENIED;
+    if (inv.accepted_by || inv.revoked) return fail(409, "the invitation is no longer open");
+    this.#sql("UPDATE invitations SET revoked = 1 WHERE id = ?", invitationId);
+    this.#audit(actor, "org.invitation_revoked", null, invitationId);
+    return { ok: true as const };
+  }
+  /** Platform operator: revoke an open invitation (for example the initial owner invitation). Grants no access. */
+  async platformRevokeInvitation(invitationId: string) {
+    const inv = this.#one<{ accepted_by: string | null; revoked: number }>("SELECT accepted_by, revoked FROM invitations WHERE id = ?", invitationId);
+    if (!inv) return NOT_FOUND;
+    if (inv.accepted_by || inv.revoked) return fail(409, "the invitation is no longer open");
+    this.#sql("UPDATE invitations SET revoked = 1 WHERE id = ?", invitationId);
+    this.#audit("platform", "org.invitation_revoked", null, invitationId);
+    return { ok: true as const };
+  }
+  /** Platform operator: a new owner invitation, only while the organization has no active owner (recovery after an expired or revoked one). */
+  async platformOwnerInvitation(email: string) {
+    if (!this.#one("SELECT id FROM org")) return NOT_FOUND;
+    if (this.#one("SELECT user_id FROM members WHERE org_role = 'owner' AND status = 'active'")) return fail(409, "the organization has an active owner");
+    const e = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+$/.test(e) || e.length > 200) return fail(400, "invalid email");
+    const inv = id("i");
+    this.#sql("INSERT INTO invitations (id, email, org_role, invited_by, created_at, expires_at) VALUES (?, ?, 'owner', 'platform', ?, ?)", inv, e, Date.now(), Date.now() + INVITATION_TTL_MS);
+    this.#audit("platform", "org.owner_invitation", null, inv);
+    return { ok: true as const, invitationId: inv, email: e };
+  }
+  /** Whether this user is an active member (Directory discovery repair; no other information). */
+  async isActiveMember(userId: string) { return !!this.#orgRole(userId); }
+
   async members(actor: string) {
     if (!this.#orgRole(actor)) return DENIED;
     const admin = this.#orgAllows(actor, "org.members");
     return { ok: true as const, members: this.#sql("SELECT user_id, email, name, org_role, status FROM members ORDER BY joined_at")
       .map((m) => admin ? m : { user_id: m.user_id, name: m.name, email: m.email }),
-      invitations: admin ? this.#sql("SELECT id, email, org_role, created_at FROM invitations WHERE accepted_by IS NULL AND revoked = 0") : [] };
+      invitations: admin ? this.#sql<{ id: string; email: string; org_role: string; created_at: number; expires_at: number | null; accepted_by: null; revoked: number }>(
+        "SELECT id, email, org_role, created_at, expires_at, accepted_by, revoked FROM invitations WHERE accepted_by IS NULL AND revoked = 0")
+        .filter((r) => this.#openInvitation(r)).map(({ accepted_by: _a, revoked: _r, ...r }) => r) : [] };
   }
+  /**
+   * PF-05. Authorized against the target's STORED role whatever its status (an Admin can neither remove nor reactivate an Owner). Removal
+   * ends every project role and site assignment of the member (listed in the audit record) and locks their open conversations; it is
+   * refused when it would leave a project without an active PM or the organization without an active owner. Reactivation restores
+   * organization membership only: project roles, site assignments and unblinded access are never restored implicitly and must be granted
+   * again by whoever holds that authority.
+   */
   async setOrgMemberStatus(actor: string, userId: string, status: "active" | "removed") {
     if (!this.#orgAllows(actor, "org.members") || actor === userId) return DENIED;
-    const target = this.#orgRole(userId);
-    if (target === "owner" && this.#orgRole(actor) !== "owner") return DENIED;
-    this.#sql("UPDATE members SET status = ? WHERE user_id = ?", status, userId);
-    this.#audit(actor, "org.member_status", null, userId, { status });
-    return { ok: true as const };
+    const target = this.#stored(userId);
+    if (!target) return NOT_FOUND;
+    if (target.org_role === "owner" && this.#orgRole(actor) !== "owner") return DENIED;
+    if (target.status === status) return { ok: true as const, changed: false };
+    if (status === "active") {
+      this.#sql("UPDATE members SET status = 'active' WHERE user_id = ?", userId);
+      this.#audit(actor, "org.member_status", null, userId, { status, projectGrantsRestored: false });
+      return { ok: true as const, changed: true, projectGrantsRestored: false };
+    }
+    if (target.org_role === "owner" && this.#sql("SELECT user_id FROM members WHERE org_role = 'owner' AND status = 'active'").length <= 1) return fail(409, "the organization keeps at least one active owner");
+    const roles = this.#sql<{ project_id: string; role: string; unblinded: number; unblinding_authority: number }>("SELECT project_id, role, unblinded, unblinding_authority FROM project_members WHERE user_id = ?", userId);
+    const orphaned = roles.filter((r) => r.role === "pm" && this.#activePms(r.project_id).every((u) => u === userId)).map((r) => r.project_id);
+    if (orphaned.length) return { ok: false as const, status: 409 as const, error: "assign another active PM to these projects first", reason: orphaned.join(", ") };
+    const sites = this.#sql<{ site_id: string }>("SELECT site_id FROM site_assignments WHERE user_id = ?", userId).map((r) => r.site_id);
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("UPDATE members SET status = 'removed' WHERE user_id = ?", userId);
+      this.#sql("DELETE FROM project_members WHERE user_id = ?", userId);
+      this.#sql("DELETE FROM site_assignments WHERE user_id = ?", userId);
+    });
+    this.#audit(actor, "org.member_status", null, userId, { status, endedProjectRoles: roles, endedSiteAssignments: sites });
+    this.#lockRevoked(userId);
+    return { ok: true as const, changed: true };
   }
 
   // ---- projects, memberships, sites ------------------------------------------------------------------------------------------------
@@ -187,7 +273,8 @@ export class OrganizationStore extends DurableObject<Env> {
     if (a === "denied") return DENIED;
     if (role !== null && !PROJECT_ROLES.includes(role)) return fail(400, "invalid role");
     if (!this.#orgRole(userId)) return fail(400, "not an organization member");
-    const pms = this.#sql("SELECT user_id FROM project_members WHERE project_id = ? AND role = 'pm'", projectId).map((r) => r.user_id);
+    // PF-05: only PMs who are active organization members count; a project always keeps one.
+    const pms = this.#activePms(projectId);
     if (pms.length === 1 && pms[0] === userId && role !== "pm") return fail(409, "a project keeps at least one PM");
     if (role === null) {
       this.#sql("DELETE FROM project_members WHERE project_id = ? AND user_id = ?", projectId, userId);
@@ -197,6 +284,21 @@ export class OrganizationStore extends DurableObject<Env> {
         ON CONFLICT(project_id, user_id) DO UPDATE SET role = excluded.role`, projectId, userId, role, actor, Date.now());
     }
     this.#audit(actor, "project.member", projectId, userId, { role });
+    this.#lockRevoked(userId);
+    return { ok: true as const };
+  }
+
+  /**
+   * PF-05 recovery path: an organization owner or admin designates an active organization member as PM of a project (for example when the
+   * only PM can no longer act). It gives the actor no project role and no access to project content; audited.
+   */
+  async designatePm(actor: string, projectId: string, userId: string) {
+    if (!this.#orgAllows(actor, "org.members")) return DENIED;
+    if (!this.#project(projectId)) return NOT_FOUND;
+    if (!this.#orgRole(userId)) return fail(400, "not an active organization member");
+    this.#sql(`INSERT INTO project_members (project_id, user_id, role, added_by, added_at) VALUES (?, ?, 'pm', ?, ?)
+      ON CONFLICT(project_id, user_id) DO UPDATE SET role = 'pm'`, projectId, userId, actor, Date.now());
+    this.#audit(actor, "project.pm_designated", projectId, userId, { note: "organization recovery; grants the actor no project access" });
     return { ok: true as const };
   }
 
@@ -216,6 +318,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!this.#member(projectId, userId)) return NOT_FOUND;
     this.#sql("UPDATE project_members SET unblinded = ? WHERE project_id = ? AND user_id = ?", on ? 1 : 0, projectId, userId);
     this.#audit(actor, "project.unblinded", projectId, userId, { on });
+    if (!on) this.#lockRevoked(userId);
     return { ok: true as const };
   }
 
@@ -240,6 +343,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (on) this.#sql("INSERT OR IGNORE INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, ?, ?)", siteId, userId, actor, Date.now());
     else this.#sql("DELETE FROM site_assignments WHERE site_id = ? AND user_id = ?", siteId, userId);
     this.#audit(actor, "site.assign", site.project_id, siteId, { userId, on });
+    if (!on) this.#lockRevoked(userId);
     return { ok: true as const };
   }
 
@@ -316,17 +420,44 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, documents: out };
   }
 
-  /** Read access to one version's bytes, checked now (a pinned version never overrides current permissions). Blinded reads are audited. */
-  async readVersion(actor: string, versionId: string, purpose: "view" | "export") {
+  /**
+   * Access to one version, checked now (a pinned version never overrides current permissions). PF-04: the editable bytes of a DRAFT are
+   * served only through the export purpose (draft.export, audited, DRAFT-labelled); a reader without export permission reviews a draft
+   * through its metadata and the read-only text view ("review": draft.review or draft.export). "view" serves the bytes of non-draft
+   * documents and the draft metadata ("meta"). Export attempts and denials are audited here; the Worker records whether a verified
+   * response was actually issued or failed (outcome()). Blinded reads are audited.
+   */
+  async readVersion(actor: string, versionId: string, purpose: "view" | "meta" | "export" | "review") {
     const r = this.#canRead(actor, versionId);
     if (!r) return NOT_FOUND;
+    const projectId = r.doc.project_id as string, draft = r.doc.kind === "draft";
     if (purpose === "export") {
-      const a = this.#requireProject(actor, r.doc.project_id as string, "draft.export");
-      if (!a || a === "denied" || r.doc.kind !== "draft") return DENIED;
-      this.#audit(actor, "draft.export", r.doc.project_id as string, versionId, { note: "draft export for review; not approval, issuance or transmission", sha256: r.version.sha256 });
-    } else if (r.doc.blinded) this.#audit(actor, "blinded.read", r.doc.project_id as string, versionId);
+      const a = this.#requireProject(actor, projectId, "draft.export");
+      if (!a || a === "denied" || !draft) {
+        this.#audit(actor, "draft.export_denied", projectId, versionId, { reason: !draft ? "not a draft" : "no draft.export permission" });
+        return DENIED;
+      }
+      this.#audit(actor, "draft.export_attempt", projectId, versionId, { sha256: r.version.sha256 });
+    } else if (purpose === "review") {
+      const role = this.#member(projectId, actor)?.role;
+      if (!draft || !(projectAllows(role, "draft.review") || projectAllows(role, "draft.export"))) return DENIED;
+      this.#audit(actor, "draft.review_view", projectId, versionId, { note: "read-only text view; no editable bytes" });
+    } else if (purpose === "view" && draft) {
+      return fail(403, "the editable bytes of a draft are available only through the audited draft export");
+    }
+    if (r.doc.blinded && purpose !== "meta") this.#audit(actor, "blinded.read", projectId, versionId, { purpose });
+    const derivedFrom = (JSON.parse(String(r.version.derived_from)) as string[]).map((v) => {
+      const p = this.#one<{ name: string; sha256: string }>("SELECT name, sha256 FROM versions WHERE id = ?", v);
+      return { versionId: v, name: p?.name ?? null, sha256: p?.sha256 ?? null };
+    });
     return { ok: true as const, key: r.version.r2_key as string, name: r.version.name as string, size: r.version.size as number, sha256: r.version.sha256 as string,
-      kind: r.doc.kind as string, metaJson: r.version.meta ? String(r.version.meta) : null };
+      kind: r.doc.kind as string, projectId, metaJson: r.version.meta ? String(r.version.meta) : null, derivedFrom };
+  }
+  /** The Worker's record of what happened to an authorized byte response: issued (bytes verified against the version) or failed. */
+  async outcome(actor: string, versionId: string, action: "draft.export" | "draft.export_failed" | "document.content_failed", detail: unknown) {
+    const v = this.#one<{ document_id: string }>("SELECT document_id FROM versions WHERE id = ?", versionId);
+    const d = v ? this.#one<{ project_id: string }>("SELECT project_id FROM documents WHERE id = ?", v.document_id) : undefined;
+    this.#audit(actor, action, d?.project_id ?? null, versionId, detail);
   }
 
   // ---- private conversations --------------------------------------------------------------------------------------------------------
@@ -355,46 +486,90 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, conversationId, sources };
   }
 
+  /** Why this user's conversation must be locked now, or null: membership, assistant permission or any source no longer readable. */
+  #revocation(c: { id: string; project_id: string; user_id: string }): string | null {
+    const member = this.#member(c.project_id, c.user_id);
+    if (!member || !projectAllows(member.role, "assistant.use")) return "project access or assistant permission was removed";
+    const sources = this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", c.id);
+    return sources.some((s) => !this.#canRead(c.user_id, s.version_id)) ? "access to a source of this conversation was removed" : null;
+  }
+  #lock(c: { id: string; project_id: string; user_id: string }, reason: string) {
+    this.#sql("UPDATE conversations SET status = 'locked', status_reason = ?, updated_at = ? WHERE id = ? AND status = 'open'", reason, Date.now(), c.id);
+    this.#audit(c.user_id, "conversation.locked", c.project_id, c.id, { reason });
+  }
+  /**
+   * PF-03: an access change takes effect on the conversation durably at the moment it is made. Every open conversation of the affected
+   * user whose access no longer holds is locked now, in the same request as the change, so a later restoration (revoke, then restore,
+   * before the user's next operation) can never reopen a context that contained the revoked material.
+   */
+  #lockRevoked(userId: string) {
+    for (const c of this.#sql<{ id: string; project_id: string; user_id: string }>("SELECT id, project_id, user_id FROM conversations WHERE user_id = ? AND status = 'open'", userId)) {
+      const reason = this.#revocation(c);
+      if (reason) this.#lock(c, reason);
+    }
+  }
+
   /**
    * The gate for every conversation operation: owner only (no role, organization admin or platform operator sees another user's private
    * conversation); open; the owner still a project member allowed to use the assistant (and, for execution, to approve it); and every source
-   * still readable by the owner NOW. A conversation whose sources or membership were revoked is locked for good, so its history cannot be
-   * used to reach revoked content. Re-checked before every turn, every production start and every result read.
+   * still readable by the owner NOW. A conversation whose sources or membership were revoked is locked for good (by the access change
+   * itself, and here as a fallback), so its history cannot be used to reach revoked content. Checked before every operation and again
+   * after the operation's work and before its result is delivered (PF-03).
    */
   async conversationAccess(actor: string, conversationId: string, action: "assistant.use" | "execution.approve" = "assistant.use") {
     const c = this.#one<{ id: string; project_id: string; user_id: string; case_id: string; title: string; status: string; status_reason: string | null }>("SELECT * FROM conversations WHERE id = ?", conversationId);
     if (!c || c.user_id !== actor || c.status === "deleted") return NOT_FOUND;
     if (c.status === "locked") return { ok: false as const, status: 409 as const, error: "conversation locked", reason: c.status_reason };
-    const member = this.#member(c.project_id, actor);
-    const sources = this.#sql<{ version_id: string; name: string; role: string }>("SELECT version_id, name, role FROM conversation_sources WHERE conversation_id = ? ORDER BY name", conversationId);
-    const revoked = !member || !projectAllows(member.role, "assistant.use") ? "project access or assistant permission was removed"
-      : sources.some((s) => !this.#canRead(actor, s.version_id)) ? "access to a source of this conversation was removed" : null;
+    const revoked = this.#revocation(c);
     if (revoked) {
-      this.#sql("UPDATE conversations SET status = 'locked', status_reason = ?, updated_at = ? WHERE id = ?", revoked, Date.now(), conversationId);
-      this.#audit(actor, "conversation.locked", c.project_id, conversationId, { reason: revoked });
+      this.#lock(c, revoked);
       return { ok: false as const, status: 409 as const, error: "conversation locked", reason: revoked };
     }
-    if (action !== "assistant.use" && !projectAllows(member!.role, action)) return DENIED;
+    if (action !== "assistant.use" && !projectAllows(this.#member(c.project_id, actor)!.role, action)) return DENIED;
+    const sources = this.#sql<{ version_id: string; name: string; role: string }>("SELECT version_id, name, role FROM conversation_sources WHERE conversation_id = ? ORDER BY name", conversationId);
     return { ok: true as const, conversation: { id: c.id, projectId: c.project_id, caseId: c.case_id, title: c.title }, sources: sources.map((s) => ({ versionId: s.version_id, name: s.name, role: s.role })) };
   }
+
   /**
-   * Read-only authorization at the original-reader boundary (DocumentAgent, before any container or parser work). The conversation must be
-   * open and owned by this user, the user must still hold assistant.use and read every source of the conversation now, and, for a
-   * registry original, the exact storage key and digest must be one of the conversation's source versions. Without a key, only the
-   * conversation is checked (the delivered draft of one of its own production runs). Writes nothing: a revoked conversation is locked by
-   * the product API on its next operation.
+   * The one authorization at every agent-use boundary of a product conversation (PF-03, PF-07): Think staging its sources at turn start,
+   * each Reader selection (before the container starts, again before the bytes are staged and again before its result is returned), and
+   * Writer admission and staging. The conversation must be open and owned by this user, the user must still hold assistant.use (and
+   * execution.approve for the Writer) and read every conversation source now. Every registry storage key given must be a source version of
+   * this conversation with that exact digest. A revoked conversation is locked here (durably). With `audit`, the use of blinded source
+   * versions is recorded as `blinded.agent_use` (metadata: purpose, conversation, version), once per boundary crossing.
+   */
+  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "delivery";
+    sources?: { key: string; sha256: string }[]; audit?: boolean }): Promise<{ ok: true; versionIds: string[] } | { ok: false; reason: string }> {
+    const c = this.#one<{ id: string; project_id: string; user_id: string; status: string }>("SELECT id, project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
+    if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };
+    const revoked = this.#revocation(c);
+    if (revoked) { this.#lock(c, revoked); return { ok: false, reason: revoked }; }
+    const member = this.#member(c.project_id, userId);
+    if (!member) { this.#lock(c, "project membership was removed"); return { ok: false, reason: "project membership was removed" }; }
+    if ((use.purpose === "writer.admit" || use.purpose === "writer.stage") && !projectAllows(member.role, "execution.approve")) {
+      return { ok: false, reason: "execution approval permission was removed" };
+    }
+    const versionIds: string[] = [];
+    for (const source of use.sources ?? []) {
+      const v = this.#one<{ id: string }>(`SELECT v.id FROM versions v JOIN conversation_sources s ON s.version_id = v.id
+        WHERE s.conversation_id = ? AND v.r2_key = ? AND v.sha256 = ?`, conversationId, source.key, source.sha256);
+      if (!v) return { ok: false, reason: "not a source version of this conversation" };
+      versionIds.push(v.id);
+    }
+    if (use.audit) {
+      const blinded = (use.sources ? versionIds : this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId).map((r) => r.version_id))
+        .filter((v) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v)?.blinded);
+      for (const v of blinded) this.#audit(userId, "blinded.agent_use", c.project_id, v, { purpose: use.purpose, conversationId });
+    }
+    return { ok: true, versionIds };
+  }
+  /**
+   * The original-reader boundary (DocumentAgent, before any container or parser work): agentAccess with purpose "reader.read" (audited) for
+   * a registry original, or for the delivered draft of one of the conversation's own production runs when no key is given.
    */
   async readerAccess(userId: string, conversationId: string, source?: { key: string; sha256: string }): Promise<{ ok: true; versionId: string | null } | { ok: false; reason: string }> {
-    const c = this.#one<{ project_id: string; user_id: string; status: string }>("SELECT project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };
-    const member = this.#member(c.project_id, userId);
-    if (!member || !projectAllows(member.role, "assistant.use")) return { ok: false, reason: "assistant access was removed" };
-    const sources = this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId);
-    if (sources.some((s) => !this.#canRead(userId, s.version_id))) return { ok: false, reason: "access to a source of this conversation was removed" };
-    if (!source) return { ok: true, versionId: null };
-    const v = this.#one<{ id: string }>(`SELECT v.id FROM versions v JOIN conversation_sources s ON s.version_id = v.id
-      WHERE s.conversation_id = ? AND v.r2_key = ? AND v.sha256 = ?`, conversationId, source.key, source.sha256);
-    return v ? { ok: true, versionId: v.id } : { ok: false, reason: "not a source version of this conversation" };
+    const r = await this.agentAccess(userId, conversationId, { purpose: "reader.read", ...(source ? { sources: [source] } : {}), audit: true });
+    return r.ok ? { ok: true, versionId: r.versionIds[0] ?? null } : r;
   }
 
   /** An audit event recorded by the Worker for an action it performed after this store authorized it (no content, metadata only). */
@@ -416,7 +591,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!c || c.user_id !== actor || c.status === "deleted") return NOT_FOUND;
     this.#sql("UPDATE conversations SET status = 'deleted', status_reason = 'deleted by owner', updated_at = ? WHERE id = ?", Date.now(), conversationId);
     this.#audit(actor, "conversation.delete", c.project_id, conversationId);
-    return { ok: true as const };
+    return { ok: true as const, caseId: this.#one<{ case_id: string }>("SELECT case_id FROM conversations WHERE id = ?", conversationId)!.case_id, projectId: c.project_id };
   }
 
   // ---- drafts: publication of a Writer output into the registry, review, sharing ----------------------------------------------------
@@ -482,25 +657,27 @@ export class OrganizationStore extends DurableObject<Env> {
 
   // ---- usage and audit ---------------------------------------------------------------------------------------------------------------
 
-  /** Usage attribution per run (organization implicit, project, user, conversation); from the conversation's own ledger, idempotent. */
-  async recordUsage(conversationId: string, runs: { runId: string; role: string; spentUsd: number | null; settled: boolean; uncertain: boolean }[], recordedVersion: string | null = null) {
-    const c = this.#one<{ project_id: string; user_id: string }>("SELECT project_id, user_id FROM conversations WHERE id = ?", conversationId);
-    if (!c) return;
-    for (const r of runs) {
-      this.#sql(`INSERT INTO usage (run_id, project_id, user_id, conversation_id, role, cost_usd, settled, uncertain, at, recorded_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(run_id) DO UPDATE SET cost_usd = excluded.cost_usd, settled = excluded.settled, uncertain = excluded.uncertain`,
-        r.runId, c.project_id, c.user_id, conversationId, r.role, r.spentUsd, r.settled ? 1 : 0, r.uncertain ? 1 : 0, Date.now(), recordedVersion);
-    }
-  }
-  async usage(actor: string, projectId?: string) {
+  /**
+   * PF-07. Which conversations' runs the actor may see usage for, with their attribution (organization implicit, project, user,
+   * conversation, case). The Worker derives the amounts from those cases' ledgers, the authoritative settlement records, so usage never
+   * depends on a conversation being reopened, and deleted or locked conversations stay attributed. Organization usage needs org.usage;
+   * project usage needs usage.read; any other project member sees only their own conversations, without user attribution.
+   */
+  async usageScope(actor: string, projectId?: string) {
+    const rows = (where: string, ...args: SqlStorageValue[]) => this.#sql<{ id: string; case_id: string; project_id: string; user_id: string; status: string }>(
+      `SELECT id, case_id, project_id, user_id, status FROM conversations ${where}`, ...args);
     if (projectId) {
       const a = this.#requireProject(actor, projectId, "usage.read");
       if (!a) return NOT_FOUND;
-      if (a === "denied") return { ok: true as const, rows: this.#sql("SELECT role, SUM(cost_usd) AS usd, COUNT(*) AS runs, SUM(uncertain) AS uncertain FROM usage WHERE project_id = ? AND user_id = ? GROUP BY role", projectId, actor) };
-      return { ok: true as const, rows: this.#sql("SELECT user_id, role, SUM(cost_usd) AS usd, COUNT(*) AS runs, SUM(uncertain) AS uncertain FROM usage WHERE project_id = ? GROUP BY user_id, role", projectId) };
+      if (a === "denied") return { ok: true as const, attributed: false, conversations: rows("WHERE project_id = ? AND user_id = ?", projectId, actor) };
+      return { ok: true as const, attributed: true, conversations: rows("WHERE project_id = ?", projectId) };
     }
     if (!this.#orgAllows(actor, "org.usage")) return DENIED;
-    return { ok: true as const, rows: this.#sql("SELECT project_id, user_id, role, SUM(cost_usd) AS usd, COUNT(*) AS runs, SUM(uncertain) AS uncertain FROM usage GROUP BY project_id, user_id, role") };
+    return { ok: true as const, attributed: true, conversations: rows("") };
+  }
+  /** Every conversation's case, for the platform's metadata-only activity inventory (PF-06): identifiers only, no titles or content. */
+  async activityCases() {
+    return this.#sql<{ case_id: string; status: string }>("SELECT case_id, status FROM conversations").map((r) => ({ caseId: r.case_id, conversationStatus: r.status }));
   }
   /** Project audit for permitted project roles; organization audit for organization admins is metadata (actions, ids), not content. */
   async auditLog(actor: string, projectId?: string) {
@@ -514,12 +691,49 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, events: this.#sql("SELECT at, actor, action, project_id, target FROM audit ORDER BY id DESC LIMIT 200") };
   }
 
-  /** Export of this organization's domain records (portability; no content bytes, which stay in R2 under the organization prefix). */
+  /**
+   * PF-01. Portability export for an organization owner, with an explicit boundary: organization ownership grants no access to project
+   * content, private conversations or blinded information, so the export applies the ordinary content restrictions record by record.
+   * - Organization structure (allowlisted fields): organization, members, invitations, projects, project roles, sites, site assignments.
+   * - Content-bearing records only where the exporting owner could read them through the ordinary APIs NOW: documents and versions the
+   *   owner can read (title, file name, digest, storage key, derivation, Writer metadata), reviews of those versions, and the owner's own
+   *   conversations with their sources. Nothing else is listed, not even as metadata.
+   * - Audit: identifiers and actions for the whole organization; `detail` only for organization-level events and for projects where the
+   *   owner holds audit.read.
+   * No R2 bytes are included. A complete content export of other members' material is not provided (no privileged clinical-data export).
+   */
   async exportRecords(actor: string) {
     if (this.#orgRole(actor) !== "owner") return DENIED;
-    const tables = ["org", "members", "projects", "project_members", "sites", "site_assignments", "documents", "versions", "conversations", "conversation_sources", "reviews", "audit", "usage"];
-    this.#audit(actor, "org.export", null, null);
-    return { ok: true as const, schema: SCHEMA_VERSION, tables: Object.fromEntries(tables.map((t) => [t, this.#sql(`SELECT * FROM ${t}`)])) };
+    const pick = (row: Row, fields: readonly string[]) => Object.fromEntries(fields.map((f) => [f, row[f] ?? null]));
+    const all = (table: string, fields: readonly string[]) => this.#sql(`SELECT * FROM ${table}`).map((r) => pick(r, fields));
+    const readable = this.#sql<{ id: string }>("SELECT id FROM versions").map((v) => this.#canRead(actor, v.id)).filter((r): r is { doc: Row; version: Row } => !!r);
+    const docIds = new Set(readable.map((r) => r.doc.id as string)), versionIds = new Set(readable.map((r) => r.version.id as string));
+    const own = this.#sql("SELECT * FROM conversations WHERE user_id = ? AND status != 'deleted'", actor);
+    const ownIds = new Set(own.map((c) => c.id as string));
+    const auditable = (projectId: unknown) => projectId === null ? this.#orgAllows(actor, "org.members")
+      : (() => { const a = this.#requireProject(actor, String(projectId), "audit.read"); return !!a && a !== "denied"; })();
+    const tables = {
+      org: all("org", ["id", "name", "created_at"]),
+      members: all("members", ["user_id", "email", "name", "org_role", "status", "joined_at"]),
+      invitations: all("invitations", ["id", "email", "org_role", "invited_by", "created_at", "expires_at", "accepted_by", "accepted_at", "revoked"]),
+      projects: all("projects", ["id", "name", "protocol", "blinded", "restrict_by_site", "created_by", "created_at"]),
+      project_members: all("project_members", ["project_id", "user_id", "role", "unblinded", "unblinding_authority", "added_by", "added_at"]),
+      sites: all("sites", ["id", "project_id", "institution_id", "institution_name", "site_number", "created_by", "created_at"]),
+      site_assignments: all("site_assignments", ["site_id", "user_id", "assigned_by", "at"]),
+      documents: this.#sql("SELECT * FROM documents").filter((d) => docIds.has(d.id as string))
+        .map((d) => pick(d, ["id", "project_id", "scope", "site_id", "owner_user_id", "domain", "kind", "title", "blinded", "created_by", "created_at", "shared_at"])),
+      versions: this.#sql("SELECT * FROM versions").filter((v) => versionIds.has(v.id as string))
+        .map((v) => pick(v, ["id", "document_id", "seq", "name", "sha256", "size", "r2_key", "created_by", "created_at", "derived_from", "run_id", "conversation_id", "meta"])),
+      conversations: own.map((c) => pick(c, ["id", "project_id", "user_id", "case_id", "title", "status", "status_reason", "created_at", "updated_at"])),
+      conversation_sources: this.#sql("SELECT * FROM conversation_sources").filter((s) => ownIds.has(s.conversation_id as string)).map((s) => pick(s, ["conversation_id", "version_id", "name", "role"])),
+      reviews: this.#sql("SELECT * FROM reviews").filter((r) => versionIds.has(r.version_id as string)).map((r) => pick(r, ["version_id", "user_id", "at", "note"])),
+      // Events of projects the owner cannot audit keep only who did which kind of action when: their target (a document, version or
+      // conversation id) and detail are omitted from the persistent export.
+      audit: this.#sql("SELECT * FROM audit ORDER BY id").map((e) => auditable(e.project_id) ? { ...pick(e, ["id", "at", "actor", "action", "project_id", "target"]), detail: e.detail ?? null }
+        : { ...pick(e, ["id", "at", "actor", "action", "project_id"]), target: null, detail: null })
+    };
+    this.#audit(actor, "org.export", null, null, { boundary: "organization structure; content limited to what the exporting owner can read", documents: tables.documents.length, conversations: tables.conversations.length });
+    return { ok: true as const, schema: SCHEMA_VERSION, boundary: "content-bearing records are limited to what the exporting owner can read through the ordinary APIs; usage is derived from the case ledgers (see usage)", tables };
   }
 }
 

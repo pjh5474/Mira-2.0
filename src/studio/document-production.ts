@@ -35,7 +35,12 @@ export const ProductionInput = z.strictObject({
   /** The DOCX template this output is bound to (a template among the staged files), or null for none. Omitted: bound only when unambiguous. */
   template: name.nullable().optional(),
   /** Required-content contract (S4 VEILWATER correction). Optional; when absent the proposal content, and so its digest, is unchanged. */
-  requiredContent: RequiredContent.optional()
+  requiredContent: RequiredContent.optional(),
+  /**
+   * PF-09: why an EMPTY requiredContent is justified (nothing specific is required of this document). Product conversations must declare
+   * the contract: a list of items, or an empty list with this rationale. Optional field: absent, the proposal content and digest are unchanged.
+   */
+  requiredContentRationale: z.string().trim().min(1).max(500).optional()
 });
 export type ProductionInput = z.infer<typeof ProductionInput>;
 /** Non-template sources the brief names or Think read in the proposing turn, but which the Writer will not receive. Shown to the owner and the Writer. */
@@ -79,7 +84,7 @@ export function productionScope(input: Pick<ProductionInput, "instructions" | "f
 }
 
 /** Version of the platform's Writer instruction wrapper. A proposal digest pins the brief, not this wrapper. */
-export const WRITER_INSTRUCTIONS_VERSION = "2026-12-04.1"; // + required-content rule and ledger
+export const WRITER_INSTRUCTIONS_VERSION = "2026-12-04.2"; // + required-content rule and ledger; .2: exact specified values, one entry per item, stated empty-contract rationale
 
 export const proposalIdOf = (proposal: Pick<ProductionProposal, "runId" | "proposalId">) => proposal.proposalId ?? proposal.runId;
 

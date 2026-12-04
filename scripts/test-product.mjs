@@ -72,20 +72,21 @@ const { docxText, docxParts } = await import("../src/product/docx-text.ts");
 const { thinkCoexistenceRefusal, productionStartRefusal } = await import("../src/runtime/execution-policy.ts");
 
 const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
-const think = { asks: [] };
-const writer = { started: [], records: new Map() };
+const think = { asks: [], reconciled: [], onAsk: null, onEvidence: null };
+const writer = { started: [], records: new Map(), aborts: [], onStart: null };
 const env = {
   MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_MODEL: "claude-sonnet-5-5", MIRA_JUDGE_ENABLED: "true",
   MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25",
   MIRA_API_TOKEN: "admin-token", MIRA_STUDIO_TOKEN: "studio-token", MIRA_ACCESS_TEAM_DOMAIN: TEAM, MIRA_ACCESS_AUD: AUD,
   MIRA_FILES,
   ProjectAgent: { getByName: (name) => ({
-    ask: async (text, key, task, _repeat, _skill, designated) => { think.asks.push({ name, text, task, designated }); return { accepted: true, thinkRunId: `think-${crypto.randomUUID()}`, submission: { status: "queued" } }; },
+    ask: async (text, key, task, _repeat, _skill, designated) => { think.asks.push({ name, text, task, designated }); await think.onAsk?.(); return { accepted: true, thinkRunId: `think-${crypto.randomUUID()}`, submission: { status: "queued" } }; },
+    reconcileRequest: async (a) => { think.reconciled.push({ name, ...a }); return { ok: true, ledgers: { case: { ok: true }, experiment: { ok: true } } }; },
     workspaceHistory: async () => [], workspaceRequest: async () => null, approvals: async () => [],
-    proposalEvidenceScope: async () => ({ scope: {}, templateOnly: false }), requests: async () => [] }) },
+    proposalEvidenceScope: async () => { await think.onEvidence?.(); return { scope: {}, templateOnly: false }; }, requests: async () => [] }) },
   DocumentAgent: { getByName: (id) => ({
-    status: async () => writer.records.get(id) ?? null, abort: async () => false,
-    startStudio: async (runId, req, opts) => { writer.started.push({ runId, req, opts }); return { status: "staging" }; } }) }
+    status: async () => writer.records.get(id) ?? null, abort: async () => { writer.aborts.push(id); return true; },
+    startStudio: async (runId, req, opts) => { writer.started.push({ runId, req, opts }); await writer.onStart?.(runId); return { status: "staging" }; } }) }
 };
 env.CaseLedger = instances(CaseLedger, kvStorage);
 env.MiraDirectory = instances(Directory, sqlStorage);
@@ -174,12 +175,12 @@ await test("execution policy: legacy coexistence unchanged; per-role gates Think
 
 await test("required content: verified-but-omitted, owner action, document check and an absent ledger are kept distinct", async () => {
   const contract = [{ item: "reply route", basis: "to_resolve_from_sources", sources: ["11.md"] }, { item: "signature", basis: "owner_reserved" },
-    { item: "visit date", basis: "specified", value: "2026-11-02" }, { item: "monitor name", basis: "to_resolve_from_sources" }];
+    { item: "visit date", basis: "specified", value: "2026-11-02" }, { item: "monitor name", basis: "to_resolve_from_sources", sources: ["11.md"] }];
   const report = JSON.stringify({ items: [
     { item: "reply route", status: "placeholder", verifiedInSources: true, sources: [{ file: "11.md" }], reason: "brief said owner completes" },
     { item: "Signature", status: "placeholder", reason: "owner" },
     { item: "visit date", status: "included", value: "2026-11-02", location: "para 1" },
-    { item: "monitor name", status: "included", value: "Dr. Nobody" }] });
+    { item: "monitor name", status: "included", value: "Dr. Nobody", verifiedInSources: true, sources: [{ file: "11.md" }] }] });
   const a = assessRequiredContent(contract, report, [{ part: "body", text: "Visit on 2026-11-02 was completed." }]);
   const by = Object.fromEntries(a.items.map((i) => [i.item, i]));
   assert.equal(by["reply route"].attention, "verified_but_omitted");
@@ -194,19 +195,18 @@ await test("required content: verified-but-omitted, owner action, document check
   assert.ok(none.items.every((i) => i.writer.status === "not_reported"));
   assert.equal(assessRequiredContent([], "{bad", [{ part: "body", text: "x" }]).reportStatus, "invalid");
   assert.match(requiredContentInstruction(contract), /not an owner reservation/);
-  // Anything that cannot be checked is unverified, never passed.
+  // A specified item is checked against the APPROVED value; anything that cannot be checked is unverified, never passed.
   const inc = (value) => JSON.stringify({ items: [{ item: "visit date", status: "included", ...(value === undefined ? {} : { value }) }] });
   const one = (value, parts = [{ part: "body", text: "Visit 2026-11-02; Yes" }]) => assessRequiredContent([contract[2]], inc(value), parts).items[0];
-  assert.deepEqual(one(undefined).documentCheck, { status: "unverified", reason: "the Writer reported no value to check" });
-  assert.equal(one(undefined).attention, "inclusion_unverified");
-  assert.equal(one("Yes").documentCheck.status, "unverified");
+  assert.deepEqual(one(undefined).documentCheck, { status: "text_present", parts: ["body"] });
+  assert.equal(one("Yes").attention, "value_conflict");
   assert.equal(one("2026-11-02", null).documentCheck.status, "unverified");
   assert.equal(assessRequiredContent([contract[2]], inc("2026-11-02"), null).needsAttention, true);
   // Headers and footers are read and named; the limitations never claim placement or correctness.
   const hf = assessRequiredContent([contract[2]], inc("2026-11-02"), [{ part: "body", text: "x" }, { part: "footer", name: "word/footer1.xml", text: "Visit date 2026-11-02" }]);
   assert.deepEqual(hf.items[0].documentCheck, { status: "text_present", parts: ["footer (word/footer1.xml)"] });
   assert.ok(hf.limitations.some((l) => /does not check placement, completeness, context or factual correctness/.test(l)));
-  assert.equal(hf.schema, "mira.required-content-assessment/2");
+  assert.equal(hf.schema, "mira.required-content-assessment/3");
 });
 
 await test("docx text: body, headers and footers of a deflated DOCX are read; anything else is null", async () => {
@@ -215,7 +215,8 @@ await test("docx text: body, headers and footers of a deflated DOCX are read; an
   const pkg = zip({ "word/document.xml": "<w:document><w:body><w:p><w:r><w:t>Body</w:t></w:r><w:r><w:t>Split</w:t></w:r></w:p></w:body></w:document>",
     "word/header1.xml": "<w:hdr><w:p><w:r><w:t>Head</w:t></w:r></w:p></w:hdr>", "word/footer2.xml": "<w:ftr><w:p><w:r><w:t>Foot</w:t></w:r></w:p></w:ftr>",
     "word/comments.xml": "<w:comments><w:p><w:r><w:t>Comment</w:t></w:r></w:p></w:comments>" });
-  const parts = await docxParts(pkg);
+  const { parts, complete } = await docxParts(pkg);
+  assert.equal(complete, true);
   assert.deepEqual(parts.map((p) => [p.part, p.text.trim()]), [["body", "BodySplit"], ["footer", "Foot"], ["header", "Head"]]);
   assert.equal(await docxParts(zip({ "word/header1.xml": "<w:hdr/>" })), null, "a package without a readable body is unreadable");
 });
@@ -255,7 +256,10 @@ await test("invitations: explicit, email-bound, single use; an uninvited identit
   // Someone else cannot accept the owner's invitation, even knowing its id.
   assert.equal((await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: U.pm })).status, 404);
   assert.equal((await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: U.owner })).status, 200);
-  assert.equal((await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: U.owner })).status, 404);
+  // Single use: a repeat by the same user is answered as already accepted (so a failed Directory link can be retried); nobody else can use it.
+  const again = await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: U.owner });
+  assert.equal(again.status, 200); assert.equal(again.data.already, true);
+  assert.equal((await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: U.pm })).status, 404);
   id.owner = (await call("GET", app("me"), { as: U.owner })).data.user.id;
   for (const [k, role] of [["admin", "admin"], ["pm", "member"], ["craA", "member"], ["craA2", "member"], ["craB", "member"], ["viewer", "member"], ["other", "member"]]) {
     const r = await call("POST", app(`orgs/${orgA}/members`), { as: U.owner, body: { email: U[k], orgRole: role } });
@@ -381,8 +385,18 @@ await test("execution: approval binds to the exact proposal; legacy policy refus
   assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA2, body: { sha256: proposal.sha256, reviewed: true } })).status, 404);
   assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: "0".repeat(64), reviewed: true } })).status, 409);
   assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: false } })).status, 409);
-  const start = await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: true } });
+  // PF-08: the material settings are shown before confirmation and the start must name their exact digest.
+  const shown = (await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA })).data.proposals[0].execution;
+  assert.equal(shown.contract.simulated, true); assert.equal(shown.contract.template.name, "confirmation-form.docx"); assert.equal(shown.contract.requiredContent.length, 3);
+  const unconfirmed = await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: true } });
+  assert.equal(unconfirmed.status, 409); assert.equal(unconfirmed.data.needsConfirmation, true); assert.equal(unconfirmed.data.execution.sha256, shown.sha256);
+  const stale = await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: true, contractSha256: "1".repeat(64) } });
+  assert.equal(stale.status, 409); assert.equal(stale.data.stale, true);
+  assert.equal(writer.started.length, 0, "nothing was dispatched without a confirmed contract");
+  const start = await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: true, contractSha256: shown.sha256 } });
   assert.equal(start.status, 202, JSON.stringify(start.data));
+  const replay = await call("POST", app(`orgs/${orgA}/conversations/${conv}/production/${pid}`), { as: U.craA, body: { sha256: proposal.sha256, reviewed: true, contractSha256: shown.sha256 } });
+  assert.equal(replay.data.runId, start.data.runId); assert.equal(writer.started.length, 1, "a replay never dispatches again");
   const w = writer.started.at(-1);
   assert.equal(w.opts.caseId, caseId);
   assert.ok(w.req.inputs.every((i) => i.key.startsWith(`org/${orgA}/d/`)), "the Writer stages only registry versions of this organization");
@@ -434,7 +448,7 @@ await test("draft export is audited and labelled as a draft; content review is n
   assert.equal((await call("POST", app(`orgs/${orgA}/versions/${draftVid}/review`), { as: U.craA, body: { note: "Checked the ledger; route still open." } })).status, 200);
   const audit = await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm });
   const actions = audit.data.events.map((e) => e.action);
-  for (const a of ["draft.export", "draft.content_review", "draft.publish", "execution.approve", "conversation.create"]) assert.ok(actions.includes(a), a);
+  for (const a of ["draft.export_attempt", "draft.export", "draft.content_review", "draft.publish", "execution.confirmation_required", "execution.admitted", "execution.duplicate", "conversation.create"]) assert.ok(actions.includes(a), a);
   assert.ok(!actions.includes("approval") && !actions.includes("release"));
   // CRAs cannot read project audit; organization admins read metadata only.
   assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.craA })).status, 403);
@@ -588,6 +602,341 @@ await test("the product page is served with a strict policy and no secret", asyn
   assert.equal(r.status, 200); assert.match(r.headers.get("content-security-policy"), /default-src 'none'/);
   const js = new TextDecoder().decode((await call("GET", "/app/app.js")).data);
   assert.ok(!/innerHTML/.test(js) && !/token/i.test(js.replace(/x-mira-app/g, "")));
+});
+
+
+// =========================================================================================================================================
+// PF-01..PF-11 regressions (independent review of f4d29b8). Each reproduces the reviewer's failure scenario against the corrected code.
+// =========================================================================================================================================
+const projectAudit = async () => (await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events;
+/** A new conversation of `as` with a ready proposal (empty contract with a rationale unless given) and its displayed execution contract. */
+async function readyConversation(as, versionIds, contract = { requiredContent: [], requiredContentRationale: "a free-form note; no field is mandated" }) {
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as, body: { title: "pf", versionIds } });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const cid = r.data.conversationId;
+  const cs = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as })).data.conversation.caseId;
+  const L = env.CaseLedger.getByName(cs);
+  const run = `think-${crypto.randomUUID()}`;
+  assert.ok((await L.reserve({ runId: run, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok);
+  const snapshot = (await L.view()).files.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
+  const pr = await L.proposeDocument(run, { instructions: "Write a short synthetic note.", output: "note.docx", files: snapshot.map((f) => f.name), previousProposal: null, template: null, ...contract }, snapshot);
+  await L.settle(run, { costUsd: 0.001, started: true, outcome: "answered" });
+  if (pr.error) return { cid, caseId: cs, error: pr.error };
+  const v = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as })).data;
+  const p = v.proposals.at(-1);
+  return { cid, caseId: cs, proposal: p, pid: p.proposalId ?? p.runId, execution: p.execution };
+}
+const startBody = (x) => ({ sha256: x.proposal.sha256, reviewed: true, contractSha256: x.execution.sha256 });
+const assign = (userId, on) => call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId, on } });
+
+await test("PF-01: an organization export never includes private conversations, unreadable project content or their audit details", async () => {
+  assert.equal((await call("GET", app(`orgs/${orgA}/export`), { as: U.admin })).status, 403);
+  const ex = await call("GET", app(`orgs/${orgA}/export`), { as: U.owner });
+  assert.equal(ex.status, 200);
+  const text = JSON.stringify(ex.data);
+  // The owner is not a member of P1: none of its documents, versions, drafts, reviews, Writer notes or assessments; no one else's conversation.
+  for (const needle of [docs.notesA.versionId, docs.template.versionId, draftVid, conv, caseId, "visit-notes-01.md", "Checked the ledger", "assessment"]) {
+    assert.ok(!text.includes(needle), `export leaks ${needle}`);
+  }
+  assert.ok(ex.data.tables.audit.filter((e) => e.project_id === P1).every((e) => e.detail === null), "no P1 audit detail");
+  assert.match(ex.data.boundary, /what the exporting owner can read/);
+  assert.ok(ex.data.tables.members.length > 0 && ex.data.tables.projects.length >= 2, "organization structure is exported");
+});
+
+await test("PF-02: raw storage keys and inconclusive ownership never open product content through operator or agent paths", async () => {
+  const { inputBoundary } = await import("../src/agents/document-agent.ts");
+  const src = (await env.CaseLedger.getByName(caseId).view()).files[0];
+  // Route: a direct task may stage only operator uploads, never a product registry key.
+  const direct = await call("POST", "/api/tasks", { bearer: "admin-token", body: { task: "custom-document-task", instructions: "x", inputs: [{ name: src.name, key: src.key }] } });
+  assert.equal(direct.status, 400);
+  // Agent input-loading layer: the same boundary, decided from the run's own case record.
+  const none = await inputBoundary(env, undefined);
+  assert.equal(none.allows(src.key), false); assert.equal(none.allows(`inputs/${crypto.randomUUID()}/a.md`), true);
+  const tenant = await inputBoundary(env, caseId);
+  assert.equal(tenant.allows(src.key), true);
+  assert.equal(tenant.allows(`org/${orgA}/d/${docs.notesB.documentId}/${docs.notesB.versionId}/visit-notes-02.md`), false);
+  assert.equal(tenant.allows(`studio/case-${crypto.randomUUID()}/inputs/x.md`), false);
+  assert.equal(tenant.allows(`runs/${crypto.randomUUID()}/artifacts/x.docx`), false);
+  const studio = (await call("POST", "/api/studio/cases", { bearer: "studio-token", body: { title: "studio" } })).data.id;
+  const sb = await inputBoundary(env, studio);
+  assert.equal(sb.allows(src.key), false, "a Studio case cannot stage a product source"); assert.equal(sb.allows(`studio/${studio}/inputs/a.md`), true);
+  // Ownership that cannot be established fails closed (503), never as "not a tenant".
+  const orig = env.CaseLedger.getByName;
+  env.CaseLedger.getByName = (n) => n === caseId ? { tenancy: async () => { throw new Error("unavailable"); }, view: async () => { throw new Error("unavailable"); } } : orig(n);
+  try {
+    assert.equal((await inputBoundary(env, caseId)).ok, false);
+    assert.equal((await call("GET", `/api/admin/ledger/${caseId}`, { bearer: "admin-token" })).status, 503);
+    assert.equal((await call("POST", "/api/admin/case-purge", { bearer: "admin-token", body: { caseId, confirm: caseId } })).status, 503);
+    assert.equal((await call("POST", "/api/admin/reconcile", { bearer: "admin-token", body: { caseId, runId: crypto.randomUUID(), costUsd: 0, reason: "r".repeat(12), evidence: "e".repeat(12) } })).status, 503);
+    assert.equal((await call("POST", "/api/project/ask", { bearer: "admin-token", body: { study: caseId, text: "x" } })).status, 503);
+    assert.equal((await call("GET", `/api/admin/think/${caseId}/requests`, { bearer: "admin-token" })).status, 503);
+  } finally { env.CaseLedger.getByName = orig; }
+  const runId = writer.started[0].runId, origAgent = env.DocumentAgent.getByName;
+  env.DocumentAgent.getByName = (n) => n === runId ? { status: async () => { throw new Error("unavailable"); } } : origAgent(n);
+  try { assert.equal((await call("GET", `/api/tasks/${runId}`, { bearer: "admin-token" })).status, 503); }
+  finally { env.DocumentAgent.getByName = origAgent; }
+  // A product run (its record carries the case) stays hidden from every operator run route.
+  assert.equal((await call("GET", `/api/tasks/${runId}`, { bearer: "admin-token" })).status, 404);
+});
+
+await test("PF-03: revoke-then-restore between requests locks durably; admission, dispatch and delivery re-check authorization", async () => {
+  // Revoke and restore with no request in between: the conversation is locked at the revocation itself.
+  const x = await readyConversation(U.craA2, [docs.template.versionId, docs.notesA.versionId]);
+  await assign(id.craA2, false); await assign(id.craA2, true);
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).status, 409, "the revoke-then-restore sequence left the conversation open");
+  const store = env.MiraOrganization.getByName(orgA);
+  assert.equal((await store.agentAccess(id.craA2, x.cid, { purpose: "writer.admit" })).ok, false);
+  assert.equal((await store.agentAccess(id.craA2, x.cid, { purpose: "think.stage" })).ok, false);
+
+  // Revocation committed during the admission's own awaits (after the route's access check): nothing is reserved or dispatched.
+  const y = await readyConversation(U.craA2, [docs.template.versionId, docs.notesA.versionId]);
+  const before = writer.started.length;
+  think.onEvidence = async () => { think.onEvidence = null; await assign(id.craA2, false); };
+  const r = await call("POST", app(`orgs/${orgA}/conversations/${y.cid}/production/${y.pid}`), { as: U.craA2, body: startBody(y) });
+  assert.equal(r.status, 409, JSON.stringify(r.data)); assert.equal(writer.started.length, before, "no dispatch after revocation");
+  assert.ok(!(await env.CaseLedger.getByName(y.caseId).view()).runs.some((run) => run.role === "writer"), "no reservation after revocation");
+  await assign(id.craA2, true);
+
+  // Revocation committed while the run is being dispatched: the run is cancelled through its abort path and nothing is delivered.
+  const z = await readyConversation(U.craA2, [docs.template.versionId, docs.notesA.versionId]);
+  writer.onStart = async () => { writer.onStart = null; await assign(id.craA2, false); };
+  const d = await call("POST", app(`orgs/${orgA}/conversations/${z.cid}/production/${z.pid}`), { as: U.craA2, body: startBody(z) });
+  assert.equal(d.status, 409, JSON.stringify(d.data)); assert.equal(d.data.cancellation, "requested");
+  assert.ok(writer.aborts.includes(writer.started.at(-1).runId), "the dispatched run was cancelled");
+  await assign(id.craA2, true);
+
+  // Revocation committed while an ask is being admitted: the response is suppressed (the turn's own staging is refused separately).
+  const w = await readyConversation(U.craA2, [docs.template.versionId, docs.notesA.versionId]);
+  think.onAsk = async () => { think.onAsk = null; await assign(id.craA2, false); };
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${w.cid}/ask`), { as: U.craA2, body: { text: "go", key: "k" } })).status, 409);
+  await assign(id.craA2, true);
+});
+
+await test("PF-04: draft bytes only through the audited export, verified against the registered version; reviewers get a read-only view", async () => {
+  // craA2 can read the shared draft and holds draft.export.
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/content`), { as: U.craA2 })).status, 403, "the plain content path never serves a draft");
+  const ok = await call("GET", app(`orgs/${orgA}/versions/${draftVid}/export`), { as: U.craA2 });
+  assert.equal(ok.status, 200); assert.match(decodeURIComponent(ok.headers.get("content-disposition")), /DRAFT - /);
+  assert.equal(sha(ok.data), ok.headers.get("x-mira-sha256"));
+  // Same-size substituted bytes are refused and recorded as a failed export, not as an issued one.
+  const key = [...R2.keys()].find((k) => k.startsWith(`org/${orgA}/d/${draftDid}/${draftVid}/`));
+  const saved = R2.get(key); const forged = saved.b.slice(); forged[forged.length - 30] ^= 0xff;
+  R2.set(key, { ...saved, b: forged });
+  const bad = await call("GET", app(`orgs/${orgA}/versions/${draftVid}/export`), { as: U.craA2 });
+  R2.set(key, saved);
+  assert.equal(bad.status, 410);
+  // A reviewer without export permission: export denied (audited), read-only review text allowed.
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.pm, body: { userId: id.viewer, role: "reviewer" } })).status, 200);
+  await assign(id.viewer, true);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/export`), { as: U.viewer })).status, 403);
+  const rt = await call("GET", app(`orgs/${orgA}/versions/${draftVid}/review-text`), { as: U.viewer });
+  assert.equal(rt.status, 200, JSON.stringify(rt.data)); assert.match(rt.data.parts[0].text, /Visit confirmation letter/);
+  const actions = (await projectAudit()).map((e) => e.action);
+  for (const a of ["draft.export_attempt", "draft.export", "draft.export_failed", "draft.export_denied", "draft.review_view"]) assert.ok(actions.includes(a), a);
+});
+
+await test("PF-05: invitation expiry and revocation hold at acceptance; Admins cannot restore Owners; grants are not restored; PM recovery", async () => {
+  // Expired: refused at acceptance even when the invitation id is known.
+  const inv = (await call("POST", app(`orgs/${orgA}/members`), { as: U.owner, body: { email: "late@a.test" } })).data;
+  const realNow = Date.now; Date.now = () => realNow() + 8 * 24 * 3600 * 1000;
+  try { assert.equal((await call("POST", app(`invitations/${orgA}/${inv.invitationId}/accept`), { as: "late@a.test", token: undefined })).status, 404); }
+  finally { Date.now = realNow; }
+  // Revoked: refused.
+  const inv2 = (await call("POST", app(`orgs/${orgA}/members`), { as: U.owner, body: { email: "revoked@a.test" } })).data;
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${inv2.invitationId}/revoke`), { as: U.admin })).status, 200);
+  assert.equal((await call("POST", app(`invitations/${orgA}/${inv2.invitationId}/accept`), { as: "revoked@a.test" })).status, 404);
+  // A Directory link failure after acceptance is repaired by the next sign-in.
+  const inv3 = (await call("POST", app(`orgs/${orgA}/members`), { as: U.owner, body: { email: "linkfail@a.test" } })).data;
+  const dir = env.MiraDirectory.getByName("directory"); const link = dir.linkUser;
+  dir.linkUser = async () => { dir.linkUser = link; throw new Error("directory unavailable"); };
+  await call("POST", app(`invitations/${orgA}/${inv3.invitationId}/accept`), { as: "linkfail@a.test" }).catch(() => null);
+  dir.linkUser = link;
+  const me = await call("GET", app("me"), { as: "linkfail@a.test" });
+  assert.ok(me.data.organizations.some((o) => o.id === orgA), "membership is discoverable after the failed link");
+  // An Admin can neither remove nor reactivate an Owner (authorized on the stored role, whatever the status).
+  const o2 = (await call("POST", app(`orgs/${orgA}/members`), { as: U.owner, body: { email: "owner2@a.test", orgRole: "owner" } })).data;
+  assert.equal((await call("POST", app(`invitations/${orgA}/${o2.invitationId}/accept`), { as: "owner2@a.test" })).status, 200);
+  const owner2 = (await call("GET", app("me"), { as: "owner2@a.test" })).data.user.id;
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${owner2}/status`), { as: U.admin, body: { status: "removed" } })).status, 403);
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${owner2}/status`), { as: U.owner, body: { status: "removed" } })).status, 200);
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${owner2}/status`), { as: U.admin, body: { status: "active" } })).status, 403);
+  // Reactivation restores organization membership only: craB's project role and site assignment stay ended.
+  const re = await call("POST", app(`orgs/${orgA}/members/${id.craB}/status`), { as: U.admin, body: { status: "active" } });
+  assert.equal(re.status, 200); assert.equal(re.data.projectGrantsRestored, false);
+  assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}`), { as: U.craB })).status, 404);
+  // The sole active PM cannot be removed; the recovery path designates another PM first.
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${id.other}/status`), { as: U.admin, body: { status: "removed" } })).status, 409);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P2}/pm`), { as: U.admin, body: { userId: id.pm } })).status, 200);
+  assert.equal((await call("POST", app(`orgs/${orgA}/members/${id.other}/status`), { as: U.admin, body: { status: "removed" } })).status, 200);
+  // Operator recovery: a new owner invitation only while no active owner exists.
+  assert.equal((await call("POST", `/api/admin/product/orgs/${orgA}/owner-invitation`, { bearer: "admin-token", body: { ownerEmail: "x@a.test" } })).status, 409);
+});
+
+await test("PF-06: product activity is part of the quiescence check (metadata only, fails closed); scoped recovery keeps coupled settlement", async () => {
+  const L = env.CaseLedger.getByName(caseId);
+  const open = crypto.randomUUID();
+  assert.ok((await L.reserve({ runId: open, role: "writer", label: "w", task: "custom-document-task" }, { perRunUsd: 1, perCaseUsd: 50, minStartUsd: 0.01 })).ok);
+  const a = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
+  assert.equal(a.status, 200); assert.equal(a.data.complete, true);
+  assert.ok(a.data.active.some((x) => x.runId === open && x.caseId === caseId && x.state === "active"));
+  assert.ok(!JSON.stringify(a.data).includes("visit"), "metadata only");
+  const store = env.MiraOrganization.getByName(orgA), cases = store.activityCases;
+  store.activityCases = async () => { throw new Error("unavailable"); };
+  try { const f = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" }); assert.equal(f.status, 503); assert.equal(f.data.complete, false); }
+  finally { store.activityCases = cases; }
+  // Generic reconciliation refuses product cases; scoped recovery reconciles the Writer entry (its run record is absent: not active).
+  const body = { caseId, runId: open, costUsd: 0.02, reason: "lost execution record", evidence: "provider console shows no request" };
+  assert.equal((await call("POST", "/api/admin/reconcile", { bearer: "admin-token", body })).status, 404);
+  const rec = await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body });
+  assert.equal(rec.status, 200, JSON.stringify(rec.data)); assert.equal(rec.data.kind, "writer");
+  // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
+  const t = `think-${crypto.randomUUID()}`;
+  assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
+  assert.equal(think.reconciled.at(-1).runId, t); assert.equal(think.reconciled.at(-1).name, caseId);
+  const { reconcileRun } = await import("../src/studio/ledger-core.ts");
+  const c = { runs: [{ runId: t, role: "think", settled: true, unreconciled: true, spentUsd: null, reservedUsd: 0.1 }] };
+  assert.equal(reconcileRun(c, { runId: t, costUsd: 0, reason: body.reason, evidence: body.evidence, runActive: false }, Date.now()).reason, "think_entry_requires_paired_reconciliation");
+  assert.equal(reconcileRun(c, { runId: t, costUsd: 0, reason: body.reason, evidence: body.evidence, runActive: false, paired: true }, Date.now()).ok, true);
+});
+
+await test("PF-07: usage comes from the ledgers (unknown spend is never $0, deleted conversations stay attributed); blinded agent use is audited", async () => {
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  const L = env.CaseLedger.getByName(x.caseId);
+  const lost = crypto.randomUUID();
+  await L.reserve({ runId: lost, role: "writer", label: "w", task: "custom-document-task" }, { perRunUsd: 1, perCaseUsd: 50, minStartUsd: 0.01 });
+  await L.settle(lost, { costUsd: null, started: true, outcome: "lost" });
+  assert.equal((await call("DELETE", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).status, 200);
+  const u = await call("GET", app(`orgs/${orgA}/projects/${P1}/usage`), { as: U.pm });
+  const row = u.data.rows.find((r) => r.user_id === id.craA2 && r.role === "writer");
+  assert.ok(row && row.unknownSpendRuns >= 1, JSON.stringify(u.data.rows)); assert.equal(u.data.complete, true);
+  const thinkRow = u.data.rows.find((r) => r.user_id === id.craA2 && r.role === "think");
+  assert.ok(thinkRow.settledUsd > 0, "settled Think spend of a deleted conversation is still attributed");
+  // Blinded material actually staged for an agent is audited at that boundary.
+  const pdfConv = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "b", versionIds: [armPdf.versionId] } });
+  assert.equal(pdfConv.status, 201, JSON.stringify(pdfConv.data));
+  const pcase = (await call("GET", app(`orgs/${orgA}/conversations/${pdfConv.data.conversationId}`), { as: U.craA2 })).data.conversation.caseId;
+  const f = (await env.CaseLedger.getByName(pcase).view()).files[0];
+  assert.ok((await env.MiraOrganization.getByName(orgA).agentAccess(id.craA2, pdfConv.data.conversationId, { purpose: "think.stage", sources: [{ key: f.key, sha256: f.sha256 }], audit: true })).ok);
+  const ev = (await projectAudit()).find((e) => e.action === "blinded.agent_use");
+  assert.ok(ev && JSON.parse(ev.detail).purpose === "think.stage");
+});
+
+await test("PF-08: confirmation binds the material settings; a changed setting needs renewed approval; abort and delete-with-active-work", async () => {
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  // Changing a material setting (the Writer's per-run limit) after the contract was shown invalidates the confirmation.
+  const saved = env.MIRA_BUDGET_RUN_USD; env.MIRA_BUDGET_RUN_USD = "0.90";
+  try {
+    const changed = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+    assert.equal(changed.status, 409); assert.equal(changed.data.stale, true); assert.equal(changed.data.execution.contract.limits.perRunUsd, 0.9);
+  } finally { env.MIRA_BUDGET_RUN_USD = saved; }
+  const ok = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+  assert.equal(ok.status, 202, JSON.stringify(ok.data));
+  const run = (await env.CaseLedger.getByName(x.caseId).view()).runs.find((r) => r.runId === ok.data.runId);
+  assert.equal(run.audit.approval.by, id.craA2); assert.equal(run.audit.approval.contractSha256, x.execution.sha256);
+  // Abort from Product (the existing cancellation), then deletion with active work cancels it and records what happened.
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/runs/${ok.data.runId}/abort`), { as: U.craA2 })).status, 200);
+  assert.ok(writer.aborts.includes(ok.data.runId));
+  const n = writer.aborts.length;
+  const del = await call("DELETE", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 });
+  assert.equal(del.status, 200); assert.ok(del.data.activeWork.writer.some((w) => w.runId === ok.data.runId)); assert.ok(writer.aborts.length > n);
+  const actions = (await projectAudit()).map((e) => e.action);
+  for (const a of ["execution.admitted", "execution.confirmation_required", "execution.abort", "conversation.delete_work"]) assert.ok(actions.includes(a), a);
+});
+
+await test("PF-09: the reviewer's substituted-value and empty-contract reproductions need attention; product proposals declare a contract", async () => {
+  // Reproduction 1: approved research@..., the Writer reports (and the document contains) frontdesk@...: no longer text_present / all clear.
+  const spec = [{ item: "reply email", basis: "specified", value: "research@example.invalid" }];
+  const sub = assessRequiredContent(spec, JSON.stringify({ items: [{ item: "reply email", status: "included", value: "frontdesk@example.invalid" }] }),
+    [{ part: "body", text: "Reply to frontdesk@example.invalid" }], { staged: [] });
+  assert.equal(sub.needsAttention, true); assert.equal(sub.items[0].attention, "value_conflict"); assert.deepEqual(sub.items[0].documentCheck, { status: "text_absent" });
+  // Reproduction 2: no items and no ledger is not an all-clear; neither is a missing contract.
+  assert.equal(assessRequiredContent([], null, [{ part: "body", text: "x" }]).needsAttention, true);
+  const emptyValid = assessRequiredContent([], JSON.stringify({ items: [] }), [{ part: "body", text: "x" }]);
+  assert.equal(emptyValid.contract.status, "empty_unjustified"); assert.equal(emptyValid.needsAttention, true);
+  assert.equal(assessRequiredContent(undefined, JSON.stringify({ items: [] }), [{ part: "body", text: "x" }]).needsAttention, true);
+  // A justified empty contract with a valid ledger can pass the automated check (human review is still required).
+  const justified = assessRequiredContent([], JSON.stringify({ items: [] }), [{ part: "body", text: "x" }], { rationale: "free-form note" });
+  assert.equal(justified.needsAttention, false); assert.equal(justified.contract.status, "none_required");
+  assert.ok(justified.limitations.some((l) => /does not prove that every requirement/.test(l)));
+  // Contradictory entries, unstaged sources and basis-specific gaps are flagged.
+  const route = [{ item: "route", basis: "to_resolve_from_sources", sources: ["a.md"] }];
+  const entry = (value, file = "a.md") => ({ item: "route", status: "included", value, verifiedInSources: true, sources: [{ file }] });
+  const two = assessRequiredContent(route, JSON.stringify({ items: [entry("Desk A 1234"), entry("Desk B 5678")] }), [{ part: "body", text: "Desk A 1234" }], { staged: ["a.md"] });
+  assert.ok(two.items[0].issues.includes("ledger_conflict"));
+  const unstaged = assessRequiredContent(route, JSON.stringify({ items: [entry("Desk A 1234", "z.md")] }), [{ part: "body", text: "Desk A 1234" }], { staged: ["a.md"] });
+  assert.equal(unstaged.items[0].attention, "source_unverified");
+  const { contractIssues } = await import("../src/studio/required-content.ts");
+  assert.equal(contractIssues([{ item: "x", basis: "specified" }], null, []).length, 1);
+  assert.equal(contractIssues([{ item: "x", basis: "to_resolve_from_sources", sources: ["nope.md"] }], null, ["a.md"]).length, 1);
+  // A product proposal without a declared contract (or an empty one without a rationale) is refused when it is saved.
+  const missing = await readyConversation(U.craA2, [docs.template.versionId], {});
+  assert.match(missing.error ?? "", /required-content contract/);
+  const empty = await readyConversation(U.craA2, [docs.template.versionId], { requiredContent: [] });
+  assert.match(empty.error ?? "", /rationale/);
+});
+
+await test("PF-10: deleted, instruction and hidden text is not visible text; inspection is bounded and incompleteness is reported", async () => {
+  const xml = `<w:document><w:body><w:p><w:r><w:t>Kept</w:t></w:r><w:del><w:r><w:delText>gone@example.invalid</w:delText></w:r></w:del>` +
+    `<w:del><w:r><w:t>alsogone@example.invalid</w:t></w:r></w:del><w:r><w:instrText>HYPERLINK "mailto:field@example.invalid"</w:instrText></w:r>` +
+    `<w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden@example.invalid</w:t></w:r><w:r><w:rPr><w:vanish w:val="false"/></w:rPr><w:t xml:space="preserve"> shown</w:t></w:r>` +
+    `<w:ins><w:r><w:t xml:space="preserve"> inserted</w:t></w:r></w:ins><w:r><w:t>&#65;&amp;B</w:t></w:r></w:p></w:body></w:document>`;
+  const r = await docxParts(zip({ "word/document.xml": xml }));
+  assert.equal(r.parts[0].text.trim(), "Kept shown insertedA&B");
+  for (const v of ["gone@", "alsogone@", "field@", "hidden@"]) assert.ok(!r.parts[0].text.includes(v), v);
+  // Bounded: a part over the per-part limit (or past the aggregate limit) is skipped and recorded.
+  const { DOCX_LIMITS } = await import("../src/product/docx-text.ts");
+  const big = zip({ "word/document.xml": "<w:document><w:body><w:p><w:r><w:t>Body text</w:t></w:r></w:p></w:body></w:document>",
+    "word/footer1.xml": `<w:ftr><w:p><w:r><w:t>${"A".repeat(50_000)} research@example.invalid</w:t></w:r></w:p></w:ftr>` });
+  const lim = await docxParts(big, { ...DOCX_LIMITS, expandedPart: 10_000 });
+  assert.equal(lim.complete, false); assert.equal(lim.skipped[0].name, "word/footer1.xml");
+  assert.equal((await docxParts(big, { ...DOCX_LIMITS, expandedTotal: 10_000 })).complete, false);
+  // A value that is only in a skipped part is "not found in the inspected parts", never absent.
+  const a = assessRequiredContent([{ item: "email", basis: "specified", value: "research@example.invalid" }],
+    JSON.stringify({ items: [{ item: "email", status: "included", value: "research@example.invalid" }] }), lim.parts, { inspection: { complete: lim.complete, skipped: lim.skipped } });
+  assert.equal(a.items[0].documentCheck.status, "not_found_in_inspected"); assert.equal(a.needsAttention, true);
+  // A falsely small declared size cannot bypass the streamed limit.
+  const lie = Buffer.from(big); const cdAt = lie.lastIndexOf(Buffer.from("word/footer1.xml")) - 46;
+  lie.writeUInt32LE(10, cdAt + 24);
+  const lied = await docxParts(new Uint8Array(lie), { ...DOCX_LIMITS, expandedPart: 10_000 });
+  assert.equal(lied.complete, false); assert.match(lied.skipped[0].reason, /size limit/);
+});
+
+await test("PF-11: explicit product presets pass the local configuration contract; incompatible recipes and code below the floor are refused", async () => {
+  const { productConfigIssues, violations, PRODUCT_ROLLBACK_FLOOR } = await import("./lib/mode-vars.mjs");
+  const { PRODUCT_ISOLATION_LEVEL } = await import("../src/runtime/execution-policy.ts");
+  assert.ok(PRODUCT_ISOLATION_LEVEL >= PRODUCT_ROLLBACK_FLOOR);
+  const opts = { experimentId: "pf", capUsd: 0.30, model: "openai/gpt-6-luna", byokAlias: "stub" };
+  const echo = modeVars("product-echo"), pthink = modeVars("product-think", opts), plive = modeVars("product-live", { ...opts, writerRunUsd: 1, writerCaseUsd: 2 });
+  assert.deepEqual(productConfigIssues("product-echo", echo), []);
+  assert.deepEqual(productConfigIssues("product-think", pthink), []);
+  assert.deepEqual(productConfigIssues("product-live", plive), []);
+  assert.equal(pthink.MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED, "true"); assert.equal(pthink.MIRA_EXECUTION_POLICY, "per-role"); assert.equal(pthink.MIRA_RUNTIME, "echo");
+  assert.equal(plive.MIRA_RUNTIME, "claude"); assert.equal(plive.MIRA_BUDGET_RUN_USD, "1");
+  assert.throws(() => modeVars("product-live", opts), /writer-run-usd/);
+  // The reviewer's recipe: a Think workspace without the proposal tool, under the legacy policy, cannot pass as the product configuration.
+  const issues = productConfigIssues("product-think", modeVars("think", { ...opts, workspace: true, originals: true }));
+  assert.ok(issues.some((i) => /DOCUMENT_PRODUCTION/.test(i)) && issues.some((i) => /EXECUTION_POLICY/.test(i)), JSON.stringify(issues));
+  // Status checks: the floor applies in every mode, and a legacy mode never verifies under the per-role policy.
+  const status = (over = {}) => ({ runtime: "echo", paidExecution: false, thinkEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "false" },
+    executionPolicy: "legacy", productIsolation: PRODUCT_ISOLATION_LEVEL, ...over });
+  assert.deepEqual(violations("echo", status(), { productFloor: true }), []);
+  assert.ok(violations("echo", status({ productIsolation: undefined }), { productFloor: true }).some((v) => /rollback floor/.test(v)));
+  assert.ok(violations("product-think", status({ productIsolation: 1 })).some((v) => /rollback floor/.test(v)));
+  assert.equal(modeVars("echo").MIRA_EXECUTION_POLICY, undefined, "the legacy echo recipe is unchanged");
+  assert.ok(violations("echo", status({ executionPolicy: "per-role" })).some((v) => /policy/.test(v)));
+  assert.deepEqual(violations("product-echo", status()), []);
+  // The Worker status under the product-think variables reports the proposal tool, the policy and the isolation level.
+  const { studioConfig } = await import("../src/studio/api.ts");
+  const s = studioConfig({ ...env, ...pthink, AI_GATEWAY_ID: "g", AI: {} });
+  assert.equal(s.executionPolicy, "per-role"); assert.equal(s.productIsolation, PRODUCT_ISOLATION_LEVEL); assert.equal(s.thinkDocumentProductionEnabled, true);
+});
+
+await test("matrix H: run provenance records the configured billing route", async () => {
+  const { billingRoute } = await import("../src/agents/document-agent.ts");
+  assert.equal(billingRoute({ MIRA_RUNTIME: "echo" }), "none_echo");
+  assert.equal(billingRoute({ MIRA_RUNTIME: "claude", CLOUDFLARE_ACCOUNT_ID: "a", AI_GATEWAY_ID: "g", AI_GATEWAY_TOKEN: "t" }), "ai_gateway_stored_key_or_unified_billing");
+  assert.equal(billingRoute({ MIRA_RUNTIME: "claude", CLOUDFLARE_ACCOUNT_ID: "a", AI_GATEWAY_ID: "g", AI_GATEWAY_TOKEN: "t", MIRA_BYOK_ALIAS: "k" }), "ai_gateway_byok_alias");
+  assert.equal(billingRoute({ MIRA_RUNTIME: "claude", ANTHROPIC_API_KEY: "x" }), "direct_api_key");
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

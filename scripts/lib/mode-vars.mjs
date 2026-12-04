@@ -3,10 +3,30 @@
 //   echo   runtime echo,   paid Claude OFF, Think OFF   (the safe configuration)
 //   think  runtime echo,   paid Claude OFF, Think ON    (inside a declared experiment envelope; Claude Code can never start)
 //   live   runtime claude, paid Claude ON,  Think OFF   (a Claude experiment never enables Think)
+// Product Foundation presets (PF-11), each explicit and independently inspectable; all set MIRA_EXECUTION_POLICY explicitly:
+//   product-echo   = echo + legacy policy: the product UI and API with every model execution disabled (no Think, simulated Writer refused)
+//   product-think  Think ON (workspace, original reader, proposal tool) + simulated echo Writer, per-role policy: Think and Reader are billed
+//                  inside the Think experiment envelope; the Writer has no model and no cost
+//   product-live   Think ON as product-think + PAID Claude Writer, per-role policy: two separately authorized executions with separate budgets
+//                  (the Think experiment cap and the Writer per-run/per-case limits, which must be given explicitly)
 
 export const EXPERIMENT_ID = /^[a-z0-9-]{1,30}$/;
+/** PF-11: the lowest Product isolation level (src/runtime/execution-policy.ts PRODUCT_ISOLATION_LEVEL) any deployment may run once Product data exists. */
+export const PRODUCT_ROLLBACK_FLOOR = 2;
+export const PRODUCT_MODES = ["product-echo", "product-think", "product-live"];
 
 export function modeVars(mode, opts = {}) {
+  // The legacy modes leave MIRA_EXECUTION_POLICY unset (legacy) exactly as before; the product presets always name it.
+  if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy" };
+  if (mode === "product-think" || mode === "product-live") {
+    // The Think preset of the product workflow: workspace with the original reader and the proposal tool, always together.
+    const think = modeVars("think", { ...opts, workspace: true, originals: true, documentProduction: true, timeline: false });
+    if (mode === "product-think") return { ...think, MIRA_EXECUTION_POLICY: "per-role" };
+    const runUsd = Number(opts.writerRunUsd), caseUsd = Number(opts.writerCaseUsd);
+    if (!(runUsd > 0) || !(caseUsd >= runUsd) || caseUsd > 20) throw new Error("product-live needs --writer-run-usd > 0 and --writer-case-usd >= it (at most 20): the Writer's own budget, separate from the Think experiment cap");
+    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean",
+      MIRA_BUDGET_RUN_USD: String(runUsd), MIRA_BUDGET_TASK_USD: String(caseUsd) };
+  }
   if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" };
   if (mode === "live") return { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean" };
   if (mode === "think") {
@@ -48,14 +68,61 @@ export const THINK_PROFILE = { maxSteps: 5, maxOutputTokens: 768, reasoningEffor
 export const THINK_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"];
 
 /**
+ * PF-11: the configuration contract of a variable set, checked locally before anything is deployed. Returns a list of problems (empty =
+ * consistent). Pure; it checks the combination rules the Worker's gates apply, so an incompatible recipe is caught before a deploy.
+ */
+export function productConfigIssues(mode, v) {
+  const out = [];
+  const is = (k, want) => { if (v[k] !== want) out.push(`${k} is ${v[k] ?? "unset"}, expected ${want}`); };
+  if (!PRODUCT_MODES.includes(mode)) return [`${mode} is not a product mode`];
+  if (mode === "product-echo") {
+    is("MIRA_RUNTIME", "echo"); is("MIRA_PAID_EXECUTION", "false"); is("MIRA_THINK_ENABLED", "false"); is("MIRA_EXECUTION_POLICY", "legacy");
+    for (const k of ["MIRA_THINK_WORKSPACE_ENABLED", "MIRA_THINK_ORIGINALS_ENABLED", "MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED", "MIRA_THINK_TIMELINE_ENABLED"]) is(k, "false");
+    return out;
+  }
+  is("MIRA_THINK_ENABLED", "true"); is("MIRA_EXECUTION_POLICY", "per-role");
+  // Document production needs the workspace profile (documentProductionEnabled && workspaceProfileReady) and the proposal tool; the
+  // product Reader needs originals (originalsEnabled && workspaceProfileReady). Timeline is exclusive with the workspace.
+  is("MIRA_THINK_WORKSPACE_ENABLED", "true"); is("MIRA_THINK_ORIGINALS_ENABLED", "true"); is("MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED", "true"); is("MIRA_THINK_TIMELINE_ENABLED", "false");
+  if (!EXPERIMENT_ID.test(v.MIRA_THINK_EXPERIMENT_ID ?? "")) out.push("a Think experiment id is required");
+  const primary = PRIMARY_MODELS[v.MIRA_THINK_MODEL];
+  if (!primary) out.push("the workspace needs a primary Think model");
+  else {
+    if (Number(v.MIRA_THINK_EXPERIMENT_CAP_USD) !== primary.experimentUsd) out.push("Think experiment cap differs from the primary model's");
+    if (Number(v.MIRA_THINK_REQUEST_USD) !== primary.requestUsd || Number(v.MIRA_BUDGET_THINK_USD) !== primary.caseUsd) out.push("Think request or case budget differs from the primary model's");
+  }
+  if (mode === "product-think") { is("MIRA_RUNTIME", "echo"); is("MIRA_PAID_EXECUTION", "false"); }
+  if (mode === "product-live") {
+    is("MIRA_RUNTIME", "claude"); is("MIRA_PAID_EXECUTION", "true");
+    if (!(Number(v.MIRA_BUDGET_RUN_USD) > 0) || !(Number(v.MIRA_BUDGET_TASK_USD) >= Number(v.MIRA_BUDGET_RUN_USD))) out.push("the paid Writer needs explicit per-run and per-case budgets");
+  }
+  if (v.MIRA_SEED_SETUP === "true") out.push("snapshot seeding stays off");
+  return out;
+}
+
+/**
  * What the deployed /api/studio/status must say after deploying a mode. Returns a list of violations (empty = the deployment is as intended).
  * `expect` (optional) adds exact assertions: { version } = the version id the deploy reported (a same-mode redeploy cannot pass on the OLD version),
  * and for think { experimentId, capUsd, model } = the declared experiment, cap and model; the effective profile is always compared.
  */
 export function violations(mode, s, expect = {}) {
   if (!s || typeof s !== "object") return ["deployment status is unavailable"];
+  if (PRODUCT_MODES.includes(mode)) {
+    // Product presets: the underlying mode's checks, plus the policy, the proposal tool and the isolation floor.
+    const base = mode === "product-echo" ? "echo" : "think";
+    const out = violations(base, mode === "product-live" ? { ...s, runtime: "echo", paidExecution: false, runtimeFlags: { ...s.runtimeFlags, runtime: "echo", paid: "false" } } : s,
+      { ...expect, productFloor: true, ...(mode === "product-echo" ? {} : { workspace: true, originals: true, documentProduction: true, perRole: true }) });
+    if (s.executionPolicy !== (mode === "product-echo" ? "legacy" : "per-role")) out.push(`execution policy is ${s.executionPolicy ?? "unreported"}, expected ${mode === "product-echo" ? "legacy" : "per-role"}`);
+    if (mode === "product-live" && (s.runtime !== "claude" || s.paidExecution !== true || s.runtimeFlags?.runtime !== "claude" || s.runtimeFlags?.paid !== "true")) out.push("the paid Writer is not enabled");
+    if (mode === "product-live" && expect.writerRunUsd !== undefined && (s.budget?.perRunUsd !== Number(expect.writerRunUsd) || s.budget?.perCaseUsd !== Number(expect.writerCaseUsd))) out.push("Writer budgets differ from the requested ones");
+    return out;
+  }
   const want = { echo: { runtime: "echo", paid: false, think: false }, think: { runtime: "echo", paid: false, think: true }, live: { runtime: "claude", paid: true, think: false } }[mode];
   const out = [];
+  // PF-11: the rollback floor (expect.productFloor; scripts/mode.mjs sets it for every mode): code below the Product isolation floor
+  // never answers as a verified deployment. A legacy mode never verifies while the per-role policy is in force (e.g. left in a vars file).
+  if (expect.productFloor && !(Number(s.productIsolation) >= PRODUCT_ROLLBACK_FLOOR)) out.push(`Product isolation level is ${s.productIsolation ?? "unreported"}, below the rollback floor ${PRODUCT_ROLLBACK_FLOOR}`);
+  if (s.executionPolicy !== undefined && s.executionPolicy !== "legacy" && !expect.perRole) out.push(`execution policy is ${s.executionPolicy}, expected legacy`);
   if (expect.timeline ? s.thinkTimelineEnabled !== true : s.thinkTimelineEnabled === true) out.push("Timeline readiness differs from the requested mode");
   if (expect.workspace ? s.thinkWorkspaceEnabled !== true : s.thinkWorkspaceEnabled === true) out.push("Workspace readiness differs from the requested mode");
   if (expect.originals ? s.thinkOriginalsEnabled !== true : s.thinkOriginalsEnabled === true) out.push("Originals readiness differs from the requested mode");
