@@ -92,6 +92,42 @@ Agent-authored Skills passed the local and live owner demonstrations. The SIM-LI
 
 Future runtime capabilities include resumable agent execution, adaptive execution capacity, batch document reads and improved context management. Prioritize them against observed workflow needs and preserve case scope, authorization and metering. [Next-session handoff](handoff.md#next-session)
 
+**Core systems, knowledge domains and composition (clarification 2026-12-04; documentation only).** ADR-53 already records that the six product capability groups (Project, Document, Communication, Monitoring and Workflow Intelligence, and the Clinical Toolkit) are compositions of one agent system, not six agents. This adds the relationships that were not yet written down. It introduces no milestone, database, agent, implementation task or evaluation requirement.
+
+- **Three reusable core execution systems** (underlying the six groups; none is a product feature by itself):
+
+  | System | Responsibility |
+  | --- | --- |
+  | Think | Context understanding, information discovery, reasoning, planning and task proposals; the primary user-facing communication layer (Interactive Task Resolution) |
+  | Claude Harness | Document analysis, creation, transformation and approved revision |
+  | Judge | Independent review, evidence assessment, defect identification and verification |
+
+- **Four logical knowledge and context domains** (logical distinctions, not storage schemas; ADR-53 entities in brackets):
+
+  | Domain | Contents | Typical scope |
+  | --- | --- | --- |
+  | Company Knowledge | Company SOPs, Working Files, templates, internal procedures | Organization |
+  | Project Knowledge | Study protocols, plans, guidelines, authorized project decisions | Project / Study, Site |
+  | Institution Knowledge | IRB forms, institutional requirements, newsletters, review schedules, submission procedures and contacts, including IRB Watch updates | Institution (an external body referenced by projects and sites) |
+  | Operational Records | Project and site Contact Logs, communication history, monitoring records, issues, actions, milestones, workflow status | Project Record, Event and Decision |
+
+- **Shared access.** All three systems may consume relevant, authorized context from any domain through the shared capabilities: retrieval (metadata-first, Enterprise Connectivity), native tools and evidence access (Evidence Intelligence). Which context a run receives is decided per task and recorded with the run; no system owns a domain.
+- **Five properties stay distinct** for every source a task uses:
+  1. *knowledge scope* (which domain and owner it belongs to);
+  2. *task-specific source role* (C3, ADR-56: requirement, evidence or target for this task only);
+  3. *document version* (immutable, pinned by digest);
+  4. *applicability* (study, site, effective dates; the registry, not retrieval rank, decides it);
+  5. *authorization* (who may use it, for which task).
+  One never implies another: a company SOP is not applicable merely because it is current, and a source is not a requirement merely because it is company knowledge.
+- **Knowledge, Skills, native tools and operational records are different things.**
+  - *Knowledge* is versioned content that governs or informs work (the first three domains).
+  - *Skills* are method: how to perform a kind of work (document review, monitoring, technical document handling). They are baked into images or loaded on demand and change through owner-reviewed releases.
+  - *Native tools* are deterministic capabilities (document readers, renderers, validators, calculators).
+  - *Operational records* are attributable facts and state about the work itself, with provenance and the ADR-53 epistemic states.
+  - Frequently changing company or institution knowledge is **not** embedded in baked Skills; it is supplied as authorized, versioned context at task time. The document-review Skill change of ADR-56 is method, not knowledge.
+- **Composition rule for future features.** A feature is composed from the core systems, the relevant knowledge, domain-specific tools, workflow state and a user interface. A new agent needs a concrete justification under ADR-50, not a new feature alone.
+- **Alignment.** ADR-52 (knowledge contracts C1-C5, including C3 roles) and ADR-56 (task-scoped roles, element-level verification) govern how knowledge reaches a review. ADR-53 supplies entities and epistemic states. ADR-54 governs feature delivery, and the six groups and the Product Foundation roadmap are unchanged. Enterprise Connectivity supplies registry, versions and applicability; Evidence Intelligence supplies traceability; Interactive Task Resolution handles missing, conflicting or unauthorized context.
+
 **Planned cross-cutting capability: Interactive Task Resolution (recorded 2026-12-04; not implemented, not a separate milestone).** Inspired by the interview-me skill. Mira asks the user instead of guessing, and keeps working without holding a container while it waits:
 - clarifies ambiguous intent proactively; identifies missing information and necessary documents;
 - asks when evidence conflicts or an authorized decision is required, before, during and after document execution;

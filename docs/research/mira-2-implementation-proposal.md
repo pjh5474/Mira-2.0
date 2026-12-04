@@ -832,3 +832,11 @@ Two modes on the existing Judge route, chosen per request:
 **Still open from earlier (not resolved here):**
 - Experiment 1 adjudication (A2, S1-03, A-false);
 - the Experiment 2 complete reports, still to be supplied for preservation.
+
+## 13. Core systems, knowledge domains and composition (clarification 2026-12-04)
+
+Documentation only; no milestone, database, agent, implementation task or evaluation requirement. The full statement is in [architecture: core systems, knowledge domains and composition](../architecture.md#roadmap). In short:
+- **Think, Claude Harness and Judge** are the three reusable core execution systems beneath the six product capability groups (ADR-53); none is a feature by itself.
+- **Four logical domains:** Company Knowledge, Project Knowledge, Institution Knowledge (including IRB Watch) and Operational Records. All three systems may consume authorized context from them through shared retrieval, native tools and evidence access.
+- **Kept distinct:** knowledge scope, task-specific source role (C3), document version, applicability and authorization; and knowledge versus Skills versus native tools versus operational records. Frequently changing company or institution knowledge is not baked into Skills.
+- **Future features** are composed from the core systems, knowledge, tools, workflow state and UI, not a new agent per feature (ADR-50, ADR-54). The six groups and the Product Foundation roadmap are unchanged.

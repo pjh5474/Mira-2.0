@@ -80,9 +80,9 @@
         "scheduling_policy": "durable_object",
         "images": {
           "reader": { "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee" },
-          // Prebuilt agent images (owner decision 2026-12-03), built from code d24b350 (tag 3ef18f2; later commits are docs-only).
-          "writer": { "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:6975ed2252c991016a56b06b5e9ad1ad9e0ced1290f02ced983e1df806255356" },
-          "judge": { "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25" }
+          // Prebuilt agent images (owner decision 2026-12-03), rebuilt 2026-12-04 from code 64d3722 (C3 task roles, review-method Skill).
+          "writer": { "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90" },
+          "judge": { "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b" }
         }
       }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-dev" }],
@@ -103,7 +103,7 @@
         "MIRA_THINK_ENABLED": "false",
         // Remove MIRA_AGENT_IMAGES to return Writer/Judge to the managed setup. The Skills JSON is a string (parsed by checkAgentImage).
         "MIRA_AGENT_IMAGES": "prebuilt",
-        "MIRA_AGENT_IMAGE_SKILLS": "{\"writer\":\"65d9b6aef8ec6997ea2e972f8d4999bcae7a3c00efae6af53b9309fca24f06ab\",\"judge\":\"2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7\"}"
+        "MIRA_AGENT_IMAGE_SKILLS": "{\"writer\":\"7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806\",\"judge\":\"81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f\"}"
       },
       "secrets": { "required": ["MIRA_API_TOKEN", "MIRA_STUDIO_TOKEN"] },
       "observability": { "enabled": true, "traces": { "enabled": true } }
