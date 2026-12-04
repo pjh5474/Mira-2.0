@@ -786,10 +786,11 @@ export class DocumentAgent extends DurableObject<Env> {
     const cur = await this.ctx.storage.get<RunRecord>("run");
     if (!startable(cur)) return "not_applicable";
     // A confirmed withdrawal does not by itself prove the prompt never ran: it may have been delivered after the first look and then
-    // aborted while running (it also leaves the open list). Settle as never run only when non-delivery is established.
+    // aborted while running, or sent to the container with its start not yet processed (both leave the open list and may leave no
+    // transcript entry). Settle as never run only when non-delivery is established: no container was ever launched for this run.
     const delivery = await this.#deliveryEvidence(runId, cur);
     if (delivery === "unknown") return "unconfirmed"; // cannot tell: never settle, the guard retries
-    if (delivery === "delivered") return "not_applicable"; // it ran: the running-execution path ends and accounts for it
+    if (delivery !== "not_delivered") return "not_applicable"; // it ran or may have: the running-execution path ends it with started, possibly uncertain, accounting
     await this.#finish(cur, { outcome: "aborted", label: "aborted_before_start", neverRan: true,
       patch: { status: "settled", execution: { status: "unanswered", reason: "aborted" }, timings: { ...cur.timings, settledAt: Date.now() } } });
     return "ended";
@@ -797,15 +798,25 @@ export class DocumentAgent extends DurableObject<Env> {
   #cancelling: Promise<"ended" | "unconfirmed" | "not_applicable"> | null = null;
 
   /**
-   * Whether this run's prompt ever reached the container. "delivered" when the staging loop observed it running, or when the harness
-   * transcript holds the operation's user message (the harness appends it when the operation starts, before any settlement of it, so
-   * once the withdrawal is confirmed its absence means the operation settled while still queued). "unknown" when the transcript cannot be read.
+   * Whether this run's prompt could have reached the container. Called only after the withdrawal is confirmed.
+   * - "delivered": the staging loop observed it running, or the transcript holds the operation's user message (appended when its start is processed).
+   * - "possibly_delivered": no such evidence, but a container was launched for this run. Withdrawal settles the operation in the harness store
+   *   at once, even when the prompt was already sent and the daemon has started it: its start is then never recorded, so an empty transcript
+   *   proves nothing.
+   * - "not_delivered": no container was ever launched for this run. The harness sends a prompt only over a link to a container it launched,
+   *   and it persists the launch record (container-harness:runtime) before starting that container and never deletes it; one Durable Object
+   *   per run. Its absence, read after the withdrawal settled the operation (settled operations are never sent), covers the whole history
+   *   in one observation, so it does not depend on two "not running" observations of a container that could have started and stopped between them.
+   * - "unknown": the harness did not answer.
    */
-  async #deliveryEvidence(runId: string, rec: RunRecord): Promise<"delivered" | "not_delivered" | "unknown"> {
+  async #deliveryEvidence(runId: string, rec: RunRecord): Promise<"delivered" | "possibly_delivered" | "not_delivered" | "unknown"> {
     if (rec.timings.runningObservedAt) return "delivered";
     const msgs = await within(this.harness.session().messages().catch(() => "timeout" as const), LIFECYCLE_TIMING.harnessCallMs);
     if (msgs === "timeout") return "unknown";
-    return msgs.some((m) => m.id === `${runId}:user` || (m.role === "user" && m.operationId === runId)) ? "delivered" : "not_delivered";
+    if (msgs.some((m) => m.id === `${runId}:user` || (m.role === "user" && m.operationId === runId))) return "delivered";
+    const box = await within(this.harness.container().catch(() => "timeout" as const), LIFECYCLE_TIMING.harnessCallMs);
+    if (box === "timeout") return "unknown";
+    return box.runtimeId ? "possibly_delivered" : "not_delivered";
   }
 
   /** Withdraw this run's queued prompt and confirm it: true only when the harness no longer lists it as an open operation. Bounded; never throws. */

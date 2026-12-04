@@ -1026,6 +1026,30 @@ if (VARIANT === "fixed") {
       settle: settleLog[0] ? [settleLog[0][1].started, settleLog[0][1].uncertain, settleLog[0][1].outcome] : null, overwrittenAfterTerminal: term(afterCancel) && !term(afterStage),
       finalTerminal: term(final), runningObservedAt: !!final?.timings?.runningObservedAt };
   });
+  // Final F1 correction (2026-12-04): the prompt was sent to a launched container, whose daemon may have started it, but its start frame has
+  // not been processed. The cancellation sees "queued", withdraws it (the harness settles it locally at once), and finds neither a running
+  // operation nor a transcript entry. Non-delivery is not established: the run must not be settled as never executed.
+  await scenario("race: prompt in flight to a launched container, start not yet processed; withdrawal leaves no pending or transcript evidence -> not settled as never run", { fixed: {
+    neverRanSettle: false, settles: 1, settle: [true, true, "container_lost"], finalTerminal: true, cancel: true, transcriptEmpty: true } }, async () => {
+    const name = "run-1";
+    const m = makeAgent({}, name);
+    let openWait;
+    const waitGate = new Promise((r) => { openWait = r; });
+    m.ctx.container = { running: true, exec: async () => { throw new Error("not reached"); } };
+    globalThis.__harness = { pending: [{ operationId: name, status: "queued" }], abortWithdraws: true, waitGate, result: { status: "unanswered", reason: "aborted" },
+      runtimeId: "rt-1", containerRunning: true, messages: [] }; // a container was launched for this run; the prompt may have reached its daemon
+    settleLog.length = 0;
+    await m.agent.startStudio(name, REQ, { caseId: "case-x", limitUsd: 1 });
+    await new Promise((r) => setTimeout(r, 50));
+    const cancelled = await m.agent.abort();                               // reads "queued", withdraws: pending and transcript both empty
+    m.ctx.container.running = false; globalThis.__harness.containerRunning = false; // stopped by the cancellation
+    openWait();
+    await Promise.allSettled(m.bg);
+    const final = await m.s.api.get("run");
+    return { neverRanSettle: settleLog.some((x) => x[1].started === false && x[1].costUsd === 0), settles: settleLog.length,
+      settle: settleLog[0] ? [settleLog[0][1].started, settleLog[0][1].uncertain, settleLog[0][1].outcome] : null, finalTerminal: !!final?.outcome, cancel: cancelled === true,
+      transcriptEmpty: globalThis.__harness.messages.length === 0 };
+  });
   await scenario("cancel before start: two concurrent cancellations settle once", { fixed: { settles: 1, outcome: "aborted", both: [true, true] } }, async () => {
     const m = await waiting("run-1");
     await m.started;

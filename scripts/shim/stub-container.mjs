@@ -7,6 +7,7 @@ export class ContainerHarness {
   async stop() { CALLS.push(["stop"]); }
   async pending() { if (globalThis.__harness?.pendingHangs) await new Promise(() => {}); const q = globalThis.__harness?.pendingQueue; if (q?.length) { const next = q.shift(); if (next.gate) await next.gate; return next.value; } return globalThis.__harness?.pending ?? []; }
   session() { return { wait: async () => { if (globalThis.__harness?.waitGate) await globalThis.__harness.waitGate; return globalThis.__harness?.result ?? { status: "done" }; }, events: async () => ({ start() {}, stop: async () => {} }), messages: async () => globalThis.__harness?.messages ?? [] }; }
+  async container() { if (globalThis.__harness?.containerHangs) await new Promise(() => {}); return { running: !!globalThis.__harness?.containerRunning, runtimeId: globalThis.__harness?.runtimeId }; }
   async messages() { return globalThis.__harness?.messages ?? []; }
 }
 export const claudeCode = () => ({ image: "stub", env: {} });
