@@ -1,0 +1,16 @@
+## SIM-HARBOR site-readiness brief
+**Status date: 2035-05-21** — Draft for CRA review; not an activation decision.
+
+| Site | Readiness evidence and open requirements | Written activation status |
+|---|---|---|
+| **HBR-014** | Ethics acceptance for protocol v2.1 and role-based training are documented in the register. Backup coordinator access validation remains **open**; the register gives a target of 2035-05-23, and the handover says the systems administrator will confirm by that date. **Confirm validation evidence is received and covers the required user.** (*harbor-readiness-register.xlsx*, “Readiness register” rows 2–4; *harbor-startup-handover.docx*, “Site HBR-014.”) | **No written sponsor activation notice** is recorded for this site as of the status date. (*harbor-startup-handover.docx*, “Sponsor activation.”) |
+| **HBR-027** | System access validation is documented. Ethics acceptance for protocol v2.1 is **expected**, not documented as accepted; the decision is expected 2035-05-26. PI training on v2.1 remains **open**, with the training plan pending. The SIV is planned for 2035-05-29, which is a planning milestone, not proof of readiness or release. (*harbor-readiness-register.xlsx*, rows 5–8; *harbor-startup-handover.docx*, “Site HBR-027”; *harbor-startup-memo.pdf*, p. 1, “Study-level release conditions.”) | **No written sponsor activation notice** is recorded for this site as of the status date. (*harbor-startup-handover.docx*, “Sponsor activation.”) |
+
+### Cross-site release conditions and CRA follow-up
+The study memo says release requires documented applicable ethics acceptance, role-based training on protocol v2.1, validated system access, and a **written sponsor activation notice**. It also says a scheduled first screening or SIV is only a planning milestone. (*harbor-startup-memo.pdf*, p. 1, “Study-level release conditions.”)
+
+- **HBR-014:** Follow up with the systems administrator for backup coordinator access-validation evidence. Confirm the evidence packet with the startup lead before sponsor release.
+- **HBR-027:** Follow up with the regulatory coordinator for the ethics decision and with the site coordinator for the PI’s training plan and completion evidence. Confirm system-validation evidence remains current and applicable.
+- **Both sites:** Confirm whether a written sponsor activation notice has since been issued; none is recorded in the handover as of 2035-05-21. Do not treat planned dates or completed prerequisites as activation.
+
+**CRA confirmation needed:** The available register is a values-only transcription and does not show formulas, comments, or hidden sheets; the handover transcription omits pagination. The CRA should verify the underlying records and whether any later evidence or notice exists. Source references above use the locations supplied in the source catalog.

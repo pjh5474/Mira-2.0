@@ -1,0 +1,255 @@
+{
+  "number": 1,
+  "caseId": "case-a1365a10-424b-4e99-a26d-3477ca323b31",
+  "askStarted": true,
+  "runId": "think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+  "submissionId": "7d85ac8d-1aec-449b-8a98-19bbda4d93f9",
+  "outcome": "answered",
+  "request": {
+    "run_id": "think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+    "idem_key": "luna-compat-01-1",
+    "payload_hash": "09b4598eac66a04929165c2a7128b59313f4446b88f1682dd51a6b9422fb486c",
+    "state": "submitted",
+    "exp_name": "experiment-luna-compat-01",
+    "model": "openai/gpt-6-luna",
+    "request_usd": 0.03,
+    "submission_id": "7d85ac8d-1aec-449b-8a98-19bbda4d93f9",
+    "request_id": "7d85ac8d-1aec-449b-8a98-19bbda4d93f9",
+    "created_at": 1795826708381,
+    "exp_reserved": 1,
+    "case_reserved": 1,
+    "settle_kind": "settle",
+    "outcome": "answered",
+    "cost_usd": 0.0007459799999999999,
+    "cost_known": 1,
+    "in_tok": 15499,
+    "out_tok": 137,
+    "why": null,
+    "terminal_at": 1795826716562,
+    "exp_ack": 1,
+    "case_ack": 1,
+    "config": {
+      "maxSteps": 5,
+      "maxOutputTokens": 768,
+      "reasoningEffort": "low",
+      "maxRetries": 0,
+      "route": "openai-responses",
+      "activeTools": [
+        "listCaseFiles",
+        "startUtility",
+        "activate_skill"
+      ],
+      "maxInputTokensPerCall": 16000,
+      "requestUsd": 0.03,
+      "caseCapUsd": 0.1,
+      "experiment": "luna-compat-01"
+    },
+    "calls": [
+      {
+        "n": 1,
+        "state": "usage",
+        "inputTokens": 2895,
+        "outputTokens": 19,
+        "cachedInputTokens": 0,
+        "cacheWriteTokens": 2892,
+        "usageRaw": {
+          "input_tokens": 2895,
+          "input_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 2892,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 2892,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 19,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2914
+        },
+        "finishReason": "completed",
+        "estInput": 4381,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 2,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9c-f423-766d-8c9f-b93b226291fe",
+          "providerRequestId": "req_79171966bac64ae9a86dabc82dc067c6",
+          "providerResponseId": "resp_02ea7ae0dd3a3b9b016b0a2416a96c87d0802f3b42eb047974"
+        }
+      },
+      {
+        "n": 2,
+        "state": "usage",
+        "inputTokens": 3707,
+        "outputTokens": 20,
+        "cachedInputTokens": 2892,
+        "cacheWriteTokens": 812,
+        "usageRaw": {
+          "input_tokens": 3707,
+          "input_tokens_details": {
+            "cached_tokens": 2892,
+            "cache_write_tokens": 812,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 812,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 20,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3727
+        },
+        "finishReason": "completed",
+        "estInput": 6339,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 4,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9c-fd54-7170-a7db-223c7fa3f4c9",
+          "providerRequestId": "req_a3be834f0f3c4d579f88a3ec9e2edb9f",
+          "providerResponseId": "resp_0af671754e7de6af016b0a24181ef887d0be2982c71abc8eee"
+        }
+      },
+      {
+        "n": 3,
+        "state": "usage",
+        "inputTokens": 4360,
+        "outputTokens": 15,
+        "cachedInputTokens": 3704,
+        "cacheWriteTokens": 653,
+        "usageRaw": {
+          "input_tokens": 4360,
+          "input_tokens_details": {
+            "cached_tokens": 3704,
+            "cache_write_tokens": 653,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 653,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 15,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 4375
+        },
+        "finishReason": "completed",
+        "estInput": 7872,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 6,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9d-02d3-73bc-a96b-50f8133095ab",
+          "providerRequestId": "req_3074e31a73464ce39661093984069876",
+          "providerResponseId": "resp_01b4a148cd7d01b5016b0a24198b7887d08c6538d9328caa69"
+        }
+      },
+      {
+        "n": 4,
+        "state": "usage",
+        "inputTokens": 4537,
+        "outputTokens": 83,
+        "cachedInputTokens": 4357,
+        "cacheWriteTokens": 177,
+        "usageRaw": {
+          "input_tokens": 4537,
+          "input_tokens_details": {
+            "cached_tokens": 4357,
+            "cache_write_tokens": 177,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 177,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 83,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 4620
+        },
+        "finishReason": "completed",
+        "estInput": 8332,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 8,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9d-0667-7363-a5a8-a8241ae3aa94",
+          "providerRequestId": "req_0f264c3fa92b4187b510bb46387b11d1",
+          "providerResponseId": "resp_0d93374c58692802016b0a241a7c3887d0824c11a5831bf2c9"
+        }
+      }
+    ]
+  },
+  "caseRuns": [
+    {
+      "runId": "think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "role": "think",
+      "label": "request:think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "startedAt": 1795826708774,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000746,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    }
+  ],
+  "experimentRuns": [
+    {
+      "runId": "think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "role": "think",
+      "label": "request:think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "startedAt": 1795826708656,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000746,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    }
+  ],
+  "reply": "현재 케이스에서 확인할 수 있는 문서는 없습니다(문서 목록이 비어 있습니다). 따라서 문서 종류나 버전, 날짜를 확인할 수 없고, 어떤 자료가 누락되었는지도 특정할 수 없습니다. 목록에 문서를 제공해 주시면 문서 목록과 확인 가능한 누락 항목을 정리하도록 제안할 수 있습니다."
+}

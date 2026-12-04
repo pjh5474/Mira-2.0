@@ -1,0 +1,15 @@
+﻿{
+    "baseline":  "2006514970b7e9ff2e93c95f1112cd27d5f22731",
+    "caseId":  "case-436d84aa-c2dc-42b8-b49b-48f9078d0996",
+    "instanceId":  "74b132afe709f256786b23e498fd8f7acb9ab0f7ba14b574f9f6add0e35ed155",
+    "diagnosticOutcome":  "failed",
+    "diagnosticError":  "restored toolchain marker does not match the template",
+    "readerElapsedSeconds":  59.592,
+    "restoredVersion":  "09281368-49e0-4a0b-a68c-00e9068dbd6b",
+    "exactEchoReads":  2,
+    "diagnosticDisarmed":  true,
+    "diagnosticRecordPreserved":  true,
+    "experimentLedgerPresent":  false,
+    "modelInvocations":  0,
+    "recordedAtUtc":  "2026-11-29T09:04:45.0497407Z"
+}

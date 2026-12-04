@@ -1,0 +1,6 @@
+﻿{
+    "experiment":  "sim-dal-recovery-01",
+    "purpose":  "normal echo restoration after paid turns settled and both readers terminated",
+    "commit":  "8904b96dbba067261f4cc28d125454fe4349ee7b",
+    "atUtc":  "2026-11-29T15:04:28.0189594Z"
+}

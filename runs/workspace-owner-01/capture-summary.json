@@ -1,0 +1,162 @@
+{
+  "caseId": "case-cfd2ab90-5792-412e-983f-75400a87a83e",
+  "records": [
+    {
+      "name": "harbor-startup-memo.pdf",
+      "sha256": "b272cf8a105dc0a070059810de9fb199b39a13627fa7d91fc9f1106c8942bb5d",
+      "representationVerified": true
+    },
+    {
+      "name": "harbor-startup-handover.docx",
+      "sha256": "4b8530687d5993cc82dbae557e38c224b19a7530f4369fd30c02ae5e01193d00",
+      "representationVerified": true
+    },
+    {
+      "name": "harbor-readiness-register.xlsx",
+      "sha256": "996c834a32ce492c21b83bb8ff7e349b1660e8836e5df388d7b753b8f32b9593",
+      "representationVerified": true
+    }
+  ],
+  "turns": [
+    {
+      "index": 1,
+      "runId": "think-e12b4b3f-d29b-464c-87af-e4c5fefe9cf6",
+      "state": "answered",
+      "notice": "",
+      "paired": true,
+      "calls": 6,
+      "latencyMs": 14007,
+      "inputTokens": 17625,
+      "outputTokens": 967,
+      "costUsd": 0.0011934749999999998,
+      "activity": [
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "clinical-core"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "site-readiness"
+        },
+        {
+          "tool": "ls",
+          "ok": false,
+          "detail": null
+        },
+        {
+          "tool": "ls",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "sources.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "harbor-startup-memo.pdf"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "harbor-readiness-register.xlsx"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "harbor-startup-handover.docx"
+        }
+      ],
+      "consulted": [
+        "harbor-startup-memo.pdf",
+        "harbor-readiness-register.xlsx",
+        "harbor-startup-handover.docx"
+      ]
+    },
+    {
+      "index": 2,
+      "runId": "think-b3a6850a-a303-4768-ad6a-0febccb2c9c2",
+      "state": "answered",
+      "notice": "",
+      "paired": true,
+      "workbook": {
+        "name": "turn-2-workbook.xlsx",
+        "http": 200,
+        "sha256": "2c765a70a09190b5f79dcdda5a2819cab9c78ec3329a15afa3c56836c186bfff",
+        "size": 6467
+      },
+      "calls": 8,
+      "latencyMs": 22464,
+      "inputTokens": 36329,
+      "outputTokens": 2676,
+      "costUsd": 0.00239713,
+      "activity": [
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "clinical-core"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "site-readiness"
+        },
+        {
+          "tool": "ls",
+          "ok": false,
+          "detail": null
+        },
+        {
+          "tool": "find",
+          "ok": false,
+          "detail": null
+        },
+        {
+          "tool": "ls",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "sources.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "harbor-startup-memo.pdf"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "harbor-readiness-register.xlsx"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "harbor-startup-handover.docx"
+        },
+        {
+          "tool": "buildWorkbook",
+          "ok": false,
+          "detail": null
+        },
+        {
+          "tool": "buildWorkbook",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "consulted": [
+        "harbor-startup-memo.pdf",
+        "harbor-readiness-register.xlsx",
+        "harbor-startup-handover.docx"
+      ]
+    }
+  ],
+  "unmatchedExperimentRuns": []
+}

@@ -1,0 +1,27 @@
+﻿{
+    "version":  "cea94107-b742-489a-a2dc-a142836dc768",
+    "checks":  [
+                   {
+                       "version":  "cea94107-b742-489a-a2dc-a142836dc768",
+                       "echoOnly":  true,
+                       "think":  false,
+                       "workspace":  false,
+                       "originals":  false,
+                       "timeline":  false,
+                       "paidClaude":  false,
+                       "diagnosticDisarmed":  true,
+                       "atUtc":  "2026-11-29T13:07:00.2547835+00:00"
+                   },
+                   {
+                       "version":  "cea94107-b742-489a-a2dc-a142836dc768",
+                       "echoOnly":  true,
+                       "think":  false,
+                       "workspace":  false,
+                       "originals":  false,
+                       "timeline":  false,
+                       "paidClaude":  false,
+                       "diagnosticDisarmed":  true,
+                       "atUtc":  "2026-11-29T13:07:00.4628859+00:00"
+                   }
+               ]
+}

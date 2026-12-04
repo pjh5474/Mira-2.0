@@ -1,0 +1,132 @@
+[
+  {
+    "body": {
+      "runtime": "echo",
+      "paidExecution": false,
+      "writerModel": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "judgeEnabled": true,
+      "maxTurns": 60,
+      "toolProfile": "full",
+      "snapshotSeeding": false,
+      "thinkEnabled": false,
+      "runtimeFlags": {
+        "runtime": "echo",
+        "paid": "false",
+        "think": "false"
+      },
+      "thinkProfile": {
+        "maxSteps": 5,
+        "maxOutputTokens": 768,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "activeTools": [
+          "listCaseFiles",
+          "startUtility",
+          "activate_skill"
+        ],
+        "approvalExecution": false
+      },
+      "thinkTimelineEnabled": false,
+      "thinkTimelineProfile": {
+        "maxSteps": 10,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildTimelineWorkbook"
+        ]
+      },
+      "version": "8e0e84c1-ec30-4c09-bab5-ad326c866e86",
+      "thinkExperiment": null,
+      "thinkModel": "@cf/openai/gpt-oss-120b",
+      "thinkRoute": "workers-ai",
+      "thinkOpenAiRouteConfigured": false,
+      "thinkBudgetUsd": 0.1,
+      "thinkRequestUsd": 0.03,
+      "budget": {
+        "perRunUsd": 1,
+        "perCaseUsd": 2,
+        "minStartUsd": 0.25
+      },
+      "writerTasks": [
+        "protocol-deviation-report",
+        "document-edit-smoke",
+        "custom-document-task"
+      ],
+      "modelCredentialsConfigured": true
+    }
+  },
+  {
+    "body": {
+      "runtime": "echo",
+      "paidExecution": false,
+      "writerModel": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "judgeEnabled": true,
+      "maxTurns": 60,
+      "toolProfile": "full",
+      "snapshotSeeding": false,
+      "thinkEnabled": false,
+      "runtimeFlags": {
+        "runtime": "echo",
+        "paid": "false",
+        "think": "false"
+      },
+      "thinkProfile": {
+        "maxSteps": 5,
+        "maxOutputTokens": 768,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "activeTools": [
+          "listCaseFiles",
+          "startUtility",
+          "activate_skill"
+        ],
+        "approvalExecution": false
+      },
+      "thinkTimelineEnabled": false,
+      "thinkTimelineProfile": {
+        "maxSteps": 10,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildTimelineWorkbook"
+        ]
+      },
+      "version": "8e0e84c1-ec30-4c09-bab5-ad326c866e86",
+      "thinkExperiment": null,
+      "thinkModel": "@cf/openai/gpt-oss-120b",
+      "thinkRoute": "workers-ai",
+      "thinkOpenAiRouteConfigured": false,
+      "thinkBudgetUsd": 0.1,
+      "thinkRequestUsd": 0.03,
+      "budget": {
+        "perRunUsd": 1,
+        "perCaseUsd": 2,
+        "minStartUsd": 0.25
+      },
+      "writerTasks": [
+        "protocol-deviation-report",
+        "document-edit-smoke",
+        "custom-document-task"
+      ],
+      "modelCredentialsConfigured": true
+    }
+  }
+]

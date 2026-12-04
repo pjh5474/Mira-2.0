@@ -1,0 +1,335 @@
+{
+  "number": 3,
+  "caseId": "case-1e190634-81fe-4d35-aa75-10227f902eb8",
+  "askStarted": true,
+  "runId": "think-af2a4367-fd94-45da-adde-2ba679479dd8",
+  "submissionId": "0cba926b-6885-4ac0-9670-0bd247b025ec",
+  "outcome": "pending_approval",
+  "request": {
+    "run_id": "think-af2a4367-fd94-45da-adde-2ba679479dd8",
+    "idem_key": "luna-compat-01-3",
+    "payload_hash": "b3666586aeb87e61e737b0187bcdb1d5f0aff3fa05d8fd9dea8e10434d191ec6",
+    "state": "submitted",
+    "exp_name": "experiment-luna-compat-01",
+    "model": "openai/gpt-6-luna",
+    "request_usd": 0.03,
+    "submission_id": "0cba926b-6885-4ac0-9670-0bd247b025ec",
+    "request_id": "0cba926b-6885-4ac0-9670-0bd247b025ec",
+    "created_at": 1795826739083,
+    "exp_reserved": 1,
+    "case_reserved": 1,
+    "settle_kind": "settle",
+    "outcome": "answered",
+    "cost_usd": 0.00041251000000000005,
+    "cost_known": 1,
+    "in_tok": 11290,
+    "out_tok": 154,
+    "why": null,
+    "terminal_at": 1795826744235,
+    "exp_ack": 1,
+    "case_ack": 1,
+    "config": {
+      "maxSteps": 5,
+      "maxOutputTokens": 768,
+      "reasoningEffort": "low",
+      "maxRetries": 0,
+      "route": "openai-responses",
+      "activeTools": [
+        "listCaseFiles",
+        "startUtility",
+        "activate_skill"
+      ],
+      "maxInputTokensPerCall": 16000,
+      "requestUsd": 0.03,
+      "caseCapUsd": 0.1,
+      "experiment": "luna-compat-01"
+    },
+    "calls": [
+      {
+        "n": 1,
+        "state": "usage",
+        "inputTokens": 1070,
+        "outputTokens": 19,
+        "cachedInputTokens": 1043,
+        "cacheWriteTokens": 24,
+        "usageRaw": {
+          "input_tokens": 1070,
+          "input_tokens_details": {
+            "cached_tokens": 1043,
+            "cache_write_tokens": 24,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 24,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 19,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 1089
+        },
+        "finishReason": "completed",
+        "estInput": 2821,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 2,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9d-6abe-724b-893e-d1aadaf94817",
+          "providerRequestId": "req_177828bf51874fa992755fee23a0aad9",
+          "providerResponseId": "resp_0493cc18b407cab1016b0a243409ec87d0b9cfc7ab7dd60911"
+        }
+      },
+      {
+        "n": 2,
+        "state": "usage",
+        "inputTokens": 1882,
+        "outputTokens": 20,
+        "cachedInputTokens": 1067,
+        "cacheWriteTokens": 812,
+        "usageRaw": {
+          "input_tokens": 1882,
+          "input_tokens_details": {
+            "cached_tokens": 1067,
+            "cache_write_tokens": 812,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 812,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 20,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 1902
+        },
+        "finishReason": "completed",
+        "estInput": 4779,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 4,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9d-6d71-757b-beff-bda8f1f3c704",
+          "providerRequestId": "req_4f24403c1c0f4da890624a9f3b7cc5a4",
+          "providerResponseId": "resp_04b3d409039aca1b016b0a2434b3f487d08a0d92a47e75ddcc"
+        }
+      },
+      {
+        "n": 3,
+        "state": "usage",
+        "inputTokens": 2535,
+        "outputTokens": 15,
+        "cachedInputTokens": 1879,
+        "cacheWriteTokens": 653,
+        "usageRaw": {
+          "input_tokens": 2535,
+          "input_tokens_details": {
+            "cached_tokens": 1879,
+            "cache_write_tokens": 653,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 653,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 15,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2550
+        },
+        "finishReason": "completed",
+        "estInput": 6312,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 6,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9d-7087-736b-b94b-2a2304255c02",
+          "providerRequestId": "req_4c3e5283d6064ff5baeac56fadd3e04b",
+          "providerResponseId": "resp_067c8f676683cc08016b0a24357df487d09d9c5a1662290fad"
+        }
+      },
+      {
+        "n": 4,
+        "state": "usage",
+        "inputTokens": 2833,
+        "outputTokens": 62,
+        "cachedInputTokens": 2532,
+        "cacheWriteTokens": 298,
+        "usageRaw": {
+          "input_tokens": 2833,
+          "input_tokens_details": {
+            "cached_tokens": 2532,
+            "cache_write_tokens": 298,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 298,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 62,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2895
+        },
+        "finishReason": "completed",
+        "estInput": 6977,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 8,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9d-73ae-77d3-908a-91fe067a8b9e",
+          "providerRequestId": "req_dfb0e336d2c945d3adce3410f6925bce",
+          "providerResponseId": "resp_02db9b6572ee12fa016b0a2436570887d0bf0c039a9ad26176"
+        }
+      },
+      {
+        "n": 5,
+        "state": "usage",
+        "inputTokens": 2970,
+        "outputTokens": 38,
+        "cachedInputTokens": 2830,
+        "cacheWriteTokens": 137,
+        "usageRaw": {
+          "input_tokens": 2970,
+          "input_tokens_details": {
+            "cached_tokens": 2830,
+            "cache_write_tokens": 137,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 137,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "output_tokens": 38,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3008
+        },
+        "finishReason": "completed",
+        "estInput": 7265,
+        "request": {
+          "max_tokens": 768,
+          "reasoning_effort": "low",
+          "tools": [
+            "listCaseFiles",
+            "startUtility",
+            "activate_skill"
+          ],
+          "messages": 10,
+          "route": "openai-responses",
+          "store": false,
+          "summary": false
+        },
+        "response": {
+          "gatewayLogId": "01a21f9d-7811-710f-a4dd-9416c7fa0c72",
+          "providerRequestId": "req_5b23eb6cbcc1415c8b18752c5ed9d2ba",
+          "providerResponseId": "resp_06d092bf174d590d016b0a24376ef487d09c3e5c9eb32ef298"
+        }
+      }
+    ]
+  },
+  "caseRuns": [
+    {
+      "runId": "think-af2a4367-fd94-45da-adde-2ba679479dd8",
+      "role": "think",
+      "label": "request:think-af2a4367-fd94-45da-adde-2ba679479dd8",
+      "startedAt": 1795826739306,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000413,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    }
+  ],
+  "experimentRuns": [
+    {
+      "runId": "think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "role": "think",
+      "label": "request:think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "startedAt": 1795826708656,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000746,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    },
+    {
+      "runId": "think-d9b67396-2605-4b7a-8bf7-5f1b0ee43d41",
+      "role": "think",
+      "label": "request:think-d9b67396-2605-4b7a-8bf7-5f1b0ee43d41",
+      "startedAt": 1795826721347,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000218,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    },
+    {
+      "runId": "think-af2a4367-fd94-45da-adde-2ba679479dd8",
+      "role": "think",
+      "label": "request:think-af2a4367-fd94-45da-adde-2ba679479dd8",
+      "startedAt": 1795826739239,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000413,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    }
+  ],
+  "proposal": {
+    "executionId": "actpause_651d72ca-7a2f-4dda-a0c1-9f2d9e4b88ba",
+    "input": {
+      "utilityId": "document-timeline",
+      "intent": "inventory",
+      "fileIds": [
+        "f1-08428697",
+        "f2-c6ec71f1",
+        "f3-447fb8a8",
+        "f4-236aadd4"
+      ]
+    }
+  }
+}

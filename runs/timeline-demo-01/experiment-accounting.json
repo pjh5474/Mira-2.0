@@ -1,0 +1,21 @@
+{
+  "http": 200,
+  "body": {
+    "id": "experiment-timeline-demo-01",
+    "protectedCase": false,
+    "runs": [
+      {
+        "runId": "think-91cbfd3f-175c-4b7e-9324-a842ee61b893",
+        "role": "think",
+        "label": "request:think-91cbfd3f-175c-4b7e-9324-a842ee61b893",
+        "startedAt": 1795871338836,
+        "reservedUsd": 0.03,
+        "spentUsd": 0.00197,
+        "settled": true,
+        "unreconciled": false,
+        "outcome": "error",
+        "uncertain": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,273 @@
+diff --git a/scripts/lib/mode-vars.mjs b/scripts/lib/mode-vars.mjs
+index 8ec00a4..304af74 100644
+--- a/scripts/lib/mode-vars.mjs
++++ b/scripts/lib/mode-vars.mjs
+@@ -14,12 +14,12 @@ export function modeVars(mode, opts = {}) {
+     const model = opts.model ?? THINK_MODEL;
+     if (!THINK_MODELS.includes(model)) throw new Error(`think mode --model must be one of: ${THINK_MODELS.join(", ")}`);
+     const luna = model === LUNA_MODEL;
+-    if (opts.timeline && (!luna || Number(capUsd) !== 0.03)) throw new Error("--timeline requires Luna and an experiment cap of $0.03");
++    if (opts.timeline && (!luna || Number(capUsd) !== 0.10)) throw new Error("--timeline requires Luna and an experiment cap of $0.10");
+     if (luna && !/^[A-Za-z0-9._-]{1,64}$/.test(opts.byokAlias ?? "")) throw new Error("the Luna model needs --byok-alias <name of the OpenAI key alias stored in the AI Gateway> (a name, never a key)");
+     if (!luna && opts.byokAlias) throw new Error("--byok-alias applies only to the openai/gpt-6-luna model");
+     if (!EXPERIMENT_ID.test(experimentId ?? "")) throw new Error("think mode needs --experiment <id> (a-z, 0-9, '-', up to 30 characters)");
+     if (!(Number(capUsd) > 0) || Number(capUsd) > 5) throw new Error("think mode needs --cap-usd greater than 0 and at most 5 (the experiment-wide cap)");
+-    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_TIMELINE_ENABLED: String(!!opts.timeline), MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, MIRA_THINK_REQUEST_USD: "0.03", MIRA_BUDGET_THINK_USD: "0.10", ...(luna ? { MIRA_THINK_BYOK_ALIAS: opts.byokAlias } : {}) };
++    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_TIMELINE_ENABLED: String(!!opts.timeline), MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, MIRA_THINK_REQUEST_USD: opts.timeline ? "0.10" : "0.03", MIRA_BUDGET_THINK_USD: "0.10", ...(luna ? { MIRA_THINK_BYOK_ALIAS: opts.byokAlias } : {}) };
+   }
+   throw new Error(`unknown mode ${mode}`);
+ }
+@@ -43,7 +43,7 @@ export function violations(mode, s, expect = {}) {
+   if (expect.timeline ? s.thinkTimelineEnabled !== true : s.thinkTimelineEnabled === true) out.push("Timeline readiness differs from the requested mode");
+   if (expect.timeline) {
+     const p = s.thinkTimelineProfile;
+-    const profile = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000 };
++    const profile = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000 };
+     const tools = ["activate_skill", "buildTimelineWorkbook", "find", "grep", "ls", "read", "read_skill_resource"];
+     if (!p || Object.entries(profile).some(([k,v]) => p[k] !== v) || !Array.isArray(p.activeTools) || JSON.stringify([...p.activeTools].sort()) !== JSON.stringify(tools)) out.push("Timeline profile differs from the approved limits or tools");
+   }
+@@ -59,7 +59,7 @@ export function violations(mode, s, expect = {}) {
+     if (s.thinkModel !== wantModel) out.push(`Think model is ${s.thinkModel}, expected ${wantModel}`);
+     const wantRoute = expect.route ?? ROUTE[wantModel];
+     if (!Object.hasOwn(ROUTE, wantModel) || wantRoute !== ROUTE[wantModel] || s.thinkRoute !== wantRoute) out.push(`Think route is ${s.thinkRoute}, expected ${wantRoute} for ${wantModel}`);
+-    if (s.thinkRequestUsd !== 0.03 || s.thinkBudgetUsd !== 0.10) out.push("Think request or case budget differs from the routing profile");
++    if (s.thinkRequestUsd !== (expect.timeline ? 0.10 : 0.03) || s.thinkBudgetUsd !== 0.10) out.push("Think request or case budget differs from the requested profile");
+     if (wantModel === LUNA_MODEL && s.thinkOpenAiRouteConfigured !== true) out.push("the OpenAI route is not configured on the deployment (AI Gateway id and BYOK alias)");
+     const p = s.thinkProfile;
+     if (!p) out.push("status does not report the Think profile (old version?)");
+diff --git a/skills/clinical/utilities/document-timeline/SKILL.md b/skills/clinical/utilities/document-timeline/SKILL.md
+index aa8eda2..89f325c 100644
+--- a/skills/clinical/utilities/document-timeline/SKILL.md
++++ b/skills/clinical/utilities/document-timeline/SKILL.md
+@@ -29,3 +29,5 @@ Facts are validated against the source text (quote present, quote contains the d
+ 
+ ## Output rules
+ Blank = no source states it. Conflicts show every value. Interpretations are marked. Every finding states the question to resolve. The workbook states that it is decision support.
++
++Keep study-wide events in study-level rows. Use a site identifier only when the source ties the event to that site. Cite study-level events as background for site applicability without repeating them as site-level events.
+diff --git a/src/agents/project-agent.ts b/src/agents/project-agent.ts
+index 784971a..f43d0cf 100644
+--- a/src/agents/project-agent.ts
++++ b/src/agents/project-agent.ts
+@@ -35,11 +35,12 @@ type Row = {
+   run_id: string; idem_key: string; payload_hash: string; state: "claimed" | "submitted"; exp_name: string; model: string; request_usd: number;
+   submission_id: string | null; request_id: string | null; created_at: number; exp_reserved: number; case_reserved: number;
+   settle_kind: "release" | "settle" | null; outcome: string | null; cost_usd: number | null; cost_known: number | null; in_tok: number; out_tok: number; why: string | null;
+-  terminal_at: number | null; exp_ack: number; case_ack: number; config: string;
++  terminal_at: number | null; exp_ack: number; case_ack: number; config: string; continuation_limit: string | null;
+ };
+ type Raw = { run: (m: string, i: unknown, o?: unknown) => Promise<unknown>; fetch?: (u: string, init?: RequestInit) => Promise<Response> };
+ type TurnCtx = Parameters<Think<Env>["beforeTurn"]>[0];
+-export type RequestState = "pending_approval" | "answered" | "empty" | "refused" | "failed" | "in_progress" | "uncertain_usage";
++export type RequestState = "pending_approval" | "answered" | "empty" | "refused" | "failed" | "in_progress" | "uncertain_usage" | "partial_completion";
++const TIMELINE_PARTIAL_NOTICE = "타임라인 초안은 저장되었지만 최종 답변을 완료하지 못했습니다. 실행 이력에서 초안을 다운로드할 수 있습니다.";
+ 
+ const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+ 
+@@ -180,9 +181,7 @@ export class ProjectAgent extends Think<Env> {
+               const inputHash = await sha256(workbookIdentity(input));
+               const prior = this.#artifactRow(row.run_id);
+               if (prior && prior.input_hash !== inputHash) throw new Error("one workbook is allowed for this request");
+-              if (prior?.sha256) {
+-                return { name: timelineName, sha256: prior.sha256, runId: row.run_id };
+-              }
++              if (prior?.sha256) return { name: timelineName, staged: true };
+               const bytes = await makeTimelineWorkbook(this.workspace, row.run_id, sources, input);
+               const checkActive = () => {
+                 if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("workbook request was interrupted");
+@@ -192,7 +191,7 @@ export class ProjectAgent extends Think<Env> {
+               if (this.#artifactRow(row.run_id)?.input_hash !== inputHash) throw new Error("a different workbook already claimed this request");
+               const saved = await saveTimelineWorkbook(this.env.MIRA_FILES, timelineKey(this.name, row.run_id), inputHash, async () => bytes, checkActive);
+               this.#sql().exec("UPDATE think_artifact SET sha256 = ?, size = ? WHERE run_id = ? AND sha256 IS NULL", saved.sha256, saved.size, row.run_id);
+-              return { name: timelineName, sha256: saved.sha256, runId: row.run_id };
++              return { name: timelineName, staged: true };
+             }
+           })
+         }
+@@ -211,6 +210,21 @@ export class ProjectAgent extends Think<Env> {
+     };
+   }
+ 
++  beforeStep(ctx: Parameters<Think<Env>["beforeStep"]>[0]): ReturnType<Think<Env>["beforeStep"]> {
++    if (ctx.stepNumber === 0 || !timelineEnabled(this.env) || !isTimeline(this.#activeFor(this.activeTurn?.requestId))) return;
++    // The invalid arguments are already in the assistant tool call. Omit the SDK's copy in the validation error.
++    const messages = ctx.messages.map((message) => message.role !== "tool" ? message : {
++      ...message,
++      content: message.content.map((part) => part.type === "tool-result" && part.toolName === "buildTimelineWorkbook" &&
++        part.output.type === "error-text" && /^(?:AI_InvalidToolInputError: )?Invalid input for tool buildTimelineWorkbook:/.test(part.output.value)
++        ? { ...part, output: { type: "error-text" as const, value: "Workbook arguments did not match the tool schema. Check the required fields and bounds. Use a nonempty label if a date is unknown." } }
++        : part)
++    });
++    // Think's pinned StepConfig declaration omits messages. Its hook forwards the documented AI SDK override.
++    const step: Exclude<Awaited<ReturnType<Think<Env>["beforeStep"]>>, void> & { messages: typeof messages } = { messages };
++    return step;
++  }
++
+   /** Why Think cannot run now, or null (see think-gate.ts). */
+   unavailableReason(): string | null { return thinkUnavailableReason(this.env as ThinkGateEnv, this.#modelId(), this.name); }
+ 
+@@ -222,12 +236,13 @@ export class ProjectAgent extends Think<Env> {
+     if (!this.#ready) {
+       s.exec(`CREATE TABLE IF NOT EXISTS think_req (run_id TEXT PRIMARY KEY, idem_key TEXT UNIQUE NOT NULL, payload_hash TEXT NOT NULL, state TEXT NOT NULL, exp_name TEXT NOT NULL, model TEXT NOT NULL, request_usd REAL NOT NULL,
+         submission_id TEXT, request_id TEXT, created_at INTEGER NOT NULL, exp_reserved INTEGER NOT NULL DEFAULT 0, case_reserved INTEGER NOT NULL DEFAULT 0, settle_kind TEXT, outcome TEXT, cost_usd REAL, cost_known INTEGER,
+-        in_tok INTEGER NOT NULL DEFAULT 0, out_tok INTEGER NOT NULL DEFAULT 0, why TEXT, terminal_at INTEGER, exp_ack INTEGER NOT NULL DEFAULT 0, case_ack INTEGER NOT NULL DEFAULT 0, config TEXT NOT NULL DEFAULT '{}')`);
++        in_tok INTEGER NOT NULL DEFAULT 0, out_tok INTEGER NOT NULL DEFAULT 0, why TEXT, terminal_at INTEGER, exp_ack INTEGER NOT NULL DEFAULT 0, case_ack INTEGER NOT NULL DEFAULT 0, config TEXT NOT NULL DEFAULT '{}', continuation_limit TEXT)`);
+       s.exec(`CREATE TABLE IF NOT EXISTS think_call (run_id TEXT NOT NULL, n INTEGER NOT NULL, state TEXT NOT NULL, est_in INTEGER NOT NULL, in_tok INTEGER NOT NULL DEFAULT 0, out_tok INTEGER NOT NULL DEFAULT 0, finish TEXT, req TEXT, at INTEGER NOT NULL, PRIMARY KEY (run_id, n))`);
+       s.exec("CREATE TABLE IF NOT EXISTS think_artifact (run_id TEXT PRIMARY KEY, input_hash TEXT NOT NULL, sha256 TEXT, size INTEGER)");
+       // Columns added for the Responses route; tables created by earlier versions are migrated in place (new columns default to "not reported").
+       const have = s.exec<{ name: string }>("PRAGMA table_info(think_call)").toArray().map((c) => c.name);
+       for (const [col, def] of [["cached_tok", "INTEGER NOT NULL DEFAULT 0"], ["write_tok", "INTEGER"], ["usage_raw", "TEXT"]] as const) if (!have.includes(col)) s.exec(`ALTER TABLE think_call ADD COLUMN ${col} ${def}`);
++      if (!s.exec<{ name: string }>("PRAGMA table_info(think_req)").toArray().some((c) => c.name === "continuation_limit")) s.exec("ALTER TABLE think_req ADD COLUMN continuation_limit TEXT");
+       this.#ready = true;
+     }
+     return s;
+@@ -240,12 +255,16 @@ export class ProjectAgent extends Think<Env> {
+     if (isTimeline(row)) await this.workspace.fs.rm(timelineRoot(row.run_id), { recursive: true, force: true }).catch(() => undefined);
+   }
+   timelineArtifact(runId: string) {
+-    const initial = this.#row("run_id = ?", runId);
+-    if (!initial || !isTimeline(initial) || initial.outcome !== "answered" || !initial.cost_known || initial.settle_kind !== "settle" || !initial.exp_ack || !initial.case_ack) return null;
+-    if (this.#calls(runId).some((call) => call.finish !== "completed")) return null;
++    const row = this.#row("run_id = ?", runId);
++    if (!row || !isTimeline(row) || !row.cost_known || row.cost_usd === null || row.settle_kind !== "settle" || !row.exp_reserved || !row.case_reserved || !row.exp_ack || !row.case_ack) return null;
++    const partial = row.outcome === "error" && !!row.continuation_limit;
++    if (row.outcome !== "answered" && !partial) return null;
++    const calls = this.#calls(runId);
++    if (!calls.length || calls.some((call) => call.state !== "usage" || call.finish !== "completed")) return null;
+     const artifact = this.#artifactRow(runId);
+-    if (!artifact?.sha256) return null;
+-    return { name: timelineName, sha256: artifact.sha256, size: artifact.size };
++    if (!artifact?.sha256 || !artifact.size) return null;
++    return { name: timelineName, sha256: artifact.sha256, size: artifact.size, partial,
++      downloadPath: `/api/studio/cases/${this.name}/runs/${runId}/artifacts/${timelineName}` };
+   }
+   #calls(runId: string): (CallRow & { finish: string | null; est_in: number; req: string | null; usageRaw: string | null })[] {
+     return this.#sql().exec<{ n: number; state: CallRow["state"]; in_tok: number; out_tok: number; cached_tok: number; write_tok: number | null; finish: string | null; est_in: number; req: string | null; usage_raw: string | null }>(
+@@ -293,9 +312,18 @@ export class ProjectAgent extends Think<Env> {
+   /** Admission, then a durable dispatch row written BEFORE the provider is called. Returns the call's settle function. */
+   #dispatch(row: Row, model: string, inputs: unknown, shape: Record<string, unknown>) {
+     const calls = this.#calls(row.run_id);
+-    const profile = isTimeline(row) ? TIMELINE_PROFILE : THINK_PROFILE;
+-    const adm = admitInvocation({ model, rowModel: row.model, requestUsd: row.request_usd, calls, maxCalls: profile.maxSteps, maxOutputTokens: profile.maxOutputTokens, inputs });
+-    if (!adm.ok) throw new Error(`inference refused: ${adm.reason}`);
++    const timeline = isTimeline(row);
++    const profile = timeline ? TIMELINE_PROFILE : THINK_PROFILE;
++    const adm = admitInvocation({ model, rowModel: row.model, requestUsd: row.request_usd, calls, maxCalls: profile.maxSteps,
++      maxOutputTokens: profile.maxOutputTokens, maxInputTokensPerCall: timeline ? TIMELINE_PROFILE.maxInputTokensPerCall : MAX_INPUT_TOKENS_PER_CALL, inputs });
++    if (!adm.ok) {
++      // Record only ordinary capacity refusals after verified staging. Other failures do not authorize publication.
++      if (timeline && adm.limit && this.#artifactRow(row.run_id)?.sha256) {
++        this.#sql().exec("UPDATE think_req SET continuation_limit = ? WHERE run_id = ?", adm.limit, row.run_id);
++      }
++      throw new Error(`inference refused: ${adm.reason}`);
++    }
++    if (row.continuation_limit) this.#sql().exec("UPDATE think_req SET continuation_limit = NULL WHERE run_id = ?", row.run_id);
+     const n = calls.length + 1;
+     this.#sql().exec("INSERT INTO think_call (run_id, n, state, est_in, req, at) VALUES (?,?,?,?,?,?)", row.run_id, n, "dispatched", adm.estInput, JSON.stringify(shape), Date.now());
+     // Only a call still in "dispatched" can be settled: a second terminal report for the same call changes nothing.
+@@ -435,7 +463,7 @@ export class ProjectAgent extends Think<Env> {
+     const expCap = parseBudget(this.env.MIRA_THINK_EXPERIMENT_CAP_USD, 0);
+     const runId = `think-${crypto.randomUUID()}`;
+     const model = this.#modelId();
+-    const config = JSON.stringify({ ...(task ? { ...TIMELINE_PROFILE, task } : THINK_PROFILE), route: thinkRoute(model), activeTools: task ? TIMELINE_TOOLS : ACTIVE_TOOLS, maxInputTokensPerCall: MAX_INPUT_TOKENS_PER_CALL, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID });
++    const config = JSON.stringify({ ...(task ? { ...TIMELINE_PROFILE, task } : { ...THINK_PROFILE, maxInputTokensPerCall: MAX_INPUT_TOKENS_PER_CALL }), route: thinkRoute(model), activeTools: task ? TIMELINE_TOOLS : ACTIVE_TOOLS, requestUsd, caseCapUsd: capUsd, experiment: this.env.MIRA_THINK_EXPERIMENT_ID });
+     // exp_reserved / case_reserved are written as INTENT before the remote reservation; a known refusal clears them.
+     s.exec("INSERT INTO think_req (run_id, idem_key, payload_hash, state, exp_name, model, request_usd, created_at, exp_reserved, case_reserved, config) VALUES (?,?,?,?,?,?,?,?,1,1,?)", runId, key, hash, "claimed", expName, model, requestUsd, Date.now(), config);
+     const label = `request:${runId}`;
+@@ -574,7 +602,11 @@ export class ProjectAgent extends Think<Env> {
+     if (!isTimeline(row)) return { ...s, outcome };
+     const reply = s.messageId ? this.messages.find((m) => m.id === s.messageId)?.parts
+       .flatMap((part) => part.type === "text" ? [part.text] : []).join("\n").slice(0, 4000) : undefined;
+-    return { ...s, outcome, thinkRunId: row.run_id, reply, artifact: this.timelineArtifact(row.run_id) };
++    const artifact = this.timelineArtifact(row.run_id);
++    if (artifact && (artifact.partial || outcome.state === "empty")) {
++      return { ...s, outcome: { ...outcome, state: "partial_completion" as const, notice: TIMELINE_PARTIAL_NOTICE }, thinkRunId: row.run_id, reply, artifact };
++    }
++    return { ...s, outcome, thinkRunId: row.run_id, reply, artifact };
+   }
+ 
+   /** Deterministic outcome for the user, derived from records (never from the model's prose): a parked proposal, an answer, an empty completion, a refusal or a failure. */
+diff --git a/src/runtime/think-accounting.ts b/src/runtime/think-accounting.ts
+index 8eb6790..fc0c42b 100644
+--- a/src/runtime/think-accounting.ts
++++ b/src/runtime/think-accounting.ts
+@@ -11,8 +11,8 @@ export const thinkRequestUsd = (raw: string | undefined) => {
+ /** The ONLY tools the routing model can see. Workspace, mutation, resource and script tools are not offered (and Think's capability text is trimmed to match). */
+ export const ACTIVE_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"] as const;
+ export const TIMELINE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildTimelineWorkbook"] as const;
+-export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120_000 } as const;
+-/** Hard ceiling for the estimated input of ONE invocation (tokens). Estimated conservatively from characters. */
++export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120_000, maxInputTokensPerCall: 32_000 } as const;
++/** Routing ceiling for the estimated input of one invocation. */
+ export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
+ 
+ /** Conservative input estimate: 1 token per 2 characters of the serialized request (Korean and JSON tokenize worse than English prose). */
+@@ -23,24 +23,25 @@ export type CallState = "dispatched" | "usage" | "nousage" | "error";
+ export interface CallRow { n: number; state: CallState; inTok: number; outTok: number; cachedTok?: number; writeTok?: number | null }
+ const callUsd = (model: string, c: CallRow) => thinkCostUsd(model, { inputTokens: c.inTok, outputTokens: c.outTok, cachedInputTokens: c.cachedTok ?? 0, ...(c.writeTok === null || c.writeTok === undefined ? {} : { cacheWriteTokens: c.writeTok }) });
+ 
+-export type Admission = { ok: true; estInput: number } | { ok: false; reason: string };
++export type Admission = { ok: true; estInput: number } | { ok: false; reason: string; limit?: "invocations" | "input" | "reservation" };
+ 
+ /**
+  * May ONE more model invocation be dispatched for this request? Called before every invocation (including the 2nd..5th step of a request and any
+  * continuation), so a reservation bounds invocations, not just admission. All numbers are estimates at list price.
+  */
+-export function admitInvocation(a: { model: string; rowModel: string; requestUsd: number; calls: CallRow[]; maxCalls: number; inputs: unknown; maxOutputTokens?: number }): Admission {
++export function admitInvocation(a: { model: string; rowModel: string; requestUsd: number; calls: CallRow[]; maxCalls: number; inputs: unknown; maxOutputTokens?: number; maxInputTokensPerCall?: number }): Admission {
+   if (a.model !== a.rowModel) return { ok: false, reason: "the model of this request is fixed" };
+-  if (a.calls.length >= a.maxCalls) return { ok: false, reason: `at most ${a.maxCalls} model invocations per request` };
++  if (a.calls.length >= a.maxCalls) return { ok: false, reason: `at most ${a.maxCalls} model invocations per request`, limit: "invocations" };
+   if (a.calls.some((c) => c.state !== "usage")) return { ok: false, reason: "usage of an earlier invocation is not established; no further invocation" };
+   const estInput = estimateInputTokens(a.inputs);
+-  if (estInput > MAX_INPUT_TOKENS_PER_CALL) return { ok: false, reason: `input too large (about ${estInput} tokens; limit ${MAX_INPUT_TOKENS_PER_CALL})` };
++  const inputLimit = a.maxInputTokensPerCall ?? MAX_INPUT_TOKENS_PER_CALL;
++  if (estInput > inputLimit) return { ok: false, reason: `input too large (about ${estInput} tokens; limit ${inputLimit})`, limit: "input" };
+   // Earlier invocations at their measured usage, plus this one at its worst case (the whole estimated input uncached, the full output cap).
+   const prior = a.calls.map((c) => callUsd(a.model, c));
+   const next = thinkCostUsd(a.model, { inputTokens: estInput, outputTokens: a.maxOutputTokens ?? THINK_PROFILE.maxOutputTokens });
+   if (next === null || prior.some((x) => x === null)) return { ok: false, reason: "model is not priced" };
+   const projected = (prior as number[]).reduce((n, x) => n + x, 0) + next;
+-  if (projected > a.requestUsd) return { ok: false, reason: `would exceed the request reservation ($${projected.toFixed(4)} > $${a.requestUsd})` };
++  if (projected > a.requestUsd) return { ok: false, reason: `would exceed the request reservation ($${projected.toFixed(4)} > $${a.requestUsd})`, limit: "reservation" };
+   return { ok: true, estInput };
+ }
+ 
+diff --git a/src/studio/api.ts b/src/studio/api.ts
+index 1786c6b..5912797 100644
+--- a/src/studio/api.ts
++++ b/src/studio/api.ts
+@@ -159,9 +159,9 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
+     const runs = await Promise.all(c.runs.map(async (r) => {
+       if (r.role === "utility") { const u = await readUtilityRecord(env, caseId, r.runId).catch(() => null); return u ? utilityRunView(u, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r }; }
+       if (r.role === "think") {
+-        const art = r.task === "document-timeline" && r.settled && !r.unreconciled
++        const art = r.task === "document-timeline" && r.settled && !r.unreconciled && !r.uncertain
+           ? await env.ProjectAgent.getByName(caseId).timelineArtifact(r.runId).catch(() => null) : null;
+-        return { runId: r.runId, role: r.role, status: art ? "collected" : "unknown", finished: r.settled, ledger: r, artifacts: art ? [art] : [] };
++        return { runId: r.runId, role: r.role, status: art?.partial ? "partial_completion" : art ? "collected" : "unknown", finished: r.settled, ledger: r, artifacts: art ? [art] : [] };
+       }
+       const rec = await agent(env, r.runId).status().catch(() => null); return rec ? runView(rec, r) : { runId: r.runId, role: r.role, status: "unknown", ledger: r };
+     }));
+@@ -310,7 +310,7 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
+ 
+   // ---- one run: view, abort, download ----------------------------------------------------------------------------
+   if (m === "GET" && sub === "runs" && subId && /^think-[0-9a-f-]{36}$/.test(subId) && sub2 === "artifacts" && sub3 === timelineName && parts.length === 8) {
+-    if (!c.runs.some((r) => r.runId === subId && r.role === "think" && r.settled && !r.unreconciled && !r.uncertain)) return json({ error: "no settled Timeline run in this case" }, 404);
++    if (!c.runs.some((r) => r.runId === subId && r.role === "think" && r.task === "document-timeline" && r.settled && !r.unreconciled && !r.uncertain)) return json({ error: "no settled Timeline run in this case" }, 404);
+     const art = await env.ProjectAgent.getByName(caseId).timelineArtifact(subId);
+     if (!art) return json({ error: "no published workbook" }, 404);
+     const obj = await env.MIRA_FILES.get(timelineKey(caseId, subId));
+diff --git a/src/studio/app.js.txt b/src/studio/app.js.txt
+index 39bb1d7..7c8099c 100644
+--- a/src/studio/app.js.txt
++++ b/src/studio/app.js.txt
+@@ -36,7 +36,7 @@ const STR = {
+   verifLevel: { failed: "실패", limited: "제한적 검증 — 보호 필드 검증이 완전하지 않습니다", structural_ok: "구조 검사 통과 (DOCX 한정, 내용 정확성 아님)", not_performed: "검증이 수행되지 않았습니다" },
+   notChecked: "자동 검증이 적용되지 않은 산출물", limitedBecause: "제한 사유", failedChecks: "실패한 필수 검사",
+   findingsInvalid: "Judge 검토 결과 파일이 형식 검사를 통과하지 못했습니다. 수정 요청에 사용할 수 없습니다.",
+-  statusNames: { staging: "준비 중", running: "실행 중", settled: "정리 중", collected: "완료", failed: "실패", refused: "거부됨", unknown: "알 수 없음" },
++  statusNames: { staging: "준비 중", running: "실행 중", settled: "정리 중", collected: "완료", partial_completion: "초안 저장 · 최종 답변 미완료", failed: "실패", refused: "거부됨", unknown: "알 수 없음" },
+   simulated: "모의 실행(Echo)", elapsed: "경과", cost: "추정 비용", cliCost: "CLI 보고", costNote: "추정치이며 실제 청구 금액과 다를 수 있습니다.", unavailable: "확인 불가",
+   init: "초기화", agent: "실행", preview: "미리보기 생성", restoration: "환경 복원",
+   abortBudget: "예산 한도에 도달하여 중단되었습니다.", abortUsage: "사용량을 확인할 수 없어 안전을 위해 중단되었습니다.", abort: "실행 중단",

@@ -1,0 +1,27 @@
+﻿{
+    "observedAtUtc":  "2026-11-29T11:37:03.3386351+00:00",
+    "recordOutcome":  "completed",
+    "error":  null,
+    "readCount":  5,
+    "instance":  {
+                     "id":  "3fa82c7d2ec30a7a28910a106835edc05ae00876a38b8b7fa203680f61e2a722",
+                     "started_at":  "2026-11-29T11:36:35.83Z",
+                     "status":  {
+                                    "state":  "failed",
+                                    "updated_at":  "2026-11-29T11:36:41.587Z",
+                                    "exit_code":  137
+                                },
+                     "location":  {
+                                      "name":  "hkg12",
+                                      "region":  "APAC"
+                                  },
+                     "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+                     "name":  "reader-preflight-sim-dal-image-01",
+                     "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                     "configuration":  {
+                                           "vcpu":  2,
+                                           "memory":  8192,
+                                           "disk":  16000
+                                       }
+                 }
+}

@@ -1,0 +1,54 @@
+{
+    "references":  [
+                       {
+                           "id":  "1",
+                           "file":  "approval.txt",
+                           "line":  2,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "2",
+                           "file":  "approval.txt",
+                           "line":  2,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "3",
+                           "file":  "protocol-v2.md",
+                           "line":  3,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "4",
+                           "file":  "protocol-v2.md",
+                           "line":  3,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "5",
+                           "file":  "implementation.md",
+                           "line":  3,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "6",
+                           "file":  "implementation.md",
+                           "line":  4,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "7",
+                           "file":  "protocol-v1.md",
+                           "line":  3,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "8",
+                           "file":  "protocol-v1.md",
+                           "line":  3,
+                           "hashAndQuoteMatch":  true
+                       }
+                   ],
+    "postExcelSha256":  "8ab39bddc934e8a0efd03fa35cacecd9a87490bf3e3b9befdf139c35a57c647b",
+    "matchesRecoveredHash":  true
+}

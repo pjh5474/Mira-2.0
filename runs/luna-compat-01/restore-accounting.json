@@ -1,0 +1,41 @@
+{
+  "experimentId": "luna-compat-01",
+  "expRows": [
+    {
+      "runId": "think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "role": "think",
+      "label": "request:think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "startedAt": 1795826708656,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000746,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    },
+    {
+      "runId": "think-d9b67396-2605-4b7a-8bf7-5f1b0ee43d41",
+      "role": "think",
+      "label": "request:think-d9b67396-2605-4b7a-8bf7-5f1b0ee43d41",
+      "startedAt": 1795826721347,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000218,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    },
+    {
+      "runId": "think-af2a4367-fd94-45da-adde-2ba679479dd8",
+      "role": "think",
+      "label": "request:think-af2a4367-fd94-45da-adde-2ba679479dd8",
+      "startedAt": 1795826739239,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000413,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    }
+  ]
+}

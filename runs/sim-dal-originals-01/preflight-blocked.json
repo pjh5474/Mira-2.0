@@ -1,0 +1,53 @@
+﻿{
+    "recordedAtUtc":  "2026-11-29T06:42:30.6765086Z",
+    "baseline":  "9ed9f9901c8d283bf596014487286e8de02f5e73",
+    "environment":  "mira-dev",
+    "experiment":  "sim-dal-originals-01",
+    "statusChecks":  [
+                         {
+                             "check":  1,
+                             "version":  "82a936d1-3678-47ad-ba6a-48b7ba734ea3",
+                             "runtime":  "echo",
+                             "think":  false,
+                             "timeline":  false,
+                             "workspace":  false,
+                             "paidClaude":  false,
+                             "originals":  null,
+                             "experimentConfigured":  false
+                         },
+                         {
+                             "check":  2,
+                             "version":  "82a936d1-3678-47ad-ba6a-48b7ba734ea3",
+                             "runtime":  "echo",
+                             "think":  false,
+                             "timeline":  false,
+                             "workspace":  false,
+                             "paidClaude":  false,
+                             "originals":  null,
+                             "experimentConfigured":  false
+                         }
+                     ],
+    "template":  {
+                     "recordUtc":  "2026-11-27T02:34:00.9300000Z",
+                     "ageDays":  2.172,
+                     "snapshotPresent":  true,
+                     "markerPresent":  true,
+                     "isolationRecordPresent":  true,
+                     "failures":  0,
+                     "building":  false,
+                     "restoreVerified":  false
+                 },
+    "experimentLedger":  {
+                             "httpStatus":  404,
+                             "present":  false
+                         },
+    "preflight":  {
+                      "outcome":  "blocked",
+                      "readerRestoreStarted":  false,
+                      "terminationAndUsageVerified":  false,
+                      "blocker":  "The production reader is private to a booked Think turn. The existing echo diagnostics use ContainerHarness and cannot run the originals reader within the approved no-egress, fixed-deadline envelope. No separately provisioned Linux reader environment was identified."
+                  },
+    "deployed":  false,
+    "paidCalls":  0,
+    "containerStarts":  0
+}

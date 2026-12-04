@@ -1,0 +1,8 @@
+{
+  "observedUtc": "2026-11-28T16:08:36.153Z",
+  "http": 404,
+  "body": {
+    "error": "ledger_not_found",
+    "id": "experiment-workspace-owner-01"
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "observedUtc": "2026-11-28T16:05:12.328Z",
+  "http": 200,
+  "body": {
+    "runtime": "echo",
+    "paidExecution": false,
+    "writerModel": "claude-sonnet-5-5",
+    "judgeModel": "claude-sonnet-5-5",
+    "judgeEnabled": true,
+    "maxTurns": 60,
+    "toolProfile": "full",
+    "snapshotSeeding": false,
+    "thinkEnabled": true,
+    "runtimeFlags": {
+      "runtime": "echo",
+      "paid": "false",
+      "think": "true"
+    },
+    "thinkProfile": {
+      "maxSteps": 5,
+      "maxOutputTokens": 768,
+      "reasoningEffort": "low",
+      "maxRetries": 0,
+      "activeTools": [
+        "listCaseFiles",
+        "startUtility",
+        "activate_skill"
+      ],
+      "approvalExecution": false
+    },
+    "thinkTimelineEnabled": false,
+    "thinkTimelineProfile": {
+      "maxSteps": 10,
+      "maxOutputTokens": 3072,
+      "reasoningEffort": "low",
+      "maxRetries": 0,
+      "durationMs": 120000,
+      "maxInputTokensPerCall": 32000,
+      "activeTools": [
+        "ls",
+        "find",
+        "grep",
+        "read",
+        "activate_skill",
+        "read_skill_resource",
+        "buildTimelineWorkbook"
+      ]
+    },
+    "thinkWorkspaceEnabled": true,
+    "thinkWorkspaceProfile": {
+      "maxSteps": 10,
+      "maxOutputTokens": 3072,
+      "reasoningEffort": "low",
+      "maxRetries": 0,
+      "durationMs": 120000,
+      "maxInputTokensPerCall": 32000,
+      "maxRequests": 2,
+      "maxBookings": 6,
+      "requestUsd": 0.1,
+      "caseUsd": 0.3,
+      "experimentUsd": 0.3,
+      "activeTools": [
+        "ls",
+        "find",
+        "grep",
+        "read",
+        "activate_skill",
+        "read_skill_resource",
+        "buildWorkbook"
+      ],
+      "approvalExecution": false
+    },
+    "version": "0b14e09a-f643-4e79-8a20-fc31095d5e3c",
+    "thinkExperiment": {
+      "id": "workspace-owner-01",
+      "capUsd": 0.3
+    },
+    "thinkModel": "openai/gpt-6-luna",
+    "thinkRoute": "openai-responses",
+    "thinkOpenAiRouteConfigured": true,
+    "thinkBudgetUsd": 0.3,
+    "thinkRequestUsd": 0.1,
+    "budget": {
+      "perRunUsd": 1,
+      "perCaseUsd": 2,
+      "minStartUsd": 0.25
+    },
+    "writerTasks": [
+      "protocol-deviation-report",
+      "document-edit-smoke",
+      "custom-document-task"
+    ],
+    "modelCredentialsConfigured": true
+  }
+}

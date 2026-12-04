@@ -1,0 +1,96 @@
+﻿{
+    "observedUtc":  "2026-11-29T14:52:00.4453935Z",
+    "runId":  "think-b978beb8-1a28-48e7-ab5d-3ff5e336287d",
+    "baselineCount":  50,
+    "currentCount":  50,
+    "newPlacements":  [
+                          {
+                              "id":  "c0015b309c922fa78d1414bde922d56b4f4096fe645cd34b49127797b966df37",
+                              "started_at":  "2026-11-29T14:46:00.488Z",
+                              "status":  {
+                                             "state":  "failed",
+                                             "updated_at":  "2026-11-29T14:46:10.489Z",
+                                             "exit_code":  137
+                                         },
+                              "location":  {
+                                               "name":  "nrt15",
+                                               "region":  "APAC"
+                                           },
+                              "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+                              "name":  "reader-think-b978beb8-1a28-48e7-ab5d-3ff5e336287d",
+                              "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                              "configuration":  {
+                                                    "vcpu":  2,
+                                                    "memory":  8192,
+                                                    "disk":  16000
+                                                }
+                          }
+                      ],
+    "matchingPlacements":  [
+                               {
+                                   "id":  "c0015b309c922fa78d1414bde922d56b4f4096fe645cd34b49127797b966df37",
+                                   "started_at":  "2026-11-29T14:46:00.488Z",
+                                   "status":  {
+                                                  "state":  "failed",
+                                                  "updated_at":  "2026-11-29T14:46:10.489Z",
+                                                  "exit_code":  137
+                                              },
+                                   "location":  {
+                                                    "name":  "nrt15",
+                                                    "region":  "APAC"
+                                                },
+                                   "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+                                   "name":  "reader-think-b978beb8-1a28-48e7-ab5d-3ff5e336287d",
+                                   "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                                   "configuration":  {
+                                                         "vcpu":  2,
+                                                         "memory":  8192,
+                                                         "disk":  16000
+                                                     }
+                               }
+                           ],
+    "directObservation":  {
+                              "success":  true,
+                              "result":  {
+                                             "id":  "c0015b309c922fa78d1414bde922d56b4f4096fe645cd34b49127797b966df37",
+                                             "started_at":  "2026-11-29T14:46:00.488Z",
+                                             "status":  {
+                                                            "state":  "failed",
+                                                            "updated_at":  "2026-11-29T14:46:10.489Z",
+                                                            "exit_code":  137
+                                                        },
+                                             "location":  {
+                                                              "name":  "nrt15",
+                                                              "region":  "APAC"
+                                                          },
+                                             "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+                                             "name":  "reader-think-b978beb8-1a28-48e7-ab5d-3ff5e336287d",
+                                             "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                                             "configuration":  {
+                                                                   "vcpu":  2,
+                                                                   "memory":  8192,
+                                                                   "disk":  16000
+                                                               }
+                                         },
+                              "messages":  [
+
+                                           ],
+                              "errors":  [
+
+                                         ]
+                          },
+    "attributedUsage":  {
+                            "data":  {
+                                         "viewer":  {
+                                                        "accounts":  [
+                                                                         {
+                                                                             "containersUsageAdaptiveGroups":  [
+
+                                                                                                               ]
+                                                                         }
+                                                                     ]
+                                                    }
+                                     },
+                            "errors":  null
+                        }
+}

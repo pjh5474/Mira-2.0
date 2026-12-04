@@ -1,0 +1,36 @@
+{
+  "observedUtc": "2026-11-28T16:28:04.661Z",
+  "http": 200,
+  "body": {
+    "id": "case-cfd2ab90-5792-412e-983f-75400a87a83e",
+    "protectedCase": false,
+    "runs": [
+      {
+        "runId": "think-e12b4b3f-d29b-464c-87af-e4c5fefe9cf6",
+        "role": "think",
+        "label": "request:think-e12b4b3f-d29b-464c-87af-e4c5fefe9cf6",
+        "task": "clinical-workspace",
+        "startedAt": 1795882401903,
+        "reservedUsd": 0.1,
+        "spentUsd": 0.001193,
+        "settled": true,
+        "unreconciled": false,
+        "outcome": "answered",
+        "uncertain": false
+      },
+      {
+        "runId": "think-b3a6850a-a303-4768-ad6a-0febccb2c9c2",
+        "role": "think",
+        "label": "request:think-b3a6850a-a303-4768-ad6a-0febccb2c9c2",
+        "task": "clinical-workspace",
+        "startedAt": 1795882441238,
+        "reservedUsd": 0.1,
+        "spentUsd": 0.002397,
+        "settled": true,
+        "unreconciled": false,
+        "outcome": "answered",
+        "uncertain": false
+      }
+    ]
+  }
+}

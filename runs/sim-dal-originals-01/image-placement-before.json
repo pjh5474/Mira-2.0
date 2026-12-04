@@ -1,0 +1,1025 @@
+﻿[
+    {
+        "id":  "74b132afe709f256786b23e498fd8f7acb9ab0f7ba14b574f9f6add0e35ed155",
+        "started_at":  "2026-11-29T09:01:04.599Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-29T09:02:02.76Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "nrt08",
+                         "region":  "APAC"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "reader-preflight-sim-dal-originals-01",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "1198d71c9d1a046495942455bb9b4e6994cef00cdda00bdfdbe6ae7113f39ed7",
+        "started_at":  "2026-11-27T08:00:09.975Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T08:01:55.564Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "lax12",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-12d279a1-e357-4d5a-a907-21f4ffaed70a",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "622a098cba3370f438b3d9fee5add8172217d1cf0b5f47288714e8b9824686dc",
+        "started_at":  "2026-11-27T07:58:43.717Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T08:01:46.397Z"
+                   },
+        "location":  {
+                         "name":  "lax11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-2b50bf99-6c6e-4be9-89cd-0648da1c672e",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "6b2251619942fc5344a663d1409db5bda3e634202542749bad9108a30d198056",
+        "started_at":  "2026-11-27T07:57:15.822Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T08:01:46.443Z"
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "4f25ea90-1850-454a-9bb1-1c56c70802e1",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "e02aa3cac30d09ff3710a2817db52148a09fce7647c39edf19d4c0b69a1465e0",
+        "started_at":  "2026-11-27T07:57:13.276Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T08:00:27.899Z"
+                   },
+        "location":  {
+                         "name":  "lax10",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "52c3f2c0-3b92-45e3-84fb-eeefbc86f2f1",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "6e95fa3acc59e8181d8949bd4a2ae84023ddadb8118b2a19ef8f33e614e6cb6f",
+        "started_at":  "2026-11-27T07:09:53.887Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T07:11:11.504Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc01",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "2c628d9e-54e7-4316-9648-b0a34ea9d75a",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "393a551bc7e49d8cd873381818f0a00ea9ff6a2572adecbc5022ce41cea14972",
+        "started_at":  "2026-11-27T06:54:03.019Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T07:11:37.335Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc10",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-dc0c32fb-5551-479a-9a43-88f2df71975a",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "0821bee7ea16351e62fcced7da1ee3cc35d511681c5f3527c1e9b461422f300e",
+        "started_at":  "2026-11-27T06:53:10.463Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T07:10:52.184Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-094b8eac-cd5b-401f-8e47-c4d0f2e33741",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "754aa1d87a3331fbf94196cc0ff38d1aa44b87016322280ba01ff3846bd7f2c5",
+        "started_at":  "2026-11-27T06:51:58.052Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T07:11:25.23Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "lax13",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-9e8eefcc-7e59-4f52-be56-fe7b745f4932",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "b6e9917765df13abbd27feed11f934afd63c768cc25023324fc8a8e4c6dcab8f",
+        "started_at":  "2026-11-27T06:51:12.959Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T06:55:03.567Z"
+                   },
+        "location":  {
+                         "name":  "sjc10",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-60fe7e6a-41aa-450d-89ff-89d5a748d483",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "88405653bab3443160f43178f7d5c388ce7cb4fb2b5c0fbd59aef823595db293",
+        "started_at":  "2026-11-27T06:49:41.317Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T06:55:03.593Z"
+                   },
+        "location":  {
+                         "name":  "lax13",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "27db9291-a45e-4f2c-97db-041e7cd2a48b",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "5f4336b14554deb32e8dfb06062749e3a486841e5225aed0d0e17d9397189fb6",
+        "started_at":  "2026-11-27T06:49:39.71Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T06:53:28.169Z"
+                   },
+        "location":  {
+                         "name":  "sjc10",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "66d0a65b-0405-4f5c-8e6d-190ddfa6d25c",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "702c820119b8fc50526479e629d58587a18a4a21cd275829474c2b48abff37d6",
+        "started_at":  "2026-11-27T06:49:38.743Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T06:54:19.429Z"
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "c6af4b39-f076-4d77-97c0-6915d9c16118",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "5f9501ce22b3fe0836e25d6f3cbe233778719b6ab3270dfb607ab8accd505bc2",
+        "started_at":  "2026-11-27T06:49:37.096Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T07:11:50.379Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "ea28b97f-1f71-4433-8578-6552cd047714",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "78709fe91d0e65f93fe970bb84724c6c4e19c5ac98136843f6c8547a6ba78f2d",
+        "started_at":  "2026-11-27T06:49:36.576Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T06:54:20.929Z"
+                   },
+        "location":  {
+                         "name":  "lax13",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "9423beb7-c5f8-4537-9507-08dea3f97cc6",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "850223f17be73c1be346f62b4d8ce91bb2ba01dadb5a8054bc8cd5c1f6bc0e9e",
+        "started_at":  "2026-11-27T04:55:07.559Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:58:27.062Z"
+                   },
+        "location":  {
+                         "name":  "lax13",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-33b67d2e-3bdc-482b-ae31-0d04195fbef2",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "977551dd38ad968f3d232c927257532d79cf60c155c9d0adcb0014e3a3116e61",
+        "started_at":  "2026-11-27T04:52:38.128Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T04:54:32.545Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc07",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-2048be95-a518-4d66-b150-e6da0484ae8c",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "b22b61854e9ddfa346c27a68242ac2a2a6ce4a802edbce9dd53fad9df60cdc35",
+        "started_at":  "2026-11-27T04:48:59.784Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:54:21.907Z"
+                   },
+        "location":  {
+                         "name":  "sjc05",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-b0d3802c-b7d0-4ac6-9d5d-509577637b5b",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "c3d455da608d468afab25d2ead5af37ba05d7ebeccfb68d83c957125b58eacee",
+        "started_at":  "2026-11-27T04:45:57.684Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T04:54:21.26Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "lax13",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "0c5f0dfd-f8f0-43c8-a0a4-1c2410bab6f3",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "27fd52bc1ddfa026e54ded504ea09d7105553e7b0827bece1c73546762796c0e",
+        "started_at":  "2026-11-27T04:45:55.829Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:52:57.435Z"
+                   },
+        "location":  {
+                         "name":  "lax08",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "8962d735-3da1-4415-8d8b-7ab111d76ff0",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "1281b7cbc8b382765fad6612ef915ef118b2771692168252c5b73d27e599fe92",
+        "started_at":  "2026-11-27T04:25:42.009Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:29:26.684Z"
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-84eb965d-243d-4712-8fc1-f60ead43d32a",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "90fd3d3aa9de6d12dcb3d078e9440596094188b002c67c213a19046e4a441327",
+        "started_at":  "2026-11-27T04:20:35.516Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T04:24:41.021Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc01",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-0250e9ff-f487-474a-bd80-f99bb0ab1a3e",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "c19842f5420b7e20435c8e226fa294f2d155b0182dc30eaa2a07f8e5d382522f",
+        "started_at":  "2026-11-27T04:17:54.644Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:24:23.114Z"
+                   },
+        "location":  {
+                         "name":  "lax08",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-86ebc0e4-c0b9-45dd-b4eb-5974cdb4294f",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "f66f8da325914975825fa853501a09698421e68edc15e29dba71a907f613eec9",
+        "started_at":  "2026-11-27T04:14:28.869Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:24:22.522Z"
+                   },
+        "location":  {
+                         "name":  "sjc10",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "8f735a0d-781f-47cb-aa9e-43e7ecb8c685",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "437fe544b833b0eaf49c13a3cf93befeaede9d6438d4b2d7f03f7b08c23690f0",
+        "started_at":  "2026-11-27T04:14:27.242Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:20:54.594Z"
+                   },
+        "location":  {
+                         "name":  "sjc05",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "f54cd04d-6b87-42ea-8420-7bf83ba9c994",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "5372d1b48df60680014ff32dd686398638aa30da7283d8bb33fa13fb80985b8d",
+        "started_at":  "2026-11-27T02:50:53.569Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T02:59:51.661Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc01",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-f94c3083-2545-4178-b222-5ec3c013ff87",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "af18f0e775331f14ab9a2574b387821b145f1effbf288b7c592f33ce344ecd56",
+        "started_at":  "2026-11-27T02:48:05.87Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T02:54:10.383Z"
+                   },
+        "location":  {
+                         "name":  "lax08",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-97b0a7a7-2725-4106-957e-af718c61fa8b",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "4ccc8a3542d464cd81373c28accad23ea735cd3574655b433c0cd5e35ad648de",
+        "started_at":  "2026-11-27T02:47:03.49Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T02:58:23.948Z"
+                   },
+        "location":  {
+                         "name":  "sjc01",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-696bcc04-6c42-4f84-9d6b-fd2e51051b7b",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "d5321eab0df163899da43c4a308fc845918c1ef067496809f46081c446cd5347",
+        "started_at":  "2026-11-27T02:46:46.392Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T02:54:11.232Z"
+                   },
+        "location":  {
+                         "name":  "sjc01",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "6185a701-169e-43a9-905e-daa42061a506",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "e8921d0180b49900af9639535defe083642024d20eed57360826adfbb2f52529",
+        "started_at":  "2026-11-27T02:46:44.619Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T02:51:11.574Z"
+                   },
+        "location":  {
+                         "name":  "lax12",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "15a848eb-bafa-47e2-9cc9-991388bf9287",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "7b99a3f3e7e5d98419e3b2b340e9944ae27ff9020f5ad0201ac27cf12ee5f6fa",
+        "started_at":  "2026-11-27T02:41:38.959Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:29:05.365Z"
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-d73173de-3bfe-438e-9829-ad619f8bac69",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "c8b748552e6e8dad5bb67866c5b73da5bf00c9625f2024e39f3a1c9edfffbf98",
+        "started_at":  "2026-11-27T02:41:26.015Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:29:05.112Z"
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-f7213d98-9794-46e1-98ad-6cf289736910",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "4a5855a93246b9fd925516378a12f12274a0d877f4623b7fcd8bb9d92d85a932",
+        "started_at":  "2026-11-27T02:41:09.519Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T02:42:09.583Z"
+                   },
+        "location":  {
+                         "name":  "lax11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "8fb648bc-af98-47d8-b30e-6a15c1ca6f95",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "3f5d811059cd54661ffc10c19daed189207f8c64ef0f52ca552803bbae9c2ef7",
+        "started_at":  "2026-11-27T02:41:07.833Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:29:05.297Z"
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "cc162ffe-edd9-4235-a9d0-3ec64de624df",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "e99c2ba5c2ffb5b2c78f538bf922379bcbdfa586a4d7f1f7e9105c4616aba14b",
+        "started_at":  "2026-11-27T02:37:07.966Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:29:07.585Z"
+                   },
+        "location":  {
+                         "name":  "lax11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "rev-cb29bfd9-2ad7-462e-9ffa-c4ecfe9199c9",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "093df4bdfb0f4a593cd2147f6108ae487936916d0e65692028da6c314dbed9b7",
+        "started_at":  "2026-11-27T02:36:54.911Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:29:07.286Z"
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "judge-0358fac6-32c5-4e3d-a12c-cd2c780bc0bd",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "e7e100425b93601ffb09882041187ee3832b43cf1b5990e992ff3fd1d3377e7e",
+        "started_at":  "2026-11-27T02:36:26.372Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T04:29:07.604Z"
+                   },
+        "location":  {
+                         "name":  "lax11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "87e5f274-93a3-4131-b8b6-3a2ab8206286",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "ad5452dde491f49dbc5ae747405b7d3ec398b94af7522e83b1b5a99858c50886",
+        "started_at":  "2026-11-27T02:34:29.393Z",
+        "status":  {
+                       "state":  "stopped",
+                       "updated_at":  "2026-11-27T02:37:58.829Z"
+                   },
+        "location":  {
+                         "name":  "lax05",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "e3c02e87-d660-4c81-8b96-be6d6435af39",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "024e262cb50f888b9d18a42e933f45b6191cb45e0d97e1c2ce88bec373b1b6b6",
+        "started_at":  "2026-11-27T02:32:39.125Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T02:34:11.029Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "template-setup",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "08561b49caaa7ead22f583ae1cabe9f15bf2895a98bed7a99df57a33b7430b8b",
+        "started_at":  "2026-11-27T01:56:19.148Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:58:36.649Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "4d37a621-617d-4885-8a77-a873ca991e51",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "2a5b3d337c251ac3b96c3a5085d62c3c8692e27d28eec896ed1a6b6305bfc440",
+        "started_at":  "2026-11-27T01:53:53.055Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:54:54.655Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "edfaf3f1-2fb5-44a5-b22e-e34a1333ae19",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "3a62e4836133ccfb7cd3901251e1914d29adc45af4c8760aa0a9385057b3a38e",
+        "started_at":  "2026-11-27T01:51:48.195Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:54:51.168Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "lax07",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "a52701c6-4645-43fa-a2d7-0fc41ffb8ab9",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "4f13892c19ac29af0d1e28e3b8207df0589599de0acc57996dd40af59e7d7ae2",
+        "started_at":  "2026-11-27T01:51:34.347Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:54:36.822Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "c2eedef9-3aeb-4d02-a05b-46f9d7c9e5b5",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "2fb9b56bf9d543fd6ac6ed5bed97993d986d6a54dc94a4c7da0bb5b600737117",
+        "started_at":  "2026-11-27T01:49:03.028Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:54:31.716Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc01",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "f0539881-2bfd-4fe5-b68b-6aac625033cc",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "2215be903e6f0333156f8d7f0002081df50b6f9e1c0669c3d8421d9a6476031a",
+        "started_at":  "2026-11-27T01:47:59.983Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:54:09.444Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "59e342e3-0af6-497d-96fc-0db6e67f1454",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "0240003dd229b106f934ebd1f40b0da400fdba06751c6b14195799c1289c381d",
+        "started_at":  "2026-11-27T01:47:59.905Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:54:06.375Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "b1a2c391-e508-444e-b50c-5fdbbc511424",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "fc3dd39486ae5dbb53ee5370f62ba694ac25cdf2c7b089a24703451a86ce25f2",
+        "started_at":  "2026-11-27T01:47:59.685Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:54:12.312Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "697c3807-2f9a-4af3-839a-f23fa3921dcd",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "fc05e799061559db5ed02381c2ab2a0d3ab65874f4cc9896e3dd59c432e47f99",
+        "started_at":  "2026-11-27T01:30:51.575Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:34:43.025Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc01",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "b549a840-c926-4637-b9d5-e7c0348e3862",
+        "image":  "cloudflare/debian-trixie",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "a89ec785080c287d9f96ea473348d913917fd6d5a863bfd82fab7754c0c30fd8",
+        "started_at":  "2026-11-27T01:28:24.193Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:34:18.115Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "lax09",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "b971161d-77bf-493c-b320-6f5b99a8204f",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    },
+    {
+        "id":  "a17802591336a8298cdc16b4b03af400cabe71888f4c12d69e51e0d7254ba3a5",
+        "started_at":  "2026-11-27T01:27:18.757Z",
+        "status":  {
+                       "state":  "failed",
+                       "updated_at":  "2026-11-27T01:34:13.245Z",
+                       "exit_code":  137
+                   },
+        "location":  {
+                         "name":  "sjc11",
+                         "region":  "WNAM"
+                     },
+        "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+        "name":  "45f1a385-c7c8-4570-bac5-1a4e41a876a7",
+        "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+        "configuration":  {
+                              "vcpu":  2,
+                              "memory":  8192,
+                              "disk":  16000
+                          }
+    }
+]

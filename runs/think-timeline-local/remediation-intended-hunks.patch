@@ -1,0 +1,164 @@
+diff --git a/src/agents/project-agent.ts b/src/agents/project-agent.ts
+index ba1ce66..784971a 100644
+--- a/src/agents/project-agent.ts
++++ b/src/agents/project-agent.ts
+@@ -17,7 +17,7 @@ import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilitie
+ import { startUtility } from "../utilities/service";
+ import { clinicalSkillEntries } from "../utilities/skill-files";
+ import { TASK_SKILLS } from "../tasks/skills";
+-import { digest, makeTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, XLSX_MIME } from "../utilities/timeline/think-workbook";
++import { makeTimelineWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, workbookIdentity } from "../utilities/timeline/think-workbook";
+ 
+ export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
+ const STALE_REQUEST_MS = 10 * 60_000;
+@@ -149,11 +151,13 @@ export class ProjectAgent extends Think<Env> {
+     const row = this.#activeFor(ctx.requestId);
+     if (isTimeline(row) && row) {
+       this.#checkTimeline(row);
+-      const sources = await stageTimeline(this.env, this.workspace, this.name, row.run_id).catch(async (error) => {
++      const sources = await stageTimeline(this.env, this.workspace, this.name, row.run_id).then((sources) => {
++        this.#checkTimeline(row);
++        return sources;
++      }).catch(async (error) => {
+         await this.#clearTimeline(row);
+         throw error;
+       });
+-      this.#checkTimeline(row);
+       const native = createAITools({ workspace: this.workspace, root: timelineRoot(row.run_id), readonly: true, read: { maxLines: 120, maxBytes: 6500, includeLineNumbers: true } });
+       return {
+         ...TIMELINE_PROFILE,
+@@ -173,26 +177,22 @@ export class ProjectAgent extends Think<Env> {
+               if (bound.run_id !== row.run_id) throw new Error("workbook tool is outside its booked request");
+               this.#checkTimeline(bound);
+               if (options.abortSignal?.aborted || this.#calls(bound.run_id).some((c) => c.state !== "usage")) throw new Error("workbook requires established usage and an active turn");
+-              const inputHash = await sha256(JSON.stringify(input));
++              const inputHash = await sha256(workbookIdentity(input));
+               const prior = this.#artifactRow(row.run_id);
+-              if (prior) {
+-                if (prior.input_hash !== inputHash || !prior.sha256) throw new Error("one workbook is allowed for this request");
++              if (prior && prior.input_hash !== inputHash) throw new Error("one workbook is allowed for this request");
++              if (prior?.sha256) {
+                 return { name: timelineName, sha256: prior.sha256, runId: row.run_id };
+               }
+               const bytes = await makeTimelineWorkbook(this.workspace, row.run_id, sources, input);
+-              if (this.#bound().run_id !== row.run_id) throw new Error("workbook request changed");
+-              if (options.abortSignal?.aborted) throw new Error("workbook request was interrupted");
+-              // Claim synchronously after validation and before the first storage await.
+-              const claim = this.#sql().exec<{ run_id: string }>("INSERT OR IGNORE INTO think_artifact (run_id, input_hash) VALUES (?, ?) RETURNING run_id", row.run_id, inputHash).toArray();
+-              if (!claim.length) throw new Error("a workbook already exists or is being saved");
+-              const hash = await digest(bytes.buffer);
+-              const key = timelineKey(this.name, row.run_id);
+-              await this.env.MIRA_FILES.put(key, bytes, { httpMetadata: { contentType: XLSX_MIME } });
+-              const saved = await this.env.MIRA_FILES.get(key);
+-              if (!saved || saved.size !== bytes.length || await digest(await saved.arrayBuffer()) !== hash) throw new Error("workbook read-back failed");
+-              if (this.#bound().run_id !== row.run_id) throw new Error("workbook request changed");
+-              this.#sql().exec("UPDATE think_artifact SET sha256 = ?, size = ? WHERE run_id = ?", hash, bytes.length, row.run_id);
+-              return { name: timelineName, sha256: hash, runId: row.run_id };
++              const checkActive = () => {
++                if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("workbook request was interrupted");
++              };
++              checkActive();
++              this.#sql().exec("INSERT OR IGNORE INTO think_artifact (run_id, input_hash) VALUES (?, ?)", row.run_id, inputHash);
++              if (this.#artifactRow(row.run_id)?.input_hash !== inputHash) throw new Error("a different workbook already claimed this request");
++              const saved = await saveTimelineWorkbook(this.env.MIRA_FILES, timelineKey(this.name, row.run_id), inputHash, async () => bytes, checkActive);
++              this.#sql().exec("UPDATE think_artifact SET sha256 = ?, size = ? WHERE run_id = ? AND sha256 IS NULL", saved.sha256, saved.size, row.run_id);
++              return { name: timelineName, sha256: saved.sha256, runId: row.run_id };
+             }
+           })
+         }
+@@ -239,16 +239,12 @@ export class ProjectAgent extends Think<Env> {
+   async #clearTimeline(row: Row) {
+     if (isTimeline(row)) await this.workspace.fs.rm(timelineRoot(row.run_id), { recursive: true, force: true }).catch(() => undefined);
+   }
+-  async timelineArtifact(runId: string) {
++  timelineArtifact(runId: string) {
+     const initial = this.#row("run_id = ?", runId);
+-    if (!initial || !isTimeline(initial) || initial.outcome !== "answered" || !initial.cost_known || initial.settle_kind !== "settle") return null;
++    if (!initial || !isTimeline(initial) || initial.outcome !== "answered" || !initial.cost_known || initial.settle_kind !== "settle" || !initial.exp_ack || !initial.case_ack) return null;
+     if (this.#calls(runId).some((call) => call.finish !== "completed")) return null;
+     const artifact = this.#artifactRow(runId);
+     if (!artifact?.sha256) return null;
+-    await this.#deliver(runId);
+-    const ledgers = await Promise.all([initial.exp_name, this.name].map((name) => this.env.CaseLedger.getByName(name).view())).catch(() => null);
+-    const cost = initial.cost_usd;
+-    if (cost === null || !ledgers?.every((ledger) => ledger.runs.some((r) => r.runId === runId && r.role === "think" && r.settled && !r.unreconciled && !r.uncertain && r.spentUsd === round(cost)))) return null;
+     return { name: timelineName, sha256: artifact.sha256, size: artifact.size };
+   }
+   #calls(runId: string): (CallRow & { finish: string | null; est_in: number; req: string | null; usageRaw: string | null })[] {
+@@ -377,7 +373,15 @@ export class ProjectAgent extends Think<Env> {
+       try {
+         const led = this.env.CaseLedger.getByName(name);
+         if (row.settle_kind === "release") await led.release(runId); // released | unknown_run | already_settled | refused_uncertain are all final answers
+-        else await led.settle(runId, { costUsd: row.cost_usd, started: true, outcome: row.outcome ?? "answered", ...(row.why ? { note: row.why.slice(0, 190) } : {}) });
++        else {
++          const result = await led.settle(runId, { costUsd: row.cost_usd, started: true, outcome: row.outcome ?? "answered", ...(row.why ? { note: row.why.slice(0, 190) } : {}) });
++          if (isTimeline(row) && result.applied === "unknown_run") continue;
++          if (isTimeline(row) && row.cost_usd !== null) {
++            const cost = round(row.cost_usd);
++            const state = await led.view();
++            if (!state.runs.some((r) => r.runId === runId && r.role === "think" && r.settled && !r.uncertain && !r.unreconciled && r.spentUsd === cost)) continue;
++          }
++        }
+         this.#sql().exec(`UPDATE think_req SET ${ackCol} = 1 WHERE run_id = ?`, runId);
+       } catch { /* not acknowledged: the next access (or the operator flush) delivers again */ }
+     }
+@@ -385,6 +389,10 @@ export class ProjectAgent extends Think<Env> {
+ 
+   /** Deliver every finished-but-undelivered settlement (bounded). Called on admission, on status reads and by the operator. */
+   async flushSettlements(): Promise<{ delivered: number; pending: number }> {
++    const active = this.#row("settle_kind IS NULL AND state = 'submitted' AND created_at <= ?", Date.now() - TIMELINE_PROFILE.durationMs);
++    if (active && isTimeline(active) && this.#finalize(active.run_id, "stale", "Timeline deadline passed without a terminal event")) {
++      await this.#clearTimeline(active);
++    }
+     const rows = this.#sql().exec<{ run_id: string }>("SELECT run_id FROM think_req WHERE settle_kind IS NOT NULL AND (exp_ack = 0 OR case_ack = 0) ORDER BY created_at LIMIT 20").toArray();
+     for (const r of rows) await this.#deliver(r.run_id);
+     const pending = this.#sql().exec<{ n: number }>("SELECT COUNT(*) AS n FROM think_req WHERE settle_kind IS NOT NULL AND (exp_ack = 0 OR case_ack = 0)").one().n;
+@@ -398,14 +406,16 @@ export class ProjectAgent extends Think<Env> {
+   async ask(text: string, idempotencyKey: string, task?: "timeline") {
+     const why = this.unavailableReason();
+     if (why) return { accepted: false as const, reason: why };
+-    if (task !== undefined && (task !== "timeline" || !timelineEnabled(this.env) || this.#modelId() !== "openai/gpt-6-luna")) return { accepted: false as const, reason: "Timeline task profile is not enabled for Luna" };
++    if (timelineEnabled(this.env) ? task !== "timeline" || this.#modelId() !== "openai/gpt-6-luna" : task !== undefined) {
++      return { accepted: false as const, reason: "request does not match the enabled Think profile" };
++    }
+     text = text.slice(0, 4000);
+     const key = idempotencyKey.slice(0, 80);
+     const hash = await sha256(task ? JSON.stringify([task, key, text]) : `${key}\n${text}`);
+     await this.flushSettlements().catch(() => undefined);
+     const s = this.#sql();
+     // ---- atomic claim (no await between the reads and the insert) ----
+-    const previous = this.#row("1 = 1");
++    const previous = this.#row("submission_id IS NOT NULL AND outcome IS NOT 'refused'");
+     if (previous && isTimeline(previous) !== (task === "timeline")) return { accepted: false as const, reason: "use a separate synthetic case for the Timeline task profile" };
+     const same = this.#row("idem_key = ?", key);
+     if (same) {
+@@ -440,7 +450,7 @@ export class ProjectAgent extends Think<Env> {
+       await X.create(expName, `Think experiment ${this.env.MIRA_THINK_EXPERIMENT_ID}`).catch(() => undefined); // exists after the first request
+       const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd }, { perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
+       if (!xr.ok) { s.exec("UPDATE think_req SET exp_reserved = 0 WHERE run_id = ?", runId); return await refuse(`experiment budget: ${xr.reason}`, false); }
+-      const res = await this.env.CaseLedger.getByName(this.name).reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, roleCapUsd: capUsd }, limitsOf(this.env));
++      const res = await this.env.CaseLedger.getByName(this.name).reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, roleCapUsd: capUsd, ...(task ? { task: "document-timeline" } : {}) }, limitsOf(this.env));
+       if (!res.ok) return await refuse(`budget: ${res.reason}`, true);
+     } catch (e) {
+       // A reservation call may or may not have landed: the intent flags stay set, so the release below (and any later flush) covers both ledgers.
+@@ -553,14 +563,18 @@ export class ProjectAgent extends Think<Env> {
+     const row = this.#row("submission_id = ? OR request_id = ?", id, id);
+     if (!s || !row) return s;
+     if (["completed", "aborted", "skipped", "error"].includes(String(s.status)) && !row.settle_kind) {
+-      this.#finalize(row.run_id, s.status === "error" ? "error" : s.status === "aborted" ? "aborted" : "answered");
++      const outcome = s.status === "error" || s.status === "aborted" || (isTimeline(row) && s.status === "skipped") ? s.status : "answered";
++      this.#finalize(row.run_id, outcome);
++      await this.#clearTimeline(row);
++    } else if (isTimeline(row) && !row.settle_kind && Date.now() >= row.created_at + TIMELINE_PROFILE.durationMs) {
++      await this.flushSettlements();
+     }
+     await this.#deliver(row.run_id).catch(() => undefined);
+     const outcome = await this.#outcome(row.run_id, s.messageId);
+     if (!isTimeline(row)) return { ...s, outcome };
+     const reply = s.messageId ? this.messages.find((m) => m.id === s.messageId)?.parts
+       .flatMap((part) => part.type === "text" ? [part.text] : []).join("\n").slice(0, 4000) : undefined;
+-    return { ...s, outcome, thinkRunId: row.run_id, reply, artifact: await this.timelineArtifact(row.run_id) };
++    return { ...s, outcome, thinkRunId: row.run_id, reply, artifact: this.timelineArtifact(row.run_id) };
+   }
+ 
+   /** Deterministic outcome for the user, derived from records (never from the model's prose): a parked proposal, an answer, an empty completion, a refusal or a failure. */

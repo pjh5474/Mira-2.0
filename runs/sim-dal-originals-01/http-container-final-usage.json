@@ -1,0 +1,11 @@
+﻿{
+    "observedAtUtc":  "2026-11-29T09:04:56.2463904Z",
+    "instanceId":  "74b132afe709f256786b23e498fd8f7acb9ab0f7ba14b574f9f6add0e35ed155",
+    "platformState":  "failed",
+    "platformExitCode":  137,
+    "platformElapsedSeconds":  58.160999999999994,
+    "usageResolved":  false,
+    "usage":  [
+
+              ]
+}

@@ -1,0 +1,74 @@
+{
+  "http": 200,
+  "body": {
+    "transcript": [
+      {
+        "role": "user",
+        "text": "Prepare an editable Document Timeline workbook for SIM-ORBIT. Distinguish protocol approval, effectiveness, and site implementation for the available versions. Using the registered sources, explain whether v2.0 was in use at SIM-K07 and SIM-K08 on 2034-04-24. Include evidence and unresolved questions in the workbook.",
+        "tools": []
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "tools": [
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"clinical-core\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"document-timeline\"}"
+          },
+          {
+            "name": "ls",
+            "state": "output-available",
+            "input": "{\"path\":\"/workspace\"}"
+          },
+          {
+            "name": "ls",
+            "state": "output-available",
+            "input": "{\"path\":\"/workspace/timeline-inputs/think-91cbfd3f-175c-4b7e-9324-a842ee61b893\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"/workspace/timeline-inputs/think-91cbfd3f-175c-4b7e-9324-a842ee61b893/sources.txt\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"/workspace/timeline-inputs/think-91cbfd3f-175c-4b7e-9324-a842ee61b893/source-01.txt\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"/workspace/timeline-inputs/think-91cbfd3f-175c-4b7e-9324-a842ee61b893/source-02.txt\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"/workspace/timeline-inputs/think-91cbfd3f-175c-4b7e-9324-a842ee61b893/source-03.txt\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"/workspace/timeline-inputs/think-91cbfd3f-175c-4b7e-9324-a842ee61b893/source-04.txt\"}"
+          },
+          {
+            "name": "buildTimelineWorkbook",
+            "state": "output-error",
+            "input": "{\"rows\":[{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K07\",\"role\":\"approved\",\"date\":\"2034-04-09\",\"qualification\":\"Study-level approval date; approval does not establish effectiveness or site implementation.\",\"evidence\":{\"source\":\"source-01.txt\",\"quote\":\"SIM-ORBIT protocol v2.0 approved 2034-04-09.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K08\",\"role\":\"approved\",\"date\":\"2034-04-09\",\"qualification\":\"Study-level approval date; approval does not establish effectiveness or site implementation.\",\"evidence\":{\"source\":\"source-01.txt\",\"quote\":\"SIM-ORBIT protocol v2.0 approved 2034-04-09.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K07\",\"role\":\"effective\",\"date\":\"2034-04-20\",\"qualification\":\"Study-level effective date; not a site implementation date.\",\"evidence\":{\"source\":\"source-04.txt\",\"quote\":\"Protocol version v2.0 was effective on 2034-04-20.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K08\",\"role\":\"effective\",\"date\":\"2034-04-20\",\"qualification\":\"Study-level effective date; not a site implementation date.\",\"evidence\":{\"source\":\"source-04.txt\",\"quote\":\"Protocol version v2.0 was effective on 2034-04-20.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K07\",\"role\":\"site implemented\",\"date\":\"2034-04-23\",\"qualification\":\"Register records implementation at this site; confirms v2.0 implementation before 2034-04-24, but does not itself confirm controlled-version status.\",\"evidence\":{\"source\":\"source-02.txt\",\"quote\":\"Site SIM-K07 implemented protocol v2.0 on 2034-04-23.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K08\",\"role\":\"site implemented\",\"date\":\"\",\"qualification\":\"No implementation date recorded in the register; blank is unknown, not zero. Cannot determine use on 2034-04-24.\",\"evidence\":{\"source\":\"source-02.txt\",\"quote\":\"Site SIM-K08 has no recorded implementation date for version 2.0 in this register.\"}},{\"family\":\"protocol\",\"version\":\"v1.0\",\"site\":\"SIM-K07\",\"role\":\"effective\",\"date\":\"2034-02-12\",\"qualification\":\"Study-level eff",
+            "error": "Invalid input for tool buildTimelineWorkbook: AI_TypeValidationError: Type validation failed: Value: {\"rows\":[{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K07\",\"role\":\"approved\",\"date\":\"2034-04-0"
+          },
+          {
+            "name": "buildTimelineWorkbook",
+            "state": "output-available",
+            "input": "{\"rows\":[{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K07\",\"role\":\"approved\",\"date\":\"2034-04-09\",\"qualification\":\"Study-level approval date; approval does not establish effectiveness or site implementation.\",\"evidence\":{\"source\":\"source-01.txt\",\"quote\":\"SIM-ORBIT protocol v2.0 approved 2034-04-09.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K08\",\"role\":\"approved\",\"date\":\"2034-04-09\",\"qualification\":\"Study-level approval date; approval does not establish effectiveness or site implementation.\",\"evidence\":{\"source\":\"source-01.txt\",\"quote\":\"SIM-ORBIT protocol v2.0 approved 2034-04-09.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K07\",\"role\":\"effective\",\"date\":\"2034-04-20\",\"qualification\":\"Study-level effective date; not a site implementation date.\",\"evidence\":{\"source\":\"source-04.txt\",\"quote\":\"Protocol version v2.0 was effective on 2034-04-20.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K08\",\"role\":\"effective\",\"date\":\"2034-04-20\",\"qualification\":\"Study-level effective date; not a site implementation date.\",\"evidence\":{\"source\":\"source-04.txt\",\"quote\":\"Protocol version v2.0 was effective on 2034-04-20.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K07\",\"role\":\"site implemented\",\"date\":\"2034-04-23\",\"qualification\":\"Register records implementation at this site; supports v2.0 in use by event date, not controlled-version confirmation.\",\"evidence\":{\"source\":\"source-02.txt\",\"quote\":\"Site SIM-K07 implemented protocol v2.0 on 2034-04-23.\"}},{\"family\":\"protocol\",\"version\":\"v2.0\",\"site\":\"SIM-K08\",\"role\":\"site implemented\",\"date\":\"Not recorded\",\"qualification\":\"No implementation date recorded in this register; cannot determine use on 2034-04-24.\",\"evidence\":{\"source\":\"source-02.txt\",\"quote\":\"Site SIM-K08 has no recorded implementation date for version 2.0 in this register.\"}},{\"family\":\"protocol\",\"version\":\"v1.0\",\"site\":\"SIM-K07\",\"role\":\"effective\",\"date\":\"2034-02-12\",\"qualification\":\"Study-level effective date; no site implementation date stat"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "timeUtc": "2026-11-28T13:12:33.418Z",
+  "path": "studio/case-e63e3271-6e52-4e9f-812c-8d61fb439f0e/think/think-91cbfd3f-175c-4b7e-9324-a842ee61b893/document-timeline.xlsx",
+  "http": 200,
+  "disposition": "unpublished experiment evidence",
+  "studioHttp": 404,
+  "etag": "\"e1d79b532a6446069a6fb7fe42a2636a\"",
+  "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "r2Hash": "8ab39bddc934e8a0efd03fa35cacecd9a87490bf3e3b9befdf139c35a57c647b",
+  "size": 6368,
+  "sha256": "8ab39bddc934e8a0efd03fa35cacecd9a87490bf3e3b9befdf139c35a57c647b",
+  "metadataHttp": 200,
+  "r2Size": 6368,
+  "sha256Verified": true,
+  "etagVerifiedAsMd5": true
+}

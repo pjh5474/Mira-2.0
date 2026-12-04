@@ -1,0 +1,24 @@
+{
+  "submissionId": "70e83a43-c64b-405b-99ea-f7497a5794e4",
+  "idempotencyKey": "b675d675-a3ed-4a94-84b7-10df24581df6",
+  "requestId": "70e83a43-c64b-405b-99ea-f7497a5794e4",
+  "status": "completed",
+  "createdAt": 1795873575150,
+  "startedAt": 1795873575167,
+  "completedAt": 1795873595447,
+  "messageId": "48eb03c8-9c0e-44f6-8a82-79fdaf83249f",
+  "outcome": {
+    "state": "answered",
+    "notice": "",
+    "proposals": []
+  },
+  "thinkRunId": "think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f",
+  "reply": "The editable **SIM-ORBIT Document Timeline workbook** was created: `document-timeline.xlsx`.\n\nIt distinguishes v2.0 approval (2034-04-09), study-level effectiveness (2034-04-20), and site implementation. Based on the registered sources, v2.0 was implemented at SIM-K07 on 2034-04-23, supporting use there on 2034-04-24; confirm the register is authoritative and that no conflicting record exists. For SIM-K08, the register gives no v2.0 implementation date, so whether it was in use on 2034-04-24 cannot be determined. The workbook includes source quotes and open questions.",
+  "artifact": {
+    "name": "document-timeline.xlsx",
+    "sha256": "95103cc75a236429834021fc685647584776b7045ddfa4d9ff8b8f7e48e02eee",
+    "size": 6466,
+    "partial": false,
+    "downloadPath": "/api/studio/cases/case-b0d3eae3-8db7-4c31-9c39-76fc2246ac80/runs/think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f/artifacts/document-timeline.xlsx"
+  }
+}

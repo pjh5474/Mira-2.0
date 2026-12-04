@@ -1,0 +1,51 @@
+﻿{
+    "commit":  "8904b96dbba067261f4cc28d125454fe4349ee7b",
+    "experiment":  "sim-dal-recovery-01",
+    "caseId":  "case-3658c3bf-b4e1-4b64-a3de-1c07abbd2c43",
+    "title":  "SIM-DAL recovery",
+    "readerImage":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+    "files":  [
+                  {
+                      "name":  "dal-release-memo.pdf",
+                      "sha256":  "0f3d34213f586d9e321ccecf2bf5e05b9b781cdcfe3e7eaf353221544f601f85",
+                      "size":  766,
+                      "rereadVerified":  true
+                  },
+                  {
+                      "name":  "dal-sponsor-release-table.pdf",
+                      "sha256":  "f54df466d5b4ab7d326d07ae6908c1122ebdbc03a408365969941340bd82bac8",
+                      "size":  1201,
+                      "rereadVerified":  true
+                  },
+                  {
+                      "name":  "dal-handover.docx",
+                      "sha256":  "c3896c30fb7487d4c13db9caceae3c5548a7fe3764b6f5e40272ceeaad1d7324",
+                      "size":  987,
+                      "rereadVerified":  true
+                  },
+                  {
+                      "name":  "dal-register.xlsx",
+                      "sha256":  "6ed0341994dae6804fa22352477312ca3143ee57bd6645c71cc1a5a3b158e209",
+                      "size":  3199,
+                      "rereadVerified":  true
+                  }
+              ],
+    "priorPreflightReused":  true,
+    "echoChecks":  [
+                       {
+                           "version":  "cea94107-b742-489a-a2dc-a142836dc768",
+                           "runtime":  "echo",
+                           "readerImage":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                           "previousPreflightInstance":  "3fa82c7d2ec30a7a28910a106835edc05ae00876a38b8b7fa203680f61e2a722",
+                           "atUtc":  "2026-11-29T14:37:43.9302847+00:00"
+                       },
+                       {
+                           "version":  "cea94107-b742-489a-a2dc-a142836dc768",
+                           "runtime":  "echo",
+                           "readerImage":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                           "previousPreflightInstance":  "3fa82c7d2ec30a7a28910a106835edc05ae00876a38b8b7fa203680f61e2a722",
+                           "atUtc":  "2026-11-29T14:37:44.1410976+00:00"
+                       }
+                   ],
+    "atUtc":  "2026-11-29T14:40:18.7173541+00:00"
+}

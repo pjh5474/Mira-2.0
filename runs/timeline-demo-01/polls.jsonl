@@ -1,0 +1,13 @@
+{"utc":"2026-11-28T13:09:00.942Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":4899}
+{"utc":"2026-11-28T13:09:02.640Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":6597}
+{"utc":"2026-11-28T13:09:04.402Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":8359}
+{"utc":"2026-11-28T13:09:06.151Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":10108}
+{"utc":"2026-11-28T13:09:07.850Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":11807}
+{"utc":"2026-11-28T13:09:09.611Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":13568}
+{"utc":"2026-11-28T13:09:11.340Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":15297}
+{"utc":"2026-11-28T13:09:13.080Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":17037}
+{"utc":"2026-11-28T13:09:14.811Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":18768}
+{"utc":"2026-11-28T13:09:16.512Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":20469}
+{"utc":"2026-11-28T13:09:18.259Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":22216}
+{"utc":"2026-11-28T13:09:20.151Z","http":200,"state":"in_progress","sdkStatus":"running","elapsedMs":24108}
+{"utc":"2026-11-28T13:09:21.850Z","http":200,"state":"failed","sdkStatus":"error","elapsedMs":25807}

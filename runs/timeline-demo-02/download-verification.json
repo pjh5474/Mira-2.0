@@ -1,0 +1,12 @@
+{
+  "utc": "2026-11-28T13:46:37.548Z",
+  "http": 200,
+  "name": "document-timeline.xlsx",
+  "size": 6466,
+  "sha256": "95103cc75a236429834021fc685647584776b7045ddfa4d9ff8b8f7e48e02eee",
+  "headerHash": "95103cc75a236429834021fc685647584776b7045ddfa4d9ff8b8f7e48e02eee",
+  "runHistoryHash": "95103cc75a236429834021fc685647584776b7045ddfa4d9ff8b8f7e48e02eee",
+  "terminalHash": "95103cc75a236429834021fc685647584776b7045ddfa4d9ff8b8f7e48e02eee",
+  "downloadPath": "/api/studio/cases/case-b0d3eae3-8db7-4c31-9c39-76fc2246ac80/runs/think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f/artifacts/document-timeline.xlsx",
+  "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+}

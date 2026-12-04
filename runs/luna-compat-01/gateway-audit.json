@@ -1,0 +1,41 @@
+{
+  "ownerConfirmed": {
+    "provider": "openai",
+    "alias": "default",
+    "requireProviderCredentials": true,
+    "payloadLogging": false,
+    "responseCaching": false,
+    "automaticRetries": false
+  },
+  "settingsReadStatus": 403,
+  "cloudflareByokOnly": null,
+  "calls": [
+    {
+      "gatewayLogId": "01a21f9c-f423-766d-8c9f-b93b226291fe",
+      "providerRequestId": "req_79171966bac64ae9a86dabc82dc067c6",
+      "status": 403,
+      "provider": null,
+      "model": null,
+      "credentialSource": null,
+      "alias": null
+    },
+    {
+      "gatewayLogId": "01a21f9d-2518-72c3-9b4b-7a562cbfbb17",
+      "providerRequestId": "req_a47cdd54bb1d444781719aebf7096d90",
+      "status": 403,
+      "provider": null,
+      "model": null,
+      "credentialSource": null,
+      "alias": null
+    },
+    {
+      "gatewayLogId": "01a21f9d-6abe-724b-893e-d1aadaf94817",
+      "providerRequestId": "req_177828bf51874fa992755fee23a0aad9",
+      "status": 403,
+      "provider": null,
+      "model": null,
+      "credentialSource": null,
+      "alias": null
+    }
+  ]
+}

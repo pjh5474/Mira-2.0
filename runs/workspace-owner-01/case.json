@@ -1,0 +1,134 @@
+{
+  "observedUtc": "2026-11-28T16:28:03.881Z",
+  "http": 200,
+  "body": {
+    "id": "case-cfd2ab90-5792-412e-983f-75400a87a83e",
+    "title": "SIM-HARBOR",
+    "createdAt": 1795882361030,
+    "files": [
+      {
+        "name": "harbor-startup-memo.pdf",
+        "size": 1375,
+        "sha256": "b272cf8a105dc0a070059810de9fb199b39a13627fa7d91fc9f1106c8942bb5d",
+        "role": "reference",
+        "at": 1795882371194,
+        "ackId": "cd531b5e-396e-4dd6-baf4-3a666653b7d6",
+        "access": "prepared",
+        "representation": {
+          "sha256": "178dee977c441cf237e180733ea23b4a2bd15a7224600efec1b051497c1804d5",
+          "size": 524,
+          "reader": "Prepared synthetic source transcription",
+          "locations": "Page 1, Study-level release conditions",
+          "limitations": "Verbatim text in reading order. Page design and line positions are omitted."
+        }
+      },
+      {
+        "name": "harbor-readiness-register.xlsx",
+        "size": 3555,
+        "sha256": "996c834a32ce492c21b83bb8ff7e349b1660e8836e5df388d7b753b8f32b9593",
+        "role": "reference",
+        "at": 1795882382765,
+        "ackId": "f288da97-ca7c-400f-a5f5-89ed1bf4ce20",
+        "access": "prepared",
+        "representation": {
+          "sha256": "48cca8ef37d26dbeab61a39c89bed780ba65d283d48e1e9f3dd0075bd0c358d7",
+          "size": 862,
+          "reader": "Prepared synthetic source transcription",
+          "locations": "Readiness register!A1:F8",
+          "limitations": "Values only in sheet order. Dates are displayed in ISO format. No formulas, comments or hidden sheets are represented."
+        }
+      },
+      {
+        "name": "harbor-startup-handover.docx",
+        "size": 1293,
+        "sha256": "4b8530687d5993cc82dbae557e38c224b19a7530f4369fd30c02ae5e01193d00",
+        "role": "reference",
+        "at": 1795882383582,
+        "ackId": "f288da97-ca7c-400f-a5f5-89ed1bf4ce20",
+        "access": "prepared",
+        "representation": {
+          "sha256": "b28732fd641994030793dec492803cc8a09c2d31d4c28df00685271bd0695667",
+          "size": 721,
+          "reader": "Prepared synthetic source transcription",
+          "locations": "Body sections Site HBR-014, Site HBR-027 and Sponsor activation",
+          "limitations": "Body text in reading order. Typography and pagination are omitted."
+        }
+      }
+    ],
+    "acks": [
+      {
+        "at": 1795882370225,
+        "expiresAt": 1795884170225,
+        "remaining": 19
+      },
+      {
+        "at": 1795882381717,
+        "expiresAt": 1795884181717,
+        "remaining": 18
+      },
+      {
+        "at": 1795882392599,
+        "expiresAt": 1795884192599,
+        "remaining": 17
+      }
+    ],
+    "budget": {
+      "perCaseUsd": 2,
+      "spentUsd": 0.00359,
+      "reservedUsd": 0,
+      "remainingUsd": 1.99641,
+      "unreconciled": false,
+      "estimate": true
+    },
+    "runs": [
+      {
+        "runId": "think-e12b4b3f-d29b-464c-87af-e4c5fefe9cf6",
+        "role": "think",
+        "status": "unknown",
+        "finished": true,
+        "ledger": {
+          "runId": "think-e12b4b3f-d29b-464c-87af-e4c5fefe9cf6",
+          "role": "think",
+          "label": "request:think-e12b4b3f-d29b-464c-87af-e4c5fefe9cf6",
+          "task": "clinical-workspace",
+          "startedAt": 1795882401903,
+          "reservedUsd": 0.1,
+          "spentUsd": 0.001193,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        "artifacts": []
+      },
+      {
+        "runId": "think-b3a6850a-a303-4768-ad6a-0febccb2c9c2",
+        "role": "think",
+        "status": "collected",
+        "finished": true,
+        "ledger": {
+          "runId": "think-b3a6850a-a303-4768-ad6a-0febccb2c9c2",
+          "role": "think",
+          "label": "request:think-b3a6850a-a303-4768-ad6a-0febccb2c9c2",
+          "task": "clinical-workspace",
+          "startedAt": 1795882441238,
+          "reservedUsd": 0.1,
+          "spentUsd": 0.002397,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        "artifacts": [
+          {
+            "name": "workbook.xlsx",
+            "sha256": "2c765a70a09190b5f79dcdda5a2819cab9c78ec3329a15afa3c56836c186bfff",
+            "size": 6467,
+            "partial": false,
+            "downloadPath": "/api/studio/cases/case-cfd2ab90-5792-412e-983f-75400a87a83e/runs/think-b3a6850a-a303-4768-ad6a-0febccb2c9c2/artifacts/workbook.xlsx"
+          }
+        ]
+      }
+    ]
+  }
+}

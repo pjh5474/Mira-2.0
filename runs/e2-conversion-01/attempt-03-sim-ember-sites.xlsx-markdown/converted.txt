@@ -1,0 +1,12 @@
+# sim-ember-sites.xlsx
+
+## North
+
+| Study     | Site ID | Version | Effective date | Measure A | Measure B | Total | Note |
+|-----------|---------|---------|----------------|-----------|-----------|-------|------|
+| SIM-EMBER | 0007    | v3.0    | 49139          | 17        | 26        | 43    |      |
+## South
+
+| Study     | Site ID | Version | Effective date | Measure A | Measure B | Total | Note          |
+|-----------|---------|---------|----------------|-----------|-----------|-------|---------------|
+| SIM-EMBER | 0007    | v3.1    | 49147          | 9         | 12        | 21    | Training only |

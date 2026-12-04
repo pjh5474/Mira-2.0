@@ -1,0 +1,101 @@
+{
+  "checkedAt": "2026-11-28T00:48:06.839Z",
+  "parkedApproval": {
+    "executionId": "actpause_651d72ca-7a2f-4dda-a0c1-9f2d9e4b88ba",
+    "input": {
+      "utilityId": "document-timeline",
+      "intent": "inventory",
+      "fileIds": [
+        "f1-08428697",
+        "f2-c6ec71f1",
+        "f3-447fb8a8",
+        "f4-236aadd4"
+      ]
+    }
+  },
+  "experimentRuns": [
+    {
+      "runId": "think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "role": "think",
+      "label": "request:think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+      "startedAt": 1795826708656,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000746,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    },
+    {
+      "runId": "think-d9b67396-2605-4b7a-8bf7-5f1b0ee43d41",
+      "role": "think",
+      "label": "request:think-d9b67396-2605-4b7a-8bf7-5f1b0ee43d41",
+      "startedAt": 1795826721347,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000218,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    },
+    {
+      "runId": "think-af2a4367-fd94-45da-adde-2ba679479dd8",
+      "role": "think",
+      "label": "request:think-af2a4367-fd94-45da-adde-2ba679479dd8",
+      "startedAt": 1795826739239,
+      "reservedUsd": 0.03,
+      "spentUsd": 0.000413,
+      "settled": true,
+      "unreconciled": false,
+      "outcome": "answered",
+      "uncertain": false
+    }
+  ],
+  "caseRuns": [
+    {
+      "caseId": "case-a1365a10-424b-4e99-a26d-3477ca323b31",
+      "row": {
+        "runId": "think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+        "role": "think",
+        "label": "request:think-cd6deb4a-721f-4223-b769-dd7bcf6d6d52",
+        "startedAt": 1795826708774,
+        "reservedUsd": 0.03,
+        "spentUsd": 0.000746,
+        "settled": true,
+        "unreconciled": false,
+        "outcome": "answered",
+        "uncertain": false
+      }
+    },
+    {
+      "caseId": "case-5490d311-d582-4554-a65a-1199e189369c",
+      "row": {
+        "runId": "think-d9b67396-2605-4b7a-8bf7-5f1b0ee43d41",
+        "role": "think",
+        "label": "request:think-d9b67396-2605-4b7a-8bf7-5f1b0ee43d41",
+        "startedAt": 1795826721378,
+        "reservedUsd": 0.03,
+        "spentUsd": 0.000218,
+        "settled": true,
+        "unreconciled": false,
+        "outcome": "answered",
+        "uncertain": false
+      }
+    },
+    {
+      "caseId": "case-1e190634-81fe-4d35-aa75-10227f902eb8",
+      "row": {
+        "runId": "think-af2a4367-fd94-45da-adde-2ba679479dd8",
+        "role": "think",
+        "label": "request:think-af2a4367-fd94-45da-adde-2ba679479dd8",
+        "startedAt": 1795826739306,
+        "reservedUsd": 0.03,
+        "spentUsd": 0.000413,
+        "settled": true,
+        "unreconciled": false,
+        "outcome": "answered",
+        "uncertain": false
+      }
+    }
+  ]
+}

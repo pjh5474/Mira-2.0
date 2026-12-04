@@ -1,0 +1,195 @@
+﻿{
+    "observedAtUtc":  "2026-11-29T11:37:47.8812727+00:00",
+    "record":  {
+                   "caseId":  "case-436d84aa-c2dc-42b8-b49b-48f9078d0996",
+                   "instanceId":  "3fa82c7d2ec30a7a28910a106835edc05ae00876a38b8b7fa203680f61e2a722",
+                   "startedAt":  1795952192618,
+                   "deadlineAt":  1795952312618,
+                   "maxAllocationSeconds":  121,
+                   "outcome":  "completed",
+                   "reads":  [
+                                 {
+                                     "name":  "dal-release-memo.pdf",
+                                     "sha256":  "0f3d34213f586d9e321ccecf2bf5e05b9b781cdcfe3e7eaf353221544f601f85",
+                                     "input":  {
+                                                   "source":  "document-01",
+                                                   "page":  1
+                                               },
+                                     "result":  {
+                                                    "location":  "Page 1",
+                                                    "text":  "SIM-DAL: synthetic sponsor release memo\nSite DAL-021 requires written sponsor release.\n\nTarget dates do not establish completion.",
+                                                    "limitations":  "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+                                                    "truncated":  false,
+                                                    "initializationMs":  7706,
+                                                    "stagingMs":  159,
+                                                    "processingMs":  152
+                                                }
+                                 },
+                                 {
+                                     "name":  "dal-sponsor-release-table.pdf",
+                                     "sha256":  "f54df466d5b4ab7d326d07ae6908c1122ebdbc03a408365969941340bd82bac8",
+                                     "input":  {
+                                                   "source":  "document-02",
+                                                   "page":  1,
+                                                   "table":  1
+                                               },
+                                     "result":  {
+                                                    "location":  "Page 1, detected table 1",
+                                                    "text":  "Site | Release evidence required\nDAL-021 | Written sponsor release",
+                                                    "limitations":  "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here. Table structure is estimated.",
+                                                    "truncated":  false,
+                                                    "initializationMs":  0,
+                                                    "stagingMs":  142,
+                                                    "processingMs":  140
+                                                }
+                                 },
+                                 {
+                                     "name":  "dal-handover.docx",
+                                     "sha256":  "c3896c30fb7487d4c13db9caceae3c5548a7fe3764b6f5e40272ceeaad1d7324",
+                                     "input":  {
+                                                   "source":  "document-03",
+                                                   "block":  1
+                                               },
+                                     "result":  {
+                                                    "location":  "Body blocks 1â3",
+                                                    "text":  "Block 1: SIM-DAL ê°ì ì¤ë¹ ì¸ê³\nBlock 2: ê¸°ê´ DAL-021 êµì¡ê¸°ë¡ íì¸ì´ íìí©ëë¤.\nBlock 3: [table]",
+                                                    "limitations":  "Main document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included.",
+                                                    "truncated":  false,
+                                                    "initializationMs":  0,
+                                                    "stagingMs":  165,
+                                                    "processingMs":  104
+                                                }
+                                 },
+                                 {
+                                     "name":  "dal-handover.docx",
+                                     "sha256":  "c3896c30fb7487d4c13db9caceae3c5548a7fe3764b6f5e40272ceeaad1d7324",
+                                     "input":  {
+                                                   "source":  "document-03",
+                                                   "table":  1
+                                               },
+                                     "result":  {
+                                                    "location":  "Body table 1",
+                                                    "text":  "R1C1: ê°ì ì¤ë¹ ìí | R1C2: merged with R1C1\nR2C1: êµì¡ ê¸°ë¡ | R2C2: ë¯¸íì¸",
+                                                    "limitations":  "Main document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included. Merge aliases refer to the originating cell.",
+                                                    "truncated":  false,
+                                                    "initializationMs":  0,
+                                                    "stagingMs":  0,
+                                                    "processingMs":  86
+                                                }
+                                 },
+                                 {
+                                     "name":  "dal-register.xlsx",
+                                     "sha256":  "6ed0341994dae6804fa22352477312ca3143ee57bd6645c71cc1a5a3b158e209",
+                                     "input":  {
+                                                   "source":  "document-04",
+                                                   "sheet":  "ê°ìëì¥",
+                                                   "range":  "A2:G2"
+                                               },
+                                     "result":  {
+                                                    "location":  "ê°ìëì¥!A2:G2",
+                                                    "text":  "A2 [text]: DAL-021\nB2 [text]: êµì¡ê¸°ë¡ ë¯¸íì¸\nC2 [date/time]: 2036-06-17T00:00:00\nD2 [number]: 2\nE2 [number]: 1\nF2 [formula]: ==SUM(D2:E2) | stored result: None\nG2 [number]: None",
+                                                    "limitations":  "Excel cells. Formulas are not recalculated. A stored result can be missing or stale. Formats, charts and comments are not rendered.",
+                                                    "truncated":  false,
+                                                    "cells":  [
+                                                                  {
+                                                                      "cell":  "A2",
+                                                                      "type":  "text",
+                                                                      "value":  "DAL-021"
+                                                                  },
+                                                                  {
+                                                                      "cell":  "B2",
+                                                                      "type":  "text",
+                                                                      "value":  "êµì¡ê¸°ë¡ ë¯¸íì¸"
+                                                                  },
+                                                                  {
+                                                                      "cell":  "C2",
+                                                                      "type":  "date/time",
+                                                                      "value":  "2036-06-17T00:00:00"
+                                                                  },
+                                                                  {
+                                                                      "cell":  "D2",
+                                                                      "type":  "number",
+                                                                      "value":  2
+                                                                  },
+                                                                  {
+                                                                      "cell":  "E2",
+                                                                      "type":  "number",
+                                                                      "value":  1
+                                                                  },
+                                                                  {
+                                                                      "cell":  "F2",
+                                                                      "type":  "formula",
+                                                                      "value":  null,
+                                                                      "formula":  "==SUM(D2:E2)",
+                                                                      "cached":  null
+                                                                  },
+                                                                  {
+                                                                      "cell":  "G2",
+                                                                      "type":  "number",
+                                                                      "value":  null
+                                                                  }
+                                                              ],
+                                                    "initializationMs":  0,
+                                                    "stagingMs":  142,
+                                                    "processingMs":  157
+                                                }
+                                 }
+                             ],
+                   "readerImage":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                   "toolchainVerified":  true,
+                   "noEgressConfigured":  true,
+                   "parserPrivilegesVerified":  true,
+                   "stagingVerified":  true,
+                   "stoppedAt":  1795952201678,
+                   "finishedAt":  1795952201678
+               },
+    "instance":  {
+                     "id":  "3fa82c7d2ec30a7a28910a106835edc05ae00876a38b8b7fa203680f61e2a722",
+                     "started_at":  "2026-11-29T11:36:35.83Z",
+                     "status":  {
+                                    "state":  "failed",
+                                    "updated_at":  "2026-11-29T11:36:41.587Z",
+                                    "exit_code":  137
+                                },
+                     "location":  {
+                                      "name":  "hkg12",
+                                      "region":  "APAC"
+                                  },
+                     "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+                     "name":  "reader-preflight-sim-dal-image-01",
+                     "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                     "configuration":  {
+                                           "vcpu":  2,
+                                           "memory":  8192,
+                                           "disk":  16000
+                                       }
+                 },
+    "newPlacements":  [
+                          {
+                              "id":  "3fa82c7d2ec30a7a28910a106835edc05ae00876a38b8b7fa203680f61e2a722",
+                              "started_at":  "2026-11-29T11:36:35.83Z",
+                              "status":  {
+                                             "state":  "failed",
+                                             "updated_at":  "2026-11-29T11:36:41.587Z",
+                                             "exit_code":  137
+                                         },
+                              "location":  {
+                                               "name":  "hkg12",
+                                               "region":  "APAC"
+                                           },
+                              "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+                              "name":  "reader-preflight-sim-dal-image-01",
+                              "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                              "configuration":  {
+                                                    "vcpu":  2,
+                                                    "memory":  8192,
+                                                    "disk":  16000
+                                                }
+                          }
+                      ],
+    "listedPlacements":  50,
+    "analysisReadable":  true,
+    "usage":  [
+
+              ]
+}

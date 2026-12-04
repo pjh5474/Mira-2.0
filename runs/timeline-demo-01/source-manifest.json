@@ -1,0 +1,22 @@
+[
+  {
+    "name": "approval.txt",
+    "size": 120,
+    "sha256": "7b4da3b334cccaa0dcb9b8184cd985d0154cc13783e39862a0ddd856ce26213b"
+  },
+  {
+    "name": "implementation.md",
+    "size": 179,
+    "sha256": "d646a52f2a3d61463e842a55bd2851192ff26539e8687bd7e626d85a3861c200"
+  },
+  {
+    "name": "protocol-v1.md",
+    "size": 159,
+    "sha256": "e24918ed318ac5422adde1924523394c718915174e47e03420bd93d76705fd6d"
+  },
+  {
+    "name": "protocol-v2.md",
+    "size": 163,
+    "sha256": "24ab119478da10a177c300d431803977efbda90ec7b9d52c8fc097b42cbb7d15"
+  }
+]

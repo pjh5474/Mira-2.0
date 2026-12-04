@@ -1,0 +1,33 @@
+﻿{
+    "baseline":  "2006514970b7e9ff2e93c95f1112cd27d5f22731",
+    "authorizedCaseId":  "case-436d84aa-c2dc-42b8-b49b-48f9078d0996",
+    "emptyReservation":  true,
+    "statusChecks":  [
+                         {
+                             "atUtc":  "2026-11-29T09:00:25.5033213Z",
+                             "version":  "e43bbbf9-9b24-42e2-ace6-86d4c23a7a27",
+                             "runtime":  "echo",
+                             "flags":  {
+                                           "runtime":  "echo",
+                                           "paid":  "false",
+                                           "think":  "false"
+                                       },
+                             "timeline":  false,
+                             "workspace":  false,
+                             "originals":  false
+                         },
+                         {
+                             "atUtc":  "2026-11-29T09:00:33.6474678Z",
+                             "version":  "e43bbbf9-9b24-42e2-ace6-86d4c23a7a27",
+                             "runtime":  "echo",
+                             "flags":  {
+                                           "runtime":  "echo",
+                                           "paid":  "false",
+                                           "think":  "false"
+                                       },
+                             "timeline":  false,
+                             "workspace":  false,
+                             "originals":  false
+                         }
+                     ]
+}

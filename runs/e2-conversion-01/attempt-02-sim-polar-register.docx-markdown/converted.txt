@@ -1,0 +1,13 @@
+# sim-polar-register.docx
+
+Synthetic Version and Date Register
+
+Fictional study SIM-POLAR. This register is a conversion test fixture.
+
+| Source record         | Controlled dates |               |                                |
+| --------------------- | ---------------- | ------------- | ------------------------------ |
+| Record                | Version          | Approval date | Effective date                 |
+| Site guide East       | v2.0             | 2034-06-03    | 2034-06-12                     |
+| Site guide East Annex | v2.1             | 2034-06-05    | 2034-06-18[\[1\]](#footnote-1) |
+
+1. The effective date applies only to the East Annex. [↑](#footnote-ref-1)

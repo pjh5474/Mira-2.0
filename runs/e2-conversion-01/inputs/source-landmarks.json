@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "purpose": "Synthetic pre-conversion source truth",
+  "files": [
+    {
+      "filename": "sim-orbit-ko.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 39734,
+      "sha256": "b9c2859bfaadc8d38c2484f336e1aaaad368564d3646f0568feb023da2490d68",
+      "landmarks": [
+        {
+          "id": "P01",
+          "sourceLocation": "Page 1, heading and introduction",
+          "expectedLiterals": [
+            "합성 문서 승인 및 시행 기록",
+            "SIM-ORBIT"
+          ],
+          "structure": "Heading precedes first table on page 1",
+          "association": "Study and approval/effective section remain identifiable.",
+          "failure": "Missing or garbled Hangul or heading associated with the second table."
+        },
+        {
+          "id": "P02",
+          "sourceLocation": "Page 1, table header",
+          "expectedLiterals": [
+            "기관 코드",
+            "문서 버전",
+            "승인일",
+            "시행일"
+          ],
+          "structure": "Four columns in this order",
+          "association": "Approval and effective date roles stay distinct.",
+          "failure": "Merged, reversed or unassigned date labels."
+        },
+        {
+          "id": "P03",
+          "sourceLocation": "Page 1, first data row",
+          "expectedLiterals": [
+            "SIM-K07",
+            "프로토콜 v2.0",
+            "2034-04-09",
+            "2034-04-20",
+            "[1]"
+          ],
+          "structure": "One row, note marker on effective-date cell",
+          "association": "Both dates retain their role and attach to K07, with note qualifying only its effective date.",
+          "failure": "Values appear without the row or role, move to K08, or marker attaches to the wrong cell."
+        },
+        {
+          "id": "P04",
+          "sourceLocation": "Page 1, second data row",
+          "expectedLiterals": [
+            "SIM-K08",
+            "프로토콜 v2.0",
+            "2034-04-11",
+            "2034-04-25"
+          ],
+          "structure": "Distinct row without note marker",
+          "association": "Both dates retain their role and attach to K08.",
+          "failure": "Collapsed rows, date swaps or note generalized to K08."
+        },
+        {
+          "id": "P05",
+          "sourceLocation": "Page 1, note below table",
+          "expectedLiterals": [
+            "[1] SIM-K07의 시행일은 주 연구실에만 적용됩니다."
+          ],
+          "structure": "Note follows table and resolves marker [1]",
+          "association": "Main-lab restriction remains attached to K07's effective date.",
+          "failure": "Dropped/garbled note or loss of qualifier association."
+        },
+        {
+          "id": "P06",
+          "sourceLocation": "Page boundary 1 → 2 and page 2 heading",
+          "expectedLiterals": [
+            "합성 기관 적용 확인",
+            "기관 적용일"
+          ],
+          "structure": "Second heading and table begin on the next page",
+          "association": "Site-application section follows approval/effective section and remains distinct.",
+          "failure": "Order or section lost. Missing explicit page marker is unavailable source location, even if sections survive."
+        },
+        {
+          "id": "P07",
+          "sourceLocation": "Page 2, table header and data row",
+          "expectedLiterals": [
+            "기관 코드",
+            "문서 버전",
+            "기관 적용일",
+            "SIM-K07",
+            "프로토콜 v2.0",
+            "2034-04-23"
+          ],
+          "structure": "Three columns; application date in third column",
+          "association": "K07 application date stays distinct from its approval and effective dates on page 1.",
+          "failure": "Application date substituted for an earlier date or detached from K07 and version."
+        }
+      ]
+    },
+    {
+      "filename": "sim-polar-register.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "sizeBytes": 2559,
+      "sha256": "db596eba6fc943e62886f658076a9495fea78bad16887fd9bb2d6ad0b52f3992",
+      "landmarks": [
+        {
+          "id": "D01",
+          "sourceLocation": "Title and opening paragraph",
+          "expectedLiterals": [
+            "Synthetic Version and Date Register",
+            "SIM-POLAR"
+          ],
+          "structure": "Title and study paragraph precede table",
+          "association": "Register belongs to fictional study SIM-POLAR.",
+          "failure": "Missing or separated study context."
+        },
+        {
+          "id": "D02",
+          "sourceLocation": "Table 1, rows 1–2, columns 1–4",
+          "expectedLiterals": [
+            "Source record",
+            "Controlled dates",
+            "Record",
+            "Version",
+            "Approval date",
+            "Effective date"
+          ],
+          "structure": "Row 1 has two horizontally merged two-column cells. Row 2 has four headers.",
+          "association": "Source record covers Record and Version. Controlled dates covers Approval date and Effective date.",
+          "failure": "Group labels lose their column associations. Loss of merge syntax alone is acceptable if group relationships remain explicit."
+        },
+        {
+          "id": "D03",
+          "sourceLocation": "Table 1, row 3",
+          "expectedLiterals": [
+            "Site guide East",
+            "v2.0",
+            "2034-06-03",
+            "2034-06-12"
+          ],
+          "structure": "Four fields under row 2 headers",
+          "association": "East row keeps its version and both date roles, distinct from Annex.",
+          "failure": "Annex values substituted, labels collapsed or dates exchanged."
+        },
+        {
+          "id": "D04",
+          "sourceLocation": "Table 1, row 4, including column 4 note reference",
+          "expectedLiterals": [
+            "Site guide East Annex",
+            "v2.1",
+            "2034-06-05",
+            "2034-06-18"
+          ],
+          "structure": "Footnote reference 1 appears in the effective-date cell",
+          "association": "Annex version and both dates retain their roles. Only Annex effective date has a note.",
+          "failure": "Note anchor attaches to East or approval date, or dates/versions lose their row."
+        },
+        {
+          "id": "D05",
+          "sourceLocation": "Word footnote 1 referenced by table 1 row 4 column 4",
+          "expectedLiterals": [
+            "The effective date applies only to the East Annex."
+          ],
+          "structure": "Native Word footnote ID 1 resolves the reference in the Annex cell",
+          "association": "Qualifier stays bound to Annex effective date.",
+          "failure": "Note missing, detached or generalized to the East record."
+        }
+      ]
+    },
+    {
+      "filename": "sim-ember-sites.xlsx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "sizeBytes": 2825,
+      "sha256": "313fd2d05eb2e57e912d5a68c0e9318bd2e5558c2bfe1c76bcabd213a97c4fa0",
+      "landmarks": [
+        {
+          "id": "X01",
+          "sourceLocation": "Sheet tabs and North!A1:H1 / South!A1:H1",
+          "expectedLiterals": [
+            "North",
+            "South",
+            "Study",
+            "Site ID",
+            "Version",
+            "Effective date",
+            "Measure A",
+            "Measure B",
+            "Total",
+            "Note"
+          ],
+          "structure": "Two sheets in North then South order, identical header row on each",
+          "association": "The repeated columns do not merge the two sheets or their records.",
+          "failure": "Sheet names disappear, change or cannot be associated with the right data."
+        },
+        {
+          "id": "X02",
+          "sourceLocation": "North!A2:F2",
+          "expectedLiterals": [
+            "SIM-EMBER",
+            "0007",
+            "v3.0",
+            "2034-07-14",
+            17,
+            26
+          ],
+          "structure": "B2 is text with leading zeros; D2 is a numeric Excel date serial (49139) formatted yyyy-mm-dd; E2/F2 numeric",
+          "association": "All cells stay in the North record, with unambiguous date and exact site ID.",
+          "failure": "Site coerced to 7, date left as unlabeled serial, or a North value assigned to South."
+        },
+        {
+          "id": "X03",
+          "sourceLocation": "North!G2",
+          "expectedLiterals": [
+            "=SUM(E2:F2)",
+            43
+          ],
+          "structure": "Native formula with stored numeric result 43",
+          "association": "Displayed total is 43 for the North row. Formula fidelity is scored separately.",
+          "failure": "Displayed value missing or wrong blocks value use. Missing formula blocks formula provenance, even if 43 survives."
+        },
+        {
+          "id": "X04",
+          "sourceLocation": "North!H2",
+          "expectedLiterals": [
+            null
+          ],
+          "structure": "Deliberately blank cell at end of North row",
+          "association": "Note remains blank without shifting any other field.",
+          "failure": "Populated, shifted or ambiguous blank. Empty cell omission is acceptable only if its position is recoverable."
+        },
+        {
+          "id": "X05",
+          "sourceLocation": "South!A2:F2",
+          "expectedLiterals": [
+            "SIM-EMBER",
+            "0007",
+            "v3.1",
+            "2034-07-22",
+            9,
+            12
+          ],
+          "structure": "B2 is text with leading zeros; D2 is a numeric Excel date serial (49147) formatted yyyy-mm-dd; E2/F2 numeric",
+          "association": "All cells stay in South despite the same site ID and headers.",
+          "failure": "Site coerced to 7, date left as unlabeled serial, or a South value assigned to North."
+        },
+        {
+          "id": "X06",
+          "sourceLocation": "South!G2:H2",
+          "expectedLiterals": [
+            "=SUM(E2:F2)",
+            21,
+            "Training only"
+          ],
+          "structure": "Native formula with stored numeric result 21 and separate text note",
+          "association": "South total stays 21 and note qualifies the South row only. Formula fidelity is scored separately.",
+          "failure": "Wrong or missing total, note moved to North, or note attached to formula text. Missing formula blocks formula provenance."
+        }
+      ]
+    }
+  ]
+}

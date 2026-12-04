@@ -1,0 +1,31 @@
+﻿{
+    "readAtUtc":  "2026-11-29T09:02:32.0730762Z",
+    "applicationId":  "a37f9877b2fe4248b2017440765a52f5",
+    "instanceId":  "74b132afe709f256786b23e498fd8f7acb9ab0f7ba14b574f9f6add0e35ed155",
+    "instance":  {
+                     "id":  "74b132afe709f256786b23e498fd8f7acb9ab0f7ba14b574f9f6add0e35ed155",
+                     "started_at":  "2026-11-29T09:01:04.599Z",
+                     "status":  {
+                                    "state":  "failed",
+                                    "updated_at":  "2026-11-29T09:02:02.76Z",
+                                    "exit_code":  137
+                                },
+                     "location":  {
+                                      "name":  "nrt08",
+                                      "region":  "APAC"
+                                  },
+                     "application_id":  "a37f9877b2fe4248b2017440765a52f5",
+                     "name":  "reader-preflight-sim-dal-originals-01",
+                     "image":  "registry.cloudflare.com/bb6aa21e251466eda5c5c076cabc69ef/cf/production/node-24-trixie@sha256:8b2c7ee083044d50ed6223f3bbc6d28382e2bb74bd5c88324eaec9aec491bed3",
+                     "configuration":  {
+                                           "vcpu":  2,
+                                           "memory":  8192,
+                                           "disk":  16000
+                                       }
+                 },
+    "usage":  [
+
+              ],
+    "diagnosticOutcome":  "failed",
+    "stopObserved":  true
+}

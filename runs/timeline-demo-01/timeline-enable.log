@@ -1,0 +1,46 @@
+
+ ⛅️ wrangler 4.168.0 (update available 4.169.0)
+───────────────────────────────────────────────
+Total Upload: 9665.02 KiB / gzip: 1997.96 KiB
+Worker Startup Time: 80 ms
+Your Worker has access to the following bindings:
+Binding                                                      Resource                     
+env.ProjectAgent (ProjectAgent)                              Durable Object               
+env.DocumentAgent (DocumentAgent)                            Durable Object               
+env.CaseLedger (CaseLedger)                                  Durable Object               
+env.MIRA_FILES (mira-files-dev)                              R2 Bucket                    
+env.AI                                                       AI                           
+env.CF_VERSION_METADATA                                      Worker Version Metadata      
+env.MIRA_RUNTIME ("(hidden)")                                Environment Variable         
+env.MIRA_PAID_EXECUTION ("(hidden)")                         Environment Variable         
+env.MIRA_MODEL ("claude-sonnet-5-5")                         Environment Variable         
+env.MIRA_MAX_TURNS ("60")                                    Environment Variable         
+env.MIRA_JUDGE_MODEL ("claude-sonnet-5-5")                   Environment Variable         
+env.MIRA_JUDGE_ENABLED ("true")                              Environment Variable         
+env.MIRA_BUDGET_RUN_USD ("1.00")                             Environment Variable         
+env.MIRA_BUDGET_TASK_USD ("2.00")                            Environment Variable         
+env.MIRA_BUDGET_MIN_START_USD ("0.25")                       Environment Variable         
+env.MIRA_RUN_DEADLINE_MIN ("30")                             Environment Variable         
+env.MIRA_THINK_ENABLED ("(hidden)")                          Environment Variable         
+env.MIRA_THINK_TIMELINE_ENABLED ("(hidden)")                 Environment Variable         
+env.MIRA_THINK_EXPERIMENT_ID ("(hidden)")                    Environment Variable         
+env.MIRA_THINK_EXPERIMENT_CAP_USD ("(hidden)")               Environment Variable         
+env.MIRA_THINK_MODEL ("(hidden)")                            Environment Variable         
+env.MIRA_THINK_REQUEST_USD ("(hidden)")                      Environment Variable         
+env.MIRA_BUDGET_THINK_USD ("(hidden)")                       Environment Variable         
+env.MIRA_THINK_BYOK_ALIAS ("(hidden)")                       Environment Variable         
+
+The following containers are available:
+- DocumentAgent (durable_object)
+
+Uploaded mira-dev (7.50 sec)
+Deployed mira-dev triggers (0.72 sec)
+  https://mira-dev.warwarsn.workers.dev
+Current Version ID: d51d07aa-4a71-4349-bda1-5ff2bf40d631
+verified: version=d51d07aa-4a71-4349-bda1-5ff2bf40d631, runtime=echo, paid Claude execution=off, Think=ON
+
+THINK mode is on (runtime echo). Restore the safe configuration when the experiment ends: npm run mode:echo
+npm notice run npx
+npm notice run wrangler deploy --env dev --containers-rollout=none --var MIRA_RUNTIME:echo --var MIRA_PAID_EXECUTION:false --var MIRA_THINK_ENABLED:true --var MIRA_THINK_TIMELINE_ENABLED:true --var MIRA_THINK_EXPERIMENT_ID:timeline-demo-01 --var MIRA_THINK_EXPERIMENT_CAP_USD:0.03 --var MIRA_THINK_MODEL:openai/gpt-6-luna --var MIRA_THINK_REQUEST_USD:0.03 --var MIRA_BUDGET_THINK_USD:0.10 --var MIRA_THINK_BYOK_ALIAS:default
+(node:23804) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)

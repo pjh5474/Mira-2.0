@@ -1,0 +1,15 @@
+diff --git a/src/agents/project-agent.ts b/src/agents/project-agent.ts
+index 380bd68..6ddef36 100644
+--- a/src/agents/project-agent.ts
++++ b/src/agents/project-agent.ts
+@@ -286,7 +288,9 @@ export class ProjectAgent extends Think<Env> {
+   }
+ 
+   #checkTimeline(row: Row): number {
+-    if (!timelineEnabled(this.env) || this.#modelId() !== row.model || this.unavailableReason()) throw new Error("Timeline task is unavailable");
++    if (!timelineEnabled(this.env) || this.#modelId() !== row.model || row.exp_name !== `experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}` || this.unavailableReason()) {
++      throw new Error("Timeline task is unavailable");
++    }
+     const remaining = row.created_at + TIMELINE_PROFILE.durationMs - Date.now();
+     if (remaining <= 0) throw new Error("Timeline task deadline exceeded");
+     return remaining;

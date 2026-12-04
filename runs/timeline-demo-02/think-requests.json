@@ -1,0 +1,440 @@
+{
+  "http": 200,
+  "body": {
+    "requests": [
+      {
+        "run_id": "think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f",
+        "idem_key": "b675d675-a3ed-4a94-84b7-10df24581df6",
+        "payload_hash": "9412874ea913bb4406e7fdf6d88ed35ea8e8f951ae104cccc432e8a919f3bee6",
+        "state": "submitted",
+        "exp_name": "experiment-timeline-demo-02",
+        "model": "openai/gpt-6-luna",
+        "request_usd": 0.1,
+        "submission_id": "70e83a43-c64b-405b-99ea-f7497a5794e4",
+        "request_id": "70e83a43-c64b-405b-99ea-f7497a5794e4",
+        "created_at": 1795873574941,
+        "exp_reserved": 1,
+        "case_reserved": 1,
+        "settle_kind": "settle",
+        "outcome": "answered",
+        "cost_usd": 0.002076735,
+        "cost_known": 1,
+        "in_tok": 30340,
+        "out_tok": 2129,
+        "why": null,
+        "terminal_at": 1795873595178,
+        "exp_ack": 1,
+        "case_ack": 1,
+        "config": {
+          "maxSteps": 10,
+          "maxOutputTokens": 3072,
+          "reasoningEffort": "low",
+          "maxRetries": 0,
+          "durationMs": 120000,
+          "maxInputTokensPerCall": 32000,
+          "task": "timeline",
+          "route": "openai-responses",
+          "activeTools": [
+            "ls",
+            "find",
+            "grep",
+            "read",
+            "activate_skill",
+            "read_skill_resource",
+            "buildTimelineWorkbook"
+          ],
+          "requestUsd": 0.1,
+          "caseCapUsd": 0.1,
+          "experiment": "timeline-demo-02"
+        },
+        "continuation_limit": null,
+        "calls": [
+          {
+            "n": 1,
+            "state": "usage",
+            "inputTokens": 1611,
+            "outputTokens": 20,
+            "cachedInputTokens": 0,
+            "cacheWriteTokens": 1608,
+            "usageRaw": {
+              "input_tokens": 1611,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 1608,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 1608,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "output_tokens": 20,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 1631
+            },
+            "finishReason": "completed",
+            "estInput": 4692,
+            "request": {
+              "max_tokens": 3072,
+              "reasoning_effort": "low",
+              "tools": [
+                "read",
+                "ls",
+                "find",
+                "grep",
+                "activate_skill",
+                "read_skill_resource",
+                "buildTimelineWorkbook"
+              ],
+              "messages": 2,
+              "route": "openai-responses",
+              "store": false,
+              "summary": false
+            },
+            "response": {
+              "gatewayLogId": "01a22268-1374-704b-8ac6-946103e024a9",
+              "providerRequestId": "req_77a4351b110c416691606548162efff6",
+              "providerResponseId": "resp_060127f534080c1e016b0adb28d97087d0ae46a0c4dd0ff4f2"
+            }
+          },
+          {
+            "n": 2,
+            "state": "usage",
+            "inputTokens": 2409,
+            "outputTokens": 19,
+            "cachedInputTokens": 1608,
+            "cacheWriteTokens": 798,
+            "usageRaw": {
+              "input_tokens": 2409,
+              "input_tokens_details": {
+                "cached_tokens": 1608,
+                "cache_write_tokens": 798,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 798,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "output_tokens": 19,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 2428
+            },
+            "finishReason": "completed",
+            "estInput": 6633,
+            "request": {
+              "max_tokens": 3072,
+              "reasoning_effort": "low",
+              "tools": [
+                "read",
+                "ls",
+                "find",
+                "grep",
+                "activate_skill",
+                "read_skill_resource",
+                "buildTimelineWorkbook"
+              ],
+              "messages": 4,
+              "route": "openai-responses",
+              "store": false,
+              "summary": false
+            },
+            "response": {
+              "gatewayLogId": "01a22268-1b9c-7276-8c6b-898be4b52e9c",
+              "providerRequestId": "req_a4ad29a3915f41b9b869258e5f9ccde7",
+              "providerResponseId": "resp_0c750a4f1a24d833016b0adb29f85487d09f40833489d19297"
+            }
+          },
+          {
+            "n": 3,
+            "state": "usage",
+            "inputTokens": 3308,
+            "outputTokens": 19,
+            "cachedInputTokens": 2406,
+            "cacheWriteTokens": 899,
+            "usageRaw": {
+              "input_tokens": 3308,
+              "input_tokens_details": {
+                "cached_tokens": 2406,
+                "cache_write_tokens": 899,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 899,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "output_tokens": 19,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3327
+            },
+            "finishReason": "completed",
+            "estInput": 8840,
+            "request": {
+              "max_tokens": 3072,
+              "reasoning_effort": "low",
+              "tools": [
+                "read",
+                "ls",
+                "find",
+                "grep",
+                "activate_skill",
+                "read_skill_resource",
+                "buildTimelineWorkbook"
+              ],
+              "messages": 6,
+              "route": "openai-responses",
+              "store": false,
+              "summary": false
+            },
+            "response": {
+              "gatewayLogId": "01a22268-1fab-703b-8c2d-3c20a7e44bbf",
+              "providerRequestId": "req_db591888c49c40a7b0d1e926f48ee15d",
+              "providerResponseId": "resp_0d5208dd057ca84c016b0adb2b036487d0af4f1a7ce70b38db"
+            }
+          },
+          {
+            "n": 4,
+            "state": "usage",
+            "inputTokens": 3384,
+            "outputTokens": 53,
+            "cachedInputTokens": 3305,
+            "cacheWriteTokens": 76,
+            "usageRaw": {
+              "input_tokens": 3384,
+              "input_tokens_details": {
+                "cached_tokens": 3305,
+                "cache_write_tokens": 76,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 76,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "output_tokens": 53,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3437
+            },
+            "finishReason": "completed",
+            "estInput": 9007,
+            "request": {
+              "max_tokens": 3072,
+              "reasoning_effort": "low",
+              "tools": [
+                "read",
+                "ls",
+                "find",
+                "grep",
+                "activate_skill",
+                "read_skill_resource",
+                "buildTimelineWorkbook"
+              ],
+              "messages": 8,
+              "route": "openai-responses",
+              "store": false,
+              "summary": false
+            },
+            "response": {
+              "gatewayLogId": "01a22268-229a-754a-9867-60ccefb0442d",
+              "providerRequestId": "req_b101d18e63d9416a80bf9b04d5622a54",
+              "providerResponseId": "resp_07c91c52b7b38ac0016b0adb2bc2ac87d09ac6f975112e98eb"
+            }
+          },
+          {
+            "n": 5,
+            "state": "usage",
+            "inputTokens": 3674,
+            "outputTokens": 279,
+            "cachedInputTokens": 3381,
+            "cacheWriteTokens": 290,
+            "usageRaw": {
+              "input_tokens": 3674,
+              "input_tokens_details": {
+                "cached_tokens": 3381,
+                "cache_write_tokens": 290,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 290,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "output_tokens": 279,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3953
+            },
+            "finishReason": "completed",
+            "estInput": 9524,
+            "request": {
+              "max_tokens": 3072,
+              "reasoning_effort": "low",
+              "tools": [
+                "read",
+                "ls",
+                "find",
+                "grep",
+                "activate_skill",
+                "read_skill_resource",
+                "buildTimelineWorkbook"
+              ],
+              "messages": 10,
+              "route": "openai-responses",
+              "store": false,
+              "summary": false
+            },
+            "response": {
+              "gatewayLogId": "01a22268-25db-73ad-9955-d9e8c30c241b",
+              "providerRequestId": "req_dc3a7fbb3e77461282b44644e4f0d07e",
+              "providerResponseId": "resp_073aeadd66f6a7e0016b0adb2c962087d091491fffc442e66b"
+            }
+          },
+          {
+            "n": 6,
+            "state": "usage",
+            "inputTokens": 4487,
+            "outputTokens": 789,
+            "cachedInputTokens": 3671,
+            "cacheWriteTokens": 813,
+            "usageRaw": {
+              "input_tokens": 4487,
+              "input_tokens_details": {
+                "cached_tokens": 3671,
+                "cache_write_tokens": 813,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 813,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "output_tokens": 789,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 5276
+            },
+            "finishReason": "completed",
+            "estInput": 11047,
+            "request": {
+              "max_tokens": 3072,
+              "reasoning_effort": "low",
+              "tools": [
+                "read",
+                "ls",
+                "find",
+                "grep",
+                "activate_skill",
+                "read_skill_resource",
+                "buildTimelineWorkbook"
+              ],
+              "messages": 20,
+              "route": "openai-responses",
+              "store": false,
+              "summary": false
+            },
+            "response": {
+              "gatewayLogId": "01a22268-2ff0-7252-ba33-c64e5773ebd2",
+              "providerRequestId": "req_3ec690eaa4b0403487fe3b7336ab78e6",
+              "providerResponseId": "resp_00fbf3858515bfbc016b0adb2f2df087d0aa8981d27b0fca3f"
+            }
+          },
+          {
+            "n": 7,
+            "state": "usage",
+            "inputTokens": 5319,
+            "outputTokens": 804,
+            "cachedInputTokens": 4484,
+            "cacheWriteTokens": 832,
+            "usageRaw": {
+              "input_tokens": 5319,
+              "input_tokens_details": {
+                "cached_tokens": 4484,
+                "cache_write_tokens": 832,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 832,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "output_tokens": 804,
+              "output_tokens_details": {
+                "reasoning_tokens": 21
+              },
+              "total_tokens": 6123
+            },
+            "finishReason": "completed",
+            "estInput": 12941,
+            "request": {
+              "max_tokens": 3072,
+              "reasoning_effort": "low",
+              "tools": [
+                "read",
+                "ls",
+                "find",
+                "grep",
+                "activate_skill",
+                "read_skill_resource",
+                "buildTimelineWorkbook"
+              ],
+              "messages": 22,
+              "route": "openai-responses",
+              "store": false,
+              "summary": false
+            },
+            "response": {
+              "gatewayLogId": "01a22268-447b-71e5-bd96-542ce427746b",
+              "providerRequestId": "req_4c19b72ef1634fca84228417d615e31f",
+              "providerResponseId": "resp_06625baf198bde22016b0adb346f7887d094f6ef7fef70b37f"
+            }
+          },
+          {
+            "n": 8,
+            "state": "usage",
+            "inputTokens": 6148,
+            "outputTokens": 146,
+            "cachedInputTokens": 5316,
+            "cacheWriteTokens": 829,
+            "usageRaw": {
+              "input_tokens": 6148,
+              "input_tokens_details": {
+                "cached_tokens": 5316,
+                "cache_write_tokens": 829,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 829,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "output_tokens": 146,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 6294
+            },
+            "finishReason": "completed",
+            "estInput": 16901,
+            "request": {
+              "max_tokens": 3072,
+              "reasoning_effort": "low",
+              "tools": [
+                "read",
+                "ls",
+                "find",
+                "grep",
+                "activate_skill",
+                "read_skill_resource",
+                "buildTimelineWorkbook"
+              ],
+              "messages": 25,
+              "route": "openai-responses",
+              "store": false,
+              "summary": false
+            },
+            "response": {
+              "gatewayLogId": "01a22268-593a-7672-8bea-d18719ac23bf",
+              "providerRequestId": "req_92b338d59726442fa29af9471f31899b",
+              "providerResponseId": "resp_06625baf198bde22016b0adb39b98c87d0a8521527f1df0a9f"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

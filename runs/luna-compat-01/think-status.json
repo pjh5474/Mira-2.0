@@ -1,0 +1,66 @@
+[
+  {
+    "time": "2026-11-28T00:45:10.260Z",
+    "version": "3f38b5e2-4667-4bf1-a93d-7941b8c02e7f",
+    "runtime": "echo",
+    "paidExecution": false,
+    "thinkEnabled": true,
+    "runtimeFlags": {
+      "runtime": "echo",
+      "paid": "false",
+      "think": "true"
+    },
+    "thinkModel": "openai/gpt-6-luna",
+    "thinkRoute": "openai-responses",
+    "thinkExperiment": {
+      "id": "luna-compat-01",
+      "capUsd": 0.09
+    },
+    "thinkProfile": {
+      "maxSteps": 5,
+      "maxOutputTokens": 768,
+      "reasoningEffort": "low",
+      "maxRetries": 0,
+      "activeTools": [
+        "listCaseFiles",
+        "startUtility",
+        "activate_skill"
+      ],
+      "approvalExecution": false
+    },
+    "thinkRequestUsd": 0.03,
+    "thinkBudgetUsd": 0.1
+  },
+  {
+    "time": "2026-11-28T00:45:19.236Z",
+    "version": "3f38b5e2-4667-4bf1-a93d-7941b8c02e7f",
+    "runtime": "echo",
+    "paidExecution": false,
+    "thinkEnabled": true,
+    "runtimeFlags": {
+      "runtime": "echo",
+      "paid": "false",
+      "think": "true"
+    },
+    "thinkModel": "openai/gpt-6-luna",
+    "thinkRoute": "openai-responses",
+    "thinkExperiment": {
+      "id": "luna-compat-01",
+      "capUsd": 0.09
+    },
+    "thinkProfile": {
+      "maxSteps": 5,
+      "maxOutputTokens": 768,
+      "reasoningEffort": "low",
+      "maxRetries": 0,
+      "activeTools": [
+        "listCaseFiles",
+        "startUtility",
+        "activate_skill"
+      ],
+      "approvalExecution": false
+    },
+    "thinkRequestUsd": 0.03,
+    "thinkBudgetUsd": 0.1
+  }
+]

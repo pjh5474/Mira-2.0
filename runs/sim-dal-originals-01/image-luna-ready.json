@@ -1,0 +1,84 @@
+﻿{
+    "version":  "d64836c2-b9c5-41ed-a3e1-57e5ebbefd41",
+    "commit":  "75f9f2259222ccfd1d3afc91e7714b0839ede958",
+    "readerImage":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+    "caseId":  "case-436d84aa-c2dc-42b8-b49b-48f9078d0996",
+    "checks":  [
+                   {
+                       "version":  "d64836c2-b9c5-41ed-a3e1-57e5ebbefd41",
+                       "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                       "diagnosticDisarmed":  true,
+                       "runtime":  "echo",
+                       "paidClaude":  false,
+                       "model":  "openai/gpt-6-luna",
+                       "route":  "openai-responses",
+                       "workspace":  {
+                                         "maxSteps":  10,
+                                         "maxOutputTokens":  3072,
+                                         "reasoningEffort":  "low",
+                                         "maxRetries":  0,
+                                         "durationMs":  120000,
+                                         "maxInputTokensPerCall":  32000,
+                                         "maxRequests":  2,
+                                         "maxBookings":  6,
+                                         "requestUsd":  0.1,
+                                         "caseUsd":  0.3,
+                                         "experimentUsd":  0.3,
+                                         "activeTools":  [
+                                                             "ls",
+                                                             "find",
+                                                             "grep",
+                                                             "read",
+                                                             "activate_skill",
+                                                             "read_skill_resource",
+                                                             "buildWorkbook",
+                                                             "readDocument"
+                                                         ],
+                                         "approvalExecution":  false
+                                     },
+                       "experiment":  {
+                                          "id":  "sim-dal-originals-01",
+                                          "capUsd":  0.3
+                                      },
+                       "atUtc":  "2026-11-29T11:43:11.1589014+00:00"
+                   },
+                   {
+                       "version":  "d64836c2-b9c5-41ed-a3e1-57e5ebbefd41",
+                       "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+                       "diagnosticDisarmed":  true,
+                       "runtime":  "echo",
+                       "paidClaude":  false,
+                       "model":  "openai/gpt-6-luna",
+                       "route":  "openai-responses",
+                       "workspace":  {
+                                         "maxSteps":  10,
+                                         "maxOutputTokens":  3072,
+                                         "reasoningEffort":  "low",
+                                         "maxRetries":  0,
+                                         "durationMs":  120000,
+                                         "maxInputTokensPerCall":  32000,
+                                         "maxRequests":  2,
+                                         "maxBookings":  6,
+                                         "requestUsd":  0.1,
+                                         "caseUsd":  0.3,
+                                         "experimentUsd":  0.3,
+                                         "activeTools":  [
+                                                             "ls",
+                                                             "find",
+                                                             "grep",
+                                                             "read",
+                                                             "activate_skill",
+                                                             "read_skill_resource",
+                                                             "buildWorkbook",
+                                                             "readDocument"
+                                                         ],
+                                         "approvalExecution":  false
+                                     },
+                       "experiment":  {
+                                          "id":  "sim-dal-originals-01",
+                                          "capUsd":  0.3
+                                      },
+                       "atUtc":  "2026-11-29T11:43:11.3440933+00:00"
+                   }
+               ]
+}

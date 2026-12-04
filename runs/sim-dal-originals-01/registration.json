@@ -1,0 +1,28 @@
+﻿{
+    "baseline":  "17d40a64b73b4df94af205fc9d422b4fbbd78d5c",
+    "caseId":  "case-436d84aa-c2dc-42b8-b49b-48f9078d0996",
+    "recordedAtUtc":  "2026-11-29T08:50:58.5115780Z",
+    "files":  [
+                  {
+                      "name":  "dal-release-memo.pdf",
+                      "sha256":  "0f3d34213f586d9e321ccecf2bf5e05b9b781cdcfe3e7eaf353221544f601f85",
+                      "size":  766
+                  },
+                  {
+                      "name":  "dal-sponsor-release-table.pdf",
+                      "sha256":  "f54df466d5b4ab7d326d07ae6908c1122ebdbc03a408365969941340bd82bac8",
+                      "size":  1201
+                  },
+                  {
+                      "name":  "dal-handover.docx",
+                      "sha256":  "c3896c30fb7487d4c13db9caceae3c5548a7fe3764b6f5e40272ceeaad1d7324",
+                      "size":  987
+                  },
+                  {
+                      "name":  "dal-register.xlsx",
+                      "sha256":  "6ed0341994dae6804fa22352477312ca3143ee57bd6645c71cc1a5a3b158e209",
+                      "size":  3199
+                  }
+              ],
+    "runs":  0
+}

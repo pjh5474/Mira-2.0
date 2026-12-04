@@ -1,0 +1,903 @@
+﻿{
+    "sha256":  "c8d0effe3e56332e7819bfd94f3f4755369bcf1381a414914ae8193c397ea4de",
+    "sheets":  [
+                   "Follow-up",
+                   "Sources"
+               ],
+    "sharedStrings":  "\u003c?xml version=\"1.0\"?\u003e\u003csst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e\u003csi\u003e\u003ct\u003eSite\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eFollow-up action / requirement\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eStatus\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eTarget date\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eTarget date basis / caveat\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eClosure evidence to obtain\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eSuggested owner (confirm)\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eSource location(s)\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eEvidence IDs\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eDAL-021\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eObtain and verify written sponsor release\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eOpen — release not evidenced in reviewed selections\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eNo target date established by reviewed evidence. Do not infer date from register.\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eWritten sponsor release showing DAL-021 scope and applicable release status/date\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eSponsor/site responsible contact (confirm designated owner)\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003edal-release-memo.pdf, p. 1; dal-sponsor-release-table.pdf, p. 1, table 1\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE1, E2\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eVerify and file site training records\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eUnresolved — handover table and register say unconfirmed\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eRegister C2 date/time meaning unknown; not treated as target/completion date.\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eTraining records and documented verification outcome\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eSite team / designated training-record owner (confirm)\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003edal-handover.docx, body table 1, row 2; dal-register.xlsx, worksheet 개시대장, A2:G2 (B2/C2)\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE3, E4\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eClarify register fields and date role\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eOpen — field meanings unavailable in selected range\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eDo not interpret C2 date/time, D2/E2 numbers or F2 formula without headings/context; F2 stored result unavailable and G2 blank.\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eRegister header row or data dictionary; confirm date role and numeric field meanings with register owner\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eRegister owner (confirm)\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003edal-register.xlsx, worksheet 개시대장, A2:G2\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE5, E6\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eEvidence ID\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eOriginal file\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eOriginal SHA-256\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eRepresentation SHA-256\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eReading location\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eExact quote\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eAvailable locations\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eLimitations\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE1\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003edal-release-memo.pdf\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003e0f3d34213f586d9e321ccecf2bf5e05b9b781cdcfe3e7eaf353221544f601f85\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003ePage 1 · Line 2 in reading result\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eSite DAL-021 requires written sponsor release.\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003ePage 1\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eOriginal PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE2\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003edal-sponsor-release-table.pdf\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003ef54df466d5b4ab7d326d07ae6908c1122ebdbc03a408365969941340bd82bac8\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003ePage 1, detected table 1 · Line 2 in reading result\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eDAL-021 | Written sponsor release\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003ePage 1, detected table 1\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eOriginal PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here. Table structure is estimated.\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE3\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003edal-handover.docx\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003ec3896c30fb7487d4c13db9caceae3c5548a7fe3764b6f5e40272ceeaad1d7324\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eBody table 1 · Line 2 in reading result\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eR2C1: 교육 기록 | R2C2: 미확인\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eBody table 1\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eMain document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included. Merge aliases refer to the originating cell.\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE4\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003edal-register.xlsx\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003e6ed0341994dae6804fa22352477312ca3143ee57bd6645c71cc1a5a3b158e209\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003e개시대장!A2:G2 · Line 2 in reading result\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eB2 [text]: 교육기록 미확인\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003e개시대장!A2:G2\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eExcel cells. Formulas are not recalculated. A stored result can be missing or stale. Formats, charts and comments are not rendered.\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE5\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003e개시대장!A2:G2 · Line 3 in reading result\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eC2 [date/time]: 2036-06-17T00:00:00\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eE6\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003e개시대장!A2:G2 · Line 6 in reading result\u003c/t\u003e\u003c/si\u003e\u003csi\u003e\u003ct\u003eF2 [formula]: =SUM(D2:E2) | stored result: None\u003c/t\u003e\u003c/si\u003e\u003c/sst\u003e",
+    "followUp":  {
+                     "protected":  false,
+                     "rows":  [
+                                  {
+                                      "row":  "1",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "0",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "1",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "2",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "D1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "3",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "4",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "5",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "6",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "7",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "I1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "8",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "2",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A2",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "9",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "10",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "11",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "12",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "13",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "14",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "15",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "I2",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "16",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "3",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A3",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "9",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B3",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "17",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C3",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "18",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E3",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "19",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F3",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "20",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G3",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "21",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H3",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "22",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "I3",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "23",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "4",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "9",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "24",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C4",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "25",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E4",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "26",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F4",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "27",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "28",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "29",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "I4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "30",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+    "evidence":  {
+                     "protected":  false,
+                     "rows":  [
+                                  {
+                                      "row":  "1",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "31",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "32",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "33",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "D1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "34",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "35",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "36",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "37",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H1",
+                                                        "type":  "s",
+                                                        "style":  "1",
+                                                        "inline":  "",
+                                                        "value":  "38",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "2",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A2",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "39",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B2",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "40",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "41",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E2",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "42",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "43",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G2",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "44",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H2",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "45",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "3",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A3",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "46",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B3",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "47",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C3",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "48",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E3",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "49",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F3",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "50",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G3",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "51",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H3",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "52",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "4",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "53",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "54",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C4",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "55",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "56",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "57",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G4",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "58",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H4",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "59",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "5",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A5",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "60",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B5",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "61",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C5",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "62",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E5",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "63",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F5",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "64",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G5",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "65",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H5",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "66",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "6",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A6",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "67",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B6",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "61",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C6",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "62",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E6",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "68",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F6",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "69",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G6",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "65",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H6",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "66",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "row":  "7",
+                                      "cells":  [
+                                                    {
+                                                        "address":  "A7",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "70",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "B7",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "61",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "C7",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "62",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "E7",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "71",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "F7",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "72",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "G7",
+                                                        "type":  "s",
+                                                        "style":  "",
+                                                        "inline":  "",
+                                                        "value":  "65",
+                                                        "formula":  {
+
+                                                                    }
+                                                    },
+                                                    {
+                                                        "address":  "H7",
+                                                        "type":  "s",
+                                                        "style":  "2",
+                                                        "inline":  "",
+                                                        "value":  "66",
+                                                        "formula":  {
+
+                                                                    }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 }
+}

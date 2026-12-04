@@ -1,0 +1,14 @@
+﻿{
+    "baseline":  "17d40a64b73b4df94af205fc9d422b4fbbd78d5c",
+    "caseId":  "case-436d84aa-c2dc-42b8-b49b-48f9078d0996",
+    "diagnosticHttp":  400,
+    "diagnosticError":  "expected GET or POST without payload",
+    "reservationClaimed":  false,
+    "modelInvocations":  0,
+    "containerStarts":  0,
+    "experimentLedgerPresent":  false,
+    "restoredVersion":  "94a96dcf-348b-4c33-9d69-4d482fafe7ae",
+    "exactEchoReads":  2,
+    "diagnosticDisarmed":  true,
+    "recordedAtUtc":  "2026-11-29T08:55:19.9974675Z"
+}

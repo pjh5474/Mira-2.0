@@ -1,0 +1,8 @@
+{
+  "source": "Owner reaffirmed the standing configuration for the existing Mira development AI Gateway",
+  "byokOnly": true,
+  "openAiDefault": true,
+  "payloadLogging": false,
+  "responseCaching": false,
+  "gatewayRetries": false
+}

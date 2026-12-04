@@ -1,0 +1,45 @@
+{
+    "requests":  [
+                     {
+                         "request":  1,
+                         "outcome":  "answered",
+                         "invocations":  4,
+                         "input":  15499,
+                         "cached":  10953,
+                         "cacheWritten":  4534,
+                         "output":  137,
+                         "reasoning":  0,
+                         "estimatedUsd":  0.000745980,
+                         "perLedgerUsd":  0.000746,
+                         "latencyMs":  9718
+                     },
+                     {
+                         "request":  2,
+                         "outcome":  "answered",
+                         "invocations":  4,
+                         "input":  15499,
+                         "cached":  15487,
+                         "cacheWritten":  0,
+                         "output":  123,
+                         "reasoning":  0,
+                         "estimatedUsd":  0.00021757,
+                         "perLedgerUsd":  0.000218,
+                         "latencyMs":  9121
+                     },
+                     {
+                         "request":  3,
+                         "outcome":  "pending_approval",
+                         "invocations":  5,
+                         "input":  11290,
+                         "cached":  9351,
+                         "cacheWritten":  1924,
+                         "output":  154,
+                         "reasoning":  0,
+                         "estimatedUsd":  0.000412510,
+                         "perLedgerUsd":  0.000413,
+                         "latencyMs":  6645
+                     }
+                 ],
+    "totalEstimatedUsd":  0.0013760600000000001,
+    "totalPerLedgerUsd":  0.001377
+}

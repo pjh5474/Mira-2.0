@@ -1,0 +1,184 @@
+{
+    "workbookProtected":  false,
+    "sheets":  [
+                   {
+                       "sheet":  "Timeline",
+                       "protected":  false,
+                       "hasFilter":  false,
+                       "frozenThroughRows":  "3",
+                       "rows":  [
+                                    {
+                                        "A1":  "Synthetic case. Agent draft for CRA review. Matching text establishes provenance. Date roles, associations and clinical conclusions need review.",
+                                        "B1":  "",
+                                        "C1":  "",
+                                        "D1":  "",
+                                        "E1":  "",
+                                        "F1":  "",
+                                        "G1":  ""
+                                    },
+                                    {
+
+                                    },
+                                    {
+                                        "A3":  "Family",
+                                        "B3":  "Version",
+                                        "C3":  "Site or scope",
+                                        "D3":  "Date role",
+                                        "E3":  "Date",
+                                        "F3":  "Qualification",
+                                        "G3":  "Evidence ID"
+                                    },
+                                    {
+                                        "A4":  "protocol",
+                                        "B4":  "v1.0",
+                                        "C4":  "Study-level (SIM-ORBIT)",
+                                        "D4":  "effective",
+                                        "E4":  "2034-02-12",
+                                        "F4":  "Study-level effective date; source states it does not provide site implementation dates.",
+                                        "G4":  "1"
+                                    },
+                                    {
+                                        "A5":  "protocol",
+                                        "B5":  "v1.0",
+                                        "C5":  "SIM-K07",
+                                        "D5":  "site_implemented",
+                                        "E5":  "Not stated",
+                                        "F5":  "No site implementation date stated; do not infer from study-level effective date.",
+                                        "G5":  "2"
+                                    },
+                                    {
+                                        "A6":  "protocol",
+                                        "B6":  "v1.0",
+                                        "C6":  "SIM-K08",
+                                        "D6":  "site_implemented",
+                                        "E6":  "Not stated",
+                                        "F6":  "No site implementation date stated; do not infer from study-level effective date.",
+                                        "G6":  "3"
+                                    },
+                                    {
+                                        "A7":  "protocol",
+                                        "B7":  "v2.0",
+                                        "C7":  "Study-level (SIM-ORBIT)",
+                                        "D7":  "approved",
+                                        "E7":  "2034-04-09",
+                                        "F7":  "Study-wide approval; approval does not establish effectiveness or site implementation.",
+                                        "G7":  "4"
+                                    },
+                                    {
+                                        "A8":  "protocol",
+                                        "B8":  "v2.0",
+                                        "C8":  "Study-level (SIM-ORBIT)",
+                                        "D8":  "effective",
+                                        "E8":  "2034-04-20",
+                                        "F8":  "Study-level effective date; distinct from approval and site implementation.",
+                                        "G8":  "5"
+                                    },
+                                    {
+                                        "A9":  "protocol",
+                                        "B9":  "v2.0",
+                                        "C9":  "SIM-K07",
+                                        "D9":  "site_implemented",
+                                        "E9":  "2034-04-23",
+                                        "F9":  "Site register records implementation date; timing supports v2.0 use on 2034-04-24, subject to register authority/absence of superseding evidence.",
+                                        "G9":  "6"
+                                    },
+                                    {
+                                        "A10":  "protocol",
+                                        "B10":  "v2.0",
+                                        "C10":  "SIM-K08",
+                                        "D10":  "site_implemented",
+                                        "E10":  "Not recorded",
+                                        "F10":  "Register explicitly has no recorded implementation date; applicability on 2034-04-24 cannot be determined.",
+                                        "G10":  "7"
+                                    }
+                                ]
+                   },
+                   {
+                       "sheet":  "Sources",
+                       "protected":  false,
+                       "hasFilter":  false,
+                       "frozenThroughRows":  "1",
+                       "rows":  [
+                                    {
+                                        "A1":  "Evidence ID",
+                                        "B1":  "Registered file",
+                                        "C1":  "Original SHA-256",
+                                        "D1":  "Text location",
+                                        "E1":  "Exact quote (LF)"
+                                    },
+                                    {
+                                        "A2":  "1",
+                                        "B2":  "protocol-v1.md",
+                                        "C2":  "e24918ed318ac5422adde1924523394c718915174e47e03420bd93d76705fd6d",
+                                        "D2":  "Line 3",
+                                        "E2":  "Study SIM-ORBIT. Protocol version v1.0 was effective on 2034-02-12."
+                                    },
+                                    {
+                                        "A3":  "2",
+                                        "B3":  "protocol-v1.md",
+                                        "C3":  "e24918ed318ac5422adde1924523394c718915174e47e03420bd93d76705fd6d",
+                                        "D3":  "Line 4",
+                                        "E3":  "This record does not give site implementation dates."
+                                    },
+                                    {
+                                        "A4":  "3",
+                                        "B4":  "protocol-v1.md",
+                                        "C4":  "e24918ed318ac5422adde1924523394c718915174e47e03420bd93d76705fd6d",
+                                        "D4":  "Line 4",
+                                        "E4":  "This record does not give site implementation dates."
+                                    },
+                                    {
+                                        "A5":  "4",
+                                        "B5":  "approval.txt",
+                                        "C5":  "7b4da3b334cccaa0dcb9b8184cd985d0154cc13783e39862a0ddd856ce26213b",
+                                        "D5":  "Line 2",
+                                        "E5":  "SIM-ORBIT protocol v2.0 approved 2034-04-09."
+                                    },
+                                    {
+                                        "A6":  "5",
+                                        "B6":  "protocol-v2.md",
+                                        "C6":  "24ab119478da10a177c300d431803977efbda90ec7b9d52c8fc097b42cbb7d15",
+                                        "D6":  "Line 3",
+                                        "E6":  "Study SIM-ORBIT. Protocol version v2.0 was effective on 2034-04-20."
+                                    },
+                                    {
+                                        "A7":  "6",
+                                        "B7":  "implementation.md",
+                                        "C7":  "d646a52f2a3d61463e842a55bd2851192ff26539e8687bd7e626d85a3861c200",
+                                        "D7":  "Line 3",
+                                        "E7":  "Site SIM-K07 implemented protocol v2.0 on 2034-04-23."
+                                    },
+                                    {
+                                        "A8":  "7",
+                                        "B8":  "implementation.md",
+                                        "C8":  "d646a52f2a3d61463e842a55bd2851192ff26539e8687bd7e626d85a3861c200",
+                                        "D8":  "Line 4",
+                                        "E8":  "Site SIM-K08 has no recorded implementation date for version 2.0 in this register."
+                                    }
+                                ]
+                   },
+                   {
+                       "sheet":  "Open questions",
+                       "protected":  false,
+                       "hasFilter":  false,
+                       "frozenThroughRows":  "1",
+                       "rows":  [
+                                    {
+                                        "A1":  "Unresolved item"
+                                    },
+                                    {
+                                        "A2":  "Was protocol v2.0 actually in use at SIM-K07 on 2034-04-24? The register records implementation on 2034-04-23, following the study effective date of 2034-04-20; confirm the register is authoritative and no superseding/conflicting site record exists."
+                                    },
+                                    {
+                                        "A3":  "Was protocol v2.0 implemented at SIM-K08 by 2034-04-24? Obtain a dated site implementation record; current register has no recorded date, so use cannot be determined."
+                                    },
+                                    {
+                                        "A4":  "Confirm with the designated study document owner the authoritative approval evidence/body and controlled version; approval (2034-04-09), effectiveness (2034-04-20), and site implementation are distinct."
+                                    },
+                                    {
+                                        "A5":  "Obtain site implementation/transition dates for v1.0 at SIM-K07 and SIM-K08 and any v2.0 implementation date at SIM-K08 to establish complete site applicability."
+                                    }
+                                ]
+                   }
+               ]
+}

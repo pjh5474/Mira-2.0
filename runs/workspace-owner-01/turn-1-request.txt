@@ -1,0 +1,1 @@
+As of 2035-05-21, prepare a concise site-readiness brief for SIM-HARBOR. Compare HBR-014 and HBR-027, identify open requirements and written activation status, and cite each material finding by original filename and page, section or spreadsheet location. Flag anything the CRA still needs to confirm.

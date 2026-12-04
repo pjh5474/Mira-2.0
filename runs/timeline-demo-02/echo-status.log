@@ -1,0 +1,8 @@
+runtime:        echo (simulated, no cost)
+paid execution: disabled
+writer model:   claude-sonnet-5-5   judge model: claude-sonnet-5-5   judge enabled: true
+turn cap: 60   tools: full   snapshot seeding (experimental): false
+budget (estimates, not hard caps): per run $1, per case $2, min start $0.25
+model credentials configured: true
+think agent: disabled   model: @cf/openai/gpt-oss-120b (workers-ai)   reservation per request: $0.03   budget per case: $0.1   experiment: none
+Timeline profile: disabled   version: 707ac799-e84b-46ec-9a9f-bbd52dcbd4a0

@@ -1,0 +1,3 @@
+The editable **SIM-ORBIT Document Timeline workbook** was created: `document-timeline.xlsx`.
+
+It distinguishes v2.0 approval (2034-04-09), study-level effectiveness (2034-04-20), and site implementation. Based on the registered sources, v2.0 was implemented at SIM-K07 on 2034-04-23, supporting use there on 2034-04-24; confirm the register is authoritative and that no conflicting record exists. For SIM-K08, the register gives no v2.0 implementation date, so whether it was in use on 2034-04-24 cannot be determined. The workbook includes source quotes and open questions.

@@ -1,0 +1,7 @@
+﻿{
+    "caseId":  "case-3658c3bf-b4e1-4b64-a3de-1c07abbd2c43",
+    "commit":  "8904b96dbba067261f4cc28d125454fe4349ee7b",
+    "image":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+    "experiment":  "sim-dal-recovery-01",
+    "atUtc":  "2026-11-29T14:40:18.9502077+00:00"
+}

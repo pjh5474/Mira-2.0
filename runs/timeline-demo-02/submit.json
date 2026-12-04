@@ -1,0 +1,15 @@
+{
+  "http": 202,
+  "body": {
+    "accepted": true,
+    "thinkRunId": "think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f",
+    "submission": {
+      "submissionId": "70e83a43-c64b-405b-99ea-f7497a5794e4",
+      "idempotencyKey": "b675d675-a3ed-4a94-84b7-10df24581df6",
+      "requestId": "70e83a43-c64b-405b-99ea-f7497a5794e4",
+      "status": "pending",
+      "createdAt": 1795873575150,
+      "accepted": true
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "version": "3f38b5e2-4667-4bf1-a93d-7941b8c02e7f",
+  "model": "openai/gpt-6-luna",
+  "route": "openai-responses",
+  "experimentId": "luna-compat-01",
+  "capUsd": 0.09,
+  "requestUsd": 0.03,
+  "provider": "openai",
+  "fixture": "think-routing-dev-v1"
+}

@@ -1,0 +1,277 @@
+{
+  "sha256": "2c765a70a09190b5f79dcdda5a2819cab9c78ec3329a15afa3c56836c186bfff",
+  "sheets": {
+    "Follow-up Tracker": {
+      "rows": [
+        {
+          "A1": "Group / Site",
+          "B1": "Open action",
+          "C1": "Status as of 2035-05-21",
+          "D1": "Responsible role",
+          "E1": "Target date",
+          "F1": "Evidence required for closure",
+          "G1": "Source location",
+          "H1": "CRA follow-up / review"
+        },
+        {
+          "A2": "HBR-014",
+          "B2": "Obtain and review backup coordinator system-access validation.",
+          "C2": "Open; validation remains outstanding.",
+          "D2": "Systems administrator (documented); CRA to review evidence.",
+          "E2": "2035-05-23 (documented target)",
+          "F2": "Validation record confirming backup coordinator access is validated; startup lead to confirm evidence packet before sponsor release.",
+          "G2": "harbor-readiness-register.xlsx — Readiness register!A1:F8, row 4; harbor-startup-handover.docx — Site HBR-014; harbor-startup-memo.pdf — p. 1, Study-level release conditions.",
+          "H2": "Confirm evidence identifies the backup coordinator and is acceptable for release; do not infer closure from target date."
+        },
+        {
+          "A3": "HBR-027",
+          "B3": "Obtain documented ethics decision/acceptance for protocol v2.1 and verify applicability.",
+          "C3": "Expected; acceptance not yet documented in reviewed sources.",
+          "D3": "Regulatory coordinator (documented).",
+          "E3": "2035-05-26 (decision expected; not a confirmed due date)",
+          "F3": "Documented ethics decision/acceptance applicable to protocol v2.1; startup lead confirmation in evidence packet.",
+          "G3": "harbor-readiness-register.xlsx — Readiness register!A1:F8, row 6; harbor-startup-handover.docx — Site HBR-027; harbor-startup-memo.pdf — p. 1, Study-level release conditions.",
+          "H3": "Check for decision after expected date and verify record; expectation is not proof of acceptance."
+        },
+        {
+          "A4": "HBR-027",
+          "B4": "Obtain PI protocol v2.1 training plan and completion evidence.",
+          "C4": "Open; training plan pending.",
+          "D4": "Site coordinator (documented); PI training completion evidence to be confirmed.",
+          "E4": "Not documented.",
+          "F4": "Training plan and training log/evidence documenting PI completion of role-based protocol v2.1 training.",
+          "G4": "harbor-readiness-register.xlsx — Readiness register!A1:F8, row 7; harbor-startup-handover.docx — Site HBR-027; harbor-startup-memo.pdf — p. 1, Study-level release conditions.",
+          "H4": "Confirm plan, completion record and applicable protocol version; no date should be assumed."
+        },
+        {
+          "A5": "Shared — HBR-014 and HBR-027",
+          "B5": "Obtain written sponsor activation notice for each site and confirm release log is updated.",
+          "C5": "No written notice recorded for either site as of 2035-05-21.",
+          "D5": "Sponsor/startup lead (proposed owner; confirm designated role).",
+          "E5": "Not documented.",
+          "F5": "Written sponsor activation notice for each site; updated release log; confirmation startup lead reviewed evidence packet. Keep site-specific notices/effective scope clear.",
+          "G5": "harbor-startup-handover.docx — Sponsor activation; harbor-startup-memo.pdf — p. 1, Study-level release conditions.",
+          "H5": "Shared follow-up, but require separate site-specific evidence. CRA to confirm designated sponsor owner and whether any later notice exists; no activation inferred."
+        }
+      ],
+      "widths": [
+        20.0,
+        42.0,
+        22.0,
+        34.0,
+        22.0,
+        52.0,
+        46.0,
+        42.0
+      ],
+      "frozen": true,
+      "filter": false,
+      "validation": false
+    },
+    "Sources": {
+      "rows": [
+        {
+          "A1": "Evidence ID",
+          "B1": "Original file",
+          "C1": "Original SHA-256",
+          "D1": "Representation SHA-256",
+          "E1": "Reading location",
+          "F1": "Exact quote",
+          "G1": "Available locations",
+          "H1": "Limitations"
+        },
+        {
+          "A2": "E1",
+          "B2": "harbor-startup-memo.pdf",
+          "C2": "b272cf8a105dc0a070059810de9fb199b39a13627fa7d91fc9f1106c8942bb5d",
+          "D2": "178dee977c441cf237e180733ea23b4a2bd15a7224600efec1b051497c1804d5",
+          "E2": "Line 5",
+          "F2": "Before release, the site must document applicable ethics acceptance,",
+          "G2": "Page 1, Study-level release conditions",
+          "H2": "Verbatim text in reading order. Page design and line positions are omitted."
+        },
+        {
+          "A3": "E2",
+          "B3": "harbor-startup-memo.pdf",
+          "C3": "b272cf8a105dc0a070059810de9fb199b39a13627fa7d91fc9f1106c8942bb5d",
+          "D3": "178dee977c441cf237e180733ea23b4a2bd15a7224600efec1b051497c1804d5",
+          "E3": "Line 6",
+          "F3": "role-based training on protocol v2.1, and validated system access.",
+          "G3": "Page 1, Study-level release conditions",
+          "H3": "Verbatim text in reading order. Page design and line positions are omitted."
+        },
+        {
+          "A4": "E3",
+          "B4": "harbor-startup-memo.pdf",
+          "C4": "b272cf8a105dc0a070059810de9fb199b39a13627fa7d91fc9f1106c8942bb5d",
+          "D4": "178dee977c441cf237e180733ea23b4a2bd15a7224600efec1b051497c1804d5",
+          "E4": "Line 7",
+          "F4": "Site release requires a written sponsor activation notice.",
+          "G4": "Page 1, Study-level release conditions",
+          "H4": "Verbatim text in reading order. Page design and line positions are omitted."
+        },
+        {
+          "A5": "E4",
+          "B5": "harbor-startup-memo.pdf",
+          "C5": "b272cf8a105dc0a070059810de9fb199b39a13627fa7d91fc9f1106c8942bb5d",
+          "D5": "178dee977c441cf237e180733ea23b4a2bd15a7224600efec1b051497c1804d5",
+          "E5": "Line 9",
+          "F5": "The startup lead confirms the evidence packet before sponsor release.",
+          "G5": "Page 1, Study-level release conditions",
+          "H5": "Verbatim text in reading order. Page design and line positions are omitted."
+        },
+        {
+          "A6": "E5",
+          "B6": "harbor-readiness-register.xlsx",
+          "C6": "996c834a32ce492c21b83bb8ff7e349b1660e8836e5df388d7b753b8f32b9593",
+          "D6": "48cca8ef37d26dbeab61a39c89bed780ba65d283d48e1e9f3dd0075bd0c358d7",
+          "E6": "Line 5",
+          "F6": "Row 4: HBR-014 | Backup access validation | Open | 2035-05-21 | Systems administrator | Target 2035-05-23",
+          "G6": "Readiness register!A1:F8",
+          "H6": "Values only in sheet order. Dates are displayed in ISO format. No formulas, comments or hidden sheets are represented."
+        },
+        {
+          "A7": "E6",
+          "B7": "harbor-startup-handover.docx",
+          "C7": "4b8530687d5993cc82dbae557e38c224b19a7530f4369fd30c02ae5e01193d00",
+          "D7": "b28732fd641994030793dec492803cc8a09c2d31d4c28df00685271bd0695667",
+          "E7": "Line 5",
+          "F7": "System access validation remains open for the backup coordinator; the systems administrator will confirm by 2035-05-23.",
+          "G7": "Body sections Site HBR-014, Site HBR-027 and Sponsor activation",
+          "H7": "Body text in reading order. Typography and pagination are omitted."
+        },
+        {
+          "A8": "E7",
+          "B8": "harbor-readiness-register.xlsx",
+          "C8": "996c834a32ce492c21b83bb8ff7e349b1660e8836e5df388d7b753b8f32b9593",
+          "D8": "48cca8ef37d26dbeab61a39c89bed780ba65d283d48e1e9f3dd0075bd0c358d7",
+          "E8": "Line 7",
+          "F8": "Row 6: HBR-027 | Ethics acceptance v2.1 | Expected | 2035-05-21 | Regulatory coordinator | Decision expected 2035-05-26",
+          "G8": "Readiness register!A1:F8",
+          "H8": "Values only in sheet order. Dates are displayed in ISO format. No formulas, comments or hidden sheets are represented."
+        },
+        {
+          "A9": "E8",
+          "B9": "harbor-startup-handover.docx",
+          "C9": "4b8530687d5993cc82dbae557e38c224b19a7530f4369fd30c02ae5e01193d00",
+          "D9": "b28732fd641994030793dec492803cc8a09c2d31d4c28df00685271bd0695667",
+          "E9": "Line 7",
+          "F9": "The site expects its protocol v2.1 ethics decision on 2035-05-26.",
+          "G9": "Body sections Site HBR-014, Site HBR-027 and Sponsor activation",
+          "H9": "Body text in reading order. Typography and pagination are omitted."
+        },
+        {
+          "A10": "E9",
+          "B10": "harbor-readiness-register.xlsx",
+          "C10": "996c834a32ce492c21b83bb8ff7e349b1660e8836e5df388d7b753b8f32b9593",
+          "D10": "48cca8ef37d26dbeab61a39c89bed780ba65d283d48e1e9f3dd0075bd0c358d7",
+          "E10": "Line 8",
+          "F10": "Row 7: HBR-027 | Principal investigator training v2.1 | Open | 2035-05-21 | Site coordinator | Training plan pending",
+          "G10": "Readiness register!A1:F8",
+          "H10": "Values only in sheet order. Dates are displayed in ISO format. No formulas, comments or hidden sheets are represented."
+        },
+        {
+          "A11": "E10",
+          "B11": "harbor-startup-handover.docx",
+          "C11": "4b8530687d5993cc82dbae557e38c224b19a7530f4369fd30c02ae5e01193d00",
+          "D11": "b28732fd641994030793dec492803cc8a09c2d31d4c28df00685271bd0695667",
+          "E11": "Line 8",
+          "F11": "The principal investigator's v2.1 training remains open. The site coordinator will confirm the training plan.",
+          "G11": "Body sections Site HBR-014, Site HBR-027 and Sponsor activation",
+          "H11": "Body text in reading order. Typography and pagination are omitted."
+        },
+        {
+          "A12": "E11",
+          "B12": "harbor-startup-handover.docx",
+          "C12": "4b8530687d5993cc82dbae557e38c224b19a7530f4369fd30c02ae5e01193d00",
+          "D12": "b28732fd641994030793dec492803cc8a09c2d31d4c28df00685271bd0695667",
+          "E12": "Line 10",
+          "F12": "The release log has no written activation notice for either site as of 2035-05-21.",
+          "G12": "Body sections Site HBR-014, Site HBR-027 and Sponsor activation",
+          "H12": "Body text in reading order. Typography and pagination are omitted."
+        }
+      ],
+      "widths": [
+        26.0,
+        26.0,
+        26.0,
+        26.0,
+        26.0,
+        64.0,
+        26.0,
+        26.0
+      ],
+      "frozen": true,
+      "filter": false,
+      "validation": false
+    }
+  },
+  "quotes": [
+    {
+      "evidence": "E1",
+      "file": "harbor-startup-memo.pdf",
+      "location": "Line 5",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E2",
+      "file": "harbor-startup-memo.pdf",
+      "location": "Line 6",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E3",
+      "file": "harbor-startup-memo.pdf",
+      "location": "Line 7",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E4",
+      "file": "harbor-startup-memo.pdf",
+      "location": "Line 9",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E5",
+      "file": "harbor-readiness-register.xlsx",
+      "location": "Line 5",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E6",
+      "file": "harbor-startup-handover.docx",
+      "location": "Line 5",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E7",
+      "file": "harbor-readiness-register.xlsx",
+      "location": "Line 7",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E8",
+      "file": "harbor-startup-handover.docx",
+      "location": "Line 7",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E9",
+      "file": "harbor-readiness-register.xlsx",
+      "location": "Line 8",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E10",
+      "file": "harbor-startup-handover.docx",
+      "location": "Line 8",
+      "quoteMatches": true
+    },
+    {
+      "evidence": "E11",
+      "file": "harbor-startup-handover.docx",
+      "location": "Line 10",
+      "quoteMatches": true
+    }
+  ]
+}

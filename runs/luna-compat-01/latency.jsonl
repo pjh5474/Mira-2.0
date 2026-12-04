@@ -1,0 +1,3 @@
+{"caseId":"case-a1365a10-424b-4e99-a26d-3477ca323b31","submissionId":"7d85ac8d-1aec-449b-8a98-19bbda4d93f9","submittedAt":"2026-11-28T00:45:25.131Z","observedTerminalAt":"2026-11-28T00:45:34.849Z","latencyMs":9718,"outcome":"answered"}
+{"caseId":"case-5490d311-d582-4554-a65a-1199e189369c","submissionId":"77161f03-3920-4945-96fe-fc2632eb851e","submittedAt":"2026-11-28T00:45:38.259Z","observedTerminalAt":"2026-11-28T00:45:47.380Z","latencyMs":9121,"outcome":"answered"}
+{"caseId":"case-1e190634-81fe-4d35-aa75-10227f902eb8","submissionId":"0cba926b-6885-4ac0-9670-0bd247b025ec","submittedAt":"2026-11-28T00:45:56.159Z","observedTerminalAt":"2026-11-28T00:46:02.805Z","latencyMs":6645,"outcome":"pending_approval"}

@@ -1,0 +1,3 @@
+Created the editable follow-up tracker: [Download the XLSX](sandbox:/workspace/workbook.xlsx)
+
+It groups actions by site and has a separate shared sponsor-activation action. Documented responsible roles and dates are distinguished from the proposed sponsor/startup lead owner; the expected HBR-027 ethics decision date is labeled as expected, not a confirmed due date. Closure evidence and CRA review prompts are included. The workbook’s **Sources** sheet maps evidence IDs (E1–E11) to exact source quotes.

@@ -1,0 +1,84 @@
+{
+  "id": "case-b0d3eae3-8db7-4c31-9c39-76fc2246ac80",
+  "title": "SIM-ORBIT Timeline",
+  "createdAt": 1795873463323,
+  "files": [
+    {
+      "name": "approval.txt",
+      "size": 120,
+      "sha256": "7b4da3b334cccaa0dcb9b8184cd985d0154cc13783e39862a0ddd856ce26213b",
+      "role": "evidence",
+      "at": 1795873464894,
+      "ackId": "48400c59-b3af-4d62-ba2a-3e1a6fa6a8dd"
+    },
+    {
+      "name": "implementation.md",
+      "size": 179,
+      "sha256": "d646a52f2a3d61463e842a55bd2851192ff26539e8687bd7e626d85a3861c200",
+      "role": "evidence",
+      "at": 1795873465690,
+      "ackId": "48400c59-b3af-4d62-ba2a-3e1a6fa6a8dd"
+    },
+    {
+      "name": "protocol-v1.md",
+      "size": 159,
+      "sha256": "e24918ed318ac5422adde1924523394c718915174e47e03420bd93d76705fd6d",
+      "role": "evidence",
+      "at": 1795873466074,
+      "ackId": "48400c59-b3af-4d62-ba2a-3e1a6fa6a8dd"
+    },
+    {
+      "name": "protocol-v2.md",
+      "size": 163,
+      "sha256": "24ab119478da10a177c300d431803977efbda90ec7b9d52c8fc097b42cbb7d15",
+      "role": "evidence",
+      "at": 1795873466836,
+      "ackId": "48400c59-b3af-4d62-ba2a-3e1a6fa6a8dd"
+    }
+  ],
+  "acks": [
+    {
+      "at": 1795873464426,
+      "expiresAt": 1795875264426,
+      "remaining": 16
+    }
+  ],
+  "budget": {
+    "perCaseUsd": 2,
+    "spentUsd": 0.002077,
+    "reservedUsd": 0,
+    "remainingUsd": 1.997923,
+    "unreconciled": false,
+    "estimate": true
+  },
+  "runs": [
+    {
+      "runId": "think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f",
+      "role": "think",
+      "status": "collected",
+      "finished": true,
+      "ledger": {
+        "runId": "think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f",
+        "role": "think",
+        "label": "request:think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f",
+        "task": "document-timeline",
+        "startedAt": 1795873575044,
+        "reservedUsd": 0.1,
+        "spentUsd": 0.002077,
+        "settled": true,
+        "unreconciled": false,
+        "outcome": "answered",
+        "uncertain": false
+      },
+      "artifacts": [
+        {
+          "name": "document-timeline.xlsx",
+          "sha256": "95103cc75a236429834021fc685647584776b7045ddfa4d9ff8b8f7e48e02eee",
+          "size": 6466,
+          "partial": false,
+          "downloadPath": "/api/studio/cases/case-b0d3eae3-8db7-4c31-9c39-76fc2246ac80/runs/think-9aa9d2b3-3249-4a3c-bd33-64da32e66c9f/artifacts/document-timeline.xlsx"
+        }
+      ]
+    }
+  ]
+}

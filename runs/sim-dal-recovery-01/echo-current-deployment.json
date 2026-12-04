@@ -1,0 +1,17 @@
+﻿{
+    "id":  "d5420c8b-2ce6-4477-a193-5080af65bfba",
+    "source":  "wrangler",
+    "strategy":  "percentage",
+    "author_email":  "warwarsn@gmail.com",
+    "annotations":  {
+                        "workers/message":  "Automatic deployment on upload.",
+                        "workers/triggered_by":  "upload"
+                    },
+    "versions":  [
+                     {
+                         "version_id":  "80e8d83d-f4bb-4f61-8434-65b8a01421da",
+                         "percentage":  100
+                     }
+                 ],
+    "created_on":  "2026-11-29T15:05:50.750449Z"
+}

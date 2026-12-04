@@ -1,0 +1,48 @@
+{
+    "references":  [
+                       {
+                           "id":  "1",
+                           "file":  "protocol-v1.md",
+                           "line":  3,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "2",
+                           "file":  "protocol-v1.md",
+                           "line":  4,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "3",
+                           "file":  "protocol-v1.md",
+                           "line":  4,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "4",
+                           "file":  "approval.txt",
+                           "line":  2,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "5",
+                           "file":  "protocol-v2.md",
+                           "line":  3,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "6",
+                           "file":  "implementation.md",
+                           "line":  3,
+                           "hashAndQuoteMatch":  true
+                       },
+                       {
+                           "id":  "7",
+                           "file":  "implementation.md",
+                           "line":  4,
+                           "hashAndQuoteMatch":  true
+                       }
+                   ],
+    "postExcelSha256":  "95103cc75a236429834021fc685647584776b7045ddfa4d9ff8b8f7e48e02eee",
+    "matchesDownloadHash":  true
+}

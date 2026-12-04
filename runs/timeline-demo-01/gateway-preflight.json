@@ -1,0 +1,32 @@
+{
+  "utc": "2026-11-28T12:58:49.310Z",
+  "startingVersion": "1a2c10d2-30e7-438b-a9c0-2e8af58f1078",
+  "freshExperiment": true,
+  "wranglerAuthAvailable": true,
+  "checks": [
+    {
+      "source": "account environment",
+      "settingsHttp": 403,
+      "providerKeysHttp": 403,
+      "providerOnly": null,
+      "cacheTtl": null,
+      "openAiDefaultListed": null
+    },
+    {
+      "source": "Wrangler auth",
+      "settingsHttp": 403,
+      "providerKeysHttp": 403,
+      "providerOnly": null,
+      "cacheTtl": null,
+      "openAiDefaultListed": null
+    },
+    {
+      "source": "Gateway token",
+      "settingsHttp": 403,
+      "providerKeysHttp": 403,
+      "providerOnly": null,
+      "cacheTtl": null,
+      "openAiDefaultListed": null
+    }
+  ]
+}

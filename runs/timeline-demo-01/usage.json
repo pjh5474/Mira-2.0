@@ -1,0 +1,17 @@
+{
+  "http": 200,
+  "body": {
+    "usage": {
+      "runId": "think-91cbfd3f-175c-4b7e-9324-a842ee61b893",
+      "model": "openai/gpt-6-luna",
+      "ok": false,
+      "outcome": "error",
+      "inputTokens": 25010,
+      "outputTokens": 1996,
+      "steps": 7,
+      "costUsd": 0.0019695449999999996,
+      "costKnown": true,
+      "why": null
+    }
+  }
+}

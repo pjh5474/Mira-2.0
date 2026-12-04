@@ -1,0 +1,38 @@
+﻿{
+    "result":  "pass",
+    "echoVersion":  "1652d782-9916-4f2a-835b-45a8a68bef70",
+    "commit":  "75f9f2259222ccfd1d3afc91e7714b0839ede958",
+    "readerImage":  "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee",
+    "caseId":  "case-436d84aa-c2dc-42b8-b49b-48f9078d0996",
+    "instanceId":  "3fa82c7d2ec30a7a28910a106835edc05ae00876a38b8b7fa203680f61e2a722",
+    "noModel":  true,
+    "matchedSourceSelections":  5,
+    "caveats":  [
+                    "F2 original formula XML includes a leading equals sign; openpyxl prepends another in the reading. The stored result is absent.",
+                    "G2 is absent in the worksheet XML and has a null reading value with a numeric type label."
+                ],
+    "initializationMs":  7706,
+    "stagingMs":  [
+                      159,
+                      142,
+                      165,
+                      0,
+                      142
+                  ],
+    "processingMs":  [
+                         152,
+                         140,
+                         104,
+                         86,
+                         157
+                     ],
+    "observedPlacementSeconds":  5.757,
+    "diagnosticSeconds":  9.06,
+    "actualUsage":  "unknown",
+    "accountedAllocationSeconds":  121,
+    "estimatedNominalComputeUsd":  0.00739552,
+    "accountedHistoricalSeconds":  121,
+    "accountedAggregateSeconds":  242,
+    "remainingPlannedOwnerSeconds":  242,
+    "atUtc":  "2026-11-29T11:41:30.1232356+00:00"
+}

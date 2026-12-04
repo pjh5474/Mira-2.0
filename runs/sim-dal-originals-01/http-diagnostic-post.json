@@ -1,0 +1,1 @@
+﻿{"caseId":"case-436d84aa-c2dc-42b8-b49b-48f9078d0996","instanceId":"74b132afe709f256786b23e498fd8f7acb9ab0f7ba14b574f9f6add0e35ed155","startedAt":1795942863244,"deadlineAt":1795942983244,"maxAllocationSeconds":121,"outcome":"failed","reads":[],"error":"restored toolchain marker does not match the template","stoppedAt":1795942922836,"finishedAt":1795942922836}
