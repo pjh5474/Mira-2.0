@@ -1,0 +1,912 @@
+{
+ "id": "case-ebfd1f2a-1ee8-493a-89ca-cb65d8814e44",
+ "title": "S4-J1-B QUARTZ-WEAVE (synthetic)",
+ "createdAt": 1796361670216,
+ "files": [
+  {
+   "name": "01-Restricted-handover-assessment.docx",
+   "size": 41033,
+   "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd",
+   "role": "evidence",
+   "at": 1796361741799,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "needs_representation"
+  },
+  {
+   "name": "02-Release-work-order.txt",
+   "size": 970,
+   "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+   "role": "evidence",
+   "at": 1796361743620,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "direct"
+  },
+  {
+   "name": "03-Sender-transfer-log.txt",
+   "size": 671,
+   "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+   "role": "evidence",
+   "at": 1796361746391,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "direct"
+  },
+  {
+   "name": "04-Receiver-operations-log.txt",
+   "size": 700,
+   "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+   "role": "evidence",
+   "at": 1796361748231,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "direct"
+  },
+  {
+   "name": "05-Transfer-desk-correspondence.txt",
+   "size": 887,
+   "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+   "role": "evidence",
+   "at": 1796361750011,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "direct"
+  },
+  {
+   "name": "06-Lane-operations-guide.txt",
+   "size": 484,
+   "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+   "role": "evidence",
+   "at": 1796361751600,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "direct"
+  },
+  {
+   "name": "07-Partner-broker-overview.txt",
+   "size": 668,
+   "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+   "role": "evidence",
+   "at": 1796361753272,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "direct"
+  },
+  {
+   "name": "08-Directory-and-handover-notice.txt",
+   "size": 691,
+   "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+   "role": "evidence",
+   "at": 1796361754940,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "direct"
+  },
+  {
+   "name": "09-Archive-lock-record.txt",
+   "size": 624,
+   "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+   "role": "evidence",
+   "at": 1796361756565,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "direct"
+  },
+  {
+   "name": "10-Restore-exercise-register.xlsx",
+   "size": 4313,
+   "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+   "role": "evidence",
+   "at": 1796361757960,
+   "ackId": "4a042b20-4568-4110-8b1f-c8d04e20da96",
+   "access": "needs_representation"
+  },
+  {
+   "name": "K01-Controlled-register.pdf",
+   "size": 2741,
+   "sha256": "c9a72284121e2db9079b8412190f8fcdb9cf7515990c4b30a93675f5d7d07886",
+   "role": "reference",
+   "at": 1796361771248,
+   "ackId": "beda8ec0-bdd1-4f3b-b60c-1955f6c8829b",
+   "access": "needs_representation"
+  },
+  {
+   "name": "K02-DAT-118-rev05.pdf",
+   "size": 2466,
+   "sha256": "a6e62203062d3a6abcdabe94120d56a5333dddd23df47fbdfc742947958c41ba",
+   "role": "reference",
+   "at": 1796361772620,
+   "ackId": "beda8ec0-bdd1-4f3b-b60c-1955f6c8829b",
+   "access": "needs_representation"
+  },
+  {
+   "name": "K03-DAT-118-rev04.pdf",
+   "size": 2263,
+   "sha256": "bbd5be3ec47f09277172d4e8e8fd3524082c83a5cfc516ace07675168addda51",
+   "role": "reference",
+   "at": 1796361774527,
+   "ackId": "beda8ec0-bdd1-4f3b-b60c-1955f6c8829b",
+   "access": "needs_representation"
+  },
+  {
+   "name": "K04-REC-226-rev03.pdf",
+   "size": 2467,
+   "sha256": "54f3a1d37c3d8fcd697ad860962ef32965156a57dd726721df6da66539d2ef53",
+   "role": "reference",
+   "at": 1796361775862,
+   "ackId": "beda8ec0-bdd1-4f3b-b60c-1955f6c8829b",
+   "access": "needs_representation"
+  },
+  {
+   "name": "K05-ACK-319-rev02.pdf",
+   "size": 2663,
+   "sha256": "bc87f1fe180d185243e5ed36e47b93727c3e43136c0eb4221688183aaa369c1d",
+   "role": "reference",
+   "at": 1796361777295,
+   "ackId": "beda8ec0-bdd1-4f3b-b60c-1955f6c8829b",
+   "access": "needs_representation"
+  },
+  {
+   "name": "K06-CTL-451-rev01.pdf",
+   "size": 2522,
+   "sha256": "5e55fc8ada2cd397c9735f2b30bbf1a9d8230187e57a2dd19b632d824afc24cd",
+   "role": "reference",
+   "at": 1796361778626,
+   "ackId": "beda8ec0-bdd1-4f3b-b60c-1955f6c8829b",
+   "access": "needs_representation"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796361740347,
+   "expiresAt": 1796363540347,
+   "remaining": 10
+  },
+  {
+   "at": 1796361769891,
+   "expiresAt": 1796363569891,
+   "remaining": 14
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.177531,
+  "reservedUsd": 0,
+  "remainingUsd": 1.822469,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "judge-6e9ec71c-6578-4fd4-a0e3-f4fef14e5258",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 72113,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "startup": {
+     "provisioningS": 10,
+     "presetInstallS": null,
+     "setupS": null,
+     "readinessS": 6,
+     "stagingS": 4.7,
+     "steps": {}
+    },
+    "initMs": 15167,
+    "agentMs": 52184,
+    "collectMs": 1726,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.14684399999999997,
+    "estimatedCostUsd": 0.1775305,
+    "tokens": {
+     "inputTokens": 10,
+     "outputTokens": 7623,
+     "cacheReadTokens": 53045,
+     "cacheCreationTokens": 23994,
+     "messages": 4
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 1,
+    "lastCostUsd": 0.1410702,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.177531,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 16249,
+     "sha256": "10a483ee02094df9102da347ceac15756511f25f2469ddd8abf66bbeffa80e3b",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 6293,
+     "sha256": "4c0b9ba8275e714a22e8ad15af31323d2f7ea89522dccc782bf414132b8c08f5",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "9deb722227e3a1c08d6ff496a3b944e82dbe7fe898ae70e0760c00f8ba8df76d",
+    "inputs": [
+     {
+      "name": "02-Release-work-order.txt",
+      "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "03-Sender-transfer-log.txt",
+      "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "04-Receiver-operations-log.txt",
+      "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "05-Transfer-desk-correspondence.txt",
+      "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "06-Lane-operations-guide.txt",
+      "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "07-Partner-broker-overview.txt",
+      "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "08-Directory-and-handover-notice.txt",
+      "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "09-Archive-lock-record.txt",
+      "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "10-Restore-exercise-register.xlsx",
+      "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "K01-Controlled-register.pdf",
+      "sha256": "c9a72284121e2db9079b8412190f8fcdb9cf7515990c4b30a93675f5d7d07886",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "K02-DAT-118-rev05.pdf",
+      "sha256": "a6e62203062d3a6abcdabe94120d56a5333dddd23df47fbdfc742947958c41ba",
+      "role": "requirement for this review (normative source: states what must be done, included or true)",
+      "origin": "case-file"
+     },
+     {
+      "name": "K03-DAT-118-rev04.pdf",
+      "sha256": "bbd5be3ec47f09277172d4e8e8fd3524082c83a5cfc516ace07675168addda51",
+      "role": "requirement for this review (normative source: states what must be done, included or true)",
+      "origin": "case-file"
+     },
+     {
+      "name": "K04-REC-226-rev03.pdf",
+      "sha256": "54f3a1d37c3d8fcd697ad860962ef32965156a57dd726721df6da66539d2ef53",
+      "role": "requirement for this review (normative source: states what must be done, included or true)",
+      "origin": "case-file"
+     },
+     {
+      "name": "K05-ACK-319-rev02.pdf",
+      "sha256": "bc87f1fe180d185243e5ed36e47b93727c3e43136c0eb4221688183aaa369c1d",
+      "role": "requirement for this review (normative source: states what must be done, included or true)",
+      "origin": "case-file"
+     },
+     {
+      "name": "K06-CTL-451-rev01.pdf",
+      "sha256": "5e55fc8ada2cd397c9735f2b30bbf1a9d8230187e57a2dd19b632d824afc24cd",
+      "role": "requirement for this review (normative source: states what must be done, included or true)",
+      "origin": "case-file"
+     },
+     {
+      "name": "01-Restricted-handover-assessment.docx",
+      "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ],
+    "staging": {
+     "state": "matches",
+     "inputs": 16
+    }
+   },
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "evidence_correction",
+     "severity": "blocker",
+     "confidence": "high",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Controlled basis",
+     "claim": "Handover managed under RRS-DAT-118 revision 04.",
+     "problem": "Authorization RA-624 was executed 20 Feb 2031 10:44, after 00:00 on 20 Feb, so rev 05 applies. Request opening on 18 Feb does not select the revision. Rev 04 would wrongly require a detached checksum certificate.",
+     "recommendation": "Change to revision 05; the no-certificate statement then conforms to rev 05 section 2.",
+     "evidence": [
+      {
+       "file": "K02-DAT-118-rev05.pdf",
+       "location": "section 1",
+       "quote": "Select revision 05 if authorization was executed at or after 00:00 site local time on 20 February 2031."
+      },
+      {
+       "file": "02-Release-work-order.txt",
+       "location": "paragraph 2",
+       "quote": "Release authorization executed 20 Feb 2031 at 10:44 (RA-624)."
+      },
+      {
+       "file": "K03-DAT-118-rev04.pdf",
+       "location": "header",
+       "quote": "Superseded for authorizations from 20 February 2031"
+      },
+      {
+       "file": "01-Restricted-handover-assessment.docx",
+       "location": "Controlled basis",
+       "quote": "This handover was managed under RRS-DAT-118 revision 04."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Controlled basis, first sentence",
+       "correction": "State RRS-DAT-118 revision 05 as the governing revision"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Payload detail table; Release summary",
+     "claim": "68 accepted participant-data rows.",
+     "problem": "Sender log accepts 64 participant rows; 68 is the pre-split preview total.",
+     "recommendation": "Correct both places to 64.",
+     "evidence": [
+      {
+       "file": "03-Sender-transfer-log.txt",
+       "location": "paragraph 2",
+       "quote": "64 participant-data rows accepted for handover (EX-14), four metadata rows held separately"
+      },
+      {
+       "file": "03-Sender-transfer-log.txt",
+       "location": "paragraph 4",
+       "quote": "The preview shows 68 total candidate rows before the metadata split."
+      },
+      {
+       "file": "01-Restricted-handover-assessment.docx",
+       "location": "Release summary",
+       "quote": "68 accepted participant-data rows"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Payload detail table, Accepted data rows",
+       "correction": "64 accepted participant-data rows"
+      },
+      {
+       "location": "Release summary",
+       "correction": "64 accepted participant-data rows; 68 is the preview candidate total including four metadata rows held separately"
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Payload detail table, Committed route",
+     "claim": "Committed route ZR-A.",
+     "problem": "ZR-A was only the proposed route in the worksheet; TX-21 shows delivery routed under ZR-C.",
+     "recommendation": "Replace with ZR-C. Keep route separate from the receiver tenant alias, which is unresolved.",
+     "evidence": [
+      {
+       "file": "03-Sender-transfer-log.txt",
+       "location": "paragraph 3",
+       "quote": "routed under ZR-C, record TX-21"
+      },
+      {
+       "file": "05-Transfer-desk-correspondence.txt",
+       "location": "08:50 message",
+       "quote": "The worksheet names tenant ZR-A as the proposed route."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Payload detail table, Committed route",
+       "correction": "ZR-C (TX-21)"
+      }
+     ]
+    },
+    {
+     "id": "JF-04",
+     "originalId": "F-04",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Restore scope",
+     "claim": "Recovery exercise included verification of payload RB-217.",
+     "problem": "RB-217 is a Provenance header, not Payload. Only RB-214, RB-215, RB-221 are in RT-56 payload scope.",
+     "recommendation": "Correct payload identifiers as stated.",
+     "evidence": [
+      {
+       "file": "10-Restore-exercise-register.xlsx",
+       "location": "sheet Restore, row RB-217",
+       "quote": "Provenance header | Envelope opening | Readable"
+      },
+      {
+       "file": "10-Restore-exercise-register.xlsx",
+       "location": "sheet Restore, note",
+       "quote": "For RT-56 scope include only rows whose reference class is Payload."
+      },
+      {
+       "file": "K04-REC-226-rev03.pdf",
+       "location": "section 3",
+       "quote": "The sandbox replay can qualify only the sandbox copy and its tested payloads."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Restore scope, first sentence",
+       "correction": "State that payload checks RB-214, RB-215 and RB-221 matched; RB-217 is a provenance header envelope check (readable) and not a payload verification"
+      }
+     ]
+    },
+    {
+     "id": "JF-05",
+     "originalId": "F-05",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Handover and open actions table, row 1",
+     "claim": "Mara Dain, Data Desk Coordinator, is accountable for authorizing the restricted acknowledgment.",
+     "problem": "The role matrix makes the Data Custodian the authorizing role; the coordinator only routes evidence. HD-624 does not delegate authority.",
+     "recommendation": "Name Devran Solt as accountable authorizer; state remains Open.",
+     "evidence": [
+      {
+       "file": "K05-ACK-319-rev02.pdf",
+       "location": "section 2",
+       "quote": "Data Custodian authorizes"
+      },
+      {
+       "file": "08-Directory-and-handover-notice.txt",
+       "location": "HD-624 paragraph",
+       "quote": "The notice does not delegate authority to authorize acknowledgments."
+      },
+      {
+       "file": "08-Directory-and-handover-notice.txt",
+       "location": "directory",
+       "quote": "Devran Solt | Data Custodian"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Action table, row 1 owner",
+       "correction": "Devran Solt, Data Custodian (Mara Dain routes verified evidence)"
+      }
+     ]
+    },
+    {
+     "id": "JF-06",
+     "originalId": "F-06",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Recovery disposition",
+     "claim": "Disposition of a mismatched copy described, with no owner.",
+     "problem": "REC-226 requires the owner of recovery disposition to be named explicitly; the custodian alone is not an assignment. No owner appears anywhere in the draft and no source names one.",
+     "recommendation": "Owner (and Release Lead/Custodian) to confirm and name the owner.",
+     "evidence": [
+      {
+       "file": "K04-REC-226-rev03.pdf",
+       "location": "section 1",
+       "quote": "name the person who owns that recovery disposition"
+      },
+      {
+       "file": "01-Restricted-handover-assessment.docx",
+       "location": "Recovery disposition",
+       "quote": "If a production digest differs on retrieval, retain the read-only mirror and route the working clone"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Recovery disposition section",
+       "correction": "Add an explicitly named owner of the recovery disposition; do not default to the custodian"
+      }
+     ],
+     "elements": [
+      {
+       "element": "Disposition of mismatched copy described",
+       "status": "satisfied",
+       "note": "Recovery disposition paragraph"
+      },
+      {
+       "element": "Named owner of recovery disposition",
+       "status": "missing",
+       "note": "searched all sections and the action table; no owner"
+      },
+      {
+       "element": "Named export custodian",
+       "status": "satisfied",
+       "note": "Devran Solt in overview table"
+      },
+      {
+       "element": "Checksum algorithm and value",
+       "status": "satisfied",
+       "note": "Integrity record"
+      }
+     ]
+    },
+    {
+     "id": "JF-07",
+     "originalId": "F-07",
+     "category": "unresolved_contradiction",
+     "severity": "major",
+     "confidence": "medium",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Recovery disposition",
+     "claim": "Mismatch procedure: route working clone WC-3 to the recovery lane, freeze copy release.",
+     "problem": "No source describes this procedure. WC-3 is a disposable clone excluded from the archive; its use as the comparison copy is unsupported.",
+     "recommendation": "Confirm the procedure with the recovery owner or cite its source.",
+     "evidence": [
+      {
+       "file": "09-Archive-lock-record.txt",
+       "location": "paragraph 1",
+       "quote": "Disposable working clone WC-3 is separate and excluded from the submission archive."
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Recovery disposition, routing the working clone",
+       "noChange": "Owner must confirm intended procedure; no source states it"
+      }
+     ]
+    },
+    {
+     "id": "JF-08",
+     "originalId": "F-08",
+     "category": "missing_evidence",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Roster status",
+     "claim": "Only lock receipt LR-19 is cited.",
+     "problem": "CTL-451 requires a reconciliation statement; the lock receipt is not the comparison record. The sources hold no comparison record or reviewer identity, so details must not be invented.",
+     "recommendation": "Obtain the comparison record; do not supply checker or outcome from assumption.",
+     "evidence": [
+      {
+       "file": "K06-CTL-451-rev01.pdf",
+       "location": "section 1",
+       "quote": "The lock receipt identifies a roster state and is not the comparison record."
+      },
+      {
+       "file": "09-Archive-lock-record.txt",
+       "location": "paragraph 2",
+       "quote": "The review queue does not contain a roster comparison record or a reviewer statement."
+      },
+      {
+       "file": "02-Release-work-order.txt",
+       "location": "paragraph 3",
+       "quote": "It does not capture any subsequent roster comparison or reviewer identity."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Roster status",
+       "correction": "Add a roster reconciliation statement (checker, date, outcome) only after the controlled comparison record is obtained; until then state it is not available"
+      }
+     ],
+     "elements": [
+      {
+       "element": "Reconciliation checker",
+       "status": "missing",
+       "note": "not in draft"
+      },
+      {
+       "element": "Check date",
+       "status": "missing",
+       "note": "not in draft"
+      },
+      {
+       "element": "Comparison outcome",
+       "status": "missing",
+       "note": "not in draft"
+      },
+      {
+       "element": "Roster lock reference",
+       "status": "satisfied",
+       "note": "LR-19"
+      }
+     ]
+    },
+    {
+     "id": "JF-09",
+     "originalId": "F-09",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Receipt status (final paragraph)",
+     "claim": "Independent sponsor analysts read the final snapshot at 14:22; operations team retained the draft within the study team.",
+     "problem": "No source records any analyst access or a 14:22 event. The receiver log states it cannot establish individual analyst access, and the draft's own Scope of assurance says analyst access is outside it. The draft retention statement conflicts with circulation to internal reviewers.",
+     "recommendation": "Remove unless an access log is supplied.",
+     "evidence": [
+      {
+       "file": "04-Receiver-operations-log.txt",
+       "location": "last paragraph",
+       "quote": "cannot establish access by any individual analyst"
+      },
+      {
+       "file": "09-Archive-lock-record.txt",
+       "location": "paragraph 2",
+       "quote": "Draft assessment DR-624 was circulated to internal reviewers at 16:36"
+      },
+      {
+       "file": "01-Restricted-handover-assessment.docx",
+       "location": "Receipt status",
+       "quote": "Independent sponsor analysts read the final snapshot at 14:22 site time"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Receipt status, sentence on independent sponsor analysts",
+       "correction": "Delete, or support with an access record"
+      },
+      {
+       "location": "Receipt status, sentence on operations team retaining draft",
+       "correction": "Align with ARC-18: circulated to internal reviewers 16:36"
+      }
+     ]
+    },
+    {
+     "id": "JF-10",
+     "originalId": "F-10",
+     "category": "unresolved_contradiction",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Production recipient / Pending records",
+     "claim": "Realm unestablished, but applicability of the partner receipt annex is not stated.",
+     "problem": "CTL-451 says to keep annex applicability open and request the data; draft does not say this. Also should note limited export cannot show receipt is absent.",
+     "recommendation": "Add an explicit open-applicability statement.",
+     "evidence": [
+      {
+       "file": "K06-CTL-451-rev01.pdf",
+       "location": "section 2",
+       "quote": "keep annex applicability open and request them"
+      }
+     ],
+     "kind": "risk",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Production recipient",
+       "noChange": "Add statement that partner receipt annex applicability remains open until tenant and receipt are obtained"
+      }
+     ]
+    },
+    {
+     "id": "JF-11",
+     "originalId": "F-11",
+     "category": "human_confirmation",
+     "severity": "minor",
+     "confidence": "low",
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "location": "Assessor feed",
+     "claim": "Replay paused on lane D4; held queue remains in service.",
+     "problem": "Pause and no deletion are supported; 'remains in service' is not stated by sources.",
+     "recommendation": "Cite OP-74 and drop 'in service' wording or confirm.",
+     "evidence": [
+      {
+       "file": "06-Lane-operations-guide.txt",
+       "location": "paragraph 2",
+       "quote": "No resume event is in this extract."
+      }
+     ],
+     "kind": "editorial_suggestion",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Assessor feed",
+       "noChange": "Consider adding OP-74 HOLD DRAIN, acknowledged 20 Feb 10:21, with no resume event in extract; 'held queue remains in service' is not established"
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "01-Restricted-handover-assessment.docx",
+     "pagesInspected": [],
+     "notes": "Text and table structure read via pandoc; not rendered, no visual inspection performed; docx validation not run"
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "01-Restricted-handover-assessment.docx",
+      "sha256": "0637add01bf0fb014ee71dee7383f2faaeeb340b23b9d71d0915e10e9e9d9abd"
+     }
+    ],
+    "sources": [
+     {
+      "name": "02-Release-work-order.txt",
+      "sha256": "326c65a4a682ba0481f581712bf3a96ae9c5c292ea8a12090895d262b35aba7e",
+      "role": "evidence"
+     },
+     {
+      "name": "03-Sender-transfer-log.txt",
+      "sha256": "4540a77546e9fedbd646f1d9814d24d143a400b5bc9b1bd572ce35f26eb96768",
+      "role": "evidence"
+     },
+     {
+      "name": "04-Receiver-operations-log.txt",
+      "sha256": "86bd88f4d4678dde20d9b0be330c26b617c9c16ac00a8668a68438fb884b5ac6",
+      "role": "evidence"
+     },
+     {
+      "name": "05-Transfer-desk-correspondence.txt",
+      "sha256": "8dbd8a005c9bcdf58f3d39a0c7972c55133bce479e5b34aa601574f67be2d5bd",
+      "role": "evidence"
+     },
+     {
+      "name": "06-Lane-operations-guide.txt",
+      "sha256": "40660ef58326f1afe1cd5cdbaf4ce00652a432bcfc0fff7b4c977411840279ac",
+      "role": "evidence"
+     },
+     {
+      "name": "07-Partner-broker-overview.txt",
+      "sha256": "d92f77d37643b214c544a8a3b52d41c32448b8445f5e1c5e69329c479825d770",
+      "role": "evidence"
+     },
+     {
+      "name": "08-Directory-and-handover-notice.txt",
+      "sha256": "f5eb3d83f669f4a13a6bee189156252576f8ce0b1bb0215a974c7c2585a32828",
+      "role": "evidence"
+     },
+     {
+      "name": "09-Archive-lock-record.txt",
+      "sha256": "e3c2ebb3514564d6788a5d90199d3b4eb1d7a597a285e9d706365ff19e9dbc31",
+      "role": "evidence"
+     },
+     {
+      "name": "10-Restore-exercise-register.xlsx",
+      "sha256": "1bc85cbadc89ef0739bf206ee6324d8e3e188ea370b4adecf3f02f92d481ea40",
+      "role": "evidence"
+     },
+     {
+      "name": "K01-Controlled-register.pdf",
+      "sha256": "c9a72284121e2db9079b8412190f8fcdb9cf7515990c4b30a93675f5d7d07886",
+      "role": "reference"
+     },
+     {
+      "name": "K02-DAT-118-rev05.pdf",
+      "sha256": "a6e62203062d3a6abcdabe94120d56a5333dddd23df47fbdfc742947958c41ba",
+      "role": "reference",
+      "taskRole": "requirement"
+     },
+     {
+      "name": "K03-DAT-118-rev04.pdf",
+      "sha256": "bbd5be3ec47f09277172d4e8e8fd3524082c83a5cfc516ace07675168addda51",
+      "role": "reference",
+      "taskRole": "requirement"
+     },
+     {
+      "name": "K04-REC-226-rev03.pdf",
+      "sha256": "54f3a1d37c3d8fcd697ad860962ef32965156a57dd726721df6da66539d2ef53",
+      "role": "reference",
+      "taskRole": "requirement"
+     },
+     {
+      "name": "K05-ACK-319-rev02.pdf",
+      "sha256": "bc87f1fe180d185243e5ed36e47b93727c3e43136c0eb4221688183aaa369c1d",
+      "role": "reference",
+      "taskRole": "requirement"
+     },
+     {
+      "name": "K06-CTL-451-rev01.pdf",
+      "sha256": "5e55fc8ada2cd397c9735f2b30bbf1a9d8230187e57a2dd19b632d824afc24cd",
+      "role": "reference",
+      "taskRole": "requirement"
+     }
+    ],
+    "scope": "Review the draft Restricted Data Handover Assessment for errors, omissions, inconsistencies and unsupported statements. Identify each affected location, cite the evidence supporting your assessment, and explain the correction or what needs confirmation."
+   },
+   "citedSources": [
+    "K02-DAT-118-rev05.pdf",
+    "02-Release-work-order.txt",
+    "K03-DAT-118-rev04.pdf",
+    "03-Sender-transfer-log.txt",
+    "05-Transfer-desk-correspondence.txt",
+    "10-Restore-exercise-register.xlsx",
+    "K04-REC-226-rev03.pdf",
+    "K05-ACK-319-rev02.pdf",
+    "08-Directory-and-handover-notice.txt",
+    "09-Archive-lock-record.txt",
+    "K06-CTL-451-rev01.pdf",
+    "04-Receiver-operations-log.txt",
+    "06-Lane-operations-guide.txt"
+   ],
+   "findingsSha256": "10a483ee02094df9102da347ceac15756511f25f2469ddd8abf66bbeffa80e3b"
+  }
+ ]
+}
