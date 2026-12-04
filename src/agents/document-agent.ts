@@ -97,6 +97,14 @@ const TEMPLATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // platform snapshots expir
 /** Set immediately before a selection's first side effect; errors before it are refusals, errors after it are executed failures. */
 type ExecutionBoundary = { started: boolean };
 
+/** Operational provenance for a run: which Worker version admitted it and under which execution configuration (no secrets). */
+function runDeployment(env: Env): NonNullable<RunRecord["deployment"]> {
+  const meta = (env as { CF_VERSION_METADATA?: { id?: string; tag?: string } }).CF_VERSION_METADATA;
+  return { workerVersionId: meta?.id ?? null, workerVersionTag: meta?.tag || null, executionPolicy: env.MIRA_EXECUTION_POLICY === "per-role" ? "per-role" : "legacy",
+    paidExecution: env.MIRA_PAID_EXECUTION === "true", thinkEnabled: env.MIRA_THINK_ENABLED === "true", agentImages: env.MIRA_AGENT_IMAGES ?? null,
+    toolProfile: env.MIRA_TOOL_PROFILE ?? null, seedSetup: env.MIRA_SEED_SETUP === "true", recordedAt: "run_start" };
+}
+
 export class DocumentAgent extends DurableObject<Env> {
   readonly harness = new ContainerHarness({
     container: containerOf(this.ctx),
@@ -460,6 +468,7 @@ export class DocumentAgent extends DurableObject<Env> {
       draftQuality: "not_assessed", submissionReadiness: "not_assessed", inputs: [], artifacts: [],
       usage: { live: null, sessionLog: null }, toolCalls: 0,
       timings: { createdAt: Date.now() }, judge: null,
+      deployment: runDeployment(this.env),
       ...(opts.studio ? { role: roleOf(this.ctx.id.name), caseId: opts.studio.caseId, limitUsd: opts.studio.limitUsd, ...(opts.studio.parentRunId ? { parentRunId: opts.studio.parentRunId } : {}) } : {})
     };
     if (rec.runtime === "claude") {

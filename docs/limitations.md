@@ -8,10 +8,15 @@ Local implementation of [plan §16](research/product-foundation-implementation-p
 - **Original reader:** Think's bounded `readDocument` is bound to the Studio upload prefix and is unavailable in product conversations; Think reads staged text sources; DOCX/PDF/XLSX sources reach the Writer as originals.
 - **Request object** of a product proposal stays at `studio/<caseId>/work/requests/` (keyed by the product case and unreachable through Studio), not under the organization prefix.
 - **Required-content document check** is exact text matching of the Writer-reported value in the DOCX body (no headers, footers, text boxes or tables split across runs); it is not a correctness check and never replaces human review.
-- **Run records** carry `caseId`, and the case carries `orgId`, `projectId`, `userId` and `conversationId`; the run record itself is not yet stamped with the tenant fields or the deployment ID.
+- **Run records** carry `caseId`, and the case carries `orgId`, `projectId`, `userId` and `conversationId`; the run record itself is not yet stamped with the tenant fields (it records the Worker version and execution configuration since ADR-61).
 - **Usage** is attributed per run when the owner opens the conversation (idempotent upsert), not pushed at settlement.
 - **Revocation** is enforced at each conversation operation; a Think turn already running when access is revoked completes with what was staged at its start, and its result is not shown (the conversation is locked on the next operation).
 - **No rate limiting** on the product API beyond the existing Think and Writer budgets.
+
+**Safe-update requirements (ADR-61), open items:**
+- **Drain gate not built:** there is no way to refuse new AI executions while letting running ones finish, other than an execution-mode deploy.
+- **Deploy during an active run not exercised:** Durable Objects defer code updates for at most 300 s (best effort); Writer, Judge and Revision runs can last 30 min. Their persistence and guard paths are expected to resolve an interruption, but no scenario covers a deploy-triggered reset mid-run.
+- **Run provenance:** Writer, Judge and Revision run records now carry `deployment` (Worker version and execution configuration) from run start. Think request records and Organization usage rows do not yet carry the Worker version.
 
 ## Open observations (end of day 2026-12-02)
 

@@ -60,6 +60,17 @@ await scenario("F2 admin start of a paid run without a case budget reservation",
   return { status: rec.status, submitted: CALLS.some((c) => c[0] === "submit"), limitUsd: rec.limitUsd ?? null };
 });
 
+// ---- operational provenance (2026-12-04): the admitting Worker version and execution configuration are recorded at run start
+if (VARIANT === "fixed") await scenario("Run start records the Worker version and execution configuration (no secrets)", {
+  fixed: { workerVersionId: "ver-1", workerVersionTag: "t1", executionPolicy: "per-role", paidExecution: true, thinkEnabled: false, agentImages: "prebuilt", toolProfile: null, seedSetup: false, recordedAt: "run_start", secretFree: true }
+}, async () => {
+  const { agent, s, bg } = makeAgent({ CF_VERSION_METADATA: { id: "ver-1", tag: "t1" }, MIRA_EXECUTION_POLICY: "per-role", MIRA_AGENT_IMAGES: "prebuilt" });
+  await agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
+  await Promise.allSettled(bg);
+  const d = (await s.api.get("run"))?.deployment;
+  return { ...d, secretFree: !JSON.stringify(d ?? {}).includes("stub") };
+});
+
 // ---- finding 1: guard never ends after container loss
 await scenario("F1 guard job after a lost-container run (legacy record shape)", {
   baseline: { reschedules: true },   // defect: the alarm re-arms every 15 s forever

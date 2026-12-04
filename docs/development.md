@@ -172,3 +172,21 @@ ADR-60: a company-owned account gets a **fresh deployment**; historical Studio s
 | Think experiment envelope and budgets | `MIRA_THINK_*`, `MIRA_BUDGET_*` vars | Set per environment |
 
 **Identity across the move.** Mira user and organization IDs are internal and survive any provider change. A directory identity binding records the Access issuer (`https://<team>.cloudflareaccess.com`) and subject; a new Access team means users bind again by accepting invitations (fresh deployment), or, if records are ever migrated, by an explicit, audited rebinding step (not built).
+
+## Safe updates while users are active (operational requirements)
+
+ADR-61. Platform facts reviewed in the Cloudflare documentation on 2026-12-04 ([Durable Objects code updates](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/), [Durable Object lifecycle](https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/), [Container rollouts](https://developers.cloudflare.com/containers/configuration/rollouts/), [Container image management](https://developers.cloudflare.com/containers/guides/image-management/)):
+
+- **Deferred Durable Object updates (default).** A deploy completes immediately. An active Durable Object may keep running its previous code until it hibernates or `max_delay` (default 300 s; configurable 0–86,400 s via `durable_objects.code_update_strategy`, or per deploy with `--durable-objects-code-update-mode`) expires, then resets. Deferral is best effort; runtime updates restart objects regardless. A new Worker version can therefore call a Durable Object still on the previous version: RPC and stored shapes must be forward and backward compatible.
+- **On reset**, in-flight requests that touch storage are stopped; the constructor runs again. Mira's run lifecycle already persists its state in storage and resumes from guard jobs (F1 work), but a reset **during a running Writer/Judge/Revision run caused by a deploy** has not been exercised as a scenario. Until it is, treat a deploy during active runs as a possible interruption that the guard and settlement paths must resolve (runs can last up to `MIRA_RUN_DEADLINE_MIN`, 30 min, far beyond the 300 s deferral).
+- **Containers.** `DocumentAgent` containers use the `durable_object` scheduling policy: there is no application-wide rollout; a running container keeps the image it started with, and a changed image map applies only when a container next starts. `--containers-rollout=none` skips registering a changed image map (verified 2026-12-03), so Worker-only deploys use it (`npm run mode:echo`) and image changes need the separate rollout deploy described in [Prebuilt agent images](#prebuilt-agent-images-owner-decision-2026-12-03-default-off).
+- **`wrangler deploy` is not transactional**: the Worker is live before image and rollout steps run.
+
+**Procedure for a runtime-affecting production deployment (when production exists; not authorized now):**
+1. Confirm compatibility: the new code reads every stored record shape and RPC call of the running version, and the old code can read anything the new version writes during the overlap (additive schema changes only).
+2. Drain: refuse new AI executions (Think turns and Writer, Judge, Revision starts) while existing runs finish and settle. **Not built yet** (ADR-61 §6): today the equivalent is an echo/off configuration deploy, which also changes the execution mode and is therefore not a true drain.
+3. Wait until no run is active (run records terminal; ledgers settled or explicitly uncertain).
+4. Deploy (Worker-only changes with `--containers-rollout=none`; image changes with the rollout deploy). Record the new version; runs record it themselves at start (`deployment.workerVersionId`).
+5. Verify with `mode:status` and a synthetic run, then reopen admissions.
+
+**Rollback.** `wrangler rollback` restores Worker code only. Durable Object storage, applied migrations (for example `v3`'s new classes and each store's SQLite schema version), R2 objects and ledgers are not reverted. Before any migration that a previous version could not read, the rollback path must be decided in advance; a rollback across a class-adding migration such as `v3` leaves the new namespaces and their data in place.
