@@ -1,0 +1,10 @@
+FAILED:
+vs 1-J0: review target (name, sha256) identical
+vs 1-J0: scope text digest identical
+vs 1-J0: staged inputs J1 a strict superset of J0 (1 vs 10)
+vs 2-J1: review target (name, sha256) identical
+vs 2-J1: scope text digest identical
+vs 2-J1: staged inputs J1 a strict superset of J0 (1 vs 16)
+vs 3-J1: review target (name, sha256) identical
+vs 3-J1: scope text digest identical
+vs 3-J1: staged inputs J1 a strict superset of J0 (1 vs 16)

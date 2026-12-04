@@ -1,0 +1,53 @@
+{
+ "tag": "smoke-UB",
+ "caseId": "case-d87a83b7-5e15-4ef7-abc9-9ebc8816809a",
+ "runId": "judge-10646c11-6a6b-456f-af57-dcf51534e559",
+ "status": "collected",
+ "outcome": "succeeded",
+ "limitUsd": 1,
+ "costUsd": 0.10285860000000001,
+ "model": "claude-sonnet-5-5",
+ "runtime": "claude",
+ "agentImageOk": null,
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.102859,
+  "settled": true,
+  "uncertain": false
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.102859,
+  "reservedUsd": 0,
+  "remainingUsd": 1.897141,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "mode": "runtime:        LIVE AI (paid) | paid execution: ENABLED | think agent: disabled   model: @cf/openai/gpt-oss-120b (workers-ai)   reservation per request: $0.03   budget per case: $0.1   experiment: none | Timeline profile: disabled   version: ece2d271-3d5d-49a1-b806-f4aa54c6874d",
+ "targets": [
+  {
+   "name": "19-prior-followup-letter-mv2.docx",
+   "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b"
+  }
+ ],
+ "sourceCount": 0,
+ "sources": [],
+ "scopeSha256": "04f6ae466f5c791998758be9ba467721d7144bc79315ddbb53ec6a17093480e5",
+ "stagedInputs": [
+  {
+   "name": "19-prior-followup-letter-mv2.docx",
+   "size": 5208,
+   "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+   "role": "artifact under review"
+  }
+ ],
+ "caseFiles": [
+  {
+   "name": "19-prior-followup-letter-mv2.docx",
+   "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+   "role": "reference"
+  }
+ ],
+ "findingsStatus": "unreadable",
+ "findingsSha256": null
+}

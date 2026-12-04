@@ -1,0 +1,127 @@
+{
+ "runId": "judge-10646c11-6a6b-456f-af57-dcf51534e559",
+ "task": "document-review",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "19-prior-followup-letter-mv2.docx",
+   "size": 5208,
+   "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+   "role": "artifact under review"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "kind": "deliverable",
+   "size": 2398,
+   "sha256": "401dbe3301511c42dc5cdea790e95066e994cd55888574a511fb1a0e919eee30",
+   "r2Key": "runs/judge-10646c11-6a6b-456f-af57-dcf51534e559/artifacts/findings.json",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "findings.md",
+   "kind": "deliverable",
+   "size": 961,
+   "sha256": "f7ee15c5254a4a366403b4867d0001af9f0a25ca6d4eb7bc3b9b62afef54e633",
+   "r2Key": "runs/judge-10646c11-6a6b-456f-af57-dcf51534e559/artifacts/findings.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "19-prior-followup-letter-mv2.pdf",
+   "kind": "intermediate",
+   "size": 48227,
+   "sha256": "180ed0b001784e0f0576bcf947730e5493953cdcdcbda542282fb88d32a41b47",
+   "r2Key": "runs/judge-10646c11-6a6b-456f-af57-dcf51534e559/intermediate/19-prior-followup-letter-mv2.pdf",
+   "signatureOk": true,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 14,
+   "outputTokens": 2659,
+   "costUsd": 0.0835807,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 14,
+   "outputTokens": 2659,
+   "cacheReadTokens": 67726,
+   "cacheCreationTokens": 17367,
+   "messages": 6
+  }
+ },
+ "toolCalls": 7,
+ "timings": {
+  "createdAt": 1796353969202,
+  "submittedAt": 1796353969565,
+  "seeded": "off",
+  "harnessSubmitAt": 1796353969565,
+  "stagedAt": 1796353983044,
+  "stageMs": 479,
+  "settledAt": 1796354008869,
+  "collectedAt": 1796354014384,
+  "probeMs": 2211,
+  "startup": {
+   "containerStartAt": 1796353981,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 0,
+  "collectMs": 2425
+ },
+ "judge": null,
+ "role": "judge",
+ "caseId": "case-d87a83b7-5e15-4ef7-abc9-9ebc8816809a",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25",
+   "skillsSha256": "2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7",
+   "role": "judge"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "judge",
+    "skillsSha256": "2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7",
+    "skills": [
+     "document-review"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\n`-- docx@9.16.1\n\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocument-review\ndocx\npdf\nxlsx\n--- init\n38519.95 77029.89\nlog_mtime= now=1796354011\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.10285860000000001,
+ "sessionTrace": "03:13:06.829 TOOL Bash {\"command\": \"d=/workspace/runs/judge-10646c11-6a6b-456f-af57-dcf51534e559; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d; cat $d/BRIEF.md\", \"timeout\": 600000}\n03:13:06.947 RESULT Bash took_s 0.12  \n03:13:06.965 TOOL Skill {\"skill\": \"document-review\"}\n03:13:06.987 RESULT Skill took_s 0.02  \n03:13:09.105 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/; cd work; unzip -o -q ../input/19-*.docx -d x; ls x/word; python3 -c \\\"\\nimport re;s=open('x/word/document.xml').read()\\nfor p in re.findall(r'<w:p[ >].*?</w:p\n03:13:10.986 RESULT Bash took_s 1.88  \n03:13:12.729 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/work; python3 -c \\\"\\nimport zipfile,re,glob\\nz=zipfile.ZipFile(glob.glob('../input/19-*.docx')[0]);print(z.namelist())\\ns=z.read('word/document.xml').decode()\\n\n03:13:12.904 RESULT Bash took_s 0.17  \n03:13:14.872 TOOL Read {\"file_path\": \"/workspace/runs/judge-10646c11-6a6b-456f-af57-dcf51534e559/work/pg-1.png\"}\n03:13:14.892 RESULT Read took_s 0.02 IMAGE \n03:13:15.382 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/work; python3 -c \\\"\\nimport zipfile,re,glob\\nz=zipfile.ZipFile(glob.glob('../input/19-*.docx')[0])\\nfor n in ['word/header1.xml','word/footer1.xml']:print(re.fi\n03:13:15.461 RESULT Bash took_s 0.08  \n03:13:25.965 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/output; cat > findings.json <<'E'\\n{\\\"reviewedArtifacts\\\":[\\\"19-prior-followup-letter-mv2.docx\\\"],\\\"reviewBasis\\\":\\\"internal_document_review\\\",\\n\\\"coverage\\\":[{\n03:13:26.014 RESULT Bash took_s 0.05  \n03:13:28.550 SAY The review is done. I've written `findings.json` and `findings.md` into `output/`.  The letter is internally consistent. Study and site IDs match between header\n03:13:06.965 USAGE 72j15e in 2 out 207 cache_read 0 cache_create 9118\n03:13:09.105 USAGE KASDku in 4 out 239 cache_read 9118 cache_create 4614\n03:13:12.729 USAGE RZponY in 2 out 230 cache_read 13732 cache_create 464\n03:13:15.382 USAGE WHC4gX in 2 out 261 cache_read 14196 cache_create 710\n03:13:25.965 USAGE Btvcqi in 2 out 1457 cache_read 14906 cache_create 868\n03:13:28.550 USAGE nyM1sA in 2 out 265 cache_read 15774 cache_create 1593\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/0a82f275-7ea9-40ea-b706-e774c4b6d8be.jsonl first 2026-12-04T03:13:03.247Z last 2026-12-04T03:13:28.550Z span_s 25.3 model_messages 6 tools {\"Bash\": 5, \"Skill\": 1, \"Read\": 1}\n",
+ "traceKeys": [
+  "runs/judge-10646c11-6a6b-456f-af57-dcf51534e559/trace/session-0.jsonl"
+ ],
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.07271860000000001,
+  "lastAt": 1796353999776
+ }
+}

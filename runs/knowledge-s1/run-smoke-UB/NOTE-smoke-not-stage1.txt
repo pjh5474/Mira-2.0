@@ -1,0 +1,1 @@
+NOTE: the FAIL lines in equivalence-check.txt compare this UB-SMOKE run with the Stage 1 runs (a different case, target and scope by design). They are not Stage 1 failures; the smoke run is outside the four-run design.

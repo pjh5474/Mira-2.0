@@ -1,0 +1,46 @@
+{
+ "id": "case-d87a83b7-5e15-4ef7-abc9-9ebc8816809a",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "judge-10646c11-6a6b-456f-af57-dcf51534e559",
+   "role": "judge",
+   "label": "review of 1 uploaded document(s) · 9ab3480e2d8b1040",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "acc31bf030c142d3cf01ef483b30b4e73e5d06bcfeae90c2a23a4c3006330358",
+    "inputs": [
+     {
+      "name": "19-prior-followup-letter-mv2.docx",
+      "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ]
+   },
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "19-prior-followup-letter-mv2.docx",
+      "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b"
+     }
+    ],
+    "sources": [],
+    "scope": "Briefly check this letter for internal consistency; keep the review short."
+   },
+   "task": "document-review",
+   "inputNames": [
+    "19-prior-followup-letter-mv2.docx"
+   ],
+   "startedAt": 1796353967733,
+   "reservedUsd": 1,
+   "spentUsd": 0.102859,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}

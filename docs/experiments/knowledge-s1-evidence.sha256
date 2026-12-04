@@ -45,5 +45,17 @@ e79de871991603d609aefb649f866b9ecf9883897d33118701aa9d952e875a7f *runs/knowledge
 c7831b635cd36d60b8a5ffa75cb41c4eeaffc9b2208e2844d65d48d4858c20a5 *runs/knowledge-s1/run-3-J1/run-record.json
 bbd5639e412a3814a22af19b87500c8b9b88121f6160b70ceab63c4945402317 *runs/knowledge-s1/run-3-J1/run-view.json
 372b8699230634d25b7884f5b506f1846a8ad546639ae28a228090b18f54139c *runs/knowledge-s1/run-3-J1/trace.jsonl
+401dbe3301511c42dc5cdea790e95066e994cd55888574a511fb1a0e919eee30 *runs/knowledge-s1/run-smoke-UB/artifacts/findings.json
+f7ee15c5254a4a366403b4867d0001af9f0a25ca6d4eb7bc3b9b62afef54e633 *runs/knowledge-s1/run-smoke-UB/artifacts/findings.md
+180ed0b001784e0f0576bcf947730e5493953cdcdcbda542282fb88d32a41b47 *runs/knowledge-s1/run-smoke-UB/artifacts/intermediate-19-prior-followup-letter-mv2.pdf
+87eccb940b91a0e314d89bdcd92ad4e070b606145d171a62cb96e310a30fca37 *runs/knowledge-s1/run-smoke-UB/case.json
+03982c5eceac0aa244dbfed9d496c950cb2d5f349a7319c7f486b495ba7c751e *runs/knowledge-s1/run-smoke-UB/deployment-status-at-capture.txt
+f2179fa46414f41248cb855216f20fe138e7d6fdf71061143100ad590470bee5 *runs/knowledge-s1/run-smoke-UB/equivalence-check.txt
+f22908d6ee2e03e71075feb945fa9c2f5ebb433cc9ee581554a254be930c89f4 *runs/knowledge-s1/run-smoke-UB/ledger.json
+dc9ddc3bcc5afc5ba69ffd000289320347bdfd964567cd23bd034a323d75e2c5 *runs/knowledge-s1/run-smoke-UB/mechanical-summary.json
+9ba385ec3037a934e735dc01edd7d0c49d5883665e201981bc77006f4e7160e7 *runs/knowledge-s1/run-smoke-UB/NOTE-smoke-not-stage1.txt
+7c317d92e9c7d85a4f429ad43b64a1f1e2aed7f80d447d1bc24302d8cfacbb27 *runs/knowledge-s1/run-smoke-UB/run-record.json
+20341a76da3143a42238e7d5372b102cece2e7295fe847b7f4c5599aa1391ded *runs/knowledge-s1/run-smoke-UB/run-view.json
+2b923c57dfd549a62d3159a81984510151422d5ef5702f10c130d6c8f53f9653 *runs/knowledge-s1/run-smoke-UB/trace.jsonl
 c7b146035e346563fcea032db19549d804117a7c27cf6646bbe10a2386c836a5 *runs/knowledge-s1/scope.sha256
 c5f8d2258bb82f39e18f2221d866b6dd13a0f1929a0488ca376a52aa5ca478ce *runs/knowledge-s1/verify-case.mjs

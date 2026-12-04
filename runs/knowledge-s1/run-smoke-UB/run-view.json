@@ -1,0 +1,122 @@
+{
+ "runId": "judge-10646c11-6a6b-456f-af57-dcf51534e559",
+ "role": "judge",
+ "task": "document-review",
+ "parentRunId": null,
+ "simulated": false,
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "restoration": "not-seeded",
+ "stageError": null,
+ "collectError": null,
+ "elapsedMs": 44819,
+ "finished": true,
+ "outcome": "succeeded",
+ "artifactsUsable": true,
+ "partial": false,
+ "timings": {
+  "startup": {
+   "provisioningS": 11,
+   "presetInstallS": null,
+   "setupS": null,
+   "readinessS": 2,
+   "stagingS": 0.5,
+   "steps": {}
+  },
+  "initMs": 13479,
+  "agentMs": 25825,
+  "collectMs": 2425,
+  "previewMs": 0
+ },
+ "usage": {
+  "cliCostUsd": 0.0835807,
+  "estimatedCostUsd": 0.10285860000000001,
+  "tokens": {
+   "inputTokens": 14,
+   "outputTokens": 2659,
+   "cacheReadTokens": 67726,
+   "cacheCreationTokens": 17367,
+   "messages": 6
+  },
+  "note": "estimate, not provider billing"
+ },
+ "guard": {
+  "limitUsd": 1,
+  "lastCostUsd": 0.07271860000000001,
+  "abortReason": null
+ },
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.102859,
+  "settled": true,
+  "unreconciled": false,
+  "uncertain": false,
+  "reconciled": false,
+  "outcome": "collected"
+ },
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "size": 2398,
+   "sha256": "401dbe3301511c42dc5cdea790e95066e994cd55888574a511fb1a0e919eee30",
+   "previewable": false,
+   "kind": "text"
+  },
+  {
+   "name": "findings.md",
+   "size": 961,
+   "sha256": "f7ee15c5254a4a366403b4867d0001af9f0a25ca6d4eb7bc3b9b62afef54e633",
+   "previewable": false,
+   "kind": "text"
+  }
+ ],
+ "audit": {
+  "schema": "mira.run-audit/1",
+  "recordedAt": "reservation",
+  "instructionsSha256": "acc31bf030c142d3cf01ef483b30b4e73e5d06bcfeae90c2a23a4c3006330358",
+  "inputs": [
+   {
+    "name": "19-prior-followup-letter-mv2.docx",
+    "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b",
+    "role": "artifact under review",
+    "origin": "case-file"
+   }
+  ],
+  "staging": {
+   "state": "matches",
+   "inputs": 1
+  }
+ },
+ "verification": null,
+ "findingsStatus": "unreadable",
+ "findings": null,
+ "findingsError": [
+  "findings.json is not readable JSON"
+ ],
+ "reviewCoverage": null,
+ "reviewBasisClaimed": null,
+ "reviewBasisConflict": null,
+ "reviewInputs": {
+  "mode": "uploaded",
+  "targets": [
+   {
+    "name": "19-prior-followup-letter-mv2.docx",
+    "sha256": "e1e04e95b10a081038807f6a4348a4438cce27f334e2395db6372758bb78601b"
+   }
+  ],
+  "sources": [],
+  "scope": "Briefly check this letter for internal consistency; keep the review short."
+ },
+ "citedSources": [],
+ "findingsSha256": null,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.102859,
+  "reservedUsd": 0,
+  "remainingUsd": 1.897141,
+  "unreconciled": false,
+  "estimate": true
+ }
+}
