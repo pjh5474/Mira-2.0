@@ -237,7 +237,7 @@ await test("11 elements: shown as the Judge's assessment and staged with the app
   await p.submit(); await p.confirm();
   const sel = JSON.parse((await stagedSelection(f)).text);
   eq(sel.approvedChanges[0].elements.map((e) => e.status), ["missing", "satisfied"], "elements not stripped on the way to the reviser");
-  assert(sel.rules.some((r) => /context only and authorize nothing/.test(r)), "context-only rule staged");
+  assert(sel.rules.some((r) => /context only: they neither authorize a change nor withhold an approved one/.test(r)), "context-only rule staged");
   eq(sel.approvedChanges[0].approvedLocations.map((l) => l.index), [0], "authorization unchanged");
 });
 
@@ -265,6 +265,24 @@ await test("12 task roles: chosen per selected source before the review; a chang
   eq(entry.reviewInputs.sources.map((x) => [x.name, x.role, x.taskRole]), [["log.txt", "reference", "evidence"]], "recorded with the run");
   eq((await f.L.view()).files.map((x) => x.role), ["reference", "reference"], "stored file roles unchanged");
   assert(f.started.at(-1).req.inputs.find((i) => i.name === "log.txt").role.startsWith("evidence for this review"), "staged with the task-role label");
+});
+
+await test("13 readiness F3: the findings panel, the revision section and the paid confirmation name the originating review, its kind and the exact base version; finding ids are review-qualified", async (f) => {
+  const p = f.page, d = f.w.document;
+  const panel = d.body.textContent;
+  assert(panel.includes("최초 검토 (업로드 문서)") && panel.includes(JID), "the findings panel names the review kind and run");
+  assert(panel.includes("수정 요청 시 대상: memo.docx · sha256 sha-m") && panel.includes("업로드한 원본 (케이스 파일)"), "the revision section names the version it would change");
+  await p.decide("JF-01", "accepted"); await p.location("JF-01", 0);
+  await p.submit();
+  const dlg = p.dialogText();
+  assert(dlg.includes("이 수정의 출처와 대상"), "binding block shown in the paid confirmation");
+  assert(dlg.includes(`결정을 가져온 검토: ${JID} · 최초 검토 (업로드 문서)`), "originating review and kind");
+  assert(dlg.includes("수정할 문서 버전: memo.docx · sha256 sha-m") && dlg.includes("업로드한 원본 (케이스 파일)"), "base version by digest and origin");
+  assert(dlg.includes(`${JID}#JF-01`), "the approved finding is qualified by its review");
+  await p.confirm();
+  const s = await stagedSelection(f);
+  eq(JSON.parse(s.text).binding.judgeRunId, JID, "the staged binding is the same review");
+  eq(f.posts[1].confirmedAuthorizationSha256, s.digest, "confirmation integrity unchanged");
 });
 
 const failed = results.filter((x) => !x).length;

@@ -13,7 +13,7 @@ export { limitsOf };
 import { isTerminal, outcomeOf, startFailureAction } from "../runtime/lifecycle";
 import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
 import type { RunRecord } from "../tasks/types";
-import { checkTaskRoles, TASK_ROLE_LABELS, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, authorizationSummary, closureSummary, resolveDecisions, selectionDocument, unknownIds, uploadReviewKey, validateFindings, type FindingsResult, type ResolvedDecisions } from "./findings";
+import { checkTaskRoles, TASK_ROLE_LABELS, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, authorizationSummary, reviewKindOf, closureSummary, resolveDecisions, selectionDocument, unknownIds, uploadReviewKey, validateFindings, type FindingsResult, type ResolvedDecisions } from "./findings";
 import type { ReviewInputs, RevisionInputs } from "./ledger-core";
 import { summarizeVerification } from "./verification";
 import { UTILITIES, unavailableReason } from "../utilities/contracts";
@@ -634,7 +634,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
         sources: staged.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role })), decisions: { key: selKey, sha256: selSha }, approved: approvedScope(prepared.value) };
       return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of upload review ${judgeEntry.runId.slice(6, 18)}`,
         parentRunId: judgeEntry.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), revisionInputs, originalInstructions: UPLOADED_NO_TASK,
-        authorization: { sha256: selSha, summary: authorizationSummary(prepared.value) }, confirmedAuthorizationSha256, outputPlan: uploadPlan.plan });
+        authorization: { sha256: selSha, summary: authorizationSummary(prepared.value, { judgeRunId: judgeEntry.runId, review: reviewKindOf(judgeEntry.reviewInputs),
+          base: binding.base, baseOrigin: { kind: "case_file" } }) }, confirmedAuthorizationSha256, outputPlan: uploadPlan.plan });
     }
     const base = c.runs.find((r) => r.runId === body?.baseRunId);
     const judge = judgeEntry;
@@ -668,7 +669,9 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       if (!prepared.ok) return json({ error: prepared.error, ...(prepared.ids ? { ids: prepared.ids } : {}), ...(prepared.detail ? { detail: prepared.detail } : {}) }, prepared.status);
       const binding = { judgeRunId: judge.runId, findingsSha256: prepared.findingsSha256, mode: "run" as const, base: baseDeliverables.map((a) => ({ name: a.name, sha256: a.sha256 })) };
       selBytes = new TextEncoder().encode(JSON.stringify(selectionDocument(binding, prepared.value), null, 1));
-      schema = "decisions"; approved = approvedScope(prepared.value); findingsSha256 = prepared.findingsSha256; summary = authorizationSummary(prepared.value);
+      schema = "decisions"; approved = approvedScope(prepared.value); findingsSha256 = prepared.findingsSha256;
+      summary = authorizationSummary(prepared.value, { judgeRunId: judge.runId, review: reviewKindOf(judge.reviewInputs), base: binding.base,
+        baseOrigin: { kind: "run_output", runId: base.runId, role: base.role } });
     } else {
       const fr = await readFindings(env, judge.runId);
       if (!fr?.ok) return json({ error: "the judge findings are missing or invalid", detail: fr && !fr.ok ? fr.errors : ["findings.json not readable"] }, 409);
@@ -684,7 +687,8 @@ export async function handleStudio(req: Request, env: Env, url: URL): Promise<Re
       const notes = String(body?.notes ?? "").slice(0, MAX_TEXT);
       selBytes = new TextEncoder().encode(JSON.stringify({ selectedFindings: selected, ownerRejectedFindingIds: [...reject], ownerNotes: notes }, null, 1));
       schema = "legacy"; approved = selected.map((f) => ({ id: f.id, locations: "finding" as const }));
-      summary = { legacy: true, applied: selected.map((f) => f.id), rejected: [...reject], notes };
+      summary = { legacy: true, binding: { judgeRunId: judge.runId, review: reviewKindOf(judge.reviewInputs), base: baseDeliverables.map((a) => ({ name: a.name, sha256: a.sha256 })),
+        baseOrigin: { kind: "run_output", runId: base.runId, role: base.role } }, applied: selected.map((f) => f.id), rejected: [...reject], notes };
       findingsSha256 = judgeRec.artifacts.find((a) => a.name === "findings.json" && a.kind === "deliverable")?.sha256 ?? "";
     }
     const sourceNames = recordedSources ? recordedSources.map((x) => x.name) : (base.inputNames ?? []).filter((n) => c.files.some((f) => f.name === n));

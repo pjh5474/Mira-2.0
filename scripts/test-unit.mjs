@@ -15,7 +15,7 @@ import {
 } from "../src/runtime/lifecycle.ts";
 import { parseBudget, parseDeadlineMs } from "../src/runtime/budget-config.ts";
 import { budgetOf, markUncertain, productionAttemptState, reconcileRun, releaseRun, reserveRun, settleRun } from "../src/studio/ledger-core.ts";
-import { canonicalId, checkTaskRoles, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, closureSummary, resolveDecisions, selectionDocument, simulatedClosure, simulatedFindings, unknownIds, uploadReviewKey, validateFindings } from "../src/studio/findings.ts";
+import { authorizationSummary, reviewKindOf, canonicalId, checkTaskRoles, checkInputLimits, checkJudgeTarget, checkRevisionLineage, checkUploadReview, checkUploadRevisionBase, closureSummary, resolveDecisions, selectionDocument, simulatedClosure, simulatedFindings, unknownIds, uploadReviewKey, validateFindings } from "../src/studio/findings.ts";
 import { summarizeVerification } from "../src/studio/verification.ts";
 import { adminAuthorized, studioAuthorized } from "../src/studio/auth.ts";
 
@@ -648,10 +648,45 @@ test("elements travel into selected-findings.json as context; the context-only r
   const withEl = resolveDecisions(fs, [{ id: "JF-01", decision: "accepted", modify: [0] }], ["d.docx"]);
   const doc = selectionDocument({ judgeRunId: "j", findingsSha256: "f", mode: "run", base: [] }, withEl.value);
   assert.deepEqual(doc.approvedChanges[0].elements, fs[0].elements, "not stripped");
-  assert.equal(doc.rules.length, 5); assert.match(doc.rules[4], /context only and authorize nothing/);
+  assert.equal(doc.rules.length, 5); assert.match(doc.rules[4], /context only: they neither authorize a change nor withhold an approved one/);
+  assert.doesNotMatch(doc.rules[4], /only for the elements marked missing/, "elements are not a veto over the approved locations");
   assert.deepEqual(doc.approvedChanges[0].approvedLocations.map((l) => l.index), [0], "authorization is still the approved locations only");
   const plain = selectionDocument({ judgeRunId: "j", findingsSha256: "f", mode: "run", base: [] }, resolveDecisions(fs, [{ id: "JF-02", decision: "accepted", modify: true, instruction: "x" }], ["d.docx"]).value);
   assert.equal(plain.rules.length, 4, "a selection without elements is unchanged"); assert.equal("elements" in plain.approvedChanges[0], false);
+});
+
+test("readiness F2: an approved change whose elements are all unclear (no element missing) stays fully authorized at its approved locations", () => {
+  const fs = validateFindings({ findings: [
+    { id: "F-01", kind: "risk", category: "evidence_correction", severity: "major", problem: "p", artifact: "d.docx",
+      affectedLocations: [{ location: "s2", correction: "add 'pending PI confirmation'" }, { location: "s5", correction: "same" }],
+      elements: [{ element: "onset date", status: "unclear", note: "two candidate dates" }, { element: "PI sign-off", status: "unclear", note: "not rendered" }] }] });
+  assert.equal(fs.ok, true, JSON.stringify(fs.errors));
+  const r = resolveDecisions(fs.findings, [{ id: "JF-01", decision: "accepted", modify: [0], instruction: "use the wording in the SOP" }], ["d.docx"]);
+  assert.equal(r.ok, true);
+  const doc = selectionDocument({ judgeRunId: "j", findingsSha256: "f", mode: "uploaded", base: [] }, r.value);
+  const c = doc.approvedChanges[0];
+  assert.deepEqual(c.approvedLocations.map((l) => l.index), [0], "exactly the approved location");
+  assert.deepEqual(c.notApprovedLocations.map((l) => l.index), [1], "the other location stays unauthorized");
+  assert.equal(c.instruction, "use the wording in the SOP", "the owner instruction is preserved verbatim");
+  assert.ok(c.elements.every((e) => e.status === "unclear"), "elements kept as context");
+  const rule = doc.rules.find((x) => /elements/.test(x));
+  assert.match(rule, /handle every approved location whatever the element statuses/);
+  assert.match(rule, /re-check it against the sources/); assert.match(rule, /report it as not applied/);
+  assert.match(doc.rules[1], /If it conflicts with the sources or the approved scope, do not apply it; report it/, "the existing instruction rule is unchanged");
+  const summary = authorizationSummary(r.value);
+  assert.deepEqual(summary.approvedChanges, [{ id: "JF-01", scope: "locations", locations: [{ index: 0, location: "s2" }], instruction: "use the wording in the SOP" }]);
+});
+
+test("readiness F3: the authorization summary carries the server-resolved binding and review-qualified ids only when given; the review kind comes from the recorded inputs", () => {
+  assert.equal(reviewKindOf({ mode: "uploaded" }), "initial"); assert.equal(reviewKindOf({ mode: "run" }), "run");
+  assert.equal(reviewKindOf({ mode: "run", purpose: "closure" }), "closure"); assert.equal(reviewKindOf({ mode: "run", purpose: "independent" }), "independent");
+  const fs = validateFindings({ findings: [{ id: "F-04", kind: "confirmed_defect", category: "evidence_correction", severity: "major", problem: "p", artifact: "m.docx",
+    affectedLocations: [{ location: "s1", correction: "c" }] }] }).findings;
+  const r = resolveDecisions(fs, [{ id: "JF-04", decision: "accepted", modify: [0] }], ["m.docx"]).value;
+  const b = { judgeRunId: "judge-L11", review: "independent", base: [{ name: "m.docx", sha256: "ce54" }], baseOrigin: { kind: "run_output", runId: "rev-L9", role: "revision" } };
+  const s = authorizationSummary(r, b);
+  assert.deepEqual(s.binding, b); assert.equal(s.approvedChanges[0].ref, "judge-L11#JF-04"); assert.equal(s.approvedChanges[0].id, "JF-04");
+  assert.equal("binding" in authorizationSummary(r), false); assert.equal("ref" in authorizationSummary(r).approvedChanges[0], false, "no binding, no change in shape");
 });
 
 test("task roles: per selected source, only requirement or evidence; the default stays absent; the review key changes only when roles are set", async () => {

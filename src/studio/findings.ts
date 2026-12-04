@@ -474,20 +474,40 @@ export function selectionDocument(binding: { judgeRunId: string; findingsSha256:
       "acceptedWithoutModification, rejected, deferred and undecided findings authorize NO document change.",
       "Accepting a finding, or revising the document, does not mean that any clinical or operational issue is resolved, verified, signed or approved.",
       // Only when an approved finding carries elements, so every other selection document stays byte-identical.
-      ...(d.approvedChanges.some((c) => c.elements) ? ["An approved change may carry elements (the Judge's assessment of each part of a compound requirement). They are context only and authorize nothing: change the document only at the approved locations, and only for the elements marked missing there. Do not add or alter content for elements marked satisfied, not_applicable or unclear, and do not treat an element note as a verified citation."] : [])
+      // Elements never act as authorization or as a veto: the approved locations and the owner instruction define the change (readiness review F2).
+      ...(d.approvedChanges.some((c) => c.elements) ? ["An approved change may carry elements (the Judge's assessment of each part of a compound requirement). They are context only: they neither authorize a change nor withhold an approved one. The approvedLocations and any owner instruction define the change; handle every approved location whatever the element statuses (satisfied, missing, not_applicable or unclear). Change nothing outside the approved locations because of an element, and do not treat an element note as a verified citation. An approval is not proof that the change is correct: re-check it against the sources, and if it conflicts with them or cannot be made safely, do not apply it and report it as not applied."] : [])
     ],
     approvedChanges: d.approvedChanges, acceptedWithoutModification: d.acceptedWithoutModification,
     rejectedFindingIds: d.rejectedFindingIds, deferredFindingIds: d.deferredFindingIds, undecidedFindingIds: d.undecidedFindingIds
   };
 }
 
+/** The server-resolved origin of a revision's decisions and its base document, shown with the paid confirmation (readiness review F3). */
+export type AuthorizationBinding = {
+  judgeRunId: string;
+  /** initial: review of an uploaded case file; run: review of a Writer run's output; closure / independent: re-review of a revision run. */
+  review: "initial" | "run" | "closure" | "independent";
+  /** The document version the revision will change, pinned by digest. */
+  base: { name: string; sha256: string }[];
+  /** Where that version came from: the uploaded case file, or the deliverables of a recorded run. */
+  baseOrigin: { kind: "case_file" } | { kind: "run_output"; runId: string; role: string };
+};
+
+export function reviewKindOf(ri: { mode: "uploaded" | "run"; purpose?: "closure" | "independent" } | undefined): AuthorizationBinding["review"] {
+  return ri?.purpose ?? (ri?.mode === "uploaded" ? "initial" : "run");
+}
+
 /**
  * What a revision will be authorized to change, taken from the server-resolved decisions. The paid confirmation shows it, and the confirm
  * request is bound to it by the digest of the exact selected-findings.json that will be staged. It never widens or reinterprets a decision.
  */
-export function authorizationSummary(d: ResolvedDecisions) {
+export function authorizationSummary(d: ResolvedDecisions, binding?: AuthorizationBinding) {
+  const ref = (id: string) => (binding ? { ref: `${binding.judgeRunId}#${id}` } : {});
   return {
-    approvedChanges: d.approvedChanges.map((c) => ({ id: c.id, scope: c.scope, locations: c.approvedLocations.map((l) => ({ index: l.index, location: l.location })),
+    // Readiness review F3: which review the decisions come from and which document version will be revised (display only; the
+    // confirmation stays bound to the digest of the staged selected-findings.json, whose own binding carries the same facts).
+    ...(binding ? { binding } : {}),
+    approvedChanges: d.approvedChanges.map((c) => ({ id: c.id, ...ref(c.id), scope: c.scope, locations: c.approvedLocations.map((l) => ({ index: l.index, location: l.location })),
       instruction: c.instruction ?? null })),
     acceptedWithoutModification: d.acceptedWithoutModification.map((a) => a.id),
     rejected: d.rejectedFindingIds, deferred: d.deferredFindingIds, undecided: d.undecidedFindingIds

@@ -785,11 +785,28 @@ export class DocumentAgent extends DurableObject<Env> {
     // Re-read after the last external wait: staging may have completed, or another path ended the run, in the meantime.
     const cur = await this.ctx.storage.get<RunRecord>("run");
     if (!startable(cur)) return "not_applicable";
+    // A confirmed withdrawal does not by itself prove the prompt never ran: it may have been delivered after the first look and then
+    // aborted while running (it also leaves the open list). Settle as never run only when non-delivery is established.
+    const delivery = await this.#deliveryEvidence(runId, cur);
+    if (delivery === "unknown") return "unconfirmed"; // cannot tell: never settle, the guard retries
+    if (delivery === "delivered") return "not_applicable"; // it ran: the running-execution path ends and accounts for it
     await this.#finish(cur, { outcome: "aborted", label: "aborted_before_start", neverRan: true,
       patch: { status: "settled", execution: { status: "unanswered", reason: "aborted" }, timings: { ...cur.timings, settledAt: Date.now() } } });
     return "ended";
   }
   #cancelling: Promise<"ended" | "unconfirmed" | "not_applicable"> | null = null;
+
+  /**
+   * Whether this run's prompt ever reached the container. "delivered" when the staging loop observed it running, or when the harness
+   * transcript holds the operation's user message (the harness appends it when the operation starts, before any settlement of it, so
+   * once the withdrawal is confirmed its absence means the operation settled while still queued). "unknown" when the transcript cannot be read.
+   */
+  async #deliveryEvidence(runId: string, rec: RunRecord): Promise<"delivered" | "not_delivered" | "unknown"> {
+    if (rec.timings.runningObservedAt) return "delivered";
+    const msgs = await within(this.harness.session().messages().catch(() => "timeout" as const), LIFECYCLE_TIMING.harnessCallMs);
+    if (msgs === "timeout") return "unknown";
+    return msgs.some((m) => m.id === `${runId}:user` || (m.role === "user" && m.operationId === runId)) ? "delivered" : "not_delivered";
+  }
 
   /** Withdraw this run's queued prompt and confirm it: true only when the harness no longer lists it as an open operation. Bounded; never throws. */
   async #withdrawQueued(runId: string): Promise<boolean> {
@@ -822,13 +839,16 @@ export class DocumentAgent extends DurableObject<Env> {
           const inspected = await within(c.inspect().catch(() => undefined), LIFECYCLE_TIMING.harnessCallMs);
           const read = await within(readText(c, ["cat", "/opt/mira-image.json"]).catch(() => null), LIFECYCLE_TIMING.harnessCallMs);
           const obs = imageObservation(rec!.agentImage.expected, inspected === "timeout" ? undefined : inspected?.image, read === "timeout" ? null : read);
-          rec = await this.#save({ ...rec!, agentImage: { ...rec!.agentImage, observed: obs } });
+          const observed = await this.#update((r) => ({ ...r, agentImage: { ...r.agentImage!, observed: obs } }));
+          if (!observed) return null; // ended meanwhile: the caller sees the terminal record and stops
+          rec = observed;
           if (obs.state === "unavailable") return "staging failed: no container was available to inspect, so the image and task Skills were not checked (not a digest mismatch)";
           if (!obs.ok) return `staging failed: the container's image or baked task Skills do not match the run (${obs.imageMatches ? "skills" : "image"})`;
         }
         const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
         await stageRun(this.ctx.container!, runId, files, {}, st.brief); // task Skills are baked into the snapshot (setup.ts)
-        rec = await this.#save({ ...rec!, status: "running", timings: { ...rec!.timings, stagedAt: Date.now(), stageMs: Date.now() - t0 } });
+        const staged = await this.#update((r) => ({ ...r, status: "running", timings: { ...r.timings, stagedAt: Date.now(), stageMs: Date.now() - t0 } }));
+        if (staged) rec = staged; // null: ended meanwhile (the caller sees the terminal record and stops)
         return null;
       } catch (e) {
         return `staging failed: ${(e as Error).message}`;
@@ -905,12 +925,14 @@ export class DocumentAgent extends DurableObject<Env> {
       if (st.simulate && containerUp) stageError = (await stage()) ?? undefined;
       else stageError = "operation settled before inputs were staged";
     }
-    rec = await this.#save({
-      ...rec, status: stageError && !rec.timings.stagedAt && !stageError.startsWith("operation settled") ? "failed" : "settled", toolCalls, ...(stageError ? { stageError } : {}),
+    const settledRec = await this.#update((r) => ({
+      ...r, status: stageError && !r.timings.stagedAt && !stageError.startsWith("operation settled") ? "failed" : "settled", toolCalls, ...(stageError ? { stageError } : {}),
       execution: { status: result.status, ...(result.reason ? { reason: result.reason } : {}) },
-      usage: { ...rec.usage, live: live.events ? live : null },
-      timings: { ...rec.timings, settledAt: rec.timings.settledAt ?? Date.now() }
-    });
+      usage: { ...r.usage, live: live.events ? live : null },
+      timings: { ...r.timings, settledAt: r.timings.settledAt ?? Date.now() }
+    }));
+    if (!settledRec) return; // ended by another path while staging: already accounted once
+    rec = settledRec;
     const ownerAbort = !!(await this.ctx.storage.get("abortRequested"));
     const neverRan = result.reason === "container_unavailable";
     if (!containerUp || !c) {
@@ -1270,6 +1292,16 @@ export class DocumentAgent extends DurableObject<Env> {
     const c = this.ctx.container;
     const log = rec.runtime === "claude" && !o.neverRan && c?.running ? await readSessionUsage(c).catch(() => null) : null;
     await this.#finish(rec, { outcome: o.outcome, label: "failed", neverRan: o.neverRan, ...(log ? { sessionLog: log } : {}), patch: { status: "failed", ...(stageError ? { stageError } : {}), execution: { status: "unanswered", reason } } });
+  }
+
+  /**
+   * Compare-and-set update of the run record: applies `f` to the record as stored now (not to a snapshot read before an external wait),
+   * and refuses to write over a terminal record. No await between the read and the write, so no other path can interleave.
+   */
+  async #update(f: (r: RunRecord) => RunRecord): Promise<RunRecord | null> {
+    const cur = await this.ctx.storage.get<RunRecord>("run");
+    if (!cur || isTerminal(cur)) return null;
+    return this.#save(f(cur));
   }
 
   async #save(rec: RunRecord): Promise<RunRecord> {

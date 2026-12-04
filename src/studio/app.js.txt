@@ -71,6 +71,10 @@ Object.assign(STR, {
   decision: "결정", decNone: "미결정", decAccepted: "수용", decRejected: "거부", decDeferred: "보류",
   modifyLoc: "이 위치 수정 승인", modifyWhole: "이 지적 전체 수정 승인", instruction: "소유자 지시(승인한 위치 안에서만 적용)",
   authTitle: "실행될 승인 내용(서버가 확정한 결정)", authStale: "확인 화면이 표시된 뒤 결정이 바뀌었습니다. 아래의 최신 승인 내용을 확인한 뒤 다시 실행하세요.",
+  bindTitle: "이 수정의 출처와 대상", bindReview: "결정을 가져온 검토", bindBase: "수정할 문서 버전", bindOriginCase: "업로드한 원본 (케이스 파일)",
+  bindOriginRun: "실행 산출물", bindRevises: "수정 요청 시 대상", bindFindingsOf: "이 목록의 지적 번호는 이 검토에만 해당합니다",
+  reviewKinds: { initial: "최초 검토 (업로드 문서)", run: "작성 결과 검토", closure: "종결 확인 재검토", independent: "독립 재검토" },
+  runRoleNames: { writer: "작성", revision: "수정", judge: "검토" },
   authWhole: "지적 전체", authInstruction: "소유자 지시", authNoInstruction: "소유자 지시 없음", authAcceptedOnly: "수용(문서 수정 없음)",
   authRejected: "거부", authDeferred: "보류", authUndecided: "미결정", authLegacyApplied: "적용 요청", authNotes: "소유자 메모",
   acceptNoModify: "수용만 하고 수정을 승인하지 않은 지적은 문서를 바꾸지 않으며, 확인·완료 대기 항목으로 남습니다.",
@@ -777,14 +781,41 @@ function utilityBlock(run) {
   return h("div", null, out);
 }
 
+/**
+ * Readiness review F3: which review produced these findings (kind, run id, reviewed version by digest) and, for the revision request, which
+ * document version a revision from it would change. Built from the recorded review inputs and the case's run list, never from file names alone.
+ */
+function reviewOriginLine(run, forRevision) {
+  const ri = run.reviewInputs;
+  const kind = STR.reviewKinds[ri.purpose || (ri.mode === "uploaded" ? "initial" : "run")];
+  const parent = ri.mode === "run" && run.parentRunId ? (CASE.runs || []).find((r) => r.runId === run.parentRunId) : null;
+  const origin = ri.mode === "uploaded" ? STR.bindOriginCase
+    : `${STR.bindOriginRun}: ${run.parentRunId}${parent ? ` (${STR.runRoleNames[parent.role] || parent.role})` : ""}`;
+  const version = ri.targets.map((x) => `${x.name} · sha256 ${x.sha256.slice(0, 12)}…`).join(", ");
+  return forRevision
+    ? h("div", { class: "card" }, h("div", null, `${STR.bindReview}: `, h("b", null, run.runId), ` · ${kind}`), h("div", null, `${STR.bindRevises}: ${version} · ${origin}`),
+      h("div", { class: "muted" }, STR.bindFindingsOf))
+    : h("div", null, h("b", null, kind), ` · ${run.runId} · ${STR.reviewedFiles} ${version} · ${origin}`);
+}
+
+/** Readiness review F3: the server-resolved origin of the decisions and the exact document version a revision will change. */
+function bindingView(b) {
+  if (!b) return null;
+  const origin = b.baseOrigin && b.baseOrigin.kind === "run_output"
+    ? `${STR.bindOriginRun}: ${b.baseOrigin.runId} (${STR.runRoleNames[b.baseOrigin.role] || b.baseOrigin.role})` : STR.bindOriginCase;
+  return h("div", { class: "card" }, h("h4", null, STR.bindTitle), h("ul", null,
+    h("li", null, `${STR.bindReview}: `, h("b", null, b.judgeRunId), ` · ${STR.reviewKinds[b.review] || b.review}`),
+    ...b.base.map((x) => h("li", null, `${STR.bindBase}: `, h("b", null, x.name), ` · sha256 ${x.sha256.slice(0, 12)}… · ${origin}`))));
+}
+
 /** The server-resolved authorization of a revision, exactly as it will be staged (shown before a paid run; the confirm is bound to its digest). */
 function authorizationView(s) {
   if (!s) return null;
   const line = (label, ids) => (ids && ids.length ? h("li", null, `${label}: ${ids.join(", ")}`) : null);
-  if (s.legacy) return h("div", null, h("h4", null, STR.authTitle), h("ul", null, line(STR.authLegacyApplied, s.applied), line(STR.authRejected, s.rejected),
+  if (s.legacy) return h("div", null, bindingView(s.binding), h("h4", null, STR.authTitle), h("ul", null, line(STR.authLegacyApplied, s.applied), line(STR.authRejected, s.rejected),
     s.notes ? h("li", null, `${STR.authNotes}: "${s.notes}"`) : null));
-  return h("div", null, h("h4", null, STR.authTitle), h("ul", null,
-    ...s.approvedChanges.map((c) => h("li", null, h("b", null, c.id), ` · ${STR.modifyLoc}: ${c.scope === "finding" ? STR.authWhole : c.locations.map((l) => `#${l.index} ${l.location}`).join("; ")}`,
+  return h("div", null, bindingView(s.binding), h("h4", null, STR.authTitle), h("ul", null,
+    ...s.approvedChanges.map((c) => h("li", null, h("b", null, c.ref || c.id), ` · ${STR.modifyLoc}: ${c.scope === "finding" ? STR.authWhole : c.locations.map((l) => `#${l.index} ${l.location}`).join("; ")}`,
       h("div", null, c.instruction === null ? h("i", null, STR.authNoInstruction) : [`${STR.authInstruction}: `, h("q", null, c.instruction)]))),
     line(STR.authAcceptedOnly, s.acceptedWithoutModification), line(STR.authRejected, s.rejected), line(STR.authDeferred, s.deferred), line(STR.authUndecided, s.undecided)));
 }
@@ -927,6 +958,7 @@ function findingsPanel(caseId, run, byId) {
   const st = run.findingsStatus;
   // the inputs the server actually staged, next to what the model says about its own review basis
   const ri = run.reviewInputs;
+  if (ri) box.append(reviewOriginLine(run));
   if (ri) box.append(h("div", { class: "muted" }, `${STR.recordedInputs}: ${STR.reviewedFiles} ${ri.targets.map((x) => x.name).join(", ")} · ${STR.sourceFiles} ${ri.sources.length ? ri.sources.map((x) => x.taskRole ? `${x.name} [${STR.taskRoleNames[x.taskRole] || x.taskRole}]` : x.name).join(", ") : STR.noSourceFiles}`));
   if (!Array.isArray(f)) {
     box.append(h("div", { class: "err" }, (st && STR.findingsStatus[st]) || (run.findingsError ? STR.findingsInvalid : STR.noFindings)));
@@ -1005,7 +1037,7 @@ function findingsPanel(caseId, run, byId) {
       ...(confirmation && confirmation.authorization ? { confirmedAuthorizationSha256: confirmation.authorization.sha256 } : {}) });
     await handleStart(r, caseId, confirmHost, msg, (data) => go(true, data));
   };
-  box.append(h("h3", null, STR.revisionTitle), h("div", { class: "muted" }, STR.acceptNoModify), evBoxes.length ? h("div", null, h("div", { class: "muted" }, STR.revisionEvidence), evBoxes) : null, h("div", { class: "row" }, h("button", { onclick: () => go(false) }, STR.revise)), confirmHost, msg);
+  box.append(h("h3", null, STR.revisionTitle), reviewOriginLine(run, true), h("div", { class: "muted" }, STR.acceptNoModify), evBoxes.length ? h("div", null, h("div", { class: "muted" }, STR.revisionEvidence), evBoxes) : null, h("div", { class: "row" }, h("button", { onclick: () => go(false) }, STR.revise)), confirmHost, msg);
   return box;
 }
 

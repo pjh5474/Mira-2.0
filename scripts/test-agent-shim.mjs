@@ -773,7 +773,8 @@ if (VARIANT === "fixed") {
   const paid = (env) => Object.assign(env, { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", ANTHROPIC_API_KEY: "stub" });
   const digestOf = (text) => createHash("sha256").update(text).digest("hex");
   await scenario("S2 paid uploaded revision: the confirmation carries the resolved summary and the digest of the record to be staged; only a matching confirm starts, once",
-    { fixed: { first: 409, summary: { approvedChanges: [{ id: "JF-01", scope: "locations", locations: [{ index: 1, location: "section 4" }], instruction: "keep the sentence, change only the date" }],
+    { fixed: { first: 409, summary: { binding: { judgeRunId: "judge-11111111-1111-4111-8111-111111111111", review: "initial", base: [{ name: "a.docx", sha256: "0" }], baseOrigin: { kind: "case_file" } }, // readiness F3
+      approvedChanges: [{ id: "JF-01", ref: "judge-11111111-1111-4111-8111-111111111111#JF-01", scope: "locations", locations: [{ index: 1, location: "section 4" }], instruction: "keep the sentence, change only the date" }],
       acceptedWithoutModification: ["JF-02"], rejected: ["JF-03"], deferred: ["JF-04"], undecided: ["JF-05"] }, digestIsStoredRecord: true, noDigest: [409, true], changed: [409, true, null],
       startedBeforeMatch: 0, reservedBeforeMatch: 0, match: 202, started: 1, stagedDigest: true, ledgerDigest: true } }, async () => {
     const { env, started, id, L } = await uploadCase(); paid(env);
@@ -793,7 +794,7 @@ if (VARIANT === "fixed") {
   });
 
   await scenario("S2 paid Writer-based revision: decisions and the legacy selection are bound the same way; echo needs no confirmation",
-    { fixed: { decisions: [409, true, 202], legacy: [409, { legacy: true, applied: ["JF-01"], rejected: [], notes: "n" }, 409, 202], echo: 202 } }, async () => {
+    { fixed: { decisions: [409, true, 202], legacy: [409, { legacy: true, binding: { judgeRunId: "judge-11111111-1111-4111-8111-111111111111", review: "run", base: [{ name: "draft.docx", sha256: "d" }, { name: "notes.md", sha256: "n" }], baseOrigin: { kind: "run_output", runId: "W", role: "writer" } }, applied: ["JF-01"], rejected: [], notes: "n" }, 409, 202], echo: 202 } }, async () => {
     const run = async () => { const e = s1Env({ findings: JSON.stringify({ findings: [{ ...JSON.parse(S2F).findings[0], artifact: "draft.docx" }] }) }); keepPuts(e.env); const c = await runCase(e.env);
       await c.L.reserve({ runId: JID, role: "judge", label: "judge of W", parentRunId: "W" }, lim); await c.L.settle(JID, { costUsd: 0.1, started: true, outcome: "collected" }); return { ...e, ...c }; };
     const a = await run(); paid(a.env);
@@ -953,6 +954,78 @@ if (VARIANT === "fixed") {
       return { ...(await ended(m, name)), aborted, promptly: Date.now() - t0 < 3000, bgDone: true };
     });
   }
+  // Readiness review finding 1 (2026-12-04): the prompt is delivered (operation "running") while the owner's cancellation is withdrawing it.
+  // The staging loop sees "running" and stages; the cancellation must not settle the run as never executed, and no stale save may
+  // overwrite a terminal record. Delivery evidence: the harness appends "<operationId>:user" to the transcript when the operation starts.
+  await scenario("race: prompt delivered while the cancellation withdraws it -> not settled as never run, record never overwritten, delivery timestamp kept", { fixed: {
+    settles: 1, neverRanSettle: false, settle: [true, true, "container_lost"], finalTerminal: true, overwrittenAfterTerminal: false, runningObservedAt: false, cancel: true } }, async () => {
+    const name = "run-1";
+    const m = makeAgent({}, name);
+    let openAbort, openExec, openWait;
+    const abortGate = new Promise((r) => { openAbort = r; }), execGate = new Promise((r) => { openExec = r; }), waitGate = new Promise((r) => { openWait = r; });
+    let execs = 0;
+    const empty = () => new ReadableStream({ start(c) { c.close(); } });
+    m.ctx.container = { running: true, exec: async () => { if (execs++ === 0) await execGate; return { stdout: empty(), stderr: empty(), exitCode: Promise.resolve(0), stdin: new WritableStream() }; } };
+    globalThis.__harness = { pending: [{ operationId: name, status: "queued" }], abortWithdraws: true, abortGate, waitGate, result: { status: "unanswered", reason: "aborted" } };
+    settleLog.length = 0;
+    await m.agent.startStudio(name, REQ, { caseId: "case-x", limitUsd: 1 });
+    const cancel = m.agent.abort();                                        // reads "queued", then blocks inside the withdrawal
+    await new Promise((r) => setTimeout(r, 50));
+    globalThis.__harness.pending = [{ operationId: name, status: "running" }]; // the daemon starts the prompt before the abort reaches it
+    globalThis.__harness.messages = [{ id: `${name}:user`, role: "user", parts: [], operationId: name }];
+    await new Promise((r) => setTimeout(r, 1200));                         // the staging loop polls, sees "running" and begins staging (held at the first exec)
+    openAbort();                                                           // the abort reaches the running prompt: it settles and leaves the open list
+    const cancelled = await cancel;
+    const afterCancel = await m.s.api.get("run");
+    openExec();                                                            // staging completes after the cancellation
+    await new Promise((r) => setTimeout(r, 100));
+    const afterStage = await m.s.api.get("run");
+    m.ctx.container.running = false;                                       // container gone before collection: execution evidence unknown
+    openWait();
+    await Promise.allSettled(m.bg);
+    const final = await m.s.api.get("run");
+    const term = (r) => !!r?.outcome;
+    // runningObservedAt stays absent here: the poll never saw the operation running (delivery is established from the transcript instead)
+    return { settles: settleLog.length, neverRanSettle: settleLog.some((x) => x[1].started === false && x[1].costUsd === 0),
+      settle: settleLog[0] ? [settleLog[0][1].started, settleLog[0][1].uncertain, settleLog[0][1].outcome] : null,
+      finalTerminal: term(final), overwrittenAfterTerminal: term(afterCancel) && !term(afterStage), runningObservedAt: !!final?.timings?.runningObservedAt, cancel: cancelled === true };
+  });
+  await scenario("race: the staging loop's poll is already in flight when the cancellation starts; it sees the delivered prompt and stages -> no never-ran settlement, the terminal record is not overwritten", { fixed: {
+    neverRanSettle: false, settles: 1, settle: [true, true, "container_lost"], overwrittenAfterTerminal: false, finalTerminal: true, runningObservedAt: true } }, async () => {
+    const name = "run-1";
+    const m = makeAgent({}, name);
+    let openPoll, openAbort, openExec, openWait;
+    const pollGate = new Promise((r) => { openPoll = r; }), abortGate = new Promise((r) => { openAbort = r; }), execGate = new Promise((r) => { openExec = r; }), waitGate = new Promise((r) => { openWait = r; });
+    let execs = 0;
+    const empty = () => new ReadableStream({ start(c) { c.close(); } });
+    m.ctx.container = { running: true, exec: async () => { if (execs++ === 0) await execGate; return { stdout: empty(), stderr: empty(), exitCode: Promise.resolve(0), stdin: new WritableStream() }; } };
+    globalThis.__harness = { pending: [{ operationId: name, status: "queued" }], abortWithdraws: true, abortGate, waitGate, result: { status: "unanswered", reason: "aborted" },
+      // call 1: the staging loop's poll, answered late with the delivered prompt; call 2: the cancellation's first look, answered "queued" at once
+      pendingQueue: [{ gate: pollGate, value: [{ operationId: name, status: "running" }] }, { value: [{ operationId: name, status: "queued" }] }] };
+    settleLog.length = 0;
+    await m.agent.startStudio(name, REQ, { caseId: "case-x", limitUsd: 1 });
+    await new Promise((r) => setTimeout(r, 50));                          // the loop is now waiting inside its poll
+    const cancel = m.agent.abort();                                        // reads "queued", then blocks inside the withdrawal
+    await new Promise((r) => setTimeout(r, 50));
+    globalThis.__harness.messages = [{ id: `${name}:user`, role: "user", parts: [], operationId: name }]; // the daemon started the prompt
+    globalThis.__harness.pending = [{ operationId: name, status: "running" }];
+    openPoll();                                                            // the loop learns "running", marks it and starts staging (held at the first exec)
+    await new Promise((r) => setTimeout(r, 50));
+    openAbort();                                                           // the abort reaches the running prompt: it settles and leaves the open list
+    await cancel;
+    const afterCancel = await m.s.api.get("run");
+    openExec();
+    await new Promise((r) => setTimeout(r, 100));
+    const afterStage = await m.s.api.get("run");
+    m.ctx.container.running = false;
+    openWait();
+    await Promise.allSettled(m.bg);
+    const final = await m.s.api.get("run");
+    const term = (r) => !!r?.outcome;
+    return { neverRanSettle: settleLog.some((x) => x[1].started === false && x[1].costUsd === 0), settles: settleLog.length,
+      settle: settleLog[0] ? [settleLog[0][1].started, settleLog[0][1].uncertain, settleLog[0][1].outcome] : null, overwrittenAfterTerminal: term(afterCancel) && !term(afterStage),
+      finalTerminal: term(final), runningObservedAt: !!final?.timings?.runningObservedAt };
+  });
   await scenario("cancel before start: two concurrent cancellations settle once", { fixed: { settles: 1, outcome: "aborted", both: [true, true] } }, async () => {
     const m = await waiting("run-1");
     await m.started;

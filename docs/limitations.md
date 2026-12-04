@@ -99,6 +99,15 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 - **Execution gate.** Think and paid Claude are mutually exclusive by development-time policy, not runtime dependency. Per-role switches and concurrent-execution verification are deferred to integration. [Follow-ups §1](research/r-ci-decision-followups.md#1-the-think-and-paid-claude-execution-gate)
 - **Per-case copies of controlled documents** are acceptable for experiments only; they are not the shared-library architecture (C1).
 
+## Core readiness review 4c2af32..e9f1cf0 (2026-12-04): corrected F1-F3; deferred items
+
+Corrected locally (not yet deployed): F1 cancel-before-start race, F2 elements as a veto over approved changes, F3 revision binding not shown (see the [handoff](handoff.md)). Deferred, carried forward:
+- **Review-qualified finding identity** is displayed (`<judgeRunId>#JF-nn` in the paid revision confirmation) but not persisted: closure items, open items and revision notes still record bare `JF-nn`. No ID schema migration.
+- **Start deployment and billing route** are not recorded in run records (the version at capture and the per-run image and Skills digests are).
+- **Container timeout classification:** a 10 s timeout reading the image manifest is reported as an image or Skills mismatch, or as "no container available".
+- **Task roles** are not inherited by revision, closure or independent re-review (unchanged). **Finding-level partial validation** is not implemented (fail-closed per file). **Tracked development credentials** remain deferred.
+- Not ready for real clinical data or production use (readiness disposition); ADR-52 readiness items above still apply.
+
 ## Prebuilt agent images (accepted 2026-12-03)
 - The Writer and Judge images are not base-identical to the managed route (package list only; Debian packages unpinned). `skillsMatch` trusts the baked manifest and does not hash installed files; the deployed `/diag/skills` listing is the role-isolation evidence.
 - A changed image map is registered only by a deploy with the container rollout. `mode:echo` does not register it and runs are refused fail-closed. [ADR-55](decisions.md#adr-55-prebuilt-writer-and-judge-images-owner-acceptance-2026-12-03)
