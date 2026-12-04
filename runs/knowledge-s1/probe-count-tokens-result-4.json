@@ -1,0 +1,9 @@
+{
+ "at": "2026-12-04T03:02:00.237Z",
+ "status": 400,
+ "body": "{\"success\":false,\"result\":[],\"messages\":[],\"error\":[{\"code\":2041,\"message\":\"Provider 'anthropic' alias 'default' is configured but its secret 'anthropic_default' is missing from the secret store. Re-create the credential in the dashboard.\"}],\"name\":\"AiGatewayError\",\"httpCode\":400,\"internalCode\":2041,\"message\":\"Provider 'anthropic' alias 'default' is configured but its secret 'anthropic_default' is missing from the secret store. Re-create the credential in the dashboard.\",\"description\":\"Provider 'anthropic' alias 'default' is configured but its secret 'anthropic_default' is missing from the sec",
+ "logId": "01a23f00-615b-776a-bbab-a2fa607066ce",
+ "requestId": "01a23f00-615b-776a-bbab-a2fa607066ce",
+ "step": "0",
+ "cacheStatus": null
+}
