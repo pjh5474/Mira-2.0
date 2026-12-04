@@ -1,0 +1,19 @@
+{
+ "at": "2026-12-04T06-15-26-304Z",
+ "case": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+ "scopeFile": "C:/Users/warwa/Documents/Mira-S4-Independent-2026-12-04/frozen-scopes/rvs-independent-scope.txt",
+ "scopeFileSha256": "8412c2e205de2571b5a308f2ccd26e5f9831f3cfd6aa30edb5ef34e5be6a50bf",
+ "request": {
+  "runId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+  "reviewMode": "independent",
+  "scope": "Independently review the revised Screening Queue Transfer Memorandum for errors, omissions and unsupported statements. Use the supplied sources rather than any earlier assessment of the changes. Cite each affected location and its supporting evidence.",
+  "confirmPaid": true
+ },
+ "status": 202,
+ "response": {
+  "runId": "judge-aea2a743-cdf7-4127-a7e4-859774c5fa87",
+  "role": "judge",
+  "status": "staging",
+  "limitUsd": 1
+ }
+}

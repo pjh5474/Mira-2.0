@@ -1,0 +1,153 @@
+{
+ "tag": "L11-duskmarsh-independent",
+ "arm": null,
+ "caseId": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+ "runId": "judge-aea2a743-cdf7-4127-a7e4-859774c5fa87",
+ "role": "judge",
+ "status": "collected",
+ "outcome": "succeeded",
+ "limitUsd": 1,
+ "costUsd": 0.1414549,
+ "model": "claude-sonnet-5-5",
+ "runtime": "claude",
+ "toolCalls": 9,
+ "messages": 7,
+ "tokens": {
+  "inputTokens": 14,
+  "outputTokens": 5464,
+  "cacheReadTokens": 108829,
+  "cacheCreationTokens": 18976,
+  "messages": 7
+ },
+ "agentImage": {
+  "state": "match",
+  "ok": true,
+  "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+  "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f"
+ },
+ "deploymentAtStart": null,
+ "deploymentAtCapture": "9c3723f6-cb1c-4602-ad84-c5868e3cca1c",
+ "instructionsSha256": "947dcebf3cbee35f1a8171ab86e5a230d138600874b8233de40ec17dbbf21b88",
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.141455,
+  "settled": true,
+  "uncertain": false,
+  "unreconciled": false
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.603175,
+  "reservedUsd": 0,
+  "remainingUsd": 1.396825,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "targets": [
+  {
+   "name": "01-Queue-transfer-memo.docx",
+   "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2"
+  }
+ ],
+ "sources": [
+  {
+   "name": "02-Transfer-authorization.txt",
+   "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+   "role": "evidence"
+  },
+  {
+   "name": "03-Queue-audit.txt",
+   "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+   "role": "evidence"
+  },
+  {
+   "name": "04-Dispatch-and-visibility.txt",
+   "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+   "role": "evidence"
+  },
+  {
+   "name": "05-Assignment-record.txt",
+   "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+   "role": "evidence"
+  },
+  {
+   "name": "06-Receipt-attestation.txt",
+   "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+   "role": "evidence"
+  }
+ ],
+ "scopeSha256": "8412c2e205de2571b5a308f2ccd26e5f9831f3cfd6aa30edb5ef34e5be6a50bf",
+ "stagedInputs": [
+  {
+   "name": "02-Transfer-authorization.txt",
+   "size": 357,
+   "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+   "role": "source document"
+  },
+  {
+   "name": "03-Queue-audit.txt",
+   "size": 309,
+   "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+   "role": "source document"
+  },
+  {
+   "name": "04-Dispatch-and-visibility.txt",
+   "size": 328,
+   "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+   "role": "source document"
+  },
+  {
+   "name": "05-Assignment-record.txt",
+   "size": 302,
+   "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+   "role": "source document"
+  },
+  {
+   "name": "06-Receipt-attestation.txt",
+   "size": 279,
+   "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+   "role": "source document"
+  },
+  {
+   "name": "01-Queue-transfer-memo.docx",
+   "size": 39398,
+   "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2",
+   "role": "artifact under review"
+  }
+ ],
+ "caseFiles": [
+  {
+   "name": "01-Queue-transfer-memo.docx",
+   "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+   "role": "evidence"
+  },
+  {
+   "name": "02-Transfer-authorization.txt",
+   "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+   "role": "evidence"
+  },
+  {
+   "name": "03-Queue-audit.txt",
+   "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+   "role": "evidence"
+  },
+  {
+   "name": "04-Dispatch-and-visibility.txt",
+   "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+   "role": "evidence"
+  },
+  {
+   "name": "05-Assignment-record.txt",
+   "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+   "role": "evidence"
+  },
+  {
+   "name": "06-Receipt-attestation.txt",
+   "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+   "role": "evidence"
+  }
+ ],
+ "findingsStatus": "complete",
+ "findingsError": null,
+ "findingsSha256": "ade486d280b759f83793ede479b89b59834d9997004b15d5b6b2c75546255a15"
+}
