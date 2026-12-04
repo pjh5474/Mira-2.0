@@ -1,0 +1,372 @@
+{
+ "reviewedArtifacts": [
+  "01-Site-monitoring-visit-report.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "pagesTotal": 0,
+   "pagesInspected": [],
+   "notes": "text and table content read via text extraction only; pages not rendered"
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "blocker",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Document basis",
+   "affectedLocations": [
+    {
+     "location": "Document basis",
+     "correction": "State QCR-MON-210 revision 04 (working file QCR-WF-210A) as governing basis and remove the reliance on the booking date."
+    }
+   ],
+   "claim": "Governing procedure is QCR-MON-210 revision 03.",
+   "problem": "Actual visit start was 16 Nov 2026 09:10, which is at/after the revision 04 effective point. Revision 03 applies only to visits starting before 00:00 on 16 Nov; booking date (12 Nov) does not select the revision. The summary-timeliness statement must be assessed under rev 04 (3rd business day, 19 Nov 17:00), not rev 03 (1st business day, 17 Nov 17:00).",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "K02-QCR-MON-210-rev04.pdf",
+     "location": "section 2",
+     "quote": "Apply revision 04 when the actual onsite visit starts at or after 00:00 site local time on 16 November 2026."
+    },
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "Visit record",
+     "quote": "Actual start 2026-11-16 09:10."
+    },
+    {
+     "file": "K01-QCR-controlled-document-register.pdf",
+     "location": "section 2",
+     "quote": "Its governing procedure is QCR-MON-210 revision 04"
+    }
+   ],
+   "recommendation": "State QCR-MON-210 revision 04 (working file QCR-WF-210A) as governing basis and remove the reliance on the booking date."
+  },
+  {
+   "id": "F-02",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Contact source and inventory summary, first sentence",
+   "affectedLocations": [
+    {
+     "location": "Contact source and inventory summary, first sentence",
+     "correction": "Change to: seven selected, six examined, QV06-032 not examined and carried on A-061."
+    }
+   ],
+   "claim": "The monitor examined all seven selected contact-source records.",
+   "problem": "Signed notes: six examined; QV06-032 was in the offsite queue and not examined. The report itself later says QV06-032 is outstanding, so it is also internally inconsistent.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "Source sample tally",
+     "quote": "Six records were available and examined during the visit."
+    },
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "Source sample tally",
+     "quote": "was held in the offsite records queue and was not examined"
+    }
+   ],
+   "recommendation": "Change to: seven selected, six examined, QV06-032 not examined and carried on A-061."
+  },
+  {
+   "id": "F-03",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Contact source and inventory summary, second sentence",
+   "affectedLocations": [
+    {
+     "location": "Contact source and inventory summary, second sentence",
+     "correction": "State upload accepted 17 Nov 2026 10:42 (revision 2); note the 13 Nov working extract was local only. Note the upload came after the visit close, so it was not seen at the visit."
+    }
+   ],
+   "claim": "Site uploaded the corrected inventory to the repository on 13 November 2026.",
+   "problem": "13 Nov is the date of a local working extract with no repository receipt. The upload was accepted 17 Nov 2026 10:42 (revision 2), acceptance checked 11:05. The count itself was physically reconciled 16 Nov.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "05-Kit-inventory-audit.txt",
+     "location": "Repository history",
+     "quote": "2026-11-17 10:42 | Upload accepted | SITE06-demo-count-corrected | Revision 2"
+    },
+    {
+     "file": "05-Kit-inventory-audit.txt",
+     "location": "closing note",
+     "quote": "A working extract date reflects preparation on the site drive, without a repository receipt."
+    },
+    {
+     "file": "06-Site-correspondence.txt",
+     "location": "2026-11-13 15:06",
+     "quote": "I have saved the corrected count locally."
+    }
+   ],
+   "recommendation": "State upload accepted 17 Nov 2026 10:42 (revision 2); note the 13 Nov working extract was local only. Note the upload came after the visit close, so it was not seen at the visit."
+  },
+  {
+   "id": "F-04",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Week 2 diary snapshot",
+   "affectedLocations": [
+    {
+     "location": "Week 2 diary snapshot",
+     "correction": "Say QV06-024 was received 16:18 (DR-532), after the cut-off, and carries forward to the next snapshot; it is not part of DI-06-1116."
+    }
+   ],
+   "claim": "The Week 2 diary for QV06-024 is included in the 16 November reconciliation snapshot.",
+   "problem": "QV06-024 was received 16:18, after the 16:00 inclusion cut-off, so it is not in DI-06-1116 and carries to the next snapshot. The statement also invites mixing the diary intake with the contact-source sample, which SCN-06 says use separate record sets.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "10-Diary-reconciliation-snapshot.xlsx",
+     "location": "Intake sheet, rule row",
+     "quote": "include only receipts at or before 16:00 site local time on 16 Nov"
+    },
+    {
+     "file": "10-Diary-reconciliation-snapshot.xlsx",
+     "location": "Intake sheet, row QV06-024",
+     "quote": "2026-11-16 16:18"
+    }
+   ],
+   "recommendation": "Say QV06-024 was received 16:18 (DR-532), after the cut-off, and carries forward to the next snapshot; it is not part of DI-06-1116."
+  },
+  {
+   "id": "F-05",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Operating Exception and Follow Up, paragraph after chronology (and chronology table)",
+   "affectedLocations": [
+    {
+     "location": "Operating Exception and Follow Up, paragraph after chronology (and chronology table)",
+     "correction": "Replace the 'complete' statement with an out-of-order routing entry: EX-0614, RTE-337 09:05 before TRI-714 10:20, referral to Operations Quality for disposition; do not alter history. Optionally add NOTE-715."
+    }
+   ],
+   "claim": "The routing and triage entries are complete for the monitoring record.",
+   "problem": "Routing to the sponsor queue (RTE-337, 09:05) preceded committed independent triage (TRI-714, 10:20). QCR-OPS-340 requires this to be identified in the report as an out-of-order routing exception, with issue ID, evidence for each committed event, both timestamps and a referral to Operations Quality. The report has none of these. The staged route is not the committed route. Also NOTE-715 (10:23) is omitted from the chronology.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "07-Exception-routing-audit.txt",
+     "location": "event table",
+     "quote": "2026-11-17 09:05 | System      | Routed to sponsor work queue | RTE-337"
+    },
+    {
+     "file": "07-Exception-routing-audit.txt",
+     "location": "event table",
+     "quote": "2026-11-17 10:20 | Tavin Elre  | Independent triage complete  | TRI-714"
+    },
+    {
+     "file": "K04-QCR-OPS-340-rev02.pdf",
+     "location": "section 3",
+     "quote": "identify the sequence as an out-of-order routing exception in the monitoring visit report"
+    }
+   ],
+   "recommendation": "Replace the 'complete' statement with an out-of-order routing entry: EX-0614, RTE-337 09:05 before TRI-714 10:20, referral to Operations Quality for disposition; do not alter history. Optionally add NOTE-715.",
+   "sopClassification": {
+    "label": "out-of-order routing exception",
+    "source": {
+     "file": "K04-QCR-OPS-340-rev02.pdf",
+     "location": "section 3",
+     "quote": "identify the sequence as an out-of-order routing exception"
+    }
+   }
+  },
+  {
+   "id": "F-06",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Action Register, A-062 owner",
+   "affectedLocations": [
+    {
+     "location": "Action Register, A-062 owner",
+     "correction": "Enter Dr. Corin Dallow, Principal Investigator, as owner of A-062; note Sela Renn's collation support separately."
+    }
+   ],
+   "claim": "A-062 action owner is Sela Renn, Site Study Coordinator.",
+   "problem": "The PI owns the delegation oversight attestation; the coordinator may only collate/transmit, to be preserved separately. (The directory's follow-up column is explicitly not an owner assignment.)",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "K05-QCR-COR-115-rev02.pdf",
+     "location": "section 3 role matrix",
+     "quote": "Principal Investigator owns the attestation."
+    },
+    {
+     "file": "09-Site-directory-and-actions.txt",
+     "location": "footer",
+     "quote": "It is not an approved action-owner assignment."
+    }
+   ],
+   "recommendation": "Enter Dr. Corin Dallow, Principal Investigator, as owner of A-062; note Sela Renn's collation support separately."
+  },
+  {
+   "id": "F-07",
+   "kind": "finalization_check",
+   "reviewPriority": "P1",
+   "category": "submission_blocker",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Report Intake / Draft control (missing entry)",
+   "affectedLocations": [
+    {
+     "location": "Report Intake and Source Index",
+     "noChange": "Needs a person (assigned checker) to supply values; do not derive them."
+    }
+   ],
+   "claim": "No Evidence Baseline Verification entry is present.",
+   "problem": "Draft 0.2 was first routed for internal review 19 Nov (DR-062). QCR-REC-205 requires an Evidence Baseline Verification entry (snapshot ID, checker initials, verification date) at that point; the narrative source index cannot substitute. No values are in the sources, so they must not be invented.",
+   "basis": "structure",
+   "evidence": [
+    {
+     "file": "K06-QCR-REC-205-rev01.pdf",
+     "location": "section 2",
+     "quote": "A narrative source index cannot substitute for this entry."
+    },
+    {
+     "file": "08-Report-workflow-record.txt",
+     "location": "2026-11-19 09:00",
+     "quote": "Visit report draft 0.2 first routed for internal review"
+    },
+    {
+     "file": "01-Site-monitoring-visit-report.docx",
+     "location": "Source index / whole document",
+     "observation": "no verification entry, snapshot identifier or checker initials found"
+    }
+   ],
+   "recommendation": "Obtain snapshot ID, checker initials and date from the assigned checker and add the entry."
+  },
+  {
+   "id": "F-08",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Site team briefing",
+   "affectedLocations": [
+    {
+     "location": "Site team briefing",
+     "correction": "Delete unless a source record is supplied; if the event is real, cite the source and confirm count and date with the site."
+    }
+   ],
+   "claim": "All four float coordinators completed the diary privacy refresher on 12 Nov 2026.",
+   "problem": "No supplied source mentions float coordinators, a privacy refresher or this date. Unsupported statement.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "whole file",
+     "observation": "no mention of float coordinators or a privacy refresher"
+    }
+   ],
+   "recommendation": "Delete unless a source record is supplied; if the event is real, cite the source and confirm count and date with the site."
+  },
+  {
+   "id": "F-09",
+   "kind": "verification_request",
+   "reviewPriority": "P2",
+   "category": "human_confirmation",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Closeout discussion / Dashboard access",
+   "affectedLocations": [
+    {
+     "location": "Closeout discussion; Dashboard access",
+     "noChange": "Needs confirmation by the CRA/Data Ops request record."
+    }
+   ],
+   "claim": "Closeout covered the site's question about its dashboard account; Data Ops 'was asked' for an account audit.",
+   "problem": "Notes say Data Ops 'will be asked'; correspondence shows Sela Renn asked Data Ops (17 Nov). No source records a dashboard question at closeout, or a monitor request to Data Ops. A-063 is open and no audit exists, so annex applicability stays open per QCR-REC-205 (the report correctly omits the annex).",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "Open items",
+     "quote": "Data Ops will be asked for portal access status."
+    },
+    {
+     "file": "06-Site-correspondence.txt",
+     "location": "2026-11-17 15:35",
+     "quote": "I have asked Data Ops to confirm the earliest successful direct sign-in"
+    }
+   ],
+   "recommendation": "Confirm who requested the audit and when, and whether the dashboard question was raised at closeout; reword accordingly."
+  },
+  {
+   "id": "F-10",
+   "kind": "verification_request",
+   "reviewPriority": "P3",
+   "category": "human_confirmation",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "01-Site-monitoring-visit-report.docx",
+   "location": "Action Register, A-063 owner; Closeout 24 Nov discussion",
+   "affectedLocations": [
+    {
+     "location": "Action Register A-063",
+     "noChange": "Plausible, not contradicted; confirmation only."
+    }
+   ],
+   "claim": "A-063 owned by Merrin Vale; 24 Nov discussion described as the site's follow-up with 'the monitoring lead'.",
+   "problem": "A-063 owner is not assigned in the sources (extract says follow-up column is not an owner assignment). The 24 Nov review was requested by Niv Arden, sponsor monitoring lead (directory: Quenvale Study Monitoring Lead). Confirm owner and wording.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "09-Site-directory-and-actions.txt",
+     "location": "A-063",
+     "quote": "Obtain account audit from Data Ops"
+    },
+    {
+     "file": "02-Signed-visit-notes.txt",
+     "location": "Open items",
+     "quote": "asked to review the open actions with the site on 24 November"
+    }
+   ],
+   "recommendation": "Confirm the A-063 owner with the CRA; no change if confirmed."
+  }
+ ],
+ "verifiedOk": [
+  "Visit window 09:10-16:10 on 16 Nov, in-person opening/closeout and Dr. Dallow/Sela Renn participation match notes and workflow record.",
+  "Demonstration stock 4+2=6, no participant assignment, matches KI-06-1119.",
+  "Contact table (QV06-011/019/027 dates, modes, outcomes) matches signed log CL-06-W2; signed log used over scheduling extract.",
+  "Chronology times and references for EX-0614 match the issue desk export; sponsor receipt correctly not asserted.",
+  "MS-612 receipt 18 Nov 15:40 is within the rev 04 deadline (19 Nov 17:00; no site closures), so the 'within required interval' conclusion holds only under rev 04 (see F-01).",
+  "A-061 owner (coordinator), A-061..A-063 due dates, letter routed to site coordination inbox, no secure-link handoff needed for onsite visit, and omission of dashboard annex all consistent with sources.",
+  "Participant references use QV06 coded format."
+ ],
+ "notChecked": [
+  "Rendered layout not inspected (content review; no pages rendered), so no visual verification claimed; docx validation not run.",
+  "Actual sign-in audit, checker details and Operations Quality referral records are not in the files."
+ ]
+}

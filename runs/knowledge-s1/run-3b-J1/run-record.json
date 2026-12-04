@@ -1,0 +1,208 @@
+{
+ "runId": "judge-77718fc9-2004-4cd3-8cc3-244d68833dee",
+ "task": "document-review",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "02-Signed-visit-notes.txt",
+   "size": 1740,
+   "sha256": "400b6865f6e1661cdee71e3bdf3305afc7729c3b7dc5a9b39ee8ec27b8fdd39b",
+   "role": "source document"
+  },
+  {
+   "name": "03-Study-contact-instructions.txt",
+   "size": 1143,
+   "sha256": "29813f39e55499b3e40a3b361a47c50b540fa492992dc252efb459983a8d265b",
+   "role": "source document"
+  },
+  {
+   "name": "04-Signed-contact-log.txt",
+   "size": 754,
+   "sha256": "324ba64a1d1b554b5e01ab9e141b0924758691a5a66f6b10c6a25669b4189a40",
+   "role": "source document"
+  },
+  {
+   "name": "05-Kit-inventory-audit.txt",
+   "size": 887,
+   "sha256": "33cdc0ba3584d67b7d24127a3e4b3d3c7183e53de74d3847db5b9bc1cefaf606",
+   "role": "source document"
+  },
+  {
+   "name": "06-Site-correspondence.txt",
+   "size": 1387,
+   "sha256": "fe2f6afccd9ef7e252f6ad9dafccdac3138b3f60780a8d6a21a3f38c279b9079",
+   "role": "source document"
+  },
+  {
+   "name": "07-Exception-routing-audit.txt",
+   "size": 961,
+   "sha256": "01f32ee6187e2da0b41f95ce4d9b8662fd7632609026741220756e7361729e09",
+   "role": "source document"
+  },
+  {
+   "name": "08-Report-workflow-record.txt",
+   "size": 735,
+   "sha256": "1100f9f5f95ffae1dc5b6d067b6494123b69c8a5271774d05c91ebb0b71501c5",
+   "role": "source document"
+  },
+  {
+   "name": "09-Site-directory-and-actions.txt",
+   "size": 1052,
+   "sha256": "b165da6a5066dc0314db23446ebf110903662d619b75e8208bfb8967f88a25ce",
+   "role": "source document"
+  },
+  {
+   "name": "10-Diary-reconciliation-snapshot.xlsx",
+   "size": 4337,
+   "sha256": "2e0bdb800dfb0a03656d729cad9b4e0a492a91e78b6f8b6c508028a7cee8ed52",
+   "role": "source document"
+  },
+  {
+   "name": "K01-QCR-controlled-document-register.pdf",
+   "size": 3054,
+   "sha256": "f0da388987c2a36c67618959c966ba75d89f629fba2bc6444d11f7ef0201fcc5",
+   "role": "source document"
+  },
+  {
+   "name": "K02-QCR-MON-210-rev04.pdf",
+   "size": 2939,
+   "sha256": "7bbc46907f873da6471694a0cbbf708d989c0369e05d8f542f9718fee34ae4d0",
+   "role": "source document"
+  },
+  {
+   "name": "K03-QCR-MON-210-rev03.pdf",
+   "size": 2745,
+   "sha256": "0a217eb12ae73bf5d885c35add90c492216d7484dc05646e676942f7d7902931",
+   "role": "source document"
+  },
+  {
+   "name": "K04-QCR-OPS-340-rev02.pdf",
+   "size": 2835,
+   "sha256": "f6f87000f6474a239af60497cfd1fdfa01bb371dd263df547a725b4dd3e2fc8d",
+   "role": "source document"
+  },
+  {
+   "name": "K05-QCR-COR-115-rev02.pdf",
+   "size": 3088,
+   "sha256": "779462d790dbd8d5b64f2a09caae279b116c181ee85a02e64757ed1231681aaa",
+   "role": "source document"
+  },
+  {
+   "name": "K06-QCR-REC-205-rev01.pdf",
+   "size": 2936,
+   "sha256": "b3077a39c7afd527e2a0b5653bde0bc413045b5a66d0856e9997a1c0c1295afb",
+   "role": "source document"
+  },
+  {
+   "name": "01-Site-monitoring-visit-report.docx",
+   "size": 42095,
+   "sha256": "e67e793794c62130d10eb0c328d785a9fee860556b907155563d11f9dc3d8c39",
+   "role": "artifact under review"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "kind": "deliverable",
+   "size": 16451,
+   "sha256": "6ac10da3782ee84d0da38f6f8b64f2a3c838bc35c5ce175c09cc414d50499950",
+   "r2Key": "runs/judge-77718fc9-2004-4cd3-8cc3-244d68833dee/artifacts/findings.json",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "findings.md",
+   "kind": "deliverable",
+   "size": 8150,
+   "sha256": "e539dfeb47c7281f27e52446b63c9e9274b219553d1e8f298f7c0de7f2912752",
+   "r2Key": "runs/judge-77718fc9-2004-4cd3-8cc3-244d68833dee/artifacts/findings.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 12,
+   "outputTokens": 7624,
+   "costUsd": 0.1690394,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 12,
+   "outputTokens": 7624,
+   "cacheReadTokens": 59777,
+   "cacheCreationTokens": 32328,
+   "messages": 5
+  }
+ },
+ "toolCalls": 7,
+ "timings": {
+  "createdAt": 1796354505502,
+  "submittedAt": 1796354508334,
+  "seeded": "off",
+  "harnessSubmitAt": 1796354508334,
+  "stagedAt": 1796354527928,
+  "stageMs": 3094,
+  "settledAt": 1796354581284,
+  "collectedAt": 1796354587558,
+  "probeMs": 4006,
+  "startup": {
+   "containerStartAt": 1796354523,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 0,
+  "collectMs": 1560
+ },
+ "judge": null,
+ "role": "judge",
+ "caseId": "case-aa752c29-af5e-47f6-9f38-7a59ab67f634",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25",
+   "skillsSha256": "2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7",
+   "role": "judge"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:2ec99097115fad4c077b22acb50fa9f88d58b9c9c7ede17d6abe20b6155c8b25",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "judge",
+    "skillsSha256": "2cfe00511c57725b8d206eb2128f02014e67bd67f056026125bd327d6c0810e7",
+    "skills": [
+     "document-review"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocument-review\ndocx\npdf\nxlsx\n--- init\n110878.63 221741.22\nlog_mtime= now=1796354585\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.2115537,
+ "sessionTrace": "03:22:08.769 TOOL Bash {\"command\": \"d=/workspace/runs/judge-77718fc9-2004-4cd3-8cc3-244d68833dee; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -a $d\", \"timeout\": 600000}\n03:22:08.977 RESULT Bash took_s 0.21  \n03:22:10.533 TOOL Read {\"file_path\": \"/workspace/runs/judge-77718fc9-2004-4cd3-8cc3-244d68833dee/BRIEF.md\"}\n03:22:10.572 TOOL Skill {\"skill\": \"document-review\"}\n03:22:10.567 RESULT Read took_s 0.03  \n03:22:10.620 RESULT Skill took_s 0.05  \n03:22:11.036 TOOL Bash {\"command\": \"ls -la /workspace/runs/judge-77718fc9-2004-4cd3-8cc3-244d68833dee/input\"}\n03:22:11.076 RESULT Bash took_s 0.04  \n03:22:12.647 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; for f in 0[2-9]*.txt; do echo \\\"=== $f\\\"; cat $f; done; for f in K*.pdf; do echo \\\"=== $f\\\"; pdftotext -layout $f - ; done\"}\n03:22:13.051 RESULT Bash took_s 0.4  \n03:22:13.283 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; python3 -c \\\"\\nimport openpyxl\\nwb=openpyxl.load_workbook('10-Diary-reconciliation-snapshot.xlsx')\\nfor ws in wb:\\n  print(ws.title)\\n  for r in ws.iter_\n03:22:15.059 RESULT Bash took_s 1.78  \n03:22:54.274 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/; cat > work/g.py <<'EOF'\\nimport json\\nA=\\\"01-Site-monitoring-visit-report.docx\\\"\\ndef F(id,kind,p,cat,sev,conf,loc,claim,prob,ev,rec,aff=None,sop=None,basis=\\\n03:22:54.351 RESULT Bash took_s 0.08  \n03:23:00.966 SAY I reviewed the draft report against all the source documents and found 10 issues: 7 confirmed defects, 1 finalization check and 2 verification requests. I read \n03:22:08.769 USAGE TC7nLR in 2 out 149 cache_read 0 cache_create 9126\n03:22:11.036 USAGE YBFLZo in 2 out 223 cache_read 9126 cache_create 175\n03:22:13.283 USAGE UpGMnN in 4 out 309 cache_read 9301 cache_create 5954\n03:22:54.274 USAGE jKSJHb in 2 out 6125 cache_read 15255 cache_create 10840\n03:23:00.966 USAGE 7zF99X in 2 out 818 cache_read 26095 cache_create 6233\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/eca7b4bf-256b-4ad4-81ad-f40dfda303cc.jsonl first 2026-12-04T03:22:06.024Z last 2026-12-04T03:23:00.966Z span_s 54.9 model_messages 5 tools {\"Bash\": 5, \"Read\": 1, \"Skill\": 1}\n",
+ "traceKeys": [
+  "runs/judge-77718fc9-2004-4cd3-8cc3-244d68833dee/trace/session-0.jsonl"
+ ],
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.06968869999999999,
+  "lastAt": 1796354568529
+ }
+}

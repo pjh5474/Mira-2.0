@@ -1,9 +1,9 @@
 ec4f481d1918c4ec623d057fb59748eae79a43ac393c9e25a86c070520538b32 *runs/knowledge-s1/baseline.json
 e9c725b4f41abc6005c02c52dc6a237231a9f21ef9fd3fbfab0091bb9db45aa4 *runs/knowledge-s1/common.mjs
 95f6800476757b867ba1cf447a5ff41e77d6a14e0c3e5323e005a4c1075c72ed *runs/knowledge-s1/J0-case-8fca07f6-83bd-4cc5-9e89-c011285ca470-pre-case.json
-bf7173ba885a67965685791d9f9831a7405cab9bd613d68b055584425e626c05 *runs/knowledge-s1/J1-case-aa752c29-af5e-47f6-9f38-7a59ab67f634-pre-case.json
+e79de871991603d609aefb649f866b9ecf9883897d33118701aa9d952e875a7f *runs/knowledge-s1/J1-case-aa752c29-af5e-47f6-9f38-7a59ab67f634-pre-case.json
 0bb62ec17bdbabb6ebcedddaaba5000e96553c7a6a95a5002ae5d6775ac8f630 *runs/knowledge-s1/J1-case-ff2f9b8b-902f-41bc-a356-7c4e4e64b4a5-pre-case.json
-783ebe154fa2805481f1a9b0ca2154dfafbc1a9a022efd19c9180aa2d8976913 *runs/knowledge-s1/preserve-run.mjs
+a1f8bbd9ce33c8d178a2f923705103555ac3df6f0b58ae10e0e745748650e1f5 *runs/knowledge-s1/preserve-run.mjs
 4ebc0f3280625c1f02aa8a4c119d10fdfeb9deddbb57030c60440389c7517c2c *runs/knowledge-s1/probe-count-tokens.mjs
 9fad4b1d74537f1a2a39e61509ea054fb33831075d392a17cf78495b6c921a57 *runs/knowledge-s1/probe-count-tokens-result-1.json
 581a650ab129310691bd53e617d75c53b3474ed2ec10eaf11df780874ad0c4e9 *runs/knowledge-s1/probe-count-tokens-result-2.json
@@ -37,6 +37,16 @@ e980a4d80ab6e63bf7a0c218d9d89c72a66f97d73ed35e1d33c42aca6bab560d *runs/knowledge
 cd550b5bc8d6d973db9c222764edc63582cdeb40d77847bf4158e8001f55ccfd *runs/knowledge-s1/run-2-J1/run-record.json
 b997330676f17bca6f8e1bbaef5867e2b1d549e8da385ea4fda67975a9f0dc55 *runs/knowledge-s1/run-2-J1/run-view.json
 14b2faedbe20988ea190f4cf9da0cb0a41744ec90d15bd5f22610a9708637605 *runs/knowledge-s1/run-2-J1/trace.jsonl
+6ac10da3782ee84d0da38f6f8b64f2a3c838bc35c5ce175c09cc414d50499950 *runs/knowledge-s1/run-3b-J1/artifacts/findings.json
+e539dfeb47c7281f27e52446b63c9e9274b219553d1e8f298f7c0de7f2912752 *runs/knowledge-s1/run-3b-J1/artifacts/findings.md
+e49f9949a4bfe5124d21668518e566993976e2b51725d823d24cf96e1e0e42c8 *runs/knowledge-s1/run-3b-J1/case.json
+d6d6d6efaacd04efb61bb9f655fcfa6969bb45ba2c6b08de07852d861aaf9224 *runs/knowledge-s1/run-3b-J1/deployment-status-at-capture.txt
+2700165975f68815c97d605c56eca8e90d497ade1264b6282401d13fee99ac27 *runs/knowledge-s1/run-3b-J1/equivalence-check.txt
+aff17f7be5351766b8e2205bb41f5b39b8a11b4a38b6279e8637000135a7ccec *runs/knowledge-s1/run-3b-J1/ledger.json
+724e69692162a04ef78d7dd8d41ab87d45e2c17367622bc1c2677d29a7e3026e *runs/knowledge-s1/run-3b-J1/mechanical-summary.json
+c22700e84de0eb3842097ffc7ca6a206b3f69ac940e17c9e81cf7604c5e61a09 *runs/knowledge-s1/run-3b-J1/run-record.json
+78d7ecd5fa5cc8de6796af5bdef2ec1cf1bf2afc09a329373d0e1c38f8518180 *runs/knowledge-s1/run-3b-J1/run-view.json
+249cdc8df395ee058ac63bd50e7d312c77f37db93b7a78340dad52c0161ff752 *runs/knowledge-s1/run-3b-J1/trace.jsonl
 e79de871991603d609aefb649f866b9ecf9883897d33118701aa9d952e875a7f *runs/knowledge-s1/run-3-J1/case.json
 15905e044f97535cd975fd445fa12f048038fbe2b18dbb068870e91fa788cb06 *runs/knowledge-s1/run-3-J1/deployment-status-at-capture.txt
 9fcb30961a21380832f462b42bc07a7f5fcb90374487eee072f7df4047298ca2 *runs/knowledge-s1/run-3-J1/equivalence-check.txt
@@ -58,4 +68,4 @@ dc9ddc3bcc5afc5ba69ffd000289320347bdfd964567cd23bd034a323d75e2c5 *runs/knowledge
 20341a76da3143a42238e7d5372b102cece2e7295fe847b7f4c5599aa1391ded *runs/knowledge-s1/run-smoke-UB/run-view.json
 2b923c57dfd549a62d3159a81984510151422d5ef5702f10c130d6c8f53f9653 *runs/knowledge-s1/run-smoke-UB/trace.jsonl
 c7b146035e346563fcea032db19549d804117a7c27cf6646bbe10a2386c836a5 *runs/knowledge-s1/scope.sha256
-c5f8d2258bb82f39e18f2221d866b6dd13a0f1929a0488ca376a52aa5ca478ce *runs/knowledge-s1/verify-case.mjs
+0068efc8e68549d0148d3395b3a2bfb55967b4f17c61d7d3cbe9f5e8e04dad7c *runs/knowledge-s1/verify-case.mjs

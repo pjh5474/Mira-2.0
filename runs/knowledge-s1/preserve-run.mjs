@@ -36,7 +36,7 @@ chk(sum.limitUsd === 1 && entry?.reservedUsd === 1, "per-run budget $1.00");
 chk(sum.stagedInputs.every((i) => i.sha256 && sum.caseFiles.some((f) => f.name === i.name && f.sha256 === i.sha256)), "every staged input digest equals the case file digest");
 chk(sum.stagedInputs.length === sum.caseFiles.length, `staged ${sum.stagedInputs.length} input(s) = case files ${sum.caseFiles.length}`);
 chk(sum.targets?.length === 1, `one review target: ${sum.targets?.[0]?.name}`);
-const other = ["1-J0", "2-J1", "3-J1", "4-J0"].filter((t) => t !== tag && existsSync(`${D}/run-${t}/mechanical-summary.json`)).map((t) => JSON.parse(readFileSync(`${D}/run-${t}/mechanical-summary.json`, "utf8")));
+const other = ["1-J0", "2-J1", "3-J1", "3b-J1", "4-J0"].filter((t) => t !== tag && existsSync(`${D}/run-${t}/mechanical-summary.json`)).map((t) => JSON.parse(readFileSync(`${D}/run-${t}/mechanical-summary.json`, "utf8")));
 const ev = (s) => s.stagedInputs.filter((i) => !/^$/.test(i.name)).map((i) => `${i.name}:${i.sha256}`);
 for (const o of other) {
   const oa = o.tag.split("-")[1], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

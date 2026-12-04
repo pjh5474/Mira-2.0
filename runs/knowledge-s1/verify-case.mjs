@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { FROZEN, D, sha, get, parseManifest, argv } from "./common.mjs";
 const U = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const arm = argv("--arm"), mpath = argv("--manifest"), caseId = argv("--case"), title = argv("--title"), target = argv("--target"), scopeFile = argv("--scope-file");
+const prior = argv("--allow-failed-attempt"), arm = argv("--arm"), mpath = argv("--manifest"), caseId = argv("--case"), title = argv("--title"), target = argv("--target"), scopeFile = argv("--scope-file");
 if (!["J0", "J1"].includes(arm) || !mpath) { console.error("usage: --arm J0|J1 --manifest <path> [--case id|--title regex] [--target name] [--scope-file path]"); process.exit(2); }
 const problems = [], note = (ok, msg) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) problems.push(msg); };
 const mbytes = readFileSync(mpath); note(sha(mbytes) === FROZEN.manifestSha256, `fixture manifest digest equals the frozen ${FROZEN.manifestSha256.slice(0, 12)}... (actual ${sha(mbytes).slice(0, 12)}...)`);
@@ -19,8 +19,12 @@ if (pick.length !== 1) { console.error("need exactly one case: pass --case <id> 
 const c = pick[0], v = await get(`/api/studio/cases/${c.id}`), led = await get(`/api/admin/ledger/${c.id}`, true);
 writeFileSync(`${D}/${arm}-${c.id}-pre-case.json`, JSON.stringify(v, null, 1));
 note(v.files.length === (arm === "J0" ? 10 : 16), `${arm} case "${v.title}" has ${v.files.length} file(s) (${arm === "J0" ? 10 : 16} expected)`);
-note((v.runs?.length ?? 0) === 0 && (led.runs ?? []).length === 0, `0 runs (case ${v.runs?.length ?? 0}, ledger ${(led.runs ?? []).length})`);
-note(v.budget?.perCaseUsd === 2 && v.budget.remainingUsd === 2 && v.budget.reservedUsd === 0 && !v.budget.unreconciled, `budget ${JSON.stringify(v.budget)}`);
+if (prior) { // owner-approved exception (2026-12-04): reuse a case whose only run produced no model output (0 tokens, settled $0)
+  const r = (led.runs ?? []);
+  note(r.length === 1 && r[0].runId === prior && r[0].role === "judge" && r[0].settled === true && r[0].spentUsd === 0 && r[0].outcome === "failed" && !r[0].uncertain,
+    `exactly one prior run ${prior}: judge, settled, failed, spent $${r[0]?.spentUsd} (the approved non-execution attempt)`);
+} else note((v.runs?.length ?? 0) === 0 && (led.runs ?? []).length === 0, `0 runs (case ${v.runs?.length ?? 0}, ledger ${(led.runs ?? []).length})`);
+note(v.budget?.perCaseUsd === 2 && v.budget.remainingUsd === 2 && v.budget.spentUsd === 0 && v.budget.reservedUsd === 0 && !v.budget.unreconciled, `budget ${JSON.stringify(v.budget)}`);
 note(v.acks?.length > 0, `synthetic acknowledgement recorded (${v.acks?.length})`);
 for (const f of v.files) { const e = man.get(f.name), mem = armMembers.find((m) => m.name === f.name); note(e === f.sha256 && !!mem && mem.case_role === f.role && mem.bytes === f.size, `${f.name} role=${f.role} ${f.size}B ${e ? (e === f.sha256 ? "sha OK" : "SHA MISMATCH") : "NOT IN MANIFEST"}${mem ? (mem.case_role === f.role ? ", role as manifest" : ", ROLE DIFFERS from manifest " + mem.case_role) : ", not a member of " + arm}`); }
 for (const m of armMembers) if (!v.files.some((f) => f.name === m.name)) note(false, `MISSING ${arm} member ${m.name}`);
