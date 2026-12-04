@@ -47,7 +47,8 @@ const problems = [], chk = (ok, m) => { console.log(`${ok ? "ok  " : "FAIL"} ${m
 chk(sum.status === "collected" || sum.outcome === "succeeded", `run ${R} ${sum.status}/${sum.outcome}`);
 chk(entry?.settled === true && !entry.uncertain && view.budget.reservedUsd === 0, `settled at $${entry?.spentUsd} (reserved $${entry?.reservedUsd}); case reserved $${view.budget.reservedUsd}`);
 chk(sum.agentImage?.ok === true, `agent image ${sum.agentImage?.state}: ${sum.agentImage?.image?.replace(/^.*@/, "")} skills ${sum.agentImage?.skillsSha256?.slice(0, 12)}`);
-chk(sum.stagedInputs.every((i) => i.sha256 && sum.caseFiles.some((f) => f.name === i.name && f.sha256 === i.sha256)), "every staged input digest equals the case file digest");
+const PLATFORM = ["selected-findings.json", "request.md"]; // platform-generated inputs are not case files; their digests are kept in the run record
+chk(sum.stagedInputs.filter((i) => !PLATFORM.includes(i.name)).every((i) => i.sha256 && sum.caseFiles.some((f) => f.name === i.name && f.sha256 === i.sha256)), "every staged case-file input digest equals the case file digest" + (sum.stagedInputs.some((i) => PLATFORM.includes(i.name)) ? ` (platform-generated: ${sum.stagedInputs.filter((i) => PLATFORM.includes(i.name)).map((i) => `${i.name} ${i.sha256?.slice(0, 12)}`).join(", ")})` : ""));
 if (arm) {
   // QUARTZ-WEAVE comparison (frozen source-task-roles.csv): every case file staged; one target; J0 no task roles; J1 K02-K06 requirement, everything else default.
   const REQ = ["K02-DAT-118-rev05.pdf", "K03-DAT-118-rev04.pdf", "K04-REC-226-rev03.pdf", "K05-ACK-319-rev02.pdf", "K06-CTL-451-rev01.pdf"];

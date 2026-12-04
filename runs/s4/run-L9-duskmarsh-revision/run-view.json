@@ -1,0 +1,153 @@
+{
+ "runId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+ "role": "revision",
+ "task": "document-revision",
+ "parentRunId": "judge-7eb813b8-cf3a-4aa3-9568-4e4392024636",
+ "simulated": false,
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "restoration": "not-seeded",
+ "stageError": null,
+ "collectError": null,
+ "elapsedMs": 76241,
+ "finished": true,
+ "outcome": "succeeded",
+ "artifactsUsable": true,
+ "partial": false,
+ "timings": {
+  "startup": {
+   "provisioningS": 24,
+   "presetInstallS": null,
+   "setupS": null,
+   "readinessS": 3,
+   "stagingS": 1.3,
+   "steps": {}
+  },
+  "initMs": 26768,
+  "agentMs": 42800,
+  "collectMs": 2325,
+  "previewMs": 1266
+ },
+ "usage": {
+  "cliCostUsd": 0.14378480000000002,
+  "estimatedCostUsd": 0.16843239999999998,
+  "tokens": {
+   "inputTokens": 20,
+   "outputTokens": 4817,
+   "cacheReadTokens": 148624,
+   "cacheCreationTokens": 26340,
+   "messages": 9
+  },
+  "note": "estimate, not provider billing"
+ },
+ "guard": {
+  "limitUsd": 1,
+  "lastCostUsd": 0.1288332,
+  "abortReason": null
+ },
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.168432,
+  "settled": true,
+  "unreconciled": false,
+  "uncertain": false,
+  "reconciled": false,
+  "outcome": "collected"
+ },
+ "artifacts": [
+  {
+   "name": "01-Queue-transfer-memo.docx",
+   "size": 39398,
+   "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2",
+   "previewable": true,
+   "kind": "office"
+  },
+  {
+   "name": "revision-notes.md",
+   "size": 3339,
+   "sha256": "808bdda14b0c6bcb897597b7fee01a84aa54153ceaf66cc1be557d95b69eeab2",
+   "previewable": false,
+   "kind": "text"
+  }
+ ],
+ "audit": {
+  "schema": "mira.run-audit/1",
+  "recordedAt": "reservation",
+  "instructionsSha256": "5954195f54e1e87b19177cbeb1fd40a6d872b37b54cc064f3bacaac87bee23e2",
+  "inputs": [
+   {
+    "name": "02-Transfer-authorization.txt",
+    "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "03-Queue-audit.txt",
+    "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "04-Dispatch-and-visibility.txt",
+    "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "05-Assignment-record.txt",
+    "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "06-Receipt-attestation.txt",
+    "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "01-Queue-transfer-memo.docx",
+    "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+    "role": "previous version",
+    "origin": "case-file"
+   },
+   {
+    "name": "selected-findings.json",
+    "sha256": "83aec95fae840f8546267bcc8e92ba5e802840b000b92dff6a813e07cc3ac051",
+    "role": "owner-selected findings to apply",
+    "origin": "platform-generated"
+   }
+  ],
+  "outputs": {
+   "mode": "none"
+  },
+  "staging": {
+   "state": "matches",
+   "inputs": 7
+  }
+ },
+ "verification": {
+  "ok": false,
+  "at": null,
+  "checks": [],
+  "level": "not_performed",
+  "failed": [],
+  "limitedBecause": [],
+  "notPerformedFor": [
+   "01-Queue-transfer-memo.docx",
+   "revision-notes.md"
+  ],
+  "scope": "no deterministic verification was performed"
+ },
+ "findings": null,
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.290182,
+  "reservedUsd": 0,
+  "remainingUsd": 1.709818,
+  "unreconciled": false,
+  "estimate": true
+ }
+}

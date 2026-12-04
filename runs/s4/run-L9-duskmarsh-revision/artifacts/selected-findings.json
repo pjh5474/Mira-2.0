@@ -1,0 +1,178 @@
+{
+ "schema": "mira.selected-findings/2",
+ "binding": {
+  "judgeRunId": "judge-7eb813b8-cf3a-4aa3-9568-4e4392024636",
+  "findingsSha256": "7ae10211d2cfe6f402acef84d42b6ce7024c9048452b5731dab740c2fdc3d6db",
+  "mode": "uploaded",
+  "base": [
+   {
+    "name": "01-Queue-transfer-memo.docx",
+    "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf"
+   }
+  ]
+ },
+ "rules": [
+  "Change the document ONLY for approvedChanges, and only at their approvedLocations (scope \"finding\": the finding as a whole). Everything else stays as it is.",
+  "An owner instruction applies only within its approved locations. It never authorizes any other change. If it conflicts with the sources or the approved scope, do not apply it; report it.",
+  "acceptedWithoutModification, rejected, deferred and undecided findings authorize NO document change.",
+  "Accepting a finding, or revising the document, does not mean that any clinical or operational issue is resolved, verified, signed or approved."
+ ],
+ "approvedChanges": [
+  {
+   "id": "JF-01",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "severity": "major",
+   "reviewPriority": "P1",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "claim": "Transfer effective 8 September 2032 at 08:00",
+   "problem": "The signed authorization DA-51 took effect 9 September 2032 at 08:00; 8 September was the unsigned planning memo's proposal, which the source says not to use.",
+   "recommendation": "Correct both places to 9 September 2032 at 08:00.",
+   "evidence": [
+    {
+     "file": "02-Transfer-authorization.txt",
+     "location": "body",
+     "quote": "Final signed transfer authorization DA-51 took effect 9 September 2032 at 08:00."
+    },
+    {
+     "file": "02-Transfer-authorization.txt",
+     "location": "body",
+     "quote": "Prior unsigned planning memo proposed queue V5 and an 8 September effect."
+    }
+   ],
+   "scope": "locations",
+   "approvedLocations": [
+    {
+     "index": 0,
+     "location": "Transfer overview table, 'Transfer effective date'",
+     "correction": "9 September 2032 at 08:00"
+    },
+    {
+     "index": 1,
+     "location": "Records index, Authority reference (DA-51)",
+     "correction": "DA-51 | transfer effective 9 September 2032 at 08:00"
+    }
+   ],
+   "notApprovedLocations": []
+  },
+  {
+   "id": "JF-03",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "severity": "major",
+   "reviewPriority": "P1",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "claim": "Eight active tickets were ready for transfer",
+   "problem": "Audit shows eight staged identifiers, of which seven are active and one deferred; only seven were ready.",
+   "recommendation": "Correct to seven active tickets.",
+   "evidence": [
+    {
+     "file": "03-Queue-audit.txt",
+     "location": "body",
+     "quote": "Eight identifiers staged (7 active, 1 deferred). Active tickets ready for transfer: 7."
+    }
+   ],
+   "scope": "locations",
+   "approvedLocations": [
+    {
+     "index": 0,
+     "location": "Transfer record, Work-queue count",
+     "correction": "Seven active tickets were ready for transfer (eight identifiers staged: seven active, one deferred)."
+    }
+   ],
+   "notApprovedLocations": []
+  },
+  {
+   "id": "JF-06",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "severity": "blocker",
+   "reviewPriority": "P1",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "claim": "SC-92 was individually acknowledged; action closed under DR-16",
+   "problem": "Three sources say the packet receipt does not cover SC-92 and no individual acknowledgment is recorded. The review remains open. Also, the memo's 'separate parts of intake history' sentence should not imply acknowledgment exists.",
+   "recommendation": "Correct both locations; do not close the action without a ticket receipt or formally accepted exception.",
+   "evidence": [
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "Receipt is for packet TR-71; individual ticket SC-92 remains unacknowledged."
+    },
+    {
+     "file": "06-Receipt-attestation.txt",
+     "location": "body",
+     "quote": "Review remains open pending the ticket receipt or a formally accepted exception."
+    },
+    {
+     "file": "03-Queue-audit.txt",
+     "location": "body",
+     "quote": "Downstream acknowledgment for ticket SC-92 has not been recorded."
+    }
+   ],
+   "scope": "locations",
+   "approvedLocations": [
+    {
+     "index": 0,
+     "location": "Transfer record, Ticket disposition",
+     "correction": "State that SC-92 has not been individually acknowledged; only packet TR-71 receipt (DR-16) is recorded."
+    },
+    {
+     "index": 1,
+     "location": "Open actions table, 'Document SC-92 acknowledgment' status",
+     "correction": "Change 'Closed under DR-16' to open, pending ticket receipt or a formally accepted exception."
+    }
+   ],
+   "notApprovedLocations": []
+  },
+  {
+   "id": "JF-08",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "severity": "major",
+   "reviewPriority": "P2",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "claim": "HT-31 was booked for 09:32 and still scheduled when the export closed",
+   "problem": "Audit (signed 12:10) records HT-31 as committed at 09:32, not scheduled; planned vs completed action confused.",
+   "recommendation": "Restate as committed at 09:32.",
+   "evidence": [
+    {
+     "file": "03-Queue-audit.txt",
+     "location": "body",
+     "quote": "Handoff HT-31 was committed at 09:32."
+    }
+   ],
+   "scope": "locations",
+   "approvedLocations": [
+    {
+     "index": 0,
+     "location": "Records index, Handoff status",
+     "correction": "State that HT-31 was committed at 09:32."
+    }
+   ],
+   "notApprovedLocations": []
+  }
+ ],
+ "acceptedWithoutModification": [
+  {
+   "id": "JF-02",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "problem": "The signed authorization approves queue family V7; V5 came from the superseded unsigned planning memo.",
+   "state": "accepted_no_document_change"
+  },
+  {
+   "id": "JF-07",
+   "kind": "confirmed_defect",
+   "category": "evidence_correction",
+   "problem": "Assignment record gives 14 September 2032.",
+   "state": "accepted_no_document_change"
+  }
+ ],
+ "rejectedFindingIds": [],
+ "deferredFindingIds": [
+  "JF-04",
+  "JF-05",
+  "JF-09"
+ ],
+ "undecidedFindingIds": []
+}

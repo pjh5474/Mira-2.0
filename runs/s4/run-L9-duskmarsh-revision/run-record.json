@@ -1,0 +1,170 @@
+{
+ "runId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+ "task": "document-revision",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "02-Transfer-authorization.txt",
+   "size": 357,
+   "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+   "role": "source document"
+  },
+  {
+   "name": "03-Queue-audit.txt",
+   "size": 309,
+   "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+   "role": "source document"
+  },
+  {
+   "name": "04-Dispatch-and-visibility.txt",
+   "size": 328,
+   "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+   "role": "source document"
+  },
+  {
+   "name": "05-Assignment-record.txt",
+   "size": 302,
+   "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+   "role": "source document"
+  },
+  {
+   "name": "06-Receipt-attestation.txt",
+   "size": 279,
+   "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+   "role": "source document"
+  },
+  {
+   "name": "01-Queue-transfer-memo.docx",
+   "size": 39383,
+   "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+   "role": "previous version"
+  },
+  {
+   "name": "selected-findings.json",
+   "size": 6384,
+   "sha256": "83aec95fae840f8546267bcc8e92ba5e802840b000b92dff6a813e07cc3ac051",
+   "role": "owner-selected findings to apply"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "01-Queue-transfer-memo.docx",
+   "kind": "deliverable",
+   "size": 39398,
+   "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2",
+   "r2Key": "runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/artifacts/01-Queue-transfer-memo.docx",
+   "signatureOk": true,
+   "verifiedInR2": true,
+   "previewKey": "runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/previews/01-Queue-transfer-memo.docx.pdf",
+   "previewOfSha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2"
+  },
+  {
+   "name": "revision-notes.md",
+   "kind": "deliverable",
+   "size": 3339,
+   "sha256": "808bdda14b0c6bcb897597b7fee01a84aa54153ceaf66cc1be557d95b69eeab2",
+   "r2Key": "runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/artifacts/revision-notes.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "01-Queue-transfer-memo.pdf",
+   "kind": "intermediate",
+   "size": 90214,
+   "sha256": "af68726dc585fbdc1a1085393989674b603005f42518605129d2285460e25176",
+   "r2Key": "runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/intermediate/01-Queue-transfer-memo.pdf",
+   "signatureOk": true,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 20,
+   "outputTokens": 4817,
+   "costUsd": 0.14378480000000002,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 20,
+   "outputTokens": 4817,
+   "cacheReadTokens": 148624,
+   "cacheCreationTokens": 26340,
+   "messages": 9
+  }
+ },
+ "toolCalls": 13,
+ "timings": {
+  "createdAt": 1796364513019,
+  "submittedAt": 1796364514222,
+  "seeded": "off",
+  "harnessSubmitAt": 1796364514222,
+  "stagedAt": 1796364540990,
+  "stageMs": 1268,
+  "settledAt": 1796364583790,
+  "collectedAt": 1796364590463,
+  "probeMs": 2376,
+  "startup": {
+   "containerStartAt": 1796364538,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 1266,
+  "collectMs": 2325
+ },
+ "judge": null,
+ "role": "revision",
+ "caseId": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+ "limitUsd": 1,
+ "parentRunId": "judge-7eb813b8-cf3a-4aa3-9568-4e4392024636",
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90",
+   "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+   "role": "writer"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "writer",
+    "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+    "skills": [
+     "custom-document-task",
+     "document-edit-smoke",
+     "document-review",
+     "document-revision",
+     "protocol-deviation-report"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ncustom-document-task\ndocument-edit-smoke\ndocument-review\ndocument-revision\ndocx\npdf\nprotocol-deviation-report\nxlsx\n--- init\n119160.34 238304.46\nlog_mtime= now=1796364586\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.16843239999999998,
+ "sessionTrace": "06:09:03.639 TOOL Bash {\"command\": \"d=/workspace/runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d; cat $d/BRIEF.md\", \"timeout\": 600000}\n06:09:03.760 RESULT Bash took_s 0.12  \n06:09:03.771 TOOL Skill {\"skill\": \"document-revision\"}\n06:09:03.789 RESULT Skill took_s 0.02  \n06:09:05.177 TOOL Bash {\"command\": \"cd /workspace/runs/rev-*/input; cat selected-findings.json; for f in 0[2-6]*.txt; do echo \\\"== $f\\\"; cat $f; done\"}\n06:09:05.211 RESULT Bash took_s 0.03  \n06:09:05.262 TOOL Skill {\"skill\": \"docx\"}\n06:09:05.284 RESULT Skill took_s 0.02  \n06:09:07.442 TOOL Bash {\"command\": \"cd /workspace/runs/rev-*/work; S=/home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/skills/docx; python3 -c \\\"import zipfile;zipfile.ZipFile('../input/01-Queue-transfe\n06:09:08.405 RESULT Bash took_s 0.96  \n06:09:10.420 TOOL Bash {\"command\": \"cd /workspace/runs/rev-*/work; python3 - <<'E'\\nimport re\\nx=open('u/word/document.xml').read()\\nfor k in ['8 September','Eight active','individually','separate parts','Closed under','boo\n06:09:10.475 RESULT Bash took_s 0.05  \n06:09:17.886 TOOL Bash {\"command\": \"cd /workspace/runs/rev-*/work; S=/home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/skills/docx; python3 - <<'E'\\np='u/word/document.xml'\\nx=open(p).read()\\nR=[('<w:t>\n06:09:20.696 RESULT Bash took_s 2.81  \n06:09:22.253 SAY Zip isn't installed, so I'm rebuilding the DOCX with Python instead, then validating and rendering it.\n06:09:24.479 TOOL Bash {\"command\": \"cd /workspace/runs/rev-*/work; S=/home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/skills/docx; python3 - <<'E'\\nimport zipfile\\nsrc=zipfile.ZipFile('../input/01-Queu\n06:09:26.070 RESULT Bash took_s 1.59  \n06:09:28.020 TOOL Read {\"file_path\": \"/workspace/runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/work/pg-1.jpg\"}\n06:09:28.039 RESULT Read took_s 0.02 IMAGE \n06:09:28.429 TOOL Read {\"file_path\": \"/workspace/runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/work/pg-2.jpg\"}\n06:09:28.442 RESULT Read took_s 0.01 IMAGE \n06:09:28.797 TOOL Read {\"file_path\": \"/workspace/runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/work/pg-3.jpg\"}\n06:09:28.811 RESULT Read took_s 0.01 IMAGE \n06:09:29.167 TOOL Read {\"file_path\": \"/workspace/runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/work/pg-4.jpg\"}\n06:09:29.180 RESULT Read took_s 0.01 IMAGE \n06:09:30.390 SAY Pagination is unchanged at four pages. Next I'll write the revision notes.\n06:09:38.758 TOOL Bash {\"command\": \"cat > /workspace/runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/output/revision-notes.md <<'E'\\n# Revision notes – 01-Queue-transfer-memo.docx\\n\\nAll four approved findings were applied. E\n06:09:38.796 RESULT Bash took_s 0.04  \n06:09:43.534 SAY I applied all four approved findings (JF-01, JF-03, JF-06, JF-08) to the memo and left everything else as it was. I re-checked each against the source files bef\n06:09:03.771 USAGE e22XTn in 2 out 212 cache_read 0 cache_create 9608\n06:09:05.262 USAGE hNWaoT in 4 out 149 cache_read 9608 cache_create 2167\n06:09:07.442 USAGE fvxE6b in 2 out 230 cache_read 11775 cache_create 6287\n06:09:10.420 USAGE nUi4Gj in 2 out 177 cache_read 18062 cache_create 1056\n06:09:17.886 USAGE efxZuJ in 2 out 1146 cache_read 19118 cache_create 1503\n06:09:24.479 USAGE R3y4ge in 2 out 528 cache_read 20621 cache_create 1327\n06:09:29.167 USAGE YeRkLp in 2 out 398 cache_read 21948 cache_create 624\n06:09:38.758 USAGE 7ucikw in 2 out 1392 cache_read 22572 cache_create 2348\n06:09:43.534 USAGE nuF9zn in 2 out 585 cache_read 24920 cache_create 1420\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/b9270ef9-8955-4b17-a2d0-ad2e12a649d2.jsonl first 2026-12-04T06:09:00.568Z last 2026-12-04T06:09:43.534Z span_s 43.0 model_messages 9 tools {\"Bash\": 7, \"Skill\": 2, \"Read\": 4}\n",
+ "traceKeys": [
+  "runs/rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9/trace/session-0.jsonl"
+ ],
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.1288332,
+  "lastAt": 1796364574466
+ }
+}
