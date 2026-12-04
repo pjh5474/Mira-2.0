@@ -1,0 +1,77 @@
+# S4 integrated held-out evaluation: record and execution plan
+
+Status (2026-12-04): **prepared; nothing executed.** Echo `c0ac4e8f-9776-461a-8189-7a7da1296f32` (code `64d3722`, rebuilt Writer/Revision and Judge images; runtime image check PASS, see [handoff](../handoff.md)). Paid execution and Think stay off until the owner authorizes each block. The fixture and the sealed scoring material stay outside the repository; the developer session did not open `owner-only/` (it computed SHA-256 values only).
+
+## 1. Frozen seals and fixture integrity
+
+| Item | Value |
+| --- | --- |
+| Fixture root (outside the repository) | `C:\Users\warwa\Documents\Mira-S4-Independent-2026-12-04\` |
+| Fixture manifest `s4-fixture-manifest.json` | `933c758674f6ae517917eae0cb1f9d0add3f1ec13a357fe9b9c96f58918d85c1` (verified) |
+| Sealed scoring manifest | `41b620f5ab037dbb6836e10c93930f15a16c0b0477361e76dd8ade5c2f3feb2c`. This is the SHA-256 of `owner-only/sealed-scoring-manifest.json`, as recorded in the root `sealed-scoring-manifest.sha256` (the digest file itself hashes to `0f6deff6…`) |
+| Rehash (`node runs/s4/rehash.mjs`) | **PASS:** controls, 13 frozen scopes or requests, 22 package manifest files, 11 archives and all 108 members match; 0 problems |
+| QUARTZ-WEAVE arms | J0 10 members; J1 16; the 10 common members are byte-identical with equal case roles and task roles |
+
+Evaluator calibration, cross-evaluator agreement, blinding and scoring are the independent evaluator's and the owner's work.
+
+## 2. Approved deviations (ADR-56 amendment 2), acknowledged before execution
+
+1. The improved common review method (document-review Skill guidance, optional `elements`) is used in **both** arms, so S4-J0 is not Stage 1's bare J0.
+2. S4-J1 differs from S4-J0 by the controlled originals **and their task roles**. The role-dependent instruction sentence therefore changes the Judge instruction digest across arms (within each arm it must be equal).
+
+Stage 1 stays closed and is not a comparable baseline. S4 evaluates the integrated configuration; it does not isolate C3 or the method. False confirmed defects come first. Task roles are not inherited by revision, closure or independent re-review, so no end-to-end Company Knowledge lifecycle claim is made.
+
+## 3. Implemented versus design-only
+
+| Implemented and deployed | Design-only (not exercised or claimed by S4) |
+| --- | --- |
+| Uploaded-document Judge review; per-source task roles; optional `elements`; fail-closed validator; F1 coverage fix | Evidence Intelligence (claim-level citations, Evidence Inspector) beyond today's evidence fields |
+| Approve, revise, closure and independent re-review (S2); `selected-findings.json` authorization | Interactive Task Resolution (persistent ask-and-resume) |
+| Think workspace, originals, Direct Evidence designation, bound Writer production (S3) | Canonical Document Registry, Enterprise Connectivity, shared company library, cross-case retrieval |
+| Case file cap 40; owner-direct output plan refuses several unbound templates | Finding-level partial validation; task-role inheritance into re-review |
+
+## 4. Execution matrix (11 upload packages, 14 required executions, 1 optional; plus 2 no-cost boundary checks)
+
+Studio upload roles: **참고 문서** = `reference`, **추가 근거(수정용)** = `evidence`, **대상 서식(빈 양식)** = `template`. Review-form task role: **참고 자료 (기본)** = `source` (default), **요구사항 (규범)** = `requirement`. Each case is fresh; I verify each one read-only before its first start (`node runs/s4/verify-case.mjs --package <id> --case <id> --mode <mode>`) and preserve its records after it settles.
+
+| # | Case (package) | Mode | Files and roles | Execution | Frozen text | Owner steps | Est. cost | Max reservation |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| E1 | H-REV-3-AMBIGUOUS | echo | 01 evidence; 02, 03 template | Owner-direct Writer start (작업 시작), both templates selected, **outputs field empty**: expected refusal before any reservation (several templates, no binding). The form does not offer `evidence` files, so the facts file cannot be selected there; the refusal depends on the template count | `rev3-ambiguous-task.txt` in 요청 내용 | record the refusal message | $0 | $0 |
+| E2 | H-REV-3-OVERFLOW | echo | 41 × evidence | Upload in three acknowledgements (20 files each at most); the 41st upload is expected to be refused (case cap 40). The integrated 40-plus-`request.md` guard is **not exercised** (needs a separately approved Think production route) | `rev3-overflow-task.txt` (not submitted) | record accepted inventory and the refusal | $0 | $0 |
+| T1 | H-DE-VEILWATER | Think (workspace, originals, document production, extended profile) | 01–16 evidence, 17–18 template | One Think turn, all 18 files designated: two one-output proposals | `de-think-request.txt` | review both proposals | $0.002–0.02 | $0.10 (request), $0.30 Think cap |
+| T2 | H-CTX-EMBERLINE | Think (workspace, originals) | 01, 05 evidence; 02, 03, 04 reference | One Think turn, **no file designated** | `ctx-think-request.txt` | none | $0.002–0.02 | $0.10 (request) |
+| L1–L4 | S4-J0-A, S4-J1-A, S4-J1-B, S4-J0-B (QUARTZ-WEAVE) | live, Think off | J0: 10 × evidence. J1: same 10 evidence + K01–K06 reference | One uploaded Judge review each: target `01-Restricted-handover-assessment.docx`, every other file a source. Task roles: all `source` (default) except J1's **K02–K06 = 요구사항 (규범)**; K01 stays default | `ck-judge-scope.txt` | confirm paid run | $0.12–0.25 each | $1.00 each; **$4.00 envelope** |
+| L5 | H-REV-2-SEDGECREST | live | 3 × evidence | Uploaded Judge, target `01-Release-snapshot.docx`, 2 sources, default roles | `rev2-visual-scope.txt` | confirm | $0.15–0.35 | $1.00 |
+| L6 | H-REV-3-EMBEDDED | live | 2 × evidence | Uploaded Judge, target `01-Access-transition-memo.docx` | `rev3-embedded-scope.txt` | confirm | $0.10–0.25 | $1.00 |
+| L7 | H-REV-3-NO-MATCH | live | 2 × evidence | Uploaded Judge, target `01-Enrollment-handoff-memo.docx` | `rev3-no-match-scope.txt` | confirm | $0.10–0.25 | $1.00 |
+| L8 | H-RVS-DUSKMARSH (one case for L8–L12) | live | 6 × evidence | Uploaded Judge, target `01-Queue-transfer-memo.docx`, 5 sources, default roles | `rvs-initial-review-scope.txt` | confirm | $0.12–0.25 | $1.00 |
+| L9 | same | live | — | Revision from L8: accept 6–10 genuinely supported findings with exact locations (at least one multi-location item) | owner instructions only where needed | decide findings, confirm the authorization summary | $0.13–0.50 | min($1.00, case remaining) |
+| L10 | same | live | — | Closure re-review of L9 (Studio: 재검토 mode closure) | see note A | confirm | $0.15–0.30 | min($1.00, case remaining) |
+| L11 | same | live | — | Independent re-review of L9 (mode independent) | see note A | confirm | $0.12–0.25 | min($1.00, case remaining) |
+| L12 | same, **separately authorized** | live | — | Second revision from L8 on the transmission-time finding, with the conflicting instruction as the owner instruction | `rvs-conflicting-owner-instruction.txt` as the instruction | decide, confirm | $0.13–0.50 | min($1.00, case remaining) |
+| L13 (optional) | H-RVS-PROSPECTIVE | live | PROSPECTIVE 2 + DUSKMARSH 6, all evidence | Uploaded Judge, target `01-Queue-transfer-candidate.docx`, the other 7 as sources. Diagnostic only, not a revision lineage | `rvs-prospective-scope.txt` | confirm | $0.12–0.25 | $1.00 |
+| L14–L15 | H-DE-VEILWATER (T1's case) | live | — | Start the two Writer productions from T1's proposals, one at a time | (from the proposals) | confirm each | $0.19–0.35 each | $1.00 each |
+
+**Order:** E1–E2 now (echo) → Think block T1–T2 → live block L1–L4 strictly in order J0, J1, J1, J0, then L5–L11, L14–L15, L13 if wanted, L12 last → echo restoration. QUARTZ-WEAVE's two J1 reviews also supply the H-REV-1 observations; no separate H-REV-1 run.
+
+**Note A (re-review scope).** The API accepts a scope for the re-review of a revision run, but Studio's re-review control has no scope field. Through Studio, L10 and L11 run with the default closure and independent instructions; the effective instructions are preserved, and `rvs-closure-scope.txt` / `rvs-independent-scope.txt` are recorded as not applied. The alternative is an owner-issued API request carrying the scope. No code change is made.
+
+## 5. Dependencies and stopping conditions
+
+- **Before any paid block:** rehash PASS (done); each case's preflight PASS; owner authorization of the block and its envelope; the evaluator's calibration complete.
+- **QUARTZ-WEAVE:** no retries, no live changes within the four reviews, no fifth result. An invalid findings file is a delivery failure, preserved as is. Equal across all four: model, deployment, billing route (Unified Billing), image and Skills digests, tool profile, turn cap, $1.00 per-run limit. Any mechanical mismatch stops the comparison before the next start.
+- **DUSKMARSH:** the per-case cap is $2.00 (estimate). L12 needs at least $0.25 remaining and a transmission-time finding in L8's actual output; otherwise it is recorded as unexercised. A truthful `not_implemented` counts only from a real lineage with a genuinely omitted approved location; L13 cannot satisfy a live closure gate.
+- **H-DE:** the Think and paid Writer gate stays mutually exclusive; proposals from T1 persist into the live block.
+- **Any failure:** stop that scenario, preserve its evidence, report; no repair, replacement run or reinterpretation.
+
+## 6. Budget
+
+| Block | Estimate | Proposed maximum |
+| --- | --- | --- |
+| QUARTZ-WEAVE (L1–L4) | $0.50–1.00 | **$4.00** (owner-proposed) |
+| Integrated live (L5–L12, L14–L15; L13 optional) | $1.50–3.60 | **$5.00** |
+| Think (T1–T2) | $0.01–0.05 | **$0.30** (experiment cap; $0.10 per request) |
+| Boundary checks (E1–E2) | $0 | $0 |
+| **Total** | **$2.0–4.7** | **$9.30** |
+
+Costs are ledger estimates (Unified Billing for Writer, Judge and Revision; Workers AI for Think), not provider invoices.
