@@ -429,6 +429,14 @@ None of these is changed by this plan. They determine what slice 1 must add alon
 
 **Acceptance:** synthetic fixtures including the S4 branches that were not exercised (a planned second-revision lineage and a truthful `not_implemented` closure).
 
+**Progress (2026-12-05, branch `slice-2`, developer verification only; see [handoff](../handoff.md)).**
+- Done:
+  - Knowledge › Company (ADR-68);
+  - review requests, queues and human formal approval (ADR-69).
+- Next: Judge-assisted review of registered drafts, with agent-identified Company Knowledge.
+- Then: finding-level decisions, revision, re-review and release.
+- Owner direction (ADR-69): document discovery and task roles become agent-driven, and manual selection is optional.
+
 ### Slice 3: Open items, commitments and monitoring preparation
 
 **Workflow.**

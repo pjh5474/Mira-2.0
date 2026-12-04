@@ -35,28 +35,58 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-05, latest): Slice 2 development on branch `slice-2` while the company deployment waits for account access.**
+**Resume point (2026-12-05, end-of-day checkpoint): Slice 2 in development on branch `slice-2`; Slice 1 company deployment pending.**
 
-`main` stays at the verified Slice 1 baseline (`1406664`, deployment preparation `e950981`) and is deployable once the company account is available ([checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)).
+**Slice 1 (`main`).**
+- All nineteen independent findings are closed. Independently verified implementation: `1406664`.
+- `main` and the deployment preparation checkpoint: `e950981`, unchanged since.
+- Slice 1 remains independently deployable.
+- Company Cloudflare provisioning ([checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)) and deployed-product owner browser acceptance are pending. This is a separate track, waiting for company account access.
 
-On `slice-2`, increment 1 is the **Company Knowledge library** (ADR-68):
-- organization-scoped SOPs, working files and templates;
-- versioned, with effective dates and an applicability statement;
-- managed by owners and admins, readable by all members;
-- selectable as pinned conversation sources, labelled for Think and the Writer.
+**Slice 2 (branch `slice-2`; local only, not pushed or deployed).**
 
-It also adds a local browser preview, `npm run product:preview`, with synthetic seed data at `http://127.0.0.1:8788/preview`.
+| Commit | Increment |
+|---|---|
+| `32ee5c7` | Company Knowledge library (SOPs, working files, templates; versions, effective dates, applicability; pinned conversation sources labelled for Think and the Writer) and the local browser preview |
+| `82eafb8` | Company Knowledge documentation (ADR-68) |
+| `a317c38` | Stale-picker refusal with a refresh instruction; impossible calendar dates refused |
+| `bac5346` | Review requests, review queues (My Workspace, project Reviews tab) and human formal approval or changes requested by Reviewer/QA |
+| `05b4ac5` | Formal review documentation (ADR-69, including the agent-driven knowledge direction) |
 
-Owner accepted the Company Knowledge review. Corrected (`a317c38`): a stale picker gets a refresh instruction, and impossible dates are refused. Historical versions stay readable, and existing pins are unchanged.
+- **Developer verification only**, at `bac5346`:
+  - `test:product` 56/56, full `test:think-rt` 96/96, shim 94/94, Reader 29/29;
+  - unit, think-safety, accounting, dev-loop, s3-contracts and studio-client pass;
+  - `tsc` and the dry-run `check` pass.
+  This is **not independent acceptance**: no independent review of Slice 2 has been made.
+- The owner accepted the Company Knowledge review (the basis for `a317c38`). The review workflow (`bac5346`) has had no owner or independent review.
+- Schema v6 (added columns plus `review_requests`) exists only on `slice-2`.
+- **Remaining limitations:** [limitations](limitations.md), the two Slice 2 sections. In short:
+  - document selection is manual;
+  - review is human only: no Judge, Evidence Inspector, revision or re-review;
+  - approval is not release, and there is no release step;
+  - there are no notifications;
+  - the preview is not Cloudflare.
 
-Increment 2, **formal review requests and queues** (ADR-69):
-- a shared draft version is submitted for review with an optional scope; no reference list or file roles are needed;
-- a Reviewer/QA approves the exact version (not release) or requests changes;
-- queues appear in My Workspace and in the project's Reviews tab.
+**Local browser preview (synthetic data, in memory, 127.0.0.1 only).**
+- Run `npm run product:preview` and open `http://127.0.0.1:8788/preview` (`--port N` to change the port).
+- Pick a synthetic user: Owner, Admin, PM, CRA or Reviewer/QA.
+- The seed includes Company Knowledge and a shared draft with an open review request.
+- Think and the Writer are stubbed (`product-echo`).
+- Checked over HTTP only; not yet clicked through by the owner.
 
-ADR-69 also records the owner's direction: agent-driven discovery of documents and contextual roles; manual selection is optional and interim.
+**Product decisions in force from this development period.**
+- Simplicity and proportionality come before adding defensive logic (ADR-65 "Simplify before correcting", ADR-67).
+- Independent reviews assess whether correction, simplification, restriction, removal or deferral is the better response to a finding.
+- Mira's primary purpose is practical CRA and PM workflow assistance.
+- Reuse the established Product Foundation contracts (registry, authorization, conversation sources, execution, accounting, audit) rather than separate subsystems (ADR-68, ADR-69).
+- Manual document selection and explicit task-role assignment are temporary interaction mechanisms. The intended experience is agent-driven discovery of accessible knowledge and contextual, task-specific document roles, using the existing registry, Reader and retrieval capabilities, with no deterministic applicability or role-classification engine. Manual selection stays as an optional way to direct the agent (ADR-69, decision 1).
+- Historical document versions remain readable and available for appropriate clinical contexts. The picker's current-version rule is a picker constraint only (ADR-68 §4a).
+- Formal approval applies to one exact registered document version (id and digest) and is distinct from release, issuance or transmission (ADR-69, decision 2).
 
-Not deployed or pushed; no paid calls. Next: Judge-assisted review on a request, with Company Knowledge discovered by the agent (ADR-57 path on registered drafts); then location approval, revision, re-review and release.
+**Next development session.**
+- **The next increment:** Judge-assisted review of registered drafts. A review request starts the ADR-57 Judge path on the pinned draft version, and the agent identifies the relevant Company Knowledge itself; the CRA does not assign reference-document roles.
+- **Then:** finding-level decisions, authorized revision, re-review and release (plan §10, Slice 2).
+- **Separate pending track:** company Cloudflare deployment of Slice 1 and owner browser acceptance (each step separately authorized).
 
 **Previous resume point (2026-12-05): Product Foundation Slice 1 — implementation CLOSED; deployment preparation.**
 

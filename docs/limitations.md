@@ -322,4 +322,5 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **Approval is not release.** No release, issuance or transmission step exists, and an approved draft still carries the draft notice.
 - **No notifications.** Requests appear in My Workspace and the project's Reviews tab only.
 - **Approval does not prove completeness.** It records a Reviewer/QA decision on one exact version, not a verification that the document is complete or correct.
+- **Slice 2 has developer verification only.** No independent review or owner browser acceptance of either increment has been made, and nothing is deployed.
 - **Document discovery is still manual.** Users choose documents for a conversation. Agent-driven discovery (ADR-69, decision 1) is the intended direction and is not built.
