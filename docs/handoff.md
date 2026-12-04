@@ -50,6 +50,19 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 **Update (2026-12-04): cancellation during container startup fixed (local; deployment follows the stalled-run check).** Stalled revision `rev-139543c4-f637-49b0-94c6-c777c1795c25` (staging, no container instance, `runningObservedAt` never set; provisioning not resolved). Defect: an owner abort of a run whose prompt was still queued only recorded the request and was ignored until the 20-minute staging deadline. Fix in `document-agent.ts` (Writer, Judge and Revision share it): abort now withdraws the queued prompt, confirms the withdrawal, then ends the run `aborted` with a $0 `aborted_before_start` settlement (once; the ledger keeps the first report). An unconfirmed or timed-out withdrawal leaves the run open for retry, so a queued prompt can never start after settlement. A late submit success or failure cannot re-settle a cancelled run. Shim 61/61. Unrelated: `test:e1-preservation` fails on a `raw/T01.json` hash ([limitations](limitations.md#existing-evidence-integrity-issue-recorded-2026-12-04-not-investigated)).
 
 
+**Update (2026-12-04, Product Foundation plan refined; awaiting owner approval):** the [implementation plan](research/product-foundation-implementation-plan.md) now covers:
+- the long-term information architecture: global navigation; Project Workspace sections; Documents, Tasks and Calendar as permission-filtered views; the assistant in context; Studio separate;
+- a feature-to-section mapping of the whole established inventory;
+- the multi-tenant entity model: stable internal users bound to Cloudflare Access; Institution global vs organization-private Study Site; case → Work Session under Project;
+- a four-axis role model and permission matrix (platform, organization, project, site; four distinct approvals);
+- tenant isolation across every store (one Durable Object per organization recommended);
+- CRA, PM and Admin layouts;
+- the implementation constraints in the current case-keyed code;
+- a revised slice 1, which makes the hard-to-change decisions;
+- a now / later / SaaS table.
+
+No implementation until approved. Core readiness decisions and S4 limitations unchanged.
+
 **Update (2026-12-04, Core System readiness formally closed; S4 final disposition; Product Foundation plan proposed):**
 - **Core System readiness review closed.** F1, F2 and F3 were independently verified and closed. Deployed echo version: `0e3ae6b9-d9bf-4c63-bb57-bff8a4283ab3`.
 - **Template-seeding cancellation race recorded as a mandatory activation prerequisite** ([limitations](limitations.md#core-readiness-review-4c2af32e9f1cf0-2026-12-04-corrected-f1-f3-deferred-items)). It predates the F1 correction and is unreachable while `MIRA_SEED_SETUP` stays disabled, which it must. The `agents` 0.34.1 upgrade verification requirement stands.

@@ -1,108 +1,436 @@
-# Product Foundation implementation plan (proposal for owner approval, 2026-12-04)
+# Product Foundation implementation plan (proposal for owner approval; refined 2026-12-04)
 
-**Status:** planning only. Nothing here is implemented or authorized. It reconciles ADR-50 to ADR-57, the [Mira 2.0 implementation proposal](mira-2-implementation-proposal.md) (§8 backlog, §9.x–9.z cross-cutting capabilities, §13 core systems), the [roadmap alignment assessment](product-roadmap-alignment.md), the [clinical project knowledge architecture](clinical-project-knowledge-architecture.md) and the [CRA workflow opportunities study](cra-workflow-product-opportunities.md).
+**Status:** planning only. Nothing here is implemented or authorized.
+
+This plan reconciles:
+- ADR-50 to ADR-57;
+- the [Mira 2.0 implementation proposal](mira-2-implementation-proposal.md): the §8 backlog, the §9.x–9.z cross-cutting capabilities and §13 on core systems;
+- [architecture](../architecture.md#roadmap) (core systems, knowledge domains, composition);
+- the [roadmap alignment assessment](product-roadmap-alignment.md);
+- the [clinical project knowledge architecture](clinical-project-knowledge-architecture.md);
+- the [CRA workflow opportunities study](cra-workflow-product-opportunities.md).
+
+**Refinement (2026-12-04).** This version refines the three-slice plan of `eddd037`. It adds:
+- the long-term information architecture;
+- the feature-to-section mapping;
+- the multi-tenant entity model;
+- roles and permissions;
+- tenant isolation;
+- role-aware layouts.
+
+It also revises slice 1 so that the decisions that are hard to change later are made now. It is not a new development phase.
 
 **Constraints carried in (ADR-57):**
 - synthetic data in an internal testing environment only, with human evidence review, approval and release checks;
 - real clinical data and production use stay unauthorized;
 - Company Knowledge is adopted only for the tested uploaded-document Judge path;
 - template seeding stays off until its activation prerequisite is met;
+- the `agents` upgrade verification still applies;
 - Studio stays the developer and evaluation environment.
+
+All Core System readiness decisions and S4 limitations are unchanged.
 
 ## 1. Approach
 
-The product is built as **three vertical slices**. Each slice delivers one CRA workflow a user can run end to end and the owner can accept as a CRA user (ADR-54). Foundations are built only as far as the slice in hand needs them. They are not completed up front as separate milestones.
+- **Workspace-first.** Mira is a workspace-first clinical research application, not a chat application or a set of separate AI tools. The contextual **Mira Assistant** (Think) appears inside the workspace the user is in. It acts on that workspace's authorized context, and its results become drafts, proposals or work items there.
+- **Built in vertical slices.** Each slice is one end-to-end CRA workflow the owner can accept as a CRA user (ADR-54).
+- **Hard-to-change decisions first.** Identity, tenancy, ownership, scope and document identity are decided and built in slice 1. Everything else is built only when a slice needs it.
+- **No placeholder pages.** No empty page is built just to fill the long-term navigation.
+- **Compositions, not agents.** Features are compositions (ADR-50, ADR-53):
+  - Think plans and converses, the Claude Harness writes and revises, Judge reviews independently;
+  - Skills, deterministic utilities, knowledge, workflow state and UI make up the rest.
 
-All features are compositions (ADR-50, ADR-53):
-- **Systems:** Think is the contextual assistant and planner; the Claude Harness runs Writer and Revision; Judge does independent review.
-- **Building blocks:** Skills, deterministic utilities, knowledge domains, workflow state and UI.
+  No new agent and no generalized permission engine.
 
-No new agent is introduced.
+## 2. Product information architecture
 
-## 2. Reconciled foundation decisions (for owner approval)
+### 2.1 Global navigation (long term)
 
-These settle the open questions in the roadmap alignment §5 and proposal §8. Each is the minimum needed by slice 1 or 2.
+```
+Mira ─┬─ My Workspace      today's work for me: assigned sites, my tasks, drafts, review requests, deadlines
+      ├─ Portfolio         across my projects: status, risks, delays, review queues (PM-oriented)
+      ├─ Projects          list → Project Workspace (2.2)
+      ├─ Documents         every document version I may see, across projects (a filtered view of the registry)
+      ├─ Tasks & Issues    every work item I may see, across projects (a filtered view of project records)
+      ├─ Calendar          visits, deadlines, IRB dates and expiries I may see (a filtered view of dated records)
+      ├─ Knowledge         Company Knowledge (my organization) and Institution Knowledge
+      ├─ Clinical Toolkit  utilities that run on documents I choose (timeline, comparisons, checks)
+      └─ Administration    organization only: members, access, organization knowledge, policies, integrations, usage, audit
 
-| Topic | Proposed decision | First needed |
+Studio (separate application, developer and evaluation only; own credentials; never a product route)
+```
+
+**Documents, Tasks & Issues and Calendar are views, not separate stores.**
+- Each is a query over the records owned by projects (and, for Knowledge, by the organization).
+- The query is filtered by the caller's memberships, site assignments and blinding permission.
+- There is no second copy of the data.
+
+### 2.2 Project Workspace
+
+```
+Project ─┬─ Overview          status, open risks, upcoming visits and deadlines, recent decisions
+         ├─ Sites             study sites (institution + site number), assignments, site status
+         ├─ Documents         project and site documents, versions, applicability; drafts and reviews
+         ├─ Communications    correspondence and contact logs (paste/upload first; email later)
+         ├─ Monitoring        visit preparation, confirmation and follow-up letters, visit outcomes
+         ├─ Regulatory / IRB  submissions, approvals, institution requirements (IRB Watch later)
+         ├─ Tasks & Issues    open items, commitments, issues, actions
+         ├─ Timeline          dated events and milestones (Document Timeline utility as input)
+         └─ Team              project members, project roles, site assignments
+```
+
+**Mira Assistant placement.**
+- A side panel in My Workspace, in the Project Workspace and its sections, and beside a document.
+- Its context is the current scope: user, organization, project, site and document. The server sets it; the model never chooses it.
+- Each user has their own private conversations (§6). The assistant can **propose** documents, work items and records. It never creates approved records itself.
+
+**Studio** stays a separate developer and evaluation environment (ADR-53). It keeps its own tokens and its case model, and is never linked from product navigation.
+
+## 3. Feature-to-section mapping
+
+The table below maps the established inventory:
+- the six capability groups (ADR-53);
+- the §8 feature backlog;
+- the cross-cutting capabilities;
+- the 22 low-effort, high-value features and §4 inventory of the CRA study;
+- the owner's discovery list (Contact Log automation, email integration, EDC-assisted in-house monitoring, pre-visit checklists).
+
+"S1–S3" are the slices in §10. "Later" means designed into the IA but not scheduled, and built only with evidenced need. Nothing is dropped.
+
+| Feature (source) | Capability group | Product section | Core systems | When |
+| --- | --- | --- | --- | --- |
+| Site-facing document drafting with required-content ledger (VEILWATER correction; CRA 4 confirmation letter, 5 follow-up from visit notes) | Document | Project › Monitoring / Documents; My Workspace › Drafts | Think, Harness | **S1** |
+| Smart template selection (§8) | Document | Project › Documents | Think + registry | **S1** (template from registry) |
+| Evidence Inspector, claim-level citations (§9.z) | cross-cutting | beside any document or finding | — | **S1** v1 (required items), S2 (findings) |
+| Interactive Task Resolution (§9.x) | cross-cutting | Assistant panel; My Workspace › Questions for me | Think | **S1** v1 (gaps), S3 (persistent) |
+| Project-aware Q&A (§8) | Project | Assistant in Project Workspace | Think | **S1** (scoped to the user's project documents) |
+| Review any document; approve, revise, re-review (S1–S2) | Document | Project › Documents › Review; My Workspace › Review requests | Judge, Harness | **S2** |
+| Company Knowledge in review (ADR-57 adoption) | Document / Knowledge | Knowledge › Company; used by review | Judge | **S2** |
+| Report vs follow-up letter cross-check (CRA 6) | Monitoring | Project › Monitoring | Judge | S2 (as a review type) |
+| Open items and commitments; awaiting reply and self-made promises (CRA 1; §8 open-issue tracking) | Workflow / Communication | Tasks & Issues; Project › Tasks & Issues | Think | **S3** |
+| Prior open items checklist for this visit (CRA 2); pre-visit preparation pack (CRA 3; discovery: pre-visit checklists; §8 monitoring preparation) | Monitoring | Project › Monitoring | Think + clinical Skills | **S3** |
+| Contact Log drafting (CRA 7; discovery) | Communication | Project › Communications | Think, Harness | **S3** (from pasted notes) |
+| One fact, several pastes (CRA 8) | Communication | Project › Communications | Think | S3 |
+| Next actions and deadline awareness (§8) | Workflow | My Workspace; Calendar | Think | S3 (from approved records); proactive `schedule()` later |
+| Files received: placement and gaps (CRA 9) | Document | Project › Documents | Think + registry | Later |
+| Expiry and latest version (CRA 10) | Document | Calendar; Project › Team / Documents | utility | Later |
+| Amendment: site actions only (CRA 11); re-consent candidates (CRA 12); change-impact analysis (§8) | Regulatory | Project › Regulatory / IRB | Think, Harness, utility | Later |
+| Queries into site language (CRA 13) | Monitoring | Project › Monitoring | Think | Later |
+| Drug accountability arithmetic (CRA 14) | Clinical Toolkit | Clinical Toolkit; Project › Monitoring | `e1` utility | Later |
+| SAE minimum information check (CRA 15) | Clinical Toolkit | Clinical Toolkit | Judge / utility | Later |
+| Handover packet (CRA 16) | Workflow | Project › Team | Think | Later |
+| Pre-inspection gap list (CRA 17) | Workflow | Project › Overview | Think | Later |
+| Report skeleton with unseen sections left blank (CRA 18) | Monitoring | Project › Monitoring | Harness | Later |
+| PM cross-site summary (CRA 19); sponsor reporting; project health and daily briefings (§8) | Workflow | Portfolio; Project › Overview | Think over approved records | Later (needs S3 records) |
+| Budget/payment status note (CRA 20) | Workflow | Project › Sites | Think | Later |
+| Repeated issue flag (CRA 21); multi-site intelligence (§8) | Workflow | Portfolio | Think | Later |
+| Site contact and role card (CRA 22) | Communication | Project › Sites / Team | records | S3 (site contacts as records) |
+| Email integration (discovery) | Communication | Project › Communications | connector | Later (Enterprise Connectivity) |
+| EDC-assisted in-house monitoring; EDC-export analysis (discovery) | Monitoring | Project › Monitoring; Clinical Toolkit | `e1` utility + Think | Later |
+| Document Timeline (utility) | Clinical Toolkit | Clinical Toolkit; Project › Timeline | utility | Later (product exposure) |
+| Clinical Skills: core, monitoring-follow-up, site-readiness, issue-deviation-capa | Clinical Toolkit | used by features, not a page | Skills | as features need them |
+| Agent-authored Skills (owner-reviewed) | Administration | Administration › Policies (organization Skill approvals) | Think | Later |
+| Institution Knowledge, IRB Watch | Knowledge | Knowledge › Institutions; Project › Regulatory / IRB | registry | Later |
+| Read-only NAS connector, registry freshness | Enterprise Connectivity | Administration › Integrations | connector | Later |
+| Cross-capability consultation (TC) | cross-cutting | — | Think | not scheduled (ADR-57: no separate experiment) |
+
+## 4. Entity relationship model (organization, user, project, site)
+
+```mermaid
+erDiagram
+  USER ||--o{ AUTH_IDENTITY : "signs in as"
+  USER ||--o{ ORG_MEMBERSHIP : has
+  ORGANIZATION ||--o{ ORG_MEMBERSHIP : has
+  ORGANIZATION ||--o{ PROJECT : owns
+  PROJECT ||--o{ PROJECT_MEMBERSHIP : has
+  USER ||--o{ PROJECT_MEMBERSHIP : has
+  PROJECT ||--o{ STUDY_SITE : has
+  INSTITUTION ||--o{ STUDY_SITE : "is the institution of"
+  STUDY_SITE ||--o{ SITE_ASSIGNMENT : has
+  PROJECT_MEMBERSHIP ||--o{ SITE_ASSIGNMENT : "assigned to"
+  ORGANIZATION ||--o{ DOCUMENT : owns
+  DOCUMENT ||--o{ DOCUMENT_VERSION : "immutable versions"
+  PROJECT ||--o{ WORK_SESSION : contains
+  PROJECT ||--o{ WORK_ITEM : contains
+  USER ||--o{ CONVERSATION : "owns (private)"
+  WORK_SESSION ||--o{ RUN : contains
+  RUN }o--o{ DOCUMENT_VERSION : "pinned inputs and outputs"
+  ORGANIZATION ||--o{ AUDIT_EVENT : owns
+  ORGANIZATION ||--o{ USAGE_RECORD : owns
+```
+
+| Entity | Meaning and ownership | Key fields (direction, not schema) |
 | --- | --- | --- |
-| Organization, user, project, site | Add Organization and Project/Study as parent entities, with Site as a scope within a Project. A Studio case stays a **work session** under a Project (ADR-53 §2). Authorization is per project at first and designed for per-site restriction (alignment §5.4). | Slice 1 |
-| Identity | Individual users through Cloudflare Access for the internal test environment (native capability first, ADR-50). Every approval and release is attributed to a user. The shared Studio/admin bearer tokens stay **Studio-only**, and the tracked development credentials are retired when product routes go live. | Slice 1 |
-| My Workspace and Project Workspace | A product web surface separate from Studio (`/app`) on the same Worker. **My Workspace** holds the user's projects, open items and recent work. **Project Workspace** holds the documents, work sessions, assistant and records of one project. | Slice 1 |
-| Canonical document registry | Registry identity plus immutable versions identified by SHA-256 and pinned into every run (proposal §9.y). The first version wraps today's case files and run outputs, so work sessions **reference** project document versions instead of copying them (closing the C1 per-case-copy qualification). Folder structure never defines identity. | Slice 1 |
-| Knowledge domains | **Company Knowledge:** controlled originals with versions and C3 task roles, used only in the Judge path in slice 2. **Project Knowledge:** project documents in the registry. **Institution Knowledge** (including IRB Watch) and **Enterprise Connectivity** (read-only NAS) come after slice 3 (§5). **Operational Records** start in slice 3. Retrieval is metadata-first; search never decides applicability. | Slices 1–3 |
-| Contextual Mira Assistant | Think, with one **private conversation per user within a project** (alignment §5.2). Shared context comes only from designated documents and approved records, never from another user's conversation. A conversation deletion contract comes before multi-user use. | Slice 1 (single user), slice 3 (multi-user) |
-| Evidence Intelligence | Claim-level citations with document identity, version, digest and location, plus an **Evidence Inspector** beside the preview (proposal §9.z). The evidence states (available, inspected, cited, supporting) are kept distinct. The first version covers required content and findings, not every sentence. | Slice 1 |
-| Interactive Task Resolution | Structured questions from Think, Writer and Judge go into persistent task state and are answered by the user, with no idle container waiting (proposal §9.x). It starts with required-content gaps in slice 1. | Slice 1 |
-| Execution policy | Slice 1 needs Think and Writer in one workflow. That requires the ADR-52 §2 per-role execution policy, which replaces the development-time mutual exclusion, to be designed and verified. This is a genuine new core capability and gets **its own gate** (ADR-54 boundary). | Slice 1 (gate) |
-| Enterprise Connectivity | Inputs are upload or paste only in slices 1–3: no email sync, no NAS, nothing written outward. Release means a human downloads an approved version; Mira never sends or files anything. | After slice 3 |
+| **User** | A person. Mira's own stable internal id; it outlives any authentication provider. A user can belong to several organizations (future SaaS: a consultant CRA). | `userId`, display name, status |
+| **Auth Identity** | Binds a provider identity to a User, e.g. a Cloudflare Access subject plus email. It is never used as the domain id, and replacing the provider changes only this table. | provider, subject, `userId` |
+| **Organization** | The tenant. It owns every customer record: projects, documents, Company Knowledge, conversations, runs, audit and usage. | `orgId`, name |
+| **Organization Membership** | User in an organization, with an organization role (§5). | `orgId`, `userId`, orgRole, status |
+| **Project** (Study) | A clinical project inside one organization. It is the primary scope for clinical content. | `orgId`, `projectId`, protocol identifiers, blinding flag |
+| **Project Membership** | User in a project, with a project role and project-level attributes such as unblinded access (§5). The user's role may differ in each project. | `projectId`, `userId`, projectRole, `unblinded` |
+| **Institution** | A real-world hospital or IRB. **Global reference identity**, owned by the platform: name, identifiers and public contact routes. Organization-private notes about an institution are Institution Knowledge owned by the organization, not fields on this entity. | `institutionId`, names, identifiers |
+| **Study Site** | One institution's participation in one project, e.g. "Site 012 at Hospital X". Organization-private and project-scoped. Site-level documents and records hang here. | `projectId`, `studySiteId`, `institutionId`, site number, PI |
+| **Site Assignment** | A project member assigned to a study site, e.g. a CRA monitoring Site 012. It drives "my sites" and site-scoped access when the project restricts by site. | `studySiteId`, `userId`, assignment kind |
+| **Document** / **Document Version** | Registry identity plus immutable versions, each with a SHA-256 digest, R2 key, provenance and uploader. Owned by an organization, scoped by a **document scope** (organization, project or study site) and a **knowledge domain**; it can be marked blinded. Work sessions and runs **reference** versions; they never copy them. | `documentId`, `orgId`, scope, domain, `blinded`; version: `versionId`, sha256, key, effective dates |
+| **Conversation** | A private Think conversation of one user in one context (My Workspace or a project). Never shared, and never promoted automatically into shared state. | `conversationId`, `orgId`, `userId`, context (`projectId` or none) |
+| **Work Session** | Today's Studio *case*, as a bounded unit of work inside a project, such as "draft the Site 012 follow-up letter". It groups runs and proposals. | `sessionId`, `projectId`, optional `studySiteId`, creator |
+| **Work Item** | An attributable project record (task, issue, commitment, open item) with provenance and an epistemic state: proposed, approved, evidence-supported or completed (ADR-53 §3). | `workItemId`, `projectId`, optional `studySiteId`, state, source refs |
+| **Run** | One Think, Writer, Revision or Judge execution. It records the organization, project, session, user who authorized it, deployment, pinned input and output versions, and cost. | as today, plus `orgId`, `projectId`, `userId`, `deploymentId` |
+| **Audit Event** | An append-only record of who did what, where and when: an approval, a release, a membership change or an access to a blinded document. | `orgId`, actor, action, target, scope, time |
+| **Usage Record** | Cost and volume per run or turn, attributed to organization, user and project. It is the basis for future quotas and billing; nothing is billed now. | `orgId`, `userId`, `projectId`, `runId`, usd, tokens |
 
-## 3. Vertical slices
+**Scope rule, applied everywhere.** Every record is owned by exactly one organization, except Institution, which is global reference data. Each record also has the narrowest scope that fits: organization, project or study site, or user-private for conversations and personal drafts. Access is decided from that scope plus the caller's memberships (§5). It is never decided from a path, a file name or a model argument.
 
-### Slice 1: Draft a site document from project evidence, complete and checkable
+## 5. Roles and authorization
+
+**Four independent axes**, deliberately not one hierarchy:
+
+1. **Platform role.** *Platform Operator* runs the service: deployment, health, abuse handling. It is separate from every customer organization and gives no access to customer content. Support access, if ever needed, is a time-boxed, audited grant made by the customer.
+2. **Organization role** (per Organization Membership).
+   - **Owner:** billing contact in the future, can transfer ownership.
+   - **Admin:** members, organization policies, organization knowledge, integrations, usage and audit.
+   - **Member.**
+3. **Project role** (per Project Membership; it can differ per project).
+   - **PM:** runs the project, its membership and site assignments.
+   - **Lead CRA:** leads monitoring and can do everything a CRA can.
+   - **CRA:** monitoring work on assigned sites.
+   - **Reviewer/QA:** content review and formal approval.
+   - **Contributor:** drafts and uploads; no approvals.
+   - **Viewer:** read-only.
+4. **Site assignment.** Optional per member. When the project sets *restrict by site*, CRA and Contributor access to site-scoped content follows the assignment. **Unblinded access** is a separate project-membership attribute that only a PM can grant, and every use of it is audited.
+
+**Organization administration is not clinical access.** An organization Admin sees members, usage and audit metadata. To read a project's clinical documents, the Admin must be a member of that project. Private conversations are visible only to their owner. Blinded content needs the unblinded attribute. This holds for the Owner too.
+
+**Four different approvals** are never merged:
+- **Run approval:** authorizing an AI task and its cost.
+- **Content review:** accepting findings or a draft as correct enough to proceed.
+- **Formal approval:** recording that a document version is approved under the project's procedure. This is a recorded approval event, not an electronic signature, and no Part 11 claim is made.
+- **External release:** a human downloads or sends an approved version. Mira never sends or files anything.
+
+Each approval is an Audit Event with the actor, the target version digest and the scope.
+
+**Proposed permission matrix** (✓ = allowed; ◐ = allowed within assigned sites when the project restricts by site; — = not allowed). Organization roles appear in the first two columns; the remaining columns are project roles. Org Admin and Owner have project rights only through a project membership.
+
+| Action | Org Owner/Admin | Org Member | PM | Lead CRA | CRA | Reviewer/QA | Contributor | Viewer |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Manage organization settings, members and policies | ✓ | — | — | — | — | — | — | — |
+| Manage Company Knowledge (register versions, retire) | ✓ | — | — | — | — | — | — | — |
+| Create a project | ✓ (and org policy may let Members) | policy | — | — | — | — | — | — |
+| Manage project membership and roles | — (only as PM) | — | ✓ | — | — | — | — | — |
+| Create study sites; assign members to sites | — | — | ✓ | ✓ assign only | — | — | — | — |
+| Grant unblinded access | — | — | ✓ (audited) | — | — | — | — | — |
+| Discover and read project documents | — | — | ✓ | ✓ | ◐ | ✓ | ◐ | ✓/◐ |
+| Read blinded documents | — | — | with `unblinded` | with `unblinded` | with `unblinded` | with `unblinded` | — | — |
+| Register or upload a document version | — | — | ✓ | ✓ | ◐ | — | ◐ | — |
+| Read Company Knowledge | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Use the Mira Assistant (own private conversation) | ✓ (org scope) | ✓ (org scope) | ✓ | ✓ | ◐ | ✓ | ◐ | read-only questions |
+| Approve an AI run and its cost (Writer, Judge, Revision) | — | — | ✓ | ✓ | ◐ | ✓ (review runs) | — | — |
+| Authorize revision locations (approve findings for change) | — | — | ✓ | ✓ | ◐ | ✓ | — | — |
+| Content review (accept a draft or findings) | — | — | ✓ | ✓ | ◐ | ✓ | — | — |
+| Formal document approval | — | — | per project procedure | per procedure | — | ✓ | — | — |
+| External release (download the approved version for sending) | — | — | ✓ | ✓ | ◐ | — | — | — |
+| Create or propose work items | — | — | ✓ | ✓ | ◐ | ✓ | ◐ | — |
+| Approve work items into project records; close issues | — | — | ✓ | ✓ | ◐ | — | — | — |
+| View project audit events | ✓ metadata | — | ✓ | — | — | ✓ | — | — |
+| View usage (organization, project, own) | ✓ all | own | project | own | own | own | own | — |
+
+**Enforcement.**
+- A small fixed role-to-permission table lives in code and is checked on the server for every product request. There is no policy engine and no custom roles; custom roles are deferred.
+- The same check runs at every **agent and tool boundary**:
+  - Think tools, document staging and retrieval resolve scope from a server-side session context (`orgId`, `projectId`, `studySiteIds`, `userId`, `unblinded`) and never from model arguments;
+  - staging re-checks that the caller may read each pinned version at staging time;
+  - a run's outputs are created under the run's scope.
+
+## 6. Tenant isolation and data ownership
+
+| Store | Isolation rule |
+| --- | --- |
+| **System of record** (memberships, registry, sessions, work items, audit, usage) | Proposed: **one Durable Object per Organization**, using its own SQLite database. This gives physical isolation per tenant from day one, is native to the current stack (ADR-50), and the cross-project views (Documents, Tasks, Calendar) are queries inside one organization. A small **global directory** maps auth identities to users and users to organizations, and holds the Institution catalogue. The alternative, one D1 database with `org_id` on every row, is simpler for cross-tenant reporting but isolates only by query discipline. |
+| **R2 objects** (document versions, run artifacts, staged sources) | New keys under `org/<orgId>/…`, written only by server code that has resolved the scope. Downloads go through permission-checked routes; no public or bucket-level URLs. |
+| **Retrieval and search indexes** (when built) | Per organization: Company and Project Knowledge in that organization's own instances (per the knowledge architecture: one instance per study inside an organization; metadata filters are not an authorization boundary). Never a shared index filtered by tenant. |
+| **Agent conversations** (Think) | One conversation DO per `(orgId, userId, conversationId)`, with project context recorded. The tools inside it are scoped by the server-side context. No conversation is readable by another user, including Admins. A deletion contract comes before multi-user use (C4). |
+| **Source staging** | Only versions the authorizing user may read, pinned by digest, from that organization's prefix. The run record lists them. |
+| **Artifacts and run records** | Every run carries `orgId`, `projectId` and `userId`; artifacts are written under the organization prefix and registered as document versions in the session's scope. |
+| **Audit and usage records** | Append-only in the organization's store. Platform operators see aggregate operational metrics only. |
+| **Platform-shared** | Skills, agent images, the Institution catalogue and public IRB Watch content. They contain no customer data. **Exception to fix before enabling seeding:** the template-seeding snapshot (`template-setup`) is one global Durable Object today, so before activation it must provably contain no tenant data, or become per organization. |
+
+**Data ownership.**
+- The organization owns its documents, records, Company Knowledge, conversations (each held privately by its user), runs and audit.
+- Institution identity is global reference data. Organization knowledge *about* an institution belongs to the organization.
+- Users are global identities. Their memberships belong to organizations.
+- **Not now:** subscriptions, self-registration, payments, per-customer infrastructure. Usage records are attributed now so that quotas and billing can be added later without migration.
+
+## 7. Knowledge domains and shared context
+
+| Domain | Owner | Access scope | Registry relationship |
+| --- | --- | --- | --- |
+| **Company Knowledge** (SOPs, working files, templates) | Organization; **organization-specific**, never shared across tenants | All organization members may read it; Admins register and retire versions | Documents with scope = organization, domain = company; versioned, with effective dates; used by reference with C3 task roles |
+| **Project Knowledge** (protocol, plans, guidelines, approved decisions) | Organization, project scope | Project members (site-restricted where configured; blinded where marked) | Scope = project or study site, domain = project; applicability by study, site and dates |
+| **Institution Knowledge** (IRB forms, requirements, schedules, contacts; IRB Watch) | Public material: platform catalogue. Organization notes: organization | Public: everyone; notes: organization members | Domain = institution; linked to Institution and referenced by Study Sites |
+| **Operational Records** (contact logs, communications, monitoring records, issues, actions, milestones) | Organization, project or study-site scope | Project members, by site and blinding | Work items and records reference document versions as provenance; they are not documents themselves |
+
+**Kept separate:**
+- **Private conversations** belong to one user and are never shared project state.
+- **Model output** (claims, extracted items, proposed work items) stays *proposed* until a permitted user approves it. The approval records the approver, the evidence references and the epistemic state.
+- **Approval does not make a claim true** (ADR-53 §3).
+
+Nothing moves from a conversation or a run into Operational Records without that explicit, attributable step.
+
+## 8. Role-aware workspace layouts
+
+These are deliberately simple. It is one workspace, and its default panels depend on the user's roles; it is not separate applications.
+
+**CRA, My Workspace**
+```
+┌──────────────────────────────────────────────────────────────┬──────────────────┐
+│ My sites: Site 012 (Proj A) · Site 031 (Proj A) · Site 007 (B) │  Mira Assistant  │
+├──────────────────────────────┬───────────────────────────────┤  (my private     │
+│ Today                        │ Upcoming (7 days)             │   conversation,  │
+│ ▢ Confirm visit Site 012     │ 12/09 Site 031 monitoring     │   scope: me)     │
+│ ▢ Answer: inbox for letter?  │ 12/11 GCP cert expires (S007) │                  │
+├──────────────────────────────┼───────────────────────────────┤  "Prepare Site   │
+│ Pending site responses       │ Drafts & review requests      │   012 visit"     │
+│ Site 012 · CAPA plan · 9 d   │ Follow-up letter S012 · draft │                  │
+│ Site 031 · ICF copy · 3 d    │ Report S031 · review by QA    │                  │
+└──────────────────────────────┴───────────────────────────────┴──────────────────┘
+```
+
+**PM, Portfolio and Project Overview**
+```
+┌ Portfolio ─────────────────────────────────────────────────────────┬────────────┐
+│ Project A  ▇▇▇▇▇░ 5/7 sites active · 3 risks · 2 overdue items      │ Assistant  │
+│ Project B  ▇▇░░░░ 2/6 sites active · 1 risk                        │ (scope:    │
+├ Review queue ───────────────────┬ Team & assignments ───────────────┤  Project A)│
+│ Follow-up S012 · content review │ Kim (Lead CRA): S012, S031        │            │
+│ Report S031 · formal approval   │ Lee (CRA): S007 · unassigned: S044│ "Draft     │
+├ Risks & delays ─────────────────┴ Sponsor reporting ────────────────┤  sponsor   │
+│ S044 activation +21 d · IRB pending │ Monthly status: draft ready     │  update"   │
+└─────────────────────────────────────┴─────────────────────────────────┴────────────┘
+```
+
+**Organization Admin, Administration**
+```
+┌ Administration ───────────────────────────────────────────────────────────────┐
+│ Members (24) · invite · org roles      │ Access: project memberships summary   │
+│ Organization knowledge: SOPs (41 v.)   │ Policies: who may create projects     │
+│ Integrations: (none) · NAS (later)     │ Usage: this month by project and user │
+│ Audit: approvals, releases, membership and unblinded-access events            │
+└────────────────────────────────────────────────────────────────────────────────┘
+(No project content here unless the admin is also a project member.)
+```
+
+## 9. Existing implementation constraints that materially affect these decisions
+
+Each is verified in the current code.
+
+1. **Shared bearer tokens, no user principal.** Studio and admin access use two shared tokens (`src/studio/auth.ts`), and approvals record *what* was approved, not *who*. Product routes need the new identity layer. Studio keeps its tokens and stays separate.
+2. **Everything is keyed by case.**
+   - The `CaseLedger` (budget, files, runs, decisions, Skill revisions) is keyed by `caseId` (`src/studio/api.ts:75`).
+   - Case files live under `studio/<caseId>/inputs/…`.
+   - Think tools read only those (`src/agents/document-agent.ts:194`, `:269`).
+
+   In the product, a case becomes a Work Session under a Project. Document versions must become **references** to registry versions under the organization prefix, and the existing prefix checks are the boundary to generalize.
+3. **Think conversation is per case, shared by whoever opens it.** `ProjectAgent.getByName(caseId)` (`src/studio/api.ts:180`) means one conversation per case. Private per-user conversations need a different Durable Object key. The existing Studio DOs and data are not renamed or migrated (ADR-53).
+4. **Run records and artifacts carry no tenant.**
+   - `DocumentAgent` is keyed by `runId`, and artifacts are under `runs/<runId>/…` (`src/studio/api.ts:429`).
+   - Records carry `caseId` but not organization, project or user, and not the starting deployment (a deferred readiness item).
+
+   New runs need `orgId`, `projectId`, `userId` and `deploymentId`, and artifacts under the organization prefix.
+5. **Budgets and accounting are per case.** Usage attribution by organization, user and project needs the new Usage Record; the existing ledger settlement stays the source of truth for each run's cost.
+6. **Global singletons.** The template-seeding DO (`template-setup`, `src/agents/document-agent.ts:52`) and the Think experiment ledger (`experiment-<id>`) are global. Seeding stays off (§6 exception); experiment ledgers stay Studio-only.
+7. **Execution gate.** Think and paid Writer execution are mutually exclusive by development-time policy (ADR-52 §2). Slice 1 needs both in one workflow, which needs the per-role execution-policy gate (§10).
+8. **Container egress is open** (`enableInternet: true`) and conversation deletion is missing. Both remain real-data prerequisites. Neither blocks synthetic slices.
+9. **Retrieval.** Metadata filters on AI Search are not an authorization boundary (knowledge architecture §3), so per-organization instances are required when retrieval is built.
+
+None of these is changed by this plan. They determine what slice 1 must add alongside the existing system rather than inside it.
+
+## 10. Revised three-slice implementation scope
+
+### Slice 1: Foundation plus first complete document-production workflow
 
 **Workflow.**
-1. A CRA opens a Project Workspace and selects project documents (visit evidence, registers, correspondence, a template).
-2. They ask the assistant for a site-facing document, such as a follow-up letter or confirmation letter.
-3. The assistant proposes it, including the required-content contract (§4), asks only about genuine gaps, and starts the Writer on confirmation.
-4. The CRA reviews the draft alongside its **required-content ledger** and the Evidence Inspector, resolves anything open, and approves.
-5. Release is a human download of the approved version, recorded against the user.
+1. A CRA signs in through Cloudflare Access and lands in My Workspace.
+2. They open a project they are a member of, pick documents in the project or site scope (visit evidence, correspondence, a registry template), and ask the assistant for a site-facing letter.
+3. The assistant proposes it with the required-content contract (§11), asks only about genuine gaps, and starts the Writer once a permitted user approves the run.
+4. The CRA reviews the draft with its required-content ledger and the Evidence Inspector, then gives content approval.
+5. A permitted user releases it by downloading the approved version, recorded as an Audit Event.
 
-**Built in this slice (minimum):**
-- Organization, Project and User;
-- the registry v1;
-- My Workspace and Project Workspace;
-- assistant per user and project;
-- the required-content correction (§4);
-- Evidence Inspector v1 for required items;
-- ITR v1, for gap questions;
-- the per-role execution-policy gate.
+**Implemented now (minimum, hard-to-change decisions):**
+- **Tenancy and identity:**
+  - Organization and Organization Membership;
+  - stable internal User, with Auth Identity bound to Cloudflare Access;
+  - Platform Operator kept separate.
+- **Projects and sites:**
+  - Project and Project Membership, with the fixed role table (§5) enforced on the server and at tool and staging boundaries;
+  - Institution (global) separate from Study Site (project-scoped);
+  - basic Site Assignment and site-scoped document access when a project restricts by site;
+  - the blinded flag and `unblinded` attribute in the model and the access check. Blinded UI flows are minimal.
+- **Documents:**
+  - reference-based registry: Document and immutable Document Version, scope organization, project or study site, domain, under `org/<orgId>/…`;
+  - sessions and runs pin versions, and outputs register as new versions.
+- **Conversations and runs:**
+  - Conversation per user with server-set context; no cross-user visibility;
+  - Work Session under Project;
+  - Run records with `orgId`, `projectId`, `userId`, `deploymentId`;
+  - Audit Events for run approval, content approval and release;
+  - Usage Records.
+- **UI:**
+  - My Workspace (CRA-oriented panels with today's tasks; drafts and review requests);
+  - Project Workspace with **Overview, Documents, Monitoring and Team only**;
+  - the assistant panel;
+  - Evidence Inspector v1 for required items.
 
-**Deferred readiness items closed here:**
-- run start deployment and billing route recorded in the run record and shown in the audit view;
-- container timeout classification, so user-facing errors don't misreport a timeout as an image mismatch;
-- tracked credentials retired for product routes.
+  No empty sections.
+- **Workflow:**
+  - the first complete document-production workflow;
+  - the required-content correction (§11), Worker wrapper first;
+  - Interactive Task Resolution v1 for required-content gaps.
+- **Gate:** the combined Think and Writer workflow, meaning the per-role execution-policy gate (design, then verification).
+- **Deferred readiness items closed here:** run start deployment and billing route recorded; container timeout classification; tracked development credentials retired for product routes (Studio keeps its own).
 
 **Acceptance:**
-- two or more synthetic document types on fresh fixtures, none of them VEILWATER;
-- the required-content ledger is complete and truthful, with every required item either included and cited or held for the owner with its reason;
-- no unsupported content;
-- template preserved;
+- two or more synthetic document types on fresh fixtures, none of them VEILWATER, with a planted to-resolve item;
+- a truthful and complete required-content ledger, no unsupported content, template preserved;
+- **isolation checks:**
+  - a second user in the same project cannot see the first user's conversation;
+  - a user in another project cannot discover or stage its documents;
+  - a site-restricted CRA cannot read another site's documents;
+  - an organization Admin without project membership cannot read project content;
+  - a second synthetic organization cannot see anything of the first;
 - the owner accepts it as a CRA user.
 
 ### Slice 2: Review and correct a document before issue
 
 **Workflow.**
-1. A CRA submits a document from the registry, or uploads one, for review against project evidence and Company Knowledge.
-2. Judge findings come with requirement elements and claim-level evidence.
-3. The CRA approves changes location by location; Revision applies them; independent re-review confirms closure.
-4. A human release check precedes download.
+1. A CRA or a Reviewer/QA submits a registry document for review against project evidence and Company Knowledge (ADR-57 path).
+2. Findings come with elements and claim-level evidence.
+3. Location approval by a permitted role, then revision, then independent re-review.
+4. **Formal approval** by Reviewer/QA, then release.
 
-This puts the accepted S1, S2, C3 and S4 capability into the product. Company Knowledge comes from a project-scoped, versioned library instead of per-case copies. It is used only on this Judge path, as adopted.
+**Adds:**
+- Knowledge › Company: an organization-scoped, versioned Company Knowledge library managed by organization Admins;
+- review requests and queues in My Workspace and the PM review queue;
+- Evidence Inspector for findings;
+- the deferred readiness items: persisted review-qualified finding identity, finding-level partial validation, and task-role inheritance as an explicit displayed choice.
 
-**Deferred readiness items closed here:**
-- general review-qualified finding identity, persisted (`<review>#JF-nn`) in decisions, closure and notes;
-- finding-level partial validation, so one invalid finding no longer fails the whole file;
-- task-role inheritance into revision and re-review, as an explicit, displayed choice.
+**Acceptance:** synthetic fixtures including the S4 branches that were not exercised (a planned second-revision lineage and a truthful `not_implemented` closure).
 
-**Acceptance:**
-- synthetic fixtures, including a planned second-revision lineage and a truthful `not_implemented` closure, the S4 branches that were not exercised;
-- no new paid evaluation phase; focused paid checks only under per-slice authorization.
-
-### Slice 3: Open items and commitments across a project
+### Slice 3: Open items, commitments and monitoring preparation
 
 **Workflow.**
-1. Follow-up letters, visit notes and pasted correspondence yield **proposed** open items and commitments.
-2. A CRA approves them into **Operational Records**, with provenance and epistemic state kept distinct (ADR-53 §3).
-3. The assistant answers "what is open at site X before the next visit" and drafts the next-visit checklist. These are ranks 1–2 in the CRA opportunities study.
+1. Follow-up letters, visit notes and pasted correspondence yield proposed work items.
+2. A CRA approves them into Operational Records.
+3. Tasks & Issues and Calendar appear as permission-filtered views.
+4. The assistant drafts the next-visit checklist and preparation pack, and contact logs from pasted notes.
 
-**Built in this slice:**
-- the verified project-record contract (alignment §5.3);
-- per-site scoping;
-- multi-user private conversations with a deletion contract (C4).
+**Adds:**
+- Work Items with epistemic states;
+- the Communications, Tasks & Issues, Sites and Timeline sections;
+- the global Tasks & Issues and Calendar views;
+- persistent Interactive Task Resolution;
+- multi-user private conversations with a deletion contract (C4);
+- a simple PM Portfolio view built only from approved records.
 
-**Acceptance:** a synthetic multi-visit project in which every item shown traces to an approved record or a cited source.
-
-## 4. Required-content correction (S4 VEILWATER carry-forward)
+## 11. Required-content correction (S4 VEILWATER carry-forward)
 
 **Evidence** (developer-shareable only: `runs/s4/think-T1-veilwater/document-proposals.json` and `runs/s4/run-L15-veilwater-letter/artifacts/notes.md`; owner-only and sealed material not opened):
 
@@ -138,34 +466,55 @@ The evidence does not show missing source access or a general handoff failure. T
 - one authorized paid check per document type on fresh synthetic fixtures with a planted to-resolve item;
 - no S4 rerun.
 
-## 5. Later (not proposed now)
+## 12. Implement now, design now, SaaS later
+
+| Implement now (slice 1, or the slice named) | Designed now, built later | Not required until SaaS expansion |
+| --- | --- | --- |
+| Stable internal User plus Auth Identity binding (Cloudflare Access) | Full site management (site status, activation tracking) | Self-service registration and organization sign-up |
+| Organization, Organization Membership (Owner, Admin, Member) | Portfolio analytics, sponsor reporting, project health | Subscriptions, plans, payments, invoicing |
+| Project, Project Membership, fixed project roles, server and tool-boundary enforcement | Custom roles and per-organization role editing | Quotas enforced per organization (usage is recorded now) |
+| Institution (global) vs Study Site; basic Site Assignment and site-scoped access | Blinded workflows beyond the access check (unblinded document handling UI) | Dedicated customer infrastructure, regional data residency |
+| Reference-based document registry with immutable versions under `org/<orgId>/` | Institution Knowledge, IRB Watch, NAS connector, email integration | Cross-tenant platform analytics |
+| Private per-user conversations with server-set context | Persistent ITR, Calendar and Tasks views (S3), Communications (S3) | Customer-managed identity providers (SAML/OIDC per tenant) beyond Access |
+| Work Session under Project; Run, Audit Event, Usage Record attribution | Advanced organization management (transfer, multiple organizations per user in UI) | Platform support-access workflow beyond an audited grant |
+| My Workspace, Project Workspace (Overview, Documents, Monitoring, Team), assistant panel | Remaining Project sections and global navigation items, built when their slice arrives | |
+| First document-production workflow; required-content correction; Think and Writer gate | Per-organization retrieval instances (when retrieval is built) | |
+| Company Knowledge library (S2); work items (S3) | Conversation deletion contract (before multi-user, S3) | |
+
+## 13. Later (not proposed now)
 
 Each item comes after slice 3 and only with an evidenced need:
 - Institution Knowledge and IRB Watch;
 - read-only NAS connector and registry freshness checks;
-- per-site applicability with effective dates;
-- Communication intake beyond paste (email);
-- EDC-export utilities (`e1`).
+- per-site applicability with effective dates beyond slice 1's scope field;
+- email intake;
+- EDC-export utilities (`e1`);
+- the "Later" rows of §3.
 
 Other Company Knowledge uses beyond the Judge path need their own evidence. There are no separate Clinical Core Skill or Think Consultation experiments (ADR-57).
 
-## 6. Standing gates and prerequisites
+## 14. Standing gates and prerequisites (unchanged)
 
 - **Real clinical data or production use.** Not authorized. Prerequisites:
   - enforced container egress isolation;
-  - user identity and access controls;
+  - identity and access controls (slice 1 provides the model, not the qualification);
   - conversation lifecycle and deletion (ADR-53 §6).
-- **Template seeding.** Stays off until its activation prerequisite is met (limitations).
-- **`agents` upgrades.** Each needs the launch-record verification (limitations).
+- **Template seeding.** Stays off until its activation prerequisite is met, and until the global template snapshot is shown to be tenant-free or is made per organization (§6).
+- **`agents` upgrades.** Each needs the launch-record verification.
 - **Paid execution.** Every slice's paid checks need separate authorization.
+- **S4.** All limitations are preserved. Nothing is rerun.
 
-## 7. Owner decisions requested
+## 15. Owner decisions requested
 
-1. Approve the slice sequence (1 → 2 → 3) and the slice 1 scope.
-2. Approve the foundation decisions in §2. The ones that matter most:
-   - Cloudflare Access identity for the internal environment;
-   - the `/app` product surface separate from Studio;
-   - the registry referencing versions instead of copying;
-   - one conversation per user within a project.
-3. Authorize the per-role execution-policy gate (design, then verification) as the first piece of slice 1.
-4. Approve the required-content correction (§4) as part of slice 1, wrapper-first.
+1. Approve the information architecture (§2) and the feature mapping (§3) as the long-term product structure.
+2. Approve the entity model (§4). The key choices:
+   - Mira's own stable user ids, with Cloudflare Access bound as an Auth Identity;
+   - Institution as global reference identity, separate from the organization-private Study Site;
+   - the case becomes a Work Session under a Project.
+3. Approve the four-axis role model and the permission matrix (§5), including:
+   - organization administration does not grant clinical, private-conversation or blinded access;
+   - the four distinct approvals.
+4. Choose the system-of-record store (§6): **one Durable Object per organization** (recommended) or one D1 database with `org_id` on every row.
+5. Approve the revised slice 1 scope (§10) and the implement-now list (§12).
+6. Authorize the per-role execution-policy gate (design, then verification) as the first piece of slice 1.
+7. Approve the required-content correction (§11) as part of slice 1, starting with the Worker-only change.

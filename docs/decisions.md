@@ -914,7 +914,7 @@ Owner direction, 2026-12-03, adopted in principle on the [product roadmap alignm
    - L12's deviation (D2);
    - L13 diagnostic only;
    - all frozen scoring criteria and historical evidence.
-5. **Required-content carry-forward.** The VEILWATER omission is a concrete document-production quality issue. The evidence-based diagnosis and the reusable correction (required-content contract, Writer rule, completeness ledger) are in the [Product Foundation plan §4](research/product-foundation-implementation-plan.md#4-required-content-correction-s4-veilwater-carry-forward). They go into the first document-production vertical slice, with focused acceptance.
+5. **Required-content carry-forward.** The VEILWATER omission is a concrete document-production quality issue. The evidence-based diagnosis and the reusable correction (required-content contract, Writer rule, completeness ledger) are in the [Product Foundation plan §11](research/product-foundation-implementation-plan.md#11-required-content-correction-s4-veilwater-carry-forward). They go into the first document-production vertical slice, with focused acceptance.
 6. **Transition.**
    - Core System correction work ends here.
    - Product Foundation proceeds as cohesive, user-facing vertical slices. The [implementation plan](research/product-foundation-implementation-plan.md) is proposed for owner approval before any implementation.
