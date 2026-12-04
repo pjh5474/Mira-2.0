@@ -35,7 +35,13 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-05, latest): Product Foundation Slice 1 — PF-03 simplification completed locally (ADR-67); targeted independent verification pending.**
+**Resume point (2026-12-05, latest): Product Foundation Slice 1 — implementation CLOSED; deployment preparation.**
+
+The final independent verification of `1406664` returned **PASS**: all nineteen cumulative findings are independently closed. Code baseline: `1406664` (docs `3a12f1e`). Slice 1 has not been deployed anywhere. The next objective is the first `product-echo` deployment in a fresh company-owned Cloudflare environment, followed by owner browser acceptance. The procedure, the required owner steps and the open decisions are in [deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05). Nothing is created or deployed until the owner authorizes it. Slice 2 has not started. The personal `mira-dev` environment and E1/S4 evidence are unchanged.
+
+Known non-blocking item (reviewer, not scheduled): the shared Think `getDocumentProduction` tool description still mentions the draft download and specialist notes, which Product turns no longer receive. The behaviour is correct.
+
+**Previous resume point (2026-12-05): Product Foundation Slice 1 — PF-03 simplification completed locally (ADR-67); targeted independent verification pending.**
 
 The verification of `3b4603c`/`a2b1eaa` confirmed the raw-draft, prior-draft and split-report corrections and found two gaps ([report](research/product-foundation-slice-1-complete-pf03-2026-12-05.md)). Both are now closed by simplification:
 - Product Think's status comes from the existing classification without loading result content.

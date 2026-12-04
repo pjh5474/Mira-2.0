@@ -118,3 +118,95 @@ Already present: the Worker `mira-dev`, R2 `mira-files-dev`, Durable Object migr
     - rate limiting;
     - rotation and untracking of the development tokens (deferred security item);
     - real clinical data and production use stay unauthorized until separately approved.
+
+## C. Initial `product-echo` in the company environment (prepared 2026-12-05)
+
+This section turns §B into the exact first deployment for the code baseline `1406664`. It uses only `wrangler` and the existing configuration; there is no new tooling. `product-echo` serves the Product UI and API with every model execution disabled (Think off; Writer starts refused). That is enough for the owner to open Mira in the browser, bootstrap an organization, invite synthetic users, upload synthetic documents and create projects, sites and conversations. **Nothing here is authorized yet.**
+
+### C.1 What the owner provides or does personally
+
+| # | Owner step | Why it cannot be delegated |
+|---|---|---|
+| 1 | Company Cloudflare account with billing and **Workers Paid** (Containers and Durable Objects need it), and a `workers.dev` subdomain registered (or a company custom domain on that account). | Account ownership and billing |
+| 2 | A deploying identity: `npx wrangler login` into the **company** account (interactive OAuth), or an account API token from the "Edit Cloudflare Workers" template, extended with R2 and Containers edit permissions (confirm the exact permission names in the dashboard). Give the deployer the **account ID**. | Credentials stay with the owner |
+| 3 | **Zero Trust** in the company account: a team (`<team>.cloudflareaccess.com`), one identity provider (company IdP, or one-time PIN for the synthetic phase), and a self-hosted Access application for the environment's hostname with paths `/app` and `/api/app/*`. The policy lists only named synthetic-test users or groups. Give the deployer the **team domain** and the application **AUD tag**. | Identity and policy are the owner's decision |
+| 4 | Decide the names: environment `company-dev`, Worker `mira-company-dev`, bucket `mira-files-company-dev` (proposed). | Naming is the owner's decision |
+| 5 | Approve resource creation (the R2 bucket, secrets) and then the deploy, each explicitly. | Separate authorizations |
+| 6 | After the deploy: sign in at `https://<host>/app` with the email used for the organization bootstrap, accept the invitation, and perform browser acceptance. | Owner acceptance |
+
+Container images (C.3) need a Linux x86-64 Docker builder. The owner can build them, or authorize the deployer to.
+
+### C.2 Configuration (one new `env` block; personal `env.dev` untouched)
+
+Add `env.company-dev` to `wrangler.jsonc` as a copy of `env.dev` with these changes:
+- **`account_id`**: the company account ID. This pins every `--env company-dev` command to the company account, even when the shell is logged into the personal account.
+- **`name`**: `mira-company-dev`.
+- **`r2_buckets`**: `[{ "binding": "MIRA_FILES", "bucket_name": "mira-files-company-dev" }]`.
+- **`migrations`**: the same `v1`–`v3` tags in order (already in the copy). The first deploy creates the five Durable Object classes empty.
+- **`containers[0].images`**: the company registry references from C.3 (`registry.cloudflare.com/<company account>/…@sha256:<digest>`). Never use the personal account's references.
+- **`vars`**:
+  - the `product-echo` set (`node scripts/mode.mjs product-config product-echo`): `MIRA_RUNTIME=echo`, `MIRA_PAID_EXECUTION=false`, `MIRA_THINK_ENABLED=false`, the four `MIRA_THINK_*_ENABLED=false`, `MIRA_THINK_WORKSPACE_PROFILE=standard`, `MIRA_EXECUTION_POLICY=legacy`, `MIRA_SEED_SETUP=false`;
+  - the existing model and budget defaults;
+  - `MIRA_AGENT_IMAGES=prebuilt` with the printed `MIRA_AGENT_IMAGE_SKILLS`;
+  - `MIRA_ACCESS_TEAM_DOMAIN` and `MIRA_ACCESS_AUD` from C.1 #3.
+
+  Putting `MIRA_EXECUTION_POLICY=legacy` in this block (unlike `env.dev`) is deliberate: the first deploy cannot go through `scripts/mode.mjs` (C.4), so the file itself must be fail-closed.
+
+A local dry run of such a block bundles cleanly (checked 2026-12-05 with placeholder names; nothing contacted the account): `npx wrangler deploy --dry-run --env company-dev --outdir .wrangler/dry-run-company`.
+
+### C.3 Digest-pinned images (company registry)
+
+Push the three images to the company registry (the registry is per account), then record their digests:
+- **Writer/Revision and Judge:** the existing flow, [development.md, prebuilt agent images](development.md#prebuilt-agent-images-owner-decision-2026-12-03-default-off). Run `npm run image:prepare`, `docker build` the targets `writer` and `judge` from `src/runtime/agent.Dockerfile`, then `npx wrangler containers push` while logged into the company account.
+- **Reader:** `docker build --platform linux/amd64 --file src/runtime/reader.Dockerfile --tag mira-original-reader:<rev> .` followed by `npx wrangler containers push mira-original-reader:<rev>` ([runbook](experiments/original-document-owner-test.md)).
+- **Pinning:** read each digest with `docker image inspect --format '{{join .RepoDigests "\n"}}' …` and pin `@sha256:` references only.
+
+`product-echo` runs no container. The images are still required now:
+- the configuration must be complete and digest-pinned from the first deploy;
+- `product-think` (the Reader) and any paid Writer (ADR-65) need them next.
+
+### C.4 Exact first deployment (when authorized)
+
+`scripts/mode.mjs` cannot perform the first deploy:
+- its preflight binds the host to an existing deployment, and a fresh Worker has none;
+- it is fixed to `--env dev` and to the personal token files.
+
+The first deploy is therefore a direct `wrangler deploy` of the fail-closed block from C.2. There is no Product data yet, so no inventory is needed.
+
+1. **Gate (local):** `npm run typecheck`, `npm run test:product`, `npm run test:shim`, `npm run check` are green on the deploy commit. `git status` is clean.
+2. **Bucket:** `npx wrangler r2 bucket create mira-files-company-dev`. No public access, no custom domain.
+3. **Secrets:**
+   - generate two new random tokens (never the personal values) and store them only in owner-controlled local files that are separate from the personal ones, for example `runs/.company-dev-studio-token` and `runs/.company-dev-admin-token` (`runs/` is git-ignored; never overwrite `runs/.studio-token` or `runs/.admin-token`);
+   - then `npx wrangler secret put MIRA_API_TOKEN --env company-dev` and `npx wrangler secret put MIRA_STUDIO_TOKEN --env company-dev` (interactive prompt).
+
+   No gateway or model secrets are set for `product-echo`.
+4. **Dry run:** `npx wrangler deploy --dry-run --env company-dev --outdir .wrangler/dry-run-company`.
+5. **Deploy, with the container rollout** so that the image map is registered (no `--containers-rollout=none` on this first deploy): `npx wrangler deploy --env company-dev`. Record the `Current Version ID`.
+6. **Verify** (`<host>` = `mira-company-dev.<company subdomain>.workers.dev`):
+   - `npx wrangler deployments status --env company-dev --json` shows one version at 100%, equal to step 5.
+   - `GET https://<host>/api/studio/status` with the company Studio token reports runtime `echo`, paid execution `false`, Think off, execution policy `legacy`, `snapshotSeeding: false`, Product isolation level ≥ 2, and the Worker version from step 5.
+   - `GET https://<host>/api/app/me` without Access returns **401** (a **503** means the Access variables are missing from the block).
+   - `https://<host>/app` answers through the Access login.
+7. **Organization bootstrap** (company admin token; grants no content access):
+   - `POST /api/admin/product/institutions {"name","country"}` for each synthetic institution;
+   - `POST /api/admin/product/orgs {"name","ownerEmail"}` with the owner's Access email.
+
+   The OrganizationStore SQLite schema (to v5) migrates itself on first use; there is no manual database step.
+8. **Owner (browser):**
+   - sign in at `/app`, accept the owner invitation, invite synthetic members, and create a project with a PM;
+   - the PM creates sites and assignments;
+   - upload synthetic documents and open a conversation.
+
+   Think and the Writer are deliberately unavailable in `product-echo`.
+
+**Rollback:** `npx wrangler rollback --env company-dev` is safe only before Product data exists (ADR-62 floor). After bootstrap, never roll back below this version. To take the environment offline instead, disable the Access application or the Worker route.
+
+### C.5 Before the next step (`product-think`; separately authorized)
+
+- `scripts/mode.mjs` must name its target environment and token files (it is fixed to `env dev`, `MIRA_BASE` and `runs/.studio-token`/`.admin-token`). This is the parameterization already listed in §B.8. It is not needed for C.4.
+- **Gateway in the company account:**
+  - create the gateway with BYOK keys;
+  - set the `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID` and `AI_GATEWAY_TOKEN` secrets and the BYOK aliases;
+  - make a new owner gateway attestation (the `mira-dev` attestation does not carry over);
+  - approve an experiment plan and its cap.
+- The §B.11 items still stand before genuine multi-user use. Real clinical data and production use remain unauthorized.
