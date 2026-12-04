@@ -1,0 +1,30 @@
+{
+ "id": "experiment-s4-think-01",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "think-c123551a-5bf1-494f-9083-00b315e9b618",
+   "role": "think",
+   "label": "request:think-c123551a-5bf1-494f-9083-00b315e9b618",
+   "startedAt": 1796362948276,
+   "reservedUsd": 0.1,
+   "spentUsd": 0.001285,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "answered",
+   "uncertain": false
+  },
+  {
+   "runId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "role": "think",
+   "label": "request:think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "startedAt": 1796363024511,
+   "reservedUsd": 0.1,
+   "spentUsd": 0.003571,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "answered",
+   "uncertain": false
+  }
+ ]
+}

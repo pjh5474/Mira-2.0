@@ -1,0 +1,20 @@
+{
+ "id": "case-2ddb838f-fd8f-404d-9c00-2bca9895e82b",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "think-c123551a-5bf1-494f-9083-00b315e9b618",
+   "role": "think",
+   "label": "request:think-c123551a-5bf1-494f-9083-00b315e9b618",
+   "documentProduction": true,
+   "task": "clinical-workspace",
+   "startedAt": 1796362948331,
+   "reservedUsd": 0.1,
+   "spentUsd": 0.001285,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "answered",
+   "uncertain": false
+  }
+ ]
+}

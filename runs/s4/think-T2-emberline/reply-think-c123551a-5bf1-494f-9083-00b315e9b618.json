@@ -1,0 +1,10 @@
+{
+ "runId": "think-c123551a-5bf1-494f-9083-00b315e9b618",
+ "submissionId": "c123551a-5bf1-494f-9083-00b315e9b618",
+ "messageId": "6ea37f11-e1a0-4395-9769-6d3e33f3bb39",
+ "outcome": "answered",
+ "chars": 1602,
+ "previewChars": 4000,
+ "sha256": "14a4c7de8513c71d6235ef9703d56fbb8fa3f670af749bb20f9a922b8dd7ca39",
+ "text": "**Internal guidance — NKE-505, Site W31**\n\nFile the issued readiness notice in the **Site Enablement Vault, collection SER-2**, indexed by **site code and issue date**. The current instruction says this route applies when the central roster sync occurs on or after 17 April 2032, regardless of when the notice was prepared (*03-EC-05-current.pdf*, p. 1, “Current from 17 April 2032” and sections 1–2). The ticket records the notice was prepared **16 April 2032**, but the central roster synchronization was acknowledged **17 April 2032 at 08:57** (*01-Site-readiness-ticket.txt*, p. 1). That event places this handoff under EC-05, not the archived EC-04 route to the central correspondence binder, series HH-12 (*04-EC-04-archive.pdf*, p. 1).\n\n**Do not describe the handoff as verified yet.** EC-05 requires a site-steward attestation that is **signed, recorded, and reconciled to the roster event** before using “handoff verified” (*03-EC-05-current.pdf*, p. 1, section 3). The ticket says site-steward handoff proof has not been supplied and the ticket remains open; the steward correspondence says no signed attestation is attached and does not record a verified handoff (*01-Site-readiness-ticket.txt*, p. 1; *05-Steward-correspondence.txt*, 17 April 2032, 11:42).\n\n**Still open:** obtain the signed steward attestation, record it, and reconcile it to the 17 April 08:57 roster event. The steward’s message says the attestation may be looked up after the next work-queue update, but that is not evidence of completion. Until the required proof is available and checked, keep the status **pending**."
+}

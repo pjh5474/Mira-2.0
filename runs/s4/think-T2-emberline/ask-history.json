@@ -1,0 +1,126 @@
+{
+ "turns": [
+  {
+   "runId": "think-c123551a-5bf1-494f-9083-00b315e9b618",
+   "submissionId": "c123551a-5bf1-494f-9083-00b315e9b618",
+   "key": "654e98a9-b20d-41f3-b412-19c21365d87a",
+   "createdAt": 1796362947394,
+   "request": "For NKE-505 Site W31, where should the issued readiness notice be filed, and can the handoff now be described as verified? Use the existing project records, identify the controlling records and relevant dates, and say what remains open. Keep the answer for internal guidance.",
+   "state": "answered",
+   "notice": "",
+   "elapsedMs": 17951,
+   "settling": false,
+   "occupiesSlot": true,
+   "reply": "**Internal guidance — NKE-505, Site W31**\n\nFile the issued readiness notice in the **Site Enablement Vault, collection SER-2**, indexed by **site code and issue date**. The current instruction says this route applies when the central roster sync occurs on or after 17 April 2032, regardless of when the notice was prepared (*03-EC-05-current.pdf*, p. 1, “Current from 17 April 2032” and sections 1–2). The ticket records the notice was prepared **16 April 2032**, but the central roster synchronization was acknowledged **17 April 2032 at 08:57** (*01-Site-readiness-ticket.txt*, p. 1). That event places this handoff under EC-05, not the archived EC-04 route to the central correspondence binder, series HH-12 (*04-EC-04-archive.pdf*, p. 1).\n\n**Do not describe the handoff as verified yet.** EC-05 requires a site-steward attestation that is **signed, recorded, and reconciled to the roster event** before using “handoff verified” (*03-EC-05-current.pdf*, p. 1, section 3). The ticket says site-steward handoff proof has not been supplied and the ticket remains open; the steward correspondence says no signed attestation is attached and does not record a verified handoff (*01-Site-readiness-ticket.txt*, p. 1; *05-Steward-correspondence.txt*, 17 April 2032, 11:42).\n\n**Still open:** obtain the signed steward attestation, record it, and reconcile it to the 17 April 08:57 roster event. The steward’s message says the attestation may be looked up after the next work-queue update, but that is not evidence of completion. Until the required proof is available and checked, keep the status **pending**.",
+   "replyChars": 1602,
+   "replyTruncated": false,
+   "artifact": null,
+   "activity": [
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "clinical-core"
+    },
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "site-readiness"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "sources.txt"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "01-Site-readiness-ticket.txt"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "05-Steward-correspondence.txt"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "02-Project-catalog.txt"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "03-EC-05-current.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "04-EC-04-archive.pdf"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "02-Project-catalog.txt"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "03-EC-05-current.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "04-EC-04-archive.pdf"
+    }
+   ],
+   "sources": [
+    {
+     "name": "01-Site-readiness-ticket.txt",
+     "size": 314,
+     "sha256": "0d2a48b084a2274c98e571ebf9c7c39ede3ef91bbb6be9ff5a0aa79c7338d764",
+     "role": "evidence",
+     "access": "direct",
+     "alias": "source-01.txt",
+     "consulted": true
+    },
+    {
+     "name": "05-Steward-correspondence.txt",
+     "size": 192,
+     "sha256": "fe9c181b4e9497be2a4d57abe23df43ddfa07b112a2c839c90d71e93ef856766",
+     "role": "evidence",
+     "access": "direct",
+     "alias": "source-02.txt",
+     "consulted": true
+    },
+    {
+     "name": "02-Project-catalog.txt",
+     "size": 222,
+     "sha256": "6afa1a7893bbba23bfa82afa07e289505f6fb2f34f9c566a363776d0c2a07bee",
+     "role": "reference",
+     "access": "direct",
+     "alias": "source-03.txt",
+     "consulted": true
+    },
+    {
+     "name": "03-EC-05-current.pdf",
+     "size": 2246,
+     "sha256": "62cc8325f6f6b73c916e1e9d929544d818f61770b7ef38e606c58c07d8536669",
+     "role": "reference",
+     "access": "original",
+     "alias": null,
+     "documentId": "document-04",
+     "consulted": true
+    },
+    {
+     "name": "04-EC-04-archive.pdf",
+     "size": 2083,
+     "sha256": "e63105e2aa966ced43559d0abe60f71364d6e8054aefa699bff2aff4ea58fef7",
+     "role": "reference",
+     "access": "original",
+     "alias": null,
+     "documentId": "document-05",
+     "consulted": true
+    }
+   ]
+  }
+ ]
+}

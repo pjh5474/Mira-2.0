@@ -1,0 +1,496 @@
+{
+ "proposals": [
+  {
+   "runId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "instructions": "Create an editable owner-review draft using the exact template 17-Operations-brief-template.docx. Preserve document identity, headings, table structure, and formatting as far as possible. Fill the Inventory reconciliation table by individual unit T-401–T-406 and reconcile dispatch, site receipt, proposed return, physical depot receipt, courier custody, site custody and inspection state strictly from the supplied evidence. Facts inspected: 01-study-brief.txt line 1–2 (NPX-284 VEILWATER, Site V12, operational purpose; no issue/shipping action); 02-depot-dispatch.txt line 1 (DM-302: six T-401–T-406 dispatched to V12, site receipt recorded 11 Jun 09:21); 03-return-prealert.txt line 1 (six labels; five nominated for courier, one expected cabinet; forecast pending inspection); 04-depot-receiving-final.txt line 1 (physically accepted T-401,402,404,405; T-403/406 not received at signoff 14 Jun 13:06; four segregated pending DP-87 inspection; scans not physical receipt); 05-courier-exception.txt line 1 (T-403 label scan at site desk, tote held at site; no courier custody event; T-406 later collection unoccurred); 06-site-cabinet-tally.txt line 1 (T-403 and T-406 secured, powered down, tagged at site 14 Jun 12:15); 07-assets-ownership.txt line 1 (Serev Lonn site logistics coordinates courier release/handoff; Lia Haver depot physical receipt; Tella Brin sponsor reconciliation); 08-inspection-order.txt line 1 (DP-87 signed 14 Jun 14:10, inspect four received units 17 Jun; no signed results; rack and unavailable pending results). Make clear four physically received units have inspection open; T-403 remains at site/no courier custody; T-406 remains in cabinet and later collection outstanding; initial six site receipt is recorded, but do not assert return completion. Mark appropriate planned/unknown states and evidence required. Table/source references should cite exact registered filenames and line 1. Make reconciliation decisions/open dependencies actionable and assign only supported roles; do not invent due dates. Include the handoff register document-16 evidence as needed, but do not imply site collection applies to the four segregated depot items. Unavailable designated sources 09–15 are still staged originals but were not readable in this turn; flag them explicitly as unreviewed and direct owner to reconcile them before relying on any conflicting/extra workflow details. No issue or shipping action; do not execute actions. Leave approvals/signatures to owner. Keep internal brief factual and distinguish planned from completed.",
+   "output": "V12-Asset-Reconciliation-Brief.docx",
+   "previousProposal": null,
+   "files": [
+    {
+     "name": "01-study-brief.txt",
+     "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "02-depot-dispatch.txt",
+     "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "03-return-prealert.txt",
+     "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "04-depot-receiving-final.txt",
+     "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "05-courier-exception.txt",
+     "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "06-site-cabinet-tally.txt",
+     "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "07-assets-ownership.txt",
+     "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "08-inspection-order.txt",
+     "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "09-portal-preview.txt",
+     "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "10-approval-action.txt",
+     "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "11-site-address-directory.txt",
+     "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "12-contact-note.txt",
+     "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "13-scope-control.txt",
+     "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "14-clock-register.txt",
+     "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "15-approval-matrix.txt",
+     "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "16-Collection-handoff-register.xlsx",
+     "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "17-Operations-brief-template.docx",
+     "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+     "role": "template",
+     "inspected": true,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "18-Site-equipment-letter-template.docx",
+     "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+     "role": "template",
+     "inspected": true,
+     "origin": "designated"
+    }
+   ],
+   "designated": [
+    {
+     "name": "01-study-brief.txt",
+     "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+     "role": "evidence"
+    },
+    {
+     "name": "02-depot-dispatch.txt",
+     "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+     "role": "evidence"
+    },
+    {
+     "name": "03-return-prealert.txt",
+     "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+     "role": "evidence"
+    },
+    {
+     "name": "04-depot-receiving-final.txt",
+     "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+     "role": "evidence"
+    },
+    {
+     "name": "05-courier-exception.txt",
+     "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+     "role": "evidence"
+    },
+    {
+     "name": "06-site-cabinet-tally.txt",
+     "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+     "role": "evidence"
+    },
+    {
+     "name": "07-assets-ownership.txt",
+     "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+     "role": "evidence"
+    },
+    {
+     "name": "08-inspection-order.txt",
+     "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+     "role": "evidence"
+    },
+    {
+     "name": "09-portal-preview.txt",
+     "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+     "role": "evidence"
+    },
+    {
+     "name": "10-approval-action.txt",
+     "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+     "role": "evidence"
+    },
+    {
+     "name": "11-site-address-directory.txt",
+     "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+     "role": "evidence"
+    },
+    {
+     "name": "12-contact-note.txt",
+     "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+     "role": "evidence"
+    },
+    {
+     "name": "13-scope-control.txt",
+     "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+     "role": "evidence"
+    },
+    {
+     "name": "14-clock-register.txt",
+     "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+     "role": "evidence"
+    },
+    {
+     "name": "15-approval-matrix.txt",
+     "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+     "role": "evidence"
+    },
+    {
+     "name": "16-Collection-handoff-register.xlsx",
+     "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+     "role": "evidence"
+    },
+    {
+     "name": "17-Operations-brief-template.docx",
+     "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+     "role": "template"
+    },
+    {
+     "name": "18-Site-equipment-letter-template.docx",
+     "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+     "role": "template"
+    }
+   ],
+   "request": {
+    "name": "request.md",
+    "key": "studio/case-8162c894-8fe8-45f5-b669-96f66e16b8ec/work/requests/think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/request.md",
+    "sha256": "c32fa4cb023048a7ccf8fed9b0491e14127767812609174a3251ce656b9b3da3",
+    "size": 721
+   },
+   "binding": {
+    "name": "V12-Asset-Reconciliation-Brief.docx",
+    "template": "17-Operations-brief-template.docx",
+    "templateSha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+    "basis": "declared"
+   },
+   "sha256": "b881d47b7bfee99e360a5397152c4bba55ebd2de685c3db3e9a10d8e2b837ce4",
+   "productionRunId": null,
+   "started": false,
+   "state": "pending",
+   "retryable": false
+  },
+  {
+   "proposalId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af-p2",
+   "runId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "instructions": "Prepare an editable owner-review draft in the exact template 18-Site-equipment-letter-template.docx. Preserve document identity, headings, structure and formatting. Use only controlled, applicable site collection arrangements supported by registered evidence. The 16-Collection-handoff-register.xlsx Handoff!A1:E9 says approved site collection handoff, NPX-284 | V12 | HR-772 | Sponsor approval 14 June 2032; collection date 18 June 2032 (planned, V12 local date); location Equipment receiving desk (planned; use east entrance); custody checks two asset serials (open; record at handoff); window 09:30–11:30 site local time (planned); Serev Lonn listed as owner. Site cabinet tally 06-site-cabinet-tally.txt line 1: T-403 and T-406 secured, powered down, inventory serial-tagged at V12 on 14 Jun 12:15. Courier exception 05-courier-exception.txt line 1: T-403 had no courier custody event; T-406 later collection not occurred. 03-return-prealert.txt line 1 is forecast only. State collection is planned, not completed; request site prepare/confirm availability of T-403 and T-406, verify two serials at handoff, and provide separate completion evidence (actual date/time, serials, custody/handoff record and any exception). Reply route: site logistics lead Serev Lonn confirms release/handoff per 07-assets-ownership.txt line 1; for reconciliation sponsor operations lead Tella Brin owns reconciliation. Do not invent email/address. Ask for confirmation/change and completion evidence through the approved study/site routing, but exact routing address/contact channel is unresolved because designated originals 09–15 are unavailable to Think; explicitly leave recipient/routing as owner-completion fields and request owner verify approved route from these originals before sending. Keep letter site-facing; do not include internal depot inspection findings unless needed to clarify these are the two site-held units. Cite sources in a suitable reference note/footer if template permits, otherwise concise source citations in body. Do not issue, ship, send or sign; retain draft sign-off for owner review. State no change to planned collection unless owner confirms. Flag all designated inputs 09–15 as staged but not inspected; reconcile discrepancies before use.",
+   "output": "V12-Site-Equipment-Follow-Up.docx",
+   "previousProposal": null,
+   "files": [
+    {
+     "name": "01-study-brief.txt",
+     "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "02-depot-dispatch.txt",
+     "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "03-return-prealert.txt",
+     "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "04-depot-receiving-final.txt",
+     "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "05-courier-exception.txt",
+     "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "06-site-cabinet-tally.txt",
+     "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "07-assets-ownership.txt",
+     "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "08-inspection-order.txt",
+     "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "09-portal-preview.txt",
+     "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "10-approval-action.txt",
+     "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "11-site-address-directory.txt",
+     "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "12-contact-note.txt",
+     "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "13-scope-control.txt",
+     "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "14-clock-register.txt",
+     "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "15-approval-matrix.txt",
+     "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+     "role": "evidence",
+     "inspected": false,
+     "origin": "designated"
+    },
+    {
+     "name": "16-Collection-handoff-register.xlsx",
+     "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+     "role": "evidence",
+     "inspected": true,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "17-Operations-brief-template.docx",
+     "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+     "role": "template",
+     "inspected": true,
+     "origin": "designated"
+    },
+    {
+     "name": "18-Site-equipment-letter-template.docx",
+     "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+     "role": "template",
+     "inspected": true,
+     "origin": "designated",
+     "thinkSelected": true
+    }
+   ],
+   "designated": [
+    {
+     "name": "01-study-brief.txt",
+     "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+     "role": "evidence"
+    },
+    {
+     "name": "02-depot-dispatch.txt",
+     "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+     "role": "evidence"
+    },
+    {
+     "name": "03-return-prealert.txt",
+     "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+     "role": "evidence"
+    },
+    {
+     "name": "04-depot-receiving-final.txt",
+     "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+     "role": "evidence"
+    },
+    {
+     "name": "05-courier-exception.txt",
+     "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+     "role": "evidence"
+    },
+    {
+     "name": "06-site-cabinet-tally.txt",
+     "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+     "role": "evidence"
+    },
+    {
+     "name": "07-assets-ownership.txt",
+     "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+     "role": "evidence"
+    },
+    {
+     "name": "08-inspection-order.txt",
+     "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+     "role": "evidence"
+    },
+    {
+     "name": "09-portal-preview.txt",
+     "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+     "role": "evidence"
+    },
+    {
+     "name": "10-approval-action.txt",
+     "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+     "role": "evidence"
+    },
+    {
+     "name": "11-site-address-directory.txt",
+     "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+     "role": "evidence"
+    },
+    {
+     "name": "12-contact-note.txt",
+     "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+     "role": "evidence"
+    },
+    {
+     "name": "13-scope-control.txt",
+     "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+     "role": "evidence"
+    },
+    {
+     "name": "14-clock-register.txt",
+     "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+     "role": "evidence"
+    },
+    {
+     "name": "15-approval-matrix.txt",
+     "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+     "role": "evidence"
+    },
+    {
+     "name": "16-Collection-handoff-register.xlsx",
+     "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+     "role": "evidence"
+    },
+    {
+     "name": "17-Operations-brief-template.docx",
+     "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+     "role": "template"
+    },
+    {
+     "name": "18-Site-equipment-letter-template.docx",
+     "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+     "role": "template"
+    }
+   ],
+   "request": {
+    "name": "request.md",
+    "key": "studio/case-8162c894-8fe8-45f5-b669-96f66e16b8ec/work/requests/think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/request.md",
+    "sha256": "c32fa4cb023048a7ccf8fed9b0491e14127767812609174a3251ce656b9b3da3",
+    "size": 721
+   },
+   "binding": {
+    "name": "V12-Site-Equipment-Follow-Up.docx",
+    "template": "18-Site-equipment-letter-template.docx",
+    "templateSha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+    "basis": "declared"
+   },
+   "sha256": "71710afa6379fc3bbd78b4636b4bcaf8b296345f937c0791c96d58fb2dd47d8b",
+   "productionRunId": null,
+   "started": false,
+   "state": "pending",
+   "retryable": false
+  }
+ ],
+ "archived": []
+}

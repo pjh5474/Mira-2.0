@@ -1,0 +1,291 @@
+{
+ "at": "2026-12-04T05:41:15.450Z",
+ "status": {
+  "runtime": "echo",
+  "paidExecution": false,
+  "writerModel": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "judgeEnabled": true,
+  "maxTurns": 60,
+  "toolProfile": "full",
+  "snapshotSeeding": false,
+  "thinkEnabled": true,
+  "runtimeFlags": {
+   "runtime": "echo",
+   "paid": "false",
+   "think": "true"
+  },
+  "thinkProfile": {
+   "maxSteps": 5,
+   "maxOutputTokens": 768,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "activeTools": [
+    "listCaseFiles",
+    "startUtility",
+    "activate_skill"
+   ],
+   "approvalExecution": false
+  },
+  "thinkTimelineEnabled": false,
+  "thinkTimelineProfile": {
+   "maxSteps": 10,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildTimelineWorkbook"
+   ]
+  },
+  "thinkWorkspaceEnabled": true,
+  "thinkOriginalsEnabled": true,
+  "thinkDocumentProductionEnabled": true,
+  "thinkWorkspaceProfile": {
+   "maxSteps": 24,
+   "maxOutputTokens": 4096,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 240000,
+   "maxInputTokensPerCall": 80000,
+   "maxOriginalReads": 16,
+   "maxRequests": 2,
+   "maxBookings": 6,
+   "requestUsd": 0.1,
+   "caseUsd": 0.3,
+   "experimentUsd": 0.3,
+   "name": "extended",
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildWorkbook",
+    "readDocument",
+    "proposeDocument",
+    "getDocumentProduction"
+   ],
+   "approvalExecution": false
+  },
+  "version": "67f80622-8c81-459b-8327-ca73f863a808",
+  "thinkExperiment": {
+   "id": "s4-think-01",
+   "capUsd": 0.3
+  },
+  "thinkModel": "openai/gpt-6-luna",
+  "thinkRoute": "openai-responses",
+  "thinkOpenAiRouteConfigured": true,
+  "thinkBudgetUsd": 0.3,
+  "thinkRequestUsd": 0.1,
+  "budget": {
+   "perRunUsd": 1,
+   "perCaseUsd": 2,
+   "minStartUsd": 0.25
+  },
+  "writerTasks": [
+   "protocol-deviation-report",
+   "document-edit-smoke",
+   "custom-document-task"
+  ],
+  "modelCredentialsConfigured": true
+ },
+ "case": {
+  "id": "case-8162c894-8fe8-45f5-b669-96f66e16b8ec",
+  "title": "S4 H-DE-VEILWATER (synthetic)",
+  "createdAt": 1796362472091,
+  "files": [
+   {
+    "name": "01-study-brief.txt",
+    "size": 353,
+    "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+    "role": "evidence",
+    "at": 1796362516728,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "02-depot-dispatch.txt",
+    "size": 219,
+    "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+    "role": "evidence",
+    "at": 1796362518427,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "03-return-prealert.txt",
+    "size": 229,
+    "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+    "role": "evidence",
+    "at": 1796362520197,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "04-depot-receiving-final.txt",
+    "size": 285,
+    "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+    "role": "evidence",
+    "at": 1796362522264,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "05-courier-exception.txt",
+    "size": 262,
+    "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+    "role": "evidence",
+    "at": 1796362523943,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "06-site-cabinet-tally.txt",
+    "size": 214,
+    "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+    "role": "evidence",
+    "at": 1796362525631,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "07-assets-ownership.txt",
+    "size": 256,
+    "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+    "role": "evidence",
+    "at": 1796362527458,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "08-inspection-order.txt",
+    "size": 183,
+    "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+    "role": "evidence",
+    "at": 1796362529217,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "09-portal-preview.txt",
+    "size": 198,
+    "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+    "role": "evidence",
+    "at": 1796362530875,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "10-approval-action.txt",
+    "size": 252,
+    "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+    "role": "evidence",
+    "at": 1796362532546,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "11-site-address-directory.txt",
+    "size": 237,
+    "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+    "role": "evidence",
+    "at": 1796362534219,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "12-contact-note.txt",
+    "size": 223,
+    "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+    "role": "evidence",
+    "at": 1796362535838,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "13-scope-control.txt",
+    "size": 213,
+    "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+    "role": "evidence",
+    "at": 1796362537507,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "14-clock-register.txt",
+    "size": 159,
+    "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+    "role": "evidence",
+    "at": 1796362539160,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "15-approval-matrix.txt",
+    "size": 210,
+    "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+    "role": "evidence",
+    "at": 1796362540855,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "direct"
+   },
+   {
+    "name": "16-Collection-handoff-register.xlsx",
+    "size": 4371,
+    "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+    "role": "evidence",
+    "at": 1796362542241,
+    "ackId": "ac76c203-6e13-4884-bed6-7fab9ff75963",
+    "access": "original"
+   },
+   {
+    "name": "17-Operations-brief-template.docx",
+    "size": 38603,
+    "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+    "role": "template",
+    "at": 1796362600699,
+    "ackId": "2a8d6754-67be-4e93-9660-414f7ab200b6",
+    "access": "original"
+   },
+   {
+    "name": "18-Site-equipment-letter-template.docx",
+    "size": 38187,
+    "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+    "role": "template",
+    "at": 1796362602288,
+    "ackId": "2a8d6754-67be-4e93-9660-414f7ab200b6",
+    "access": "original"
+   }
+  ],
+  "acks": [
+   {
+    "at": 1796362514790,
+    "expiresAt": 1796364314790,
+    "remaining": 4
+   },
+   {
+    "at": 1796362599212,
+    "expiresAt": 1796364399212,
+    "remaining": 18
+   }
+  ],
+  "budget": {
+   "perCaseUsd": 2,
+   "spentUsd": 0,
+   "reservedUsd": 0,
+   "remainingUsd": 2,
+   "unreconciled": false,
+   "estimate": true
+  },
+  "runs": []
+ }
+}

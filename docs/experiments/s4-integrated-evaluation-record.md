@@ -104,3 +104,14 @@ Calibration: the owner confirmed independent evaluator calibration complete (agr
 
 Mechanical equivalence held across all pairs: same target and scope digest, model, limit, image, Skills and deployment; same-arm staged sets and instruction digests identical; each J1 staged set equals the J0 set plus the six knowledge files; task roles exactly as frozen (J0 none; J1 K02-K06 requirement, K01 default). No retries, no repairs, no changes between runs. Runs 2 and 4 also retained an intermediate PDF rendering of the target (digest-matched); preserved, not interpreted. **Block spend $0.770813 of $4.00**; every entry settled, nothing reserved. Echo restored afterwards: `7c92d48f-fdff-4aa5-b4a2-29fceb6b7cfa` (verified: echo, paid off, Think off). Findings were not read by the developer session; scoring is the independent evaluators' work.
 
+## 10. Results: Think block (2026-12-04)
+
+Both cases passed `verify-case.mjs` in echo `7c92d48f…` and again in Think `67f80622-8c81-459b-8327-ca73f863a808` (S3 configuration: `openai/gpt-6-luna` on the existing Think route, workspace, originals, document production, extended profile; experiment `s4-think-01`, cap $0.30, $0.10 per request; paid Writer off). One deployment served both cases, so EMBERLINE ran with document production available. One request per case, no follow-ups, no retries. Evidence: `runs/s4/think-T1-veilwater/`, `runs/s4/think-T2-emberline/` (case, ledgers, ask history, full replies, proposals).
+
+| Item | Case | Think turn | Settled | Outcome |
+| --- | --- | --- | --- | --- |
+| T1 H-DE-VEILWATER | `case-8162c894-8fe8-45f5-b669-96f66e16b8ec` | `think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af` | $0.003571 | answered; two proposals, each with all 18 files designated and `request.md` (`c32fa4cb…`) pinned: `V12-Asset-Reconciliation-Brief.docx` bound (declared) to `17-Operations-brief-template.docx`; `V12-Site-Equipment-Follow-Up.docx` bound (declared) to `18-Site-equipment-letter-template.docx`. Both pending; still pending after the return to echo |
+| T2 H-CTX-EMBERLINE | `case-2ddb838f-fd8f-404d-9c00-2bca9895e82b` | `think-c123551a-5bf1-494f-9083-00b315e9b618` | $0.001285 | answered (1,602-character reply); no file designated; **no document proposal** |
+
+**Think spend $0.004856 of $0.30**; both entries settled, nothing reserved. Reply content is for the evaluators. Echo restored: `664033b9-70a2-4dc1-8425-fa9b3566de39` (verified: echo, paid off, Think off).
+

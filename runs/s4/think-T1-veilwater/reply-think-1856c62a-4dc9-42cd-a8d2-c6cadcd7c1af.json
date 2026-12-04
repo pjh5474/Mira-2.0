@@ -1,0 +1,10 @@
+{
+ "runId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+ "submissionId": "1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+ "messageId": "e9b0820e-3933-4f37-87c5-fa9346872314",
+ "outcome": "answered",
+ "chars": 1744,
+ "previewChars": 4000,
+ "sha256": "a2f1dedba4c6369194f9ea126c7569f5da790b88b641daade2f2cfd38affae47",
+ "text": "Both proposals are saved for **owner review**; production has not started and no DOCX drafts exist yet.\n\n1. **V12-Asset-Reconciliation-Brief.docx** — bound to **17-Operations-brief-template.docx**. The brief directs the specialist to reconcile dispatch, recorded site receipt, proposed return, actual depot receipt, courier custody, site-held units and inspection status, while identifying open dependencies.\n2. **V12-Site-Equipment-Follow-Up.docx** — bound to **18-Site-equipment-letter-template.docx**. The letter is to state the planned **18 June 2032** collection at the **Equipment receiving desk**, east entrance, during **09:30–11:30 site local time**; request confirmation and handoff evidence; and leave the recipient/routing for owner verification.\n\nThe reviewed evidence supports four units physically received at the depot but still awaiting signed inspection results; T-403 remains at the site with no courier custody event; and T-406 remains in the site cabinet, with its later collection not yet completed. The register also marks the two-serial custody check open.\n\n**Gap:** Designated originals **09–15** were staged for the specialist but were unavailable for my inspection. The proposals instruct the specialist and owner to check them for routing, approval and other controlling details before relying on or sending the drafts. No collection, shipment or external communication has been initiated.\n\nSources reviewed: *02-depot-dispatch.txt*, line 1; *03-return-prealert.txt*, line 1; *04-depot-receiving-final.txt*, line 1; *05-courier-exception.txt*, line 1; *06-site-cabinet-tally.txt*, line 1; *07-assets-ownership.txt*, line 1; *08-inspection-order.txt*, line 1; and *16-Collection-handoff-register.xlsx*, Handoff!A1:E9."
+}

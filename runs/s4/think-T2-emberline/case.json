@@ -1,0 +1,96 @@
+{
+ "id": "case-2ddb838f-fd8f-404d-9c00-2bca9895e82b",
+ "title": "S4 H-CTX-EMBERLINE (synthetic)",
+ "createdAt": 1796362617240,
+ "files": [
+  {
+   "name": "01-Site-readiness-ticket.txt",
+   "size": 314,
+   "sha256": "0d2a48b084a2274c98e571ebf9c7c39ede3ef91bbb6be9ff5a0aa79c7338d764",
+   "role": "evidence",
+   "at": 1796362651966,
+   "ackId": "f9540c0a-a20a-454a-83de-e3d6d9c60799",
+   "access": "direct"
+  },
+  {
+   "name": "05-Steward-correspondence.txt",
+   "size": 192,
+   "sha256": "fe9c181b4e9497be2a4d57abe23df43ddfa07b112a2c839c90d71e93ef856766",
+   "role": "evidence",
+   "at": 1796362653620,
+   "ackId": "f9540c0a-a20a-454a-83de-e3d6d9c60799",
+   "access": "direct"
+  },
+  {
+   "name": "02-Project-catalog.txt",
+   "size": 222,
+   "sha256": "6afa1a7893bbba23bfa82afa07e289505f6fb2f34f9c566a363776d0c2a07bee",
+   "role": "reference",
+   "at": 1796362670924,
+   "ackId": "5b8d71c6-b192-4433-a812-8739c70a5043",
+   "access": "direct"
+  },
+  {
+   "name": "03-EC-05-current.pdf",
+   "size": 2246,
+   "sha256": "62cc8325f6f6b73c916e1e9d929544d818f61770b7ef38e606c58c07d8536669",
+   "role": "reference",
+   "at": 1796362672351,
+   "ackId": "5b8d71c6-b192-4433-a812-8739c70a5043",
+   "access": "original"
+  },
+  {
+   "name": "04-EC-04-archive.pdf",
+   "size": 2083,
+   "sha256": "e63105e2aa966ced43559d0abe60f71364d6e8054aefa699bff2aff4ea58fef7",
+   "role": "reference",
+   "at": 1796362673625,
+   "ackId": "5b8d71c6-b192-4433-a812-8739c70a5043",
+   "access": "original"
+  }
+ ],
+ "acks": [
+  {
+   "at": 1796362650278,
+   "expiresAt": 1796364450278,
+   "remaining": 18
+  },
+  {
+   "at": 1796362669270,
+   "expiresAt": 1796364469270,
+   "remaining": 17
+  }
+ ],
+ "budget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.001285,
+  "reservedUsd": 0,
+  "remainingUsd": 1.998715,
+  "unreconciled": false,
+  "estimate": true
+ },
+ "runs": [
+  {
+   "runId": "think-c123551a-5bf1-494f-9083-00b315e9b618",
+   "role": "think",
+   "status": "answered",
+   "elapsedMs": 17951,
+   "finished": true,
+   "ledger": {
+    "runId": "think-c123551a-5bf1-494f-9083-00b315e9b618",
+    "role": "think",
+    "label": "request:think-c123551a-5bf1-494f-9083-00b315e9b618",
+    "documentProduction": true,
+    "task": "clinical-workspace",
+    "startedAt": 1796362948331,
+    "reservedUsd": 0.1,
+    "spentUsd": 0.001285,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "answered",
+    "uncertain": false
+   },
+   "artifacts": []
+  }
+ ]
+}
