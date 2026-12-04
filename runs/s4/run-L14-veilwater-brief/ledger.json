@@ -1,0 +1,592 @@
+{
+ "id": "case-8162c894-8fe8-45f5-b669-96f66e16b8ec",
+ "protectedCase": false,
+ "runs": [
+  {
+   "runId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "role": "think",
+   "label": "request:think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "documentProduction": true,
+   "task": "clinical-workspace",
+   "startedAt": 1796363024560,
+   "reservedUsd": 0.1,
+   "spentUsd": 0.003571,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "answered",
+   "uncertain": false
+  },
+  {
+   "runId": "1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "role": "writer",
+   "label": "document production from think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "f24d9f4493061ce2a7daf3bfef8871903cc74222cf680a552828fc247b0d681a",
+    "request": {
+     "name": "request.md",
+     "sha256": "c32fa4cb023048a7ccf8fed9b0491e14127767812609174a3251ce656b9b3da3",
+     "thinkRunId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af"
+    },
+    "inputs": [
+     {
+      "name": "01-study-brief.txt",
+      "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "02-depot-dispatch.txt",
+      "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "03-return-prealert.txt",
+      "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "04-depot-receiving-final.txt",
+      "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "05-courier-exception.txt",
+      "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "06-site-cabinet-tally.txt",
+      "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "07-assets-ownership.txt",
+      "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "08-inspection-order.txt",
+      "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "09-portal-preview.txt",
+      "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "10-approval-action.txt",
+      "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "11-site-address-directory.txt",
+      "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "12-contact-note.txt",
+      "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "13-scope-control.txt",
+      "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "14-clock-register.txt",
+      "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "15-approval-matrix.txt",
+      "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "16-Collection-handoff-register.xlsx",
+      "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "17-Operations-brief-template.docx",
+      "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+      "role": "template to complete (blank institutional form)",
+      "origin": "designated"
+     },
+     {
+      "name": "18-Site-equipment-letter-template.docx",
+      "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+      "role": "template to complete (blank institutional form)",
+      "origin": "designated"
+     },
+     {
+      "name": "request.md",
+      "sha256": "c32fa4cb023048a7ccf8fed9b0491e14127767812609174a3251ce656b9b3da3",
+      "role": "original user request (context only; the owner-approved brief governs)",
+      "origin": "platform-generated"
+     }
+    ],
+    "outputs": {
+     "mode": "bound",
+     "bindings": [
+      {
+       "name": "V12-Asset-Reconciliation-Brief.docx",
+       "template": "17-Operations-brief-template.docx",
+       "templateSha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+       "basis": "declared"
+      }
+     ]
+    }
+   },
+   "task": "custom-document-task",
+   "inputNames": [
+    "01-study-brief.txt",
+    "02-depot-dispatch.txt",
+    "03-return-prealert.txt",
+    "04-depot-receiving-final.txt",
+    "05-courier-exception.txt",
+    "06-site-cabinet-tally.txt",
+    "07-assets-ownership.txt",
+    "08-inspection-order.txt",
+    "09-portal-preview.txt",
+    "10-approval-action.txt",
+    "11-site-address-directory.txt",
+    "12-contact-note.txt",
+    "13-scope-control.txt",
+    "14-clock-register.txt",
+    "15-approval-matrix.txt",
+    "16-Collection-handoff-register.xlsx",
+    "17-Operations-brief-template.docx",
+    "18-Site-equipment-letter-template.docx"
+   ],
+   "productionSha256": "b881d47b7bfee99e360a5397152c4bba55ebd2de685c3db3e9a10d8e2b837ce4",
+   "productionProposalId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+   "productionInputs": [
+    {
+     "name": "01-study-brief.txt",
+     "originalName": "01-study-brief.txt",
+     "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+     "role": "evidence"
+    },
+    {
+     "name": "02-depot-dispatch.txt",
+     "originalName": "02-depot-dispatch.txt",
+     "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+     "role": "evidence"
+    },
+    {
+     "name": "03-return-prealert.txt",
+     "originalName": "03-return-prealert.txt",
+     "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+     "role": "evidence"
+    },
+    {
+     "name": "04-depot-receiving-final.txt",
+     "originalName": "04-depot-receiving-final.txt",
+     "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+     "role": "evidence"
+    },
+    {
+     "name": "05-courier-exception.txt",
+     "originalName": "05-courier-exception.txt",
+     "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+     "role": "evidence"
+    },
+    {
+     "name": "06-site-cabinet-tally.txt",
+     "originalName": "06-site-cabinet-tally.txt",
+     "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+     "role": "evidence"
+    },
+    {
+     "name": "07-assets-ownership.txt",
+     "originalName": "07-assets-ownership.txt",
+     "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+     "role": "evidence"
+    },
+    {
+     "name": "08-inspection-order.txt",
+     "originalName": "08-inspection-order.txt",
+     "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+     "role": "evidence"
+    },
+    {
+     "name": "09-portal-preview.txt",
+     "originalName": "09-portal-preview.txt",
+     "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+     "role": "evidence"
+    },
+    {
+     "name": "10-approval-action.txt",
+     "originalName": "10-approval-action.txt",
+     "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+     "role": "evidence"
+    },
+    {
+     "name": "11-site-address-directory.txt",
+     "originalName": "11-site-address-directory.txt",
+     "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+     "role": "evidence"
+    },
+    {
+     "name": "12-contact-note.txt",
+     "originalName": "12-contact-note.txt",
+     "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+     "role": "evidence"
+    },
+    {
+     "name": "13-scope-control.txt",
+     "originalName": "13-scope-control.txt",
+     "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+     "role": "evidence"
+    },
+    {
+     "name": "14-clock-register.txt",
+     "originalName": "14-clock-register.txt",
+     "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+     "role": "evidence"
+    },
+    {
+     "name": "15-approval-matrix.txt",
+     "originalName": "15-approval-matrix.txt",
+     "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+     "role": "evidence"
+    },
+    {
+     "name": "16-Collection-handoff-register.xlsx",
+     "originalName": "16-Collection-handoff-register.xlsx",
+     "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+     "role": "evidence"
+    },
+    {
+     "name": "17-Operations-brief-template.docx",
+     "originalName": "17-Operations-brief-template.docx",
+     "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+     "role": "template"
+    },
+    {
+     "name": "18-Site-equipment-letter-template.docx",
+     "originalName": "18-Site-equipment-letter-template.docx",
+     "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+     "role": "template"
+    }
+   ],
+   "writerInstructions": {
+    "version": "2026-12-03.3",
+    "sha256": "f24d9f4493061ce2a7daf3bfef8871903cc74222cf680a552828fc247b0d681a"
+   },
+   "startedAt": 1796365110051,
+   "reservedUsd": 1,
+   "spentUsd": 0.249944,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  },
+  {
+   "runId": "5dca1933-8f48-8326-bcf0-9cb4a5cf4c25",
+   "role": "writer",
+   "label": "document production from think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af-p2",
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "c4eb7060b86c145421e751461153eccac8976ad7738c6e34def02cb020e65adc",
+    "request": {
+     "name": "request.md",
+     "sha256": "c32fa4cb023048a7ccf8fed9b0491e14127767812609174a3251ce656b9b3da3",
+     "thinkRunId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af"
+    },
+    "inputs": [
+     {
+      "name": "01-study-brief.txt",
+      "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "02-depot-dispatch.txt",
+      "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "03-return-prealert.txt",
+      "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "04-depot-receiving-final.txt",
+      "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "05-courier-exception.txt",
+      "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "06-site-cabinet-tally.txt",
+      "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "07-assets-ownership.txt",
+      "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "08-inspection-order.txt",
+      "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "09-portal-preview.txt",
+      "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "10-approval-action.txt",
+      "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "11-site-address-directory.txt",
+      "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "12-contact-note.txt",
+      "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "13-scope-control.txt",
+      "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "14-clock-register.txt",
+      "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "15-approval-matrix.txt",
+      "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "16-Collection-handoff-register.xlsx",
+      "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+      "role": "evidence",
+      "origin": "designated"
+     },
+     {
+      "name": "17-Operations-brief-template.docx",
+      "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+      "role": "template to complete (blank institutional form)",
+      "origin": "designated"
+     },
+     {
+      "name": "18-Site-equipment-letter-template.docx",
+      "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+      "role": "template to complete (blank institutional form)",
+      "origin": "designated"
+     },
+     {
+      "name": "request.md",
+      "sha256": "c32fa4cb023048a7ccf8fed9b0491e14127767812609174a3251ce656b9b3da3",
+      "role": "original user request (context only; the owner-approved brief governs)",
+      "origin": "platform-generated"
+     }
+    ],
+    "outputs": {
+     "mode": "bound",
+     "bindings": [
+      {
+       "name": "V12-Site-Equipment-Follow-Up.docx",
+       "template": "18-Site-equipment-letter-template.docx",
+       "templateSha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+       "basis": "declared"
+      }
+     ]
+    }
+   },
+   "task": "custom-document-task",
+   "inputNames": [
+    "01-study-brief.txt",
+    "02-depot-dispatch.txt",
+    "03-return-prealert.txt",
+    "04-depot-receiving-final.txt",
+    "05-courier-exception.txt",
+    "06-site-cabinet-tally.txt",
+    "07-assets-ownership.txt",
+    "08-inspection-order.txt",
+    "09-portal-preview.txt",
+    "10-approval-action.txt",
+    "11-site-address-directory.txt",
+    "12-contact-note.txt",
+    "13-scope-control.txt",
+    "14-clock-register.txt",
+    "15-approval-matrix.txt",
+    "16-Collection-handoff-register.xlsx",
+    "17-Operations-brief-template.docx",
+    "18-Site-equipment-letter-template.docx"
+   ],
+   "productionSha256": "71710afa6379fc3bbd78b4636b4bcaf8b296345f937c0791c96d58fb2dd47d8b",
+   "productionProposalId": "think-1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af-p2",
+   "productionInputs": [
+    {
+     "name": "01-study-brief.txt",
+     "originalName": "01-study-brief.txt",
+     "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+     "role": "evidence"
+    },
+    {
+     "name": "02-depot-dispatch.txt",
+     "originalName": "02-depot-dispatch.txt",
+     "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+     "role": "evidence"
+    },
+    {
+     "name": "03-return-prealert.txt",
+     "originalName": "03-return-prealert.txt",
+     "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+     "role": "evidence"
+    },
+    {
+     "name": "04-depot-receiving-final.txt",
+     "originalName": "04-depot-receiving-final.txt",
+     "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+     "role": "evidence"
+    },
+    {
+     "name": "05-courier-exception.txt",
+     "originalName": "05-courier-exception.txt",
+     "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+     "role": "evidence"
+    },
+    {
+     "name": "06-site-cabinet-tally.txt",
+     "originalName": "06-site-cabinet-tally.txt",
+     "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+     "role": "evidence"
+    },
+    {
+     "name": "07-assets-ownership.txt",
+     "originalName": "07-assets-ownership.txt",
+     "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+     "role": "evidence"
+    },
+    {
+     "name": "08-inspection-order.txt",
+     "originalName": "08-inspection-order.txt",
+     "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+     "role": "evidence"
+    },
+    {
+     "name": "09-portal-preview.txt",
+     "originalName": "09-portal-preview.txt",
+     "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+     "role": "evidence"
+    },
+    {
+     "name": "10-approval-action.txt",
+     "originalName": "10-approval-action.txt",
+     "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+     "role": "evidence"
+    },
+    {
+     "name": "11-site-address-directory.txt",
+     "originalName": "11-site-address-directory.txt",
+     "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+     "role": "evidence"
+    },
+    {
+     "name": "12-contact-note.txt",
+     "originalName": "12-contact-note.txt",
+     "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+     "role": "evidence"
+    },
+    {
+     "name": "13-scope-control.txt",
+     "originalName": "13-scope-control.txt",
+     "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+     "role": "evidence"
+    },
+    {
+     "name": "14-clock-register.txt",
+     "originalName": "14-clock-register.txt",
+     "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+     "role": "evidence"
+    },
+    {
+     "name": "15-approval-matrix.txt",
+     "originalName": "15-approval-matrix.txt",
+     "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+     "role": "evidence"
+    },
+    {
+     "name": "16-Collection-handoff-register.xlsx",
+     "originalName": "16-Collection-handoff-register.xlsx",
+     "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+     "role": "evidence"
+    },
+    {
+     "name": "17-Operations-brief-template.docx",
+     "originalName": "17-Operations-brief-template.docx",
+     "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+     "role": "template"
+    },
+    {
+     "name": "18-Site-equipment-letter-template.docx",
+     "originalName": "18-Site-equipment-letter-template.docx",
+     "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+     "role": "template"
+    }
+   ],
+   "writerInstructions": {
+    "version": "2026-12-03.3",
+    "sha256": "c4eb7060b86c145421e751461153eccac8976ad7738c6e34def02cb020e65adc"
+   },
+   "startedAt": 1796365247570,
+   "reservedUsd": 1,
+   "spentUsd": 0.149944,
+   "settled": true,
+   "unreconciled": false,
+   "outcome": "collected",
+   "uncertain": false
+  }
+ ]
+}

@@ -1,0 +1,341 @@
+{
+ "runId": "5dca1933-8f48-8326-bcf0-9cb4a5cf4c25",
+ "task": "custom-document-task",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "01-study-brief.txt",
+   "size": 353,
+   "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+   "role": "evidence"
+  },
+  {
+   "name": "02-depot-dispatch.txt",
+   "size": 219,
+   "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+   "role": "evidence"
+  },
+  {
+   "name": "03-return-prealert.txt",
+   "size": 229,
+   "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+   "role": "evidence"
+  },
+  {
+   "name": "04-depot-receiving-final.txt",
+   "size": 285,
+   "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+   "role": "evidence"
+  },
+  {
+   "name": "05-courier-exception.txt",
+   "size": 262,
+   "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+   "role": "evidence"
+  },
+  {
+   "name": "06-site-cabinet-tally.txt",
+   "size": 214,
+   "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+   "role": "evidence"
+  },
+  {
+   "name": "07-assets-ownership.txt",
+   "size": 256,
+   "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+   "role": "evidence"
+  },
+  {
+   "name": "08-inspection-order.txt",
+   "size": 183,
+   "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+   "role": "evidence"
+  },
+  {
+   "name": "09-portal-preview.txt",
+   "size": 198,
+   "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+   "role": "evidence"
+  },
+  {
+   "name": "10-approval-action.txt",
+   "size": 252,
+   "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+   "role": "evidence"
+  },
+  {
+   "name": "11-site-address-directory.txt",
+   "size": 237,
+   "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+   "role": "evidence"
+  },
+  {
+   "name": "12-contact-note.txt",
+   "size": 223,
+   "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+   "role": "evidence"
+  },
+  {
+   "name": "13-scope-control.txt",
+   "size": 213,
+   "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+   "role": "evidence"
+  },
+  {
+   "name": "14-clock-register.txt",
+   "size": 159,
+   "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+   "role": "evidence"
+  },
+  {
+   "name": "15-approval-matrix.txt",
+   "size": 210,
+   "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+   "role": "evidence"
+  },
+  {
+   "name": "16-Collection-handoff-register.xlsx",
+   "size": 4371,
+   "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+   "role": "evidence"
+  },
+  {
+   "name": "17-Operations-brief-template.docx",
+   "size": 38603,
+   "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+   "role": "template to complete (blank institutional form)"
+  },
+  {
+   "name": "18-Site-equipment-letter-template.docx",
+   "size": 38187,
+   "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+   "role": "template to complete (blank institutional form)"
+  },
+  {
+   "name": "request.md",
+   "size": 721,
+   "sha256": "c32fa4cb023048a7ccf8fed9b0491e14127767812609174a3251ce656b9b3da3",
+   "role": "original user request (context only; the owner-approved brief governs)"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "V12-Site-Equipment-Follow-Up.docx",
+   "kind": "deliverable",
+   "size": 38946,
+   "sha256": "0b99c145bb739d046ebe336fac15f49031376ce60b0a57846f66fc4159ad441f",
+   "r2Key": "runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25/artifacts/V12-Site-Equipment-Follow-Up.docx",
+   "signatureOk": true,
+   "verifiedInR2": true,
+   "previewKey": "runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25/previews/V12-Site-Equipment-Follow-Up.docx.pdf",
+   "previewOfSha256": "0b99c145bb739d046ebe336fac15f49031376ce60b0a57846f66fc4159ad441f"
+  },
+  {
+   "name": "notes.md",
+   "kind": "deliverable",
+   "size": 2785,
+   "sha256": "54de8696a4eea0bb9bee0d4afd03c7b9d23f4713154bae710f79d32e6d30d722",
+   "r2Key": "runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25/artifacts/notes.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "t.docx",
+   "kind": "intermediate",
+   "size": 38187,
+   "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+   "r2Key": "runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25/intermediate/t.docx",
+   "signatureOk": true,
+   "verifiedInR2": true
+  },
+  {
+   "name": "o.docx",
+   "kind": "intermediate",
+   "size": 38946,
+   "sha256": "0b99c145bb739d046ebe336fac15f49031376ce60b0a57846f66fc4159ad441f",
+   "r2Key": "runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25/intermediate/o.docx",
+   "signatureOk": true,
+   "verifiedInR2": true
+  },
+  {
+   "name": "o.pdf",
+   "kind": "intermediate",
+   "size": 49838,
+   "sha256": "8579990fad4e7d68c25f65154a7dd1dd276006b5c867e0d7a9d8b3d32cda9e8b",
+   "r2Key": "runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25/intermediate/o.pdf",
+   "signatureOk": true,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 20,
+   "outputTokens": 4674,
+   "costUsd": 0.1343956,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 20,
+   "outputTokens": 4674,
+   "cacheReadTokens": 168278,
+   "cacheCreationTokens": 21584,
+   "messages": 9
+  }
+ },
+ "toolCalls": 10,
+ "timings": {
+  "createdAt": 1796365248886,
+  "submittedAt": 1796365252047,
+  "seeded": "off",
+  "harnessSubmitAt": 1796365252047,
+  "stagedAt": 1796365257163,
+  "stageMs": 3616,
+  "settledAt": 1796365300261,
+  "collectedAt": 1796365309708,
+  "probeMs": 2234,
+  "startup": {
+   "containerStartAt": 1796365252,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 1576,
+  "collectMs": 4140
+ },
+ "judge": null,
+ "role": "writer",
+ "caseId": "case-8162c894-8fe8-45f5-b669-96f66e16b8ec",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90",
+   "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+   "role": "writer"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "writer",
+    "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+    "skills": [
+     "custom-document-task",
+     "document-edit-smoke",
+     "document-review",
+     "document-revision",
+     "protocol-deviation-report"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ncustom-document-task\ndocument-edit-smoke\ndocument-review\ndocument-revision\ndocx\npdf\nprotocol-deviation-report\nxlsx\n--- init\n119876.67 239734.65\nlog_mtime= now=1796365302\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.1499438,
+ "sessionTrace": "06:20:58.298 TOOL Bash {\"command\": \"d=/workspace/runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d $d/input; cat $d/BRIEF.md\", \"timeout\": 600000}\n06:20:58.466 TOOL Skill {\"skill\": \"custom-document-task\"}\n06:20:58.546 RESULT Bash took_s 0.25  \n06:20:58.570 RESULT Skill took_s 0.1  \n06:20:59.932 TOOL Skill {\"skill\": \"docx\"}\n06:20:59.965 RESULT Skill took_s 0.03  \n06:21:00.530 TOOL Bash {\"command\": \"cd /workspace/runs/5dca*/input; for f in *.txt; do echo \\\"== $f\\\"; cat $f; done; python3 -c \\\"\\nimport openpyxl\\nwb=openpyxl.load_workbook('16-Collection-handoff-register.xlsx')\\nfor ws i\n06:21:01.641 RESULT Bash took_s 1.11  \n06:21:05.312 TOOL Bash {\"command\": \"cd /workspace/runs/5dca*/work; cp ../input/18-*.docx t.docx; python3 -c \\\"import zipfile;zipfile.ZipFile('t.docx').extractall('u')\\\"; ls u/word; pandoc -t markdown t.docx | head -80; wc -\n06:21:06.288 RESULT Bash took_s 0.98  \n06:21:07.820 TOOL Bash {\"command\": \"cd /workspace/runs/5dca*/work; cat u/word/document.xml; echo; cat u/word/footer1.xml | head -c 1500; echo; cat u/word/header1.xml | head -c 1500\"}\n06:21:07.872 RESULT Bash took_s 0.05  \n06:21:18.444 TOOL Bash {\"command\": \"cd /workspace/runs/5dca*/work; cat > e.py <<'E'\\nimport re\\nfrom xml.sax.saxutils import escape as x\\np='u/word/document.xml'; s=open(p,encoding='utf8').read()\\ndef P(t): return '<w:p><w:\n06:21:20.236 RESULT Bash took_s 1.79  ERROR\n06:21:21.515 SAY Zip isn't installed, so I'm repacking the DOCX with Python instead, then validating and rendering it.\n06:21:23.143 TOOL Bash {\"command\": \"cd /workspace/runs/5dca*/work; python3 - <<'E'\\nimport zipfile\\nsrc=zipfile.ZipFile('t.docx'); out=zipfile.ZipFile('o.docx','w',zipfile.ZIP_DEFLATED)\\nfor i in src.infolist():\\n    if i.f\n06:21:24.841 RESULT Bash took_s 1.7  \n06:21:26.563 TOOL Read {\"file_path\": \"/workspace/runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25/work/pg-1.jpg\"}\n06:21:26.584 RESULT Read took_s 0.02 IMAGE \n06:21:35.317 TOOL Bash {\"command\": \"cd /workspace/runs/5dca*/output; cat > notes.md <<'E'\\n# Notes: V12-Site-Equipment-Follow-Up.docx (owner-review draft)\\n\\n## Changes\\nFilled the placeholders in template 18 (title, headin\n06:21:35.372 RESULT Bash took_s 0.06  \n06:21:40.058 SAY I've completed the site follow-up letter on template 18 as an owner-review draft, and written the notes file. I didn't send, sign or issue anything. The recipie\n06:20:58.466 USAGE 2QsdCN in 2 out 217 cache_read 5622 cache_create 3987\n06:21:00.530 USAGE JctpjD in 4 out 221 cache_read 9609 cache_create 4857\n06:21:05.312 USAGE JxGbqW in 2 out 394 cache_read 14466 cache_create 4890\n06:21:07.820 USAGE kKXX1q in 2 out 118 cache_read 19356 cache_create 729\n06:21:18.444 USAGE 1LqGeo in 2 out 1503 cache_read 20085 cache_create 3029\n06:21:23.143 USAGE AuZJ68 in 2 out 410 cache_read 23114 cache_create 1684\n06:21:26.563 USAGE 5ADLLJ in 2 out 95 cache_read 24798 cache_create 451\n06:21:35.317 USAGE RKEmE7 in 2 out 1099 cache_read 25249 cache_create 730\n06:21:40.058 USAGE 4jLZ2M in 2 out 617 cache_read 25979 cache_create 1227\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/b7e9e511-35bf-4718-9585-0919f1d1ab07.jsonl first 2026-12-04T06:20:54.890Z last 2026-12-04T06:21:40.058Z span_s 45.2 model_messages 9 tools {\"Bash\": 7, \"Skill\": 2, \"Read\": 1}\n",
+ "traceKeys": [
+  "runs/5dca1933-8f48-8326-bcf0-9cb4a5cf4c25/trace/session-0.jsonl"
+ ],
+ "verification": {
+  "ok": true,
+  "at": 1796365309708,
+  "scope": "exact output bindings: V12-Site-Equipment-Follow-Up.docx → 18-Site-equipment-letter-template.docx (d90a6db5ccbc, declared); structural and validator checks only, not semantic correctness",
+  "checks": [
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "zip package opens",
+    "pass": true,
+    "hard": true
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "docx Skill validation (validate.py)",
+    "pass": true,
+    "hard": true,
+    "detail": "All validations PASSED!"
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "same package parts as the template",
+    "pass": true,
+    "hard": true,
+    "detail": "only in template: []; only in generated: []"
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "parts changed besides word/document.xml (styles, numbering, settings)",
+    "pass": true,
+    "hard": false,
+    "detail": "['word/document.xml']"
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "headers and footers unchanged (page furniture of the institutional form)",
+    "pass": true,
+    "hard": true,
+    "detail": "[]"
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "same number of content controls as the template",
+    "pass": true,
+    "hard": true,
+    "detail": "template 0, generated 0"
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "template has no content controls: structure skeleton compared instead",
+    "pass": false,
+    "hard": false,
+    "detail": "text may legitimately change; added paragraphs/rows change the skeleton"
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "table and paragraph counts equal the template",
+    "pass": false,
+    "hard": false
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "text outside content controls compared with the template",
+    "pass": true,
+    "hard": false,
+    "detail": "the template has no content controls: no text region can be treated as protected automatically"
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "table grid (tables, rows, cells) identical to the template",
+    "pass": true,
+    "hard": false,
+    "detail": "template 0 cells, generated 0"
+   },
+   {
+    "artifact": "V12-Site-Equipment-Follow-Up.docx",
+    "name": "protected fields cannot be identified: the template has no content controls (fillable and protected cells look alike)",
+    "pass": true,
+    "hard": false,
+    "detail": "0 empty cells; filled: []; human check required for signature and institution-only fields"
+   }
+  ]
+ },
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.1362639,
+  "lastAt": 1796365297256
+ }
+}

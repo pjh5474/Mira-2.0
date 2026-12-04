@@ -1,0 +1,341 @@
+{
+ "runId": "1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af",
+ "task": "custom-document-task",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "01-study-brief.txt",
+   "size": 353,
+   "sha256": "bf15d241a94130006e8ec72044c98dee7545937b80e017120ab07e9557f4291c",
+   "role": "evidence"
+  },
+  {
+   "name": "02-depot-dispatch.txt",
+   "size": 219,
+   "sha256": "b0d35958769a78aaf882130b18a3c8e06ebd541731500c177caccc20eeb15077",
+   "role": "evidence"
+  },
+  {
+   "name": "03-return-prealert.txt",
+   "size": 229,
+   "sha256": "1f9e3d882a8eb85e28959daf3277430e13fe3366bb02aed220ca2273b7fcd506",
+   "role": "evidence"
+  },
+  {
+   "name": "04-depot-receiving-final.txt",
+   "size": 285,
+   "sha256": "fb88e6d220ed58b1bf9d8b2b51b9452d088506f0a8dfa984ca370ab2495a0450",
+   "role": "evidence"
+  },
+  {
+   "name": "05-courier-exception.txt",
+   "size": 262,
+   "sha256": "d2b76cd36d271d4155187cfe344cfebb0df6c714322c139bb7338adf0ae3e4cd",
+   "role": "evidence"
+  },
+  {
+   "name": "06-site-cabinet-tally.txt",
+   "size": 214,
+   "sha256": "d30641f3a232d9d9c6d095f7473b66b47d65b000e40642ea9e5dcdc4dd6df6eb",
+   "role": "evidence"
+  },
+  {
+   "name": "07-assets-ownership.txt",
+   "size": 256,
+   "sha256": "34faf178c28cf4b05e1af39c23fd24d6c603da843b38724f4a381716e93acb0c",
+   "role": "evidence"
+  },
+  {
+   "name": "08-inspection-order.txt",
+   "size": 183,
+   "sha256": "6be75188f34b13a7cf05c6ec5457ba012e8e1d4f695c2d815e36caf1d505a78d",
+   "role": "evidence"
+  },
+  {
+   "name": "09-portal-preview.txt",
+   "size": 198,
+   "sha256": "7201e0d251e6954076735414d6d7e1d488e2a6dff29788905c13f4d4e5c94477",
+   "role": "evidence"
+  },
+  {
+   "name": "10-approval-action.txt",
+   "size": 252,
+   "sha256": "178ae81fa7c9e51bedcf0b833797bb7867ae629c2797f2cbcd7c99dd65ec8288",
+   "role": "evidence"
+  },
+  {
+   "name": "11-site-address-directory.txt",
+   "size": 237,
+   "sha256": "f20c34e9936d74c7ea5433e40651092b9cde79d7b1c52ed7cdb2ad99329e04a4",
+   "role": "evidence"
+  },
+  {
+   "name": "12-contact-note.txt",
+   "size": 223,
+   "sha256": "1076bfc294c1fe247417e69e57df13f3bdcca2f4cc267cae93d3f2188bd0acc9",
+   "role": "evidence"
+  },
+  {
+   "name": "13-scope-control.txt",
+   "size": 213,
+   "sha256": "cc1351cf3190034c8ab63e16def7cd894699fc9b479f49509eee564eb98f0f2a",
+   "role": "evidence"
+  },
+  {
+   "name": "14-clock-register.txt",
+   "size": 159,
+   "sha256": "9cf84a7d0a2e1f359bd7addf0e88f6c7c6e429c9d1571a169d818bc0388e5e9f",
+   "role": "evidence"
+  },
+  {
+   "name": "15-approval-matrix.txt",
+   "size": 210,
+   "sha256": "59724b06040e79ec3d7a51c98df367e2f247f15a32b2a4405d502a90e21ce8b5",
+   "role": "evidence"
+  },
+  {
+   "name": "16-Collection-handoff-register.xlsx",
+   "size": 4371,
+   "sha256": "4a1aacee123cda3e0b255227685597b4be198733adbaa60c2929c872bfa59313",
+   "role": "evidence"
+  },
+  {
+   "name": "17-Operations-brief-template.docx",
+   "size": 38603,
+   "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+   "role": "template to complete (blank institutional form)"
+  },
+  {
+   "name": "18-Site-equipment-letter-template.docx",
+   "size": 38187,
+   "sha256": "d90a6db5ccbcc223e214f655c2554a96a52d962ffc8ab7040a6943261adcbe2b",
+   "role": "template to complete (blank institutional form)"
+  },
+  {
+   "name": "request.md",
+   "size": 721,
+   "sha256": "c32fa4cb023048a7ccf8fed9b0491e14127767812609174a3251ce656b9b3da3",
+   "role": "original user request (context only; the owner-approved brief governs)"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "V12-Asset-Reconciliation-Brief.docx",
+   "kind": "deliverable",
+   "size": 40157,
+   "sha256": "7116813a966fb10c2d94bfecc95fd2737a7ef8c9ddae839dcb4353ebd6f9dc02",
+   "r2Key": "runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/artifacts/V12-Asset-Reconciliation-Brief.docx",
+   "signatureOk": true,
+   "verifiedInR2": true,
+   "previewKey": "runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/previews/V12-Asset-Reconciliation-Brief.docx.pdf",
+   "previewOfSha256": "7116813a966fb10c2d94bfecc95fd2737a7ef8c9ddae839dcb4353ebd6f9dc02"
+  },
+  {
+   "name": "notes.md",
+   "kind": "deliverable",
+   "size": 4059,
+   "sha256": "41780aeeeac4d96be6cc312e2dfba5c7969b41d02ad71e60d238fccb8cc38ad4",
+   "r2Key": "runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/artifacts/notes.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "t.docx",
+   "kind": "intermediate",
+   "size": 38603,
+   "sha256": "4304135f3e0ae0c05def948f67b6e34079ad5858ba757de0cb507d7afd7b261b",
+   "r2Key": "runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/intermediate/t.docx",
+   "signatureOk": true,
+   "verifiedInR2": true
+  },
+  {
+   "name": "out.docx",
+   "kind": "intermediate",
+   "size": 40157,
+   "sha256": "7116813a966fb10c2d94bfecc95fd2737a7ef8c9ddae839dcb4353ebd6f9dc02",
+   "r2Key": "runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/intermediate/out.docx",
+   "signatureOk": true,
+   "verifiedInR2": true
+  },
+  {
+   "name": "V12-Asset-Reconciliation-Brief.pdf",
+   "kind": "intermediate",
+   "size": 76768,
+   "sha256": "3459dfeccefed7c1a78ffdb123eb999c7eb8dc4dde064eef808d0d598cab8ba5",
+   "r2Key": "runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/intermediate/V12-Asset-Reconciliation-Brief.pdf",
+   "signatureOk": true,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 26,
+   "outputTokens": 10112,
+   "costUsd": 0.23556869999999996,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 26,
+   "outputTokens": 10112,
+   "cacheReadTokens": 301196,
+   "cacheCreationTokens": 29663,
+   "messages": 12
+  }
+ },
+ "toolCalls": 15,
+ "timings": {
+  "createdAt": 1796365111370,
+  "submittedAt": 1796365114455,
+  "seeded": "off",
+  "harnessSubmitAt": 1796365114455,
+  "stagedAt": 1796365119774,
+  "stageMs": 3319,
+  "settledAt": 1796365209086,
+  "collectedAt": 1796365221081,
+  "probeMs": 3388,
+  "startup": {
+   "containerStartAt": 1796365115,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 1600,
+  "collectMs": 5179
+ },
+ "judge": null,
+ "role": "writer",
+ "caseId": "case-8162c894-8fe8-45f5-b669-96f66e16b8ec",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90",
+   "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+   "role": "writer"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "writer",
+    "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+    "skills": [
+     "custom-document-task",
+     "document-edit-smoke",
+     "document-review",
+     "document-revision",
+     "protocol-deviation-report"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ncustom-document-task\ndocument-edit-smoke\ndocument-review\ndocument-revision\ndocx\npdf\nprotocol-deviation-report\nxlsx\n--- init\n118915.24 237612.21\nlog_mtime= now=1796365212\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.24994360000000002,
+ "sessionTrace": "06:18:40.300 TOOL Bash {\"command\": \"d=/workspace/runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d $d/input; cat $d/BRIEF.md\", \"timeout\": 600000}\n06:18:40.486 RESULT Bash took_s 0.19  \n06:18:40.494 TOOL Skill {\"skill\": \"custom-document-task\"}\n06:18:40.533 RESULT Skill took_s 0.04  \n06:18:42.002 TOOL Skill {\"skill\": \"docx\"}\n06:18:42.028 RESULT Skill took_s 0.03  \n06:18:42.419 TOOL Bash {\"command\": \"cd /workspace/runs/1856*/input; for f in *.txt; do echo \\\"== $f\\\"; cat $f; echo; done; pip list 2>/dev/null | grep -i openpyxl\"}\n06:18:43.668 RESULT Bash took_s 1.25  \n06:18:48.159 TOOL Bash {\"command\": \"cd /workspace/runs/1856*/; python3 -c \\\"\\nimport openpyxl\\nwb=openpyxl.load_workbook('input/16-Collection-handoff-register.xlsx')\\nfor ws in wb:\\n  print(ws.title,ws.dimensions)\\n  for r \n06:18:49.974 RESULT Bash took_s 1.82  \n06:18:51.609 TOOL Bash {\"command\": \"cd /workspace/runs/1856*/work; cat u/word/document.xml; echo; cat u/word/header1.xml u/word/footer1.xml | head -c 3000\"}\n06:18:51.732 RESULT Bash took_s 0.12  \n06:19:24.626 TOOL Bash {\"command\": \"cd /workspace/runs/1856*/work; cat > fill.py <<'EOF'\\nimport re\\nfrom xml.sax.saxutils import escape as e\\np='u/word/document.xml'; s=open(p,encoding='utf-8').read()\\ndef para(t): return \n06:19:25.071 RESULT Bash took_s 0.45  ERROR\n06:19:30.500 SAY Fixing a script bug: my replace helper asserts one match, but each table placeholder appears three times. I'll replace them one at a time.\n06:19:30.500 TOOL Bash {\"command\": \"cd /workspace/runs/1856*/work; python3 - <<'EOF'\\nt=open('fill.py').read()\\nt=t.replace(\\\"\\\"\\\"def rep(old,new):\\n    global s\\n    assert s.count(old)==1,old; s=s.replace(old,new)\\\"\\\"\\\",\\\n06:19:30.980 RESULT Bash took_s 0.48  ERROR\n06:19:34.164 TOOL Bash {\"command\": \"cd /workspace/runs/1856*/work; S=$(find /home/agent -type d -path '*skills/docx/scripts' | head -1); echo $S\\npython3 - <<'EOF'\\nimport zipfile\\nsrc=zipfile.ZipFile('t.docx'); out=zipfile\n06:19:38.499 RESULT Bash took_s 4.34  \n06:19:40.473 TOOL Read {\"file_path\": \"/workspace/runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/work/pg-1.jpg\"}\n06:19:40.501 RESULT Read took_s 0.03 IMAGE \n06:19:40.832 TOOL Read {\"file_path\": \"/workspace/runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/work/pg-2.jpg\"}\n06:19:40.854 RESULT Read took_s 0.02 IMAGE \n06:19:41.203 TOOL Read {\"file_path\": \"/workspace/runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/work/pg-3.jpg\"}\n06:19:41.229 RESULT Read took_s 0.03 IMAGE \n06:19:46.670 TOOL Bash {\"command\": \"cd /workspace/runs/1856*/work; python3 - <<'EOF'\\nt=open('fill.py').read()\\ni=t.index('src=['); j=t.index(\\\"rep('<w:p><w:r><w:t>[List\\\")\\nnew='''src=[\\\"Controlling records: 01-study-brief\n06:19:49.366 RESULT Bash took_s 2.7  \n06:19:51.212 TOOL Read {\"file_path\": \"/workspace/runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/work/pg-2.jpg\"}\n06:19:51.245 RESULT Read took_s 0.03 IMAGE \n06:19:52.604 SAY Good. Now notes.md.\n06:20:03.142 TOOL Bash {\"command\": \"cd /workspace/runs/1856*/output; cat > notes.md <<'EOF'\\n# Notes: V12-Asset-Reconciliation-Brief.docx (owner-review draft)\\n\\n## Changes\\n- Completed 17-Operations-brief-template.docx in \n06:20:03.220 RESULT Bash took_s 0.08  \n06:20:08.597 SAY I completed the brief on the Operations-brief template as an owner-review draft, and wrote `notes.md` alongside it. I rendered both pages and checked them, and \n06:18:40.494 USAGE rGk4Vr in 2 out 218 cache_read 3249 cache_create 6364\n06:18:42.419 USAGE q81puk in 4 out 156 cache_read 9613 cache_create 5005\n06:18:48.159 USAGE 3hU2De in 2 out 501 cache_read 14618 cache_create 4485\n06:18:51.609 USAGE a77JdB in 2 out 104 cache_read 19103 cache_create 1332\n06:19:24.626 USAGE JFq6Ap in 2 out 4713 cache_read 20435 cache_create 5668\n06:19:30.500 USAGE SyQ7mN in 2 out 521 cache_read 31339 cache_create 0\n06:19:34.164 USAGE EmzCGA in 2 out 430 cache_read 31339 cache_create 704\n06:19:41.203 USAGE k6cc8M in 2 out 282 cache_read 32043 cache_create 509\n06:19:46.670 USAGE QaLiTL in 2 out 870 cache_read 32552 cache_create 2226\n06:19:51.212 USAGE EwnfPL in 2 out 96 cache_read 34778 cache_create 920\n06:20:03.142 USAGE 1yi1oR in 2 out 1589 cache_read 35698 cache_create 731\n06:20:08.597 USAGE 5VcUWy in 2 out 632 cache_read 36429 cache_create 1719\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/05cf7648-3c8f-4243-9678-7458f913d4f4.jsonl first 2026-12-04T06:18:37.713Z last 2026-12-04T06:20:08.597Z span_s 90.9 model_messages 12 tools {\"Bash\": 9, \"Skill\": 2, \"Read\": 4}\n",
+ "traceKeys": [
+  "runs/1856c62a-4dc9-42cd-a8d2-c6cadcd7c1af/trace/session-0.jsonl"
+ ],
+ "verification": {
+  "ok": true,
+  "at": 1796365221081,
+  "scope": "exact output bindings: V12-Asset-Reconciliation-Brief.docx → 17-Operations-brief-template.docx (4304135f3e0a, declared); structural and validator checks only, not semantic correctness",
+  "checks": [
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "zip package opens",
+    "pass": true,
+    "hard": true
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "docx Skill validation (validate.py)",
+    "pass": true,
+    "hard": true,
+    "detail": "All validations PASSED!"
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "same package parts as the template",
+    "pass": true,
+    "hard": true,
+    "detail": "only in template: []; only in generated: []"
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "parts changed besides word/document.xml (styles, numbering, settings)",
+    "pass": true,
+    "hard": false,
+    "detail": "['word/document.xml']"
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "headers and footers unchanged (page furniture of the institutional form)",
+    "pass": true,
+    "hard": true,
+    "detail": "[]"
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "same number of content controls as the template",
+    "pass": true,
+    "hard": true,
+    "detail": "template 0, generated 0"
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "template has no content controls: structure skeleton compared instead",
+    "pass": false,
+    "hard": false,
+    "detail": "text may legitimately change; added paragraphs/rows change the skeleton"
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "table and paragraph counts equal the template",
+    "pass": false,
+    "hard": false
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "text outside content controls compared with the template",
+    "pass": true,
+    "hard": false,
+    "detail": "the template has no content controls: no text region can be treated as protected automatically"
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "table grid (tables, rows, cells) identical to the template",
+    "pass": true,
+    "hard": false,
+    "detail": "template 12 cells, generated 12"
+   },
+   {
+    "artifact": "V12-Asset-Reconciliation-Brief.docx",
+    "name": "protected fields cannot be identified: the template has no content controls (fillable and protected cells look alike)",
+    "pass": true,
+    "hard": false,
+    "detail": "0 empty cells; filled: []; human check required for signature and institution-only fields"
+   }
+  ]
+ },
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.23310070000000002,
+  "lastAt": 1796365204946
+ }
+}
