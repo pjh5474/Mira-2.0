@@ -101,8 +101,16 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 
 ## Core readiness review 4c2af32..e9f1cf0 (2026-12-04): corrected F1-F3; deferred items
 
+**Closed (2026-12-04).** F1, F2 and F3 were independently verified and closed (ADR-57 §3). Core System suitable for synthetic/internal development only. Deferred items below are mapped to Product Foundation slices in the [implementation plan](research/product-foundation-implementation-plan.md).
+
 Corrected in `e785c8d` (echo `6700266e`) and, for F1, finally in `e645b88` (echo `0e3ae6b9-d9bf-4c63-bb57-bff8a4283ab3`), 2026-12-04; readiness review closed: F1 cancel-before-start race, F2 elements as a veto over approved changes, F3 revision binding not shown (see the [handoff](handoff.md)). Deferred, carried forward:
 - **Cancel before start: proven non-execution vs possible execution** (final F1 correction `e645b88`, deployed in echo `0e3ae6b9-d9bf-4c63-bb57-bff8a4283ab3`): $0 "never ran" only when no container was ever launched for the run; once a container was launched, delivery cannot be excluded and the run is settled as started, usually uncertain, for owner reconciliation.
+- **Template-seeding cancellation race (activation prerequisite; not a current blocker).** This predates the final F1 correction. With template seeding enabled, an owner cancellation arriving during the `templateSeed` call in `startStudio` (`src/agents/document-agent.ts`, between the first staging save and prompt submission) would find no operation and no launch record and settle $0 "never ran". The post-seeding save (`#save` of the stale record) would then overwrite the terminal record, and the prompt would be submitted and run. It is **not reachable in the deployed configuration**: with `MIRA_SEED_SETUP` disabled, only storage operations run in that window and the Durable Object delivers no other event during them. **Keep `MIRA_SEED_SETUP` disabled.** Before enabling template seeding:
+  - make the post-seeding save compare-and-set, so it never overwrites a terminal record;
+  - re-check the run state before prompt submission;
+  - add focused regression coverage of cancellation during template seeding.
+
+  This is a mandatory feature-activation prerequisite.
 - **Upgrade verification requirement (`agents` 0.34.1):** the non-execution proof relies on the harness launch-record semantics (`container-harness:runtime` written before the container starts and never deleted; prompts sent only to a launched container; a withdrawn operation is settled locally and never resent). Re-verify against the harness source and re-run the cancel-before-start shim scenarios on any `agents` upgrade.
 - **Review-qualified finding identity** is displayed (`<judgeRunId>#JF-nn` in the paid revision confirmation) but not persisted: closure items, open items and revision notes still record bare `JF-nn`. No ID schema migration.
 - **Start deployment and billing route** are not recorded in run records (the version at capture and the per-run image and Skills digests are).

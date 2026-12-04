@@ -177,3 +177,25 @@ Manifest: `runs/s4/evidence-manifest.sha256` (SHA-256 of every file under `runs/
 
 Sealed scoring material, expected findings and the calibration record stay outside the repository and were not opened.
 
+## 14. Final disposition (owner, 2026-12-04)
+
+Recorded from the owner's acceptance of the independent evaluation and two-evaluator adjudication. The developer-shareable summary is outside the repository (`Mira-S4-Independent-Report-2026-12-04/developer-summary.md`). The owner-only report, answer keys and sealed scoring material were not accessed. Decision record: [ADR-57](../decisions.md#adr-57-s4-final-disposition-core-system-readiness-closure-and-product-foundation-transition-owner-decisions-2026-12-04).
+
+- **Company Knowledge: ADOPTED for the tested uploaded-document Judge path.**
+  - J1 found 4/4 grounded procedural defects in both runs; J0 found 0/4 in both.
+  - Factual and unsupported-item coverage was kept in all four runs. Every cross-arm comparison showed fewer false confirmed defects under both evaluators.
+  - The adoption covers the tested combination only: original sources, C3 task roles, requirement elements and the improved guidance.
+  - It claims no isolated component effect and no other workflow.
+- **Overall S4 acceptance: WITHHELD.**
+  - **VEILWATER:** the required reply route was left as a placeholder in L15, although the Writer verified it in the sources. This is carried forward as a document-production quality issue (ADR-57 §5).
+  - **DUSKMARSH selection requirement (D1): unmet.** Four findings were approved for change and two accepted without change. Six authorized locations were correctly modified and unrelated content was preserved. Accepted-without-edit findings do not count toward the six-to-ten requirement. The authorized revision scope is recognized as executed, without acceptance credit.
+- **Core System readiness:** suitable for synthetic/internal Product Foundation and feature development with human evidence review, approval and release checks. Not for real clinical data or production.
+- **Limitations preserved:**
+  - partial blinding;
+  - deployment identity from capture time, not run start;
+  - the four unexercised planned paths (§12 "Not exercised");
+  - no same-input direct-model comparator;
+  - L12 deviation (D2);
+  - L13 diagnostic only;
+  - frozen criteria and all evidence unchanged (`runs/s4/evidence-manifest.sha256`).
+- No rerun, and no retroactive change to the criteria.
