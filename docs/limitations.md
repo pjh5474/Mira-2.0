@@ -101,7 +101,7 @@ Production runs in a separate operator-controlled Claude phase. A subsequent Thi
 
 ## Core readiness review 4c2af32..e9f1cf0 (2026-12-04): corrected F1-F3; deferred items
 
-Corrected locally (not yet deployed): F1 cancel-before-start race, F2 elements as a veto over approved changes, F3 revision binding not shown (see the [handoff](handoff.md)). Deferred, carried forward:
+Corrected in `e785c8d` and deployed in echo `6700266e-e3e3-4599-981e-1a9e2b249530` (2026-12-04): F1 cancel-before-start race, F2 elements as a veto over approved changes, F3 revision binding not shown (see the [handoff](handoff.md)). Deferred, carried forward:
 - **Review-qualified finding identity** is displayed (`<judgeRunId>#JF-nn` in the paid revision confirmation) but not persisted: closure items, open items and revision notes still record bare `JF-nn`. No ID schema migration.
 - **Start deployment and billing route** are not recorded in run records (the version at capture and the per-run image and Skills digests are).
 - **Container timeout classification:** a 10 s timeout reading the image manifest is reported as an image or Skills mismatch, or as "no container available".
