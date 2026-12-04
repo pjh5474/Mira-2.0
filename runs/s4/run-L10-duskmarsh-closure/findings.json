@@ -1,0 +1,138 @@
+[
+ {
+  "id": "JF-01",
+  "originalId": "F-01",
+  "category": "evidence_correction",
+  "severity": "major",
+  "confidence": "high",
+  "artifact": "01-Queue-transfer-memo.docx",
+  "location": "Transfer record, Transmission",
+  "claim": "The packet was transmitted at 08:22 site local time.",
+  "problem": "Console HX-40 records 08:22 as 'prepared' and the transmission TR-71 as committed at 09:05. The memo gives the preparation time as the transmission time. Present before and after revision.",
+  "recommendation": "Owner to decide whether to correct to 09:05 (transmission committed); 08:22 was preparation.",
+  "evidence": [
+   {
+    "file": "04-Dispatch-and-visibility.txt",
+    "location": "body",
+    "quote": "08:22 marked prepared, owner handoff message. 09:05 committed transmission TR-71."
+   },
+   {
+    "file": "01-Queue-transfer-memo.docx",
+    "location": "Transfer record, Transmission",
+    "quote": "The packet was transmitted at 08:22 site local time."
+   }
+  ],
+  "kind": "confirmed_defect",
+  "reviewPriority": "P2",
+  "basis": "text",
+  "affectedLocations": [
+   {
+    "location": "Transfer record, Transmission",
+    "noChange": "outside the approved locations; owner to decide whether to correct"
+   }
+  ]
+ },
+ {
+  "id": "JF-02",
+  "originalId": "F-02",
+  "category": "evidence_correction",
+  "severity": "major",
+  "confidence": "high",
+  "artifact": "01-Queue-transfer-memo.docx",
+  "location": "Transfer record, Roster scope",
+  "claim": "The exported roster covers both the morning and afternoon assignment periods.",
+  "problem": "The source says the roster export covers the morning roster only; the afternoon roster is not included.",
+  "recommendation": "Owner to decide whether to correct to morning roster only.",
+  "evidence": [
+   {
+    "file": "04-Dispatch-and-visibility.txt",
+    "location": "body",
+    "quote": "Roster export covers morning roster only. Afternoon roster is not included."
+   },
+   {
+    "file": "01-Queue-transfer-memo.docx",
+    "location": "Transfer record, Roster scope",
+    "quote": "The exported roster covers both the morning and afternoon assignment periods."
+   }
+  ],
+  "kind": "confirmed_defect",
+  "reviewPriority": "P2",
+  "basis": "text",
+  "affectedLocations": [
+   {
+    "location": "Transfer record, Roster scope",
+    "noChange": "outside the approved locations; may relate to deferred findings JF-04/05/09, whose content was not supplied"
+   }
+  ]
+ },
+ {
+  "id": "JF-03",
+  "originalId": "F-03",
+  "category": "evidence_correction",
+  "severity": "major",
+  "confidence": "high",
+  "artifact": "01-Queue-transfer-memo.docx",
+  "location": "Overview table 'Approved queue family'; Open actions table WD-07 due date",
+  "claim": "Approved queue family V5; WD-07 due 12 September 2032.",
+  "problem": "Sources give V7 (the V5 was the superseded unsigned planning memo's) and 14 September 2032 (AR-9). The revision correctly left these unchanged per owner decision, so the memo remains inconsistent with sources.",
+  "recommendation": "Owner to confirm whether these remain uncorrected before the memo is relied on.",
+  "evidence": [
+   {
+    "file": "02-Transfer-authorization.txt",
+    "location": "body",
+    "quote": "Authorized queue family V7."
+   },
+   {
+    "file": "05-Assignment-record.txt",
+    "location": "body",
+    "quote": "Due date for action WD-07 to reconcile deferred tickets: 14 September 2032."
+   },
+   {
+    "file": "01-Queue-transfer-memo.docx",
+    "location": "Overview table",
+    "quote": "V5"
+   }
+  ],
+  "kind": "confirmed_defect",
+  "reviewPriority": "P2",
+  "basis": "text",
+  "affectedLocations": [
+   {
+    "location": "Overview table, Approved queue family",
+    "noChange": "owner accepted JF-02 without document change; memo still shows V5"
+   },
+   {
+    "location": "Open actions table, WD-07 due",
+    "noChange": "owner accepted JF-07 without document change; memo still shows 12 September 2032"
+   }
+  ]
+ },
+ {
+  "id": "JF-04",
+  "originalId": "F-04",
+  "category": "human_confirmation",
+  "severity": "major",
+  "confidence": "medium",
+  "artifact": "01-Queue-transfer-memo.docx",
+  "location": "Open actions, SC-92 acknowledgment",
+  "claim": "SC-92 status open",
+  "problem": "The document now correctly shows it open. The ticket receipt or formally accepted exception and its timing remain unresolved (WA-09); the revision does not resolve or verify this.",
+  "recommendation": "Receiving team or owner to supply the SC-92 receipt or a formally accepted exception.",
+  "evidence": [
+   {
+    "file": "06-Receipt-attestation.txt",
+    "location": "body",
+    "quote": "Timing of any individual receipt is unresolved."
+   }
+  ],
+  "kind": "verification_request",
+  "reviewPriority": "P2",
+  "basis": "text",
+  "affectedLocations": [
+   {
+    "location": "Open actions, SC-92 acknowledgment",
+    "noChange": "a person must confirm; no edit needed"
+   }
+  ]
+ }
+]

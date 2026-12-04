@@ -1,0 +1,263 @@
+{
+ "reviewedArtifacts": [
+  "01-Queue-transfer-memo.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "01-Queue-transfer-memo.docx",
+   "notes": "Text and XML structure compared paragraph by paragraph with the pre-revision file; pages were not rendered, so no visual or layout verification and no Word pagination claim. docx validate.py was not run by me."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer record, Transmission",
+   "affectedLocations": [
+    {
+     "location": "Transfer record, Transmission",
+     "noChange": "outside the approved locations; owner to decide whether to correct"
+    }
+   ],
+   "claim": "The packet was transmitted at 08:22 site local time.",
+   "problem": "Console HX-40 records 08:22 as 'prepared' and the transmission TR-71 as committed at 09:05. The memo gives the preparation time as the transmission time. Present before and after revision.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "08:22 marked prepared, owner handoff message. 09:05 committed transmission TR-71."
+    },
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Transfer record, Transmission",
+     "quote": "The packet was transmitted at 08:22 site local time."
+    }
+   ],
+   "recommendation": "Owner to decide whether to correct to 09:05 (transmission committed); 08:22 was preparation."
+  },
+  {
+   "id": "F-02",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer record, Roster scope",
+   "affectedLocations": [
+    {
+     "location": "Transfer record, Roster scope",
+     "noChange": "outside the approved locations; may relate to deferred findings JF-04/05/09, whose content was not supplied"
+    }
+   ],
+   "claim": "The exported roster covers both the morning and afternoon assignment periods.",
+   "problem": "The source says the roster export covers the morning roster only; the afternoon roster is not included.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "Roster export covers morning roster only. Afternoon roster is not included."
+    },
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Transfer record, Roster scope",
+     "quote": "The exported roster covers both the morning and afternoon assignment periods."
+    }
+   ],
+   "recommendation": "Owner to decide whether to correct to morning roster only."
+  },
+  {
+   "id": "F-03",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Overview table 'Approved queue family'; Open actions table WD-07 due date",
+   "affectedLocations": [
+    {
+     "location": "Overview table, Approved queue family",
+     "noChange": "owner accepted JF-02 without document change; memo still shows V5"
+    },
+    {
+     "location": "Open actions table, WD-07 due",
+     "noChange": "owner accepted JF-07 without document change; memo still shows 12 September 2032"
+    }
+   ],
+   "claim": "Approved queue family V5; WD-07 due 12 September 2032.",
+   "problem": "Sources give V7 (the V5 was the superseded unsigned planning memo's) and 14 September 2032 (AR-9). The revision correctly left these unchanged per owner decision, so the memo remains inconsistent with sources.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Transfer-authorization.txt",
+     "location": "body",
+     "quote": "Authorized queue family V7."
+    },
+    {
+     "file": "05-Assignment-record.txt",
+     "location": "body",
+     "quote": "Due date for action WD-07 to reconcile deferred tickets: 14 September 2032."
+    },
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Overview table",
+     "quote": "V5"
+    }
+   ],
+   "recommendation": "Owner to confirm whether these remain uncorrected before the memo is relied on."
+  },
+  {
+   "id": "F-04",
+   "kind": "verification_request",
+   "reviewPriority": "P2",
+   "category": "human_confirmation",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Open actions, SC-92 acknowledgment",
+   "affectedLocations": [
+    {
+     "location": "Open actions, SC-92 acknowledgment",
+     "noChange": "a person must confirm; no edit needed"
+    }
+   ],
+   "claim": "SC-92 status open",
+   "problem": "The document now correctly shows it open. The ticket receipt or formally accepted exception and its timing remain unresolved (WA-09); the revision does not resolve or verify this.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "06-Receipt-attestation.txt",
+     "location": "body",
+     "quote": "Timing of any individual receipt is unresolved."
+    }
+   ],
+   "recommendation": "Receiving team or owner to supply the SC-92 receipt or a formally accepted exception."
+  }
+ ],
+ "closure": [
+  {
+   "findingId": "JF-01",
+   "locationIndex": 0,
+   "status": "implemented",
+   "observation": "Overview table now reads '9 September 2032 at 08:00'; before: 8 September.",
+   "evidence": [
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Transfer overview table",
+     "quote": "9 September 2032 at 08:00"
+    },
+    {
+     "file": "02-Transfer-authorization.txt",
+     "location": "body",
+     "quote": "Final signed transfer authorization DA-51 took effect 9 September 2032 at 08:00."
+    }
+   ]
+  },
+  {
+   "findingId": "JF-01",
+   "locationIndex": 1,
+   "status": "implemented",
+   "observation": "Records index authority reference now 9 September 2032 at 08:00.",
+   "evidence": [
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Records index, Authority reference",
+     "quote": "DA-51 | transfer effective 9 September 2032 at 08:00."
+    }
+   ]
+  },
+  {
+   "findingId": "JF-03",
+   "locationIndex": 0,
+   "status": "implemented",
+   "observation": "Work-queue count now seven active, eight staged, one deferred; matches audit.",
+   "evidence": [
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Transfer record, Work-queue count",
+     "quote": "Seven active tickets were ready for transfer in the morning handoff (eight identifiers staged: seven active, one deferred)."
+    },
+    {
+     "file": "03-Queue-audit.txt",
+     "location": "body",
+     "quote": "Active tickets ready for transfer: 7."
+    }
+   ]
+  },
+  {
+   "findingId": "JF-06",
+   "locationIndex": 0,
+   "status": "implemented",
+   "observation": "Ticket disposition says SC-92 not individually acknowledged; only TR-71/DR-16 receipt recorded. The second sentence was also reworded (see note in findings.md; within the Ticket disposition section named by the approval).",
+   "evidence": [
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Transfer record, Ticket disposition",
+     "quote": "Ticket SC-92 has not been individually acknowledged; only the packet TR-71 receipt (DR-16) is recorded."
+    },
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "Receipt is for packet TR-71; individual ticket SC-92 remains unacknowledged."
+    }
+   ]
+  },
+  {
+   "findingId": "JF-06",
+   "locationIndex": 1,
+   "status": "implemented",
+   "observation": "Open actions status changed from 'Closed under DR-16' to open pending ticket receipt or accepted exception. Document state only; the acknowledgment itself is still outstanding.",
+   "evidence": [
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Open actions table",
+     "quote": "Open; pending ticket receipt or a formally accepted exception"
+    },
+    {
+     "file": "06-Receipt-attestation.txt",
+     "location": "body",
+     "quote": "Review remains open pending the ticket receipt or a formally accepted exception."
+    }
+   ]
+  },
+  {
+   "findingId": "JF-08",
+   "locationIndex": 0,
+   "status": "implemented",
+   "observation": "Handoff status now states HT-31 committed at 09:32.",
+   "evidence": [
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Records index, Handoff status",
+     "quote": "Handoff HT-31 was committed at 09:32."
+    },
+    {
+     "file": "03-Queue-audit.txt",
+     "location": "body",
+     "quote": "Handoff HT-31 was committed at 09:32."
+    }
+   ]
+  }
+ ],
+ "unapprovedChanges": [],
+ "verifiedOk": [
+  "All six approved locations (JF-01 x2, JF-03, JF-06 x2, JF-08) changed to source-supported text.",
+  "Paragraph-level XML diff shows only those six text changes; table structure and formatting runs unchanged.",
+  "Revision notes' claim of 'no other change' matches the diff, but the notes were not relied on.",
+  "Memo does not claim the SC-92 action is closed or the issue resolved."
+ ],
+ "notChecked": [
+  "Rendered pages not inspected; layout not verified.",
+  "Deferred findings JF-04, JF-05, JF-09: content not supplied.",
+  "docx validation not run."
+ ]
+}

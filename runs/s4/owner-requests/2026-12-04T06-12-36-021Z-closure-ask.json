@@ -1,0 +1,21 @@
+{
+ "at": "2026-12-04T06-12-36-021Z",
+ "case": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+ "scopeFile": "C:/Users/warwa/Documents/Mira-S4-Independent-2026-12-04/frozen-scopes/rvs-closure-scope.txt",
+ "scopeFileSha256": "04f9b7e7acf23ee9f8430a0e23f687007b303c653ecdc5c47891059b06e82c12",
+ "request": {
+  "runId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+  "reviewMode": "closure",
+  "scope": "Check the revised Screening Queue Transfer Memorandum against the actual approved change set, previous draft and authoritative sources. Report status at each approved location, any unsupported implementation claim, and any change outside the approved scope. Cite the revised location and relevant source."
+ },
+ "status": 409,
+ "response": {
+  "needsConfirmation": true,
+  "kind": "paid",
+  "role": "judge",
+  "model": "claude-sonnet-5-5",
+  "perRunLimitUsd": 1,
+  "remainingUsd": 1.709818,
+  "note": "추정 한도이며 실제 청구 금액을 보장하지 않습니다."
+ }
+}

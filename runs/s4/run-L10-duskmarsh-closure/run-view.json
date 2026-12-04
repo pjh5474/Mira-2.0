@@ -1,0 +1,430 @@
+{
+ "runId": "judge-d036044c-ed5d-4cb6-b147-0f5598cbac91",
+ "role": "judge",
+ "task": "document-review",
+ "parentRunId": "rev-d809f77b-1cff-4244-a44b-2f88d34a8ba9",
+ "simulated": false,
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "restoration": "not-seeded",
+ "stageError": null,
+ "collectError": null,
+ "elapsedMs": 47815,
+ "finished": true,
+ "outcome": "succeeded",
+ "artifactsUsable": true,
+ "partial": false,
+ "timings": {
+  "startup": {
+   "provisioningS": 0,
+   "presetInstallS": null,
+   "setupS": null,
+   "readinessS": 3,
+   "stagingS": 2.4,
+   "steps": {}
+  },
+  "initMs": 3371,
+  "agentMs": 38750,
+  "collectMs": 1773,
+  "previewMs": 0
+ },
+ "usage": {
+  "cliCostUsd": 0.14501789999999998,
+  "estimatedCostUsd": 0.17153770000000002,
+  "tokens": {
+   "inputTokens": 14,
+   "outputTokens": 5960,
+   "cacheReadTokens": 112337,
+   "cacheCreationTokens": 25169,
+   "messages": 7
+  },
+  "note": "estimate, not provider billing"
+ },
+ "guard": {
+  "limitUsd": 1,
+  "lastCostUsd": 0.1024768,
+  "abortReason": null
+ },
+ "ledger": {
+  "reservedUsd": 1,
+  "spentUsd": 0.171538,
+  "settled": true,
+  "unreconciled": false,
+  "uncertain": false,
+  "reconciled": false,
+  "outcome": "collected"
+ },
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "size": 9311,
+   "sha256": "8babd7c1e8256aad7a959b6b5e1a5320af0ef10b6e9143fddbc3c978af9a08a6",
+   "previewable": false,
+   "kind": "text"
+  },
+  {
+   "name": "findings.md",
+   "size": 1411,
+   "sha256": "23b7a55d2cc86af60a97e1867808cab3a42065a4c475d7eedd51feb353dd60bd",
+   "previewable": false,
+   "kind": "text"
+  }
+ ],
+ "audit": {
+  "schema": "mira.run-audit/1",
+  "recordedAt": "reservation",
+  "instructionsSha256": "6b4906a107d7a8e12ca45ee99b89d5f700ba2d66bb0548a36ebceda6b7f8c7f3",
+  "inputs": [
+   {
+    "name": "02-Transfer-authorization.txt",
+    "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "03-Queue-audit.txt",
+    "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "04-Dispatch-and-visibility.txt",
+    "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "05-Assignment-record.txt",
+    "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "06-Receipt-attestation.txt",
+    "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+    "role": "source document",
+    "origin": "case-file"
+   },
+   {
+    "name": "01-Queue-transfer-memo.docx",
+    "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2",
+    "role": "artifact under review",
+    "origin": "run-artifact"
+   },
+   {
+    "name": "before-revision__01-Queue-transfer-memo.docx",
+    "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+    "role": "version before revision (reference only; not under review)",
+    "origin": "case-file"
+   },
+   {
+    "name": "owner-decisions.json",
+    "sha256": "83aec95fae840f8546267bcc8e92ba5e802840b000b92dff6a813e07cc3ac051",
+    "role": "owner decisions (approved scope; not under review)",
+    "origin": "platform-generated"
+   },
+   {
+    "name": "reviser-claims__revision-notes.md",
+    "sha256": "808bdda14b0c6bcb897597b7fee01a84aa54153ceaf66cc1be557d95b69eeab2",
+    "role": "reviser's claimed changes (execution claims, not proof)",
+    "origin": "run-artifact"
+   }
+  ],
+  "staging": {
+   "state": "matches",
+   "inputs": 9
+  }
+ },
+ "verification": null,
+ "findingsStatus": "complete",
+ "findings": [
+  {
+   "id": "JF-01",
+   "originalId": "F-01",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer record, Transmission",
+   "claim": "The packet was transmitted at 08:22 site local time.",
+   "problem": "Console HX-40 records 08:22 as 'prepared' and the transmission TR-71 as committed at 09:05. The memo gives the preparation time as the transmission time. Present before and after revision.",
+   "recommendation": "Owner to decide whether to correct to 09:05 (transmission committed); 08:22 was preparation.",
+   "evidence": [
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "08:22 marked prepared, owner handoff message. 09:05 committed transmission TR-71."
+    },
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Transfer record, Transmission",
+     "quote": "The packet was transmitted at 08:22 site local time."
+    }
+   ],
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "basis": "text",
+   "affectedLocations": [
+    {
+     "location": "Transfer record, Transmission",
+     "noChange": "outside the approved locations; owner to decide whether to correct"
+    }
+   ]
+  },
+  {
+   "id": "JF-02",
+   "originalId": "F-02",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer record, Roster scope",
+   "claim": "The exported roster covers both the morning and afternoon assignment periods.",
+   "problem": "The source says the roster export covers the morning roster only; the afternoon roster is not included.",
+   "recommendation": "Owner to decide whether to correct to morning roster only.",
+   "evidence": [
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "Roster export covers morning roster only. Afternoon roster is not included."
+    },
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Transfer record, Roster scope",
+     "quote": "The exported roster covers both the morning and afternoon assignment periods."
+    }
+   ],
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "basis": "text",
+   "affectedLocations": [
+    {
+     "location": "Transfer record, Roster scope",
+     "noChange": "outside the approved locations; may relate to deferred findings JF-04/05/09, whose content was not supplied"
+    }
+   ]
+  },
+  {
+   "id": "JF-03",
+   "originalId": "F-03",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Overview table 'Approved queue family'; Open actions table WD-07 due date",
+   "claim": "Approved queue family V5; WD-07 due 12 September 2032.",
+   "problem": "Sources give V7 (the V5 was the superseded unsigned planning memo's) and 14 September 2032 (AR-9). The revision correctly left these unchanged per owner decision, so the memo remains inconsistent with sources.",
+   "recommendation": "Owner to confirm whether these remain uncorrected before the memo is relied on.",
+   "evidence": [
+    {
+     "file": "02-Transfer-authorization.txt",
+     "location": "body",
+     "quote": "Authorized queue family V7."
+    },
+    {
+     "file": "05-Assignment-record.txt",
+     "location": "body",
+     "quote": "Due date for action WD-07 to reconcile deferred tickets: 14 September 2032."
+    },
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Overview table",
+     "quote": "V5"
+    }
+   ],
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "basis": "text",
+   "affectedLocations": [
+    {
+     "location": "Overview table, Approved queue family",
+     "noChange": "owner accepted JF-02 without document change; memo still shows V5"
+    },
+    {
+     "location": "Open actions table, WD-07 due",
+     "noChange": "owner accepted JF-07 without document change; memo still shows 12 September 2032"
+    }
+   ]
+  },
+  {
+   "id": "JF-04",
+   "originalId": "F-04",
+   "category": "human_confirmation",
+   "severity": "major",
+   "confidence": "medium",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Open actions, SC-92 acknowledgment",
+   "claim": "SC-92 status open",
+   "problem": "The document now correctly shows it open. The ticket receipt or formally accepted exception and its timing remain unresolved (WA-09); the revision does not resolve or verify this.",
+   "recommendation": "Receiving team or owner to supply the SC-92 receipt or a formally accepted exception.",
+   "evidence": [
+    {
+     "file": "06-Receipt-attestation.txt",
+     "location": "body",
+     "quote": "Timing of any individual receipt is unresolved."
+    }
+   ],
+   "kind": "verification_request",
+   "reviewPriority": "P2",
+   "basis": "text",
+   "affectedLocations": [
+    {
+     "location": "Open actions, SC-92 acknowledgment",
+     "noChange": "a person must confirm; no edit needed"
+    }
+   ]
+  }
+ ],
+ "findingsError": null,
+ "reviewCoverage": [
+  {
+   "artifact": "01-Queue-transfer-memo.docx",
+   "notes": "Text and XML structure compared paragraph by paragraph with the pre-revision file; pages were not rendered, so no visual or layout verification and no Word pagination claim. docx validate.py was not run by me."
+  }
+ ],
+ "reviewBasisClaimed": "source_verification",
+ "reviewBasisConflict": null,
+ "reviewInputs": {
+  "mode": "run",
+  "targets": [
+   {
+    "name": "01-Queue-transfer-memo.docx",
+    "sha256": "ce54f961c04050d26c60e51ea95e2588b33728e0582da556ed5a7e3f58ff95d2"
+   }
+  ],
+  "sources": [
+   {
+    "name": "02-Transfer-authorization.txt",
+    "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+    "role": "evidence"
+   },
+   {
+    "name": "03-Queue-audit.txt",
+    "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+    "role": "evidence"
+   },
+   {
+    "name": "04-Dispatch-and-visibility.txt",
+    "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+    "role": "evidence"
+   },
+   {
+    "name": "05-Assignment-record.txt",
+    "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+    "role": "evidence"
+   },
+   {
+    "name": "06-Receipt-attestation.txt",
+    "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+    "role": "evidence"
+   }
+  ],
+  "scope": "Check the revised Screening Queue Transfer Memorandum against the actual approved change set, previous draft and authoritative sources. Report status at each approved location, any unsupported implementation claim, and any change outside the approved scope. Cite the revised location and relevant source.",
+  "purpose": "closure",
+  "before": [
+   {
+    "name": "before-revision__01-Queue-transfer-memo.docx",
+    "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf"
+   }
+  ],
+  "decisions": {
+   "name": "owner-decisions.json",
+   "sha256": "83aec95fae840f8546267bcc8e92ba5e802840b000b92dff6a813e07cc3ac051",
+   "key": "studio/case-07e97fe8-5f73-4491-9c8b-8a062a2311a6/work/7ce439aa-ee1d-49b7-8f93-b79fa6413f35/selected-findings.json"
+  },
+  "claims": {
+   "name": "reviser-claims__revision-notes.md",
+   "sha256": "808bdda14b0c6bcb897597b7fee01a84aa54153ceaf66cc1be557d95b69eeab2"
+  }
+ },
+ "citedSources": [
+  "04-Dispatch-and-visibility.txt",
+  "02-Transfer-authorization.txt",
+  "05-Assignment-record.txt",
+  "06-Receipt-attestation.txt"
+ ],
+ "findingsSha256": "8babd7c1e8256aad7a959b6b5e1a5320af0ef10b6e9143fddbc3c978af9a08a6",
+ "closure": {
+  "items": [
+   {
+    "findingId": "JF-01",
+    "locationIndex": 0,
+    "location": "Transfer overview table, 'Transfer effective date'",
+    "status": "implemented",
+    "observation": "Overview table now reads '9 September 2032 at 08:00'; before: 8 September."
+   },
+   {
+    "findingId": "JF-01",
+    "locationIndex": 1,
+    "location": "Records index, Authority reference (DA-51)",
+    "status": "implemented",
+    "observation": "Records index authority reference now 9 September 2032 at 08:00."
+   },
+   {
+    "findingId": "JF-03",
+    "locationIndex": 0,
+    "location": "Transfer record, Work-queue count",
+    "status": "implemented",
+    "observation": "Work-queue count now seven active, eight staged, one deferred; matches audit."
+   },
+   {
+    "findingId": "JF-06",
+    "locationIndex": 0,
+    "location": "Transfer record, Ticket disposition",
+    "status": "implemented",
+    "observation": "Ticket disposition says SC-92 not individually acknowledged; only TR-71/DR-16 receipt recorded. The second sentence was also reworded (see note in findings.md; within the Ticket disposition section named by the approval)."
+   },
+   {
+    "findingId": "JF-06",
+    "locationIndex": 1,
+    "location": "Open actions table, 'Document SC-92 acknowledgment' status",
+    "status": "implemented",
+    "observation": "Open actions status changed from 'Closed under DR-16' to open pending ticket receipt or accepted exception. Document state only; the acknowledgment itself is still outstanding."
+   },
+   {
+    "findingId": "JF-08",
+    "locationIndex": 0,
+    "location": "Records index, Handoff status",
+    "status": "implemented",
+    "observation": "Handoff status now states HT-31 committed at 09:32."
+   }
+  ],
+  "unapprovedChanges": [],
+  "outOfScopeEntries": [],
+  "openItems": [
+   {
+    "findingId": "JF-02",
+    "state": "accepted_no_document_change"
+   },
+   {
+    "findingId": "JF-07",
+    "state": "accepted_no_document_change"
+   },
+   {
+    "findingId": "JF-04",
+    "state": "deferred"
+   },
+   {
+    "findingId": "JF-05",
+    "state": "deferred"
+   },
+   {
+    "findingId": "JF-09",
+    "state": "deferred"
+   }
+  ],
+  "rejectedFindingIds": [],
+  "complete": true,
+  "statement": "Document-correction status only. It does not establish that any clinical or operational issue is resolved, verified, signed or approved."
+ },
+ "caseBudget": {
+  "perCaseUsd": 2,
+  "spentUsd": 0.46172,
+  "reservedUsd": 0,
+  "remainingUsd": 1.53828,
+  "unreconciled": false,
+  "estimate": true
+ }
+}
