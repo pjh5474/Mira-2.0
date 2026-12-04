@@ -21,6 +21,10 @@ Classified as **confirmed defect**, **accepted limitation** or **to investigate*
 | Experiment 1 evaluator disagreements (A2, S1-03 and A-false); GPT inconsistency on byte-identical drafts | Unresolved (owner adjudication) | [Results](experiments/taska-direct-evidence-review-01-results.md) |
 
 
+## Deferred security item: development credentials tracked in git (recorded 2026-12-04, deferred by the owner)
+
+`runs/.admin-token` and `runs/.studio-token` are tracked in the repository (introduced in commit `80d225c`). They are credentials of the current private development and testing environment, and the repository is private. **Owner decision (2026-12-04): deferred.** No token is rotated, no Git tracking is changed, no history is rewritten and no security audit is conducted now. **To be addressed before production or external distribution** (including any push to a shared or public remote): rotate the credentials, stop tracking them, and decide on history handling then.
+
 ## Existing evidence-integrity issue (recorded 2026-12-04, not investigated)
 `npm run test:e1-preservation` fails on this machine: `raw/T01.json` does not match its recorded SHA-256 (actual `dba64aaa…`, expected `e7d0db2c…`). It fails identically with the 2026-12-04 changes stashed, so it predates them. The historical E1 evidence was not modified and the cause (local copy, transfer or line endings) is unknown. Follow the transfer and verification procedure in the [handoff](handoff.md#milestones-and-evidence) before relying on this suite.
 
