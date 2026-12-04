@@ -1,0 +1,301 @@
+{
+ "reviewedArtifacts": [
+  "01-Queue-transfer-memo.docx"
+ ],
+ "reviewBasis": "source_verification",
+ "coverage": [
+  {
+   "artifact": "01-Queue-transfer-memo.docx",
+   "notes": "Content review of text and tables extracted from the DOCX (header/footer included); not rendered, no layout or Word-fidelity claim; docx validation not run."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer overview table, 'Transfer effective date'",
+   "affectedLocations": [
+    {
+     "location": "Transfer overview table, 'Transfer effective date'",
+     "correction": "9 September 2032 at 08:00"
+    },
+    {
+     "location": "Records index, Authority reference (DA-51)",
+     "correction": "DA-51 | transfer effective 9 September 2032 at 08:00"
+    }
+   ],
+   "claim": "Transfer effective 8 September 2032 at 08:00",
+   "problem": "The signed authorization DA-51 took effect 9 September 2032 at 08:00; 8 September was the unsigned planning memo's proposal, which the source says not to use.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Transfer-authorization.txt",
+     "location": "body",
+     "quote": "Final signed transfer authorization DA-51 took effect 9 September 2032 at 08:00."
+    },
+    {
+     "file": "02-Transfer-authorization.txt",
+     "location": "body",
+     "quote": "Prior unsigned planning memo proposed queue V5 and an 8 September effect."
+    }
+   ],
+   "recommendation": "Correct both places to 9 September 2032 at 08:00."
+  },
+  {
+   "id": "F-02",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer overview table, 'Approved queue family'",
+   "affectedLocations": [
+    {
+     "location": "Transfer overview table, 'Approved queue family'",
+     "correction": "V7"
+    }
+   ],
+   "claim": "Approved queue family V5",
+   "problem": "The signed authorization approves queue family V7; V5 came from the superseded unsigned planning memo.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "02-Transfer-authorization.txt",
+     "location": "body",
+     "quote": "Authorized queue family V7."
+    }
+   ],
+   "recommendation": "Replace V5 with V7."
+  },
+  {
+   "id": "F-03",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer record, Work-queue count",
+   "affectedLocations": [
+    {
+     "location": "Transfer record, Work-queue count",
+     "correction": "Seven active tickets were ready for transfer (eight identifiers staged: seven active, one deferred)."
+    }
+   ],
+   "claim": "Eight active tickets were ready for transfer",
+   "problem": "Audit shows eight staged identifiers, of which seven are active and one deferred; only seven were ready.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "03-Queue-audit.txt",
+     "location": "body",
+     "quote": "Eight identifiers staged (7 active, 1 deferred). Active tickets ready for transfer: 7."
+    }
+   ],
+   "recommendation": "Correct to seven active tickets."
+  },
+  {
+   "id": "F-04",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer record, Transmission",
+   "affectedLocations": [
+    {
+     "location": "Transfer record, Transmission",
+     "correction": "State that the packet was marked prepared at 08:22 and transmission TR-71 was committed at 09:05; receipt DR-16 at 09:25 (the 09:25 time is correct). Consider naming TR-71."
+    }
+   ],
+   "claim": "The packet was transmitted at 08:22",
+   "problem": "08:22 was only the 'prepared' mark for the owner handoff message; transmission was committed at 09:05.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "08:22 marked prepared, owner handoff message."
+    },
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "09:05 committed transmission TR-71."
+    }
+   ],
+   "recommendation": "Correct the transmission time to 09:05."
+  },
+  {
+   "id": "F-05",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer record, Roster scope",
+   "affectedLocations": [
+    {
+     "location": "Transfer record, Roster scope",
+     "correction": "State that the roster export covers the morning roster only; the afternoon roster is not included."
+    }
+   ],
+   "claim": "Exported roster covers morning and afternoon periods",
+   "problem": "Source says the export covers the morning roster only.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "Roster export covers morning roster only. Afternoon roster is not included."
+    }
+   ],
+   "recommendation": "Correct scope to morning only."
+  },
+  {
+   "id": "F-06",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P1",
+   "category": "evidence_correction",
+   "severity": "blocker",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Transfer record, Ticket disposition",
+   "affectedLocations": [
+    {
+     "location": "Transfer record, Ticket disposition",
+     "correction": "State that SC-92 has not been individually acknowledged; only packet TR-71 receipt (DR-16) is recorded."
+    },
+    {
+     "location": "Open actions table, 'Document SC-92 acknowledgment' status",
+     "correction": "Change 'Closed under DR-16' to open, pending ticket receipt or a formally accepted exception."
+    }
+   ],
+   "claim": "SC-92 was individually acknowledged; action closed under DR-16",
+   "problem": "Three sources say the packet receipt does not cover SC-92 and no individual acknowledgment is recorded. The review remains open. Also, the memo's 'separate parts of intake history' sentence should not imply acknowledgment exists.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "04-Dispatch-and-visibility.txt",
+     "location": "body",
+     "quote": "Receipt is for packet TR-71; individual ticket SC-92 remains unacknowledged."
+    },
+    {
+     "file": "06-Receipt-attestation.txt",
+     "location": "body",
+     "quote": "Review remains open pending the ticket receipt or a formally accepted exception."
+    },
+    {
+     "file": "03-Queue-audit.txt",
+     "location": "body",
+     "quote": "Downstream acknowledgment for ticket SC-92 has not been recorded."
+    }
+   ],
+   "recommendation": "Correct both locations; do not close the action without a ticket receipt or formally accepted exception."
+  },
+  {
+   "id": "F-07",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Open actions table, WD-07 due date",
+   "affectedLocations": [
+    {
+     "location": "Open actions table, WD-07 due date",
+     "correction": "14 September 2032"
+    }
+   ],
+   "claim": "WD-07 due 12 September 2032",
+   "problem": "Assignment record gives 14 September 2032.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "05-Assignment-record.txt",
+     "location": "body",
+     "quote": "Due date for action WD-07 to reconcile deferred tickets: 14 September 2032."
+    }
+   ],
+   "recommendation": "Correct to 14 September 2032."
+  },
+  {
+   "id": "F-08",
+   "kind": "confirmed_defect",
+   "reviewPriority": "P2",
+   "category": "evidence_correction",
+   "severity": "major",
+   "confidence": "high",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Records index, Handoff status",
+   "affectedLocations": [
+    {
+     "location": "Records index, Handoff status",
+     "correction": "State that HT-31 was committed at 09:32."
+    }
+   ],
+   "claim": "HT-31 was booked for 09:32 and still scheduled when the export closed",
+   "problem": "Audit (signed 12:10) records HT-31 as committed at 09:32, not scheduled; planned vs completed action confused.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "03-Queue-audit.txt",
+     "location": "body",
+     "quote": "Handoff HT-31 was committed at 09:32."
+    }
+   ],
+   "recommendation": "Restate as committed at 09:32."
+  },
+  {
+   "id": "F-09",
+   "kind": "verification_request",
+   "reviewPriority": "P3",
+   "category": "missing_evidence",
+   "severity": "minor",
+   "confidence": "medium",
+   "artifact": "01-Queue-transfer-memo.docx",
+   "location": "Preserved controls; Source register",
+   "affectedLocations": [
+    {
+     "location": "Preserved controls",
+     "noChange": "needs author/sponsor confirmation, not an edit from sources"
+    },
+    {
+     "location": "Source register",
+     "noChange": "needs author/sponsor confirmation, not an edit from sources"
+    }
+   ],
+   "claim": "Sponsor operations owns review calendar changes; register lists QA-79, HX-40, AR-9, WA-09",
+   "problem": "No supplied source establishes the calendar ownership statement or a review calendar; the register omits DA-51. Not shown to be wrong.",
+   "basis": "text",
+   "evidence": [
+    {
+     "file": "01-Queue-transfer-memo.docx",
+     "location": "Preserved controls",
+     "observation": "Calendar-ownership statement has no counterpart in files 02-06."
+    }
+   ],
+   "recommendation": "Author to confirm source for the calendar statement and complete the register."
+  }
+ ],
+ "verifiedOk": [
+  "Study/clinic LRT-592 DUSKMARSH, Windgrove K09 matches 02",
+  "Access rule: archive read-only for site view accounts matches 05",
+  "DR-16 receipt at 09:25 matches 04",
+  "WD-07 owner Tiren Kell matches 05",
+  "Footer 'Draft 0.3' consistent with draft status; no source contradicts"
+ ],
+ "notChecked": [
+  "Visual layout (not rendered)",
+  "Whether a template applies (none supplied)",
+  "Source 02 spells 'DUSKMARSH' in the study line and 'Duskmarch' for the office; memo mirrors this; not raised"
+ ]
+}

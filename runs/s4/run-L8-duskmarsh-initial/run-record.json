@@ -1,0 +1,148 @@
+{
+ "runId": "judge-7eb813b8-cf3a-4aa3-9568-4e4392024636",
+ "task": "document-review",
+ "runtime": "claude",
+ "model": "claude-sonnet-5-5",
+ "status": "collected",
+ "execution": {
+  "status": "done"
+ },
+ "artifactsAvailable": true,
+ "draftQuality": "not_assessed",
+ "submissionReadiness": "not_assessed",
+ "inputs": [
+  {
+   "name": "02-Transfer-authorization.txt",
+   "size": 357,
+   "sha256": "07863425fb6be92606e1bcce0f046d660774112e2e0b6a40b855ee3948ae01de",
+   "role": "source document"
+  },
+  {
+   "name": "03-Queue-audit.txt",
+   "size": 309,
+   "sha256": "d278688b96c9b840c152ea6152d4e7c46fd0daf94933b28d0927e0184f9e3482",
+   "role": "source document"
+  },
+  {
+   "name": "04-Dispatch-and-visibility.txt",
+   "size": 328,
+   "sha256": "cf8851edabfcd758038262a37067d9a2babbbd38b5210daf023d4cee5079fb3b",
+   "role": "source document"
+  },
+  {
+   "name": "05-Assignment-record.txt",
+   "size": 302,
+   "sha256": "9c37e1c42251ae33c14d67bbea0ec669e230d24c5bf99ba46eea52afe4880a17",
+   "role": "source document"
+  },
+  {
+   "name": "06-Receipt-attestation.txt",
+   "size": 279,
+   "sha256": "1cf2ea65224107df777f2431bfa2e518868cad42d8e861acf7944b19e497b937",
+   "role": "source document"
+  },
+  {
+   "name": "01-Queue-transfer-memo.docx",
+   "size": 39383,
+   "sha256": "ae3f0a1e60bc071f95cf3968de30563213d4548aaf81519d5c94612530f90edf",
+   "role": "artifact under review"
+  }
+ ],
+ "artifacts": [
+  {
+   "name": "findings.json",
+   "kind": "deliverable",
+   "size": 10425,
+   "sha256": "7ae10211d2cfe6f402acef84d42b6ce7024c9048452b5731dab740c2fdc3d6db",
+   "r2Key": "runs/judge-7eb813b8-cf3a-4aa3-9568-4e4392024636/artifacts/findings.json",
+   "signatureOk": null,
+   "verifiedInR2": true
+  },
+  {
+   "name": "findings.md",
+   "kind": "deliverable",
+   "size": 3141,
+   "sha256": "95bff4e3f18a3e26c8afa6178830ef8f975ecfafcb1e37c5d0544df04a7acd80",
+   "r2Key": "runs/judge-7eb813b8-cf3a-4aa3-9568-4e4392024636/artifacts/findings.md",
+   "signatureOk": null,
+   "verifiedInR2": true
+  }
+ ],
+ "usage": {
+  "live": {
+   "inputTokens": 10,
+   "outputTokens": 5330,
+   "costUsd": 0.10260349999999999,
+   "events": 1
+  },
+  "sessionLog": {
+   "inputTokens": 10,
+   "outputTokens": 5330,
+   "cacheReadTokens": 47380,
+   "cacheCreationTokens": 15923,
+   "messages": 4
+  }
+ },
+ "toolCalls": 4,
+ "timings": {
+  "createdAt": 1796364099474,
+  "submittedAt": 1796364100954,
+  "seeded": "off",
+  "harnessSubmitAt": 1796364100954,
+  "stagedAt": 1796364112729,
+  "stageMs": 1775,
+  "settledAt": 1796364153377,
+  "collectedAt": 1796364159533,
+  "probeMs": 3294,
+  "startup": {
+   "containerStartAt": 1796364110,
+   "setupStartAt": null,
+   "setupEndAt": null,
+   "steps": {}
+  },
+  "previewMs": 0,
+  "collectMs": 2025
+ },
+ "judge": null,
+ "role": "judge",
+ "caseId": "case-07e97fe8-5f73-4491-9c8b-8a062a2311a6",
+ "limitUsd": 1,
+ "agentImage": {
+  "expected": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+   "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+   "role": "judge"
+  },
+  "observed": {
+   "image": "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b",
+   "imageMatches": true,
+   "skillsMatch": true,
+   "manifest": {
+    "schema": "mira.agent-image/1",
+    "role": "judge",
+    "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+    "skills": [
+     "document-review"
+    ],
+    "claudeCode": "2.1.289",
+    "daemonVersion": "d45c6a8182ef9070",
+    "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+   },
+   "ok": true,
+   "state": "match"
+  }
+ },
+ "partialArtifacts": false,
+ "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocument-review\ndocx\npdf\nxlsx\n--- init\n120197.24 240383.74\nlog_mtime= now=1796364156\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+ "restoration": "not-seeded",
+ "costUsd": 0.12175,
+ "sessionTrace": "06:01:58.737 TOOL Bash {\"command\": \"d=/workspace/runs/judge-7eb813b8-cf3a-4aa3-9568-4e4392024636; for i in $(seq 400); do [ -e $d/.staged ] && break; sleep 3; done; ls -la $d $d/input; cat $d/BRIEF.md\", \"timeout\": 600000}\n06:01:58.784 TOOL Skill {\"skill\": \"document-review\"}\n06:01:58.863 RESULT Bash took_s 0.13  \n06:01:58.881 RESULT Skill took_s 0.1  \n06:02:02.176 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/input; for f in 0[2-6]*.txt; do echo \\\"== $f\\\"; cat $f; echo; done; pip list 2>/dev/null | grep -i docx; python3 -c \\\"\\nimport docx\\nd=docx.Document('01-Queue-t\n06:02:02.874 RESULT Bash took_s 0.7  \n06:02:26.662 TOOL Bash {\"command\": \"cd /workspace/runs/judge-*/; python3 - <<'E'\\nimport json\\nM=\\\"01-Queue-transfer-memo.docx\\\"\\ndef ev(f,l,q): return {\\\"file\\\":f,\\\"location\\\":l,\\\"quote\\\":q}\\ndef F(i,kind,pr,sev,loc,aff,cl\n06:02:26.750 RESULT Bash took_s 0.09  \n06:02:33.082 SAY I reviewed the memo against the five source records. It has eight confirmed defects (F-01 to F-08) and one verification request (F-09). I wrote `findings.json` \n06:01:58.784 USAGE NB43vd in 2 out 214 cache_read 5392 cache_create 3738\n06:02:02.176 USAGE MbSNCP in 4 out 378 cache_read 9130 cache_create 6350\n06:02:26.662 USAGE ZqpvwV in 2 out 3826 cache_read 15480 cache_create 1898\n06:02:33.082 USAGE 13gKfq in 2 out 912 cache_read 17378 cache_create 3937\nSUMMARY /home/agent/.harness/sessions/4813494d137e1631bba301d5acab6e7b/.claude/projects/-workspace/88823be5-5008-4796-99de-5b6e5299d6ba.jsonl first 2026-12-04T06:01:51.941Z last 2026-12-04T06:02:33.082Z span_s 41.1 model_messages 4 tools {\"Bash\": 3, \"Skill\": 1}\n",
+ "traceKeys": [
+  "runs/judge-7eb813b8-cf3a-4aa3-9568-4e4392024636/trace/session-0.jsonl"
+ ],
+ "outcome": "succeeded",
+ "guard": {
+  "lastCostUsd": 0.0477362,
+  "lastAt": 1796364146338
+ }
+}
