@@ -14,8 +14,23 @@ import type { ArtifactRecord, RunRecord, TaskRequest } from "../../src/tasks/typ
 import { authorizeProducedArtifact } from "../../src/studio/document-production";
 import { dalReading } from "./original-fixtures";
 import { resolvePreviewStep } from "./workspace-preview-script.mjs";
-/** The REAL CaseLedger plus one test-only hook that writes a proposal as an earlier build stored it, with that build's digest rule. */
+/** The REAL CaseLedger plus test-only hooks: a proposal as an earlier build stored it, and an injected reconciliation failure (PF-06). */
 export class CaseLedger extends RealCaseLedger {
+  /** PF-06: interrupts a REAL paired reconciliation between its ledger applications (this case ledger fails while the flag exists). */
+  /** PF-06: holds CASE ledger reads (a reconciliation's last read before its claim) while test/view-hold exists, so concurrent callers are both parked after all their reads. */
+  override async view() {
+    const v = await super.view();
+    if (v.id.startsWith("case-") && await this.env.MIRA_FILES.head("test/view-hold")) {
+      // The read has happened; its reply is delayed (in flight) until the test releases it.
+      await this.env.MIRA_FILES.put(`test/view-held/${crypto.randomUUID()}`, "1");
+      while (await this.env.MIRA_FILES.head("test/view-hold")) await new Promise((r) => setTimeout(r, 25));
+    }
+    return v;
+  }
+  override async reconcile(a: Parameters<RealCaseLedger["reconcile"]>[0]) {
+    if ((await super.view()).id.startsWith("case-") && await this.env.MIRA_FILES.head(`test/reconcile-fail/${a.runId}`)) throw new Error("injected interruption");
+    return super.reconcile(a);
+  }
   async testStoreLegacyProposal(runId: string, brief: Record<string, unknown>) {
     const entries = await this.ctx.storage.get<{ runId: string; files: unknown[] }[]>("document-proposals") ?? [];
     const prior = entries.find((entry) => entry.runId === runId);
@@ -24,6 +39,28 @@ export class CaseLedger extends RealCaseLedger {
     const sha256 = await sha256Hex(new TextEncoder().encode(JSON.stringify(content)));
     await this.ctx.storage.put("document-proposals", entries.map((entry) => entry.runId === runId ? { ...content, sha256 } : entry));
     return sha256;
+  }
+}
+
+/**
+ * TEST-ONLY organization store stand-in for the Product Think path (PF-03, PF-07): records every agentAccess and recordAgentUse call and
+ * refuses agentAccess from the Nth call on when configured. Holds no organization data.
+ */
+export class FakeOrganization extends DurableObject<Env> {
+  async #log() { return (await this.ctx.storage.get<unknown[]>("log")) ?? []; }
+  async #push(x: unknown) { await this.ctx.storage.put("log", [...await this.#log(), x]); }
+  async configure(c: { refuseFrom?: number | null }) { await this.ctx.storage.put("refuseFrom", c.refuseFrom ?? null); return true; }
+  async calls() { return this.#log(); }
+  async agentAccess(_userId: string, _conversationId: string, use: { purpose: string; sources?: unknown[]; audit?: boolean }) {
+    const n = ((await this.ctx.storage.get<number>("n")) ?? 0) + 1;
+    await this.ctx.storage.put("n", n);
+    await this.#push({ call: "agentAccess", n, purpose: use.purpose, audit: !!use.audit });
+    const from = await this.ctx.storage.get<number | null>("refuseFrom");
+    return from && n >= from ? { ok: false as const, reason: "access to a source of this conversation was removed" } : { ok: true as const, versionIds: [], execGen: 0 };
+  }
+  async recordAgentUse(_userId: string, _conversationId: string, use: { purpose: string; kind: string; sources: { key: string; sha256: string }[] }) {
+    await this.#push({ call: "recordAgentUse", kind: use.kind, keys: use.sources.map((s) => s.key) });
+    return { recorded: use.sources.length };
   }
 }
 
@@ -378,6 +415,22 @@ export default {
       }
       case "case": { const c = env.CaseLedger.getByName(id); if (body.create) await c.create(id, "t"); return j(await c.view()); }
       case "ledger": return j(await env.CaseLedger.getByName(id).view());
+      // Test-only Product case (tenant) with registry-style sources under the organization prefix, and the organization stand-in.
+      case "org-case": { const c = env.CaseLedger.getByName(id); await c.create(id, "t", { tenant: body.tenant as never }); return j(await c.view()); }
+      case "org-file": {
+        const f = body as { name: string; text?: string; base64?: string; role?: string };
+        const bytes = f.text !== undefined ? new TextEncoder().encode(f.text) : Uint8Array.from(atob(String(f.base64)), (v) => v.charCodeAt(0));
+        const key = `org/o-1/d/${f.name}`;
+        await env.MIRA_FILES.put(key, bytes);
+        return j(await env.CaseLedger.getByName(id).addProductFile({ name: f.name, key, size: bytes.byteLength, sha256: await sha256Hex(bytes), role: (f.role ?? "reference") as never }));
+      }
+      case "org": { const o = (env as unknown as { MiraOrganization: DurableObjectNamespace<FakeOrganization> }).MiraOrganization.getByName(id) as unknown as Record<string, (...x: unknown[]) => Promise<unknown>>;
+        return j(await o[u.searchParams.get("m")!]!(...((body.args as unknown[]) ?? []))); }
+      case "view-hold": {
+        if (body.on) await env.MIRA_FILES.put("test/view-hold", "1"); else await env.MIRA_FILES.delete("test/view-hold");
+        return j((await env.MIRA_FILES.list({ prefix: "test/view-held/" })).objects.length);
+      }
+      case "reconcile-fail": { if (body.on) await env.MIRA_FILES.put(`test/reconcile-fail/${id}`, "1"); else await env.MIRA_FILES.delete(`test/reconcile-fail/${id}`); return j(true); }
       // Test-only: apply a paired reconciliation to ONE ledger, as an interrupted ProjectAgent.reconcileRequest leaves it (PF-06).
       case "ledger-reconcile": return j(await env.CaseLedger.getByName(id).reconcile({ ...(body as { runId: string; costUsd: number; reason: string; evidence: string }), runActive: false, paired: true }));
       case "ledger-proposal": return j(await (env.CaseLedger.getByName(id) as unknown as CaseLedger).testStoreLegacyProposal(String(body.runId), body.brief as Record<string, unknown>));

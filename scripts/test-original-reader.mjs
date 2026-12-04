@@ -82,8 +82,9 @@ function reader({ image = approvedImage, inspectedImage = image, toolchainHashes
       : { runs: [run] } }) };
     env.MiraOrganization = { getByName: () => ({
       readerAccess: async () => ({ ok: true, versionId: "v-1" }),
-      agentAccess: async (...a) => { product.checks.push(a[2]?.purpose); if (product.hold && product.checks.length >= product.holdAt) await product.hold; return { ok: true }; },
-      recordAgentUse: async (...a) => { product.uses.push(a[2]?.kind); return { recorded: 1 }; } }) };
+      agentAccess: async (...a) => { product.checks.push(a[2]?.purpose); if (product.hold && product.checks.length >= product.holdAt) await product.hold;
+        return product.revokeAfterUse && product.uses.length ? { ok: false, reason: "access to a source of this conversation was removed" } : { ok: true }; },
+      recordAgentUse: async (...a) => { product.uses.push(a[2]?.kind); if (product.useHold) await product.useHold; return { recorded: 1 }; } }) };
   }
   if (preflightFiles) Object.assign(env, modeVars("echo"), {
     MIRA_ORIGINAL_READER_PREFLIGHT_CASE_ID: caseId, ...preflightFlags,
@@ -535,4 +536,42 @@ test("CV-03 adjacent: an authorized product read completes and records the read 
   const outcome = await r.agent.readOriginalForTurn(r.request);
   assert.equal(outcome.reading?.text, "synthetic", JSON.stringify(outcome));
   assert.deepEqual(product.uses, ["read"]); assert.ok(product.checks.length >= 3 && product.checks.every((c) => c === "reader.check"));
+});
+
+// N-03 (targeted verification of 369f37d): the post-parser audit RPC (recordAgentUse) is part of the bounded lifecycle. After it,
+// authorization, deadline, closure, cancellation and the lease are decided again before a reading is returned.
+const auditHeld = (extra = {}) => { const p = gate(); const product = { checks: [], uses: [], useHold: p.promise, ...extra }; return { ...reader({ product }), product, open: p.open }; };
+
+test("N-03: a revocation committed while the audit RPC is pending: no reading is returned", { timeout: 4000 }, async () => {
+  const r = auditHeld({ revokeAfterUse: true });
+  const pending = r.agent.readOriginalForTurn(r.request);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.deepEqual(r.product.uses, ["read"], "the audit is pending");
+  r.open();
+  const outcome = await pending;
+  assert.equal(outcome.reading, undefined, "a reading was returned after the revocation");
+  assert.match(outcome.error ?? "", /authorization|removed/, JSON.stringify(outcome)); // executed: the parser ran; the reading is withheld
+});
+
+test("N-03: the deadline expires while the audit RPC is pending: bounded, no reading", { timeout: 4000 }, async () => {
+  const r = auditHeld();
+  r.request.deadlineAt = Date.now() + 500;
+  const keepAlive = setTimeout(() => {}, 4000);
+  try {
+    const startedAt = Date.now();
+    const outcome = await r.agent.readOriginalForTurn(r.request);
+    assert.ok(Date.now() - startedAt < 1200, "bounded by the remaining deadline, not by the audit RPC");
+    assert.equal(outcome.reading, undefined); assert.match(outcome.error ?? "", /deadline|turn has ended/, JSON.stringify(outcome)); assert.equal(outcome.readerClosed, true);
+    r.open();
+  } finally { clearTimeout(keepAlive); }
+});
+
+test("N-03: the turn closes while the audit RPC is pending: no reading", { timeout: 4000 }, async () => {
+  const r = auditHeld();
+  const pending = r.agent.readOriginalForTurn(r.request);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  await r.agent.stopOriginalReader(runId);
+  r.open();
+  const outcome = await pending;
+  assert.equal(outcome.reading, undefined); assert.equal(outcome.readerClosed, true, JSON.stringify(outcome));
 });

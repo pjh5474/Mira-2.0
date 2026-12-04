@@ -3,6 +3,7 @@ import { ProjectAgent } from "./agents/project-agent";
 import { checkGate } from "./runtime/gate";
 import { isTerminal, paidStartRefusal } from "./runtime/lifecycle";
 import type { RunRecord } from "./tasks/types";
+import { reconcileRun } from "./studio/ledger-core";
 import { ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId } from "./runtime/original-reader-preflight";
 import { adminAuthorized, studioAuthorized } from "./studio/auth";
 import { handleStudio } from "./studio/api";
@@ -67,8 +68,25 @@ async function legacyRun(env: Env, runId: string): Promise<RunRecord | null | "u
  * its dispatch authority is irrevocably withdrawn (withdrawDispatch), because the reservation is committed before the agent writes its
  * record. Unknown (unreachable) is treated as possibly active.
  */
-async function writerMayRun(env: Env, runId: string): Promise<boolean> {
-  try { return (await env.DocumentAgent.getByName(runId).withdrawDispatch()).state === "active"; } catch { return true; }
+async function writerMayRun(env: Env, caseId: string, runId: string): Promise<boolean> {
+  try { const { state } = await env.DocumentAgent.getByName(runId).withdrawDispatch({ caseId, runId }); return state !== "withdrawn" && state !== "terminal"; }
+  catch { return true; } // unreachable, or a mismatch: possibly active, never reconciled
+}
+/**
+ * N-02: a Writer recovery request is validated BEFORE any irreversible step (the dispatch withdrawal): the named case's ledger must hold
+ * this run as a Writer entry, and the reconciliation must be valid and needed for it (the ledger's own rule, evaluated on a copy with
+ * the run treated as inactive). Returns the refusal (no mutation has happened) or null.
+ */
+async function writerRecoveryRefusal(env: Env, a: { caseId: string; runId: string; costUsd: number; reason: string; evidence: string }): Promise<Response | null> {
+  const view = await env.CaseLedger.getByName(a.caseId).view().catch(() => null);
+  if (!view) return json({ ok: false, reason: "ledger_unavailable" }, 503);
+  const entry = view.runs.find((r) => r.runId === a.runId);
+  if (!entry) return json({ ok: false, reason: "unknown_run" }, 409);
+  if (entry.role !== "writer") return json({ ok: false, reason: "not_a_writer_entry" }, 409);
+  const dry = reconcileRun(structuredClone(view), { ...a, runActive: false }, Date.now());
+  if (!dry.ok) return json({ ok: false, reason: dry.reason }, 409);
+  if (!dry.applied) return json({ ok: true, applied: false, record: dry.record }, 200); // already reconciled with this amount: nothing to do
+  return null;
 }
 /** The refusal for an operator route that touches these ids, or null when none of them is (or may be) product content. */
 async function operatorRefusal(env: Env, ids: { caseId?: string; runId?: string }, hidden: Response): Promise<Response | null> {
@@ -226,8 +244,12 @@ export default {
       // PF-06: product cases are reconciled only through /api/admin/product/recovery (metadata only); Think entries only through the paired route.
       const refused = await operatorRefusal(env, { caseId: b.caseId, runId: b.runId }, json({ error: "unknown case" }, 404));
       if (refused) return refused;
-      // CV-02: an absent record is not proof of inactivity: dispatch authority is withdrawn first; unreachable counts as possibly active.
-      const runActive = await writerMayRun(env, b.runId);
+      // N-02: the booking and the input are validated first; CV-02: then an absent record's dispatch authority is withdrawn (bound to this
+      // case and run); unreachable counts as possibly active.
+      const input = { caseId: b.caseId, runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? "") };
+      const invalid = await writerRecoveryRefusal(env, input);
+      if (invalid) return invalid;
+      const runActive = await writerMayRun(env, b.caseId, b.runId);
       try {
         const r = await env.CaseLedger.getByName(b.caseId).reconcile({ runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? ""), runActive });
         return json(r, r.ok ? 200 : 409);
@@ -345,9 +367,12 @@ export default {
       if (!UUID.test(b.runId)) return json({ error: "runId must be a Writer run id or think-<uuid>" }, 400);
       const rec = await env.DocumentAgent.getByName(b.runId).status().catch(() => undefined);
       if (rec && rec.caseId !== b.caseId) return json({ error: "run does not belong to this case" }, 409);
+      // N-02: nothing irreversible before the booking and the input are validated against THIS case's ledger.
+      const invalid = await writerRecoveryRefusal(env, { caseId: b.caseId, ...input });
+      if (invalid) { const d = await invalid.json() as Record<string, unknown>; return json({ ...d, kind: "writer" }, invalid.status); }
       // CV-02: a booked run without a record may still be dispatched (the reservation precedes the record): its dispatch authority is
-      // withdrawn irrevocably before anything is reconciled; an existing record must be terminal.
-      const runActive = rec === undefined ? true : await writerMayRun(env, b.runId);
+      // withdrawn irrevocably (bound to this case and run) before anything is reconciled; an existing record must be terminal.
+      const runActive = rec === undefined ? true : await writerMayRun(env, b.caseId, b.runId);
       const r = await env.CaseLedger.getByName(b.caseId).reconcile({ ...input, runActive }).catch(() => ({ ok: false as const, reason: "ledger_unavailable" }));
       return json(r.ok ? { ok: true, kind: "writer", applied: r.applied, record: r.record } : { ok: false, kind: "writer", reason: r.reason }, r.ok ? 200 : 409);
     }

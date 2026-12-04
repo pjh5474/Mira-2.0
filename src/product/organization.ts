@@ -8,7 +8,7 @@ import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -40,6 +40,11 @@ const MIGRATIONS: string[][] = [[
   // effective again. Removal ends them; this clears the ones left behind by the earlier implementation, in the migration transaction.
   "DELETE FROM project_members WHERE user_id IN (SELECT user_id FROM members WHERE status = 'removed')",
   "DELETE FROM site_assignments WHERE user_id IN (SELECT user_id FROM members WHERE status = 'removed')"
+], [
+  // v5 (additive, PF-03): the conversation's execution-authorization generation. It increases, in the same transaction, whenever its
+  // owner loses execution.approve in its project; a Writer admitted under an earlier generation can never continue (revoke-then-restore
+  // included), while a NEW approval after restoration gets the new generation.
+  "ALTER TABLE conversations ADD COLUMN exec_gen INTEGER NOT NULL DEFAULT 0"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -296,7 +301,11 @@ export class OrganizationStore extends DurableObject<Env> {
     // CV-01: a role change never carries unblinded access forward (a site-limited unblinded member promoted to a project-wide role would
     // otherwise see blinded material across sites without anyone granting it); the unblinding authority grants it again explicitly.
     const clearsUnblinded = !!before?.unblinded && role !== null && before.role !== role;
+    // PF-03: losing execution.approve (role change or removal from the project) durably invalidates every Writer authorization of this
+    // user's conversations in this project, even if assistant and source access remain.
+    const losesExecution = !!before && projectAllows(before.role as ProjectRole, "execution.approve") && !(role !== null && projectAllows(role, "execution.approve"));
     this.ctx.storage.transactionSync(() => {
+      if (losesExecution) this.#sql("UPDATE conversations SET exec_gen = exec_gen + 1 WHERE user_id = ? AND project_id = ?", userId, projectId);
       if (role === null) {
         this.#sql("DELETE FROM project_members WHERE project_id = ? AND user_id = ?", projectId, userId);
         this.#sql("DELETE FROM site_assignments WHERE user_id = ? AND site_id IN (SELECT id FROM sites WHERE project_id = ?)", userId, projectId);
@@ -305,7 +314,7 @@ export class OrganizationStore extends DurableObject<Env> {
           ON CONFLICT(project_id, user_id) DO UPDATE SET role = excluded.role, unblinded = CASE WHEN project_members.role = excluded.role THEN project_members.unblinded ELSE 0 END`,
           projectId, userId, role, actor, Date.now());
       }
-      this.#audit(actor, "project.member", projectId, userId, { role, ...(clearsUnblinded ? { unblindedCleared: true } : {}) });
+      this.#audit(actor, "project.member", projectId, userId, { role, ...(clearsUnblinded ? { unblindedCleared: true } : {}), ...(losesExecution ? { executionInvalidated: true } : {}) });
       this.#lockRevoked(userId);
     });
     return { ok: true as const };
@@ -601,8 +610,8 @@ export class OrganizationStore extends DurableObject<Env> {
    * "writer.continue" is the running Writer's periodic check (its guard): a refusal cancels the run (PF-03).
    */
   async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
-    sources?: { key: string; sha256: string }[]; audit?: boolean }): Promise<{ ok: true; versionIds: string[] } | { ok: false; reason: string }> {
-    const c = this.#one<{ id: string; project_id: string; user_id: string; status: string }>("SELECT id, project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
+    sources?: { key: string; sha256: string }[]; audit?: boolean; execGen?: number }): Promise<{ ok: true; versionIds: string[]; execGen: number } | { ok: false; reason: string }> {
+    const c = this.#one<{ id: string; project_id: string; user_id: string; status: string; exec_gen: number }>("SELECT id, project_id, user_id, status, exec_gen FROM conversations WHERE id = ?", conversationId);
     if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };
     const revoked = this.#revocation(c);
     if (revoked) { this.#lock(c, revoked); return { ok: false, reason: revoked }; }
@@ -611,6 +620,8 @@ export class OrganizationStore extends DurableObject<Env> {
     if ((use.purpose === "writer.admit" || use.purpose === "writer.stage" || use.purpose === "writer.continue") && !projectAllows(member.role, "execution.approve")) {
       return { ok: false, reason: "execution approval permission was removed" };
     }
+    // PF-03: a Writer (or its delivery) admitted under an earlier execution-authorization generation never continues.
+    if (use.execGen !== undefined && use.execGen !== Number(c.exec_gen)) return { ok: false, reason: "execution authorization was withdrawn after this run was approved" };
     const versionIds: string[] = [];
     for (const source of use.sources ?? []) {
       const v = this.#one<{ id: string }>(`SELECT v.id FROM versions v JOIN conversation_sources s ON s.version_id = v.id
@@ -623,7 +634,7 @@ export class OrganizationStore extends DurableObject<Env> {
         .filter((v) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v)?.blinded);
       for (const v of blinded) this.#audit(userId, "blinded.access_authorized", c.project_id, v, { purpose: use.purpose, conversationId });
     }
-    return { ok: true, versionIds };
+    return { ok: true, versionIds, execGen: Number(c.exec_gen) };
   }
   /**
    * PF-07: the record of an agent's ACTUAL use of blinded source versions, made by the agent after it happened: "staged" (the bytes were

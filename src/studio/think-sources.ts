@@ -93,6 +93,21 @@ const withDesignation = <T extends object>(designated: Set<string>, name: string
   designated.has(name) ? { ...entry, designated: true as const } : entry;
 
 export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace, caseId: string, runId: string, snapshot: WorkspaceSnapshot) {
+  return (await stageWorkspaceSourcesChecked(env, workspace, caseId, runId, snapshot)).catalog;
+}
+
+/**
+ * Stages the readable sources and returns the catalog together with the identities ACTUALLY placed in the workspace (PF-07: only these may
+ * be recorded as staged; an original that is opened later through the Reader is not staged here). PF-03: `recheck` (product turns) is the
+ * current authorization, called before each source is read and again after the read, before its text crosses into the workspace; a
+ * refusal stops the staging (sources staged before it stay staged and are returned in the error's `staged`).
+ */
+export async function stageWorkspaceSourcesChecked(env: Env, workspace: ThinkWorkspace, caseId: string, runId: string, snapshot: WorkspaceSnapshot,
+  recheck?: () => Promise<void>): Promise<{ catalog: WorkspaceSource[]; staged: { key: string; sha256: string }[] }> {
+  const staged: { key: string; sha256: string }[] = [];
+  try { return { catalog: await stage(), staged }; }
+  catch (e) { throw Object.assign(e as Error, { staged }); }
+  async function stage() {
   const root = timelineRoot(runId);
   const catalog = workspaceCatalog(snapshot);
   await workspace.fs.mkdir(root, { recursive: true });
@@ -103,13 +118,16 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
     if (!file.key.startsWith(snapshot.inputPrefix ?? `studio/${caseId}/inputs/`) || (rep && !rep.key.startsWith(`studio/${caseId}/representations/`))) {
       throw new Error("invalid case source");
     }
+    await recheck?.();
     if (rep && (await env.MIRA_FILES.head(file.key))?.size !== file.size) throw new Error("original source is unavailable");
     const object = await env.MIRA_FILES.get(rep?.key ?? file.key);
     if (!object || object.size !== (rep?.size ?? file.size)) throw new Error("registered reading bytes are unavailable");
     const bytes = await object.arrayBuffer();
     const value = decodeSourceText(bytes);
     if (await digest(bytes) !== (rep?.sha256 ?? file.sha256) || value.issue) throw new Error("registered reading bytes are invalid");
+    await recheck?.();
     await workspace.fs.writeFile(`${root}/${info.alias}`, value.text);
+    staged.push({ key: file.key, sha256: file.sha256 });
   }
   // One compact JSON object per source line keeps a full case catalog within the native read tool's 120-line window.
   const entries = catalog.map((info) => JSON.stringify(info.alias ? { ...info, path: info.alias } : info));
@@ -117,6 +135,7 @@ export async function stageWorkspaceSources(env: Env, workspace: ThinkWorkspace,
     ...(snapshot.designated?.length ? [`"designation":${JSON.stringify(DESIGNATION_NOTE)},`] : []),
     `"sources":[`, ...entries.map((entry, i) => entry + (i < entries.length - 1 ? "," : "")), "]}"].join("\n"));
   return catalog;
+  }
 }
 
 export const workspaceSnapshot = async (bucket: R2Bucket, { id, title, files, tenant }: CaseState, originals = false): Promise<WorkspaceSnapshot> => ({

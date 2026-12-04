@@ -334,10 +334,12 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     // (PF-08): template, inputs, required content, effective instructions, model, runtime and limits, by digest. A Think turn can never
     // supply it. Authorization is re-checked immediately before the reservation and after dispatch (PF-03).
     const x = (await req.json().catch(() => null)) as { sha256?: string; reviewed?: boolean; confirmPaid?: boolean; retryFrom?: string; contractSha256?: string } | null;
+    let execGen: number | undefined;
     const ctx: Omit<ProductCaseContext, "productCase"> = { approver: userId, authorize: async (stage) => {
-      const r = await org.agentAccess(userId, conversationId, { purpose: stage === "admit" ? "writer.admit" : "delivery" });
+      const r = await org.agentAccess(userId, conversationId, { purpose: stage === "admit" ? "writer.admit" : "delivery", ...(stage === "dispatched" && execGen !== undefined ? { execGen } : {}) });
+      if (r.ok && stage === "admit") execGen = r.execGen;
       return r.ok ? null : r.reason;
-    } };
+    }, executionGeneration: () => execGen };
     const res = await engine(env, url, caseId, "POST", `/document-production/${subId}`, { sha256: x?.sha256, reviewed: x?.reviewed === true, confirmPaid: x?.confirmPaid === true,
       ...(typeof x?.retryFrom === "string" ? { retryFrom: x.retryFrom } : {}), ...(typeof x?.contractSha256 === "string" ? { contractSha256: x.contractSha256 } : {}) }, ctx);
     const data = await res.clone().json().catch(() => ({})) as { runId?: string; duplicate?: boolean; needsConfirmation?: boolean; reason?: string; error?: string };

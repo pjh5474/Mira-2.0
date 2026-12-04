@@ -15,7 +15,7 @@
 // The deployment is `wrangler deploy --env dev` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { accountingRuns, emergencyEcho, localTarget, modeVars, openRuns, productConfigIssues, PRODUCT_MODES, targetCompatibility, verifyMode } from "./lib/mode-vars.mjs";
+import { accountingRuns, classifyTarget, emergencyEcho, localTarget, modeVars, openRuns, productConfigIssues, PRODUCT_MODES, targetCompatibility, verifyMode } from "./lib/mode-vars.mjs";
 
 const BASE = process.env.MIRA_BASE || "https://mira-dev.warwarsn.workers.dev";
 const [cmd, ...flags] = process.argv.slice(2);
@@ -57,16 +57,28 @@ async function verify(mode, expect) {
  * admin token there with 404); its activity inventory is then required (metadata only), including from older Product implementations that
  * report no isolation level: a missing inventory is never read as inactivity.
  */
+/** The target's current deployment, from wrangler for the SAME environment `deploy()` changes (`--env dev`); null when unreadable. */
+function targetDeployment() {
+  const r = spawnSync("npx", ["wrangler", "deployments", "status", "--env", "dev", "--json"], { encoding: "utf8", shell: true });
+  if (r.status !== 0) return null;
+  try { return JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))); } catch { return null; }
+}
 async function productState() {
   const headers = { authorization: `Bearer ${admin()}` };
-  let probe;
-  try { probe = await fetch(BASE + "/api/app/me", { signal: AbortSignal.timeout(15_000), headers }); } catch { return { productCapable: null }; }
-  if (probe.status === 404) return { productCapable: false };
+  // PF-11: the inspected host must be the deployment target (bound by version identity), and "no Product" needs positive evidence.
+  let probe, status;
+  try {
+    status = await get("/api/studio/status");
+    const p = await fetch(BASE + "/api/app/me", { signal: AbortSignal.timeout(15_000), headers });
+    probe = { status: p.status, body: await p.json().catch(() => null) };
+  } catch { return { productCapable: null, problems: ["the target could not be inspected"] }; }
+  const cls = classifyTarget({ deployment: targetDeployment(), status, appProbe: probe });
+  if (cls.productCapable !== true) return cls;
   const r = await fetch(BASE + "/api/admin/product/activity", { signal: AbortSignal.timeout(30_000), headers }).catch(() => null);
   const body = r ? await r.json().catch(() => null) : null;
   // Only a 200 inventory counts; any other answer is kept for its problems and marked incomplete.
   const inventory = r?.status === 200 ? body : body && typeof body === "object" ? { ...body, complete: false } : null;
-  return { productCapable: true, inventory, inventoryStatus: r?.status ?? null };
+  return { productCapable: true, inventory, inventoryStatus: r?.status ?? null, problems: [] };
 }
 /** PF-11: the pre-deployment compatibility decision for this checkout against the environment; refuses (exit 1) before any deploy. */
 async function preflight() {

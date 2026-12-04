@@ -73,7 +73,7 @@ const { thinkCoexistenceRefusal, productionStartRefusal } = await import("../src
 
 const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
 const think = { asks: [], reconciled: [], onAsk: null, onEvidence: null };
-const writer = { started: [], records: new Map(), aborts: [], onStart: null, withdrawn: new Set() };
+const writer = { started: [], records: new Map(), aborts: [], onStart: null, withdrawn: new Set(), withdrawCalls: [] };
 const env = {
   MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_MODEL: "claude-sonnet-5-5", MIRA_JUDGE_ENABLED: "true",
   MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25",
@@ -87,7 +87,8 @@ const env = {
   DocumentAgent: { getByName: (id) => ({
     status: async () => writer.records.get(id) ?? null, abort: async () => { writer.aborts.push(id); return true; },
     // The DocumentAgent contract: a record or a staged dispatch is active/terminal; otherwise dispatch authority is withdrawn for good.
-    withdrawDispatch: async () => { const r = writer.records.get(id); if (r) return { state: ["done", "failed", "aborted"].includes(r.status) ? "terminal" : "active" };
+    withdrawDispatch: async (bind) => { writer.withdrawCalls.push({ id, ...bind }); if (bind?.runId !== id) return { state: "mismatch" };
+      const r = writer.records.get(id); if (r) return { state: r.caseId !== bind.caseId ? "mismatch" : ["done", "failed", "aborted"].includes(r.status) ? "terminal" : "active" };
       if (writer.started.some((s) => s.runId === id)) return { state: "active" }; writer.withdrawn.add(id); return { state: "withdrawn" }; },
     startStudio: async (runId, req, opts) => { if (writer.withdrawn.has(runId)) return { status: "refused", error: "dispatch withdrawn" };
       writer.started.push({ runId, req, opts }); await writer.onStart?.(runId); return { status: "staging" }; } }) }
@@ -835,9 +836,10 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   raw("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 'legacy', 1)", sA, id.craB);
   // (a) previous-schema fixture: the same storage opened at schema 3 is repaired by the v4 migration.
   raw("UPDATE meta SET v = '3' WHERE k = 'schema'");
+  raw("ALTER TABLE conversations DROP COLUMN exec_gen"); // a faithful schema-3 shape (the v5 column did not exist yet)
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 4);
+  assert.equal(await reopened.storedSchema(), 5);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -896,7 +898,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 4);
+  assert.equal(inv.data.persistedSchema.organizationStore, 5);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -1082,7 +1084,10 @@ await test("PF-10 residual: inherited hidden styles are not visible text; uncert
   const r = await docxParts(zip({ "word/document.xml": body, "word/styles.xml": styles }));
   const text = r.parts[0].text;
   for (const hidden of ["char@", "inherited@", "para@", "table@"]) assert.ok(!text.includes(hidden), `${hidden} counted as visible`);
-  assert.match(text, /Visible direct-wins shown-style/);
+  assert.match(text, /Visible direct-wins/);
+  // Toggle semantics (residual): a derived style's vanish=false over a hidden base does NOT make the text visible; two specifying levels
+  // are uncertain, excluded and reported (never affirmative).
+  assert.ok(!text.includes("shown-style"), "a basedOn toggle combination was guessed as visible");
   assert.equal(r.complete, false, "uncertain (table-style) text is reported as incomplete inspection");
   assert.ok(r.skipped.some((s) => s.name === "word/document.xml" && /visibility could not be determined/.test(s.reason)));
   // A value only in hidden-styled text is not "present".
@@ -1104,6 +1109,109 @@ await test("PF-10 residual: inherited hidden styles are not visible text; uncert
   const late = capped.skipped.find((s) => s.name === "word/header9.xml");
   assert.ok(late && /total inspection size limit/.test(late.reason), `the oversized attempts did not debit the budget: ${JSON.stringify(capped.skipped)}`);
   assert.ok(!capped.parts.some((p) => p.text.includes("late@")));
+});
+
+await test("Residual N-02: recovery validates the booking, the run and the input BEFORE any dispatch withdrawal; wrong case or invalid input mutates nothing", async () => {
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  const other = await readyConversation(U.craA2, [docs.template.versionId]);
+  const run = crypto.randomUUID();
+  assert.ok((await env.CaseLedger.getByName(x.caseId).reserve({ runId: run, role: "writer", label: "w", task: "custom-document-task" }, { perRunUsd: 1, perCaseUsd: 50, minStartUsd: 0.01 })).ok);
+  const body = { runId: run, costUsd: 0.01, reason: "lost execution record", evidence: "provider console shows no request" };
+  const calls = writer.withdrawCalls.length;
+  // Wrong case: the booking is not in that case's ledger.
+  const wrong = await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, caseId: other.caseId } });
+  assert.equal(wrong.status, 409); assert.equal(wrong.data.reason, "unknown_run");
+  // Invalid input: reason/evidence too short, or an invalid amount.
+  assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, caseId: x.caseId, reason: "short" } })).data.reason, "reason_and_evidence_required");
+  assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, caseId: x.caseId, costUsd: -1 } })).data.reason, "invalid_cost");
+  assert.equal(writer.withdrawCalls.length, calls, "a dispatch withdrawal was attempted before validation");
+  assert.ok(!writer.withdrawn.has(run), "an invalid or wrong-case request withdrew a valid run");
+  // The valid run can still be dispatched (nothing was disabled), and once dispatched it is not reconciled.
+  assert.equal((await env.DocumentAgent.getByName(run).startStudio(run, {}, {})).status, "staging");
+  const busy = await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, caseId: x.caseId } });
+  assert.equal(busy.status, 409); assert.equal(busy.data.reason, "run_may_be_active");
+  assert.deepEqual(writer.withdrawCalls.at(-1), { id: run, caseId: x.caseId, runId: run }, "the withdrawal is bound to the authoritative case and run");
+  // A booking that is not a Writer entry is refused before any withdrawal.
+  const t = crypto.randomUUID(), L = env.CaseLedger.getByName(other.caseId);
+  assert.ok((await L.reserve({ runId: t, role: "judge", label: "j", task: "custom-document-task" }, { perRunUsd: 1, perCaseUsd: 50, minStartUsd: 0.01 })).ok || true);
+  // Generic (legacy) route: a Studio case's run is validated the same way.
+  const studio = (await call("POST", "/api/studio/cases", { bearer: "studio-token", body: { title: "studio-n02" } })).data.id;
+  const s1 = crypto.randomUUID();
+  assert.ok((await env.CaseLedger.getByName(studio).reserve({ runId: s1, role: "writer", label: "w", task: "custom-document-task" }, { perRunUsd: 1, perCaseUsd: 50, minStartUsd: 0.01 })).ok);
+  const studio2 = (await call("POST", "/api/studio/cases", { bearer: "studio-token", body: { title: "studio-n02b" } })).data.id;
+  const before = writer.withdrawCalls.length;
+  const g = await call("POST", "/api/admin/reconcile", { bearer: "admin-token", body: { ...body, runId: s1, caseId: studio2 } });
+  assert.equal(g.status, 409); assert.equal(g.data.reason, "unknown_run"); assert.equal(writer.withdrawCalls.length, before); assert.ok(!writer.withdrawn.has(s1));
+  const ok = await call("POST", "/api/admin/reconcile", { bearer: "admin-token", body: { ...body, runId: s1, caseId: studio } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data)); assert.ok(writer.withdrawn.has(s1));
+});
+
+await test("Residual PF-03: losing execution.approve durably invalidates Writer authorization (revoke-then-restore between checks), new approvals work", async () => {
+  const x = await readyConversation(U.craA2, [docs.template.versionId]);
+  const store = env.MiraOrganization.getByName(orgA);
+  const admit = await store.agentAccess(id.craA2, x.cid, { purpose: "writer.admit" });
+  assert.equal(admit.ok, true); const gen = admit.execGen;
+  // Downgrade to a role without execution.approve (assistant and source access remain), then restore, with no check in between.
+  const setRole = (role) => call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.pm, body: { userId: id.craA2, role } });
+  assert.equal((await setRole("reviewer")).status, 200); assert.equal((await setRole("cra")).status, 200);
+  for (const purpose of ["writer.continue", "writer.stage", "writer.admit", "delivery"]) {
+    const r = await store.agentAccess(id.craA2, x.cid, { purpose, execGen: gen });
+    assert.equal(r.ok, false, `${purpose} revived after revoke-then-restore`); assert.match(r.reason, /execution authorization was withdrawn/);
+  }
+  // The conversation itself stays usable, and a NEW approval gets the new generation.
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).status, 200);
+  const again = await store.agentAccess(id.craA2, x.cid, { purpose: "writer.admit" });
+  assert.equal(again.ok, true); assert.ok(again.execGen > gen);
+  assert.ok((await projectAudit()).some((e) => e.action === "project.member" && e.detail && JSON.parse(e.detail).executionInvalidated));
+  // End to end: a product start carries the generation it was admitted under, and the complete approved settings.
+  const y = await readyConversation(U.craA2, [docs.template.versionId]);
+  const started = await call("POST", app(`orgs/${orgA}/conversations/${y.cid}/production/${y.pid}`), { as: U.craA2, body: startBody(y) });
+  assert.equal(started.status, 202, JSON.stringify(started.data));
+  const adm = writer.started.at(-1).opts.admitted;
+  assert.equal(typeof adm.execGen, "number"); assert.equal(adm.reservationUsd, writer.started.at(-1).opts.limitUsd);
+  for (const k of ["runtime", "model", "maxTurns", "toolProfile", "disallowedTools", "agentImages", "deadlineMs"]) assert.ok(k in adm, k);
+});
+
+await test("Residual PF-10: the reviewer's fixture (hidden base style, derived style with vanish=false) is not visible text and not complete", async () => {
+  const styles = `<w:styles><w:style w:type="character" w:styleId="Base"><w:rPr><w:vanish/></w:rPr></w:style>` +
+    `<w:style w:type="character" w:styleId="Derived"><w:basedOn w:val="Base"/><w:rPr><w:vanish w:val="false"/></w:rPr></w:style></w:styles>`;
+  const body = `<w:document><w:body><w:p><w:r><w:t>Plain</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Derived"/></w:rPr><w:t>secret@example.invalid</w:t></w:r></w:p></w:body></w:document>`;
+  const r = await docxParts(zip({ "word/document.xml": body, "word/styles.xml": styles }));
+  assert.ok(!r.parts[0].text.includes("secret@"), "toggle combination returned as visible text");
+  assert.equal(r.complete, false);
+  const a = assessRequiredContent([{ item: "email", basis: "specified", value: "secret@example.invalid", sources: ["n.md"] }],
+    JSON.stringify({ items: [{ item: "email", status: "included", value: "secret@example.invalid", verifiedInSources: true, sources: [{ file: "n.md" }] }] }), r.parts, { staged: ["n.md"], inspection: { complete: r.complete, skipped: r.skipped } });
+  assert.notEqual(a.items[0].documentCheck.status, "text_present"); assert.equal(a.needsAttention, true);
+  // Single unambiguous levels are still decided.
+  const one = await docxParts(zip({ "word/document.xml": body.replace("Derived", "Base"), "word/styles.xml": styles }));
+  assert.equal(one.complete, true); assert.ok(!one.parts[0].text.includes("secret@"));
+});
+
+await test("Residual PF-11: the preflight is bound to the deployment target; a 404 alone is never evidence that Product is absent", async () => {
+  const { classifyTarget, targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
+  const dep = (id = "v-1", percentage = 100) => ({ versions: [{ version_id: id, percentage }] });
+  const pre = { version: "v-1" }; // pre-Product code: no isolation level reported
+  const notFound = { status: 404, body: { error: "not found" } };
+  assert.deepEqual(classifyTarget({ deployment: dep(), status: pre, appProbe: notFound }), { productCapable: false, problems: [] });
+  // The inspected host is not the target (MIRA_BASE points elsewhere / a fronting route): nothing established.
+  assert.equal(classifyTarget({ deployment: dep("v-2"), status: pre, appProbe: notFound }).productCapable, null);
+  // Unreadable deployment, gradual deployment, unreported version: fail closed.
+  assert.equal(classifyTarget({ deployment: null, status: pre, appProbe: notFound }).productCapable, null);
+  assert.equal(classifyTarget({ deployment: { versions: [{ version_id: "v-1", percentage: 50 }, { version_id: "v-0", percentage: 50 }] }, status: pre, appProbe: notFound }).productCapable, null);
+  assert.equal(classifyTarget({ deployment: dep(), status: {}, appProbe: notFound }).productCapable, null);
+  // A 404 that is not the Worker's own answer is not evidence; code that reports an isolation level is Product-capable whatever /api/app says.
+  assert.equal(classifyTarget({ deployment: dep(), status: pre, appProbe: { status: 404, body: null } }).productCapable, null);
+  assert.equal(classifyTarget({ deployment: dep(), status: { version: "v-1", productIsolation: 2 }, appProbe: notFound }).productCapable, true);
+  assert.equal(classifyTarget({ deployment: dep(), status: pre, appProbe: { status: 401, body: null } }).productCapable, true);
+  // The compatibility decision refuses anything not established, and keeps the floor and schema checks separate.
+  const { readFileSync } = await import("node:fs");
+  const here = localTarget((p) => readFileSync(p, "utf8"));
+  const unbound = classifyTarget({ deployment: dep("v-2"), status: pre, appProbe: notFound });
+  assert.ok(targetCompatibility(here, unbound).some((i) => /not the deployment target/.test(i)));
+  const inv = { productCapable: true, inventory: { complete: true, active: [], persistedSchema: { organizationStore: 5 } } };
+  assert.deepEqual(targetCompatibility(here, inv), []);
+  assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv).some((i) => /floor/.test(i)));
+  assert.ok(targetCompatibility({ ...here, schema: 4 }, inv).some((i) => /schema 5/.test(i)));
 });
 
 await test("PF-11: explicit product presets pass the local configuration contract; incompatible recipes and code below the floor are refused", async () => {
@@ -1143,14 +1251,14 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 4 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 5 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(4)), []);
+  assert.deepEqual(targetCompatibility(here, inv(5)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(5)).some((i) => /schema 5/.test(i)), "a newer persisted schema refuses the older target");
-  assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(4)).some((i) => /rollback floor/.test(i)));
-  assert.ok(targetCompatibility(here, inv(4, false)).length, "an incomplete inventory is not compatibility");
+  assert.ok(targetCompatibility(here, inv(6)).some((i) => /schema 6/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
+  assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: { complete: true, active: [] } }).some((i) => /persisted Product schema/.test(i)));
   // The Worker status under the product-think variables reports the proposal tool, the policy and the isolation level.

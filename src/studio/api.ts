@@ -27,6 +27,7 @@ import { startupBreakdown } from "../runtime/startup";
 import { checkDesignation, checkStagedSet, originOfKey, stagingCorrespondence, resolveOutputPlan, resolveProductionBinding, revisionOutputPlan, BLOCKING_CONFLICTS, REQUEST_ROLE, type Origin, type OutputPlan, type RunAudit } from "./output-binding";
 import { documentProductionEnabled, productionResult, productionRunId, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { requiredContentInstruction } from "./required-content";
+import { writerSettings, type WriterSettings } from "../runtime/writer-settings";
 import { caseInputPrefix, MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining, writerReservationUsd } from "./ledger-core";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -144,7 +145,9 @@ const TYPES: Record<string, string> = {
  * and again after the run was dispatched ("dispatched"); a non-null result refuses before anything is reserved, or cancels the dispatched
  * run (PF-03). `approver` is the product user whose confirmation admitted the run (PF-08).
  */
-export interface ProductCaseContext { productCase: string; approver?: string; authorize?: (stage: "admit" | "dispatched") => Promise<string | null> }
+export interface ProductCaseContext { productCase: string; approver?: string; authorize?: (stage: "admit" | "dispatched") => Promise<string | null>;
+  /** PF-03: the conversation's execution-authorization generation observed by the last successful "admit" (carried to the Writer). */
+  executionGeneration?: () => number | undefined }
 
 export async function handleStudio(req: Request, env: Env, url: URL, internal?: ProductCaseContext): Promise<Response> {
   // Routes match exact segments. An empty segment ("//" or a trailing "/") is malformed and never collapses into a valid route.
@@ -491,15 +494,17 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
       // (reservation_changed), and the Writer receives the admitted runtime, model, limit and deadline instead of reading its own.
       const live = env.MIRA_RUNTIME === "claude";
       const reservationUsd = writerReservationUsd(c, limits);
-      const admitted = { runtime: live ? "claude" as const : "echo" as const, model: live ? studioConfig(env).writerModel : null, deadlineMs: parseDeadlineMs(env.MIRA_RUN_DEADLINE_MIN) };
+      // The settings come from the ONE derivation the agent and its harness also use (runtime/writer-settings.ts).
+      const settings = writerSettings(env, "writer");
+      const admitted: AdmittedSettings = { ...settings, deadlineMs: parseDeadlineMs(env.MIRA_RUN_DEADLINE_MIN) };
       const contract = { schema: "mira.execution-contract/1", proposalId, proposalSha256: proposal.sha256, output: proposal.output, retryFrom: body.retryFrom ?? null,
         inputs: inputs.map((input) => ({ name: input.name, sha256: input.expectedSha256 ?? null, role: input.role ?? "", origin: input.origin ?? null })),
         template: boundTemplate ? { name: boundTemplate, sha256: bound.binding.templateSha256 ?? null } : null,
         requiredContent: proposal.requiredContent ?? null, requiredContentRationale: proposal.requiredContentRationale ?? null,
         instructions: writerInstructions,
         runtime: live ? "claude" : "echo", simulated: !live, model: live ? studioConfig(env).writerModel : null, paidExecution: studioConfig(env).paidExecution,
-        executionPolicy: executionPolicy(env), maxTurns: live ? studioConfig(env).maxTurns : null, toolProfile: live ? studioConfig(env).toolProfile : null,
-        agentImages: env.MIRA_AGENT_IMAGES ?? null, limits: { perRunUsd: limits.perRunUsd, perCaseUsd: limits.perCaseUsd },
+        executionPolicy: executionPolicy(env), maxTurns: settings.maxTurns, toolProfile: settings.toolProfile, disallowedTools: settings.disallowedTools,
+        agentImages: settings.agentImages, limits: { perRunUsd: limits.perRunUsd, perCaseUsd: limits.perCaseUsd },
         reservationUsd, runDeadlineMs: admitted.deadlineMs };
       const contractSha256 = await digest(new TextEncoder().encode(JSON.stringify(contract)).buffer as ArrayBuffer);
       if (preview) return json({ execution: { contract, sha256: contractSha256 } });
@@ -508,7 +513,7 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
           execution: { contract, sha256: contractSha256 } }, 409);
       }
       return startRun(env, L, c, limits, { role: "writer", task: "custom-document-task", instructions, inputs, writerInstructions,
-        ...(internal?.productCase === caseId ? { authorize: internal.authorize, approval: { by: internal.approver ?? null, contractSha256 },
+        ...(internal?.productCase === caseId ? { authorize: internal.authorize, executionGeneration: internal.executionGeneration, approval: { by: internal.approver ?? null, contractSha256 },
           ...(reservationUsd !== null ? { expectLimitUsd: reservationUsd } : {}), admitted } : {}),
         label: `document production from ${proposalId}`, parentRunId, confirmPaid: body.confirmPaid === true,
         runId, productionSha256: proposal.sha256, productionProposalId: proposalId, productionRetryFrom: body.retryFrom,
@@ -1000,6 +1005,7 @@ interface StartArgs { role: Role; task: string; instructions: string; inputs: { 
   request?: RunAudit["request"];
   /** PF-03: product re-authorization immediately before the reservation and after dispatch (see ProductCaseContext). */
   authorize?: ProductCaseContext["authorize"];
+  executionGeneration?: ProductCaseContext["executionGeneration"];
   /** PF-08: who confirmed which execution contract (product runs), recorded with the reservation. */
   approval?: RunAudit["approval"];
   /** PF-08: the reservation amount the confirmed contract states (checked inside the reservation) and the admitted agent settings. */
@@ -1027,8 +1033,12 @@ function priorDraftInputs(c: CaseState, run: CaseRun, role: string) {
     ? [{ name: input.name, key: `runs/${input.parentRunId}/artifacts/${input.originalName}`, expectedSha256: input.sha256, role }] : []);
 }
 
-/** PF-08: the execution settings a product Writer start was admitted with; the agent uses these instead of re-reading its configuration. */
-export interface AdmittedSettings { runtime: "claude" | "echo"; model: string | null; deadlineMs: number }
+/**
+ * PF-08: the complete effective settings a product Writer start was admitted with (the approved execution contract's material settings).
+ * The agent refuses to start or stage when what would run differs; it uses the admitted deadline and reservation. PF-03: `execGen` is the
+ * conversation's execution-authorization generation at admission; every later Writer authorization check requires the same generation.
+ */
+export interface AdmittedSettings extends WriterSettings { deadlineMs: number; reservationUsd?: number; execGen?: number }
 
 async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, limits: Limits & { perRunUsd: number }, a: StartArgs): Promise<Response> {
   if (!TASK_SKILLS[a.task]) return json({ error: "unknown task" }, 400);
@@ -1075,7 +1085,8 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
   }
   if (!reservation.ok) return json({ error: "budget", reason: reservation.reason, remainingUsd: reservation.remainingUsd }, reservation.reason === "budget_zero" ? 403 : reservation.reason === "duplicate_active" || reservation.reason === "duplicate_run_id" ? 409 : 402);
   try {
-    const rec = await agent(env, runId).startStudio(runId, { task: a.task, instructions: a.instructions, inputs: sentInputs, ...(a.outputPlan ? { outputs: a.outputPlan } : {}) }, { caseId: c.id, limitUsd: reservation.limitUsd, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), ...(a.admitted ? { admitted: a.admitted } : {}) });
+    const rec = await agent(env, runId).startStudio(runId, { task: a.task, instructions: a.instructions, inputs: sentInputs, ...(a.outputPlan ? { outputs: a.outputPlan } : {}) }, { caseId: c.id, limitUsd: reservation.limitUsd, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}),
+      ...(a.admitted ? { admitted: { ...a.admitted, reservationUsd: reservation.limitUsd, ...(a.executionGeneration?.() !== undefined ? { execGen: a.executionGeneration()! } : {}) } } : {}) });
     if (rec.status === "refused") { await L.release(runId); return json({ runId, status: a.productionProposalId ? "not_started" : "refused", reason: rec.execution.reason }, 403); }
     // PF-03: access revoked while the run was being dispatched. The run is cancelled through its own abort path, which settles it
     // (a queued prompt is withdrawn at $0; a started one is stopped and its measured spend settled). Its result is never published: the

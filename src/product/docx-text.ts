@@ -61,10 +61,15 @@ export function styleVisibility(xml: string): StyleVisibility {
   }
   return v;
 }
-/** A style's effective vanish through its basedOn chain: true/false when set somewhere in the chain, undefined when never set. */
-function styleHidden(v: StyleVisibility, id: string): boolean | undefined {
-  for (let s: string | undefined = id, n = 0; s && n < 16; s = v.basedOn.get(s), n++) if (v.hidden.has(s)) return v.hidden.get(s);
-  return undefined;
+/**
+ * Every `vanish` value specified along a style's basedOn chain (closest first). `vanish` is a TOGGLE property: in the style hierarchy a
+ * value does not simply override the inherited one (false leaves an inherited toggle unchanged; true toggles), so only an unambiguous
+ * case is decided here; anything else is uncertain (PF-10).
+ */
+function chainSpecs(v: StyleVisibility, id: string | undefined): boolean[] {
+  const out: boolean[] = [];
+  for (let s: string | undefined = id, n = 0; s && n < 16; s = v.basedOn.get(s), n++) if (v.hidden.has(s)) out.push(v.hidden.get(s)!);
+  return out;
 }
 
 /**
@@ -85,13 +90,15 @@ export function visibleTextOf(xml: string, styles: StyleVisibility = NO_STYLES):
     const r = runs.at(-1);
     if (r?.direct !== undefined) return r.direct ? "hidden" : "visible";
     const p = paras.at(-1);
-    for (const style of [r?.style, p?.style]) {
-      if (!style) continue;
-      if (styles.unknown) return "uncertain";
-      const h = styleHidden(styles, style);
-      if (h !== undefined) return h ? "hidden" : "visible";
-    }
-    return styles.defaultHidden ? "hidden" : "visible";
+    if (styles.unknown && (r?.style || p?.style)) return "uncertain";
+    // Direct run formatting (above) is absolute. Through styles, the supported cases are: no style level specifies vanish (the document
+    // default decides), or exactly ONE level specifies it over a visible default (true: hidden; false: no change, visible). Two or more
+    // levels (a basedOn chain, or a character style over a paragraph style), or a style over a hidden default, combine toggles and are
+    // reported as uncertain instead of guessed.
+    const specs = [...chainSpecs(styles, r?.style), ...chainSpecs(styles, p?.style)];
+    if (!specs.length) return styles.defaultHidden ? "hidden" : "visible";
+    if (specs.length === 1 && !styles.defaultHidden) return specs[0] ? "hidden" : "visible";
+    return "uncertain";
   };
   const visible = () => state() === "visible";
   const property = (name: string, attrs: string) => {

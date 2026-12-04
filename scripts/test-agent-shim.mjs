@@ -1286,6 +1286,7 @@ if (VARIANT === "fixed") {
 if (VARIANT === "fixed") {
   const TENANT = { orgId: "o-1", projectId: "p-1", userId: "u-1", conversationId: "c-1", inputPrefix: "org/o-1/d/" };
   const PKEY = "org/o-1/d/d-1/v-1/a.docx";
+  const BIND = { caseId: "case-x", runId: "run-1" };
   const productAgent = (access) => {
     const calls = [];
     const m = makeAgent({ MiraOrganization: { getByName: () => ({
@@ -1295,19 +1296,22 @@ if (VARIANT === "fixed") {
     return { ...m, calls };
   };
   const PREQ = { ...REQ, inputs: [{ name: "a.docx", key: PKEY }] };
-  const ADMITTED = { runtime: "claude", model: "claude-sonnet-5-5", deadlineMs: 600_000 };
+  // The complete admitted settings for makeAgent's environment (PF-08): derived as the Studio API derives them.
+  const WS = await imp("src/runtime/writer-settings.ts").catch(() => null);
+  const settingsOf = (env) => WS ? WS.writerSettings(env, "writer") : { runtime: "claude", model: "claude-sonnet-5-5" };
+  const ADMITTED = { ...settingsOf(makeAgent().env), deadlineMs: 600_000 };
 
   await scenario("CV-02: a run whose dispatch authority was withdrawn (absent record) never starts, even when the dispatch arrives later", { fixed: { state: "withdrawn", outcome: "refused", withdrawn: true, submitted: false, again: "terminal" } }, async () => {
     const { agent, s, bg } = makeAgent();
-    const w = await agent.withdrawDispatch();
+    const w = await agent.withdrawDispatch(BIND);
     await agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
     await Promise.allSettled(bg);
     const rec = await s.api.get("run");
-    return { state: w.state, outcome: rec?.outcome, withdrawn: /withdrawn/.test(rec?.execution?.reason ?? ""), submitted: CALLS.some((c) => c[0] === "submit"), again: (await agent.withdrawDispatch()).state };
+    return { state: w.state, outcome: rec?.outcome, withdrawn: /withdrawn/.test(rec?.execution?.reason ?? ""), submitted: CALLS.some((c) => c[0] === "submit"), again: (await agent.withdrawDispatch(BIND)).state };
   });
   await scenario("CV-02 interval: withdrawal committed while start() is reading its inputs (record not yet written) -> refused before dispatch", { fixed: { state: "withdrawn", outcome: "refused", submitted: false, staged: false } }, async () => {
     let w;
-    const m = makeAgent({ MIRA_FILES: { get: async () => { w = await m.agent.withdrawDispatch(); return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; }, put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) } });
+    const m = makeAgent({ MIRA_FILES: { get: async () => { w = await m.agent.withdrawDispatch(BIND); return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; }, put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) } });
     await m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
     await Promise.allSettled(m.bg);
     const rec = await m.s.api.get("run");
@@ -1317,7 +1321,7 @@ if (VARIANT === "fixed") {
     const a = makeAgent(); await a.s.api.put("stage", { files: [] });
     const b = makeAgent(); await b.s.api.put("run", claudeRec({ status: "running", outcome: undefined }));
     const c = makeAgent(); await c.s.api.put("run", claudeRec({ outcome: "failed", status: "failed" }));
-    return { staged: (await a.agent.withdrawDispatch()).state, recorded: (await b.agent.withdrawDispatch()).state, terminal: (await c.agent.withdrawDispatch()).state };
+    return { staged: (await a.agent.withdrawDispatch(BIND)).state, recorded: (await b.agent.withdrawDispatch(BIND)).state, terminal: (await c.agent.withdrawDispatch(BIND)).state };
   });
   await scenario("PF-08: the agent runs only the admitted settings: a changed model is refused; the admitted deadline is recorded", { fixed: { changed: "refused", changedReason: true, deadlineMs: 600000 } }, async () => {
     const a = makeAgent();
@@ -1390,6 +1394,119 @@ if (VARIANT === "fixed") {
     await m.s.api.put("run", claudeRec({ status: "staging", outcome: undefined, tenant: { ...TENANT }, execution: { status: "pending" }, timings: { createdAt: Date.now(), submittedAt: Date.now(), harnessSubmitAt: Date.now() } }));
     await m.agent.guard.onJob({});
     return { revoked: !!(await m.s.api.get("auth:revoked")), intent: (await m.s.api.get("abortRequested"))?.reason ?? null };
+  });
+}
+
+// ---- Residual contract corrections (targeted verification of 369f37d: N-01, N-02, PF-03, PF-08), against the real DocumentAgent
+if (VARIANT === "fixed") {
+  const TENANT = { orgId: "o-1", projectId: "p-1", userId: "u-1", conversationId: "c-1", inputPrefix: "org/o-1/d/" };
+  const PKEY = "org/o-1/d/d-1/v-1/a.docx";
+  const PREQ = { ...REQ, inputs: [{ name: "a.docx", key: PKEY }] };
+  const BIND = { caseId: "case-x", runId: "run-1" };
+  const WS = await imp("src/runtime/writer-settings.ts").catch(() => null);
+  const settingsOf = (env) => WS ? WS.writerSettings(env, "writer") : { runtime: "claude", model: "claude-sonnet-5-5" };
+  const DA = await imp("src/agents/document-agent.ts");
+  const LT = DA.LIFECYCLE_TIMING, LT0 = { ...LT };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const text = (t) => new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(t)); c.close(); } });
+  // A running container whose Claude Code session log reports real usage (the guard measures cost from it).
+  const usageContainer = () => ({ running: true, exec: async (cmd) => ({
+    stdout: text(cmd[0] === "find" ? "/root/.claude/projects/p/s.jsonl\n" : cmd[0] === "python3" ? JSON.stringify({ files: 1, messages: 4, inputTokens: 100_000, outputTokens: 10_000, cacheReadTokens: 0, cacheCreationTokens: 0 }) : ""),
+    stderr: text(""), exitCode: Promise.resolve(0), stdin: new WritableStream() }) });
+  const tenantAgent = (access, envOver = {}) => {
+    const uses = [];
+    const m = makeAgent({ ...envOver, MiraOrganization: { getByName: () => ({
+      agentAccess: async (...a) => { uses.push(a[2]); return access(a[2], uses); },
+      recordAgentUse: async (...a) => { uses.push({ purpose: `use:${a[2]?.kind}` }); return { recorded: 1 }; } }) } });
+    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, sha256: "s" }], runs: [] });
+    return { ...m, uses };
+  };
+
+  await scenario("N-01: paid running run, measured cost, authorization RPC never answers, abort never returns: deadline enforcement and escalation proceed; the first abort state is never overwritten; unanswered authorization fails closed",
+    { fixed: { stalled: false, cost: true, abortReason: "deadline_exceeded", aborts: 1, preserved: true, stops: 1, forced: true, failClosed: true, reasonKept: "deadline_exceeded" } }, async () => {
+    Object.assign(LT, { authorizationMs: 100, withdrawMs: 100 });
+    try {
+      const m = tenantAgent(() => new Promise(() => {})); // the organization store never answers
+      m.ctx.container = usageContainer();
+      globalThis.__harness = { pending: [{ operationId: "run-1", status: "running" }], abortHangs: true, waitGate: new Promise(() => {}) };
+      const now = Date.now();
+      await m.s.api.put("run", claudeRec({ status: "running", outcome: undefined, tenant: { ...TENANT }, execution: { status: "pending" }, limitUsd: 5,
+        timings: { createdAt: now - 32 * 60_000, submittedAt: now - 32 * 60_000, harnessSubmitAt: now - 32 * 60_000, stagedAt: now - 31 * 60_000 } }));
+      const tick = () => Promise.race([m.agent.guard.onJob({}).then(() => "ok"), sleep(3000).then(() => "stalled")]);
+      const t1 = await tick();
+      const g1 = await m.s.api.get("guard");
+      // Escalation grace elapsed since the (failed) abort request.
+      await m.s.api.put("guard", { ...g1, abortRequestedAt: now - 6 * 60_000 });
+      const t2 = await tick();
+      const g2 = await m.s.api.get("guard");
+      const abortsBeforeAuth = CALLS.filter((c) => c[0] === "abort").length;
+      const t3 = await tick(), t4 = await tick();
+      const g4 = await m.s.api.get("guard");
+      return { stalled: [t1, t2, t3, t4].includes("stalled"), cost: (g1?.lastCostUsd ?? 0) > 0, abortReason: g1?.abortReason, aborts: abortsBeforeAuth,
+        preserved: g2?.abortRequestedAt === now - 6 * 60_000, stops: CALLS.filter((c) => c[0] === "stop").length, forced: !!g2?.forcedStopAt,
+        failClosed: /could not be established/.test((await m.s.api.get("auth:revoked"))?.reason ?? ""), reasonKept: g4?.abortReason };
+    } finally { Object.assign(LT, LT0); }
+  });
+
+  await scenario("N-02: the dispatch withdrawal is bound to the authoritative case and run; a mismatch writes nothing", { fixed: { wrongRun: "mismatch", wrongCase: "mismatch", markers: 0, bound: "withdrawn", markerCase: "case-x" } }, async () => {
+    const a = makeAgent();
+    const wrongRun = (await a.agent.withdrawDispatch({ caseId: "case-x", runId: "run-2" }).catch(() => ({ state: "threw" }))).state;
+    const b = makeAgent(); await b.s.api.put("run", claudeRec({ status: "running", outcome: undefined }));
+    const wrongCase = (await b.agent.withdrawDispatch({ caseId: "case-y", runId: "run-1" }).catch(() => ({ state: "threw" }))).state;
+    const markers = (await a.s.api.get("dispatch:withdrawn") ? 1 : 0) + (await b.s.api.get("dispatch:withdrawn") ? 1 : 0);
+    const c = makeAgent();
+    const bound = (await c.agent.withdrawDispatch(BIND)).state;
+    return { wrongRun, wrongCase, markers, bound, markerCase: (await c.s.api.get("dispatch:withdrawn"))?.caseId };
+  });
+
+  for (const [label, refuseAt] of [["after the input reads", 2], ["immediately before harness submission", 3]]) {
+    await scenario(`PF-03: a revocation ${label} refuses the start before anything is dispatched; checks carry the admitted generation`,
+      { fixed: { outcome: "refused", submitted: false, admits: refuseAt, gens: true } }, async () => {
+      const m = tenantAgent((use, uses) => ({ ...(uses.filter((u) => u.purpose === "writer.admit").length >= refuseAt ? { ok: false, reason: "execution authorization was withdrawn after this run was approved" } : { ok: true, execGen: 7 }) }));
+      await m.agent.startStudio("run-1", PREQ, { caseId: "case-x", limitUsd: 1, admitted: { ...settingsOf(m.env), deadlineMs: 600_000, reservationUsd: 1, execGen: 7 } }).catch(() => undefined);
+      await Promise.allSettled(m.bg);
+      const rec = await m.s.api.get("run");
+      const admits = m.uses.filter((u) => u.purpose === "writer.admit");
+      return { outcome: rec?.outcome, submitted: CALLS.some((c) => c[0] === "submit"), admits: admits.length, gens: admits.every((u) => u.execGen === 7) };
+    });
+  }
+
+  const mismatch = async (envOver, admittedOver, limitUsd = 1) => {
+    const m = makeAgent(envOver);
+    const admitted = { ...settingsOf({ ...m.env }), deadlineMs: 600_000, reservationUsd: limitUsd, ...admittedOver };
+    await m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd, admitted }).catch(() => undefined);
+    await Promise.allSettled(m.bg);
+    const rec = await m.s.api.get("run");
+    return { outcome: rec?.outcome ?? rec?.status, why: (rec?.execution?.reason ?? "").replace(/^.*contract \(|\)$/g, ""), submitted: CALLS.some((c) => c[0] === "submit"), admitted: !!rec?.admitted };
+  };
+  await scenario("PF-08: approved lean profile vs effective full; turn cap, image mode and reservation mismatches are refused; matching settings run and are persisted",
+    { fixed: {
+      lean: { outcome: "refused", why: "toolProfile, disallowedTools", submitted: false, admitted: false },
+      turns: { outcome: "refused", why: "maxTurns", submitted: false, admitted: false },
+      images: { outcome: "refused", why: "agentImages", submitted: false, admitted: false },
+      reservation: { outcome: "refused", why: "reservation", submitted: false, admitted: false },
+      matching: { submitted: true, admitted: true } } }, async () => {
+    const lean = settingsOf({ ...makeAgent().env, MIRA_TOOL_PROFILE: "lean" });
+    const out = {};
+    out.lean = await mismatch({}, { toolProfile: lean.toolProfile, disallowedTools: lean.disallowedTools }); CALLS.length = 0;
+    out.turns = await mismatch({}, { maxTurns: 30 }); CALLS.length = 0;
+    out.images = await mismatch({}, { agentImages: "prebuilt" }); CALLS.length = 0;
+    out.reservation = await mismatch({}, { reservationUsd: 2 }); CALLS.length = 0;
+    const ok = await mismatch({}, {});
+    out.matching = { submitted: ok.submitted, admitted: ok.admitted };
+    return out;
+  });
+  await scenario("PF-08: a run admitted under one configuration is not staged by a deployment whose effective settings differ (no silent substitution)",
+    { fixed: { refusedAtStaging: true } }, async () => {
+    let changed = false;
+    const m = makeAgent({ MIRA_FILES: { get: async () => { if (!changed) { changed = true; m.env.MIRA_TOOL_PROFILE = "lean"; } return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; }, put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) } });
+    const empty = () => new ReadableStream({ start(c) { c.close(); } });
+    m.ctx.container = { running: true, exec: async () => ({ stdout: empty(), stderr: empty(), exitCode: Promise.resolve(0), stdin: new WritableStream() }) };
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "running" }], waitGate: new Promise(() => {}) };
+    await m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1, admitted: { ...settingsOf({ ...m.env }), deadlineMs: 600_000, reservationUsd: 1 } }).catch(() => undefined);
+    await sleep(1500);
+    const rec = await m.s.api.get("run");
+    return { refusedAtStaging: /differ from the confirmed execution contract/.test(JSON.stringify(rec ?? {})) };
   });
 }
 

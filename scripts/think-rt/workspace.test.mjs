@@ -147,7 +147,7 @@ test("registered TXT sources stay readable by catalog path in a later review tur
   await h.until(async () => (await json(route)).proposals[0].state === "completed" || null);
   // The digest pins the brief; the Writer run also records the effective wrapper version and the SHA-256 of the exact instructions.
   const writerRun = (await h.ledger(path.split("/").at(-1))).runs.find((run) => run.role === "writer");
-  assert.equal(writerRun.writerInstructions.version, "2026-12-04.1");
+  assert.equal(writerRun.writerInstructions.version, "2026-12-04.2");
   assert.equal(writerRun.writerInstructions.sha256, createHash("sha256").update(writerRun.instructions).digest("hex"));
 
   await h.script([use("read", { path: records }), use("read", { path: "sources.txt" }), use("read", { path: "source-05.txt" }),
@@ -1582,7 +1582,7 @@ test("S3: designated evidence, the verbatim request and an exact template bindin
   assert.deepEqual(run.audit.outputs, { mode: "bound", bindings: [proposal.binding] });
   assert.equal(run.audit.recordedAt, "reservation");
   assert.equal(run.audit.instructionsSha256, run.writerInstructions.sha256);
-  assert.equal(run.writerInstructions.version, "2026-12-04.1");
+  assert.equal(run.writerInstructions.version, "2026-12-04.2");
   assert.match(run.instructions, /Authoritative inventory of the staged inputs/);
   assert.match(run.instructions, /"origin":"designated"/);
   assert.match(run.instructions, /The owner-approved brief below governs/);

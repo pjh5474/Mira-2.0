@@ -284,6 +284,60 @@ test("PF-06: an interrupted paired reconciliation (one ledger applied) converges
   assert.equal((await runs(id)).find((r) => r.runId === runId).reconciliations.length, 1);
 });
 
+// Residual closure verification of 369f37d (PF-06): canonical precision, concurrent conflicting decisions, and an interruption of the REAL
+// application between its ledger writes (injected by the test-only CaseLedger hook, after the decision is persisted).
+test("PF-06: the amount is canonicalized once: request, case and experiment record the same amount; a same-amount retry succeeds", async () => {
+  const { id, runId } = await failedRequest();
+  const r = await h.agent(id, "reconcileRequest", { runId, costUsd: 0.01234567, ...why });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const c = (await runs(id)).find((x) => x.runId === runId), x = (await exp()).runs.find((e) => e.runId === runId);
+  const rec = await h.agent(id, "requestRecord", runId);
+  assert.equal(c.spentUsd, 0.012346); assert.equal(x.spentUsd, 0.012346); assert.equal(rec.cost_usd, 0.012346);
+  assert.equal(JSON.parse(rec.reconcile).costUsd, 0.012346);
+  assert.equal((await h.agent(id, "reconcileRequest", { runId, costUsd: 0.01234567, ...why })).ok, true, "same-amount retry");
+  assert.equal((await h.agent(id, "reconcileRequest", { runId, costUsd: 0.012346, ...why })).ok, true, "canonical-amount retry");
+});
+
+test("PF-06: concurrent conflicting reconciliations: exactly one decision is claimed and applied; the other is refused without mutation", async () => {
+  const { id, runId } = await failedRequest();
+  // Both callers are parked at their LAST ledger read (after reading the undecided request row and every other ledger), then released together:
+  // each has decided from an undecided state, and only the claim decides between them.
+  await h.post(`/t/view-hold/x`, { on: true });
+  const both = Promise.all([0.002, 0.003].map((costUsd) => h.agent(id, "reconcileRequest", { runId, costUsd, ...why })));
+  await h.until(async () => (await h.post(`/t/view-hold/x`, { on: true })) >= 2);
+  await h.post(`/t/view-hold/x`, { on: false });
+  const [a, b] = await both;
+  assert.equal([a, b].filter((r) => r.ok).length, 1, JSON.stringify([a, b]));
+  const winner = a.ok ? 0.002 : 0.003, loser = a.ok ? b : a;
+  assert.equal(loser.reason, "a_different_reconciliation_is_recorded", JSON.stringify(loser)); // refused at the claim, not applied and failed
+  assert.equal(loser.resumable, undefined, "the losing decision was persisted as resumable work");
+  const rec = await h.agent(id, "requestRecord", runId);
+  assert.equal(JSON.parse(rec.reconcile).costUsd, winner); assert.equal(rec.cost_usd, winner);
+  const c = (await runs(id)).find((x) => x.runId === runId), x = (await exp()).runs.find((e) => e.runId === runId);
+  assert.equal(c.spentUsd, winner); assert.equal(x.spentUsd, winner);
+  assert.equal(c.reconciliations.length, 1); assert.equal(x.reconciliations.length, 1);
+});
+
+test("PF-06: a REAL application interrupted after the decision is persisted and between ledger writes resumes with the winning decision", async () => {
+  const { id, runId } = await failedRequest();
+  await h.post(`/t/reconcile-fail/${runId}`, { on: true }); // the case ledger fails; the experiment ledger (applied first) succeeds
+  const first = await h.agent(id, "reconcileRequest", { runId, costUsd: 0.004, ...why });
+  assert.equal(first.ok, false); assert.equal(first.resumable, true, JSON.stringify(first));
+  const mid = await h.agent(id, "requestRecord", runId);
+  assert.equal(JSON.parse(mid.reconcile).state, "applying"); assert.equal(mid.cost_known, 0, "the request took the amount before both ledgers");
+  assert.equal((await exp()).runs.find((e) => e.runId === runId).spentUsd, 0.004, "the experiment ledger was applied");
+  assert.ok((await runs(id)).find((x) => x.runId === runId).unreconciled, "the case ledger was not applied");
+  // A different amount is refused without mutation, even though one ledger already shows the decision.
+  assert.equal((await h.agent(id, "reconcileRequest", { runId, costUsd: 0.005, ...why })).reason, "a_different_reconciliation_is_recorded");
+  // Recovery: the flush resumes the persisted decision (no operator input) and converges.
+  await h.post(`/t/reconcile-fail/${runId}`, { on: false });
+  await h.agent(id, "flushSettlements");
+  const done = await h.agent(id, "requestRecord", runId);
+  assert.equal(JSON.parse(done.reconcile).state, "applied"); assert.equal(done.cost_usd, 0.004); assert.equal(done.cost_known, 1);
+  const c = (await runs(id)).find((x) => x.runId === runId), x = (await exp()).runs.find((e) => e.runId === runId);
+  assert.equal(c.spentUsd, 0.004); assert.equal(c.reconciliations.length, 1); assert.equal(x.reconciliations.length, 1, "the experiment ledger was reconciled twice");
+});
+
 test("a request that may still be running cannot be reconciled", async () => {
   const id = await h.newCase();
   await h.script([{ kind: "text", text: "slow", delayMs: 6000, usage: { p: 400, c: 20 } }]);

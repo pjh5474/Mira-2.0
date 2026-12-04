@@ -22,7 +22,7 @@ import { TASK_SKILLS } from "../tasks/skills";
 import { executionPolicy, workerVersion } from "../runtime/execution-policy";
 import { checkStagedSet, mergeProposalFiles, REQUEST_NAME, resolveProductionBinding, type ProposalFile } from "../studio/output-binding";
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
-import { stageWorkspaceSources, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
+import { stageWorkspaceSourcesChecked, workspaceCatalog, workspaceSnapshot, type WorkspaceSnapshot } from "../studio/think-sources";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
@@ -266,22 +266,34 @@ export class ProjectAgent extends Think<Env> {
       // PF-03 / PF-07: a product turn is re-authorized immediately before its sources are staged (a revocation after admission refuses the
       // turn here; the authorization is audited as authorized, not as use). After staging, the blinded sources actually placed in the
       // workspace are recorded as staged; without that record the turn stops. Fails closed when the case cannot be read.
-      let product: { tenant: NonNullable<Awaited<ReturnType<ReturnType<Env["CaseLedger"]["getByName"]>["view"]>>["tenant"]>; staged: { key: string; sha256: string }[] } | null = null;
+      let product: { tenant: NonNullable<Awaited<ReturnType<ReturnType<Env["CaseLedger"]["getByName"]>["view"]>>["tenant"]>; recheck: () => Promise<void> } | null = null;
       if (config.sources.inputPrefix?.startsWith("org/")) {
         const tenant = (await this.env.CaseLedger.getByName(this.name).view().catch(() => null))?.tenant;
         if (!tenant) throw new Error("product authorization could not be established");
-        const staged = config.sources.files.map((f) => ({ key: f.key, sha256: f.sha256 }));
-        const access = await this.env.MiraOrganization.getByName(tenant.orgId).agentAccess(tenant.userId, tenant.conversationId, { purpose: "think.stage", sources: staged, audit: true })
+        const pinned = config.sources.files.map((f) => ({ key: f.key, sha256: f.sha256 }));
+        const store = () => this.env.MiraOrganization.getByName(tenant.orgId);
+        const access = await store().agentAccess(tenant.userId, tenant.conversationId, { purpose: "think.stage", sources: pinned, audit: true })
           .catch(() => ({ ok: false as const, reason: "product authorization could not be established" }));
         if (!access.ok) throw new Error(`product authorization refused: ${access.reason}`);
-        product = { tenant, staged };
+        // PF-03: the staging loop re-checks before each source read and again before each workspace write.
+        const recheck = async () => {
+          const r = await store().agentAccess(tenant.userId, tenant.conversationId, { purpose: "think.stage" })
+            .catch(() => ({ ok: false as const, reason: "product authorization could not be established" }));
+          if (!r.ok) throw new Error(`product authorization refused: ${r.reason}`);
+        };
+        product = { tenant, recheck };
       }
-      const sources = await stageWorkspaceSources(this.env, this.workspace, this.name, row.run_id, config.sources);
-      if (product) {
-        const { tenant, staged } = product;
-        await this.env.MiraOrganization.getByName(tenant.orgId).recordAgentUse(tenant.userId, tenant.conversationId, { purpose: "think.stage", kind: "staged", sources: staged })
+      // PF-07: only the identities the staging operation actually placed in the workspace are recorded as staged (also when staging stops).
+      const record = async (staged: { key: string; sha256: string }[]) => {
+        if (!product || !staged.length) return;
+        await this.env.MiraOrganization.getByName(product.tenant.orgId).recordAgentUse(product.tenant.userId, product.tenant.conversationId, { purpose: "think.stage", kind: "staged", sources: staged })
           .catch(() => { throw new Error("the use of the product sources could not be recorded"); });
-      }
+      };
+      let staging: Awaited<ReturnType<typeof stageWorkspaceSourcesChecked>>;
+      try { staging = await stageWorkspaceSourcesChecked(this.env, this.workspace, this.name, row.run_id, config.sources, product?.recheck); }
+      catch (e) { await record((e as { staged?: { key: string; sha256: string }[] }).staged ?? []).catch(() => undefined); throw e; }
+      await record(staging.staged);
+      const sources = staging.catalog;
       let context: string | undefined;
       const earlier = this.#sql().exec<Row>(`SELECT * FROM think_req WHERE run_id <> ? AND settle_kind = 'settle'
         AND cost_known = 1 AND exp_ack = 1 AND case_ack = 1 AND submission_id IS NOT NULL
@@ -1142,9 +1154,14 @@ export class ProjectAgent extends Think<Env> {
     const row = this.#row("run_id = ?", a.runId);
     if (!row) return { ok: false as const, reason: "unknown_run" };
     if (!Number.isFinite(a.costUsd) || a.costUsd < 0 || a.costUsd > 1000) return { ok: false as const, reason: "invalid_cost" };
-    const same = (x: number | null | undefined, y: number) => x !== null && x !== undefined && Math.abs(x - y) < 1e-9;
-    const decided = row.reconcile ? JSON.parse(row.reconcile) as { costUsd: number; reason: string; evidence: string; at: number; state: "applying" | "applied" } : null;
-    if (decided && !same(decided.costUsd, a.costUsd)) return { ok: false as const, reason: "a_different_reconciliation_is_recorded", decided: { costUsd: decided.costUsd, state: decided.state } };
+    // PF-06: the amount is canonicalized ONCE, with the ledgers' own precision, and that canonical amount is what the request and both
+    // ledgers record and what every comparison uses.
+    const amount = round(a.costUsd);
+    const same = (x: number | null | undefined, y: number) => x !== null && x !== undefined && Math.abs(round(x) - y) < 1e-9;
+    type Decision = { costUsd: number; reason: string; evidence: string; at: number; state: "applying" | "applied" };
+    const decisionOf = (r: Row | undefined) => r?.reconcile ? JSON.parse(r.reconcile) as Decision : null;
+    let decided = decisionOf(row);
+    if (decided && !same(decided.costUsd, amount)) return { ok: false as const, reason: "a_different_reconciliation_is_recorded", decided: { costUsd: decided.costUsd, state: decided.state } };
     if (!row.settle_kind) {
       if (Date.now() - row.created_at < STALE_REQUEST_MS) return { ok: false as const, reason: "run_may_be_active" };
       this.#finalize(a.runId, "stale", "closed by operator reconciliation");
@@ -1162,24 +1179,26 @@ export class ProjectAgent extends Think<Env> {
       const last = entry.reconciliations?.at(-1);
       const unresolved = !entry.settled || entry.unreconciled || entry.uncertain;
       if (last && !unresolved) {
-        if (!same(last.costUsd, a.costUsd)) return { ok: false as const, reason: "inconsistent_with_recorded_reconciliation", ledger: label, recordedUsd: last.costUsd };
+        if (!same(last.costUsd, amount)) return { ok: false as const, reason: "inconsistent_with_recorded_reconciliation", ledger: label, recordedUsd: last.costUsd };
         plan.push({ label, name, apply: false });
       } else if (!unresolved) {
-        if (!same(entry.spentUsd, a.costUsd)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: label, knownUsd: entry.spentUsd };
+        if (!same(entry.spentUsd, amount)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: label, knownUsd: entry.spentUsd };
         plan.push({ label, name, apply: false });
       } else plan.push({ label, name, apply: true });
     }
-    if (row.cost_known && !decided && !same(row.cost_usd, a.costUsd) && plan.every((p) => !p.apply)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: "request", knownUsd: row.cost_usd };
+    if (row.cost_known && !decided && !same(row.cost_usd, amount) && plan.every((p) => !p.apply)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: "request", knownUsd: row.cost_usd };
     if (!decided && plan.every((p) => !p.apply)) {
       // Nothing unknown anywhere and the amount equals the known spend: nothing to reconcile, nothing is overwritten.
       return { ok: true as const, applied: false, ledgers: Object.fromEntries(plan.map((p) => [p.label, { ok: true, applied: false }])) };
     }
-    // 2. Persist the binding decision, then apply it to every ledger that still needs it.
-    const decision = decided ?? { costUsd: a.costUsd, reason: a.reason, evidence: a.evidence, at: Date.now(), state: "applying" as const };
-    if (!decided) {
-      if (a.reason.trim().length < 10 || a.evidence.trim().length < 10) return { ok: false as const, reason: "reason_and_evidence_required" };
-      this.#sql().exec("UPDATE think_req SET reconcile = ? WHERE run_id = ?", JSON.stringify(decision), a.runId);
-    }
+    // 2. Claim the binding decision ATOMICALLY: the row is read again after every asynchronous read above and written in the same
+    //    synchronous step (no await in between), and only if no decision was claimed meanwhile. A concurrent caller that claimed first wins:
+    //    a different amount is refused without any write, the same amount continues with the WINNING decision (its reason and evidence).
+    if (a.reason.trim().length < 10 || a.evidence.trim().length < 10) return { ok: false as const, reason: "reason_and_evidence_required" };
+    decided = decisionOf(this.#row("run_id = ?", a.runId));
+    if (decided && !same(decided.costUsd, amount)) return { ok: false as const, reason: "a_different_reconciliation_is_recorded", decided: { costUsd: decided.costUsd, state: decided.state } };
+    const decision: Decision = decided ?? { costUsd: amount, reason: a.reason, evidence: a.evidence, at: Date.now(), state: "applying" };
+    if (!decided) this.#sql().exec("UPDATE think_req SET reconcile = ? WHERE run_id = ? AND reconcile IS NULL", JSON.stringify(decision), a.runId);
     let ok = true;
     for (const p of plan) {
       if (!p.apply) { ledgers[p.label] = { ok: true, applied: false }; continue; }

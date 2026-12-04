@@ -86,6 +86,8 @@ export interface RunRecord {
   tenant?: { orgId: string; projectId: string; userId: string; conversationId: string };
   /** PF-08: the run deadline (ms after staging) the run was admitted with; the guard uses it instead of the current configuration. */
   deadlineMs?: number;
+  /** PF-08 / PF-03: the complete effective settings the run was admitted with (product runs), including its execution-authorization generation. */
+  admitted?: import("../studio/api").AdmittedSettings;
   /** Runtime continuity: the Worker version that recorded the terminal outcome. It differs from deployment.workerVersionId when an update
    * landed while the run was active; the run then continued under different code (ADR-61). Absent on records settled before this field. */
   settledWorkerVersionId?: string | null;
