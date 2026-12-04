@@ -35,7 +35,12 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
-**Resume point (2026-12-04): Product Foundation Slice 1 — Implemented, Independent Review and Acceptance Pending.** [Checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md)
+**Resume point (2026-12-04, later): Product Foundation Slice 1 — review corrections PF-01–PF-11 implemented locally; independent closure verification pending.** The independent review of `f4d29b8` failed (PF-01–PF-11). The corrections are in `16e88bf` (code and regressions) with ADR-62 and the [closure report](research/product-foundation-slice-1-review-corrections-2026-12-04.md). Slice 1 is not accepted, and no finding is declared closed.
+- **Local verification:** `test:product` 36/36; `test:shim` 74/74; `test:think-safety` 17/17; typecheck and the dry-run `check` pass. The 11 reproduction probes fail on the reviewed code and pass on the corrected code. E1 evidence still reports the 43 pre-existing raw-byte (CRLF) differences: not passing, untouched.
+- **Next:** independent closure verification of PF-01–PF-11 against `16e88bf`. Owner decision requested: confirm the Product rollback floor (isolation level 2). Then the previous steps 3–7 below.
+- **Deployed:** unchanged (echo `0e3ae6b9`). Nothing deployed or pushed; no paid call.
+
+**Previous resume point (2026-12-04): Product Foundation Slice 1 — Implemented, Independent Review and Acceptance Pending.** [Checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md)
 - **Review target:** `f4d29b8` relative to the approved plan `dcb462d` (implementation `c6d22d4`, provenance `c8d3802`, pre-acceptance corrections `f4d29b8`). The documentation checkpoint is a separate, documentation-only commit after it.
 - **Deployed:** echo `0e3ae6b9` unchanged (paid execution off, Think off, `MIRA_SEED_SETUP` off, `MIRA_EXECUTION_POLICY` unset). No Product Foundation code is deployed.
 - **Next:**
