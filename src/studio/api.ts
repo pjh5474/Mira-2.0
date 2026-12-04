@@ -8,7 +8,7 @@ import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate
 import { checkGate } from "../runtime/gate";
 import { executionPolicy, productionStartRefusal, PRODUCT_ISOLATION_LEVEL } from "../runtime/execution-policy";
 import { safeName } from "../runtime/workspace";
-import { parseBudget } from "../runtime/budget-config";
+import { parseBudget, parseDeadlineMs } from "../runtime/budget-config";
 import { limitsOf } from "./limits";
 export { limitsOf };
 import { isTerminal, outcomeOf, startFailureAction } from "../runtime/lifecycle";
@@ -27,7 +27,7 @@ import { startupBreakdown } from "../runtime/startup";
 import { checkDesignation, checkStagedSet, originOfKey, stagingCorrespondence, resolveOutputPlan, resolveProductionBinding, revisionOutputPlan, BLOCKING_CONFLICTS, REQUEST_ROLE, type Origin, type OutputPlan, type RunAudit } from "./output-binding";
 import { documentProductionEnabled, productionResult, productionRunId, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { requiredContentInstruction } from "./required-content";
-import { caseInputPrefix, MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining } from "./ledger-core";
+import { caseInputPrefix, MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining, writerReservationUsd } from "./ledger-core";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
 const RUN_ID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
@@ -485,9 +485,13 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
       const writerInstructions = { version: WRITER_INSTRUCTIONS_VERSION,
         sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(instructions)))].map((b) => b.toString(16).padStart(2, "0")).join("") };
       // PF-08: the execution contract the user approves. Everything material to what runs: the exact proposal and inputs, the bound template,
-      // the required-content contract (values, bases, reasons, sources), the effective instructions (digest), the model and runtime, and the
-      // run and case limits. A product start must name this exact digest; any change to it needs a renewed confirmation.
+      // the required-content contract (values, bases, reasons, sources), the effective instructions (digest), the model and runtime, the
+      // configured run and case limits, the EFFECTIVE reservation this start would book now and the run deadline. A product start must name
+      // this exact digest; any change to it needs a renewed confirmation. The reservation is checked again inside the reservation itself
+      // (reservation_changed), and the Writer receives the admitted runtime, model, limit and deadline instead of reading its own.
       const live = env.MIRA_RUNTIME === "claude";
+      const reservationUsd = writerReservationUsd(c, limits);
+      const admitted = { runtime: live ? "claude" as const : "echo" as const, model: live ? studioConfig(env).writerModel : null, deadlineMs: parseDeadlineMs(env.MIRA_RUN_DEADLINE_MIN) };
       const contract = { schema: "mira.execution-contract/1", proposalId, proposalSha256: proposal.sha256, output: proposal.output, retryFrom: body.retryFrom ?? null,
         inputs: inputs.map((input) => ({ name: input.name, sha256: input.expectedSha256 ?? null, role: input.role ?? "", origin: input.origin ?? null })),
         template: boundTemplate ? { name: boundTemplate, sha256: bound.binding.templateSha256 ?? null } : null,
@@ -495,7 +499,8 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
         instructions: writerInstructions,
         runtime: live ? "claude" : "echo", simulated: !live, model: live ? studioConfig(env).writerModel : null, paidExecution: studioConfig(env).paidExecution,
         executionPolicy: executionPolicy(env), maxTurns: live ? studioConfig(env).maxTurns : null, toolProfile: live ? studioConfig(env).toolProfile : null,
-        agentImages: env.MIRA_AGENT_IMAGES ?? null, limits: { perRunUsd: limits.perRunUsd, perCaseUsd: limits.perCaseUsd } };
+        agentImages: env.MIRA_AGENT_IMAGES ?? null, limits: { perRunUsd: limits.perRunUsd, perCaseUsd: limits.perCaseUsd },
+        reservationUsd, runDeadlineMs: admitted.deadlineMs };
       const contractSha256 = await digest(new TextEncoder().encode(JSON.stringify(contract)).buffer as ArrayBuffer);
       if (preview) return json({ execution: { contract, sha256: contractSha256 } });
       if (internal?.productCase === caseId && body.contractSha256 !== contractSha256) {
@@ -503,7 +508,8 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
           execution: { contract, sha256: contractSha256 } }, 409);
       }
       return startRun(env, L, c, limits, { role: "writer", task: "custom-document-task", instructions, inputs, writerInstructions,
-        ...(internal?.productCase === caseId ? { authorize: internal.authorize, approval: { by: internal.approver ?? null, contractSha256 } } : {}),
+        ...(internal?.productCase === caseId ? { authorize: internal.authorize, approval: { by: internal.approver ?? null, contractSha256 },
+          ...(reservationUsd !== null ? { expectLimitUsd: reservationUsd } : {}), admitted } : {}),
         label: `document production from ${proposalId}`, parentRunId, confirmPaid: body.confirmPaid === true,
         runId, productionSha256: proposal.sha256, productionProposalId: proposalId, productionRetryFrom: body.retryFrom,
         productionInputs: provenance, inputNames: proposal.files.map((file) => file.name),
@@ -995,7 +1001,10 @@ interface StartArgs { role: Role; task: string; instructions: string; inputs: { 
   /** PF-03: product re-authorization immediately before the reservation and after dispatch (see ProductCaseContext). */
   authorize?: ProductCaseContext["authorize"];
   /** PF-08: who confirmed which execution contract (product runs), recorded with the reservation. */
-  approval?: RunAudit["approval"] }
+  approval?: RunAudit["approval"];
+  /** PF-08: the reservation amount the confirmed contract states (checked inside the reservation) and the admitted agent settings. */
+  expectLimitUsd?: number;
+  admitted?: AdmittedSettings }
 
 /**
  * The earlier draft a production revision edited is a run artifact, not a case file, so `inputNames` cannot restage it. Rebuild it from the
@@ -1017,6 +1026,9 @@ function priorDraftInputs(c: CaseState, run: CaseRun, role: string) {
   return (run.productionInputs ?? []).flatMap((input) => input.parentRunId && c.runs.some((entry) => entry.runId === input.parentRunId)
     ? [{ name: input.name, key: `runs/${input.parentRunId}/artifacts/${input.originalName}`, expectedSha256: input.sha256, role }] : []);
 }
+
+/** PF-08: the execution settings a product Writer start was admitted with; the agent uses these instead of re-reading its configuration. */
+export interface AdmittedSettings { runtime: "claude" | "echo"; model: string | null; deadlineMs: number }
 
 async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, limits: Limits & { perRunUsd: number }, a: StartArgs): Promise<Response> {
   if (!TASK_SKILLS[a.task]) return json({ error: "unknown task" }, 400);
@@ -1048,7 +1060,12 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
   if (admitRefusal) return json({ error: "conversation locked", reason: admitRefusal, status: "not_started" }, 409);
   const reservation = await L.reserve({ runId, role: a.role, label: a.label, audit, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), ...(a.reviewInputs ? { reviewInputs: a.reviewInputs } : {}), ...(a.revisionInputs ? { revisionInputs: a.revisionInputs } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name),
     ...(a.productionProposalId ? { productionSha256: a.productionSha256, productionProposalId: a.productionProposalId,
-      productionRetryFrom: a.productionRetryFrom, productionInputs: a.productionInputs, ...(a.writerInstructions ? { writerInstructions: a.writerInstructions } : {}) } : {}) }, limits);
+      productionRetryFrom: a.productionRetryFrom, productionInputs: a.productionInputs, ...(a.writerInstructions ? { writerInstructions: a.writerInstructions } : {}) } : {}),
+    ...(a.expectLimitUsd !== undefined ? { expectLimitUsd: a.expectLimitUsd } : {}) }, limits);
+  if (!reservation.ok && reservation.reason === "reservation_changed") {
+    // PF-08: the available budget changed after the user confirmed: nothing is reserved; the user must confirm the new contract.
+    return json({ error: "Confirm the current execution settings", needsConfirmation: true, kind: "execution", stale: true, reason: "the effective reservation changed after confirmation" }, 409);
+  }
   if (!reservation.ok && a.productionProposalId && a.productionSha256 &&
       ["duplicate_run_id", "production_attempt_conflict"].includes(reservation.reason)) {
     const existing = productionAttempts(await L.view(), a.productionProposalId, a.productionSha256)
@@ -1058,7 +1075,7 @@ async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseState, li
   }
   if (!reservation.ok) return json({ error: "budget", reason: reservation.reason, remainingUsd: reservation.remainingUsd }, reservation.reason === "budget_zero" ? 403 : reservation.reason === "duplicate_active" || reservation.reason === "duplicate_run_id" ? 409 : 402);
   try {
-    const rec = await agent(env, runId).startStudio(runId, { task: a.task, instructions: a.instructions, inputs: sentInputs, ...(a.outputPlan ? { outputs: a.outputPlan } : {}) }, { caseId: c.id, limitUsd: reservation.limitUsd, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}) });
+    const rec = await agent(env, runId).startStudio(runId, { task: a.task, instructions: a.instructions, inputs: sentInputs, ...(a.outputPlan ? { outputs: a.outputPlan } : {}) }, { caseId: c.id, limitUsd: reservation.limitUsd, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), ...(a.admitted ? { admitted: a.admitted } : {}) });
     if (rec.status === "refused") { await L.release(runId); return json({ runId, status: a.productionProposalId ? "not_started" : "refused", reason: rec.execution.reason }, 403); }
     // PF-03: access revoked while the run was being dispatched. The run is cancelled through its own abort path, which settles it
     // (a queued prompt is withdrawn at $0; a started one is stopped and its measured spend settled). Its result is never published: the

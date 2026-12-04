@@ -15,7 +15,7 @@
 // The deployment is `wrangler deploy --env dev` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { accountingRuns, emergencyEcho, modeVars, openRuns, productConfigIssues, PRODUCT_MODES, verifyMode } from "./lib/mode-vars.mjs";
+import { accountingRuns, emergencyEcho, localTarget, modeVars, openRuns, productConfigIssues, PRODUCT_MODES, targetCompatibility, verifyMode } from "./lib/mode-vars.mjs";
 
 const BASE = process.env.MIRA_BASE || "https://mira-dev.warwarsn.workers.dev";
 const [cmd, ...flags] = process.argv.slice(2);
@@ -52,6 +52,30 @@ async function verify(mode, expect) {
   console.log("verified: version=" + (s.version ?? "n/a") + ", runtime=" + s.runtime + ", paid Claude execution=" + (s.paidExecution ? "ON" : "off") + ", Think=" + (s.thinkEnabled ? "ON" : "off"));
 }
 
+/**
+ * PF-06/PF-11: what the environment holds before any change. Product-capable = it serves the Product API (/api/app/*; older code answers the
+ * admin token there with 404); its activity inventory is then required (metadata only), including from older Product implementations that
+ * report no isolation level: a missing inventory is never read as inactivity.
+ */
+async function productState() {
+  const headers = { authorization: `Bearer ${admin()}` };
+  let probe;
+  try { probe = await fetch(BASE + "/api/app/me", { signal: AbortSignal.timeout(15_000), headers }); } catch { return { productCapable: null }; }
+  if (probe.status === 404) return { productCapable: false };
+  const r = await fetch(BASE + "/api/admin/product/activity", { signal: AbortSignal.timeout(30_000), headers }).catch(() => null);
+  const body = r ? await r.json().catch(() => null) : null;
+  // Only a 200 inventory counts; any other answer is kept for its problems and marked incomplete.
+  const inventory = r?.status === 200 ? body : body && typeof body === "object" ? { ...body, complete: false } : null;
+  return { productCapable: true, inventory, inventoryStatus: r?.status ?? null };
+}
+/** PF-11: the pre-deployment compatibility decision for this checkout against the environment; refuses (exit 1) before any deploy. */
+async function preflight() {
+  const state = await productState();
+  const issues = targetCompatibility(localTarget((p) => readFileSync(p, "utf8")), state);
+  if (issues.length) { console.error("target compatibility could not be established; nothing deployed:\n  " + issues.join("\n  ")); process.exit(1); }
+  return state;
+}
+
 /** Deploys and returns the version id wrangler reports ("Current Version ID"). Output is shown as it is; secrets are never passed on the command line. */
 function deploy(vars, skipContainers = true) {
   const args = ["wrangler", "deploy", "--env", "dev", ...(skipContainers ? ["--containers-rollout=none"] : []), ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])];
@@ -67,7 +91,7 @@ function deploy(vars, skipContainers = true) {
  * Open accounting in EVERY case ledger (all roles: Writer/Judge/Revision, utility, Think) and in the Think experiment envelope, read from the
  * ledgers themselves (not from run views). Returns { active, unreconciled }. The Studio case list is capped at 200 index entries; a longer list is refused.
  */
-async function activeRuns(s) {
+async function activeRuns(s, state) {
   if (!s || typeof s.thinkEnabled !== "boolean" || !Object.hasOwn(s, "thinkExperiment")
       || ((s.thinkEnabled || s.thinkExperiment !== null) && !/^[a-z0-9-]{1,30}$/.test(s.thinkExperiment?.id ?? ""))) {
     throw new Error("cannot establish the currently deployed experiment");
@@ -78,12 +102,15 @@ async function activeRuns(s) {
   const add = (r) => { out.active.push(...r.active); out.unreconciled.push(...r.unreconciled); };
   for (const c of list) add(openRuns(await ledger(c.id), c.title));
   if (s.thinkExperiment) add(openRuns(await ledger(`experiment-${s.thinkExperiment.id}`, true), `experiment ${s.thinkExperiment.id}`));
-  // PF-06: Product cases are not in the Studio list. Their activity comes from the metadata-only product activity route; a deployment
-  // without the route (404) predates Product executions only if it also reports no Product isolation level; anything else fails closed.
-  const r = await fetch(BASE + "/api/admin/product/activity", { signal: AbortSignal.timeout(30_000), headers: { authorization: `Bearer ${admin()}` } });
-  if (r.status === 404 && s.productIsolation === undefined) return out;
-  const a = await r.json().catch(() => null);
-  if (r.status !== 200 || a?.complete !== true || !Array.isArray(a.active)) throw new Error(`Product activity could not be established (${(a?.problems ?? [`HTTP ${r.status}`]).join("; ")})`);
+  add(productActive(state ?? await productState()));
+  return out;
+}
+/** PF-06: Product activity (metadata only) of a Product-capable environment; none for an environment that serves no Product API. Fails closed. */
+function productActive(state) {
+  const out = { active: [], unreconciled: [] };
+  if (state.productCapable === false) return out;
+  const a = state.inventory;
+  if (state.productCapable !== true || a?.complete !== true || !Array.isArray(a.active)) throw new Error(`Product activity could not be established (${(a?.problems ?? [state.inventoryStatus ? `HTTP ${state.inventoryStatus}` : "no inventory"]).join("; ")})`);
   for (const x of a.active) (x.state === "unknown_spend" ? out.unreconciled : out.active).push(`product ${x.caseId.slice(-8)} / ${x.role} ${String(x.runId).slice(-8)} (${x.state})`);
   return out;
 }
@@ -91,6 +118,9 @@ async function activeRuns(s) {
 if (cmd === "status") await status();
 else if (cmd === "live") {
   if (!flags.includes("--confirm")) { console.log("This enables REAL, PAID model execution on mira-dev (Claude via AI Gateway BYOK). Re-run with --confirm to proceed.\nIt does not start any run; runs are started from the Studio, each with its own confirmation. Restore with: npm run mode:echo"); process.exit(1); }
+  const state = await preflight();
+  const open = productActive(state); // PF-06: a legacy mode change of a Product environment waits for its Product activity too
+  if (open.active.length) { console.error(`open Product accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
   const version = deploy(modeVars("live"), false);
   await verify("live", { version });
   console.log("\nLIVE mode is on. Remember to restore echo mode when the experiment is finished: npm run mode:echo");
@@ -104,18 +134,20 @@ else if (cmd === "live") {
   const documentProduction = flags.includes("--document-production");
   const extendedProfile = flags.includes("--extended-profile");
   try { vars = modeVars("think", { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), timeline, workspace, originals, documentProduction, extendedProfile }); } catch (e) { console.error(e.message); process.exit(1); }
+  const state = await preflight();
   if (timeline || workspace) {
     const current = await get("/api/studio/status");
     if (current.runtime !== "echo" || current.thinkEnabled !== false || current.paidExecution !== false) throw new Error("start the document experiment from verified echo");
-    if ((await activeRuns(current)).active.length) throw new Error("open accounting blocks document experiment activation");
+    if ((await activeRuns(current, state)).active.length) throw new Error("open accounting blocks document experiment activation");
     if ((await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh document experiment id");
-  }
+  } else if (productActive(state).active.length) throw new Error("open Product accounting blocks the mode change");
   const version = deploy(vars);
   await verify("think", { version, experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, timeline, workspace, originals, documentProduction, extendedProfile });
   console.log("\nTHINK mode is on (runtime echo). Restore the safe configuration when the experiment ends: npm run mode:echo");
 } else if (cmd === "echo") {
   if (flags.includes("--force")) throw new Error("Use the explicitly authorized 'shutdown --confirm' command for emergency runtime shutdown.");
-  const open = await activeRuns(await get("/api/studio/status"));
+  const state = await preflight();
+  const open = await activeRuns(await get("/api/studio/status"), state);
   if (open && open.unreconciled.length) console.log("note: settled requests with unknown spend (reconcile them separately):\n  " + open.unreconciled.join("\n  "));
   if (open.active.length) { console.error(`open accounting blocks normal echo restoration:\n  ${open.active.join("\n  ")}`); process.exit(1); }
   const version = deploy(modeVars("echo"));
@@ -134,7 +166,11 @@ else if (cmd === "live") {
   try { vars = modeVars(cmd, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") }); } catch (e) { console.error(e.message); process.exit(1); }
   const issues = productConfigIssues(cmd, vars);
   if (issues.length) { console.error("configuration contract failed:\n  " + issues.join("\n  ")); process.exit(1); }
-  const open = await activeRuns(await get("/api/studio/status"));
+  const state = await preflight();
+  const current = await get("/api/studio/status");
+  // Paid Writer readiness before the deploy (secrets survive a deploy): a boolean only, never a value.
+  if (cmd === "product-live" && current.modelCredentialsConfigured !== true) { console.error("the paid Writer's model credentials are not configured; nothing deployed"); process.exit(1); }
+  const open = await activeRuns(current, state);
   if (open.active.length) { console.error(`open accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
   if (cmd !== "product-echo" && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
   const version = deploy(vars, cmd !== "product-live");
@@ -142,6 +178,7 @@ else if (cmd === "live") {
     ...(cmd === "product-live" ? { writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD } : {}) });
 } else if (cmd === "shutdown") {
   if (!flags.includes("--confirm")) throw new Error("Emergency shutdown requires explicit authorization and --confirm.");
+  await preflight(); // the target compatibility decision applies to the emergency path too (quiescence does not)
   await emergencyEcho(deploy, verify);
   console.log("Emergency runtime shutdown verified. Financial closure remains unverified; retain and reconcile the original experiment ledger separately.");
 } else {

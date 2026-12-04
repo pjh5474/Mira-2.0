@@ -17,14 +17,15 @@ export const PRODUCT_MODES = ["product-echo", "product-think", "product-live"];
 
 export function modeVars(mode, opts = {}) {
   // The legacy modes leave MIRA_EXECUTION_POLICY unset (legacy) exactly as before; the product presets always name it.
-  if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy" };
+  // PF-11: every product preset disables template (snapshot) seeding explicitly; the deployed status is checked for it after the deploy.
+  if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false" };
   if (mode === "product-think" || mode === "product-live") {
     // The Think preset of the product workflow: workspace with the original reader and the proposal tool, always together.
     const think = modeVars("think", { ...opts, workspace: true, originals: true, documentProduction: true, timeline: false });
-    if (mode === "product-think") return { ...think, MIRA_EXECUTION_POLICY: "per-role" };
+    if (mode === "product-think") return { ...think, MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false" };
     const runUsd = Number(opts.writerRunUsd), caseUsd = Number(opts.writerCaseUsd);
     if (!(runUsd > 0) || !(caseUsd >= runUsd) || caseUsd > 20) throw new Error("product-live needs --writer-run-usd > 0 and --writer-case-usd >= it (at most 20): the Writer's own budget, separate from the Think experiment cap");
-    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean",
+    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean",
       MIRA_BUDGET_RUN_USD: String(runUsd), MIRA_BUDGET_TASK_USD: String(caseUsd) };
   }
   if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" };
@@ -75,6 +76,7 @@ export function productConfigIssues(mode, v) {
   const out = [];
   const is = (k, want) => { if (v[k] !== want) out.push(`${k} is ${v[k] ?? "unset"}, expected ${want}`); };
   if (!PRODUCT_MODES.includes(mode)) return [`${mode} is not a product mode`];
+  is("MIRA_SEED_SETUP", "false");
   if (mode === "product-echo") {
     is("MIRA_RUNTIME", "echo"); is("MIRA_PAID_EXECUTION", "false"); is("MIRA_THINK_ENABLED", "false"); is("MIRA_EXECUTION_POLICY", "legacy");
     for (const k of ["MIRA_THINK_WORKSPACE_ENABLED", "MIRA_THINK_ORIGINALS_ENABLED", "MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED", "MIRA_THINK_TIMELINE_ENABLED"]) is(k, "false");
@@ -96,7 +98,6 @@ export function productConfigIssues(mode, v) {
     is("MIRA_RUNTIME", "claude"); is("MIRA_PAID_EXECUTION", "true");
     if (!(Number(v.MIRA_BUDGET_RUN_USD) > 0) || !(Number(v.MIRA_BUDGET_TASK_USD) >= Number(v.MIRA_BUDGET_RUN_USD))) out.push("the paid Writer needs explicit per-run and per-case budgets");
   }
-  if (v.MIRA_SEED_SETUP === "true") out.push("snapshot seeding stays off");
   return out;
 }
 
@@ -113,6 +114,9 @@ export function violations(mode, s, expect = {}) {
     const out = violations(base, mode === "product-live" ? { ...s, runtime: "echo", paidExecution: false, runtimeFlags: { ...s.runtimeFlags, runtime: "echo", paid: "false" } } : s,
       { ...expect, productFloor: true, ...(mode === "product-echo" ? {} : { workspace: true, originals: true, documentProduction: true, perRole: true }) });
     if (s.executionPolicy !== (mode === "product-echo" ? "legacy" : "per-role")) out.push(`execution policy is ${s.executionPolicy ?? "unreported"}, expected ${mode === "product-echo" ? "legacy" : "per-role"}`);
+    if (s.snapshotSeeding !== false) out.push(`snapshot seeding is ${s.snapshotSeeding ?? "unreported"}, expected disabled`);
+    // Paid Writer readiness without credentials: the status reports only whether credentials are configured (a boolean, never a value).
+    if (mode === "product-live" && s.modelCredentialsConfigured !== true) out.push("the paid Writer's model credentials are not configured");
     if (mode === "product-live" && (s.runtime !== "claude" || s.paidExecution !== true || s.runtimeFlags?.runtime !== "claude" || s.runtimeFlags?.paid !== "true")) out.push("the paid Writer is not enabled");
     if (mode === "product-live" && expect.writerRunUsd !== undefined && (s.budget?.perRunUsd !== Number(expect.writerRunUsd) || s.budget?.perCaseUsd !== Number(expect.writerCaseUsd))) out.push("Writer budgets differ from the requested ones");
     return out;
@@ -163,6 +167,34 @@ export function violations(mode, s, expect = {}) {
       if (p.approvalExecution !== false) out.push("Think approval execution must be disabled in the routing-only experiment");
     }
   }
+  return out;
+}
+
+/**
+ * PF-11: the target this checkout would deploy, read from its own source (no build): the Product isolation level and the newest
+ * OrganizationStore schema it can read. `read(path)` returns a source file's text.
+ */
+export function localTarget(read) {
+  const isolation = Number(/PRODUCT_ISOLATION_LEVEL\s*=\s*(\d+)/.exec(read("src/runtime/execution-policy.ts"))?.[1]);
+  const schema = Number(/export const SCHEMA_VERSION\s*=\s*(\d+)/.exec(read("src/product/organization.ts"))?.[1]);
+  return { isolation: Number.isFinite(isolation) ? isolation : null, schema: Number.isFinite(schema) ? schema : null };
+}
+/**
+ * PF-11: the PRE-deployment compatibility decision for changing an environment with this target. `deployed` describes the environment now:
+ * productCapable (true: it serves the Product API; false: it does not, so it holds no Product data; null: unknown) and, when Product-capable,
+ * its metadata-only activity inventory (complete, persistedSchema). A Product-capable environment needs a target at or above the rollback
+ * floor that reads every persisted schema; anything that cannot be established fails closed (a missing inventory is not inactivity). Returns
+ * the problems (empty = compatible). The same decision applies to Dashboard, Wrangler and CI deployments, which this script cannot enforce.
+ */
+export function targetCompatibility(target, deployed) {
+  const out = [];
+  if (deployed?.productCapable === false) return out;
+  if (deployed?.productCapable !== true) return ["whether the environment serves Product data could not be established"];
+  if (!(target?.isolation >= PRODUCT_ROLLBACK_FLOOR)) out.push(`the target's Product isolation level is ${target?.isolation ?? "unknown"}, below the rollback floor ${PRODUCT_ROLLBACK_FLOOR}`);
+  const inv = deployed.inventory;
+  if (!inv || inv.complete !== true) out.push(`the environment's Product inventory is unavailable or incomplete (${(inv?.problems ?? [deployed.inventoryStatus ? `HTTP ${deployed.inventoryStatus}` : "no inventory"]).join("; ")}); compatibility and quiescence cannot be established`);
+  else if (!Number.isInteger(inv.persistedSchema?.organizationStore)) out.push("the environment does not report its persisted Product schema; compatibility cannot be established");
+  else if (!(target?.schema >= inv.persistedSchema.organizationStore)) out.push(`the environment holds OrganizationStore schema ${inv.persistedSchema.organizationStore}; the target reads up to ${target?.schema ?? "unknown"}`);
   return out;
 }
 

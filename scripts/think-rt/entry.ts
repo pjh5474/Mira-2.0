@@ -378,6 +378,8 @@ export default {
       }
       case "case": { const c = env.CaseLedger.getByName(id); if (body.create) await c.create(id, "t"); return j(await c.view()); }
       case "ledger": return j(await env.CaseLedger.getByName(id).view());
+      // Test-only: apply a paired reconciliation to ONE ledger, as an interrupted ProjectAgent.reconcileRequest leaves it (PF-06).
+      case "ledger-reconcile": return j(await env.CaseLedger.getByName(id).reconcile({ ...(body as { runId: string; costUsd: number; reason: string; evidence: string }), runActive: false, paired: true }));
       case "ledger-proposal": return j(await (env.CaseLedger.getByName(id) as unknown as CaseLedger).testStoreLegacyProposal(String(body.runId), body.brief as Record<string, unknown>));
       case "specialist": return j(await env.DocumentAgent.getByName(id).status());
       case "file": { const c = env.CaseLedger.getByName(id); const a = await c.ack(); const f = body.file as { name: string; sha256: string }; return j(await c.addFile(a.ackId, { name: f.name, key: `inputs/${f.name}`, size: 100, sha256: f.sha256, role: "evidence" })); }

@@ -7,6 +7,7 @@ import { CLAUDE_CODE_VERSION, DOCUMENT_SETUP, setupFor, JUDGE_CONVENTIONS, LEAN_
 import { estimateCostUsd, guardDecision, hasPrice } from "../runtime/pricing";
 import { classifyOutcome, guardPlan, isTerminal, paidStartRefusal, settlementFor, type RunOutcome } from "../runtime/lifecycle";
 import { parseDeadlineMs } from "../runtime/budget-config";
+import type { AdmittedSettings } from "../studio/api";
 import { caseInputPrefix, type CaseFile, type CaseState, type DocRole as Role } from "../studio/ledger-core";
 import { executionPolicy, workerVersion } from "../runtime/execution-policy";
 import { roundtripArgs } from "../runtime/startup";
@@ -221,7 +222,8 @@ export class DocumentAgent extends DurableObject<Env> {
         .catch(() => ({ ok: false as const, reason: "authorization could not be confirmed" }));
       if (!r.ok) throw new Error(`original is outside the authorized product scope: ${r.reason}`);
     };
-    return this.#readScopedOriginal(req, async () => {
+    let readSource: { key: string; sha256: string } | undefined;
+    const reading = await this.#readScopedOriginal(req, async () => {
       if (production) {
         const artifact = await authorizeProducedArtifact(this.env, { ...req, productionProposalId: production });
         if (artifact) await tenantAccess(await this.env.CaseLedger.getByName(req.caseId).view());
@@ -240,9 +242,17 @@ export class DocumentAgent extends DurableObject<Env> {
       if (file && study.tenant) {
         prefix = caseInputPrefix(study);
         await tenantAccess(study, { key: file.key, sha256: file.sha256 });
+        readSource = { key: file.key, sha256: file.sha256 };
       }
       return file;
     }, () => prefix, boundary, recheck);
+    // PF-07: the actual read of a product source is recorded (blinded versions) before the reading is returned; without the record the
+    // reading is not returned.
+    if (tenant && readSource) {
+      await this.env.MiraOrganization.getByName(tenant.orgId).recordAgentUse(tenant.userId, tenant.conversationId, { purpose: "reader.read", kind: "read", sources: [readSource] })
+        .catch(() => { throw new Error("the use of the original could not be recorded"); });
+    }
+    return reading;
   }
 
   async originalPreflightStatus() {
@@ -352,11 +362,22 @@ export class DocumentAgent extends DurableObject<Env> {
       if (lease && (lease.caseId !== req.caseId || lease.deadlineAt !== req.deadlineAt || req.ordinal <= lease.ordinal)) throw new Error("reader lease mismatch or reused operation");
       // The deadline is checked again after the awaited closure lookup: a lookup that starts in time but resolves after the deadline
       // must not let the caller cross the execution boundary.
-      const check = async () => {
+      // CV-03: the Product authorization RPC is part of this contract. It is bounded by the remaining turn deadline, and the deadline and
+      // the reader's closure are checked again AFTER it resolves, immediately before the protected action: a late positive reply cannot let
+      // the reader start a container, stage bytes, run the parser or return a result after the deadline or after the turn closed.
+      const closedOrLate = async () => {
         if (Date.now() >= req.deadlineAt) throw new Error("reader turn has ended");
         const closed = await this.ctx.storage.get("reader:closed");
         if (closed || Date.now() >= req.deadlineAt) throw new Error("reader turn has ended");
-        if (recheck) await recheck();
+      };
+      const check = async () => {
+        await closedOrLate();
+        if (!recheck) return;
+        let recheckTimer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([recheck(), new Promise<never>((_, reject) => {
+          recheckTimer = setTimeout(() => reject(new Error("reader turn has ended")), Math.max(0, req.deadlineAt - Date.now()));
+        })]).finally(() => clearTimeout(recheckTimer));
+        await closedOrLate();
       };
       await check();
       const c = containerOf(this.ctx);
@@ -512,13 +533,29 @@ export class DocumentAgent extends DurableObject<Env> {
    * Studio entry point (called only by the Studio API, never with browser-supplied options): role comes from the object name, echo
    * runs are simulated server-side, and the run carries its case, parent and the spend limit reserved in the case ledger.
    */
-  async startStudio(runId: string, req: TaskRequest, s: { caseId: string; limitUsd: number; parentRunId?: string }): Promise<RunRecord> {
+  async startStudio(runId: string, req: TaskRequest, s: { caseId: string; limitUsd: number; parentRunId?: string; admitted?: AdmittedSettings }): Promise<RunRecord> {
     return this.start(runId, req, { simulateOutput: this.env.MIRA_RUNTIME !== "claude", studio: s });
   }
 
-  async start(runId: string, req: TaskRequest, opts: { simulateOutput?: boolean; seedBogus?: boolean; studio?: { caseId: string; limitUsd: number; parentRunId?: string } } = {}): Promise<RunRecord> {
+  /**
+   * CV-02: an irrevocable withdrawal of this run id's dispatch authority, for operator recovery of a reservation whose run has no record.
+   * A reservation is committed before its agent record is written, so an absent record does not prove the run cannot start. Withdrawing
+   * here (one Durable Object per run id; the check and the write are one storage step) makes every later or concurrent start() of this run
+   * id refuse before anything is staged or submitted. Returns "withdrawn" (no record existed; none can be created to execute), "terminal"
+   * (the run ended) or "active" (the run exists and has not ended: not reconcilable now).
+   */
+  async withdrawDispatch(): Promise<{ state: "withdrawn" | "terminal" | "active" }> {
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (rec) return { state: isTerminal(rec) ? "terminal" : "active" };
+    if (await this.ctx.storage.get("stage")) return { state: "active" }; // committed to dispatch: its record follows in the same step
+    await this.ctx.storage.put("dispatch:withdrawn", { at: Date.now() });
+    return { state: "withdrawn" };
+  }
+
+  async start(runId: string, req: TaskRequest, opts: { simulateOutput?: boolean; seedBogus?: boolean; studio?: { caseId: string; limitUsd: number; parentRunId?: string; admitted?: AdmittedSettings } } = {}): Promise<RunRecord> {
     const existing = await this.ctx.storage.get<RunRecord>("run");
     if (existing) return existing; // idempotent per run id
+    const withdrawn = "dispatch authority was withdrawn by operator recovery (CV-02); this run never starts";
     const gate = checkGate(this.env);
     const rec: RunRecord = {
       runId, task: req.task, runtime: gate.ok ? gate.runtime : this.env.MIRA_RUNTIME === "claude" ? "claude" : "echo",
@@ -528,14 +565,20 @@ export class DocumentAgent extends DurableObject<Env> {
       usage: { live: null, sessionLog: null }, toolCalls: 0,
       timings: { createdAt: Date.now() }, judge: null,
       deployment: runDeployment(this.env),
-      ...(opts.studio ? { role: roleOf(this.ctx.id.name), caseId: opts.studio.caseId, limitUsd: opts.studio.limitUsd, ...(opts.studio.parentRunId ? { parentRunId: opts.studio.parentRunId } : {}) } : {})
+      ...(opts.studio ? { role: roleOf(this.ctx.id.name), caseId: opts.studio.caseId, limitUsd: opts.studio.limitUsd, ...(opts.studio.parentRunId ? { parentRunId: opts.studio.parentRunId } : {}) } : {}),
+      ...(opts.studio?.admitted ? { deadlineMs: opts.studio.admitted.deadlineMs } : {})
     };
+    if (await this.ctx.storage.get("dispatch:withdrawn")) return this.#refuse(rec, withdrawn);
     if (rec.runtime === "claude") {
       const m = roleOf(this.ctx.id.name) === "judge" ? this.env.MIRA_JUDGE_MODEL || this.env.MIRA_MODEL || "claude-sonnet-5-5" : this.env.MIRA_MODEL || "claude-sonnet-5-5";
       rec.model = m;
       if (!hasPrice(m)) return this.#refuse(rec, `no price known for model ${m}: paid execution refused (no cost protection possible)`);
     }
     if (!gate.ok) return this.#refuse(rec, gate.reason);
+    // PF-08: a product start runs only with the settings the user confirmed (runtime and model); a configuration that changed between the
+    // confirmation and this start is refused instead of silently substituted. The deadline is the admitted one (rec.deadlineMs).
+    const admitted = opts.studio?.admitted;
+    if (admitted && (admitted.runtime !== rec.runtime || admitted.model !== rec.model)) return this.#refuse(rec, "the effective execution settings differ from the confirmed execution contract");
     // Every paid execution is accounted: it needs a case budget reservation (Studio runs). Administrative routes get no implicit bypass.
     const unaccounted = paidStartRefusal(rec.runtime, opts.studio);
     if (unaccounted) return this.#refuse(rec, unaccounted);
@@ -575,6 +618,8 @@ export class DocumentAgent extends DurableObject<Env> {
       if (i.expectedSha256 && sha256 !== i.expectedSha256) return this.#refuse(rec, "approved input digest mismatch");
       rec.inputs.push({ name: i.name, size: bytes.length, sha256, ...(i.role !== undefined ? { role: i.role } : {}) });
     }
+    // CV-02: the last check before this start commits to dispatch; the check and the write below are one storage step (no other await).
+    if (await this.ctx.storage.get("dispatch:withdrawn")) return this.#refuse(rec, withdrawn);
     await this.ctx.storage.put("stage", { files: req.inputs.map((i) => ({ name: i.name, key: i.key })), brief: brief(runId, req, rec.inputs), simulate: !!opts.simulateOutput, roles: Object.fromEntries(req.inputs.map((i) => [i.name, i.role ?? ""])),
       ...(req.outputs ? { outputs: req.outputs } : {}) });
     rec.timings.submittedAt = Date.now();
@@ -781,12 +826,13 @@ export class DocumentAgent extends DurableObject<Env> {
     const now = Date.now();
     const plan = guardPlan({
       now, terminal, ledgerPending: !!pending, status: rec.status, runtime: rec.runtime, costUsd: cost, tickMs: GUARD_TICK_MS, graceMs: GUARD_GRACE_MS,
-      deadlineMs: parseDeadlineMs(this.env.MIRA_RUN_DEADLINE_MIN), forceGraceMs: FORCE_STOP_GRACE_MS,
+      deadlineMs: rec.deadlineMs ?? parseDeadlineMs(this.env.MIRA_RUN_DEADLINE_MIN), forceGraceMs: FORCE_STOP_GRACE_MS,
       ...(rec.limitUsd ? { limitUsd: rec.limitUsd } : {}), ...(rec.timings.stagedAt ? { stagedAt: rec.timings.stagedAt } : {}),
       ...(g.abortReason ? { abortReason: g.abortReason } : {}), ...(g.abortRequestedAt ? { abortRequestedAt: g.abortRequestedAt } : {}), ...(g.forcedStopAt ? { forcedStopAt: g.forcedStopAt } : {})
     });
     // Re-enter staging / execution / collection after an eviction (single-flight, detached from this bounded job).
     if (plan.redrive) this.ctx.waitUntil(this.#drive());
+    if (!terminal && rec.tenant && rec.caseId) await this.#enforceProductAuthorization(rec, g, cost);
     if (cost !== null) await this.ctx.storage.put("guard", { ...g, lastCostUsd: cost, lastAt: now });
     if (plan.abort) await this.#guardAbort(rec.runId, { ...g, ...(cost !== null ? { lastCostUsd: cost } : {}) }, plan.abort, cost); // usage_unavailable / deadline: stop rather than continue unprotected
     if (plan.forceStop) {
@@ -799,6 +845,26 @@ export class DocumentAgent extends DurableObject<Env> {
     const meta = (await this.ctx.storage.get<{ ticks: number }>("guard:meta")) ?? { ticks: 0 };
     await this.ctx.storage.put("guard:meta", { ticks: meta.ticks + 1, lastTickAt: now, ...(next === undefined ? { endedAt: now } : {}) });
     return next;
+  }
+
+  /**
+   * PF-03/PF-08: a product run's authorization, re-checked on every guard pass while the run is active ("writer.continue"). The
+   * organization store holds the durable invalidation (a locked or deleted conversation, a removed membership or permission); a refusal
+   * here persists the cancellation intent (abortRequested + authorization_revoked) and cancels through the run's own paths: a queued prompt
+   * is withdrawn and settled at $0 once that is confirmed, a started run is aborted and settled from its measured usage. An unanswered
+   * check is not a verdict (retried on the next pass). Settlement and publication are unchanged: publication re-checks access itself.
+   */
+  async #enforceProductAuthorization(rec: RunRecord, g: NonNullable<RunRecord["guard"]>, cost: number | null) {
+    if (await this.ctx.storage.get("auth:revoked")) {
+      if ((await this.#cancelBeforeStart()) === "not_applicable" && !g.abortReason) await this.#guardAbort(rec.runId, g, "authorization_revoked", cost);
+      return;
+    }
+    const t = rec.tenant!;
+    const r = await this.env.MiraOrganization.getByName(t.orgId).agentAccess(t.userId, t.conversationId, { purpose: "writer.continue" }).catch(() => null);
+    if (!r || r.ok) return;
+    await this.ctx.storage.put("auth:revoked", { at: Date.now(), reason: r.reason.slice(0, 200) });
+    await this.ctx.storage.put("abortRequested", { at: Date.now(), reason: "authorization_revoked" });
+    if ((await this.#cancelBeforeStart()) === "not_applicable") await this.#guardAbort(rec.runId, g, "authorization_revoked", cost);
   }
 
   async #guardAbort(runId: string, g: NonNullable<RunRecord["guard"]>, reason: string, cost: number | null) {
@@ -944,7 +1010,21 @@ export class DocumentAgent extends DurableObject<Env> {
           if (refused) return `staging failed: ${refused}`;
         }
         const files = await this.#getInputs(st.files.map((f) => f.name), rec!.inputs, new Map(st.files.map((f) => [f.name, f.key])));
+        // PF-03: the R2 reads above are external I/O; authorization is decided again after them, immediately before the bytes cross into
+        // the container. A revocation committed after this point is handled by the guard (writer.continue): the run is cancelled.
+        if (rec!.tenant) {
+          const refused = await this.#tenantAccess("writer.stage", rec!.tenant, rec!.caseId!, st.files.map((f) => f.key), false);
+          if (refused) return `staging failed: ${refused}`;
+        }
         await stageRun(this.ctx.container!, runId, files, {}, st.brief); // task Skills are baked into the snapshot (setup.ts)
+        if (rec!.tenant) {
+          // PF-07: the actual staging of product sources (blinded versions) is recorded after it happened; without the record the run stops.
+          const t = rec!.tenant;
+          const sources = await this.#productSources(rec!.caseId!, st.files.map((f) => f.key));
+          const recorded = await this.env.MiraOrganization.getByName(t.orgId).recordAgentUse(t.userId, t.conversationId, { purpose: "writer.stage", kind: "staged", sources })
+            .then(() => true, () => false);
+          if (!recorded) return "staging failed: the use of the product sources could not be recorded";
+        }
         const staged = await this.#update((r) => ({ ...r, status: "running", timings: { ...r.timings, stagedAt: Date.now(), stageMs: Date.now() - t0 } }));
         if (staged) rec = staged; // null: ended meanwhile (the caller sees the terminal record and stops)
         return null;
@@ -1212,15 +1292,17 @@ export class DocumentAgent extends DurableObject<Env> {
    * Product runs (PF-03, PF-07): the conversation's current authorization at the Writer's admission and again immediately before its inputs
    * are staged (with the blinded-use audit at staging). Returns the refusal reason, or null; fails closed when it cannot be established.
    */
-  async #tenantAccess(purpose: "writer.admit" | "writer.stage", tenant: NonNullable<RunRecord["tenant"]>, caseId: string, keys: string[]): Promise<string | null> {
-    const files = (await this.env.CaseLedger.getByName(caseId).view().catch(() => null))?.files;
-    if (!files) return "product authorization could not be established";
-    // Only registered source versions are checked against the conversation's sources; request objects and run artifacts of the same case
-    // were already bounded by inputBoundary.
-    const sources = keys.flatMap((k) => { const f = files.find((x) => x.key === k && x.key.startsWith("org/")); return f ? [{ key: f.key, sha256: f.sha256 }] : []; });
-    const r = await this.env.MiraOrganization.getByName(tenant.orgId).agentAccess(tenant.userId, tenant.conversationId, { purpose, sources, audit: purpose === "writer.stage" })
+  async #tenantAccess(purpose: "writer.admit" | "writer.stage" | "writer.continue", tenant: NonNullable<RunRecord["tenant"]>, caseId: string, keys: string[], audit = purpose === "writer.stage"): Promise<string | null> {
+    const sources = await this.#productSources(caseId, keys).catch(() => null);
+    if (!sources) return "product authorization could not be established";
+    const r = await this.env.MiraOrganization.getByName(tenant.orgId).agentAccess(tenant.userId, tenant.conversationId, { purpose, sources, audit })
       .catch(() => ({ ok: false as const, reason: "product authorization could not be established" }));
     return r.ok ? null : `product authorization refused: ${r.reason}`;
+  }
+  /** The registered source versions among these input keys (request objects and run artifacts of the same case were bounded by inputBoundary). */
+  async #productSources(caseId: string, keys: string[]): Promise<{ key: string; sha256: string }[]> {
+    const files = (await this.env.CaseLedger.getByName(caseId).view()).files;
+    return keys.flatMap((k) => { const f = files.find((x) => x.key === k && x.key.startsWith("org/")); return f ? [{ key: f.key, sha256: f.sha256 }] : []; });
   }
 
   /**
@@ -1305,9 +1387,24 @@ export class DocumentAgent extends DurableObject<Env> {
   // ---- echo-only measurement RPC (every caller is bearer-authed and echo-gated in the Worker) ---------
 
   #echoOnly() { if (this.env.MIRA_RUNTIME === "claude") throw new Error("echo-only"); }
+  /**
+   * PF-02: positive legacy ownership, decided inside this object at the moment of an operator action (not by a separate earlier lookup):
+   * the run record exists, is not a product run, and its case (if any) is a Studio case. An absent record is not a Studio run. The record's
+   * case never changes once written, so the case classification cannot go stale after this check.
+   */
+  async #operatorRun(): Promise<RunRecord> {
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (!rec || rec.tenant) throw new Error("unknown run");
+    if (rec.caseId && (await this.env.CaseLedger.getByName(rec.caseId).tenancy()) !== false) throw new Error("unknown run");
+    return rec;
+  }
+  /** Operator routes only (PF-02): abort and usage of a positively classified legacy run. */
+  async operatorAbort(): Promise<boolean> { await this.#operatorRun(); return this.abort(); }
+  async operatorUsage() { await this.#operatorRun(); return this.usageNow(); }
 
   async echoState() {
     this.#echoOnly();
+    await this.#operatorRun();
     const c = this.ctx.container;
     const rec = await this.ctx.storage.get<RunRecord>("run");
     return {
@@ -1321,6 +1418,7 @@ export class DocumentAgent extends DurableObject<Env> {
   /** Native lifecycle stop: workspace snapshot, then destroy. Sessions survive. */
   async echoStop() {
     this.#echoOnly();
+    await this.#operatorRun();
     const t0 = Date.now();
     await this.harness.stop();
     return { ms: Date.now() - t0, containerRunning: !!this.ctx.container?.running };
@@ -1329,6 +1427,7 @@ export class DocumentAgent extends DurableObject<Env> {
   /** Deliver one more echo operation to the same DO (starts or restores the container if needed), then report timings. */
   async echoWake(opId: string) {
     this.#echoOnly();
+    await this.#operatorRun();
     const rec = await this.ctx.storage.get<RunRecord>("run");
     if (!rec) throw new Error("unknown run");
     const wasRunning = !!this.ctx.container?.running;
@@ -1346,6 +1445,7 @@ export class DocumentAgent extends DurableObject<Env> {
   /** Echo-only diagnostics, fixed scripts only (no model, no credentials): skills environment, request-capture stub, render comparison. */
   async echoDiag(kind: "skills" | "capture" | "render" | "isolation", arg?: string, disallow?: string) {
     this.#echoOnly();
+    await this.#operatorRun();
     if (!["skills", "capture", "render", "isolation"].includes(kind)) throw new Error("unknown diagnostic kind");
     const c = this.ctx.container;
     if (!c?.running) throw new Error("container not running");
@@ -1376,6 +1476,7 @@ export class DocumentAgent extends DurableObject<Env> {
   /** Echo-only, no model: install the pinned Claude Code CLI as claudeCode() would, then run `claude --version`. Fixed commands. */
   async echoCliCheck() {
     this.#echoOnly();
+    await this.#operatorRun();
     const c = this.ctx.container;
     if (!c?.running) throw new Error("container not running");
     const sh = async (cmd: string, user?: string) => {
@@ -1393,6 +1494,7 @@ export class DocumentAgent extends DurableObject<Env> {
   /** Re-run the fixed round-trip script on the already-staged input (warm exec, no container start). */
   async echoRerun() {
     this.#echoOnly();
+    await this.#operatorRun();
     const rec = await this.ctx.storage.get<RunRecord>("run");
     if (!rec?.inputs[0]) throw new Error("unknown run");
     if (!this.ctx.container?.running) throw new Error("container not running");

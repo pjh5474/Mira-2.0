@@ -232,6 +232,58 @@ test("operator reconciliation settles BOTH ledgers with an audited amount, is id
   assert.equal((await h.agent(id, "ask", "again", "k2")).accepted, true);
 });
 
+// PF-06 (closure verification of 16e88bf): the real paired reconciliation. Request, case and experiment converge on ONE recorded decision;
+// a known spend is never overwritten; an interrupted application is resumable and idempotent.
+const failedRequest = async () => {
+  const id = await h.newCase();
+  await h.script([{ kind: "error", message: "boom" }]);
+  const a = await h.agent(id, "ask", "hello", "k1");
+  await h.until(async () => settledAll(id));
+  return { id, runId: a.thinkRunId };
+};
+const why = { reason: "provider dashboard shows one failed call", evidence: "dashboard export 2026-12-04 line 7" };
+
+test("PF-06: a known settled spend is never overwritten by a different reconciliation amount (request, case and experiment unchanged)", async () => {
+  const id = await h.newCase();
+  await h.script([text("fine", { p: 400, c: 20 })]);
+  const a = await h.agent(id, "ask", "hello", "k1");
+  await h.until(async () => settledAll(id));
+  const before = await h.agent(id, "requestRecord", a.thinkRunId);
+  const known = (await runs(id)).find((r) => r.runId === a.thinkRunId).spentUsd;
+  assert.ok(known > 0);
+  const r = await h.agent(id, "reconcileRequest", { runId: a.thinkRunId, costUsd: known + 0.5, ...why });
+  assert.equal(r.ok, false); assert.equal(r.reason, "inconsistent_with_known_spend");
+  const after = await h.agent(id, "requestRecord", a.thinkRunId);
+  assert.equal(after.cost_usd, before.cost_usd); assert.equal(after.reconcile ?? null, null);
+  assert.equal((await runs(id)).find((x) => x.runId === a.thinkRunId).spentUsd, known);
+  assert.equal((await exp()).runs.find((x) => x.runId === a.thinkRunId).spentUsd, known);
+  // The equal amount is "nothing to reconcile": ok, nothing written.
+  const same = await h.agent(id, "reconcileRequest", { runId: a.thinkRunId, costUsd: known, ...why });
+  assert.equal(same.ok, true); assert.equal(same.applied, false);
+  assert.ok(!(await runs(id)).find((x) => x.runId === a.thinkRunId).reconciliations?.length, "no reconciliation entry for a known spend");
+});
+
+test("PF-06: an interrupted paired reconciliation (one ledger applied) converges with the same amount and refuses a different one", async () => {
+  const { id, runId } = await failedRequest();
+  // The interruption: the case ledger took the decision, the experiment ledger and the request record did not.
+  assert.equal((await h.post(`/t/ledger-reconcile/${id}`, { runId, costUsd: 0.002, ...why })).ok, true);
+  const other = await h.agent(id, "reconcileRequest", { runId, costUsd: 0.003, ...why });
+  assert.equal(other.ok, false); assert.equal(other.reason, "inconsistent_with_recorded_reconciliation");
+  assert.equal((await h.agent(id, "requestRecord", runId)).reconcile ?? null, null, "a refused decision is not recorded");
+  const ok = await h.agent(id, "reconcileRequest", { runId, costUsd: 0.002, ...why });
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  const c = (await runs(id)).find((x) => x.runId === runId), x = (await exp()).runs.find((r) => r.runId === runId);
+  assert.ok(!c.unreconciled && !c.uncertain && !x.unreconciled && !x.uncertain);
+  assert.equal(c.spentUsd, 0.002); assert.equal(x.spentUsd, 0.002);
+  assert.equal(c.reconciliations.length, 1, "the case ledger was not reconciled twice");
+  const rec = await h.agent(id, "requestRecord", runId);
+  assert.equal(rec.cost_usd, 0.002); assert.equal(rec.cost_known, 1); assert.equal(JSON.parse(rec.reconcile).state, "applied");
+  // Bound: once recorded, a different amount is refused; the same amount is an idempotent no-op.
+  assert.equal((await h.agent(id, "reconcileRequest", { runId, costUsd: 0.004, ...why })).reason, "a_different_reconciliation_is_recorded");
+  assert.equal((await h.agent(id, "reconcileRequest", { runId, costUsd: 0.002, ...why })).ok, true);
+  assert.equal((await runs(id)).find((r) => r.runId === runId).reconciliations.length, 1);
+});
+
 test("a request that may still be running cannot be reconciled", async () => {
   const id = await h.newCase();
   await h.script([{ kind: "text", text: "slow", delayMs: 6000, usage: { p: 400, c: 20 } }]);

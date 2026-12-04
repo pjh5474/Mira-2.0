@@ -20,7 +20,7 @@ const source = { name: "source.pdf", key: `studio/${caseId}/inputs/source.pdf`, 
   sha256: createHash("sha256").update(original).digest("hex") };
 
 function reader({ image = approvedImage, inspectedImage = image, toolchainHashes = probeHashes, bytes = original, exitCode = 0,
-  holdParserOutput = false, authorizationGate, preflightFiles, preflightFlags = {}, refuseTeardown = false, stagedDigestMismatch = false } = {}) {
+  holdParserOutput = false, authorizationGate, preflightFiles, preflightFlags = {}, refuseTeardown = false, stagedDigestMismatch = false, product } = {}) {
   const storage = new Map(), starts = [], commands = [], writes = [];
   let parserOutput;
   const container = {
@@ -74,6 +74,17 @@ function reader({ image = approvedImage, inspectedImage = image, toolchainHashes
     } }) },
     MIRA_FILES: { get: async () => ({ size: bytes.length, arrayBuffer: async () => Uint8Array.from(bytes).buffer }) }
   };
+  // CV-03: a product case (tenant) whose Product authorization RPC ("reader.check") can be held by the test.
+  if (product) {
+    const key = `org/o-1/d/d-1/v-1/${source.name}`;
+    env.CaseLedger = { getByName: (name) => ({ view: async () => name === caseId
+      ? { id: caseId, tenant: { orgId: "o-1", projectId: "p-1", userId: "u-1", conversationId: "c-1", inputPrefix: "org/o-1/d/" }, files: [{ ...source, key }], runs: [run] }
+      : { runs: [run] } }) };
+    env.MiraOrganization = { getByName: () => ({
+      readerAccess: async () => ({ ok: true, versionId: "v-1" }),
+      agentAccess: async (...a) => { product.checks.push(a[2]?.purpose); if (product.hold && product.checks.length >= product.holdAt) await product.hold; return { ok: true }; },
+      recordAgentUse: async (...a) => { product.uses.push(a[2]?.kind); return { recorded: 1 }; } }) };
+  }
   if (preflightFiles) Object.assign(env, modeVars("echo"), {
     MIRA_ORIGINAL_READER_PREFLIGHT_CASE_ID: caseId, ...preflightFlags,
     CaseLedger: { getByName: (name) => {
@@ -473,3 +484,55 @@ test("reused reader: a closure lookup that resolves after the deadline leaves th
   await r.agent.stopOriginalReader(runId);
 });
 
+// CV-03 (closure verification of 16e88bf): the Product authorization RPC is held across the deadline or across turn closure. A late
+// positive reply must not start a container, stage bytes, run the parser, record a read or return a reading.
+const productReader = (holdAt) => { const p = gate(); const product = { checks: [], uses: [], hold: p.promise, holdAt }; return { ...reader({ product }), product, open: p.open }; };
+
+test("CV-03: a Product authorization reply that arrives after the deadline cannot cross the execution boundary (new reader)", { timeout: 3000 }, async () => {
+  const r = productReader(1); // the first reader.check (before the boundary) is held
+  r.request.deadlineAt = Date.now() + 250;
+  const keepAlive = setTimeout(() => {}, 3000);
+  try {
+    const startedAt = Date.now();
+    const pending = r.agent.readOriginalForTurn(r.request);
+    const outcome = await pending;
+    assert.deepEqual(outcome, { executed: false, refusal: "deadline" });
+    assert.ok(Date.now() - startedAt < 700, "bounded by the remaining deadline, not by the RPC");
+    r.open(); await new Promise((resolve) => setTimeout(resolve, 50));
+    untouched(r); assert.deepEqual(r.product.uses, [], "no read recorded");
+    assert.deepEqual(r.product.checks, ["reader.check"]);
+  } finally { clearTimeout(keepAlive); }
+});
+
+test("CV-03: turn closure while the Product authorization RPC is pending: the late reply cannot start the reader", { timeout: 3000 }, async () => {
+  const r = productReader(1);
+  const pending = r.agent.readOriginalForTurn(r.request);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  await r.agent.stopOriginalReader(runId);
+  r.open();
+  const outcome = await pending;
+  assert.equal(outcome.executed, false); assert.equal(outcome.refusal, "reader_closed");
+  untouched(r); assert.deepEqual(r.product.uses, []);
+});
+
+test("CV-03: an RPC held after the container started (before staging) past the deadline: no bytes staged, no parser, no reading", { timeout: 4000 }, async () => {
+  const r = productReader(3); // checks: before boundary, before the lease, after the lease (held) ...
+  r.request.deadlineAt = Date.now() + 400;
+  const keepAlive = setTimeout(() => {}, 4000);
+  try {
+    const outcome = await r.agent.readOriginalForTurn(r.request);
+    r.open(); await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.notEqual(outcome.reading?.text, "synthetic", "a reading was returned after the deadline");
+    assert.ok(!r.commands.some((c) => isParser(c.command)), "the parser ran after the deadline");
+    assert.equal(r.writes.length, 0, "bytes were staged after the deadline");
+    assert.deepEqual(r.product.uses, [], "a read was recorded");
+  } finally { clearTimeout(keepAlive); }
+});
+
+test("CV-03 adjacent: an authorized product read completes and records the read once", async () => {
+  const product = { checks: [], uses: [] };
+  const r = reader({ product });
+  const outcome = await r.agent.readOriginalForTurn(r.request);
+  assert.equal(outcome.reading?.text, "synthetic", JSON.stringify(outcome));
+  assert.deepEqual(product.uses, ["read"]); assert.ok(product.checks.length >= 3 && product.checks.every((c) => c === "reader.check"));
+});

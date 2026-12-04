@@ -50,7 +50,8 @@ export function parseWriterReport(text: string | null): { ok: true; report: Writ
 
 /**
  * The contract's own validity (PF-09). Basis-specific fields must be present: a `specified` item states its value; a
- * `to_resolve_from_sources` item names the staged sources it is to be resolved from; any source named must be one of the files the
+ * `to_resolve_from_sources` item names the staged sources it is to be resolved from; a `specified` item cites the sources that support its
+ * value (PF-09: the brief states the value "with a citation"); any source named must be one of the files the
  * Writer is given (`staged`, when known). Duplicate items make the contract ambiguous. An empty contract is valid only with a rationale
  * (a genuinely justified "nothing is required"); an absent one is not established. Returns human-readable issues, empty when valid.
  */
@@ -64,6 +65,7 @@ export function contractIssues(contract: RequiredItem[] | undefined, rationale: 
     if (seen.has(key(c.item))) out.push(`"${c.item}" is listed more than once`);
     seen.add(key(c.item));
     if (c.basis === "specified" && !c.value?.trim()) out.push(`"${c.item}" is specified without a value`);
+    if (c.basis === "specified" && !c.sources?.length) out.push(`"${c.item}" is specified without a citation (the sources that support the value)`);
     if (c.basis === "to_resolve_from_sources" && !c.sources?.length) out.push(`"${c.item}" names no source to resolve it from`);
     for (const s of c.sources ?? []) if (stagedSet && !stagedSet.has(s)) out.push(`"${c.item}" names a source the Writer is not given: ${s}`);
   }
@@ -82,10 +84,10 @@ const itemIssues = (c: RequiredItem, staged?: string[] | null) => contractIssues
  */
 export type DocumentCheck = { status: "text_present"; parts: string[] } | { status: "text_absent" } | { status: "not_found_in_inspected"; skipped: string[] }
   | { status: "unverified"; reason: string } | { status: "not_applicable" };
-export type Attention = "contract_invalid" | "ledger_conflict" | "value_conflict" | "blocked" | "verified_but_omitted" | "unresolved_mandatory" | "reported_but_not_found"
+export type Attention = "contract_invalid" | "ledger_conflict" | "value_conflict" | "source_disallowed" | "blocked" | "verified_but_omitted" | "unresolved_mandatory" | "reported_but_not_found"
   | "source_unverified" | "inclusion_unverified" | "owner_action" | "not_reported" | "ledger_duplicate" | null;
 /** Most to least severe; an item shows the first that applies and lists every issue. */
-const SEVERITY: Exclude<Attention, null>[] = ["contract_invalid", "ledger_conflict", "value_conflict", "blocked", "verified_but_omitted", "unresolved_mandatory",
+const SEVERITY: Exclude<Attention, null>[] = ["contract_invalid", "ledger_conflict", "value_conflict", "source_disallowed", "blocked", "verified_but_omitted", "unresolved_mandatory",
   "reported_but_not_found", "source_unverified", "inclusion_unverified", "owner_action", "not_reported", "ledger_duplicate"];
 type Reported = WriterReport["items"][number];
 export interface AssessedItem {
@@ -154,7 +156,16 @@ export function assessRequiredContent(contract: RequiredItem[] | undefined, repo
   };
   const checkIssue = (c: DocumentCheck): Exclude<Attention, null> | null => c.status === "text_absent" ? "reported_but_not_found"
     : c.status === "unverified" || c.status === "not_found_in_inspected" ? "inclusion_unverified" : null;
-  const sourcesVerified = (r: Reported) => r.verifiedInSources === true && !!r.sources?.length && (!staged || r.sources.every((s) => staged.has(s.file)));
+  // PF-09: evidence is checked against the approved source set OF THAT ITEM (the contract's sources for it; the staged set only when the
+  // item names none), not merely against everything staged. A citation outside it is disallowed; support needs at least one cited file
+  // inside it, reported as verified. Nothing here establishes that the cited file actually supports the value: that remains human review.
+  const evidence = (c: RequiredItem, r: Reported) => {
+    const allowed = c.sources?.length ? new Set(c.sources) : staged;
+    const files = (r.sources ?? []).map((s) => s.file);
+    const disallowed = allowed ? files.filter((f) => !allowed.has(f)) : [];
+    const supported = r.verifiedInSources === true && files.some((f) => !allowed || allowed.has(f)) && disallowed.length === 0;
+    return { disallowed, supported };
+  };
   const ledgerIssue = (entries: Reported[]): Exclude<Attention, null> | null => entries.length < 2 ? null
     : entries.every((e) => e.status === entries[0]!.status && norm(e.value ?? "") === norm(entries[0]!.value ?? "")) ? "ledger_duplicate" : "ledger_conflict";
 
@@ -188,8 +199,13 @@ export function assessRequiredContent(contract: RequiredItem[] | undefined, repo
       if (c.basis === "specified" && c.value && r.value !== undefined && norm(r.value) !== norm(c.value)) {
         issues.push("value_conflict"); notes.push("the value the Writer reports differs from the approved value");
       }
-      if (c.basis === "to_resolve_from_sources" && !sourcesVerified(r)) {
-        issues.push("source_unverified"); notes.push("the Writer did not report verifying the value in a staged source");
+      if (c.basis === "to_resolve_from_sources" || c.basis === "specified") {
+        const ev = evidence(c, r);
+        if (ev.disallowed.length) { issues.push("source_disallowed"); notes.push(`the Writer cites a source outside this item's approved sources: ${ev.disallowed.join(", ")}`); }
+        if (!ev.supported) {
+          issues.push("source_unverified");
+          notes.push(c.basis === "specified" ? "the Writer did not report checking the approved value in this item's cited sources" : "the Writer did not report verifying the value in this item's approved sources");
+        }
       }
     }
     return { ...base, writer: { ...r }, documentCheck, attention: worst(issues), issues, notes };
@@ -214,6 +230,7 @@ export function assessRequiredContent(contract: RequiredItem[] | undefined, repo
     "\"Text present\" means only that the exact value occurs in the document parts read. It does not check placement, completeness, context or factual correctness.",
     "Parts read: the visible text of the main body (with its tables and text boxes), headers, footers, footnotes and endnotes. Deleted revisions, field instructions and hidden text are not counted. Comments, embedded objects, charts and images are not read; content there is reported as not found or unverified.",
     "An explicit contract lists what the proposal declared. It does not prove that every requirement applicable to this document was identified.",
+    "Evidence is checked only as cited: each item's cited files must be among that item's approved sources. Whether a cited file actually supports the value, and whether the document is clinically complete, is for human review.",
     "Items that could not be checked are marked unverified, never as passed.",
     "A person must review the draft before any completion, approval or release claim.",
     ...(contractStatus === "missing" ? ["The proposal declared no required-content contract, so the requirements were not established."] : []),

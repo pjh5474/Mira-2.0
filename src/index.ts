@@ -2,6 +2,7 @@ import { DocumentAgent, OPERATOR_INPUT_KEY } from "./agents/document-agent";
 import { ProjectAgent } from "./agents/project-agent";
 import { checkGate } from "./runtime/gate";
 import { isTerminal, paidStartRefusal } from "./runtime/lifecycle";
+import type { RunRecord } from "./tasks/types";
 import { ORIGINAL_PREFLIGHT_NAME, originalPreflightCaseId } from "./runtime/original-reader-preflight";
 import { adminAuthorized, studioAuthorized } from "./studio/auth";
 import { handleStudio } from "./studio/api";
@@ -48,6 +49,27 @@ async function runTenancy(env: Env, runId: string | undefined): Promise<Tenancy>
   if (rec.tenant) return "tenant";
   return rec.caseId ? caseTenancy(env, rec.caseId) : "studio";
 }
+/**
+ * PF-02: positive legacy ownership of an EXISTING run for operator reads and actions: the record exists, is not a product run, and its case
+ * (if any) is a Studio case. Absent is not Studio (null: answered as unknown). Returns the classified record, which the route then uses
+ * instead of a second lookup; actions re-check inside the agent (operatorAbort, operatorUsage, echo*).
+ */
+async function legacyRun(env: Env, runId: string): Promise<RunRecord | null | "unknown"> {
+  let rec: RunRecord | null;
+  try { rec = await env.DocumentAgent.getByName(runId).status(); } catch { return "unknown"; }
+  if (!rec || rec.tenant) return null;
+  if (!rec.caseId) return rec;
+  const t = await caseTenancy(env, rec.caseId);
+  return t === "unknown" ? "unknown" : t === "studio" ? rec : null;
+}
+/**
+ * CV-02: whether a booked Writer run may still execute, for reconciliation. A terminal record ends it; an absent record ends it only once
+ * its dispatch authority is irrevocably withdrawn (withdrawDispatch), because the reservation is committed before the agent writes its
+ * record. Unknown (unreachable) is treated as possibly active.
+ */
+async function writerMayRun(env: Env, runId: string): Promise<boolean> {
+  try { return (await env.DocumentAgent.getByName(runId).withdrawDispatch()).state === "active"; } catch { return true; }
+}
 /** The refusal for an operator route that touches these ids, or null when none of them is (or may be) product content. */
 async function operatorRefusal(env: Env, ids: { caseId?: string; runId?: string }, hidden: Response): Promise<Response | null> {
   const states = await Promise.all([caseTenancy(env, ids.caseId), runTenancy(env, ids.runId)]);
@@ -59,13 +81,18 @@ async function operatorRefusal(env: Env, ids: { caseId?: string; runId?: string 
 /** PF-06: every product case's unsettled runs (metadata only), across all organizations. */
 export async function productActivity(env: Env) {
   const problems: string[] = [];
+  let schemaMax = 0;
   const active: { orgId: string; caseId: string; runId: string; role: string; state: string }[] = [];
   let orgs: { id: string }[];
   try { orgs = await env.MiraDirectory.getByName("directory").organizationIds(); } catch { return { complete: false, active, problems: ["directory unreadable"], cases: 0 }; }
   let cases = 0;
   for (const o of orgs) {
     let list: { caseId: string }[];
-    try { list = await env.MiraOrganization.getByName(o.id).activityCases(); } catch { problems.push(`organization ${o.id} unreadable`); continue; }
+    try {
+      const store = env.MiraOrganization.getByName(o.id);
+      list = await store.activityCases();
+      schemaMax = Math.max(schemaMax, await store.storedSchema()); // PF-11: the newest persisted schema a deployment target must read
+    } catch { problems.push(`organization ${o.id} unreadable`); continue; }
     for (const c of list) {
       cases++;
       const view = await env.CaseLedger.getByName(c.caseId).accountingView().catch(() => undefined);
@@ -76,7 +103,7 @@ export async function productActivity(env: Env) {
       }
     }
   }
-  return { complete: problems.length === 0, cases, active, problems };
+  return { complete: problems.length === 0, cases, active, problems, organizations: orgs.length, persistedSchema: { organizationStore: schemaMax } };
 }
 
 export default {
@@ -160,19 +187,16 @@ export default {
 
     if (parts[1] === "tasks" && parts[2] && UUID.test(parts[2])) {
       const runId = parts[2];
-      const refused = await operatorRefusal(env, { runId }, json({ error: "unknown run" }, 404));
-      if (refused) return refused;
+      const rec = await legacyRun(env, runId);
+      if (rec === "unknown") return json({ error: "ownership could not be established; refused" }, 503);
+      if (!rec) return json({ error: "unknown run" }, 404);
       const stub = env.DocumentAgent.getByName(runId);
-      if (req.method === "GET" && !parts[3]) {
-        const rec = await stub.status();
-        return rec ? json(rec) : json({ error: "unknown run" }, 404);
-      }
-      if (req.method === "GET" && parts[3] === "usage") return json(await stub.usageNow());
-      if (req.method === "POST" && parts[3] === "abort") return json({ aborted: await stub.abort() });
+      if (req.method === "GET" && !parts[3]) return json(rec);
+      if (req.method === "GET" && parts[3] === "usage") return stub.operatorUsage().then((u) => json(u), () => json({ error: "unknown run" }, 404));
+      if (req.method === "POST" && parts[3] === "abort") return stub.operatorAbort().then((aborted) => json({ aborted }), () => json({ error: "unknown run" }, 404));
       if (req.method === "GET" && parts[3] === "artifacts" && parts[4]) {
         const name = decodeURIComponent(parts[4]);
-        const rec = await stub.status();
-        const art = rec?.artifacts.find((a) => a.name === name);
+        const art = rec.artifacts.find((a) => a.name === name);
         if (!art) return json({ error: "no such artifact" }, 404);
         const obj = await env.MIRA_FILES.get(art.r2Key);
         if (!obj) return json({ error: "artifact missing from storage" }, 410);
@@ -202,9 +226,8 @@ export default {
       // PF-06: product cases are reconciled only through /api/admin/product/recovery (metadata only); Think entries only through the paired route.
       const refused = await operatorRefusal(env, { caseId: b.caseId, runId: b.runId }, json({ error: "unknown case" }, 404));
       if (refused) return refused;
-      // An unreadable run is treated as possibly active.
-      const rec = await env.DocumentAgent.getByName(b.runId).status().catch(() => undefined);
-      const runActive = rec === undefined ? true : rec !== null && !isTerminal(rec);
+      // CV-02: an absent record is not proof of inactivity: dispatch authority is withdrawn first; unreachable counts as possibly active.
+      const runActive = await writerMayRun(env, b.runId);
       try {
         const r = await env.CaseLedger.getByName(b.caseId).reconcile({ runId: b.runId, costUsd: b.costUsd, reason: String(b.reason ?? ""), evidence: String(b.evidence ?? ""), runActive });
         return json(r, r.ok ? 200 : 409);
@@ -269,10 +292,12 @@ export default {
     if (parts[1] === "admin" && parts[2] === "import-run" && req.method === "POST") {
       const b = (await req.json().catch(() => null)) as { caseId?: string; runId?: string; instructions?: string; inputNames?: string[]; spentUsd?: number; role?: "writer" } | null;
       if (!b?.caseId || !b.runId || !b.instructions || !Array.isArray(b.inputNames) || typeof b.spentUsd !== "number") return json({ error: "caseId, runId, instructions, inputNames, spentUsd required" }, 400);
-      const refused = await operatorRefusal(env, { caseId: b.caseId, runId: b.runId }, json({ error: "not found" }, 404));
+      const refused = await operatorRefusal(env, { caseId: b.caseId }, json({ error: "not found" }, 404));
       if (refused) return refused;
-      const rec = await env.DocumentAgent.getByName(b.runId).status();
-      if (!rec?.artifactsAvailable) return json({ error: "run has no collected artifacts" }, 409);
+      const rec = await legacyRun(env, b.runId);
+      if (rec === "unknown") return json({ error: "ownership could not be established; refused" }, 503);
+      if (!rec) return json({ error: "not found" }, 404);
+      if (!rec.artifactsAvailable) return json({ error: "run has no collected artifacts" }, 409);
       await env.CaseLedger.getByName(b.caseId).importRun({ runId: b.runId, role: "writer", label: "imported baseline", task: rec.task, instructions: b.instructions, inputNames: b.inputNames, spentUsd: b.spentUsd });
       return json({ imported: b.runId, artifacts: rec.artifacts.filter((a) => a.kind === "deliverable").map((a) => ({ name: a.name, sha256: a.sha256 })) });
     }
@@ -320,7 +345,9 @@ export default {
       if (!UUID.test(b.runId)) return json({ error: "runId must be a Writer run id or think-<uuid>" }, 400);
       const rec = await env.DocumentAgent.getByName(b.runId).status().catch(() => undefined);
       if (rec && rec.caseId !== b.caseId) return json({ error: "run does not belong to this case" }, 409);
-      const runActive = rec === undefined ? true : rec !== null && !isTerminal(rec);
+      // CV-02: a booked run without a record may still be dispatched (the reservation precedes the record): its dispatch authority is
+      // withdrawn irrevocably before anything is reconciled; an existing record must be terminal.
+      const runActive = rec === undefined ? true : await writerMayRun(env, b.runId);
       const r = await env.CaseLedger.getByName(b.caseId).reconcile({ ...input, runActive }).catch(() => ({ ok: false as const, reason: "ledger_unavailable" }));
       return json(r.ok ? { ok: true, kind: "writer", applied: r.applied, record: r.record } : { ok: false, kind: "writer", reason: r.reason }, r.ok ? 200 : 409);
     }
@@ -353,9 +380,10 @@ export default {
     // Echo-only measurement routes (bearer-authed above; refused unless MIRA_RUNTIME is echo). Fixed actions, no exec passthrough.
     if (parts[1] === "echo" && parts[2] && UUID.test(parts[2]) && parts[3] && req.method === "POST") {
       if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);
-      const refused = await operatorRefusal(env, { runId: parts[2] }, json({ error: "not found" }, 404));
-      if (refused) return refused;
-      const stub = env.DocumentAgent.getByName(parts[2]);
+      const owned = await legacyRun(env, parts[2]);
+      if (owned === "unknown") return json({ error: "ownership could not be established; refused" }, 503);
+      if (!owned) return json({ error: "not found" }, 404);
+      const stub = env.DocumentAgent.getByName(parts[2]); // each echo action re-checks positive legacy ownership inside the agent
       switch (parts[3]) {
         case "state": return json(await stub.echoState());
         case "stop": return json(await stub.echoStop());

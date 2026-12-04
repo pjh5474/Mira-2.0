@@ -112,9 +112,17 @@ export type ReserveInput = {
   reviewInputs?: ReviewInputs;
   revisionInputs?: RevisionInputs;
   audit?: RunAudit;
+  /** PF-08: the reservation amount the approved execution contract states. Checked in the reservation itself; a different effective amount is refused. */
+  expectLimitUsd?: number;
 };
-export const occupiesExecutionSlot = (r: CaseRun) =>
-  !(r.settled && r.outcome === "not_started" && r.spentUsd === 0 && !r.uncertain && !r.unreconciled && !r.reconciliations?.length);
+/**
+ * PF-07/PF-08: a settlement that PROVES the run never executed: released before any execution was accepted ("not_started"), or a
+ * confirmed pre-launch cancellation ("aborted_before_start": the queued prompt was withdrawn and no container was ever launched for the
+ * run), at a known $0 with nothing uncertain or reconciled. Every other settled outcome may have executed.
+ */
+export const NOT_EXECUTED_OUTCOMES: readonly string[] = ["not_started", "aborted_before_start"];
+export const provenNotExecuted = (r: CaseRun) => r.settled && NOT_EXECUTED_OUTCOMES.includes(r.outcome ?? "") && r.spentUsd === 0 && !r.uncertain && !r.unreconciled && !r.reconciliations?.length;
+export const occupiesExecutionSlot = (r: CaseRun) => !provenNotExecuted(r);
 export type ReserveResult = { ok: true; limitUsd: number } | { ok: false; reason: string; remainingUsd: number };
 
 export const productionAttempts = (c: CaseState, proposalId: string, digest: string) => c.runs.filter((run) =>
@@ -123,7 +131,7 @@ export const productionAttempts = (c: CaseState, proposalId: string, digest: str
 export const productionAttemptState = (run?: CaseRun): "pending" | "uncertain" | "running" | "not_started" | "completed" => !run ? "pending"
   : run.uncertain || run.unreconciled ? "uncertain"
   : !run.settled ? "running"
-  : run.outcome === "not_started" && run.spentUsd === 0 && !run.reconciliations?.length ? "not_started"
+  : provenNotExecuted(run) ? "not_started"
   : "completed";
 export const MAX_PRODUCTION_ATTEMPTS = 3;
 /** Admissible Think requests per case: WORKSPACE_PROFILE.maxRequests (kept local so this module stays importable by plain Node; test:think-safety asserts equality). */
@@ -140,11 +148,21 @@ export function productionBudgetRemaining(c: CaseState, limit: number, role: Rol
 }
 
 /**
+ * PF-08: the amount a Writer reservation would book now (the same rule as reserveRun for a Writer without a fixed limit or role cap), or
+ * null when it would be refused for lack of budget. Shown in the execution contract and checked again inside the reservation.
+ */
+export function writerReservationUsd(c: CaseState, limits: Limits): number | null {
+  if (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0) return null;
+  const remaining = productionBudgetRemaining(c, limits.perCaseUsd, "writer");
+  return remaining < limits.minStartUsd ? null : round(Math.min(limits.perRunUsd, remaining));
+}
+
+/**
  * Reserve budget for one run. Refused when the budget is configured to zero, usage accounting is unreconciled, less than the minimum
  * start amount remains, the run id is already known, or an identical run (same role, parent and label) is still active.
  */
 export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, now: number): ReserveResult {
-  const { fixedLimitUsd, roleCapUsd, maxRoleRuns, maxRoleBookings, ...run } = input;
+  const { fixedLimitUsd, roleCapUsd, maxRoleRuns, maxRoleBookings, expectLimitUsd, ...run } = input;
   const b = { ...budgetOf(c, limits.perCaseUsd), remainingUsd: productionBudgetRemaining(c, limits.perCaseUsd, run.role) };
   const free = fixedLimitUsd === 0; // deterministic work with no model cost: it must stay possible when paid execution is disabled or exhausted
   if (!free && (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0)) return { ok: false, reason: "budget_zero", remainingUsd: 0 };
@@ -177,6 +195,7 @@ export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, no
     limitUsd = round(Math.min(limitUsd, left));
   }
   if (!free && fixedLimitUsd !== undefined && b.remainingUsd < fixedLimitUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
+  if (expectLimitUsd !== undefined && Math.abs(expectLimitUsd - limitUsd) > 1e-9) return { ok: false, reason: "reservation_changed", remainingUsd: b.remainingUsd };
   c.runs.push({ ...run, startedAt: now, reservedUsd: limitUsd, spentUsd: null, settled: false, unreconciled: false });
   return { ok: true, limitUsd };
 }

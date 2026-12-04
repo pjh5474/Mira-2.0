@@ -9,7 +9,7 @@ import type { OrgRole, ProjectRole } from "./permissions";
 import { handleStudio, type ProductCaseContext } from "../studio/api";
 import { productionResult, proposalIdOf } from "../studio/document-production";
 import { assessRequiredContent } from "../studio/required-content";
-import type { CaseRun } from "../studio/ledger-core";
+import { provenNotExecuted, type CaseRun } from "../studio/ledger-core";
 import { sha256Hex } from "../runtime/workspace";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
@@ -113,10 +113,6 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   if (section === "projects" && ID.project.test(a ?? "")) {
     const projectId = a!;
     if (p.length === 4 && m === "GET") return out(await org.projectOverview(userId, projectId));
-    if (b === "pm" && p.length === 5 && m === "POST") {
-      const x = await body<{ userId?: string }>();
-      return out(await org.designatePm(userId, projectId, String(x?.userId ?? "")));
-    }
     if (b === "members" && p.length === 5 && m === "POST") {
       const x = await body<{ userId?: string; role?: ProjectRole | null }>();
       return out(await org.setProjectMember(userId, projectId, String(x?.userId ?? ""), x?.role ?? null));
@@ -166,14 +162,17 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       // PF-04: one path per purpose. "content" serves non-draft documents; a draft's editable bytes only through "export" (draft.export,
       // DRAFT-labelled filename, audited as attempted, denied, issued or failed). The bytes are verified against the registered version
       // (size and SHA-256) before any byte is sent.
-      const r = await org.readVersion(userId, a!, b === "export" ? "export" : "view");
+      const purpose = b === "export" ? "export" as const : "view" as const;
+      const r = await org.readVersion(userId, a!, purpose);
       if (!r.ok) return out(r);
       const verified = await verifiedBytes(env, r);
       if (!verified) {
         await org.outcome(userId, a!, b === "export" ? "draft.export_failed" : "document.content_failed", { reason: "stored bytes do not match the registered version", sha256: r.sha256 });
         return json({ error: "content unavailable or failed its integrity check" }, 410);
       }
-      if (b === "export") await org.outcome(userId, a!, "draft.export", { note: "draft export for review issued; not approval, issuance or transmission", sha256: r.sha256 });
+      // The final decision and its audit (issued or denied), after the byte I/O; the response is returned without any further await.
+      const issued = await org.issue(userId, a!, purpose, r.sha256);
+      if (!issued.ok) return out(issued);
       const name = r.kind === "draft" ? `DRAFT - ${r.name}` : r.name;
       return new Response(verified, { headers: { ...H, "content-type": TYPES[r.name.split(".").pop()!.toLowerCase()] ?? "application/octet-stream",
         "content-length": String(r.size), "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "x-mira-sha256": r.sha256,
@@ -186,6 +185,8 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       const verified = await verifiedBytes(env, r);
       if (!verified) return json({ error: "content unavailable or failed its integrity check" }, 410);
       const inspection = r.name.toLowerCase().endsWith(".docx") ? await docxParts(verified) : null;
+      const issued = await org.issue(userId, a!, "review", r.sha256);
+      if (!issued.ok) return out(issued);
       return json({ name: r.name, sha256: r.sha256, notice: DRAFT_NOTICE, parts: inspection?.parts ?? null, skipped: inspection?.skipped ?? null,
         note: "Read-only text of the draft's supported parts; layout, comments and images are not shown. Export needs draft.export." });
     }
@@ -193,6 +194,8 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       const r = await org.readVersion(userId, a!, "meta");
       if (!r.ok) return out(r);
       const reviews = await org.reviewsOf(userId, a!);
+      const issued = await org.issue(userId, a!, "meta", r.sha256);
+      if (!issued.ok) return out(issued);
       return json({ name: r.name, size: r.size, sha256: r.sha256, kind: r.kind, meta: r.metaJson ? JSON.parse(r.metaJson) as unknown : null, derivedFrom: r.derivedFrom,
         reviews: reviews.ok ? reviews.reviews : [], notice: r.kind === "draft" ? DRAFT_NOTICE : null });
     }
@@ -220,7 +223,9 @@ async function verifiedBytes(env: Env, r: { key: string; size: number; sha256: s
  */
 export function runAccounting(r: CaseRun) {
   const state = !r.settled ? (r.uncertain ? "unknown" : "active") : r.uncertain || r.unreconciled || r.spentUsd === null ? "unknown" : "settled";
-  return { state, executed: r.settled ? r.outcome !== "not_started" && r.outcome !== "refused" : null, reservedUsd: !r.settled ? r.reservedUsd : 0,
+  // PF-07: executed follows the Core lifecycle's proven non-execution (provenNotExecuted: released, refused before start, or a confirmed
+  // pre-launch cancellation such as aborted_before_start, all at a known $0). Anything else that settled may have executed.
+  return { state, executed: r.settled ? !provenNotExecuted(r) : null, reservedUsd: !r.settled ? r.reservedUsd : 0,
     settledUsd: state === "settled" ? r.spentUsd ?? 0 : 0, reconciled: !!r.reconciliations?.length } as const;
 }
 type UsageRow = { runs: number; executed: number; active: number; reservedUsd: number; settledUsd: number; unknownSpendRuns: number; reconciledRuns: number };
@@ -300,12 +305,16 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
   const access = await org.conversationAccess(userId, conversationId, action);
   if (!access.ok) return out(access);
   const { caseId, projectId } = access.conversation;
-  // PF-03: the delivery fence. Access is checked again after the operation's work and before its result leaves the Worker; a revocation
-  // that committed in between (it locks the conversation durably) suppresses the result.
+  // PF-03: the delivery fence. Access is checked again after the operation's work and immediately before ANY response leaves the Worker,
+  // error responses included (a confirmation conflict carries the execution contract, with its sources and required values). A revocation
+  // that committed in between (it locks the conversation durably) replaces the response with the lock; only non-content facts about the
+  // operation's own run (its id and cancellation state) are kept.
   const deliver = async (res: Response) => {
-    if (res.status >= 400) return res; // a refusal carries no conversation content (and keeps e.g. the cancellation outcome visible)
     const again = await org.conversationAccess(userId, conversationId, action);
-    return again.ok ? res : out(again);
+    if (again.ok) return res;
+    const data = await res.clone().json().catch(() => ({})) as { runId?: unknown; cancellation?: unknown };
+    return json({ error: again.error, ...("reason" in again && again.reason ? { reason: again.reason } : {}),
+      ...(typeof data.runId === "string" ? { runId: data.runId } : {}), ...(typeof data.cancellation === "string" ? { cancellation: data.cancellation } : {}) }, again.status);
   };
 
   if (m === "POST" && sub === "ask" && length === 5) {
@@ -342,7 +351,7 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     if (req.url.endsWith("/abort")) {
       const res = await engine(env, url, caseId, "POST", `/runs/${subId}/abort`);
       await org.record(userId, "execution.abort", projectId, conversationId, { runId: subId, status: res.status });
-      return res;
+      return deliver(res);
     }
   }
   if (m === "GET" && length === 4) {

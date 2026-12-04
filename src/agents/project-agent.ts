@@ -65,6 +65,8 @@ type Row = {
   submission_id: string | null; request_id: string | null; created_at: number; exp_reserved: number; case_reserved: number;
   settle_kind: "release" | "settle" | null; outcome: string | null; cost_usd: number | null; cost_known: number | null; in_tok: number; out_tok: number; why: string | null;
   terminal_at: number | null; exp_ack: number; case_ack: number; config: string; continuation_limit: string | null;
+  /** PF-06: the operator's persisted reconciliation decision ({ costUsd, reason, evidence, at, state }), binding once recorded. */
+  reconcile?: string | null;
 };
 type Raw = { run: (m: string, i: unknown, o?: unknown) => Promise<unknown>; fetch?: (u: string, init?: RequestInit) => Promise<Response> };
 type TurnCtx = Parameters<Think<Env>["beforeTurn"]>[0];
@@ -262,7 +264,9 @@ export class ProjectAgent extends Think<Env> {
       if (!config.sources) throw new Error("booked workspace sources are unavailable");
       const messages: ModelMessage[] = [];
       // PF-03 / PF-07: a product turn is re-authorized immediately before its sources are staged (a revocation after admission refuses the
-      // turn here), and the blinded sources it actually stages are recorded as agent use. Fails closed when the case cannot be read.
+      // turn here; the authorization is audited as authorized, not as use). After staging, the blinded sources actually placed in the
+      // workspace are recorded as staged; without that record the turn stops. Fails closed when the case cannot be read.
+      let product: { tenant: NonNullable<Awaited<ReturnType<ReturnType<Env["CaseLedger"]["getByName"]>["view"]>>["tenant"]>; staged: { key: string; sha256: string }[] } | null = null;
       if (config.sources.inputPrefix?.startsWith("org/")) {
         const tenant = (await this.env.CaseLedger.getByName(this.name).view().catch(() => null))?.tenant;
         if (!tenant) throw new Error("product authorization could not be established");
@@ -270,8 +274,14 @@ export class ProjectAgent extends Think<Env> {
         const access = await this.env.MiraOrganization.getByName(tenant.orgId).agentAccess(tenant.userId, tenant.conversationId, { purpose: "think.stage", sources: staged, audit: true })
           .catch(() => ({ ok: false as const, reason: "product authorization could not be established" }));
         if (!access.ok) throw new Error(`product authorization refused: ${access.reason}`);
+        product = { tenant, staged };
       }
       const sources = await stageWorkspaceSources(this.env, this.workspace, this.name, row.run_id, config.sources);
+      if (product) {
+        const { tenant, staged } = product;
+        await this.env.MiraOrganization.getByName(tenant.orgId).recordAgentUse(tenant.userId, tenant.conversationId, { purpose: "think.stage", kind: "staged", sources: staged })
+          .catch(() => { throw new Error("the use of the product sources could not be recorded"); });
+      }
       let context: string | undefined;
       const earlier = this.#sql().exec<Row>(`SELECT * FROM think_req WHERE run_id <> ? AND settle_kind = 'settle'
         AND cost_known = 1 AND exp_ack = 1 AND case_ack = 1 AND submission_id IS NOT NULL
@@ -679,6 +689,8 @@ export class ProjectAgent extends Think<Env> {
       if (!s.exec<{ name: string }>("PRAGMA table_info(think_req)").toArray().some((c) => c.name === "continuation_limit")) s.exec("ALTER TABLE think_req ADD COLUMN continuation_limit TEXT");
       // Runtime continuity: the Worker version that recorded the terminal state (admission identity is in config.deployment).
       if (!s.exec<{ name: string }>("PRAGMA table_info(think_req)").toArray().some((c) => c.name === "settled_version")) s.exec("ALTER TABLE think_req ADD COLUMN settled_version TEXT");
+      // PF-06: the persisted, resumable paired reconciliation decision.
+      if (!s.exec<{ name: string }>("PRAGMA table_info(think_req)").toArray().some((c) => c.name === "reconcile")) s.exec("ALTER TABLE think_req ADD COLUMN reconcile TEXT");
       this.#ready = true;
     }
     return s;
@@ -890,6 +902,7 @@ export class ProjectAgent extends Think<Env> {
     }
     const rows = this.#sql().exec<{ run_id: string }>("SELECT run_id FROM think_req WHERE settle_kind IS NOT NULL AND (exp_ack = 0 OR case_ack = 0) ORDER BY created_at LIMIT 20").toArray();
     for (const r of rows) await this.#deliver(r.run_id);
+    await this.#resumeReconciliations();
     const pending = this.#sql().exec<{ n: number }>("SELECT COUNT(*) AS n FROM think_req WHERE settle_kind IS NOT NULL AND (exp_ack = 0 OR case_ack = 0)").one().n;
     return { delivered: rows.length - pending, pending };
   }
@@ -1115,30 +1128,79 @@ export class ProjectAgent extends Think<Env> {
   }
 
   /**
-   * Operator reconciliation of ONE request whose spend could not be established (provider error after dispatch, stream without usage, stale). Applies the
-   * same audited amount to BOTH ledgers (case and experiment); each ledger refuses without reason + evidence and is idempotent for the same amount, so a
-   * partial application is completed by repeating the call. Refused while the request may still be running.
+   * Operator reconciliation of ONE request whose spend could not be established (provider error after dispatch, stream without usage, stale).
+   * PF-06: the request record, its case-ledger entry and its experiment-ledger entry converge on ONE decision:
+   * - refused while the request may still be running;
+   * - every ledger entry is read first; nothing is written when any entry is inconsistent with the requested amount (a known settled spend
+   *   that differs, or a different earlier reconciliation), and a known spend equal to the amount changes nothing (not reconciled again);
+   * - the decision (amount, reason, evidence) is persisted on the request record BEFORE either ledger is written, and it is binding: a retry
+   *   with a different amount is refused, a retry with the same amount resumes an interrupted application (also resumed by flushSettlements);
+   * - the request record's amount is written only after both ledgers hold the decision.
+   * Known spend stays known; unknown spend becomes known only by this audited decision.
    */
   async reconcileRequest(a: { runId: string; costUsd: number; reason: string; evidence: string }) {
     const row = this.#row("run_id = ?", a.runId);
     if (!row) return { ok: false as const, reason: "unknown_run" };
+    if (!Number.isFinite(a.costUsd) || a.costUsd < 0 || a.costUsd > 1000) return { ok: false as const, reason: "invalid_cost" };
+    const same = (x: number | null | undefined, y: number) => x !== null && x !== undefined && Math.abs(x - y) < 1e-9;
+    const decided = row.reconcile ? JSON.parse(row.reconcile) as { costUsd: number; reason: string; evidence: string; at: number; state: "applying" | "applied" } : null;
+    if (decided && !same(decided.costUsd, a.costUsd)) return { ok: false as const, reason: "a_different_reconciliation_is_recorded", decided: { costUsd: decided.costUsd, state: decided.state } };
     if (!row.settle_kind) {
       if (Date.now() - row.created_at < STALE_REQUEST_MS) return { ok: false as const, reason: "run_may_be_active" };
       this.#finalize(a.runId, "stale", "closed by operator reconciliation");
     }
     await this.#deliver(a.runId);
+    const targets = ([["experiment", row.exp_name, row.exp_reserved], ["case", this.name, row.case_reserved]] as const).filter(([, , reserved]) => !!reserved);
+    // 1. Read every entry; decide before writing anything.
+    const plan: { label: string; name: string; apply: boolean }[] = [];
     const ledgers: Record<string, unknown> = {};
-    let ok = true;
-    for (const [label, name, reserved] of [["experiment", row.exp_name, row.exp_reserved], ["case", this.name, row.case_reserved]] as const) {
-      if (!reserved) { ledgers[label] = { ok: true, skipped: "no reservation" }; continue; }
-      try {
-        const r = await this.env.CaseLedger.getByName(name).reconcile({ runId: a.runId, costUsd: a.costUsd, reason: a.reason, evidence: a.evidence, runActive: false, paired: true });
-        ledgers[label] = r;
-        if (!r.ok && r.reason !== "nothing_to_reconcile") ok = false;
-      } catch (e) { ledgers[label] = { ok: false, reason: (e as Error).message.slice(0, 100) }; ok = false; }
+    for (const [label, name] of targets) {
+      let entry: Awaited<ReturnType<ReturnType<Env["CaseLedger"]["getByName"]>["view"]>>["runs"][number] | undefined;
+      try { entry = (await this.env.CaseLedger.getByName(name).view()).runs.find((r) => r.runId === a.runId); }
+      catch (e) { return { ok: false as const, reason: "ledger_unavailable", ledger: label, detail: (e as Error).message.slice(0, 100) }; }
+      if (!entry) return { ok: false as const, reason: "ledger_entry_missing", ledger: label };
+      const last = entry.reconciliations?.at(-1);
+      const unresolved = !entry.settled || entry.unreconciled || entry.uncertain;
+      if (last && !unresolved) {
+        if (!same(last.costUsd, a.costUsd)) return { ok: false as const, reason: "inconsistent_with_recorded_reconciliation", ledger: label, recordedUsd: last.costUsd };
+        plan.push({ label, name, apply: false });
+      } else if (!unresolved) {
+        if (!same(entry.spentUsd, a.costUsd)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: label, knownUsd: entry.spentUsd };
+        plan.push({ label, name, apply: false });
+      } else plan.push({ label, name, apply: true });
     }
-    if (ok) this.#sql().exec("UPDATE think_req SET cost_usd = ?, cost_known = 1, why = ? WHERE run_id = ?", a.costUsd, `reconciled by operator: ${a.reason}`.slice(0, 190), a.runId);
-    return { ok, ledgers };
+    if (row.cost_known && !decided && !same(row.cost_usd, a.costUsd) && plan.every((p) => !p.apply)) return { ok: false as const, reason: "inconsistent_with_known_spend", ledger: "request", knownUsd: row.cost_usd };
+    if (!decided && plan.every((p) => !p.apply)) {
+      // Nothing unknown anywhere and the amount equals the known spend: nothing to reconcile, nothing is overwritten.
+      return { ok: true as const, applied: false, ledgers: Object.fromEntries(plan.map((p) => [p.label, { ok: true, applied: false }])) };
+    }
+    // 2. Persist the binding decision, then apply it to every ledger that still needs it.
+    const decision = decided ?? { costUsd: a.costUsd, reason: a.reason, evidence: a.evidence, at: Date.now(), state: "applying" as const };
+    if (!decided) {
+      if (a.reason.trim().length < 10 || a.evidence.trim().length < 10) return { ok: false as const, reason: "reason_and_evidence_required" };
+      this.#sql().exec("UPDATE think_req SET reconcile = ? WHERE run_id = ?", JSON.stringify(decision), a.runId);
+    }
+    let ok = true;
+    for (const p of plan) {
+      if (!p.apply) { ledgers[p.label] = { ok: true, applied: false }; continue; }
+      try {
+        const r = await this.env.CaseLedger.getByName(p.name).reconcile({ runId: a.runId, costUsd: decision.costUsd, reason: decision.reason, evidence: decision.evidence, runActive: false, paired: true });
+        ledgers[p.label] = r;
+        if (!r.ok) ok = false;
+      } catch (e) { ledgers[p.label] = { ok: false, reason: (e as Error).message.slice(0, 100) }; ok = false; }
+    }
+    // 3. Only when both ledgers hold the decision does the request record take the amount.
+    if (ok) this.#sql().exec("UPDATE think_req SET cost_usd = ?, cost_known = 1, why = ?, reconcile = ? WHERE run_id = ?", decision.costUsd,
+      `reconciled by operator: ${decision.reason}`.slice(0, 190), JSON.stringify({ ...decision, state: "applied" }), a.runId);
+    return { ok, applied: ok, ledgers, ...(ok ? {} : { resumable: true }) };
+  }
+  /** PF-06: resume interrupted paired reconciliations (bounded); called by flushSettlements. */
+  async #resumeReconciliations() {
+    const rows = this.#sql().exec<{ run_id: string; reconcile: string }>("SELECT run_id, reconcile FROM think_req WHERE reconcile IS NOT NULL AND json_extract(reconcile, '$.state') = 'applying' LIMIT 10").toArray();
+    for (const r of rows) {
+      const d = JSON.parse(r.reconcile) as { costUsd: number; reason: string; evidence: string };
+      await this.reconcileRequest({ runId: r.run_id, costUsd: d.costUsd, reason: d.reason, evidence: d.evidence }).catch(() => undefined);
+    }
   }
 
   // ---- reads (no model call) ---------------------------------------------------------------------------------------------

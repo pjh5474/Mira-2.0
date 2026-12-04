@@ -1282,6 +1282,117 @@ if (VARIANT === "fixed") {
   });
 }
 
+// ---- Closure corrections (closure verification of 16e88bf: CV-02, PF-02, PF-03, PF-08), against the real DocumentAgent
+if (VARIANT === "fixed") {
+  const TENANT = { orgId: "o-1", projectId: "p-1", userId: "u-1", conversationId: "c-1", inputPrefix: "org/o-1/d/" };
+  const PKEY = "org/o-1/d/d-1/v-1/a.docx";
+  const productAgent = (access) => {
+    const calls = [];
+    const m = makeAgent({ MiraOrganization: { getByName: () => ({
+      agentAccess: async (...a) => { calls.push(a[2]?.purpose); return access(a[2]?.purpose, calls); },
+      recordAgentUse: async (...a) => { calls.push(`use:${a[2]?.kind}`); return { recorded: 1 }; } }) } });
+    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, sha256: "s" }], runs: [] });
+    return { ...m, calls };
+  };
+  const PREQ = { ...REQ, inputs: [{ name: "a.docx", key: PKEY }] };
+  const ADMITTED = { runtime: "claude", model: "claude-sonnet-5-5", deadlineMs: 600_000 };
+
+  await scenario("CV-02: a run whose dispatch authority was withdrawn (absent record) never starts, even when the dispatch arrives later", { fixed: { state: "withdrawn", outcome: "refused", withdrawn: true, submitted: false, again: "terminal" } }, async () => {
+    const { agent, s, bg } = makeAgent();
+    const w = await agent.withdrawDispatch();
+    await agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
+    await Promise.allSettled(bg);
+    const rec = await s.api.get("run");
+    return { state: w.state, outcome: rec?.outcome, withdrawn: /withdrawn/.test(rec?.execution?.reason ?? ""), submitted: CALLS.some((c) => c[0] === "submit"), again: (await agent.withdrawDispatch()).state };
+  });
+  await scenario("CV-02 interval: withdrawal committed while start() is reading its inputs (record not yet written) -> refused before dispatch", { fixed: { state: "withdrawn", outcome: "refused", submitted: false, staged: false } }, async () => {
+    let w;
+    const m = makeAgent({ MIRA_FILES: { get: async () => { w = await m.agent.withdrawDispatch(); return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; }, put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) } });
+    await m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
+    await Promise.allSettled(m.bg);
+    const rec = await m.s.api.get("run");
+    return { state: w?.state, outcome: rec?.outcome, submitted: CALLS.some((c) => c[0] === "submit"), staged: !!(await m.s.api.get("stage")) };
+  });
+  await scenario("CV-02: a committed dispatch (stage written) or an existing record is never withdrawn", { fixed: { staged: "active", recorded: "active", terminal: "terminal" } }, async () => {
+    const a = makeAgent(); await a.s.api.put("stage", { files: [] });
+    const b = makeAgent(); await b.s.api.put("run", claudeRec({ status: "running", outcome: undefined }));
+    const c = makeAgent(); await c.s.api.put("run", claudeRec({ outcome: "failed", status: "failed" }));
+    return { staged: (await a.agent.withdrawDispatch()).state, recorded: (await b.agent.withdrawDispatch()).state, terminal: (await c.agent.withdrawDispatch()).state };
+  });
+  await scenario("PF-08: the agent runs only the admitted settings: a changed model is refused; the admitted deadline is recorded", { fixed: { changed: "refused", changedReason: true, deadlineMs: 600000 } }, async () => {
+    const a = makeAgent();
+    await a.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1, admitted: { ...ADMITTED, model: "claude-opus-5-5" } }).catch(() => undefined);
+    await Promise.allSettled(a.bg);
+    const r1 = await a.s.api.get("run");
+    const b = makeAgent();
+    await b.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1, admitted: ADMITTED }).catch(() => undefined);
+    await Promise.allSettled(b.bg);
+    const r2 = await b.s.api.get("run");
+    return { changed: r1?.outcome, changedReason: /confirmed execution contract/.test(r1?.execution?.reason ?? ""), deadlineMs: r2?.deadlineMs };
+  });
+  await scenario("PF-02: operator abort and usage act only on a positively classified legacy run (absent or product record refused inside the agent)", { fixed: { absent: "threw", product: "threw", legacyUsage: "ok", aborts: 0 } }, async () => {
+    const out = {};
+    const a = makeAgent();
+    out.absent = await a.agent.operatorAbort().then(() => "ran", () => "threw");
+    const p = makeAgent();
+    await p.s.api.put("run", claudeRec({ tenant: { ...TENANT }, status: "running", outcome: undefined }));
+    out.product = await p.agent.operatorAbort().then(() => "ran", () => "threw");
+    const l = makeAgent();
+    l.stub.current.tenancy = async () => false;
+    await l.s.api.put("run", claudeRec({}));
+    out.legacyUsage = await l.agent.operatorUsage().then(() => "ok", (e) => `threw:${e.message}`);
+    out.aborts = CALLS.filter((c) => c[0] === "abort").length;
+    return out;
+  });
+  await scenario("PF-02 interleaving: a case whose ownership is not positively Studio (tenancy unknown) is refused by the agent", { fixed: { usage: "threw" } }, async () => {
+    const l = makeAgent();
+    l.stub.current.tenancy = async () => { throw new Error("unavailable"); };
+    await l.s.api.put("run", claudeRec({}));
+    return { usage: await l.agent.operatorUsage().then(() => "ok", () => "threw") };
+  });
+  await scenario("PF-03: a revocation after dispatch is enforced by the guard (writer.continue): cancellation intent is persisted and a queued prompt is withdrawn", { fixed: { purpose: "writer.continue", revoked: true, intent: "authorization_revoked", outcome: "aborted", settle: [0, false, false, "aborted_before_start"] } }, async () => {
+    const m = productAgent(() => ({ ok: false, reason: "access to a source of this conversation was removed" }));
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "queued" }], abortWithdraws: true };
+    settleLog.length = 0;
+    await m.s.api.put("run", claudeRec({ status: "staging", outcome: undefined, tenant: { ...TENANT }, execution: { status: "pending" }, timings: { createdAt: Date.now(), submittedAt: Date.now(), harnessSubmitAt: Date.now() } }));
+    await m.agent.guard.onJob({});
+    await Promise.allSettled(m.bg);
+    const r = await m.s.api.get("run");
+    return { purpose: m.calls[0], revoked: !!(await m.s.api.get("auth:revoked")), intent: (await m.s.api.get("abortRequested"))?.reason, outcome: r?.outcome ?? null, settle: settleLog[0]?.[1] ? [settleLog[0][1].costUsd, settleLog[0][1].started, !!settleLog[0][1].uncertain, settleLog[0][1].outcome] : settleLog[0] };
+  });
+  const stagingAgent = (revokeDuringRead) => {
+    let revoked = false;
+    const calls = [];
+    const empty = () => new ReadableStream({ start(c) { c.close(); } });
+    const m = makeAgent({
+      MIRA_FILES: { get: async () => { if (revokeDuringRead && calls.includes("writer.stage")) revoked = true; return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; }, put: async () => {}, head: async () => null, list: async () => ({ objects: [], truncated: false }) },
+      MiraOrganization: { getByName: () => ({
+        agentAccess: async (...a) => { calls.push(a[2]?.purpose); return revoked ? { ok: false, reason: "access to a source of this conversation was removed" } : { ok: true }; },
+        recordAgentUse: async (...a) => { calls.push(`use:${a[2]?.kind}`); return { recorded: 1 }; } }) } });
+    m.stub.current.view = async () => ({ id: "case-x", tenant: TENANT, files: [{ key: PKEY, sha256: "s" }], runs: [] });
+    m.ctx.container = { running: true, exec: async () => ({ stdout: empty(), stderr: empty(), exitCode: Promise.resolve(0), stdin: new WritableStream() }) };
+    return { ...m, calls };
+  };
+  for (const revoke of [true, false]) {
+    await scenario(`PF-03/PF-07: Writer staging ${revoke ? "re-checks authorization AFTER its R2 reads (revoked during the read: nothing crosses, no staged record)" : "records the actual staging of product sources after it happened"}`,
+      { fixed: revoke ? { stageChecks: 2, staged: false, refused: true } : { stageChecks: 2, staged: true, refused: false } }, async () => {
+      const m = stagingAgent(revoke);
+      globalThis.__harness = { pending: [{ operationId: "run-1", status: "running" }], waitGate: new Promise(() => {}) };
+      await m.agent.startStudio("run-1", PREQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
+      await new Promise((r) => setTimeout(r, 1500));
+      const rec = await m.s.api.get("run");
+      return { stageChecks: m.calls.filter((c) => c === "writer.stage").length, staged: m.calls.includes("use:staged"), refused: /product authorization refused/.test(JSON.stringify(rec?.execution ?? {}) + (rec?.stageError ?? "") + JSON.stringify(rec ?? {})) };
+    });
+  }
+  await scenario("PF-03: an authorized product run passes the guard check (no cancellation)", { fixed: { revoked: false, intent: null } }, async () => {
+    const m = productAgent(() => ({ ok: true }));
+    globalThis.__harness = { pending: [{ operationId: "run-1", status: "queued" }] };
+    await m.s.api.put("run", claudeRec({ status: "staging", outcome: undefined, tenant: { ...TENANT }, execution: { status: "pending" }, timings: { createdAt: Date.now(), submittedAt: Date.now(), harnessSubmitAt: Date.now() } }));
+    await m.agent.guard.onJob({});
+    return { revoked: !!(await m.s.api.get("auth:revoked")), intent: (await m.s.api.get("abortRequested"))?.reason ?? null };
+  });
+}
+
 const failed = rows.filter((x) => !x).length;
 console.log(`\n${rows.length - failed}/${rows.length} scenarios matched the expectation for the ${VARIANT.toUpperCase()} tree`);
 process.exit(failed ? 1 : 0);

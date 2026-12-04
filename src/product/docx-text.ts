@@ -2,7 +2,9 @@
 // stored or deflated entries; nothing else. Never throws; returns null when the package or its main body cannot be read.
 //
 // Parts read: the main body (word/document.xml, which also contains its tables and text boxes), headers, footers, footnotes and endnotes.
-// Within them only VISIBLE run text counts (PF-10): text in <w:t> of runs that are not hidden (<w:vanish/>), outside deleted or moved-from
+// Within them only VISIBLE run text counts (PF-10): text in <w:t> of runs that are not hidden (<w:vanish/> directly, or inherited through
+// the run's character style, its paragraph style or the document defaults; text whose visibility cannot be determined is left out and
+// reported, see StyleVisibility), outside deleted or moved-from
 // revisions (<w:del>, <w:moveFrom>), field instructions (<w:instrText>, <w:delInstrText>) and alternate-content fallbacks (<mc:Fallback>,
 // which repeats a text box). Field results, inserted revisions and moved-to text are visible and count.
 // Not read: comments, embedded objects, charts, images (no OCR) and anything outside the package's XML text runs.
@@ -24,27 +26,98 @@ const ENTITY: Record<string, string> = { lt: "<", gt: ">", quot: '"', apos: "'",
 const decode = (s: string) => s.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|lt|gt|quot|apos|amp);/g, (_, e: string) =>
   e[0] === "#" ? String.fromCodePoint(e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENTITY[e]!);
 const off = (attrs: string) => /\bw:val\s*=\s*["'](false|0|off)["']/.test(attrs);
+const valOf = (attrs: string) => /\bw:val\s*=\s*["']([^"']*)["']/.exec(attrs)?.[1] ?? null;
 
-/** Visible text of one WordprocessingML story part (a small tag scanner, not a general XML parser). */
-export function visibleText(xml: string): string {
+/**
+ * PF-10: inherited visibility. Word hides a run when its effective `vanish` is on: direct run properties first, then its character style
+ * (w:rStyle), then its paragraph style (w:pStyle), each following its `basedOn` chain, then the document defaults. A table style that
+ * sets `vanish` anywhere (including conditional formatting) cannot be resolved by this reader: text in such a table is UNCERTAIN.
+ * `unknown` means word/styles.xml exists but could not be read: then every run that uses any style is uncertain.
+ * Uncertain text is never counted as present; its part is reported as not completely inspected.
+ */
+export interface StyleVisibility { hidden: Map<string, boolean>; basedOn: Map<string, string>; tableHides: Set<string>; defaultHidden: boolean; unknown: boolean }
+export const NO_STYLES: StyleVisibility = { hidden: new Map(), basedOn: new Map(), tableHides: new Set(), defaultHidden: false, unknown: false };
+export const UNKNOWN_STYLES: StyleVisibility = { ...NO_STYLES, unknown: true };
+
+/** The supported visibility facts of word/styles.xml (direct `w:vanish` in each style's own run properties; table styles that use it). */
+export function styleVisibility(xml: string): StyleVisibility {
+  const v: StyleVisibility = { hidden: new Map(), basedOn: new Map(), tableHides: new Set(), defaultHidden: false, unknown: false };
+  const defaults = /<w:rPrDefault\b[\s\S]*?<\/w:rPrDefault>/.exec(xml)?.[0] ?? "";
+  const dv = /<w:vanish\b([^>]*)\/?>/.exec(defaults);
+  v.defaultHidden = !!dv && !off(dv[1]!);
+  for (const m of xml.matchAll(/<w:style\b([^>]*)>([\s\S]*?)<\/w:style>/g)) {
+    const attrs = m[1]!, body = m[2]!;
+    const id = /\bw:styleId\s*=\s*["']([^"']+)["']/.exec(attrs)?.[1];
+    if (!id) continue;
+    const type = /\bw:type\s*=\s*["']([^"']+)["']/.exec(attrs)?.[1];
+    const based = /<w:basedOn\b([^>]*)\/?>/.exec(body);
+    if (based) { const b = valOf(based[1]!); if (b) v.basedOn.set(id, b); }
+    if (type === "table") { if (/<w:vanish\b/.test(body)) v.tableHides.add(id); continue; }
+    // The style's own run properties (not those of table-style conditional blocks).
+    const own = body.replace(/<w:tblStylePr\b[\s\S]*?<\/w:tblStylePr>/g, "");
+    const rpr = /<w:rPr\b[^>]*>([\s\S]*?)<\/w:rPr>/.exec(own)?.[1];
+    const vanish = rpr ? /<w:vanish\b([^>]*)\/?>/.exec(rpr) : null;
+    if (vanish) v.hidden.set(id, !off(vanish[1]!));
+  }
+  return v;
+}
+/** A style's effective vanish through its basedOn chain: true/false when set somewhere in the chain, undefined when never set. */
+function styleHidden(v: StyleVisibility, id: string): boolean | undefined {
+  for (let s: string | undefined = id, n = 0; s && n < 16; s = v.basedOn.get(s), n++) if (v.hidden.has(s)) return v.hidden.get(s);
+  return undefined;
+}
+
+/**
+ * Visible text of one WordprocessingML story part (a small tag scanner, not a general XML parser). `uncertain` counts the text runs whose
+ * visibility could not be determined; their text is left out.
+ */
+export function visibleTextOf(xml: string, styles: StyleVisibility = NO_STYLES): { text: string; uncertain: number } {
   const out: string[] = [];
   const stack: string[] = [];
-  const runs: { hidden: boolean }[] = [];
-  let hiddenDepth = 0, inText = 0;
-  const visible = () => hiddenDepth === 0 && !runs.at(-1)?.hidden;
-  const vanish = (name: string, attrs: string) => {
-    if ((name === "w:vanish" || name === "w:specVanish") && stack.at(-1) === "w:rPr" && stack.at(-2) === "w:r" && runs.length && !off(attrs)) runs.at(-1)!.hidden = true;
+  const runs: { direct?: boolean; style?: string }[] = [];
+  const paras: { style?: string }[] = [];
+  const tables: { style?: string }[] = [];
+  let hiddenDepth = 0, inText = 0, uncertain = 0, uncertainRun = false;
+  /** "visible" | "hidden" | "uncertain" for text at the current position. */
+  const state = (): "visible" | "hidden" | "uncertain" => {
+    if (hiddenDepth > 0) return "hidden";
+    if (tables.some((t) => t.style && (styles.unknown || styles.tableHides.has(t.style)))) return "uncertain";
+    const r = runs.at(-1);
+    if (r?.direct !== undefined) return r.direct ? "hidden" : "visible";
+    const p = paras.at(-1);
+    for (const style of [r?.style, p?.style]) {
+      if (!style) continue;
+      if (styles.unknown) return "uncertain";
+      const h = styleHidden(styles, style);
+      if (h !== undefined) return h ? "hidden" : "visible";
+    }
+    return styles.defaultHidden ? "hidden" : "visible";
+  };
+  const visible = () => state() === "visible";
+  const property = (name: string, attrs: string) => {
+    const parent = stack.at(-1), grand = stack.at(-2);
+    if ((name === "w:vanish" || name === "w:specVanish") && parent === "w:rPr" && grand === "w:r" && runs.length) runs.at(-1)!.direct = !off(attrs);
+    else if (name === "w:rStyle" && parent === "w:rPr" && grand === "w:r" && runs.length) runs.at(-1)!.style = valOf(attrs) ?? undefined;
+    else if (name === "w:pStyle" && parent === "w:pPr" && grand === "w:p" && paras.length) paras.at(-1)!.style = valOf(attrs) ?? undefined;
+    else if (name === "w:tblStyle" && parent === "w:tblPr" && grand === "w:tbl" && tables.length) tables.at(-1)!.style = valOf(attrs) ?? undefined;
   };
   const close = (name: string) => {
     if (HIDDEN.has(name)) hiddenDepth--;
-    else if (name === "w:r") runs.pop();
+    else if (name === "w:r") { runs.pop(); uncertainRun = false; }
     else if (name === "w:t") inText--;
-    else if (name === "w:p" && visible()) out.push("\n");
+    else if (name === "w:p") { if (visible()) out.push("\n"); paras.pop(); }
+    else if (name === "w:tbl") tables.pop();
   };
   const re = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<(\/?)([A-Za-z_][\w.:-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g;
   for (const m of xml.matchAll(re)) {
     const [, cdata, slash, name, attrs = "", selfClosing, text] = m;
-    if (text !== undefined || cdata !== undefined) { if (inText > 0 && visible()) out.push(cdata ?? decode(text!)); continue; }
+    if (text !== undefined || cdata !== undefined) {
+      if (inText <= 0) continue;
+      const st = state();
+      if (st === "visible") out.push(cdata ?? decode(text!));
+      else if (st === "uncertain" && !uncertainRun) { uncertain++; uncertainRun = true; }
+      continue;
+    }
     if (!name) continue; // comment or processing instruction
     if (slash) {
       const at = stack.lastIndexOf(name);
@@ -53,43 +126,54 @@ export function visibleText(xml: string): string {
       continue;
     }
     if (selfClosing) {
-      vanish(name, attrs);
+      property(name, attrs);
       if (!visible()) continue;
       if ((name === "w:tab" || name === "w:ptab") && stack.at(-1) === "w:r") out.push("\t");
       else if ((name === "w:br" || name === "w:cr") && stack.at(-1) === "w:r") out.push("\n");
       else if (name === "w:p") out.push("\n");
       continue;
     }
-    vanish(name, attrs);
+    property(name, attrs);
     stack.push(name);
     if (HIDDEN.has(name)) hiddenDepth++;
-    else if (name === "w:r") runs.push({ hidden: false });
+    else if (name === "w:r") runs.push({});
+    else if (name === "w:p") paras.push({});
+    else if (name === "w:tbl") tables.push({});
     else if (name === "w:t") inText++;
   }
-  return out.join("");
+  return { text: out.join(""), uncertain };
 }
+/** Visible text only (direct properties; no style information). */
+export function visibleText(xml: string): string { return visibleTextOf(xml).text; }
 
-/** Inflates at most `limit` bytes; stops reading as soon as the limit is passed. */
-async function inflate(raw: Uint8Array, limit: number): Promise<Uint8Array | "too_large" | "unreadable"> {
+/**
+ * Inflates at most `limit` bytes; stops reading as soon as the limit is passed. `inflated` is the decompression work actually done (bytes
+ * produced), whatever the result, so the caller can debit it from the aggregate budget (PF-10).
+ */
+async function inflate(raw: Uint8Array, limit: number): Promise<{ data: Uint8Array | "too_large" | "unreadable"; inflated: number }> {
+  let total = 0;
   try {
     const reader = new Blob([raw.slice()]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
     const chunks: Uint8Array[] = [];
-    let total = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > limit) { await reader.cancel().catch(() => undefined); return "too_large"; }
+      if (total > limit) { await reader.cancel().catch(() => undefined); return { data: "too_large", inflated: total }; }
       chunks.push(value);
     }
     const out = new Uint8Array(total);
     let at = 0;
     for (const c of chunks) { out.set(c, at); at += c.byteLength; }
-    return out;
-  } catch { return "unreadable"; }
+    return { data: out, inflated: total };
+  } catch { return { data: "unreadable", inflated: total }; }
 }
 
-/** Every inspected story part (body first), the skipped ones and whether the inspection is complete; null when the package or body is unreadable. */
+/**
+ * Every inspected story part (body first), the skipped ones and whether the inspection is complete; null when the package or body is
+ * unreadable. PF-10: the aggregate budget is debited by the decompression work of EVERY attempt (kept, oversized or failed parts, and the
+ * style part), so it bounds actual extraction work, not only the retained output. word/styles.xml is read first, for inherited visibility.
+ */
 export async function docxParts(bytes: Uint8Array, limits = DOCX_LIMITS): Promise<DocxInspection | null> {
   try {
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -99,32 +183,50 @@ export async function docxParts(bytes: Uint8Array, limits = DOCX_LIMITS): Promis
     const count = v.getUint16(eocd + 10, true);
     if (count > limits.entries) return null;
     let p = v.getUint32(eocd + 16, true);
-    const parts: DocxPart[] = [], skipped: { name: string; reason: string }[] = [];
-    let budget = limits.expandedTotal;
+    type Entry = { name: string; method: number; size: number; declared: number; local: number };
+    const entries: Entry[] = [];
     for (let n = 0; n < count; n++) {
       if (v.getUint32(p, true) !== 0x02014b50) return null;
       const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), declared = v.getUint32(p + 24, true);
       const nameLen = v.getUint16(p + 28, true), extraLen = v.getUint16(p + 30, true), commentLen = v.getUint16(p + 32, true);
       const local = v.getUint32(p + 42, true);
-      const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      entries.push({ name: new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen)), method, size, declared, local });
       p += 46 + nameLen + extraLen + commentLen;
-      const kind = PARTS.find(([re]) => re.test(name))?.[1];
-      if (!kind) continue;
+    }
+    const parts: DocxPart[] = [], skipped: { name: string; reason: string }[] = [];
+    let budget = limits.expandedTotal;
+    /** Reads one entry within the remaining budget; every byte inflated is debited, whatever the outcome. */
+    const read = async (e: Entry): Promise<Uint8Array | string> => {
+      if (budget <= 0) return "total inspection size limit reached";
       const limit = Math.min(limits.expandedPart, budget);
-      const skip = (reason: string) => { skipped.push({ name, reason }); };
-      if (local + 30 > bytes.length || v.getUint32(local, true) !== 0x04034b50) { skip("unreadable entry"); continue; }
-      if (size > limits.compressedPart || declared > limit) { skip(declared > budget && declared <= limits.expandedPart ? "total inspection size limit reached" : "part exceeds the inspection size limit"); continue; }
-      const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
-      if (start + size > bytes.length) { skip("unreadable entry"); continue; }
-      const raw = bytes.subarray(start, start + size);
-      let data: Uint8Array | "too_large" | "unreadable";
-      if (method === 0) data = raw.byteLength > limit ? "too_large" : raw;
-      else if (method === 8) data = await inflate(raw, limit);
-      else { skip(`unsupported compression method ${method}`); continue; }
-      if (data === "too_large") { skip("part exceeds the inspection size limit"); continue; }
-      if (data === "unreadable") { skip("part could not be decompressed"); continue; }
-      budget -= data.byteLength;
-      parts.push({ part: kind, name, text: visibleText(new TextDecoder().decode(data)) });
+      if (e.local + 30 > bytes.length || v.getUint32(e.local, true) !== 0x04034b50) return "unreadable entry";
+      if (e.size > limits.compressedPart || e.declared > limit) return e.declared > budget && e.declared <= limits.expandedPart ? "total inspection size limit reached" : "part exceeds the inspection size limit";
+      const start = e.local + 30 + v.getUint16(e.local + 26, true) + v.getUint16(e.local + 28, true);
+      if (start + e.size > bytes.length) return "unreadable entry";
+      const raw = bytes.subarray(start, start + e.size);
+      if (e.method === 0) { if (raw.byteLength > limit) return "part exceeds the inspection size limit"; budget -= raw.byteLength; return raw; }
+      if (e.method !== 8) return `unsupported compression method ${e.method}`;
+      const r = await inflate(raw, limit);
+      budget -= r.inflated;
+      if (r.data === "too_large") return limit < limits.expandedPart ? "total inspection size limit reached" : "part exceeds the inspection size limit";
+      if (r.data === "unreadable") return "part could not be decompressed";
+      return r.data;
+    };
+    let styles = NO_STYLES;
+    const styleEntry = entries.find((e) => e.name === "word/styles.xml");
+    if (styleEntry) {
+      const r = await read(styleEntry);
+      if (typeof r === "string") { styles = UNKNOWN_STYLES; skipped.push({ name: styleEntry.name, reason: `${r} (text visibility through styles could not be determined)` }); }
+      else styles = styleVisibility(new TextDecoder().decode(r));
+    }
+    for (const e of entries) {
+      const kind = PARTS.find(([re]) => re.test(e.name))?.[1];
+      if (!kind) continue;
+      const r = await read(e);
+      if (typeof r === "string") { skipped.push({ name: e.name, reason: r }); continue; }
+      const t = visibleTextOf(new TextDecoder().decode(r), styles);
+      if (t.uncertain) skipped.push({ name: e.name, reason: `${t.uncertain} text run(s) whose visibility could not be determined were not counted` });
+      parts.push({ part: kind, name: e.name, text: t.text });
     }
     if (!parts.some((x) => x.part === "body")) return null;
     parts.sort((a, b) => (a.part === "body" ? -1 : b.part === "body" ? 1 : a.name.localeCompare(b.name)));

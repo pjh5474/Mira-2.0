@@ -8,7 +8,7 @@ import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -35,6 +35,11 @@ const MIGRATIONS: string[][] = [[
   // The v1 `usage` table is no longer written (PF-07): organization usage is derived from the case ledgers, the authoritative settlement
   // records; rows written before v3 are kept as they are and are no longer read.
   "ALTER TABLE invitations ADD COLUMN expires_at INTEGER"
+], [
+  // v4 (data repair, PF-05): members removed before v3 kept their project roles and site assignments, which a reactivation would have made
+  // effective again. Removal ends them; this clears the ones left behind by the earlier implementation, in the migration transaction.
+  "DELETE FROM project_members WHERE user_id IN (SELECT user_id FROM members WHERE status = 'removed')",
+  "DELETE FROM site_assignments WHERE user_id IN (SELECT user_id FROM members WHERE status = 'removed')"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -45,6 +50,7 @@ const id = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 type Row = Record<string, SqlStorageValue>;
 
 export interface SourceFile { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference" }
+type VersionPurpose = "view" | "meta" | "export" | "review";
 export interface DocumentMeta { title: string; kind: "source" | "template"; scope: "project" | "site"; siteId?: string | null; blinded: boolean; domain?: "project" }
 
 export class OrganizationStore extends DurableObject<Env> {
@@ -233,22 +239,32 @@ export class OrganizationStore extends DurableObject<Env> {
     if (target.org_role === "owner" && this.#orgRole(actor) !== "owner") return DENIED;
     if (target.status === status) return { ok: true as const, changed: false };
     if (status === "active") {
-      this.#sql("UPDATE members SET status = 'active' WHERE user_id = ?", userId);
-      this.#audit(actor, "org.member_status", null, userId, { status, projectGrantsRestored: false });
-      return { ok: true as const, changed: true, projectGrantsRestored: false };
+      // Reactivation restores organization membership only. Any project role, site assignment, delegation or unblinded access still
+      // stored for the member (left behind by the implementation before v3/v4) is cleared in the same transaction, so nothing stale
+      // becomes effective again.
+      return this.ctx.storage.transactionSync(() => {
+        const stale = this.#sql<{ project_id: string; role: string }>("SELECT project_id, role FROM project_members WHERE user_id = ?", userId);
+        const staleSites = this.#sql<{ site_id: string }>("SELECT site_id FROM site_assignments WHERE user_id = ?", userId).map((r) => r.site_id);
+        this.#sql("DELETE FROM project_members WHERE user_id = ?", userId);
+        this.#sql("DELETE FROM site_assignments WHERE user_id = ?", userId);
+        this.#sql("UPDATE members SET status = 'active' WHERE user_id = ?", userId);
+        this.#audit(actor, "org.member_status", null, userId, { status, projectGrantsRestored: false, ...(stale.length || staleSites.length ? { clearedStaleGrants: { projectRoles: stale, siteAssignments: staleSites } } : {}) });
+        return { ok: true as const, changed: true, projectGrantsRestored: false };
+      });
     }
     if (target.org_role === "owner" && this.#sql("SELECT user_id FROM members WHERE org_role = 'owner' AND status = 'active'").length <= 1) return fail(409, "the organization keeps at least one active owner");
     const roles = this.#sql<{ project_id: string; role: string; unblinded: number; unblinding_authority: number }>("SELECT project_id, role, unblinded, unblinding_authority FROM project_members WHERE user_id = ?", userId);
     const orphaned = roles.filter((r) => r.role === "pm" && this.#activePms(r.project_id).every((u) => u === userId)).map((r) => r.project_id);
     if (orphaned.length) return { ok: false as const, status: 409 as const, error: "assign another active PM to these projects first", reason: orphaned.join(", ") };
     const sites = this.#sql<{ site_id: string }>("SELECT site_id FROM site_assignments WHERE user_id = ?", userId).map((r) => r.site_id);
+    // PF-03: the access reduction and the invalidation of the conversations it affects commit together.
     this.ctx.storage.transactionSync(() => {
       this.#sql("UPDATE members SET status = 'removed' WHERE user_id = ?", userId);
       this.#sql("DELETE FROM project_members WHERE user_id = ?", userId);
       this.#sql("DELETE FROM site_assignments WHERE user_id = ?", userId);
+      this.#audit(actor, "org.member_status", null, userId, { status, endedProjectRoles: roles, endedSiteAssignments: sites });
+      this.#lockRevoked(userId);
     });
-    this.#audit(actor, "org.member_status", null, userId, { status, endedProjectRoles: roles, endedSiteAssignments: sites });
-    this.#lockRevoked(userId);
     return { ok: true as const, changed: true };
   }
 
@@ -276,38 +292,38 @@ export class OrganizationStore extends DurableObject<Env> {
     // PF-05: only PMs who are active organization members count; a project always keeps one.
     const pms = this.#activePms(projectId);
     if (pms.length === 1 && pms[0] === userId && role !== "pm") return fail(409, "a project keeps at least one PM");
-    if (role === null) {
-      this.#sql("DELETE FROM project_members WHERE project_id = ? AND user_id = ?", projectId, userId);
-      this.#sql("DELETE FROM site_assignments WHERE user_id = ? AND site_id IN (SELECT id FROM sites WHERE project_id = ?)", userId, projectId);
-    } else {
-      this.#sql(`INSERT INTO project_members (project_id, user_id, role, added_by, added_at) VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(project_id, user_id) DO UPDATE SET role = excluded.role`, projectId, userId, role, actor, Date.now());
-    }
-    this.#audit(actor, "project.member", projectId, userId, { role });
-    this.#lockRevoked(userId);
+    const before = this.#one<{ role: string; unblinded: number }>("SELECT role, unblinded FROM project_members WHERE project_id = ? AND user_id = ?", projectId, userId);
+    // CV-01: a role change never carries unblinded access forward (a site-limited unblinded member promoted to a project-wide role would
+    // otherwise see blinded material across sites without anyone granting it); the unblinding authority grants it again explicitly.
+    const clearsUnblinded = !!before?.unblinded && role !== null && before.role !== role;
+    this.ctx.storage.transactionSync(() => {
+      if (role === null) {
+        this.#sql("DELETE FROM project_members WHERE project_id = ? AND user_id = ?", projectId, userId);
+        this.#sql("DELETE FROM site_assignments WHERE user_id = ? AND site_id IN (SELECT id FROM sites WHERE project_id = ?)", userId, projectId);
+      } else {
+        this.#sql(`INSERT INTO project_members (project_id, user_id, role, added_by, added_at) VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(project_id, user_id) DO UPDATE SET role = excluded.role, unblinded = CASE WHEN project_members.role = excluded.role THEN project_members.unblinded ELSE 0 END`,
+          projectId, userId, role, actor, Date.now());
+      }
+      this.#audit(actor, "project.member", projectId, userId, { role, ...(clearsUnblinded ? { unblindedCleared: true } : {}) });
+      this.#lockRevoked(userId);
+    });
     return { ok: true as const };
   }
 
-  /**
-   * PF-05 recovery path: an organization owner or admin designates an active organization member as PM of a project (for example when the
-   * only PM can no longer act). It gives the actor no project role and no access to project content; audited.
-   */
-  async designatePm(actor: string, projectId: string, userId: string) {
-    if (!this.#orgAllows(actor, "org.members")) return DENIED;
-    if (!this.#project(projectId)) return NOT_FOUND;
-    if (!this.#orgRole(userId)) return fail(400, "not an active organization member");
-    this.#sql(`INSERT INTO project_members (project_id, user_id, role, added_by, added_at) VALUES (?, ?, 'pm', ?, ?)
-      ON CONFLICT(project_id, user_id) DO UPDATE SET role = 'pm'`, projectId, userId, actor, Date.now());
-    this.#audit(actor, "project.pm_designated", projectId, userId, { note: "organization recovery; grants the actor no project access" });
-    return { ok: true as const };
-  }
+  // CV-01 (owner direction 2026-12-04): there is no organization-level PM recovery in slice 1. Organization Admin or Owner status never
+  // authorizes access to an existing project's content, so it cannot designate a PM (itself or anyone) into an existing project. PM
+  // transitions are made by the project's own PMs (setProjectMember), which keeps one active PM; recovery of a project whose PMs can no
+  // longer act needs an independently authorized, audited procedure that is not built (limitations).
 
   /** Delegation of unblinding authority: organization owner only, audited. It grants the holder no unblinded access by itself. */
   async setUnblindingAuthority(actor: string, projectId: string, userId: string, on: boolean) {
     if (!this.#orgAllows(actor, "unblinding.delegate")) return DENIED;
     if (!this.#project(projectId) || !this.#member(projectId, userId)) return NOT_FOUND;
-    this.#sql("UPDATE project_members SET unblinding_authority = ? WHERE project_id = ? AND user_id = ?", on ? 1 : 0, projectId, userId);
-    this.#audit(actor, "project.unblinding_authority", projectId, userId, { on });
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("UPDATE project_members SET unblinding_authority = ? WHERE project_id = ? AND user_id = ?", on ? 1 : 0, projectId, userId);
+      this.#audit(actor, "project.unblinding_authority", projectId, userId, { on });
+    });
     return { ok: true as const };
   }
   /** Unblinded access: granted only by a delegated unblinding authority of that project, never to oneself; audited. PM status is irrelevant. */
@@ -316,9 +332,11 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!me?.authority) return DENIED;
     if (actor === userId && on) return fail(403, "unblinded access cannot be self-granted");
     if (!this.#member(projectId, userId)) return NOT_FOUND;
-    this.#sql("UPDATE project_members SET unblinded = ? WHERE project_id = ? AND user_id = ?", on ? 1 : 0, projectId, userId);
-    this.#audit(actor, "project.unblinded", projectId, userId, { on });
-    if (!on) this.#lockRevoked(userId);
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("UPDATE project_members SET unblinded = ? WHERE project_id = ? AND user_id = ?", on ? 1 : 0, projectId, userId);
+      this.#audit(actor, "project.unblinded", projectId, userId, { on });
+      if (!on) this.#lockRevoked(userId);
+    });
     return { ok: true as const };
   }
 
@@ -340,10 +358,12 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     if (!this.#member(site.project_id, userId)) return fail(400, "not a project member");
-    if (on) this.#sql("INSERT OR IGNORE INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, ?, ?)", siteId, userId, actor, Date.now());
-    else this.#sql("DELETE FROM site_assignments WHERE site_id = ? AND user_id = ?", siteId, userId);
-    this.#audit(actor, "site.assign", site.project_id, siteId, { userId, on });
-    if (!on) this.#lockRevoked(userId);
+    this.ctx.storage.transactionSync(() => {
+      if (on) this.#sql("INSERT OR IGNORE INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, ?, ?)", siteId, userId, actor, Date.now());
+      else this.#sql("DELETE FROM site_assignments WHERE site_id = ? AND user_id = ?", siteId, userId);
+      this.#audit(actor, "site.assign", site.project_id, siteId, { userId, on });
+      if (!on) this.#lockRevoked(userId);
+    });
     return { ok: true as const };
   }
 
@@ -421,43 +441,83 @@ export class OrganizationStore extends DurableObject<Env> {
   }
 
   /**
-   * Access to one version, checked now (a pinned version never overrides current permissions). PF-04: the editable bytes of a DRAFT are
-   * served only through the export purpose (draft.export, audited, DRAFT-labelled); a reader without export permission reviews a draft
-   * through its metadata and the read-only text view ("review": draft.review or draft.export). "view" serves the bytes of non-draft
-   * documents and the draft metadata ("meta"). Export attempts and denials are audited here; the Worker records whether a verified
-   * response was actually issued or failed (outcome()). Blinded reads are audited.
+   * Access to one version, decided from the current records (a pinned version never overrides current permissions). PF-04: the editable
+   * bytes of a DRAFT are served only through the export purpose (draft.export, DRAFT-labelled); a reader without export permission reviews a
+   * draft through its metadata and the read-only text view ("review": draft.review or draft.export). "view" serves the bytes of non-draft
+   * documents; "meta" the metadata. Pure decision, no audit.
    */
-  async readVersion(actor: string, versionId: string, purpose: "view" | "meta" | "export" | "review") {
+  #versionAccess(actor: string, versionId: string, purpose: VersionPurpose): { ok: true; r: { doc: Row; version: Row }; projectId: string } | (Fail & { denial?: string }) {
     const r = this.#canRead(actor, versionId);
     if (!r) return NOT_FOUND;
     const projectId = r.doc.project_id as string, draft = r.doc.kind === "draft";
     if (purpose === "export") {
       const a = this.#requireProject(actor, projectId, "draft.export");
-      if (!a || a === "denied" || !draft) {
-        this.#audit(actor, "draft.export_denied", projectId, versionId, { reason: !draft ? "not a draft" : "no draft.export permission" });
-        return DENIED;
-      }
-      this.#audit(actor, "draft.export_attempt", projectId, versionId, { sha256: r.version.sha256 });
+      if (!draft) return { ...DENIED, denial: "not a draft" };
+      if (!a || a === "denied") return { ...DENIED, denial: "no draft.export permission" };
     } else if (purpose === "review") {
       const role = this.#member(projectId, actor)?.role;
       if (!draft || !(projectAllows(role, "draft.review") || projectAllows(role, "draft.export"))) return DENIED;
-      this.#audit(actor, "draft.review_view", projectId, versionId, { note: "read-only text view; no editable bytes" });
     } else if (purpose === "view" && draft) {
       return fail(403, "the editable bytes of a draft are available only through the audited draft export");
     }
-    if (r.doc.blinded && purpose !== "meta") this.#audit(actor, "blinded.read", projectId, versionId, { purpose });
+    return { ok: true, r, projectId };
+  }
+  /**
+   * The authorization at the START of a version request (before the Worker reads any byte): the decision, plus the export attempt or denial
+   * audit. Nothing is issued here: the Worker reads and verifies the bytes, then asks issue() for the final decision (PF-04).
+   */
+  async readVersion(actor: string, versionId: string, purpose: VersionPurpose) {
+    const d = this.#versionAccess(actor, versionId, purpose);
+    if (!d.ok) {
+      if (purpose === "export" && d.status === 403) this.#audit(actor, "draft.export_denied", this.#projectOfVersion(versionId), versionId, { reason: d.denial ?? d.error, stage: "request" });
+      return { ok: false as const, status: d.status, error: d.error };
+    }
+    const { r, projectId } = d;
+    if (purpose === "export") this.#audit(actor, "draft.export_attempt", projectId, versionId, { sha256: r.version.sha256 });
     const derivedFrom = (JSON.parse(String(r.version.derived_from)) as string[]).map((v) => {
       const p = this.#one<{ name: string; sha256: string }>("SELECT name, sha256 FROM versions WHERE id = ?", v);
       return { versionId: v, name: p?.name ?? null, sha256: p?.sha256 ?? null };
     });
     return { ok: true as const, key: r.version.r2_key as string, name: r.version.name as string, size: r.version.size as number, sha256: r.version.sha256 as string,
-      kind: r.doc.kind as string, projectId, metaJson: r.version.meta ? String(r.version.meta) : null, derivedFrom };
+      kind: r.doc.kind as string, projectId, metaJson: this.#metaFor(actor, r.version), derivedFrom };
   }
-  /** The Worker's record of what happened to an authorized byte response: issued (bytes verified against the version) or failed. */
-  async outcome(actor: string, versionId: string, action: "draft.export" | "draft.export_failed" | "document.content_failed", detail: unknown) {
-    const v = this.#one<{ document_id: string }>("SELECT document_id FROM versions WHERE id = ?", versionId);
-    const d = v ? this.#one<{ project_id: string }>("SELECT project_id FROM documents WHERE id = ?", v.document_id) : undefined;
-    this.#audit(actor, action, d?.project_id ?? null, versionId, detail);
+  /**
+   * PF-03/PF-04: the FINAL decision for one content-bearing version response, made after the Worker's I/O (R2 read, digest verification,
+   * text extraction) and immediately before the response is returned, with its audit event in the same synchronous step: the issued
+   * export (`draft.export`), the review view, a blinded read, or the denial when access changed during the I/O. `sha256` is the digest the
+   * Worker verified; it must still be the registered one. This is the linearization point of the response: a revocation committed before it
+   * suppresses the response; one committed after it is after issuance (not withdrawn).
+   */
+  async issue(actor: string, versionId: string, purpose: VersionPurpose, sha256: string) {
+    const d = this.#versionAccess(actor, versionId, purpose);
+    if (!d.ok) {
+      const projectId = this.#projectOfVersion(versionId);
+      this.#audit(actor, purpose === "export" ? "draft.export_denied" : "document.issue_denied", projectId, versionId, { reason: d.denial ?? d.error, stage: "issuance", purpose });
+      return { ok: false as const, status: d.status, error: d.error };
+    }
+    const { r, projectId } = d;
+    if (r.version.sha256 !== sha256) return fail(409, "the version changed during the request");
+    if (purpose === "export") this.#audit(actor, "draft.export", projectId, versionId, { note: "draft export for review issued; not approval, issuance or transmission", sha256 });
+    if (purpose === "review") this.#audit(actor, "draft.review_view", projectId, versionId, { note: "read-only text view; no editable bytes" });
+    if (r.doc.blinded && purpose !== "meta") this.#audit(actor, "blinded.read", projectId, versionId, { purpose });
+    return { ok: true as const };
+  }
+  /** The Worker's record of a version response that failed after authorization (stored bytes did not match the registered version). */
+  async outcome(actor: string, versionId: string, action: "draft.export_failed" | "document.content_failed", detail: unknown) {
+    this.#audit(actor, action, this.#projectOfVersion(versionId), versionId, detail);
+  }
+  #projectOfVersion(versionId: string) {
+    return this.#one<{ project_id: string }>("SELECT d.project_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId)?.project_id ?? null;
+  }
+  /**
+   * PF-01: a version's Writer metadata as this actor may see it. The run and proposal identifiers link a draft to the private conversation it
+   * came from; they are kept only for the draft's creator (whose conversation it is), never for other readers of a shared draft.
+   */
+  #metaFor(actor: string, version: Row): string | null {
+    if (!version.meta) return null;
+    if (version.created_by === actor && version.conversation_id && this.#one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ?", String(version.conversation_id))?.user_id === actor) return String(version.meta);
+    const { runId: _runId, proposalId: _proposalId, ...rest } = JSON.parse(String(version.meta)) as Record<string, unknown>;
+    return JSON.stringify(rest);
   }
 
   // ---- private conversations --------------------------------------------------------------------------------------------------------
@@ -535,10 +595,12 @@ export class OrganizationStore extends DurableObject<Env> {
    * each Reader selection (before the container starts, again before the bytes are staged and again before its result is returned), and
    * Writer admission and staging. The conversation must be open and owned by this user, the user must still hold assistant.use (and
    * execution.approve for the Writer) and read every conversation source now. Every registry storage key given must be a source version of
-   * this conversation with that exact digest. A revoked conversation is locked here (durably). With `audit`, the use of blinded source
-   * versions is recorded as `blinded.agent_use` (metadata: purpose, conversation, version), once per boundary crossing.
+   * this conversation with that exact digest. A revoked conversation is locked here (durably). With `audit`, the AUTHORIZATION of agent
+   * access to blinded source versions is recorded as `blinded.access_authorized` (purpose, conversation, version). It is not a record that
+   * the bytes were staged or read: the agent records that separately, after it happened (recordAgentUse; PF-07).
+   * "writer.continue" is the running Writer's periodic check (its guard): a refusal cancels the run (PF-03).
    */
-  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "delivery";
+  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
     sources?: { key: string; sha256: string }[]; audit?: boolean }): Promise<{ ok: true; versionIds: string[] } | { ok: false; reason: string }> {
     const c = this.#one<{ id: string; project_id: string; user_id: string; status: string }>("SELECT id, project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
     if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };
@@ -546,7 +608,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (revoked) { this.#lock(c, revoked); return { ok: false, reason: revoked }; }
     const member = this.#member(c.project_id, userId);
     if (!member) { this.#lock(c, "project membership was removed"); return { ok: false, reason: "project membership was removed" }; }
-    if ((use.purpose === "writer.admit" || use.purpose === "writer.stage") && !projectAllows(member.role, "execution.approve")) {
+    if ((use.purpose === "writer.admit" || use.purpose === "writer.stage" || use.purpose === "writer.continue") && !projectAllows(member.role, "execution.approve")) {
       return { ok: false, reason: "execution approval permission was removed" };
     }
     const versionIds: string[] = [];
@@ -559,9 +621,27 @@ export class OrganizationStore extends DurableObject<Env> {
     if (use.audit) {
       const blinded = (use.sources ? versionIds : this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId).map((r) => r.version_id))
         .filter((v) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v)?.blinded);
-      for (const v of blinded) this.#audit(userId, "blinded.agent_use", c.project_id, v, { purpose: use.purpose, conversationId });
+      for (const v of blinded) this.#audit(userId, "blinded.access_authorized", c.project_id, v, { purpose: use.purpose, conversationId });
     }
     return { ok: true, versionIds };
+  }
+  /**
+   * PF-07: the record of an agent's ACTUAL use of blinded source versions, made by the agent after it happened: "staged" (the bytes were
+   * placed into the agent's environment: Think's workspace or the Writer's container) or "read" (the Reader returned a reading of it).
+   * Only blinded versions that are sources of this conversation are recorded. Records a fact; authorizes nothing.
+   */
+  async recordAgentUse(userId: string, conversationId: string, use: { purpose: string; kind: "staged" | "read"; sources: { key: string; sha256: string }[] }) {
+    const c = this.#one<{ project_id: string; user_id: string }>("SELECT project_id, user_id FROM conversations WHERE id = ?", conversationId);
+    if (!c || c.user_id !== userId) return { recorded: 0 };
+    let recorded = 0;
+    for (const s of use.sources.slice(0, 60)) {
+      const v = this.#one<{ id: string; blinded: number }>(`SELECT v.id, d.blinded FROM versions v JOIN documents d ON d.id = v.document_id
+        JOIN conversation_sources cs ON cs.version_id = v.id WHERE cs.conversation_id = ? AND v.r2_key = ? AND v.sha256 = ?`, conversationId, s.key, s.sha256);
+      if (!v?.blinded) continue;
+      this.#audit(userId, use.kind === "read" ? "blinded.agent_read" : "blinded.agent_staged", c.project_id, v.id, { purpose: String(use.purpose).slice(0, 40), conversationId });
+      recorded++;
+    }
+    return { recorded };
   }
   /**
    * The original-reader boundary (DocumentAgent, before any container or parser work): agentAccess with purpose "reader.read" (audited) for
@@ -679,38 +759,78 @@ export class OrganizationStore extends DurableObject<Env> {
   async activityCases() {
     return this.#sql<{ case_id: string; status: string }>("SELECT case_id, status FROM conversations").map((r) => ({ caseId: r.case_id, conversationStatus: r.status }));
   }
+  /**
+   * PF-01: one audit event as this actor may see it. Audit permission is permission to see that actions happened, not to inspect what
+   * they touched: a referenced record (target or any id in the detail) is shown only when the actor could reach it through the ordinary
+   * APIs now: a conversation only its owner, a version only when readable (scope and blinding), a document when one of its versions is.
+   * Detail is shown only when every record it references is visible; identifiers that link an event to a private conversation (run, case,
+   * conversation, sources) are shown only when that conversation is the actor's own. Organization structure (users, projects, sites,
+   * invitations) is visible to whoever may see the event.
+   */
+  #eventView(actor: string, e: Row, withDetail: boolean) {
+    const ownConversation = (id: string) => this.#one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ?", id)?.user_id === actor;
+    const visible = (id: string): boolean => {
+      if (/^c-[0-9a-f-]{36}$/.test(id)) return ownConversation(id);
+      if (/^v-[0-9a-f-]{36}$/.test(id)) return !!this.#canRead(actor, id);
+      if (/^d-[0-9a-f-]{36}$/.test(id)) return this.#sql<{ id: string }>("SELECT id FROM versions WHERE document_id = ?", id).some((v) => !!this.#canRead(actor, v.id));
+      return true;
+    };
+    const target = typeof e.target === "string" && !visible(e.target) ? null : e.target ?? null;
+    let detail: string | null = null;
+    if (withDetail && e.detail && target === (e.target ?? null)) {
+      const parsed = JSON.parse(String(e.detail)) as unknown;
+      const ids: string[] = [];
+      const walk = (x: unknown) => { if (typeof x === "string") { if (/^[cvd]-[0-9a-f-]{36}$/.test(x)) ids.push(x); } else if (x && typeof x === "object") Object.values(x).forEach(walk); };
+      walk(parsed);
+      if (ids.every(visible)) {
+        const conversation = [e.target, (parsed as { conversationId?: unknown })?.conversationId].find((x): x is string => typeof x === "string" && /^c-/.test(x));
+        if (conversation && ownConversation(conversation)) detail = String(e.detail);
+        else if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const { runId: _r, conversationId: _c, caseId: _k, sources: _s, ...rest } = parsed as Record<string, unknown>;
+          detail = JSON.stringify(rest);
+        } else detail = String(e.detail);
+      }
+    }
+    return { target, detail };
+  }
+
   /** Project audit for permitted project roles; organization audit for organization admins is metadata (actions, ids), not content. */
   async auditLog(actor: string, projectId?: string) {
     if (projectId) {
       const a = this.#requireProject(actor, projectId, "audit.read");
       if (!a) return NOT_FOUND;
       if (a === "denied") return DENIED;
-      return { ok: true as const, events: this.#sql("SELECT at, actor, action, target, detail FROM audit WHERE project_id = ? ORDER BY id DESC LIMIT 200", projectId) };
+      return { ok: true as const, events: this.#sql("SELECT at, actor, action, target, detail FROM audit WHERE project_id = ? ORDER BY id DESC LIMIT 200", projectId)
+        .map((e) => ({ at: e.at, actor: e.actor, action: e.action, ...this.#eventView(actor, e, true) })) };
     }
     if (!this.#orgAllows(actor, "org.audit")) return DENIED;
-    return { ok: true as const, events: this.#sql("SELECT at, actor, action, project_id, target FROM audit ORDER BY id DESC LIMIT 200") };
+    return { ok: true as const, events: this.#sql("SELECT at, actor, action, project_id, target FROM audit ORDER BY id DESC LIMIT 200")
+      .map((e) => ({ at: e.at, actor: e.actor, action: e.action, project_id: e.project_id, target: this.#eventView(actor, e, false).target })) };
   }
 
   /**
    * PF-01. Portability export for an organization owner, with an explicit boundary: organization ownership grants no access to project
-   * content, private conversations or blinded information, so the export applies the ordinary content restrictions record by record.
-   * - Organization structure (allowlisted fields): organization, members, invitations, projects, project roles, sites, site assignments.
-   * - Content-bearing records only where the exporting owner could read them through the ordinary APIs NOW: documents and versions the
-   *   owner can read (title, file name, digest, storage key, derivation, Writer metadata), reviews of those versions, and the owner's own
-   *   conversations with their sources. Nothing else is listed, not even as metadata.
-   * - Audit: identifiers and actions for the whole organization; `detail` only for organization-level events and for projects where the
-   *   owner holds audit.read.
-   * No R2 bytes are included. A complete content export of other members' material is not provided (no privileged clinical-data export).
+   * content, private conversations or blinded information, so every content-bearing field is authorized record by record against what the
+   * exporting owner could reach through the ordinary APIs NOW, with explicit field allowlists:
+   * - organization structure: organization, members, invitations, projects, project roles, sites, site assignments;
+   * - documents and versions the owner can read (title, file name, digest, storage key, derivation, Writer metadata as #metaFor shows it).
+   *   A version's run and conversation linkage is included only when that conversation is the owner's own;
+   * - reviews of those versions;
+   * - the owner's own conversations, each with only the sources the owner can read now (a locked conversation's revoked sources are not
+   *   listed, not even by name);
+   * - audit events through #eventView (targets and details only where the referenced records are visible to the owner; details of project
+   *   events only where the owner holds audit.read, of organization events only with org.members).
+   * No R2 bytes are included. There is no privileged export of other members' material.
    */
   async exportRecords(actor: string) {
     if (this.#orgRole(actor) !== "owner") return DENIED;
     const pick = (row: Row, fields: readonly string[]) => Object.fromEntries(fields.map((f) => [f, row[f] ?? null]));
     const all = (table: string, fields: readonly string[]) => this.#sql(`SELECT * FROM ${table}`).map((r) => pick(r, fields));
     const readable = this.#sql<{ id: string }>("SELECT id FROM versions").map((v) => this.#canRead(actor, v.id)).filter((r): r is { doc: Row; version: Row } => !!r);
-    const docIds = new Set(readable.map((r) => r.doc.id as string)), versionIds = new Set(readable.map((r) => r.version.id as string));
+    const docIds = new Set(readable.map((r) => r.doc.id as string));
     const own = this.#sql("SELECT * FROM conversations WHERE user_id = ? AND status != 'deleted'", actor);
     const ownIds = new Set(own.map((c) => c.id as string));
-    const auditable = (projectId: unknown) => projectId === null ? this.#orgAllows(actor, "org.members")
+    const mayDetail = (projectId: unknown) => projectId === null ? this.#orgAllows(actor, "org.members")
       : (() => { const a = this.#requireProject(actor, String(projectId), "audit.read"); return !!a && a !== "denied"; })();
     const tables = {
       org: all("org", ["id", "name", "created_at"]),
@@ -722,19 +842,22 @@ export class OrganizationStore extends DurableObject<Env> {
       site_assignments: all("site_assignments", ["site_id", "user_id", "assigned_by", "at"]),
       documents: this.#sql("SELECT * FROM documents").filter((d) => docIds.has(d.id as string))
         .map((d) => pick(d, ["id", "project_id", "scope", "site_id", "owner_user_id", "domain", "kind", "title", "blinded", "created_by", "created_at", "shared_at"])),
-      versions: this.#sql("SELECT * FROM versions").filter((v) => versionIds.has(v.id as string))
-        .map((v) => pick(v, ["id", "document_id", "seq", "name", "sha256", "size", "r2_key", "created_by", "created_at", "derived_from", "run_id", "conversation_id", "meta"])),
+      versions: readable.map(({ version: v }) => {
+        const linked = typeof v.conversation_id === "string" && ownIds.has(v.conversation_id);
+        return { ...pick(v, ["id", "document_id", "seq", "name", "sha256", "size", "r2_key", "created_by", "created_at", "derived_from"]),
+          run_id: linked ? v.run_id ?? null : null, conversation_id: linked ? v.conversation_id : null, meta: this.#metaFor(actor, v) };
+      }),
       conversations: own.map((c) => pick(c, ["id", "project_id", "user_id", "case_id", "title", "status", "status_reason", "created_at", "updated_at"])),
-      conversation_sources: this.#sql("SELECT * FROM conversation_sources").filter((s) => ownIds.has(s.conversation_id as string)).map((s) => pick(s, ["conversation_id", "version_id", "name", "role"])),
-      reviews: this.#sql("SELECT * FROM reviews").filter((r) => versionIds.has(r.version_id as string)).map((r) => pick(r, ["version_id", "user_id", "at", "note"])),
-      // Events of projects the owner cannot audit keep only who did which kind of action when: their target (a document, version or
-      // conversation id) and detail are omitted from the persistent export.
-      audit: this.#sql("SELECT * FROM audit ORDER BY id").map((e) => auditable(e.project_id) ? { ...pick(e, ["id", "at", "actor", "action", "project_id", "target"]), detail: e.detail ?? null }
-        : { ...pick(e, ["id", "at", "actor", "action", "project_id"]), target: null, detail: null })
+      conversation_sources: this.#sql("SELECT * FROM conversation_sources").filter((s) => ownIds.has(s.conversation_id as string) && !!this.#canRead(actor, s.version_id as string))
+        .map((s) => pick(s, ["conversation_id", "version_id", "name", "role"])),
+      reviews: this.#sql("SELECT * FROM reviews").filter((r) => readable.some((x) => x.version.id === r.version_id)).map((r) => pick(r, ["version_id", "user_id", "at", "note"])),
+      audit: this.#sql("SELECT * FROM audit ORDER BY id").map((e) => ({ ...pick(e, ["id", "at", "actor", "action", "project_id"]), ...this.#eventView(actor, e, mayDetail(e.project_id)) }))
     };
     this.#audit(actor, "org.export", null, null, { boundary: "organization structure; content limited to what the exporting owner can read", documents: tables.documents.length, conversations: tables.conversations.length });
-    return { ok: true as const, schema: SCHEMA_VERSION, boundary: "content-bearing records are limited to what the exporting owner can read through the ordinary APIs; usage is derived from the case ledgers (see usage)", tables };
+    return { ok: true as const, schema: SCHEMA_VERSION, boundary: "content-bearing records and audit fields are limited to what the exporting owner can reach through the ordinary APIs now; usage is derived from the case ledgers (see usage)", tables };
   }
+  /** The schema version stored with this organization's data (PF-11 compatibility check; metadata only). */
+  async storedSchema() { this.#sql("SELECT 1"); return Number(this.#one<{ v: string }>("SELECT v FROM meta WHERE k = 'schema'")?.v ?? 0); }
 }
 
 const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];

@@ -284,7 +284,7 @@
       not_reported: ["Writer 보고 없음", "warn"], blocked: ["충돌로 보류", "bad"],
       reported_but_not_found: ["포함 보고됐으나 문서에서 찾지 못함", "bad"], inclusion_unverified: ["포함 여부 미확인", "warn"],
       contract_invalid: ["필수 내용 계약 문제", "bad"], ledger_conflict: ["Writer 보고 상충", "bad"], value_conflict: ["승인된 값과 다름", "bad"],
-      source_unverified: ["자료 확인 근거 없음", "warn"], ledger_duplicate: ["중복 보고", "warn"] };
+      source_unverified: ["자료 확인 근거 없음", "warn"], source_disallowed: ["승인되지 않은 근거 인용", "bad"], ledger_duplicate: ["중복 보고", "warn"] };
     const CONTRACT = { declared: "선언됨", none_required: "필수 항목 없음 (사유 있음)", empty_unjustified: "비어 있음 (사유 없음)", missing: "없음" };
     // Drafts published before assessment schema 2 carry a plain string here; it is shown as recorded, never upgraded to a pass.
     const LEGACY = { found_in_document: "본문 문자열 있음 (이전 형식, 본문만 확인)", not_found_in_document: "본문에서 찾지 못함 (이전 형식)", not_checked: "확인 안 함" };
