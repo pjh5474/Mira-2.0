@@ -1563,7 +1563,10 @@ await test("Company Knowledge: owners and admins register and version company do
   // Registration is a knowledge.manage action (owner, admin); an ordinary member (any project role) cannot register.
   assert.equal((await kput(U.craA, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "sop", title: "Monitoring follow-up SOP" })).status, 403);
   assert.equal((await kput(U.admin, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "unknown" })).status, 400);
-  assert.equal((await kput(U.admin, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "sop", effectiveFrom: "next week" })).status, 400);
+  for (const bad of ["next week", "2026-02-30", "2026-04-31", "2026-13-01", "2026-1-05"]) {
+    assert.equal((await kput(U.admin, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "sop", effectiveFrom: bad })).status, 400, bad);
+  }
+  assert.equal((await kput(U.admin, "knowledge", "leap.md", SOP_V1, { kind: "working_file", title: "leap-day check", effectiveFrom: "2028-02-29" })).status, 201, "a real leap day is accepted");
   const r = await kput(U.admin, "knowledge", "sop-mon-01.md", SOP_V1, { kind: "sop", title: "Monitoring follow-up SOP", applicability: "all monitoring visits", effectiveFrom: "2026-11-01" });
   assert.equal(r.status, 201, JSON.stringify(r.data)); sop = r.data;
   assert.ok(R2.has(`org/${orgA}/d/${sop.documentId}/${sop.versionId}/sop-mon-01.md`), "stored under the organization registry prefix");
@@ -1620,6 +1623,16 @@ await test("Company Knowledge in a conversation: a pinned company version reache
   // Product agent access: the company version is an authorized source of this conversation (the existing staging boundary).
   const access = await env.MiraOrganization.getByName(orgA).agentAccess(id.craA2, r.data.conversationId, { purpose: "think.stage", sources: [{ key: sopFile.key, sha256: sopFile.sha256 }] });
   assert.equal(access.ok, true, JSON.stringify(access));
+  // A stale picker: a version that is no longer current is refused for a NEW conversation with a refresh instruction; it stays readable.
+  const stale = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "stale", versionIds: [sop.versionId] } });
+  assert.equal(stale.status, 409); assert.match(stale.data.error, /newer version of "Monitoring follow-up SOP".*refresh/);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${sop.versionId}/content`), { as: U.craA2 })).status, 200, "historical versions stay readable");
+  // An existing pin survives a newer version: the conversation stays open on the version it selected.
+  const v3 = await kput(U.admin, `knowledge/${sop.documentId}/versions`, "sop-mon-01.md", new TextEncoder().encode("SOP v3 (synthetic)"), { effectiveFrom: "2027-01-01" });
+  assert.equal(v3.status, 201);
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${r.data.conversationId}`), { as: U.craA2 })).status, 200);
+  assert.equal((await env.CaseLedger.getByName(view.conversation.caseId).view()).files.find((f) => f.name === "sop-mon-01.md").sha256, sha(SOP_V2), "the pin is unchanged");
+  sop.v2 = v3.data.versionId; // the current version from here on
   // Retirement: not selectable for new work; the existing conversation and its pinned version keep working.
   assert.equal((await call("POST", app(`orgs/${orgA}/knowledge/${sop.documentId}/retire`), { as: U.craA, body: {} })).status, 403);
   assert.equal((await call("POST", app(`orgs/${orgA}/knowledge/${sop.documentId}/retire`), { as: U.admin, body: {} })).status, 200);
@@ -1641,7 +1654,7 @@ await test("Company Knowledge with the Writer: a company SOP and a company templ
   assert.equal(s.status, 202, JSON.stringify(s.data));
   const inputs = writer.started.find((w) => w.runId === s.data.runId).req.inputs;
   const role = (n) => inputs.find((i) => i.name === n)?.role ?? "";
-  assert.match(role("sop-mon-01.md"), /^reference; Company SOP: Monitoring follow-up SOP; version 2; effective 2026-12-01/);
+  assert.match(role("sop-mon-01.md"), /^reference; Company SOP: Monitoring follow-up SOP; version 3; effective 2027-01-01/);
   assert.match(role("company-follow-up-letter.docx"), /^template to complete \(blank institutional form\); Company template: Company follow-up letter/);
   assert.ok(inputs.find((i) => i.name === "sop-mon-01.md").key.startsWith(`org/${orgA}/d/${sop.documentId}/`), "the registry version itself is staged");
 });

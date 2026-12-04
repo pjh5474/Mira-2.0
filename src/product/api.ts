@@ -282,7 +282,12 @@ async function usage(env: Env, scope: Awaited<ReturnType<DurableObjectStub<impor
 }
 
 /** An optional effective date: null when absent, undefined when malformed. */
-const effectiveDate = (v: string | null) => !v ? null : /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : undefined;
+const effectiveDate = (v: string | null) => {
+  if (!v) return null;
+  // A real calendar date: Date.parse alone accepts 2026-02-30 (and rolls it over), so the date must survive a round trip unchanged.
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? v : undefined;
+};
 
 /**
  * Stores one uploaded version's bytes under its registry key and registers it (the same streaming, digest and size checks as a project

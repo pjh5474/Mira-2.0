@@ -621,6 +621,11 @@ export class OrganizationStore extends DurableObject<Env> {
       const company = r?.doc.scope === "organization";
       if (!r || (!company && r.doc.project_id !== projectId)) return fail(404, "a selected document is not available");
       if (company && r.doc.retired_at) return fail(409, "a selected company document is retired");
+      // The picker offers the current version; a newer one registered meanwhile means the page is stale. This is a rule of the current
+      // picker, not a prohibition on historical versions: they stay readable, and existing conversations keep the version they pinned.
+      if (company && Number(this.#one<{ s: number }>("SELECT MAX(seq) AS s FROM versions WHERE document_id = ?", r.doc.id as string)?.s) !== Number(r.version.seq)) {
+        return fail(409, `a newer version of "${String(r.doc.title)}" was registered; refresh the page and choose again`);
+      }
       sources.push({ versionId: v, documentId: r.doc.id as string, name: r.version.name as string, key: r.version.r2_key as string, size: r.version.size as number,
         sha256: r.version.sha256 as string, role: r.doc.kind === "template" ? "template" : "reference", ...(company ? { knowledge: knowledgeLabel(r.doc, r.version) } : {}) });
     }

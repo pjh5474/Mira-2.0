@@ -164,7 +164,10 @@
         if (!ids.length) { msg.replaceChildren(h("p", { class: "err" }, "문서를 하나 이상 고르세요.")); return; }
         ev.target.disabled = true;
         try { const r = await api(org("projects/" + pid + "/conversations"), { method: "POST", json: { title: title.value, versionIds: ids } }); location.hash = "#/c/" + r.conversationId; }
-        catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; }
+        catch (e) {
+          msg.replaceChildren(errBox(e), e.status === 409 && /refresh/.test(e.message) ? h("button", { class: "secondary", onclick: () => route() }, "목록 새로 고침") : "");
+          ev.target.disabled = false;
+        }
       } }, "대화 시작"), msg);
     return h("div", { class: "split" }, list, start);
   }
