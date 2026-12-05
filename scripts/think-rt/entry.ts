@@ -51,15 +51,29 @@ export class CaseLedger extends RealCaseLedger {
  * TEST-ONLY organization store stand-in for the Product Think path (PF-03, PF-07): records every agentAccess and recordAgentUse call and
  * refuses agentAccess from the Nth call on when configured. Holds no organization data.
  */
+type CatalogEntry = { versionId: string; name: string; title: string; kind?: string; domain?: string; text?: string; base64?: string; role?: "template" | "reference"; knowledge?: string };
+type Connected = { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference"; knowledge?: string; origin: "agent" };
 export class FakeOrganization extends DurableObject<Env> {
   async #log() { return (await this.ctx.storage.get<unknown[]>("log")) ?? []; }
   async #push(x: unknown) { await this.ctx.storage.put("log", [...await this.#log(), x]); }
-  async configure(c: { refuseFrom?: number | null }) { await this.ctx.storage.put("refuseFrom", c.refuseFrom ?? null); return true; }
+  /** ADR-70: `catalog` is the organization's discoverable documents (bytes stored under the organization prefix, not yet in any case). */
+  async configure(c: { refuseFrom?: number | null; catalog?: CatalogEntry[] }) {
+    await this.ctx.storage.put("refuseFrom", c.refuseFrom ?? null);
+    const catalog: (CatalogEntry & Connected)[] = [];
+    for (const e of c.catalog ?? []) {
+      const bytes = e.text !== undefined ? new TextEncoder().encode(e.text) : Uint8Array.from(atob(String(e.base64)), (v) => v.charCodeAt(0));
+      const key = `org/o-1/d/${e.versionId}/${e.name}`;
+      await this.env.MIRA_FILES.put(key, bytes);
+      catalog.push({ ...e, documentId: `d-${e.versionId.slice(2)}`, key, size: bytes.byteLength, sha256: await sha256Hex(bytes), role: e.role ?? "reference", origin: "agent" });
+    }
+    if (c.catalog) await this.ctx.storage.put("catalog", catalog);
+    return true;
+  }
   async calls() { return this.#log(); }
-  async agentAccess(_userId: string, _conversationId: string, use: { purpose: string; sources?: unknown[]; audit?: boolean }) {
+  async agentAccess(_userId: string, _conversationId: string, use: { purpose: string; sources?: { key: string }[]; audit?: boolean }) {
     const n = ((await this.ctx.storage.get<number>("n")) ?? 0) + 1;
     await this.ctx.storage.put("n", n);
-    await this.#push({ call: "agentAccess", n, purpose: use.purpose, audit: !!use.audit });
+    await this.#push({ call: "agentAccess", n, purpose: use.purpose, audit: !!use.audit, ...(use.sources ? { keys: use.sources.map((s) => s.key) } : {}) });
     const from = await this.ctx.storage.get<number | null>("refuseFrom");
     return from && n >= from ? { ok: false as const, reason: "access to a source of this conversation was removed" } : { ok: true as const, versionIds: [], execGen: 0 };
   }
@@ -67,6 +81,27 @@ export class FakeOrganization extends DurableObject<Env> {
     await this.#push({ call: "recordAgentUse", kind: use.kind, keys: use.sources.map((s) => s.key) });
     return { recorded: use.sources.length };
   }
+  async discoverDocuments(_userId: string, _conversationId: string, opts: { query?: string; includeHistory?: boolean }) {
+    await this.#push({ call: "discoverDocuments", ...opts });
+    const catalog = (await this.ctx.storage.get<(CatalogEntry & Connected)[]>("catalog")) ?? [];
+    const words = String(opts.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    const documents = catalog.filter((e) => !words.length || words.some((w) => `${e.title} ${e.name}`.toLowerCase().includes(w)))
+      .map((e) => ({ versionId: e.versionId, title: e.title, name: e.name, domain: e.domain ?? "project", kind: e.kind ?? "source", version: 1, current: true }));
+    return { ok: true as const, documents, total: documents.length, truncated: false, connectedCount: 0, limit: 60 };
+  }
+  async attachSource(_userId: string, _conversationId: string, versionId: string) {
+    const n = ((await this.ctx.storage.get<number>("n")) ?? 0) + 1;
+    await this.ctx.storage.put("n", n);
+    await this.#push({ call: "attachSource", n, versionId });
+    const from = await this.ctx.storage.get<number | null>("refuseFrom");
+    if (from && n >= from) return { ok: false as const, status: 409 as const, error: "access to a source of this conversation was removed" };
+    const e = ((await this.ctx.storage.get<(CatalogEntry & Connected)[]>("catalog")) ?? []).find((x) => x.versionId === versionId);
+    if (!e) return { ok: false as const, status: 404 as const, error: "not found" };
+    const source: Connected = { versionId: e.versionId, documentId: e.documentId, name: e.name, key: e.key, size: e.size, sha256: e.sha256, role: e.role ?? "reference", origin: "agent",
+      ...(e.knowledge ? { knowledge: e.knowledge } : {}) };
+    return { ok: true as const, attached: true, source };
+  }
+  async record(_actor: string, action: string, _projectId: string | null, _target: string | null, detail?: unknown) { await this.#push({ call: "record", action, detail }); }
 }
 
 /** Local-only specialist stand-in. Returns the exact fixture bytes loaded by the test. */
@@ -423,11 +458,12 @@ export default {
       // Test-only Product case (tenant) with registry-style sources under the organization prefix, and the organization stand-in.
       case "org-case": { const c = env.CaseLedger.getByName(id); await c.create(id, "t", { tenant: body.tenant as never }); return j(await c.view()); }
       case "org-file": {
-        const f = body as { name: string; text?: string; base64?: string; role?: string; knowledge?: string };
+        const f = body as { name: string; text?: string; base64?: string; role?: string; knowledge?: string; versionId?: string; origin?: "user" | "agent" };
         const bytes = f.text !== undefined ? new TextEncoder().encode(f.text) : Uint8Array.from(atob(String(f.base64)), (v) => v.charCodeAt(0));
-        const key = `org/o-1/d/${f.name}`;
+        const key = `org/o-1/d/${f.versionId ? `${f.versionId}/` : ""}${f.name}`;
         await env.MIRA_FILES.put(key, bytes);
-        return j(await env.CaseLedger.getByName(id).addProductFile({ name: f.name, key, size: bytes.byteLength, sha256: await sha256Hex(bytes), role: (f.role ?? "reference") as never, ...(f.knowledge ? { knowledge: f.knowledge } : {}) }));
+        return j(await env.CaseLedger.getByName(id).addProductFile({ name: f.name, key, size: bytes.byteLength, sha256: await sha256Hex(bytes), role: (f.role ?? "reference") as never,
+          ...(f.knowledge ? { knowledge: f.knowledge } : {}), ...(f.versionId ? { versionId: f.versionId, origin: f.origin ?? "user" } : {}) }));
       }
       case "org": { const o = (env as unknown as { MiraOrganization: DurableObjectNamespace<FakeOrganization> }).MiraOrganization.getByName(id) as unknown as Record<string, (...x: unknown[]) => Promise<unknown>>;
         return j(await o[u.searchParams.get("m")!]!(...((body.args as unknown[]) ?? []))); }

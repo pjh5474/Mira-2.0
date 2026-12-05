@@ -1,0 +1,153 @@
+// ADR-70: agent-driven knowledge discovery in a Product conversation, with the REAL ProjectAgent in workerd, a scripted model (FakeAI) and
+// the test-only organization stand-in (FakeOrganization in entry.ts). The scripts stand in for the model's choices: these tests verify
+// the discovery -> opening -> reading -> proposal interaction, its authorization records, version provenance and the Writer inputs. They
+// are not evidence of agent reasoning or document quality. No network, no model, no deployment.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { start } from "./harness.mjs";
+import { modeVars } from "../lib/mode-vars.mjs";
+
+const mode = { workspace: true, model: "openai/gpt-6-luna", byokAlias: "default", experimentId: "rt", capUsd: 0.30 };
+const tenant = { orgId: "o-1", projectId: "p-1", userId: "u-1", conversationId: "c-1", inputPrefix: "org/o-1/d/" };
+const docx = Buffer.from("PK\u0003\u0004 synthetic binary template, not readable as text").toString("base64");
+const v = (n) => `v-00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const SOP_LABEL = "Company SOP: Monitoring follow-up SOP; version 2; effective 2026-12-01; applies to: all monitoring visits";
+const DOCS = {
+  notes: { versionId: v(1), name: "visit-2-notes-site-01.md", title: "Visit 2 notes, site 01", text: "Visit 2 on 2026-11-18 at site 01. Finding 1: subject 0105 signed ICF version 2 after version 3 was approved. Action: re-consent by 2026-12-02." },
+  plan: { versionId: v(2), name: "monitoring-plan.md", title: "Monitoring Plan", text: "Follow-up letters are sent within 10 working days of each visit." },
+  sop: { versionId: v(3), name: "sop-mon-01.md", title: "Monitoring follow-up SOP", domain: "company", knowledge: SOP_LABEL, text: "Follow-up letters list every open action with an owner and a due date." },
+  letterTpl: { versionId: v(4), name: "company-follow-up-letter.docx", title: "Company follow-up letter", domain: "company", kind: "template", role: "template", base64: docx },
+  protocol: { versionId: v(5), name: "protocol-syn-101.md", title: "Protocol SYN-101", text: "Section 10.1: subjects are re-consented on the current approved ICF before the next study procedure." },
+  deviationSop: { versionId: v(6), name: "sop-qa-04-deviations.md", title: "Protocol deviation SOP", domain: "company", text: "Consent deviations are important deviations and are reported within 5 working days." },
+  deviationForm: { versionId: v(7), name: "deviation-report-form.docx", title: "Deviation report form", domain: "company", kind: "template", role: "template", base64: docx },
+  other: { versionId: v(8), name: "visit-1-notes-site-02.md", title: "Visit 1 notes, site 02", text: "Site 02 notes (unrelated)." }
+};
+const use = (name, args) => ({ kind: "tool", name, args });
+const brief = (output, files, template) => ({ instructions: `Prepare ${output} from the inspected sources.`, output, files, template, previousProposal: null,
+  requiredContent: [], requiredContentRationale: "A synthetic scripted brief; the scripted test checks inputs, not content." });
+
+async function conversation(t, { selected = [] } = {}) {
+  const h = await start({ ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" });
+  t.after(() => h.stop());
+  const id = `case-${crypto.randomUUID()}`;
+  await h.post(`/t/org-case/${id}`, { tenant });
+  for (const d of selected) assert.deepEqual(await h.post(`/t/org-file/${id}`, { ...d, origin: "user" }), { ok: true });
+  await h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: null, catalog: Object.values(DOCS) }] });
+  let turns = 0;
+  const turn = async (text, steps) => {
+    const before = (await h.calls()).length;
+    await h.script(steps);
+    const a = await h.agent(id, "ask", text, `k${++turns}`, "workspace");
+    assert.equal(a.accepted, true, JSON.stringify(a));
+    await h.until(async () => { const r = (await h.ledger(id)).runs.filter((x) => x.role === "think"); return r.length === turns && r.every((x) => x.settled); });
+    const calls = (await h.calls()).slice(before);
+    const outputs = calls.at(-1).inputs.body.input.filter((i) => i.type === "function_call_output").map((i) => i.output);
+    return { calls, outputs, json: outputs.map((o) => { try { return JSON.parse(o); } catch { return o; } }) };
+  };
+  return { h, id, turn, org: () => h.post(`/t/org/o-1?m=calls`, { args: [] }), proposals: () => h.post(`/t/ledger-proposals/${id}`, {}),
+    history: () => h.agent(id, "workspaceHistory") };
+}
+
+test("Scenario A: a Follow-up Letter without selected documents: Mira finds, opens and reads the sources and proposes with only the files the letter needs", async (t) => {
+  const c = await conversation(t);
+  const { calls, outputs, json } = await c.turn("Prepare the follow-up letter for visit 2 at site 01.", [
+    use("findDocuments", { query: "visit 2 follow-up letter" }),
+    use("openDocument", { versionId: DOCS.notes.versionId }), use("openDocument", { versionId: DOCS.sop.versionId }), use("openDocument", { versionId: DOCS.letterTpl.versionId }),
+    use("read", { path: "source-01.txt" }), use("read", { path: "source-02.txt" }),
+    use("proposeDocument", brief("follow-up-letter-visit-2.docx", [DOCS.notes.name, DOCS.sop.name, DOCS.letterTpl.name], DOCS.letterTpl.name)),
+    { kind: "text", text: "Brief saved for your review." }]);
+  // The product instructions and the discovery tools; never the Studio prompt.
+  const body = JSON.stringify(calls[0].inputs.body);
+  assert.match(body, /assistant of a clinical research associate/); assert.ok(!body.includes("You are Mira for one synthetic clinical study"));
+  assert.deepEqual(calls[0].inputs.body.tools.map((x) => x.name).filter((n) => /Documents?$/.test(n)).sort(), ["findDocuments", "openDocument", "proposeDocument"]);
+  // The catalog answer is metadata; the openings give the paths; the reads return the content.
+  const [found, notes, sop, tpl, read1, read2, proposed] = json;
+  assert.ok(found.documents.some((d) => d.versionId === DOCS.notes.versionId) && /metadata only/.test(found.note));
+  assert.equal(notes.path, "source-01.txt"); assert.equal(notes.connected, "now"); assert.equal(sop.path, "source-02.txt"); assert.equal(sop.label, SOP_LABEL);
+  assert.equal(tpl.path, undefined); assert.match(tpl.note, /can be given to the Writer/);
+  assert.ok(outputs[4].includes("re-consent by 2026-12-02") && outputs[5].includes("owner and a due date"), JSON.stringify([read1, read2]).slice(0, 300));
+  assert.ok(proposed.proposalId, JSON.stringify(proposed).slice(0, 400));
+  // The Writer receives the files chosen for this letter, pinned by digest; nothing was designated; unopened catalog documents are absent.
+  const [p] = await c.proposals();
+  assert.deepEqual(p.files.map((f) => f.name), [DOCS.notes.name, DOCS.sop.name, DOCS.letterTpl.name]);
+  assert.ok(p.files.every((f) => /^[0-9a-f]{64}$/.test(f.sha256)) && !(p.designated ?? []).length);
+  // Each connection is recorded once with its version (origin agent); opening is audited as opening; inspection comes from the reads.
+  const files = (await c.h.ledger(c.id)).files;
+  assert.deepEqual(files.map((f) => [f.name, f.versionId, f.origin]), [[DOCS.notes.name, DOCS.notes.versionId, "agent"], [DOCS.sop.name, DOCS.sop.versionId, "agent"],
+    [DOCS.letterTpl.name, DOCS.letterTpl.versionId, "agent"]]);
+  const org = await c.org();
+  assert.deepEqual(org.filter((x) => x.call === "attachSource").map((x) => x.versionId), [DOCS.notes.versionId, DOCS.sop.versionId, DOCS.letterTpl.versionId]);
+  assert.deepEqual(org.filter((x) => x.call === "record").map((x) => [x.detail.versionId, x.detail.access]), [[DOCS.notes.versionId, "text_staged"], [DOCS.sop.versionId, "text_staged"]]);
+  const [turn] = await c.history();
+  assert.deepEqual(turn.sources.map((s) => [s.name, s.consulted]), [[DOCS.notes.name, true], [DOCS.sop.name, true], [DOCS.letterTpl.name, false]]);
+  assert.deepEqual(turn.activity.filter((a) => a.tool === "openDocument").map((a) => a.detail), [DOCS.notes.name, DOCS.sop.name, DOCS.letterTpl.name]);
+});
+
+test("Scenarios B and C: monitoring preparation without a Writer run, then a protocol-deviation assessment and a report; earlier versions and the saved brief stay fixed", async (t) => {
+  const c = await conversation(t, { selected: [DOCS.plan] });
+  // B: conversational preparation. The user's selection is starting context (selectedByUser); Mira finds the visit notes itself.
+  const b = await c.turn("What should I prepare for the next monitoring visit at site 01?", [
+    use("read", { path: "sources.txt" }), use("openDocument", { versionId: DOCS.plan.versionId }), use("findDocuments", { query: "site 01 visit notes" }),
+    use("openDocument", { versionId: DOCS.notes.versionId }), use("read", { path: "source-01.txt" }), use("read", { path: "source-02.txt" }),
+    { kind: "text", text: "Prepare the re-consent check for subject 0105 and the follow-up letter timeline." }]);
+  assert.match(b.outputs[0], /selectedByUser/); assert.match(b.outputs[0], /monitoring-plan\.md/);
+  assert.ok(!b.outputs[0].includes("source-01.txt"), "the catalog suggests no path before opening");
+  assert.equal(b.json[1].connected, "earlier"); assert.equal(b.json[3].connected, "now");
+  assert.deepEqual(await c.proposals(), [], "no document work was proposed");
+  // C: the conversation turns to a deviation assessment and a report. Earlier connections are listed (openedByMira); the protocol and the
+  // deviation SOP are found now; the report brief names only what it needs (not the monitoring plan).
+  const cc = await c.turn("Subject 0105 was consented on the old ICF. Is that a protocol deviation? If so, prepare the deviation report.", [
+    use("read", { path: "sources.txt" }), use("findDocuments", { query: "protocol deviation consent" }),
+    use("openDocument", { versionId: DOCS.notes.versionId }), use("openDocument", { versionId: DOCS.protocol.versionId }),
+    use("openDocument", { versionId: DOCS.deviationSop.versionId }), use("openDocument", { versionId: DOCS.deviationForm.versionId }),
+    use("read", { path: "source-02.txt" }), use("read", { path: "source-03.txt" }), use("read", { path: "source-04.txt" }),
+    use("proposeDocument", brief("deviation-report-0105.docx", [DOCS.notes.name, DOCS.protocol.name, DOCS.deviationSop.name, DOCS.deviationForm.name], DOCS.deviationForm.name)),
+    use("openDocument", { versionId: DOCS.letterTpl.versionId }),
+    { kind: "text", text: "This is an important deviation; the report brief is ready for your review." }]);
+  assert.match(cc.outputs[0], /openedByMira/);
+  assert.equal(cc.json[2].path, "source-02.txt", "an earlier connection keeps its catalog position and is opened again in this turn");
+  assert.ok(cc.outputs[7].includes("Section 10.1") && cc.outputs[8].includes("important deviations"));
+  const proposals = await c.proposals();
+  assert.equal(proposals.length, 1);
+  assert.deepEqual(proposals[0].files.map((f) => f.name), [DOCS.notes.name, DOCS.protocol.name, DOCS.deviationSop.name, DOCS.deviationForm.name]);
+  // Provenance: each turn's booked catalog keeps the versions it had (turn 1: two; turn 2: grew to seven while it ran). A version opened
+  // after the brief was saved is connected, but the saved brief and its pinned inputs are unchanged.
+  const [t1, t2] = await c.history();
+  assert.deepEqual(t1.sources.map((s) => s.name), [DOCS.plan.name, DOCS.notes.name]);
+  assert.deepEqual(t2.sources.map((s) => s.name), [DOCS.plan.name, DOCS.notes.name, DOCS.protocol.name, DOCS.deviationSop.name, DOCS.deviationForm.name, DOCS.letterTpl.name]);
+  assert.equal((await c.proposals())[0].sha256, proposals[0].sha256);
+  assert.ok(!proposals[0].files.some((f) => f.name === DOCS.letterTpl.name || f.name === DOCS.plan.name));
+});
+
+test("ADR-70 boundaries: catalog-only, unknown and refused versions are never staged; a refused opening is not recorded as opened", async (t) => {
+  const c = await conversation(t);
+  const r = await c.turn("Check the site 01 notes.", [
+    use("openDocument", { versionId: v(99) }), use("read", { path: "source-01.txt" }),
+    use("findDocuments", {}), use("openDocument", { versionId: DOCS.notes.versionId }),
+    { kind: "text", text: "ok" }]);
+  assert.equal(r.json[0].error, "not_available"); assert.ok(!r.outputs[1].includes("Visit 2"), "a path was readable without an opening");
+  assert.equal(r.json[2].documents.length, Object.keys(DOCS).length);
+  assert.equal(r.json[3].path, "source-01.txt");
+  assert.deepEqual((await c.h.ledger(c.id)).files.map((f) => f.versionId), [DOCS.notes.versionId], "the catalog search connected nothing");
+  // A revocation during an opening: the authorization is refused, nothing is staged, recorded or audited as opened.
+  await c.h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: (await c.org()).filter((x) => x.call === "agentAccess" || x.call === "attachSource").length + 3 }] });
+  const s = await c.turn("And the protocol?", [use("openDocument", { versionId: DOCS.protocol.versionId }), use("read", { path: "source-02.txt" }), { kind: "text", text: "ok" }]);
+  assert.equal(s.json[0].error, "open_refused", JSON.stringify(s.json[0]));
+  assert.ok(!s.outputs[1].includes("Section 10.1"));
+  const org = await c.org();
+  assert.equal(org.filter((x) => x.call === "record" && x.detail.versionId === DOCS.protocol.versionId).length, 0);
+  assert.equal(org.filter((x) => x.call === "recordAgentUse" && x.keys.some((k) => k.includes(DOCS.protocol.name))).length, 0);
+});
+
+test("Studio is unchanged: a Studio workspace turn keeps the Studio prompt and has no discovery tools", async (t) => {
+  const h = await start({ ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" });
+  t.after(() => h.stop());
+  const id = `case-${crypto.randomUUID()}`;
+  await h.post(`/t/case/${id}`, { create: true });
+  await h.script([{ kind: "text", text: "ok" }]);
+  assert.equal((await h.agent(id, "ask", "Hello.", "k1", "workspace")).accepted, true);
+  await h.until(async () => { const r = (await h.ledger(id)).runs.filter((x) => x.role === "think"); return r.length > 0 && r.every((x) => x.settled); });
+  const call = (await h.calls()).at(-1);
+  assert.match(JSON.stringify(call.inputs.body), /You are Mira for one synthetic clinical study/);
+  assert.ok(!call.inputs.body.tools.some((x) => x.name === "findDocuments" || x.name === "openDocument"));
+});

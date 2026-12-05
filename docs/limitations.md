@@ -311,9 +311,9 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 
 ## Slice 2 increment 1: Company Knowledge (2026-12-05; branch `slice-2`, local only, ADR-68)
 
-- **No content search or automatic applicability matching.** Users choose company documents when they start a conversation. Applicability is a stated text, and the agents interpret it.
+- **No content search or automatic applicability matching.** Mira finds company documents by their metadata (ADR-70); applicability is a stated text, and the agents interpret it.
 - **Company documents do not reach a Product Judge yet.** The human formal review workflow exists (ADR-69); Judge-assisted review is sequenced after knowledge discovery and the Follow-up Letter quality comparison.
-- **Sources are fixed when a conversation starts.** A new SOP version does not update existing conversations, which stay pinned to the version they selected.
+- **Connected versions never change.** A new SOP version does not update a version a conversation already uses; Mira can connect the new version alongside it (ADR-70), and earlier turns and proposals keep theirs.
 - **The local preview is not Cloudflare.** It uses in-memory storage and local identities, and Think and the Writer are unavailable. It is for browsing and workflow checks only.
 
 ## Slice 2 increment 2: formal review requests (2026-12-05; branch `slice-2`, local only, ADR-69)
@@ -325,4 +325,14 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **No notifications.** Requests appear in My Workspace and the project's Reviews tab only.
 - **Approval does not prove completeness.** It records a Reviewer/QA decision on one exact version, not a verification that the document is complete or correct.
 - **Verification status.** The review workflow is independently verified at `73be49c` (PASS: pending visibility, approval status consistency, approved-version restriction, synthetic DOCX preview). Company Knowledge's stale-picker and date corrections are independently verified. Owner browser acceptance and deployed Product acceptance remain open; nothing is deployed.
-- **Document discovery is still manual.** Users choose documents for a conversation. Agent-driven discovery (ADR-69, decision 1) is the intended direction and is not built.
+
+## Slice 2: agent-driven knowledge discovery (2026-12-05; branch `slice-2`, local only, ADR-70)
+
+- **No real model has used it.** The discovery, opening, reading and proposal mechanics are verified with scripted models only; whether Mira finds the right documents, judges applicability and versions, and chooses the right Writer inputs is unevaluated until the separately authorized synthetic Think and Writer run.
+- **Scope: Project documents and Company Knowledge.** Institution Knowledge, operational records (contact logs, tasks, issues) and Mira's own drafts are not discoverable. Legitimately issued Mira documents must be registered again to become project knowledge (lifecycle integration deferred).
+- **Metadata search only.** `findDocuments` matches words in titles, file names, kinds, sites, applicability and change notes; no content search, ranking model or synonyms. At most 40 results per search.
+- **Per-turn limits.** A turn opens at most 8 text sources (16,000 bytes) and 16 model steps (standard profile); originals use the Reader's per-turn read limit. Broad tasks may need a follow-up message.
+- **Two requests per conversation under the current profile.** The standard workspace profile books at most two Think requests per case, so a conversation holds two turns (scenario C fits only by combining the assessment and the report in the second turn). Raising it changes metered spend limits and is an owner decision.
+- **60 connected versions per conversation.** At the limit Mira is told it cannot connect more; nothing is replaced. A new conversation starts empty.
+- **The lock covers every connected source.** Losing access to any document Mira opened locks the conversation, as for selected ones (policy unchanged; to be judged from owner and CRA feedback).
+- **A user cannot add a document to a running conversation directly.** They ask Mira, which opens it.

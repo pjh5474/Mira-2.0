@@ -22,7 +22,7 @@ Project Knowledge (protocol, monitoring plan, visit notes, correspondence, site 
 - **Download:** non-draft versions through `content`; the bytes are re-verified (size and SHA-256) before they are sent. Draft bytes are never served through `content` (403); they leave only through the audited draft export.
 - **Every pinned use re-checks current access.** A version pinned in a conversation does not override a later loss of access (the conversation locks instead; see [Conversations and Think](conversations-and-think.md)).
 
-Not built: adding a new version to an existing project document from the UI (project documents are registered as new documents; company documents have versioning), applicability and effective dates for project documents, search, folders, file placement checks and expiry tracking (plan §3 "Later").
+Mira's catalog (ADR-70) lists the project documents a user can read (metadata, drafts excluded) so the assistant can find and open them; see [Conversations and Think](conversations-and-think.md#knowledge-discovery-as-built-adr-70). Not built: adding a new version to an existing project document from the UI (project documents are registered as new documents; company documents have versioning), applicability and effective dates for project documents, user-facing search, folders, file placement checks and expiry tracking (plan §3 "Later").
 
 ## How it works
 

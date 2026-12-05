@@ -3,46 +3,50 @@
 **Status.**
 - Private conversations with the Mira Assistant (Think): Product (Slice 1). Independently verified (`1406664`). Not deployed; Think in a deployed product needs the per-role execution policy with Think enabled, which is metered model spend and separately authorized ([plan §16 blockers](../research/product-foundation-implementation-plan.md#16-slice-1-as-implemented-2026-12-04)).
 - Reader (original PDF, DOCX, XLSX for Think): Core Cloudflare runtime verified (SIM-DAL recovery); used by product conversations with an organization re-check (independently verified).
-- Agent-driven knowledge discovery and contextual document roles: Planned, next priority (owner sequence 2026-12-05); implementation proposal awaiting owner decisions.
-- Product-specific Think instructions: Planned, next priority. Product turns still use the Studio workspace prompt ("You are Mira for one synthetic clinical study"), a known gap identified by the independent assessment.
+- Agent-driven knowledge discovery (Project documents and Company Knowledge): Product (branch `slice-2`, [ADR-70](../decisions.md#adr-70-slice-2-agent-driven-knowledge-discovery-and-product-think-instructions-owner-decisions-2026-12-05)). Developer verified with product contract tests and scripted-model runtime tests; no real model has run it yet (the synthetic Think and Writer evaluation is separately authorized). Not independently reviewed, not deployed.
+- Product-specific Think instructions: Product (branch `slice-2`, ADR-70), same verification status. Studio keeps its own prompt.
 
-**Decisions.** [ADR-51](../decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence) (Think as project intelligence), [ADR-46](../decisions.md#adr-46-configurable-primary-agent-model) (GPT-6-Luna default), [ADR-29](../decisions.md#adr-29-prebuilt-document-reader-on-the-existing-container-binding) and [ADR-44](../decisions.md#adr-44-one-execution-boundary-in-the-reader) (Reader), [ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04) §4–§5 (scope integrity, revocation, lifecycle), [ADR-66](../decisions.md#adr-66-final-pf-03-result-boundary-corrections-2026-12-05) and [ADR-67](../decisions.md#adr-67-complete-the-pf-03-simplification-2026-12-05) (result boundary), [ADR-69](../decisions.md#adr-69-slice-2-increment-2-formal-review-requests-and-queues-and-the-agent-driven-knowledge-direction-2026-12-05) decision 1.
+**Decisions.** [ADR-51](../decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence) (Think as project intelligence), [ADR-46](../decisions.md#adr-46-configurable-primary-agent-model) (GPT-6-Luna default), [ADR-29](../decisions.md#adr-29-prebuilt-document-reader-on-the-existing-container-binding) and [ADR-44](../decisions.md#adr-44-one-execution-boundary-in-the-reader) (Reader), [ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04) §4–§5 (scope integrity, revocation, lifecycle), [ADR-66](../decisions.md#adr-66-final-pf-03-result-boundary-corrections-2026-12-05) and [ADR-67](../decisions.md#adr-67-complete-the-pf-03-simplification-2026-12-05) (result boundary), [ADR-69](../decisions.md#adr-69-slice-2-increment-2-formal-review-requests-and-queues-and-the-agent-driven-knowledge-direction-2026-12-05) decision 1 (direction), [ADR-70](../decisions.md#adr-70-slice-2-agent-driven-knowledge-discovery-and-product-think-instructions-owner-decisions-2026-12-05) (discovery as built).
 
 ## Purpose and CRA workflow
 
-The assistant is where a CRA delegates work: "draft the visit 2 follow-up letter from these notes using the site template", "what is still open from the last visit?", "does this letter meet SOP-MON-01?". It works inside the project's authorized context, reads the original documents rather than summaries, and proposes document work for the user to approve. Conversations are private to their user.
+The assistant is where a CRA delegates work: "prepare the visit 2 follow-up letter", "what should I prepare for the next visit at site 01?", "is this consent issue a protocol deviation?". It finds the documents the task needs in the project and the company knowledge, reads the originals rather than summaries, decides what each document is for in this task, and proposes document work for the user to approve. The user does not need to know which component (Think, Reader, Writer) does what. Conversations are private to their user.
 
 - **CRA / PM / Reviewer** (`assistant.use`) start conversations, ask questions, read replies and act on proposals.
-- **Think** (the agent) understands the request, inspects the pinned documents (through the Reader for PDF/DOCX/XLSX), answers, and proposes document production with a required-content contract. It never authorizes execution, approval or release.
-- **Software** decides scope (which versions the conversation may use), re-checks access on every operation, meters and settles model spend.
+- **Think** (the agent) understands the request, searches the catalog, opens and reads the relevant documents (through the Reader for PDF/DOCX/XLSX), answers, and proposes document production with a required-content contract and only the files that document needs. It never authorizes execution, approval or release.
+- **Software** decides what the agent may reach (versions the user can read now, never drafts), connects a version only when the agent opens it, re-checks access on every operation, records versions and audit, meters and settles model spend.
 
 ## Functional specification (as built)
 
-- **Start:** a conversation is created in a project with a title and the versions chosen in the picker (project documents the user may read, and current Company Knowledge versions). The server records the sources; the model never chooses scope.
+- **Start:** a conversation is created in a project with a title and, optionally, up to 60 versions chosen in the picker (project documents the user may read, and current Company Knowledge versions; drafts are never offered or accepted). A selection is the user's starting context, not a mandatory Writer input (ADR-70 decision 1).
 - **Private:** only its owner sees a conversation; organization admins and other project members cannot, including the owner of the organization.
-- **Ask:** the user sends a message with an idempotency key. The turn runs Think (profile `workspace`) on the conversation's case with the designated sources; the UI polls every 5 seconds while a turn or production is pending. Replies, turn state and notices are shown in order.
+- **Ask:** the user sends a message with an idempotency key. The turn runs Think (profile `workspace`) with the product instructions on the conversation's case; nothing is designated. The UI polls every 5 seconds while a turn or production is pending. Replies, turn state, the documents Mira opened and read, and notices are shown in order.
 - **Usage:** estimated Assistant and Writer usage per conversation (runs, settled spend, active reservations, unknown-spend runs; unknown is never $0).
-- **Revocation lock:** every operation re-checks the owner's membership, permission and current read access to every source. If any source became unreadable (site assignment, blinding, role, scope), the conversation is locked permanently; re-granting access does not reopen it.
+- **Revocation lock:** every operation re-checks the owner's membership, permission and current read access to every connected source (selected or found). If any source became unreadable (site assignment, blinding, role, scope), the conversation is locked permanently; re-granting access does not reopen it.
 - **Delete:** the owner deletes a conversation; it disappears from every product view at once, and its active Writer runs are cancelled through their own abort path. Think session content is retained by the platform until session purge is built (limitation).
 - **Product result boundary:** in Product cases, Think sees production status only; produced drafts are not Reader-readable and not reused raw as prior drafts (ADR-66).
 - **Reader:** original PDF, DOCX and XLSX are read in a digest-pinned, network-disabled container, with original locations, typed values and coverage limits. In product conversations the organization store re-checks the conversation, `assistant.use` and every source before any container starts.
 
-Not built: agent-driven discovery (below), multi-user conversations, adding sources to an existing conversation, conversation rename, Think session purge, proactive suggestions.
+Not built: discovery of Institution Knowledge and Operational Records, multi-user conversations, the user adding a document to a running conversation (Mira does it by opening), conversation rename, Think session purge, proactive suggestions.
 
-### Agent-driven knowledge discovery (planned)
+### Knowledge discovery (as built, ADR-70)
 
-Owner direction (ADR-69, decision 1; [handoff](../handoff.md#next-session)):
-- The user describes the CRA task conversationally. Think discovers the accessible Company, Project and Institution Knowledge and Operational Records, inspects the relevant documents with the existing registry, Reader and retrieval capabilities, reasons about applicability and decides each document's **task-specific role** (requirement, evidence, template, prior correspondence...).
-- Roles are contextual, never stored on files. No deterministic SOP-applicability or role-classification engine.
-- Manual selection stays as an optional way to direct the agent. The current picker's "current version only" rule is a picker constraint; historical versions remain usable in appropriate clinical contexts.
-- Today's interim mechanism: the user ticks documents when starting a conversation. Nothing built so far blocks the intended workflow (review requests carry no reference lists or file roles).
+- **Catalog (visible).** `findDocuments(query?, includeHistory?)` searches the metadata of the project's documents and the organization's Company Knowledge that the user can read now: title, file name, kind, site, version, current or not, registration date, and for company documents the effective date, applicability and change note; whether the version is already connected. Current versions by default; `includeHistory` adds earlier versions and retired company documents. Drafts never appear. Matching is plain word matching on metadata (at most 40 results, newest first among equal matches). The catalog grants no access, connects nothing and is not audited.
+- **Connected.** `openDocument(versionId)` connects a version that is not yet a source (`attachSource`: the same rules as a selection, checked now; historical versions allowed; audited `conversation.source_attached`; origin `agent`). Connections are append-only: a version is never replaced or removed, a second version of the same file name gets a `.v<seq>` suffix, and at 60 versions the agent is told the limit was reached and nothing was replaced.
+- **Opened.** A product turn stages nothing at its start. `openDocument` stages a text source into the turn workspace (audited authorization for that source, re-check before the read and before the write, PF-07 staging record, audit `conversation.source_opened` `text_staged`) and returns its path, or returns the `documentId` of an original for `readDocument` (`reader`). A binary without a reader (for example a DOCX template when originals are off) is connected and can still be a Writer input. Per turn: at most 8 text sources and 16,000 bytes.
+- **Inspected.** Only an actual read (`read` of the path, a successful Reader selection) counts as consulted; opening is never shown as reading.
+- **Writer inputs.** A proposal names the files this document needs; they are pinned by name and digest and must be connected sources. Later openings never change a saved proposal or an approved execution. A draft derives from its Writer inputs.
+- **sources.txt** lists the connected documents with their labels, versions and `selectedByUser` / `openedByMira`; it gives no paths, so nothing looks open before it is opened.
+- **Instructions** (`PRODUCT_INSTRUCTIONS`, organization cases only): find the knowledge yourself; selected documents first for the first request and reusable later; respect an explicit instruction to use a document but say why if it looks inappropriate; decide roles; check versions and applicability; metadata is not evidence; a gap is not a user decision; ask only about material uncertainty; produce a document only when wanted, with only the files it needs.
+
+CRA scenarios (scripted-model runtime tests, `scripts/think-rt/product-discovery.test.mjs`): (A) "prepare the follow-up letter for visit 2" with nothing selected: search, open the visit notes, SOP and company template, read, propose with those three files; (B) "what should I prepare for the next visit?": the user's selected Monitoring Plan plus the notes Mira found, a reply, no Writer run; (C) the same conversation turns to "is this a protocol deviation? prepare the report": Mira finds the protocol, the deviation SOP and the deviation form, proposes with four files (not the Monitoring Plan); a version opened after the brief was saved leaves it unchanged. These tests script the model's choices; they verify the mechanics, not the agent's judgement.
 
 ## How it works
 
 - API: `conversation()` in `src/product/api.ts` (ask, ask-status, production, runs abort, delete, view) and the `deliver` fence: access is checked again immediately before any response leaves the Worker.
-- Store: `createConversation`, `conversationAccess`, `agentAccess`, `readerAccess`, `listConversations`, `deleteConversation`, `touchConversation` in `OrganizationStore`.
+- Store: `createConversation`, `discoverDocuments`, `attachSource`, `conversationAccess`, `agentAccess`, `readerAccess`, `listConversations`, `deleteConversation`, `touchConversation` in `OrganizationStore`.
 - Case engine (shared with Studio): a product conversation is backed by its own case (`CaseState.tenant`) reached only through `engine()` after authorization; `src/studio/api.ts`, `src/studio/case.ts`, `src/studio/think-sources.ts` (source catalog `sources.txt`).
-- Think: `ProjectAgent` (`src/agents/project-agent.ts`), metered binding `getAIBinding()`, gates `src/runtime/think-gate.ts`, accounting `src/runtime/think-accounting.ts`.
+- Think: `ProjectAgent` (`src/agents/project-agent.ts`: `PRODUCT_INSTRUCTIONS`, `#discoveryTools`, `#product`), metered binding `getAIBinding()`, gates `src/runtime/think-gate.ts`, accounting and tool lists `src/runtime/think-accounting.ts` (`workspaceTools(..., product)`), request check `src/runtime/think-responses.ts`. On-demand staging: `stageWorkspaceSource`, `writeSourceCatalog` in `src/studio/think-sources.ts`.
 - Reader: `DocumentAgent` (`src/agents/document-agent.ts`), `src/runtime/document-reader.ts`, `src/runtime/read-original.py`.
 
 ## Frontend integration
@@ -50,8 +54,8 @@ Owner direction (ADR-69, decision 1; [handoff](../handoff.md#next-session)):
 | Where | Element / action | API | Who |
 |---|---|---|---|
 | `#/p/<p>/monitoring` (`monitoringTab`) | "내 대화 (나만 볼 수 있음)" list with "잠김" pill and reason; lock explanation | `GET /orgs/<org>/projects/<p>/conversations` | `assistant.use` (others see "이 역할은 Assistant를 사용할 수 없습니다.") |
-| | "새 대화": title, project document checkboxes (drafts excluded), Company Knowledge checkboxes, "대화 시작" (requires at least one document) | `POST /orgs/<org>/projects/<p>/conversations` `{title, versionIds}` → navigates to `#/c/<id>` | `assistant.use` |
-| `#/c/<c>` (`conversationView`) | header "비공개 대화", sources list, usage line; turn cards (time, state, request, reply, notice) | `GET /orgs/<org>/conversations/<c>` | owner only |
+| | "새 대화": title, optional project document checkboxes (drafts excluded) and Company Knowledge checkboxes ("Mira가 ... 필요한 문서를 찾아 읽습니다 ... (선택 사항)"), "대화 시작" (works with nothing selected) | `POST /orgs/<org>/projects/<p>/conversations` `{title, versionIds}` (0–60) → navigates to `#/c/<id>` | `assistant.use` |
+| `#/c/<c>` (`conversationView`) | header "비공개 대화"; "연결된 문서 N개 (최대 60개)" (`sourcesCard`): title, file name, 프로젝트 / 회사 지식, `v<seq>`, "내가 선택" or "Mira가 찾음", with the note that connected is not read; usage line; turn cards (time, state, request, reply, "연 문서" / "읽은 문서", notice) | `GET /orgs/<org>/conversations/<c>` (`sources[]`: `versionId, name, title, version, domain, origin, addedAt`; `turns[].activity`, `turns[].sources[].consulted`) | owner only |
 | | message box and "보내기" | `POST /orgs/<org>/conversations/<c>/ask` `{text, key}` | owner |
 | | "대화 삭제" (confirmation dialog) | `DELETE /orgs/<org>/conversations/<c>` | owner |
 | | proposal cards (see [Document production](document-production.md#frontend-integration)) | | owner |
@@ -62,11 +66,11 @@ Owner direction (ADR-69, decision 1; [handoff](../handoff.md#next-session)):
 
 ## Usage
 
-Deployed product: open a project › Monitoring, start a conversation with the relevant documents and ask for the work. Local preview: conversations can be created and the seeded "Visit 2 follow-up letter" conversation is visible to the CRA, but Think is stubbed, so messages do not get real replies.
+Deployed product: open a project › Monitoring, start a conversation (selecting documents is optional) and ask for the work; Mira finds and opens what it needs. Local preview: as **CRA**, open "2차 방문 후속 서한 (문서 선택 없이 시작)": its three sources were connected through the real discovery path and show "Mira가 찾음" with versions; its single turn is a **labelled simulation** (no model ran). New conversations can be started with or without documents, but Think is stubbed, so messages get no real replies.
 
 ## Requirements for a redesign
 
 - Keep the assistant available in the context the user is working in (project, later site and document), with the server-set scope visible (which sources it uses).
 - Keep privacy explicit, the locked state with its reason, deletion with confirmation, and the usage estimate (including unknown spend).
-- Design for the intended conversational delegation: manual document selection should become optional, not a required first step.
+- Keep document selection optional and secondary; show connected documents with exact versions and who connected them, and keep "connected", "read" and "given to the Writer" visibly distinct.
 - Proposals, execution approval and drafts stay distinct steps (see [Document production](document-production.md)).

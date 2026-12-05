@@ -177,7 +177,8 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
         const ledger = env.CaseLedger.getByName(caseId);
         await ledger.create(caseId, String(x?.title ?? "conversation").slice(0, 160), { tenant: { orgId, projectId, userId, conversationId: r.conversationId, inputPrefix: `org/${orgId}/d/` } });
         for (const s of r.sources) {
-          const added = await ledger.addProductFile({ name: s.name, key: s.key, size: s.size, sha256: s.sha256, role: s.role, ...(s.knowledge ? { knowledge: s.knowledge } : {}) });
+          const added = await ledger.addProductFile({ name: s.name, key: s.key, size: s.size, sha256: s.sha256, role: s.role, versionId: s.versionId, origin: "user",
+            ...(s.knowledge ? { knowledge: s.knowledge } : {}) });
           if (!added.ok) throw new Error(added.reason);
         }
       } catch (e) {
@@ -401,8 +402,9 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
 
   if (m === "POST" && sub === "ask" && length === 5) {
     const x = (await req.json().catch(() => null)) as { text?: string; key?: string } | null;
+    // ADR-70: the user's selection is starting context, not a mandatory Writer input: no designation is sent; Mira chooses each task's files.
     const res = await engine(env, url, caseId, "POST", "/ask", { text: String(x?.text ?? ""), key: String(x?.key ?? crypto.randomUUID()).slice(0, 80),
-      task: "workspace", designated: access.sources.map((s) => s.name) });
+      task: "workspace" });
     await org.touchConversation(conversationId);
     // An admitted turn whose conversation was locked meanwhile is refused at its own staging boundary (agentAccess "think.stage").
     return deliver(res);
@@ -455,7 +457,9 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
         continue;
       }
       if (result.state !== "succeeded") { drafts[id] = { state: result.state, runId: "runId" in result ? result.runId : null }; continue; }
-      drafts[id] = await publishDraft(env, org, userId, conversationId, access.sources.map((s) => s.versionId), proposal, result, state.runs);
+      // A draft derives from the versions its Writer actually received (ADR-70), not from every source the conversation connected.
+      const inputs = proposal.files.map((f) => access.sources.find((s) => s.name === f.name)?.versionId);
+      drafts[id] = await publishDraft(env, org, userId, conversationId, inputs.every(Boolean) && inputs.length ? inputs as string[] : access.sources.map((s) => s.versionId), proposal, result, state.runs);
     }
     // PF-08: the execution contract the user would approve, shown before confirmation (pending proposals and retryable attempts).
     const execution: Record<string, unknown> = {};

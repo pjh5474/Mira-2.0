@@ -11,7 +11,9 @@ export interface ReadingRepresentation {
 }
 export type TextReadingIssue = "invalid_utf8" | "empty_text" | "nul_byte" | "source_unavailable";
 /** `knowledge`: a Product Company Knowledge source's label (kind, title, version, effective date, applicability), shown to the agents. */
-export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number; representation?: ReadingRepresentation; textReadingIssue?: TextReadingIssue | null; knowledge?: string }
+export interface CaseFile { name: string; key: string; size: number; sha256: string; role: "template" | "reference" | "evidence"; ackId: string; at: number; representation?: ReadingRepresentation; textReadingIssue?: TextReadingIssue | null; knowledge?: string;
+  /** Product cases (ADR-70): the registry version and who connected it ("user": selected at the start; "agent": opened by Mira). */
+  versionId?: string; origin?: "user" | "agent" }
 export interface Reconciliation {
   at: number; by: "operator"; reason: string; evidence: string; costUsd: number;
   previous: { spentUsd: number | null; reservedUsd: number; settled: boolean; unreconciled: boolean; uncertain: boolean; outcome?: string };

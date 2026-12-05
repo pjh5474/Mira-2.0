@@ -53,7 +53,7 @@ export async function checkLegacyText(bucket: R2Bucket, caseId: string, files: C
 }
 
 export function sourceAvailability(file: CaseFile, originals = false) {
-  const { name, size, sha256, role, at, ackId, representation, textReadingIssue, knowledge } = file;
+  const { name, size, sha256, role, at, ackId, representation, textReadingIssue, knowledge, versionId, origin } = file;
   const reading = representation && { sha256: representation.sha256, size: representation.size,
     reader: representation.reader, locations: representation.locations, limitations: representation.limitations };
   const access = directSource(name) ? size > MAX_SOURCE_BYTES ? "too_large" : textReadingIssue ? "unreadable" : "direct"
@@ -64,7 +64,8 @@ export function sourceAvailability(file: CaseFile, originals = false) {
     nul_byte: "The original contains a NUL byte.",
     source_unavailable: "The original bytes are unavailable or failed integrity verification."
   }[textReadingIssue];
-  return { name, size, sha256, role, at, ackId, access, ...(reason ? { reason } : {}), representation: reading, ...(knowledge ? { knowledge } : {}) };
+  return { name, size, sha256, role, at, ackId, access, ...(reason ? { reason } : {}), representation: reading, ...(knowledge ? { knowledge } : {}),
+    ...(versionId ? { versionId } : {}), ...(origin === "user" ? { selectedByUser: true as const } : origin === "agent" ? { openedByMira: true as const } : {}) };
 }
 
 /** Registered names are citation labels; only the staged path (or a documentId for originals) opens a source in this turn's workspace. */
@@ -72,7 +73,13 @@ export const SOURCE_ACCESS_NOTE = "Open a text source with read at its path. Ope
 
 export type WorkspaceSource =Omit<ReturnType<typeof sourceAvailability>, "ackId" | "at"> & { alias: string | null; documentId?: string };
 /** `designated`: case file names the user designated for this request (pinned with the snapshot's own entries). Absent without a designation. */
-export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean; designated?: string[]; /** Product cases: the organization document prefix (absent: Studio uploads). */ inputPrefix?: string };
+export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean; designated?: string[]; /** Product cases: the organization document prefix (absent: Studio uploads). */ inputPrefix?: string;
+  /** Product cases (ADR-70): nothing is staged at turn start; Mira opens the sources the task needs (openDocument), within the turn limits. */
+  onDemand?: boolean };
+/** Product turns (ADR-70): how the connected sources and the discovery tools are used. */
+export const PRODUCT_SOURCE_NOTE = "These are the documents connected to this conversation: selectedByUser marks the user's starting selection, openedByMira the ones you opened in earlier turns. Nothing is open in this turn yet. Call openDocument with a versionId to open a connected document or one found with findDocuments; it returns the path to read (text) or the documentId for readDocument (originals). Labels, names and catalog metadata identify documents; they are not evidence.";
+/** Per-turn limits on the text Mira opens in a product turn (the same budget a Studio turn stages). */
+export const OPEN_TEXT_LIMIT = { files: 8, bytes: 16000 } as const;
 export const DESIGNATION_NOTE = "The user designated the sources marked designated:true for this request. Every document production proposal stages them for the Writer as originals automatically; list other files in files only as additional evidence. Designation does not change what a source is: a template stays a template.";
 
 export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[] {
@@ -83,6 +90,9 @@ export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[]
     if (info.access === "original") return { ...info, alias: null, documentId: `document-${String(index + 1).padStart(2, "0")}` };
     if (info.access !== "direct" && info.access !== "prepared") return { ...info, alias: null };
     const size = info.representation?.size ?? info.size;
+    // On demand (product): each entry depends only on its own file, so appending a source never renumbers or changes earlier entries;
+    // the per-turn budget is applied when a source is opened.
+    if (snapshot.onDemand) return size > MAX_SOURCE_BYTES ? { ...info, access: "too_large", alias: null } : { ...info, alias: `source-${String(index + 1).padStart(2, "0")}.txt` };
     if (size > MAX_SOURCE_BYTES || count >= MAX_READABLE || total + size > MAX_TOTAL_BYTES) return { ...info, access: "turn_limit", alias: null };
     count++;
     total += size;
@@ -111,35 +121,54 @@ export async function stageWorkspaceSourcesChecked(env: Env, workspace: ThinkWor
   const root = timelineRoot(runId);
   const catalog = workspaceCatalog(snapshot);
   await workspace.fs.mkdir(root, { recursive: true });
-  for (const [index, info] of catalog.entries()) {
+  if (!snapshot.onDemand) for (const [index, info] of catalog.entries()) {
     if (!info.alias) continue;
-    const file = snapshot.files[index]!;
-    const rep = file.representation;
-    if (!file.key.startsWith(snapshot.inputPrefix ?? `studio/${caseId}/inputs/`) || (rep && !rep.key.startsWith(`studio/${caseId}/representations/`))) {
-      throw new Error("invalid case source");
-    }
-    await recheck?.();
-    if (rep && (await env.MIRA_FILES.head(file.key))?.size !== file.size) throw new Error("original source is unavailable");
-    const object = await env.MIRA_FILES.get(rep?.key ?? file.key);
-    if (!object || object.size !== (rep?.size ?? file.size)) throw new Error("registered reading bytes are unavailable");
-    const bytes = await object.arrayBuffer();
-    const value = decodeSourceText(bytes);
-    if (await digest(bytes) !== (rep?.sha256 ?? file.sha256) || value.issue) throw new Error("registered reading bytes are invalid");
-    await recheck?.();
-    await workspace.fs.writeFile(`${root}/${info.alias}`, value.text);
-    staged.push({ key: file.key, sha256: file.sha256 });
+    await stageWorkspaceSource(env, workspace, caseId, runId, snapshot, snapshot.files[index]!, info.alias, recheck);
+    staged.push({ key: snapshot.files[index]!.key, sha256: snapshot.files[index]!.sha256 });
   }
-  // One compact JSON object per source line keeps a full case catalog within the native read tool's 120-line window.
-  const entries = catalog.map((info) => JSON.stringify(info.alias ? { ...info, path: info.alias } : info));
-  await workspace.fs.writeFile(`${root}/sources.txt`, [`{"title":${JSON.stringify(snapshot.title)},`, `"howToOpen":${JSON.stringify(SOURCE_ACCESS_NOTE)},`,
-    ...(snapshot.designated?.length ? [`"designation":${JSON.stringify(DESIGNATION_NOTE)},`] : []),
-    `"sources":[`, ...entries.map((entry, i) => entry + (i < entries.length - 1 ? "," : "")), "]}"].join("\n"));
+  await writeSourceCatalog(workspace, runId, snapshot, catalog);
   return catalog;
   }
+}
+
+/** sources.txt: one compact JSON object per source line keeps a full case catalog within the native read tool's 120-line window. */
+export async function writeSourceCatalog(workspace: ThinkWorkspace, runId: string, snapshot: WorkspaceSnapshot, catalog: WorkspaceSource[]) {
+  // On demand, the paths and document IDs are given by openDocument, so the catalog never suggests a source is already open.
+  const entries = catalog.map((info) => {
+    if (!snapshot.onDemand) return JSON.stringify(info.alias ? { ...info, path: info.alias } : info);
+    const { alias: _alias, documentId: _documentId, ...rest } = info;
+    return JSON.stringify(rest);
+  });
+  await workspace.fs.writeFile(`${timelineRoot(runId)}/sources.txt`, [`{"title":${JSON.stringify(snapshot.title)},`,
+    `"howToOpen":${JSON.stringify(snapshot.onDemand ? PRODUCT_SOURCE_NOTE : SOURCE_ACCESS_NOTE)},`,
+    ...(snapshot.designated?.length ? [`"designation":${JSON.stringify(DESIGNATION_NOTE)},`] : []),
+    `"sources":[`, ...entries.map((entry, i) => entry + (i < entries.length - 1 ? "," : "")), "]}"].join("\n"));
+}
+
+/**
+ * Places one source's verified text into the turn workspace at its alias. PF-03: `recheck` (product turns) is the current authorization,
+ * called before the read and again after it, before the text crosses into the workspace. Throws when the source is invalid or refused.
+ */
+export async function stageWorkspaceSource(env: Env, workspace: ThinkWorkspace, caseId: string, runId: string, snapshot: WorkspaceSnapshot, file: CaseFile,
+  alias: string, recheck?: () => Promise<void>) {
+  const rep = file.representation;
+  if (!file.key.startsWith(snapshot.inputPrefix ?? `studio/${caseId}/inputs/`) || (rep && !rep.key.startsWith(`studio/${caseId}/representations/`))) {
+    throw new Error("invalid case source");
+  }
+  await recheck?.();
+  if (rep && (await env.MIRA_FILES.head(file.key))?.size !== file.size) throw new Error("original source is unavailable");
+  const object = await env.MIRA_FILES.get(rep?.key ?? file.key);
+  if (!object || object.size !== (rep?.size ?? file.size)) throw new Error("registered reading bytes are unavailable");
+  const bytes = await object.arrayBuffer();
+  const value = decodeSourceText(bytes);
+  if (await digest(bytes) !== (rep?.sha256 ?? file.sha256) || value.issue) throw new Error("registered reading bytes are invalid");
+  await recheck?.();
+  await workspace.fs.writeFile(`${timelineRoot(runId)}/${alias}`, value.text);
+  return { size: new TextEncoder().encode(value.text).byteLength };
 }
 
 // Product cases (tenant): no pre-staging read of source text. Staging is the only read of their bytes (authorized per read, digest and text
 // verified there); a Studio case keeps its legacy text check.
 export const workspaceSnapshot = async (bucket: R2Bucket, { id, title, files, tenant }: CaseState, originals = false): Promise<WorkspaceSnapshot> => ({
-  title, files: tenant ? files : await checkLegacyText(bucket, id, files), ...(originals ? { originals } : {}), ...(tenant ? { inputPrefix: tenant.inputPrefix } : {})
+  title, files: tenant ? files : await checkLegacyText(bucket, id, files), ...(originals ? { originals } : {}), ...(tenant ? { inputPrefix: tenant.inputPrefix, onDemand: true } : {})
 });

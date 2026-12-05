@@ -200,13 +200,17 @@ export class CaseLedger extends DurableObject<Env> {
     return { ok: true };
   }
 
-  /** Product cases only: register a reference to an existing registry version (bytes stay where they are, under the organization's prefix). */
-  async addProductFile(f: Pick<CaseFile, "name" | "key" | "size" | "sha256" | "role" | "knowledge">): Promise<{ ok: true } | { ok: false; reason: string }> {
+  /**
+   * Product cases only: register a reference to an existing registry version (bytes stay where they are, under the organization's prefix).
+   * Append-only (ADR-70): Mira can connect further versions during the conversation; an entry is never replaced or removed, so every
+   * earlier turn, proposal and run keeps the exact version it pinned. Registering the identical entry again is a no-op (a retried open).
+   */
+  async addProductFile(f: Pick<CaseFile, "name" | "key" | "size" | "sha256" | "role" | "knowledge" | "versionId" | "origin">): Promise<{ ok: true } | { ok: false; reason: string }> {
     const c = await this.#load();
     if (!c.tenant) return { ok: false, reason: "not a product case" };
     if (!f.key.startsWith(c.tenant.inputPrefix)) return { ok: false, reason: "outside the organization's document prefix" };
-    if (c.files.some((x) => x.name.toLowerCase() === f.name.toLowerCase())) return { ok: false, reason: "duplicate_name" };
-    if (c.runs.length) return { ok: false, reason: "sources are fixed once the conversation has started" };
+    const same = c.files.find((x) => x.name.toLowerCase() === f.name.toLowerCase());
+    if (same) return same.key === f.key && same.sha256 === f.sha256 ? { ok: true } : { ok: false, reason: "duplicate_name" };
     c.files.push({ ...f, ackId: "product", at: Date.now() });
     await this.#save(c);
     return { ok: true };

@@ -15,8 +15,9 @@ export const TIMELINE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "
 export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120_000, maxInputTokensPerCall: 32_000 } as const;
 export const WORKSPACE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook"] as const;
 const SKILL_DRAFT_TOOLS = ["activate_skill", "read_skill_resource", "proposeSkill"] as const;
-export const workspaceTools = (originals: boolean, skillDraft = false, production = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
-  : [...WORKSPACE_TOOLS, ...(originals ? ["readDocument"] : []), ...(production ? ["proposeDocument", "getDocumentProduction"] : [])];
+/** `product` (ADR-70): a product conversation turn also searches and opens the organization's knowledge (findDocuments, openDocument). */
+export const workspaceTools = (originals: boolean, skillDraft = false, production = false, product = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
+  : [...WORKSPACE_TOOLS, ...(product ? ["findDocuments", "openDocument"] : []), ...(originals ? ["readDocument"] : []), ...(production ? ["proposeDocument", "getDocumentProduction"] : [])];
 export const originalsEnabled = (env: Env) => (env as Env & { MIRA_THINK_ORIGINALS_ENABLED?: string }).MIRA_THINK_ORIGINALS_ENABLED === "true";
 export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOriginalReads: ORIGINAL_READS_PER_TURN,
   maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;

@@ -19,14 +19,14 @@ Responsibilities:
 ## Functional specification (as built)
 
 **Proposal and execution.**
-- A Think turn may produce up to three production proposals. Each shows the output, instructions, files and required content.
+- A Think turn may produce up to three production proposals. Each shows the output, instructions, files and required content. In Product conversations the files are the task-specific subset Think chose from the connected sources; nothing is designated automatically (ADR-70).
 - Before approval the user sees the **execution contract**: simulated or paid (model), per-run and per-case limits, template, inputs, required content (or the stated reason there is none), instruction version and digest, policy and runtime, retry marker. Approval applies only to that contract digest; if it changes, the start is refused (409) and must be re-confirmed.
 - Start requires the "reviewed and approve" confirmation; paid execution also requires the paid-cost confirmation. Admission re-checks access and the execution policy; Think never supplies the approval.
 - While the Writer executes, the user can cancel it (only while the run is executing). A failed attempt that is retryable shows "다시 실행".
 - If the Writer blocks on conflicting sources, the proposal shows the blocking conflicts instead of a draft.
 
 **Drafts.**
-- A succeeded run is published once as the user's **personal draft** (kind `draft`, scope `user`), derived from the conversation's sources, with the required-content assessment, Writer notes and run identity. Status notice: "Draft for review. Not approved, issued, released or transmitted." (after a formal review decision the notice follows that decision; see [Review and approval](review-and-approval.md)).
+- A succeeded run is published once as the user's **personal draft** (kind `draft`, scope `user`), derived from the versions its Writer received (ADR-70; earlier: every conversation source), with the required-content assessment, Writer notes and run identity. Status notice: "Draft for review. Not approved, issued, released or transmitted." (after a formal review decision the notice follows that decision; see [Review and approval](review-and-approval.md)).
 - **Content review** (`draft.review`): a recorded review note. It is explicitly not formal approval.
 - **Read-only text** (`draft.review` or `draft.export`): the draft's visible text of supported DOCX parts; no editable bytes.
 - **Export for review** (`draft.export`): the editable bytes, verified against the registered digest, file name prefixed `DRAFT - `, status header `x-mira-status`; attempts, denials and issuance are audited.

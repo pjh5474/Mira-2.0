@@ -63,13 +63,16 @@ const { Directory } = await import("../src/product/directory.ts");
 const { OrganizationStore } = await import("../src/product/organization.ts");
 const ADMIN = randomBytes(16).toString("hex");
 const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
+// ADR-70: the preview cannot run Think. A seeded conversation shows what discovery leaves behind (versions Mira connected through the REAL
+// store and case paths) with one SIMULATED turn record, labelled as simulated in its reply; no model chose anything.
+const simulatedTurns = new Map();
 const env = {
   MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false",
   MIRA_MODEL: "claude-sonnet-5-5", MIRA_JUDGE_ENABLED: "true", MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25",
   MIRA_API_TOKEN: ADMIN, MIRA_STUDIO_TOKEN: randomBytes(16).toString("hex"), MIRA_ACCESS_TEAM_DOMAIN: TEAM, MIRA_ACCESS_AUD: AUD, MIRA_FILES,
-  ProjectAgent: { getByName: () => ({
+  ProjectAgent: { getByName: (name) => ({
     ask: async () => ({ accepted: false, reason: "The assistant is not available in the local preview (product-echo)." }),
-    workspaceHistory: async () => [], workspaceRequest: async () => null, approvals: async () => [], requests: async () => [],
+    workspaceHistory: async () => simulatedTurns.get(name) ?? [], workspaceRequest: async () => null, approvals: async () => [], requests: async () => [],
     proposalEvidenceScope: async () => ({ scope: {}, templateOnly: false }) }) },
   DocumentAgent: { getByName: () => ({ status: async () => null, abort: async () => false, userAbort: async () => ({ aborted: false, state: "unknown" }),
     writerImage: async () => null, withdrawDispatch: async () => ({ state: "withdrawn" }), startStudio: async () => ({ status: "refused", error: "no Writer in the local preview" }) }) }
@@ -134,7 +137,31 @@ async function seed() {
   if (!pub.ok) throw new Error("preview draft: " + pub.error);
   await local("POST", org(`documents/${documentId}/share`), { as: "cra@preview.test" });
   await local("POST", org(`versions/${versionId}/review-requests`), { as: "cra@preview.test", body: { scope: "Check the letter against SOP-MON-01 and the visit notes." } });
+  await discoveryConversation(store, craId, projectId, org);
   return { orgId };
+}
+
+/**
+ * ADR-70 preview: a conversation started WITHOUT selected documents. The discovery steps a real turn would take (catalog search, then opening
+ * the visit notes, the follow-up SOP and the action item checklist) run through the real OrganizationStore and case ledger, so the UI shows
+ * "Mira가 찾음" sources with their versions. The turn itself is a labelled simulation: Think is stubbed in the preview.
+ */
+async function discoveryConversation(store, craId, projectId, org) {
+  const { conversationId } = await local("POST", org(`projects/${projectId}/conversations`), { as: "cra@preview.test", body: { title: "2차 방문 후속 서한 (문서 선택 없이 시작)", versionIds: [] } });
+  const caseId = (await store.conversationAccess(craId, conversationId)).conversation.caseId;
+  const catalog = (await store.discoverDocuments(craId, conversationId, {})).documents;
+  const pick = (re) => catalog.find((d) => re.test(d.title)).versionId;
+  const opened = [];
+  for (const versionId of [pick(/^Visit 2 notes/), pick(/^SOP-MON-01/), pick(/^Action item checklist/)]) {
+    const r = await store.attachSource(craId, conversationId, versionId);
+    if (!r.ok) throw new Error("preview discovery: " + r.error);
+    const s = r.source;
+    await env.CaseLedger.getByName(caseId).addProductFile({ name: s.name, key: s.key, size: s.size, sha256: s.sha256, role: s.role, versionId: s.versionId, origin: "agent", knowledge: s.knowledge });
+    opened.push(s.name);
+  }
+  simulatedTurns.set(caseId, [{ runId: "preview-simulated", createdAt: Date.now(), state: "answered", request: "2차 방문 후속 조치 서한을 준비해 주세요.",
+    reply: "[로컬 미리보기 시뮬레이션: 모델이 실행되지 않았고, 아래 문서 선택은 미리 정해 둔 예시입니다.] 실제 대화에서는 Mira가 문서 목록을 검색하고, 방문 기록·SOP·체크리스트를 열어 읽은 뒤 서한 작성 브리프를 제안합니다.",
+    activity: opened.map((detail) => ({ tool: "openDocument", ok: true, detail })), sources: opened.map((name, i) => ({ name, consulted: i < 2 })) }]);
 }
 
 /**

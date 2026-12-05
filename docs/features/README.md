@@ -7,7 +7,7 @@ This is the living reference for what Mira does: each feature's CRA workflow, as
 
 It does **not** replace the authoritative records. Decisions live in [decisions.md](../decisions.md) (ADRs), the system design in [architecture.md](../architecture.md), the product plan in the [Product Foundation implementation plan](../research/product-foundation-implementation-plan.md), current status and next steps in the [handoff](../handoff.md), and known gaps in [limitations.md](../limitations.md). Feature pages link to them rather than repeat them. When a feature page and an ADR disagree, the ADR governs and the feature page is corrected.
 
-Last reviewed against the code: 2026-12-05, branch `slice-2` at `73be49c`.
+Last reviewed against the code: 2026-12-05, branch `slice-2` (knowledge discovery, ADR-70).
 
 ## How to read the status columns
 
@@ -50,8 +50,8 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Company Knowledge (SOPs, working files, templates) | [Company Knowledge](company-knowledge.md) | Product | Developer verified; owner accepted the review of the increment; stale-picker and date corrections independently verified |
 | Private conversations with the Mira Assistant (Think) | [Conversations and Think](conversations-and-think.md) | Product | Slice 1: independently verified; Think not exercised in the local preview |
 | Reader (original documents for Think) | [Conversations and Think](conversations-and-think.md) | Product (inside conversations) | Core: Cloudflare runtime verified (SIM-DAL); product path: independently verified |
-| Knowledge discovery and contextual document roles | [Conversations and Think](conversations-and-think.md#agent-driven-knowledge-discovery-planned) | Planned, **next priority** (proposal pending owner decisions; manual selection is the interim mechanism) | — |
-| Product-specific Think instructions | [Conversations and Think](conversations-and-think.md#agent-driven-knowledge-discovery-planned) | Planned, next priority (Product turns still use the Studio workspace prompt) | — |
+| Agent-driven knowledge discovery (Project + Company Knowledge), contextual document roles | [Conversations and Think](conversations-and-think.md#knowledge-discovery-as-built-adr-70) | Product (branch `slice-2`, ADR-70) | Developer verified (contract and scripted-model runtime tests); no real model run yet; not independently reviewed |
+| Product-specific Think instructions | [Conversations and Think](conversations-and-think.md#knowledge-discovery-as-built-adr-70) | Product (branch `slice-2`, ADR-70) | Developer verified (scripted); agent behaviour unevaluated until the authorized synthetic run |
 | Document production (proposal, execution approval, Writer) | [Document production](document-production.md) | Product | Slice 1: independently verified; paid Writer checks in Product not yet authorized |
 | Required-content contract and draft assessment | [Document production](document-production.md#required-content-contract-and-draft-assessment) | Product | Slice 1: independently verified |
 | Drafts: content review record, read-only text, export, sharing | [Document production](document-production.md#functional-specification-as-built) | Product | Slice 1: independently verified |
@@ -78,8 +78,8 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 
 After the [independent product and architecture assessment](../reviews/2026-12-05-independent-product-architecture-assessment.md) (advisory): keep the architecture and put practical agent intelligence and end-to-end CRA task completion before more workflow machinery.
 
-1. Agent-driven Knowledge Discovery (Think finds and reads accessible Project and Company Knowledge; manual selection optional).
-2. Product-specific Think instructions.
+1. Agent-driven Knowledge Discovery (Think finds and reads accessible Project and Company Knowledge; manual selection optional). **Implemented on `slice-2` (ADR-70), developer verified.**
+2. Product-specific Think instructions. **Implemented with step 1 (ADR-70).**
 3. A practical synthetic Follow-up Letter production and quality comparison with a general-purpose AI (separately authorized paid run).
 4. Judge-assisted review.
 5. Finding-level decisions, authorized revision and re-review.

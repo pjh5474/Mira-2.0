@@ -348,7 +348,7 @@ await test("private conversations: server-set sources; other users, admins and w
   // The ask reaches Think for this case only, with exactly the conversation's sources designated.
   const ask = await call("POST", app(`orgs/${orgA}/conversations/${conv}/ask`), { as: U.craA, body: { text: "Draft the visit confirmation letter.", key: "k1" } });
   assert.equal(ask.status, 202);
-  assert.deepEqual(think.asks.at(-1), { name: caseId, text: "Draft the visit confirmation letter.", task: "workspace", designated: ["confirmation-form.docx", "visit-notes-01.md"] });
+  assert.deepEqual(think.asks.at(-1), { name: caseId, text: "Draft the visit confirmation letter.", task: "workspace", designated: [] }, "ADR-70: the selection is starting context; nothing is designated as a mandatory Writer input");
 });
 
 await test("studio and operator credentials cannot read or act on a product case or its runs", async () => {
@@ -834,11 +834,12 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   // (a) previous-schema fixture: the same storage opened at schema 3 is repaired by the v4 migration.
   raw("UPDATE meta SET v = '3' WHERE k = 'schema'");
   raw("ALTER TABLE conversations DROP COLUMN exec_gen"); // a faithful schema-3 shape (the v5 and v6 columns did not exist yet)
-  for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
+  for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
+    ["conversation_sources", "origin"], ["conversation_sources", "added_at"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
   raw("DROP TABLE review_requests");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 6);
+  assert.equal(await reopened.storedSchema(), 7);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -897,7 +898,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 6);
+  assert.equal(inv.data.persistedSchema.organizationStore, 7);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -1524,12 +1525,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 6 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 7 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(6)), []);
+  assert.deepEqual(targetCompatibility(here, inv(7)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(7)).some((i) => /schema 7/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(8)).some((i) => /schema 8/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
@@ -1610,7 +1611,8 @@ await test("Company Knowledge in a conversation: a pinned company version reache
   assert.equal(sopFile.role, "reference"); assert.equal(tpl.role, "template");
   assert.match(sopFile.knowledge, /^Company SOP: Monitoring follow-up SOP; version 2; effective 2026-12-01; applies to: all monitoring visits$/);
   assert.match(tpl.knowledge, /^Company template: Company follow-up letter; version 1/);
-  assert.equal(files.find((f) => f.name === "confirmation-form.docx").knowledge, undefined, "project documents carry no company label");
+  assert.match(files.find((f) => f.name === "confirmation-form.docx").knowledge, /^Project template: Confirmation form; version 1; registered \d{4}-\d{2}-\d{2}$/, "project documents carry a project label, never a company one");
+  assert.ok(files.every((f) => f.origin === "user" && /^v-[0-9a-f-]{36}$/.test(f.versionId)), "every selected source records its version and that the user selected it");
   // Think's catalog entry carries the label (the agents understand the document; no interpretation rules).
   const { sourceAvailability } = await import("../src/studio/think-sources.ts");
   assert.equal(sourceAvailability(sopFile).knowledge, sopFile.knowledge);
@@ -1766,6 +1768,117 @@ await test("Slice 2 review queues: newer closed or unreadable requests never hid
   }
   // The full history stays available on the draft itself.
   assert.equal((await call("GET", app(`orgs/${orgA}/versions/${busy.versionId}/review-requests`), { as: U.craA2 })).data.requests.length, 205);
+});
+
+// ---- ADR-70: agent-driven knowledge discovery ------------------------------------------------------------------------------------------
+await test("ADR-70 discovery: empty start; the catalog is metadata only (no content, no attachment); opening connects versions append-only; history on request", async () => {
+  const store = env.MiraOrganization.getByName(orgA), raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "empty start", versionIds: [] } });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const cid = r.data.conversationId;
+  const view = async () => (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data;
+  const caseId = (await view()).conversation.caseId, L = env.CaseLedger.getByName(caseId);
+  assert.deepEqual((await view()).sources, []); assert.deepEqual((await L.view()).files, []);
+  // The catalog: this project's readable documents and current Company Knowledge; never another site's notes, never content or storage keys.
+  const cat = await store.discoverDocuments(id.craA2, cid, {});
+  assert.equal(cat.ok, true, JSON.stringify(cat));
+  const ids = cat.documents.map((d) => d.versionId);
+  assert.ok(ids.includes(docs.template.versionId) && ids.includes(docs.notesA.versionId), "the project documents the user can read");
+  assert.ok(!ids.includes(docs.notesB.versionId), "another site's notes are not discoverable");
+  assert.equal(cat.documents.find((d) => d.versionId === sop.v2)?.domain, "company", "the current company version");
+  assert.ok(!ids.includes(sop.versionId), "earlier versions only on request");
+  assert.ok(cat.documents.every((d) => d.kind !== "draft" && d.connected === false));
+  for (const d of cat.documents) for (const k of ["key", "r2_key", "sha256", "text", "content", "size"]) assert.ok(!(k in d), `the catalog returns ${k}`);
+  const history = (await store.discoverDocuments(id.craA2, cid, { query: "follow-up SOP", includeHistory: true })).documents.filter((d) => d.title === "Monitoring follow-up SOP");
+  assert.ok(history.length >= 2 && history.filter((d) => d.current).length === 1, JSON.stringify(history));
+  assert.equal(history.find((d) => d.versionId === sop.versionId)?.current, false, "an earlier version is listed as not current");
+  assert.deepEqual((await store.discoverDocuments(id.craA2, cid, { query: "visit-notes" })).documents.map((d) => d.versionId), [docs.notesA.versionId]);
+  // Searching connects and audits nothing.
+  assert.deepEqual((await view()).sources, []);
+  assert.equal(raw("SELECT COUNT(*) AS n FROM audit WHERE target = ? AND action <> 'conversation.create'", cid)[0].n, 0);
+  // Opening connects (audited, origin agent); again is a no-op; an unreadable version is not available.
+  const a = await store.attachSource(id.craA2, cid, docs.notesA.versionId);
+  assert.equal(a.ok && a.attached, true, JSON.stringify(a)); assert.equal(a.source.origin, "agent");
+  assert.equal((await store.attachSource(id.craA2, cid, docs.notesA.versionId)).attached, false);
+  assert.equal((await store.attachSource(id.craA2, cid, docs.notesB.versionId)).status, 404);
+  // A historical version is allowed and keeps its own identity; a second version with the same file name gets a version suffix.
+  const old = await store.attachSource(id.craA2, cid, sop.versionId), cur = await store.attachSource(id.craA2, cid, sop.v2);
+  assert.equal(old.source.name, "sop-mon-01.md"); assert.match(cur.source.name, /^sop-mon-01\.v\d+\.md$/); assert.notEqual(old.source.sha256, cur.source.sha256);
+  const attached = raw("SELECT detail FROM audit WHERE target = ? AND action = 'conversation.source_attached'", cid).map((e) => JSON.parse(e.detail).versionId);
+  assert.deepEqual(attached, [docs.notesA.versionId, sop.versionId, sop.v2], "each attachment is audited once");
+  const v = await view();
+  assert.deepEqual(v.sources.map((s) => [s.name, s.origin, s.domain]), [["visit-notes-01.md", "agent", "project"], ["sop-mon-01.md", "agent", "company"],
+    [cur.source.name, "agent", "company"]]);
+  assert.ok(v.sources.every((s) => Number.isInteger(s.version) && s.title), "each source shows its exact version");
+  assert.equal((await store.discoverDocuments(id.craA2, cid, {})).documents.find((d) => d.versionId === docs.notesA.versionId).connected, true);
+  // The case grows append-only after a turn has run; the identical entry again is a no-op; a different version under a used name is refused.
+  assert.ok((await L.reserve({ runId: `think-${crypto.randomUUID()}`, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok);
+  const entry = { name: a.source.name, key: a.source.key, size: a.source.size, sha256: a.source.sha256, role: a.source.role, versionId: a.source.versionId, origin: "agent" };
+  assert.deepEqual(await L.addProductFile(entry), { ok: true });
+  assert.deepEqual(await L.addProductFile(entry), { ok: true });
+  assert.deepEqual(await L.addProductFile({ ...entry, sha256: "0".repeat(64) }), { ok: false, reason: "duplicate_name" });
+  assert.equal((await L.view()).files.length, 1);
+  // The authorization boundary of every agent use: a connected version is a source; one only seen in the catalog is not.
+  assert.equal((await store.agentAccess(id.craA2, cid, { purpose: "writer.admit", sources: [{ key: a.source.key, sha256: a.source.sha256 }] })).ok, true);
+  const tpl = raw("SELECT r2_key AS key, sha256 FROM versions WHERE id = ?", docs.template.versionId)[0];
+  assert.equal((await store.agentAccess(id.craA2, cid, { purpose: "writer.admit", sources: [tpl] })).ok, false, "catalog visibility granted access");
+  // Losing access to an opened source locks the conversation (unchanged policy), also for sources Mira found.
+  assert.equal((await assign(id.craA2, false)).status, 200);
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).status, 409);
+  assert.equal((await store.attachSource(id.craA2, cid, docs.template.versionId)).ok, false, "a locked conversation connects nothing");
+  assert.equal((await assign(id.craA2, true)).status, 200);
+});
+
+await test("ADR-70 source limit: 60 distinct versions per conversation; at the limit nothing is evicted or replaced and the reason is given", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const many = [];
+  for (let i = 0; i < 61; i++) {
+    const u = await upload(U.pm, `bulk-reference-${String(i).padStart(2, "0")}.md`, new TextEncoder().encode(`Synthetic reference ${i}`));
+    assert.equal(u.status, 201); many.push(u.data.versionId);
+  }
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "x", versionIds: many } })).status, 400);
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "full", versionIds: many.slice(0, 60) } });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const refused = await store.attachSource(id.craA2, r.data.conversationId, many[60]);
+  assert.equal(refused.status, 409); assert.match(refused.error, /60 document versions, the limit; nothing was replaced/);
+  const sources = (await call("GET", app(`orgs/${orgA}/conversations/${r.data.conversationId}`), { as: U.craA2 })).data.sources;
+  assert.equal(sources.length, 60); assert.ok(!sources.some((s) => s.versionId === many[60]));
+  assert.equal((await store.attachSource(id.craA2, r.data.conversationId, many[0])).attached, false, "a connected version is still opened at the limit");
+});
+
+await test("ADR-70 Writer inputs: a draft derives from the versions its Writer received, not every connected source; Mira drafts are never discoverable", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "lineage", versionIds: [docs.template.versionId] } });
+  const cid = r.data.conversationId;
+  const caseId = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.conversation.caseId, L = env.CaseLedger.getByName(caseId);
+  // Mira opened the site visit notes during an earlier turn; this document needs only the template.
+  const a = await store.attachSource(id.craA2, cid, docs.notesA.versionId);
+  assert.ok((await L.addProductFile({ name: a.source.name, key: a.source.key, size: a.source.size, sha256: a.source.sha256, role: a.source.role, versionId: a.source.versionId, origin: "agent" })).ok);
+  const run = `think-${crypto.randomUUID()}`;
+  assert.ok((await L.reserve({ runId: run, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok);
+  const files = (await L.view()).files.filter((f) => f.name === "confirmation-form.docx").map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
+  const pr = await L.proposeDocument(run, { instructions: "Format the blank synthetic form.", output: "form.docx", files: files.map((f) => f.name), previousProposal: null, template: null,
+    formattingOnly: true, requiredContent: [], requiredContentRationale: "layout only" }, files);
+  assert.ok(!pr.error, pr.error);
+  await L.settle(run, { costUsd: 0.001, started: true, outcome: "answered" });
+  const p = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.proposals.at(-1);
+  const s = await call("POST", app(`orgs/${orgA}/conversations/${cid}/production/${p.proposalId ?? p.runId}`), { as: U.craA2, body: startBody({ proposal: p, execution: p.execution }) });
+  assert.equal(s.status, 202, JSON.stringify(s.data));
+  assert.deepEqual(writer.started.at(-1).req.inputs.filter((i) => !/request/.test(i.name)).map((i) => i.name), ["confirmation-form.docx"], "only the task's files reach the Writer");
+  const runId = s.data.runId, out = docx(["Visit confirmation form (synthetic)"]);
+  const k = `runs/${runId}/artifacts/form.docx`; R2.set(k, { b: out, meta: { sha256: sha(out) } });
+  writer.records.set(runId, { runId, caseId, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+    artifacts: [{ name: "form.docx", kind: "deliverable", r2Key: k, size: out.byteLength, sha256: sha(out), verifiedInR2: true, signatureOk: true }] });
+  await L.settle(runId, { costUsd: 0, started: true, outcome: "collected" });
+  const d = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.proposals.at(-1).draft;
+  assert.equal(d.state, "draft", JSON.stringify(d));
+  const meta = await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/meta`), { as: U.craA2 });
+  assert.equal(meta.status, 200);
+  assert.deepEqual(meta.data.derivedFrom.map((x) => x.versionId), [docs.template.versionId], "the draft derives from its Writer inputs only");
+  // The user can read their draft, yet Mira can neither find nor open it (ADR-66, ADR-70 decision 2).
+  assert.ok(!(await store.discoverDocuments(id.craA2, cid, { includeHistory: true })).documents.some((x) => x.versionId === d.versionId));
+  assert.equal((await store.attachSource(id.craA2, cid, d.versionId)).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "x", versionIds: [d.versionId] } })).status, 404);
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

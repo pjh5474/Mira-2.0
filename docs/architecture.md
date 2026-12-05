@@ -236,9 +236,14 @@ Placement follows the existing roadmap: initial structured citation support is c
   - A Reviewer/QA (`draft.approve`) who is not the requester or the author decides once: approved, which is approval of that exact version and not release, or changes requested, with a reason.
   - OrganizationStore schema v6 holds both: added columns plus the `review_requests` table.
   - After the independent review (ADR-69 decisions 2a and 2b): queues list open requests first and apply their limit after the read check; a version's status notice follows its own formal review decision; an approved version takes no ordinary new request. Independently verified at `73be49c` (PASS; review workflow closed).
+- **Knowledge discovery** ([ADR-70](decisions.md#adr-70-slice-2-agent-driven-knowledge-discovery-and-product-think-instructions-owner-decisions-2026-12-05)).
+  - A conversation can start empty; a user selection is starting context, never a mandatory Writer input.
+  - Think searches a metadata catalog of the project's documents and Company Knowledge (`OrganizationStore.discoverDocuments`; drafts excluded) and opens what it needs (`attachSource`): the version becomes an append-only conversation source (schema v7: origin, time), so the existing `agentAccess`, revocation lock and Writer admission apply unchanged.
+  - Product turns stage nothing up front; opening stages one source under an audited authorization. Writer inputs are the task's subset, pinned at the proposal; drafts derive from them.
+  - Product turns use their own instructions; Studio is unchanged.
 - **Feature documentation:** the as-built behaviour, frontend integration and status of every feature are in [docs/features](features/README.md).
 - **Direction (owner, 2026-12-05).**
-  - Manual document selection and explicit task-role assignment are interim mechanisms.
+  - Manual document selection and explicit task-role assignment are interim mechanisms (selection is optional since ADR-70).
   - The intended workflow is conversational: Think discovers the accessible Company, Project and Institution Knowledge and Operational Records, inspects them with the existing registry, Reader and retrieval capabilities, and decides each document's role for the task at hand.
   - Roles are contextual, not stored on files. Manual selection remains an optional way to direct the agent.
 - **Local preview:** `npm run product:preview` runs the real Worker under the Node shim with synthetic seed data (127.0.0.1, in-memory).

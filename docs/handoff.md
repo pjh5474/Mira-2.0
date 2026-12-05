@@ -46,7 +46,8 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
   4. Judge-assisted review.
   5. Finding-level decisions, authorized revision and re-review.
   6. Release.
-- **Next action:** owner decisions on the knowledge-discovery implementation proposal (designation semantics, drafts in discovery, per-conversation source cap, audit level), then implementation on `slice-2`. No Judge integration or new workflow machinery.
+- **Steps 1 and 2 implemented** on `slice-2` (after `48fae83`; [ADR-70](decisions.md#adr-70-slice-2-agent-driven-knowledge-discovery-and-product-think-instructions-owner-decisions-2026-12-05)): optional empty start, metadata catalog (`findDocuments`), append-only connection and on-demand opening (`openDocument`), task-specific Writer inputs, draft lineage from Writer inputs, product instructions, UI for selected and found sources with versions. Developer verification only (product contract tests, scripted-model runtime tests for scenarios A–C, local preview with a labelled simulated turn); no real model run, no independent review. Details and limits: [Conversations and Think](features/conversations-and-think.md#knowledge-discovery-as-built-adr-70), [limitations](limitations.md#slice-2-agent-driven-knowledge-discovery-2026-12-05-branch-slice-2-local-only-adr-70).
+- **Next action:** owner review of the discovery increment; then step 3, the synthetic Follow-up Letter production and quality comparison (a paid Think and Writer run that needs separate authorization). Owner decision to note before that run: the standard profile allows two Think requests per conversation. No Judge integration or new workflow machinery.
 - Current feature status: [docs/features](features/README.md). `main` stays at `e950981`.
 
 **Resume point (2026-12-05, end-of-day checkpoint): Slice 2 in development on branch `slice-2`; Slice 1 company deployment pending.**
@@ -68,6 +69,8 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 | `05b4ac5` | Formal review documentation (ADR-69, including the agent-driven knowledge direction) |
 | `2af24dd` | Review workflow corrections after the independent review: open requests first, limit after filtering; version-specific approval notice; synthetic DOCX preview draft (ADR-69 decision 2a) |
 | docs after `2af24dd` | Living feature documentation in [docs/features](features/README.md); maintenance rule in AGENTS.md |
+| `73be49c` | No ordinary new request on an approved version (ADR-69 decision 2b); review workflow independently verified here (PASS) |
+| after `48fae83` | Agent-driven knowledge discovery and Product Think instructions (ADR-70); schema v7 (`conversation_sources.origin`, `added_at`) |
 
 - **Developer verification only**, at `bac5346`:
   - `test:product` 56/56, full `test:think-rt` 96/96, shim 94/94, Reader 29/29;
@@ -76,9 +79,9 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
   This is **not independent acceptance**: no independent review of Slice 2 has been made.
 - The owner accepted the Company Knowledge review (the basis for `a317c38`); the stale-picker and calendar-date corrections are independently verified.
 - The review workflow (`bac5346`) had an independent review: design sound, two material findings (pending work hidden from queues; contradictory "Not approved" notice on approved versions). Both are corrected in `2af24dd` with regression tests that fail on the previous code. Developer verification of `2af24dd`: `test:product` 58/58, `test:unit` 51/51, `tsc` and the dry-run `check` pass; the preview was exercised over HTTP (queue, read-only DOCX text, approval, notice, export header). Independent re-verification and owner browser acceptance are pending.
-- Schema v6 (added columns plus `review_requests`) exists only on `slice-2`.
+- Schema v6 (added columns plus `review_requests`) and v7 (conversation source origin and time, ADR-70) exist only on `slice-2`.
 - **Remaining limitations:** [limitations](limitations.md), the two Slice 2 sections. In short:
-  - document selection is manual;
+  - discovery is verified with scripted models only, and covers Project documents and Company Knowledge;
   - review is human only: no Judge, Evidence Inspector, revision or re-review;
   - approval is not release, and there is no release step;
   - there are no notifications;
@@ -105,7 +108,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - **Owner status (2026-12-05):** the corrections and feature documentation are accepted as developer-completed work, pending independent verification and owner acceptance. ADR-69 decision 2b (no new request on an approved version) is implemented after them, with a regression test (`test:product` 58/58).
 - **Before Judge-assisted review starts:** superseded by the revised sequence above (Judge-assisted review is fourth).
 - **Monitoring Companion** is recorded as a planned feature group (ADR-69; [feature documentation](features/operational-records.md#monitoring-companion-planned-feature-group)); not scheduled.
-- **The next increment:** Judge-assisted review of registered drafts. A review request starts the ADR-57 Judge path on the pinned draft version, and the agent identifies the relevant Company Knowledge itself; the CRA does not assign reference-document roles.
+- **Judge-assisted review** (fourth in the revised sequence above): a review request starts the ADR-57 Judge path on the pinned draft version, and the agent identifies the relevant Company Knowledge itself (as discovery now does, ADR-70); the CRA does not assign reference-document roles.
 - **Then:** finding-level decisions, authorized revision, re-review and release (plan §10, Slice 2).
 - **Separate pending track:** company Cloudflare deployment of Slice 1 and owner browser acceptance (each step separately authorized).
 

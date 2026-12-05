@@ -10,7 +10,7 @@ A CRO's SOPs, working files (checklists, trackers) and company templates define 
 
 - **Admin / Owner** registers documents, adds new versions with an effective date and change note, retires or restores documents.
 - **Every organization member** reads Company Knowledge (it is never blinded or site-scoped).
-- **CRA / PM** use it in work: today by ticking the current version when starting a conversation; in the intended workflow the agent finds and applies the relevant documents itself (see [Conversations and Think](conversations-and-think.md#agent-driven-knowledge-discovery-planned)).
+- **CRA / PM** use it in work: Mira finds and applies the relevant documents itself (ADR-70); ticking the current version when starting a conversation stays an optional way to direct it (see [Conversations and Think](conversations-and-think.md#knowledge-discovery-as-built-adr-70)).
 
 Workflow simulation (follow-up letter): the CRA starts a conversation with the visit notes and SOP-MON-01; Think reads the SOP's requirements (send within 7 working days, every action with owner and due date) and the Writer drafts the letter against them. In review, SOP-MON-01 is the standard a Reviewer/QA (and later the Judge) checks the letter against.
 
@@ -23,7 +23,7 @@ Workflow simulation (follow-up letter): the CRA starts a conversation with the v
 - **Use in a conversation:** the picker offers the current version of each non-retired company document. Selecting a non-current version (a stale page) is refused with 409 and a refresh instruction. Once selected, it is an ordinary conversation source pinned by version, labelled for Think's source catalog and the Writer's brief with kind, title, version, effective date and applicability (a company template is staged as a template).
 - **Retiring** stops new selection only; conversations that pinned a version keep it. Historical versions stay readable and downloadable.
 
-Not built: content search, automatic applicability matching, notification of new versions, agent-driven discovery, use in formal review (the Judge path on registered drafts is the next increment).
+Agent discovery (ADR-70): Mira searches company documents with the project's documents (`findDocuments`; current versions, or earlier versions and retired documents on request) and connects the version it opens, with its label. Not built: content search, automatic applicability matching, notification of new versions, use in formal review (Judge-assisted review is sequenced after the Follow-up Letter quality comparison).
 
 ## How it works
 

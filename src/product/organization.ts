@@ -8,7 +8,7 @@ import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -56,6 +56,11 @@ const MIGRATIONS: string[][] = [[
   // Slice 2 review workflow (same unreleased v6 step): a formal review request on one exact shared draft version, decided once by a
   // Reviewer/QA (approved or changes requested) or withdrawn by its requester.
   "CREATE TABLE review_requests (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, version_id TEXT NOT NULL, sha256 TEXT NOT NULL, requested_by TEXT NOT NULL, scope TEXT, status TEXT NOT NULL, created_at INTEGER NOT NULL, decided_by TEXT, decided_at INTEGER, decision_note TEXT)"
+], [
+  // v7 (additive, slice 2 knowledge discovery, ADR-70): who connected each conversation source and when. 'user': selected when the
+  // conversation was started; 'agent': opened by Mira during a turn. NULL (rows written before v7) means selected by the user.
+  "ALTER TABLE conversation_sources ADD COLUMN origin TEXT",
+  "ALTER TABLE conversation_sources ADD COLUMN added_at INTEGER"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -66,7 +71,11 @@ const id = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 type Row = Record<string, SqlStorageValue>;
 
 /** `knowledge`: for a Company Knowledge source, the label the agents see (kind, title, version, effective date, applicability). */
-export interface SourceFile { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference"; knowledge?: string }
+export interface SourceFile { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference"; knowledge?: string; origin?: "user" | "agent" }
+/** ADR-70: the most distinct document versions one conversation can use (selected by the user and opened by Mira together). */
+export const CONVERSATION_SOURCES = 60;
+/** At most this many catalog entries are returned per search; the agent narrows the query for more. */
+const DISCOVERY_RESULTS = 40;
 type VersionPurpose = "view" | "meta" | "export" | "review";
 /** Company Knowledge kinds: a procedure (SOP), a working file (guidance, checklist, work instruction) or a blank company template. */
 export type KnowledgeKind = "sop" | "working_file" | "template";
@@ -617,31 +626,117 @@ export class OrganizationStore extends DurableObject<Env> {
     const a = this.#requireProject(actor, projectId, "assistant.use");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
-    if (!versionIds.length || versionIds.length > 30 || new Set(versionIds).size !== versionIds.length) return fail(400, "choose 1-30 documents");
+    // ADR-70: a conversation can start without documents (Mira finds them); selected documents are the user's starting context.
+    if (versionIds.length > CONVERSATION_SOURCES || new Set(versionIds).size !== versionIds.length) return fail(400, `choose at most ${CONVERSATION_SOURCES} distinct documents`);
     const sources: SourceFile[] = [];
     for (const v of versionIds) {
-      const r = this.#canRead(actor, v);
-      const company = r?.doc.scope === "organization";
-      if (!r || (!company && r.doc.project_id !== projectId)) return fail(404, "a selected document is not available");
+      const r = this.#usableSource(actor, projectId, v);
+      if (!r) return fail(404, "a selected document is not available");
+      const company = r.doc.scope === "organization";
       if (company && r.doc.retired_at) return fail(409, "a selected company document is retired");
       // The picker offers the current version; a newer one registered meanwhile means the page is stale. This is a rule of the current
-      // picker, not a prohibition on historical versions: they stay readable, and existing conversations keep the version they pinned.
+      // picker, not a prohibition on historical versions: Mira can open them (ADR-70), and existing conversations keep the version they pinned.
       if (company && Number(this.#one<{ s: number }>("SELECT MAX(seq) AS s FROM versions WHERE document_id = ?", r.doc.id as string)?.s) !== Number(r.version.seq)) {
         return fail(409, `a newer version of "${String(r.doc.title)}" was registered; refresh the page and choose again`);
       }
-      sources.push({ versionId: v, documentId: r.doc.id as string, name: r.version.name as string, key: r.version.r2_key as string, size: r.version.size as number,
-        sha256: r.version.sha256 as string, role: r.doc.kind === "template" ? "template" : "reference", ...(company ? { knowledge: knowledgeLabel(r.doc, r.version) } : {}) });
+      sources.push(this.#sourceFile(r, r.version.name as string, "user"));
     }
     const names = sources.map((s) => s.name.toLowerCase());
     if (new Set(names).size !== names.length) return fail(409, "two selected documents have the same file name");
     const conversationId = id("c");
+    const now = Date.now();
     this.ctx.storage.transactionSync(() => {
       this.#sql("INSERT INTO conversations (id, project_id, user_id, case_id, title, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?)",
-        conversationId, projectId, actor, caseId, title.slice(0, 160) || "새 대화", Date.now(), Date.now());
-      for (const s of sources) this.#sql("INSERT INTO conversation_sources (conversation_id, version_id, name, role) VALUES (?, ?, ?, ?)", conversationId, s.versionId, s.name, s.role);
+        conversationId, projectId, actor, caseId, title.slice(0, 160) || "새 대화", now, now);
+      for (const s of sources) this.#sql("INSERT INTO conversation_sources (conversation_id, version_id, name, role, origin, added_at) VALUES (?, ?, ?, ?, 'user', ?)", conversationId, s.versionId, s.name, s.role, now);
     });
     this.#audit(actor, "conversation.create", projectId, conversationId, { sources: versionIds });
     return { ok: true as const, conversationId, sources };
+  }
+
+  /**
+   * A version a conversation of this project may use as a source, decided from the current records: readable by the actor now, a document
+   * of this project or the organization's Company Knowledge, and not a Mira-produced draft (ADR-66, ADR-70 decision 2). Null otherwise.
+   */
+  #usableSource(actor: string, projectId: string, versionId: string) {
+    const r = this.#canRead(actor, versionId);
+    if (!r || r.doc.kind === "draft") return null;
+    return r.doc.scope === "organization" || r.doc.project_id === projectId ? r : null;
+  }
+  #sourceFile(r: { doc: Row; version: Row }, name: string, origin: "user" | "agent"): SourceFile {
+    return { versionId: r.version.id as string, documentId: r.doc.id as string, name, key: r.version.r2_key as string, size: r.version.size as number,
+      sha256: r.version.sha256 as string, role: r.doc.kind === "template" ? "template" : "reference", knowledge: this.#label(r.doc, r.version), origin };
+  }
+  /** What the agent is told a source is: domain, kind, title, version and (company) effective date and applicability. Metadata, not evidence. */
+  #label(doc: Row, version: Row) {
+    if (doc.scope === "organization") return knowledgeLabel(doc, version);
+    const site = doc.site_id ? this.#one<{ site_number: string }>("SELECT site_number FROM sites WHERE id = ?", doc.site_id as string)?.site_number : null;
+    return [`Project ${doc.kind === "template" ? "template" : "document"}: ${String(doc.title)}`, `version ${String(version.seq)}`,
+      ...(site ? [`site ${site}`] : []), `registered ${new Date(Number(version.created_at)).toISOString().slice(0, 10)}`].join("; ").slice(0, 600);
+  }
+
+  /**
+   * ADR-70: the metadata catalog Mira searches during a turn of this conversation: the project's documents and the organization's Company
+   * Knowledge the owner can read now, drafts excluded; the current version of each (with `includeHistory`, every version and retired
+   * company documents). Metadata only: returning an entry grants no access to its content and is not evidence; nothing is attached or
+   * audited here. `connected` marks the versions already sources of this conversation.
+   */
+  async discoverDocuments(actor: string, conversationId: string, opts: { query?: string; includeHistory?: boolean } = {}) {
+    const gate = await this.agentAccess(actor, conversationId, { purpose: "think.discover" });
+    if (!gate.ok) return { ok: false as const, status: 409 as const, error: gate.reason };
+    const c = this.#one<{ project_id: string }>("SELECT project_id FROM conversations WHERE id = ?", conversationId)!;
+    const connected = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId).map((x) => x.version_id));
+    const words = String(opts.query ?? "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+    const found: { score: number; at: number; entry: Record<string, unknown> }[] = [];
+    for (const doc of this.#sql("SELECT * FROM documents WHERE (project_id = ? OR scope = 'organization') AND kind <> 'draft'", c.project_id)) {
+      const company = doc.scope === "organization";
+      if (company && doc.retired_at && !opts.includeHistory) continue;
+      const versions = this.#sql("SELECT * FROM versions WHERE document_id = ? ORDER BY seq DESC", doc.id as string);
+      for (const [i, version] of (opts.includeHistory ? versions : versions.slice(0, 1)).entries()) {
+        if (!this.#usableSource(actor, c.project_id, version.id as string)) continue;
+        const site = doc.site_id ? this.#one<{ site_number: string }>("SELECT site_number FROM sites WHERE id = ?", doc.site_id as string)?.site_number ?? null : null;
+        const entry = { versionId: version.id, title: doc.title, name: version.name, domain: company ? "company" : "project", kind: doc.kind, site,
+          version: version.seq, current: i === 0, registered: new Date(Number(version.created_at)).toISOString().slice(0, 10),
+          ...(company ? { effectiveFrom: version.effective_from ?? null, applicability: doc.applicability ?? "", changeNote: version.change_note ?? "", retired: !!doc.retired_at } : {}),
+          ...(doc.blinded ? { blinded: true } : {}), connected: connected.has(version.id as string) };
+        const hay = [doc.title, version.name, doc.kind, doc.applicability, version.change_note, site ? `site ${site}` : ""].join(" ").toLowerCase();
+        const score = words.filter((w) => hay.includes(w)).length;
+        if (words.length && !score) continue;
+        found.push({ score, at: Number(version.created_at), entry });
+      }
+    }
+    found.sort((x, y) => y.score - x.score || y.at - x.at);
+    return { ok: true as const, documents: found.slice(0, DISCOVERY_RESULTS).map((f) => f.entry), total: found.length, truncated: found.length > DISCOVERY_RESULTS,
+      connectedCount: connected.size, limit: CONVERSATION_SOURCES };
+  }
+
+  /**
+   * ADR-70: connects one version to this conversation when Mira opens it during a turn (append-only; a version already connected is
+   * returned as it is). The same rules as a user selection (#usableSource), checked now; historical versions are allowed. The conversation
+   * keeps at most CONVERSATION_SOURCES versions: at the limit nothing is evicted or replaced and the caller is told why. A file name already
+   * used by another version gets a version suffix, so every source keeps one citation name. Audited as an attachment, not as a reading.
+   */
+  async attachSource(actor: string, conversationId: string, versionId: string) {
+    const gate = await this.agentAccess(actor, conversationId, { purpose: "think.open" });
+    if (!gate.ok) return { ok: false as const, status: 409 as const, error: gate.reason };
+    const c = this.#one<{ project_id: string }>("SELECT project_id FROM conversations WHERE id = ?", conversationId)!;
+    const r = this.#usableSource(actor, c.project_id, versionId);
+    if (!r) return NOT_FOUND;
+    const rows = this.#sql<{ version_id: string; name: string; origin: string | null }>("SELECT version_id, name, origin FROM conversation_sources WHERE conversation_id = ?", conversationId);
+    const existing = rows.find((x) => x.version_id === versionId);
+    if (existing) return { ok: true as const, attached: false, source: this.#sourceFile(r, existing.name, existing.origin === "agent" ? "agent" : "user") };
+    if (rows.length >= CONVERSATION_SOURCES) {
+      return fail(409, `this conversation already uses ${CONVERSATION_SOURCES} document versions, the limit; nothing was replaced. Continue with the connected documents or start a new conversation.`);
+    }
+    const taken = new Set(rows.map((x) => x.name.toLowerCase()));
+    const original = r.version.name as string, dot = original.lastIndexOf(".");
+    const [stem, ext] = dot > 0 ? [original.slice(0, dot), original.slice(dot)] : [original, ""];
+    const name = [original, `${stem}.v${String(r.version.seq)}${ext}`, `${stem}.v${String(r.version.seq)}-${versionId.slice(2, 10)}${ext}`].find((n) => !taken.has(n.toLowerCase()));
+    if (!name) return fail(409, "a connected source already uses this file name");
+    this.#sql("INSERT INTO conversation_sources (conversation_id, version_id, name, role, origin, added_at) VALUES (?, ?, ?, ?, 'agent', ?)",
+      conversationId, versionId, name, r.doc.kind === "template" ? "template" : "reference", Date.now());
+    this.#audit(actor, "conversation.source_attached", c.project_id, conversationId, { versionId, documentId: r.doc.id, name, origin: "agent" });
+    return { ok: true as const, attached: true, source: this.#sourceFile(r, name, "agent") };
   }
 
   /** Why this user's conversation must be locked now, or null: membership, assistant permission or any source no longer readable. */
@@ -684,8 +779,12 @@ export class OrganizationStore extends DurableObject<Env> {
       return { ok: false as const, status: 409 as const, error: "conversation locked", reason: revoked };
     }
     if (action !== "assistant.use" && !projectAllows(this.#member(c.project_id, actor)!.role, action)) return DENIED;
-    const sources = this.#sql<{ version_id: string; name: string; role: string }>("SELECT version_id, name, role FROM conversation_sources WHERE conversation_id = ? ORDER BY name", conversationId);
-    return { ok: true as const, conversation: { id: c.id, projectId: c.project_id, caseId: c.case_id, title: c.title }, sources: sources.map((s) => ({ versionId: s.version_id, name: s.name, role: s.role })),
+    const sources = this.#sql<{ version_id: string; name: string; role: string; origin: string | null; added_at: number | null; seq: number; title: string; scope: string }>(
+      `SELECT s.version_id, s.name, s.role, s.origin, s.added_at, v.seq, d.title, d.scope FROM conversation_sources s JOIN versions v ON v.id = s.version_id
+       JOIN documents d ON d.id = v.document_id WHERE s.conversation_id = ? ORDER BY s.added_at, s.rowid`, conversationId);
+    return { ok: true as const, conversation: { id: c.id, projectId: c.project_id, caseId: c.case_id, title: c.title },
+      sources: sources.map((s) => ({ versionId: s.version_id, name: s.name, role: s.role, origin: s.origin === "agent" ? "agent" as const : "user" as const,
+        addedAt: s.added_at, version: s.seq, title: s.title, domain: s.scope === "organization" ? "company" as const : "project" as const })),
       execGen: Number(c.exec_gen) };
   }
 
@@ -699,7 +798,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * the bytes were staged or read: the agent records that separately, after it happened (recordAgentUse; PF-07).
    * "writer.continue" is the running Writer's periodic check (its guard): a refusal cancels the run (PF-03).
    */
-  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
+  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "think.discover" | "think.open" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
     sources?: { key: string; sha256: string }[]; audit?: boolean; execGen?: number }): Promise<{ ok: true; versionIds: string[]; execGen: number } | { ok: false; reason: string }> {
     const c = this.#one<{ id: string; project_id: string; user_id: string; status: string; exec_gen: number }>("SELECT id, project_id, user_id, status, exec_gen FROM conversations WHERE id = ?", conversationId);
     if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };
