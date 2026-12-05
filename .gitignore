@@ -3,6 +3,5 @@ node_modules/
 samples/
 .wrangler/
 
-# SIM-WREN evaluation: owner-only answer key and local build output (never committed, never uploaded)
-evals/sim-wren/owner-only/
+# SIM-WREN local build output (the owner-only answer key is kept outside the repository)
 runs/sim-wren/

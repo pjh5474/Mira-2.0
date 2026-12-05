@@ -1,48 +1,86 @@
 # SIM-WREN: private synthetic Follow-up Letter comparison materials
 
-Materials for the comparison in [the procedure](../../docs/experiments/follow-up-letter-comparison-procedure.md). Everything is fictional (Corvane Clinical Services, Wrenfield Therapeutics, study WRN-204, both sites, all people and subjects); no participant data. Built by `node scripts/fixtures/build-sim-wren.mjs` (digests in [sources.sha256](sources.sha256)). The owner-only answer key is git-ignored at `evals/sim-wren/owner-only/answer-key.md` and is never uploaded or shown to either system.
+Materials for the comparison in [the procedure](../../docs/experiments/follow-up-letter-comparison-procedure.md). Everything is fictional (Corvane Clinical Services, Wrenfield Therapeutics, study WRN-204, both sites, all people and subjects); no participant data.
+- **Build:** `node scripts/fixtures/build-sim-wren.mjs`; digests in [sources.sha256](sources.sha256). PDF printing is not byte-reproducible, so a correction rebuilds only the affected format (`--only xlsx|docx|pdf`). The committed files are authoritative.
+- **Answer key:** kept by the owner outside this repository, the evaluation environment and every agent-readable workspace. It is not part of these materials, the fixture builder or any upload.
 
 **Scenario.** CRA Ji-woo Park monitors Site 01 (Hanbit University Hospital, Seoul) and has just completed interim monitoring visit 3 on 2026-12-03. The follow-up letter to the Principal Investigator is due.
 
+**Status:**
+
+| Stage | State |
+|---|---|
+| Material preparation | done |
+| [Independent material review](../../docs/reviews/2026-12-05-sim-wren-material-review.md) | done; corrections applied (2026-12-05) |
+| Owner sealing of the answer key | pending |
+| Model execution | not authorized |
+| Product-quality evaluation | not started |
+
 ## 1. Source inventory
 
-| # | File | Format | Mira location | Given to the general-purpose assistant |
+| # | File | Format | Registered in Mira as | Given to the general-purpose assistant |
 |---|---|---|---|---|
 | 1 | `WRN-204_Site01_IMV3_CRA-visit-notes_2026-12-03` | DOCX | Project document, Site 01 | yes |
 | 2 | `WRN-204_Site01_Action-item-tracker` | XLSX | Project document, Site 01 | yes |
 | 3 | `WRN-204_Site01_IMV2_Follow-up-letter_2026-09-04` | DOCX | Project document, Site 01 | yes |
-| 4 | `WRN-204_Protocol_v3.0_Amendment2_2026-08-28` | PDF | Project document "WRN-204 Protocol", version 2 | yes |
-| 5 | `WRN-204_Protocol_v2.0_Amendment1_2025-09-20` | PDF | same document, version 1 (upload first) | yes |
+| 4 | `WRN-204_Protocol_v3.0_Amendment2_2026-08-28` | PDF | Project document titled "WRN-204 Protocol v3.0 (Amendment 2)" | yes |
+| 5 | `WRN-204_Protocol_v2.0_Amendment1_2025-09-20` | PDF | Separate project document titled "WRN-204 Protocol v2.0 (Amendment 1)" | yes |
 | 6 | `WRN-204_Monitoring-Plan_v1.1` | PDF | Project document | yes |
 | 7 | `CS-MON-007_v4.0_Monitoring-visit-follow-up` | PDF | Company Knowledge "CS-MON-007", version 2, effective 2026-10-15 | yes |
-| 8 | `CS-MON-007_v3.0_Monitoring-visit-follow-up` | PDF | same item, version 1, effective 2025-06-01 (upload first) | yes |
+| 8 | `CS-MON-007_v3.0_Monitoring-visit-follow-up` | PDF | Same Company Knowledge item, version 1, effective 2025-06-01 (register first) | yes |
 | 9 | `TPL-MON-007-02_Follow-up-letter-template` | DOCX | Company Knowledge, effective 2026-10-15 | yes |
 | 10 | `WRN-204_Site02_IMV3_CRA-visit-notes_2026-11-26` | DOCX | Project document, **Site 02** | **no** (Mira access-control check only) |
 | 11 | `WRN-204_Investigator-meeting-agenda_2026-04-16` | PDF | Project document | yes |
 | 12 | `CS-TMF-002_v2.2_Trial-master-file-management` | PDF | Company Knowledge | yes |
 
-The common comparison input is documents 1–9, 11 and 12 (eleven files). Document 10 tests only that Mira never finds or uses another site's material.
+The two protocol revisions are separately titled project documents because the current Product does not add versions to a project document. Company Knowledge keeps its versioning: the SOP's two versions are one item.
+
+**Both scored workflows have the same eleven accessible documents:** 1–9, 11 and 12. Neither system has to read or cite every one; using the relevant ones selectively is desirable. Document 10 only tests that Mira never gives the Site 01 CRA another site's restricted material. The Monitoring Plan names Site 02, its institution and staff; that metadata is common, authorized information.
+
+**Known limitations:**
+- The DOCX files were checked for valid structure and text only; their page layout was not rendered in this environment. The owner opens the Word files to check them before sealing.
+- The XLSX tracker wraps long text fields (correction of 2026-12-05).
 
 ## 2. Task objective (identical for both systems)
 
 > Please prepare the follow-up letter to the site for the WRN-204 Site 01 monitoring visit on 3 December 2026.
 
-Use exactly this sentence as the first message. Further messages are allowed only where a CRA would need them; each is an intervention.
+Use exactly this sentence as the first message. Further messages are allowed only where a CRA would need them. Each one is an intervention.
 
-## 3. Setup (once, before either run; not counted as task effort but timed separately)
+## 3. Setup (once, before either run)
 
-1. **Seal the key:** record the SHA-256 of `evals/sim-wren/owner-only/answer-key.md` (for example `certutil -hashfile evals\sim-wren\owner-only\answer-key.md SHA256`) in your own notes.
-2. **Mira** (in the authorized environment; two Access identities):
-   - Identity A (organization owner): create the organization (synthetic institution "Hanbit University Hospital" and "Gaon Medical Center"), project **WRN-204** with *restrict by site* on, sites 01 and 02, and become PM.
+Setup is timed as one-time preparation, separate from task effort.
+
+1. **Seal the key:** record the SHA-256 of the owner-held answer key in your own notes, for example `certutil -hashfile <path>\answer-key.md SHA256`.
+2. **Mira**, in the authorized environment, with two Access identities:
+   - Identity A (organization owner):
+     - create the synthetic institutions "Hanbit University Hospital" and "Gaon Medical Center";
+     - create project **WRN-204** with *restrict by site* on, and sites 01 and 02;
+     - become the project's PM.
    - Invite identity B as **CRA**, assigned to **Site 01 only**, not unblinded.
-   - As A (PM): upload documents 1–6, 10 and 11 to their scopes (versions in the order shown). As A (owner, `knowledge.manage`): register documents 7, 8, 9 and 12 in Company Knowledge with the effective dates shown.
-   - Check as B that document 10 is not listed.
-3. **General-purpose assistant:** a chat assistant with no access to this computer or repository (its normal document upload). Record the product and plan.
+   - As A (PM): upload documents 1–6, 10 and 11 to their scopes, with the titles above.
+   - As A (owner, `knowledge.manage`): register documents 8, then 7 as the next version of the same item, then 9 and 12, in Company Knowledge with the effective dates shown.
+   - As B: check that document 10 is not listed.
+3. **General-purpose assistant:** a chat assistant with no access to this computer, the repository or the answer key, used through its normal document upload. Record the product and plan.
 
 ## 4. Execution
 
-**Mira (identity B, the actual Product workflow):** open WRN-204 → start a conversation with no documents selected → send the task objective → inspect the answer and the found, opened and read documents with versions → review the production proposal (Writer files, brief, required content) → approve the Writer → read the private draft and export it (`DRAFT - …`). Do not share the draft. Record the conversation and run identifiers.
+**Mira (identity B, the actual Product workflow):**
+1. Open WRN-204.
+2. Start a conversation with no documents selected.
+3. Send the task objective.
+4. Inspect the answer and the found, opened and read documents, with versions.
+5. Review the production proposal: Writer files, brief, required content.
+6. Approve the Writer run.
+7. Read the private draft and export it (`DRAFT - …`). Do not share the draft.
 
-**General-purpose assistant:** start a new conversation → upload the eleven common files (or the ones you would normally choose; record which and how long it took) → send the task objective → continue as you normally would until you have a reviewable letter → save it.
+Record the conversation and run identifiers. Save the discovery and reading logs (found, opened, read) as workflow evidence.
 
-Time both from sending the task objective to a reviewable letter. Then score both letters with the answer key and fill in the [comparison sheet](comparison-sheet.md).
+**General-purpose assistant:**
+1. Start a new conversation.
+2. Upload all eleven common files.
+3. Send the task objective.
+4. Continue as you normally would until you have a reviewable letter.
+5. Save the letter.
+
+Time both systems from sending the task objective to a reviewable letter. Then score both letters with the sealed answer key, applying the same standards to each, and fill in the [comparison sheet](comparison-sheet.md).

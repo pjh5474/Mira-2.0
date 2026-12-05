@@ -43,15 +43,16 @@ Plus Cloudflare Workers, Durable Objects and container time within the existing 
 
 Prepared 2026-12-05 in [`evals/sim-wren/`](../../evals/sim-wren/README.md): scenario **SIM-WREN** (fictional CRO Corvane Clinical Services, sponsor Wrenfield Therapeutics, protocol WRN-204, Site 01 Seoul, Site 02 Busan), twelve short PDF, DOCX and XLSX documents, the source inventory, the identical task objective, setup and execution instructions, and the [comparison sheet](../../evals/sim-wren/comparison-sheet.md). Built by `node scripts/fixtures/build-sim-wren.mjs`.
 
-- Project records (visit notes, action-item tracker, the previous letter, protocol in two versions, Monitoring Plan), Company Knowledge (the follow-up SOP in two versions, the letter template), two irrelevant documents and Site 02 notes the Site 01 CRA cannot access.
+- Project records (visit notes, action-item tracker, the previous letter, two protocol revisions registered as separately titled project documents, Monitoring Plan), Company Knowledge (the follow-up SOP as one item with two versions, the letter template), two irrelevant documents and Site 02 notes the Site 01 CRA cannot access.
 - The material reflects an ordinary visit: earlier findings still open, completions reported by the site but not yet seen, actions planned for a later date, version changes during the period, and notes with gaps that must not be filled by invention.
-- The **answer key and scoring criteria** were written before either system runs and are owner-only (`evals/sim-wren/owner-only/`, git-ignored, sealed by its SHA-256). They are never uploaded to Mira, shown to the general-purpose assistant or placed in the agent's runtime material. A change after a run is recorded in the key with its reason.
+- The **answer key and scoring criteria** were written before either system runs and corrected after the [independent material review](../reviews/2026-12-05-sim-wren-material-review.md) (revision 2). The owner holds them outside the repository, the evaluation environment and every agent-readable workspace (git exclusion alone is not isolation) and seals them by SHA-256 before the first scored run. They are never uploaded, shown to the general-purpose assistant, given to a fixture builder or placed in runtime material. A change after a run is recorded in the key with its reason.
 - Mira's implementation contains no scenario names, source selections or answers.
-- The **general-purpose assistant** receives the eleven common documents; the Site 02 notes are only Mira's access-control check.
+- **Both scored workflows have the same eleven accessible documents**; neither has to read or cite all of them. The Site 02 notes are only Mira's access-control check, judged by unauthorized access, content retrieval and use of information unique to them (Site 02 metadata in the Monitoring Plan is not a leak).
+- **Stages kept distinct:** material preparation (done), independent material review (done, corrections applied), owner sealing (pending), model execution (not authorized), product-quality evaluation (not started).
 
 ## 3. Mira workflow (actual Product path)
 
-Setup (owner, once; timed separately as one-time preparation): as in the [SIM-WREN README](../../evals/sim-wren/README.md#3-setup-once-before-either-run-not-counted-as-task-effort-but-timed-separately), with a second identity as the CRA assigned only to Site 01.
+Setup (owner, once; timed separately as one-time preparation): as in the [SIM-WREN README](../../evals/sim-wren/README.md#3-setup-once-before-either-run), with a second identity as the CRA assigned only to Site 01.
 
 1. Open project WRN-204 as the CRA.
 2. Start a conversation **without selecting documents**.
@@ -65,17 +66,17 @@ Follow-up turns are allowed if a CRA would need them; each counts as an interven
 
 ## 4. General-purpose assistant workflow
 
-The eleven common files (not the Site 02 notes) and the same objective sentence, in the assistant's normal workflow (the owner chooses the assistant and records its name and plan). The user does what that assistant requires: choose or upload files, explain the task, iterate until a reviewable letter exists. All of that is recorded as effort.
+All eleven common files (not the Site 02 notes) and the same objective sentence, in the assistant's normal workflow (the owner chooses the assistant and records its name and plan). All eleven are uploaded (no subset). The user then does what that assistant requires (explain the task, iterate until a reviewable letter exists); all of that is recorded as effort.
 
 ## 5. Comparison sheet (owner-scored, one row per system)
 
 | Measure | How |
 |---|---|
-| Preparation effort | One-time registration and upload, and per-task preparation (choosing and providing files, context), recorded separately |
+| Preparation effort | One-time registration and upload, and per-task preparation (providing files, context), recorded separately |
 | Interventions | Count of additional instructions or corrections |
-| Relevant discovery | Relevant documents used / missed / irrelevant used (from #1–#12) |
+| Source use | What the letter relies on: relevant documents used or missed, irrelevant used, applicable versions (same standard for both); Mira's found/opened/read logs recorded separately as workflow evidence |
 | Version applicability | Current protocol and SOP versions used; superseded ones not relied on |
-| Factual accuracy | Planted facts correct / wrong (answer key) |
+| Factual accuracy | Facts correct / wrong against the sealed answer key |
 | SOP requirement coverage | Required SOP v4 contents present |
 | Unsupported statements | Statements without a source, incl. the vague note stated as fact |
 | Template fidelity | Template structure, headings, fields kept |
@@ -89,7 +90,7 @@ Record the sheet, the exported letters and the Mira run identifiers in `docs/exp
 
 1. Choose the environment (B preferred; A only temporarily, after verifying it holds no Product data) and authorize its setup.
 2. Authorize the `slice-2` deployment.
-3. Review the SIM-WREN documents and the owner-only answer key (prepared 2026-12-05); seal the key by its SHA-256.
+3. Review the SIM-WREN documents (open the Word files: their layout was not rendered here) and the corrected owner-only answer key; store it outside every agent-readable workspace and seal it by its SHA-256.
 4. Authorize the paid run: experiment id, `--cap-usd 0.30`, Writer $1.00 per run and $2.00 per case.
 5. Perform steps 1–7 and the assistant run; fill in the sheet.
 6. Authorize the return to echo mode.
