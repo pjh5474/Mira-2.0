@@ -578,10 +578,17 @@ export class ProjectAgent extends Think<Env> {
         opened.delete(entry.alias);
         return { ...about, error: "open_refused", detail: (e as Error).message.slice(0, 200) };
       }
-      // PF-07: the bytes are in the workspace now; the (blinded) staging is recorded as staged, and the opening as an opening.
-      await store().recordAgentUse(tenant.userId, tenant.conversationId, { purpose: "think.stage", kind: "staged", sources: [{ key: file.key, sha256: file.sha256 }] })
-        .catch(() => { throw new Error("the use of the product sources could not be recorded"); });
-      await audit("text_staged");
+      // PF-07: the bytes are in the workspace now; the (blinded) staging is recorded as staged, and the opening as an opening. If either
+      // record fails, the opening is not complete: its byte reservation is released (the version's shared opening is cleared by the
+      // caller), so a retry stages and records again instead of reporting the unrecorded path as open.
+      try {
+        await store().recordAgentUse(tenant.userId, tenant.conversationId, { purpose: "think.stage", kind: "staged", sources: [{ key: file.key, sha256: file.sha256 }] })
+          .catch(() => { throw new Error("the use of the product sources could not be recorded"); });
+        await audit("text_staged");
+      } catch (e) {
+        opened.delete(entry.alias);
+        throw e;
+      }
       return { ...about, path: entry.alias, next: "Read it at this path before relying on it." };
     };
     return {

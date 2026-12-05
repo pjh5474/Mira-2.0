@@ -57,8 +57,10 @@ export class FakeOrganization extends DurableObject<Env> {
   async #log() { return (await this.ctx.storage.get<unknown[]>("log")) ?? []; }
   async #push(x: unknown) { await this.ctx.storage.put("log", [...await this.#log(), x]); }
   /** ADR-70: `catalog` is the organization's discoverable documents (bytes stored under the organization prefix, not yet in any case). */
-  async configure(c: { refuseFrom?: number | null; catalog?: CatalogEntry[] }) {
+  /** `failUseOnce`: the next recordAgentUse fails (an interrupted staging record). */
+  async configure(c: { refuseFrom?: number | null; catalog?: CatalogEntry[]; failUseOnce?: boolean }) {
     await this.ctx.storage.put("refuseFrom", c.refuseFrom ?? null);
+    await this.ctx.storage.put("failUseOnce", !!c.failUseOnce);
     const catalog: (CatalogEntry & Connected)[] = [];
     for (const e of c.catalog ?? []) {
       const bytes = e.text !== undefined ? new TextEncoder().encode(e.text) : Uint8Array.from(atob(String(e.base64)), (v) => v.charCodeAt(0));
@@ -78,6 +80,11 @@ export class FakeOrganization extends DurableObject<Env> {
     return from && n >= from ? { ok: false as const, reason: "access to a source of this conversation was removed" } : { ok: true as const, versionIds: [], execGen: 0 };
   }
   async recordAgentUse(_userId: string, _conversationId: string, use: { purpose: string; kind: string; sources: { key: string; sha256: string }[] }) {
+    if (await this.ctx.storage.get<boolean>("failUseOnce")) {
+      await this.ctx.storage.put("failUseOnce", false);
+      await this.#push({ call: "recordAgentUse", failed: true });
+      throw new Error("injected record failure");
+    }
     await this.#push({ call: "recordAgentUse", kind: use.kind, keys: use.sources.map((s) => s.key) });
     return { recorded: use.sources.length };
   }

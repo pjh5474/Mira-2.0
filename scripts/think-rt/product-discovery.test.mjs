@@ -197,3 +197,15 @@ test("Product request limits: a product conversation takes more than two Think r
   const turns = await c.history();
   assert.equal(turns.length, 3);
 });
+
+test("ADR-70 P2 residual: when the staging record fails after the text reached the workspace, a retry stages and records again before reporting the path", async (t) => {
+  const c = await conversation(t);
+  await c.h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: null, catalog: Object.values(DOCS), failUseOnce: true }] });
+  const r = await c.turn("Check the site 01 notes.", [use("openDocument", { versionId: DOCS.notes.versionId }), use("openDocument", { versionId: DOCS.notes.versionId }),
+    { kind: "text", text: "ok" }]);
+  assert.ok(!r.outputs[0].includes("source-01.txt"), `the failed opening reported a path: ${r.outputs[0]}`);
+  assert.equal(r.json[1].path, "source-01.txt", JSON.stringify(r.json[1]));
+  const org = await c.org();
+  assert.deepEqual(org.filter((x) => x.call === "recordAgentUse").map((x) => !!x.failed), [true, false], "the retry recorded the staging");
+  assert.deepEqual(org.filter((x) => x.call === "record").map((x) => [x.detail.versionId, x.detail.access]), [[DOCS.notes.versionId, "text_staged"]], "the retry recorded the opening");
+});
