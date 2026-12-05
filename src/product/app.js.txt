@@ -74,7 +74,7 @@
   function reviewCard(vid, requests, msg) {
     const scope = h("textarea", { placeholder: "검토 범위나 요청 사항 (선택). 참고 문서를 하나하나 지정할 필요는 없습니다." });
     const act = (path, json) => async (ev) => { ev.target.disabled = true; try { await api(org(path), { method: "POST", json }); route(); } catch (e) { msg.replaceChildren(errBox(e)); ev.target.disabled = false; } };
-    const open = requests.find((q) => q.status === "open");
+    const open = requests.find((q) => q.status === "open"), approved = requests.some((q) => q.status === "approved");
     return h("div", { class: "card" }, h("h2", {}, "공식 검토"),
       h("p", { class: "muted" }, "Reviewer/QA가 이 버전을 공식 승인하거나 수정을 요청합니다. 승인은 이 정확한 버전에 대한 것이며 발행·배포·전송이 아닙니다."),
       requests.map((q) => {
@@ -87,7 +87,7 @@
             h("button", { class: "secondary", onclick: (ev) => act("reviews/" + q.id + "/decision", { decision: "changes_requested", note: note.value })(ev) }, "수정 요청"))) : null,
           q.canWithdraw ? h("button", { class: "secondary", onclick: act("reviews/" + q.id + "/withdraw") }, "요청 철회") : null);
       }),
-      open ? null : h("div", {}, scope, h("button", { onclick: (ev) => act("versions/" + vid + "/review-requests", { scope: scope.value })(ev) }, "공식 검토 요청")));
+      approved ? h("p", { class: "muted" }, "이 버전은 공식 승인되었습니다. 새 검토는 새 버전에 대해 요청합니다.") : open ? null : h("div", {}, scope, h("button", { onclick: (ev) => act("versions/" + vid + "/review-requests", { scope: scope.value })(ev) }, "공식 검토 요청")));
   }
 
   async function myWorkspace() {

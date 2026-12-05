@@ -1706,6 +1706,11 @@ await test("Slice 2 review workflow: a shared draft version is formally reviewed
   assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r3.data.requestId}/decision`), { as: rEmail, body: { decision: "approved" } })).status, 200);
   const hist = (await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/review-requests`), { as: U.craA2 })).data.requests.map((q) => q.status);
   assert.deepEqual(hist.sort(), ["approved", "changes_requested", "withdrawn"]);
+  // An approved version is not reopened by an ordinary new request; the approval record and its version binding stay as they were.
+  const again = await rr(U.craA2, { scope: "Once more." });
+  assert.equal(again.status, 409); assert.match(again.data.error, /formally approved; request the review of a new version/);
+  const after = (await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/review-requests`), { as: U.craA2 })).data.requests;
+  assert.equal(after.length, 3); assert.equal(after.find((q) => q.status === "approved").sha256, sha(b));
   // The approved version's status follows its formal review record (no contradictory "Not approved"), and approval is still not release.
   for (const path of ["meta", "review-text"]) {
     const n = (await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/${path}`), { as: U.craA2 })).data.notice;
@@ -1717,8 +1722,8 @@ await test("Slice 2 review workflow: a shared draft version is formally reviewed
   const approved = ev.find((e) => e.action === "review.approved" && e.target === d.versionId);
   assert.ok(approved, "approval audited"); assert.match(JSON.stringify(approved.detail), /not release, issuance or transmission/);
   for (const a of ["review.request", "review.changes_requested", "review.withdrawn"]) assert.ok(ev.some((e) => e.action === a), a);
-  // Losing access ends it: a reviewer removed from the organization sees no queue and cannot act.
-  const r4 = await rr(U.craA2, {});
+  // Losing access ends it: a reviewer removed from the organization sees no queue and cannot act (answered 404, not "no longer open").
+  const r4 = r3;
   assert.equal((await call("POST", app(`orgs/${orgA}/members/${rId}/status`), { as: U.owner, body: { status: "removed" } })).status, 200);
   assert.equal((await call("GET", app(`orgs/${orgA}/reviews`), { as: rEmail })).status, 403);
   assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r4.data.requestId}/decision`), { as: rEmail, body: { decision: "approved" } })).status, 404, "not found: existence is not revealed");

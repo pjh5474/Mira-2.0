@@ -88,7 +88,9 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - Formal approval applies to one exact registered document version (id and digest) and is distinct from release, issuance or transmission (ADR-69, decision 2).
 
 **Next development session.**
-- **Before it starts:** discuss with the owner the intended CRA workflow and acceptance scenario for Judge-assisted review (owner instruction 2026-12-05). Do not begin implementation before that.
+- **Owner status (2026-12-05):** the corrections and feature documentation are accepted as developer-completed work, pending independent verification and owner acceptance. ADR-69 decision 2b (no new request on an approved version) is implemented after them, with a regression test (`test:product` 58/58).
+- **Before Judge-assisted review starts:** an independent product and architecture assessment (owner: Grok), then an owner discussion of its CRA workflow and acceptance scenario. Do not begin implementation before that.
+- **Monitoring Companion** is recorded as a planned feature group (ADR-69; [feature documentation](features/operational-records.md#monitoring-companion-planned-feature-group)); not scheduled.
 - **The next increment:** Judge-assisted review of registered drafts. A review request starts the ADR-57 Judge path on the pinned draft version, and the agent identifies the relevant Company Knowledge itself; the CRA does not assign reference-document roles.
 - **Then:** finding-level decisions, authorized revision, re-review and release (plan §10, Slice 2).
 - **Separate pending track:** company Cloudflare deployment of Slice 1 and owner browser acceptance (each step separately authorized).

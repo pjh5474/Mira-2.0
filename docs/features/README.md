@@ -54,13 +54,13 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Document production (proposal, execution approval, Writer) | [Document production](document-production.md) | Product | Slice 1: independently verified; paid Writer checks in Product not yet authorized |
 | Required-content contract and draft assessment | [Document production](document-production.md#required-content-contract-and-draft-assessment) | Product | Slice 1: independently verified |
 | Drafts: content review record, read-only text, export, sharing | [Document production](document-production.md#functional-specification-as-built) | Product | Slice 1: independently verified |
-| Review requests, review queues, human formal approval | [Review and approval](review-and-approval.md) | Product | Developer verified; independent review: design sound, two findings corrected in `2af24dd` (re-verification pending) |
-| Judge-assisted review | [Review and approval](review-and-approval.md#judge-assisted-review) | Core only (Studio) | Core: paid model verified on synthetic cases (S1, S4); product integration not started |
+| Review requests, review queues, human formal approval | [Review and approval](review-and-approval.md) | Product | Developer verified; independent review: design sound, two findings corrected in `2af24dd`; no new request on an approved version (ADR-69 decision 2b); owner accepted the corrections as developer-completed; independent re-verification and owner acceptance pending |
+| Judge-assisted review | [Review and approval](review-and-approval.md#judge-assisted-review) | Core only (Studio) | Core: paid model verified on synthetic cases (S1, S4); product integration not started (awaits an independent product and architecture assessment) |
 | Finding-level decisions, revision, re-review | [Review and approval](review-and-approval.md#finding-level-decisions-revision-and-re-review) | Core only (Studio) | Core: S4 evidence; product integration not started |
 | Release (issuance, transmission) | [Review and approval](review-and-approval.md#release) | Planned | — |
 | Contact Log, Communications | [Operational records](operational-records.md) | Planned (Slice 3) | — |
 | Tasks and Issues, open items and commitments | [Operational records](operational-records.md) | Planned (Slice 3) | — |
-| Monitoring preparation (prior open items, pre-visit pack) | [Operational records](operational-records.md#monitoring-preparation) | Planned (Slice 3) | — |
+| Monitoring Companion (feature group: preparation, visit support, MVR and follow-up letters, findings and issues, action tracking, next visit) | [Operational records](operational-records.md#monitoring-companion-planned-feature-group) | Planned (first part: Slice 3 monitoring preparation) | — |
 | Calendar, Portfolio, Timeline section | [Operational records](operational-records.md) | Planned | — |
 | Clinical Toolkit: Document Timeline | [Clinical Toolkit](clinical-toolkit.md) | Core only (Studio, echo extraction) | Core: echo Cloudflare runtime verified; Think Timeline demonstration PASS |
 | Clinical Toolkit: other utilities (backlog) | [Clinical Toolkit](clinical-toolkit.md) | Planned | — |
@@ -71,7 +71,7 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Execution gates, budgets and accounting | [Studio and platform](studio-and-platform.md#execution-gates-budgets-and-accounting-shared) | Product (shared contract) | Independently verified (Slice 1) |
 | Local synthetic preview | [Local preview](#local-synthetic-preview) | Development aid | Developer verified (HTTP); not yet clicked through by the owner |
 
-"Monitoring Companion", if used to mean an assistant that prepares and follows up monitoring visits, is not a defined feature in the repository. Its closest approved scope is Slice 3 monitoring preparation and open items; see [Operational records](operational-records.md#monitoring-preparation).
+**Monitoring Companion** (owner decision 2026-12-05) is a planned workflow-oriented feature group, not a separate agent or subsystem: monitoring preparation, visit support, MVR and Follow-up Letter production, findings and issue management, follow-up action tracking and next-visit preparation, reusing Knowledge, Conversation, Document Production, Review, Contact Log and Task/Issue capabilities. Scope to be set through CRA workflow simulations; see [Operational records](operational-records.md#monitoring-companion-planned-feature-group).
 
 ## Product direction that applies to every feature
 

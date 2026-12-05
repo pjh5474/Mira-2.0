@@ -320,6 +320,7 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 
 - **Review is human only so far.** No Judge findings, Evidence Inspector, revision or re-review are attached to a request yet.
 - **Approval is not release.** No release, issuance or transmission step exists. An approved version's notice says it is formally approved and not released, issued or transmitted (ADR-69 decision 2a); its export file name keeps the `DRAFT - ` prefix.
+- **No approval withdrawal or reopening.** An approved version cannot receive a new ordinary review request; issues found after approval need a new version until a withdrawal or reopening workflow is decided (ADR-69 decision 2b).
 - **Queues have no reviewer assignment or paging.** Any Reviewer/QA who can read a version may decide it; a queue shows at most 200 requests, open ones first.
 - **No notifications.** Requests appear in My Workspace and the project's Reviews tab only.
 - **Approval does not prove completeness.** It records a Reviewer/QA decision on one exact version, not a verification that the document is complete or correct.

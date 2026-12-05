@@ -839,6 +839,10 @@ export class OrganizationStore extends DurableObject<Env> {
     if (a === "denied") return DENIED;
     if (r.doc.scope === "user") return fail(409, "share the draft with the project before requesting a formal review");
     if (this.#one("SELECT id FROM review_requests WHERE version_id = ? AND status = 'open'", versionId)) return fail(409, "this version already has an open review request");
+    // An approval binds this exact version: it is not reopened by an ordinary new request (a new version gets its own). Withdrawal or
+    // reopening of an approval is a later, explicit lifecycle decision (ADR-69 decision 2b).
+    if (this.#one("SELECT id FROM review_requests WHERE version_id = ? AND sha256 = ? AND status = 'approved'", versionId, String(r.version.sha256)))
+      return fail(409, "this version is formally approved; request the review of a new version instead");
     const rid = id("r");
     this.#sql("INSERT INTO review_requests (id, project_id, version_id, sha256, requested_by, scope, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', ?)",
       rid, projectId, versionId, String(r.version.sha256), actor, scope.trim().slice(0, 2000) || null, Date.now());

@@ -31,7 +31,7 @@ Who does what:
 ## Functional specification (as built)
 
 **Requests.**
-- Only for a **shared** draft version the requester can read (a personal draft must be shared first: 409). One open request per version (409 otherwise). Optional scope text (up to 2,000 characters).
+- Only for a **shared** draft version the requester can read (a personal draft must be shared first: 409). One open request per version (409 otherwise). A **formally approved version cannot receive an ordinary new request** (409 "this version is formally approved; request the review of a new version instead"); the approval record and its version and digest binding stay unchanged, and a new version gets its own requests (ADR-69 decision 2b). Optional scope text (up to 2,000 characters).
 - The request pins the version id and SHA-256. A decision is refused (409) if the version's digest no longer matches.
 - States: `open` → `approved` | `changes_requested` (reason required) | `withdrawn` (by the requester). Decided once.
 - Audit events: `review.request`, `review.approved` (detail: "formal approval of this exact version; not release, issuance or transmission"), `review.changes_requested`, `review.withdrawn`. The organization export includes requests on readable versions.
@@ -53,13 +53,13 @@ Who does what:
 
 The exported file name keeps its `DRAFT - ` prefix: approval does not change the document's kind and is not issuance.
 
-Not built (Slice 2 remainder): Judge-assisted review, Evidence Inspector for findings, finding-level decisions, revision and re-review in the product, release, notifications, assignment of a specific reviewer, project-specific approval procedures.
+Not built (Slice 2 remainder): withdrawal or reopening of an approval when issues are found after approval (deferred to the release and document lifecycle discussion), Judge-assisted review, Evidence Inspector for findings, finding-level decisions, revision and re-review in the product, release, notifications, assignment of a specific reviewer, project-specific approval procedures.
 
 ## Judge-assisted review
 
 **As built in the core (Studio only).** The Judge is a separate Claude Code run in a fresh container with only the `document-review` Skill (`skills/tasks/document-review`). It reviews either a finished Writer or revision run, or uploaded case files chosen per request as targets and reference sources, optionally with task-specific source roles (C3: `requirement`, `evidence`). Findings (`JF-nn`) are schema-validated, with kind, review priority, cited SOP classification, affected locations, coverage and review basis. S4 adopted Company Knowledge for this uploaded-document path only (4/4 grounded procedural defects found with knowledge, 0/4 without). Code: `src/studio/api.ts` (`sub === "judge"`, `judgeView`), `src/studio/findings.ts`, `src/studio/verification.ts`. Evidence: [S1 standalone review acceptance](../experiments/s1-standalone-review-acceptance.md), [S4 record](../experiments/s4-integrated-evaluation-record.md).
 
-**Planned in the product (next increment; not started).** A review request starts the ADR-57 Judge path on the pinned registered draft version (not raw Writer artifacts, ADR-66). The agent identifies the relevant Company Knowledge and project evidence itself; the CRA does not assign reference-document roles. Findings are shown with evidence for the Reviewer/QA, who still makes the human decision. **The intended CRA workflow and acceptance scenario are to be discussed with the owner before implementation starts.**
+**Planned in the product (not started).** The detailed direction will be decided after an independent product and architecture assessment and an owner discussion of the CRA workflow and acceptance scenario. Current outline: a review request starts the ADR-57 Judge path on the pinned registered draft version (not raw Writer artifacts, ADR-66). The agent identifies the relevant Company Knowledge and project evidence itself; the CRA does not assign reference-document roles. Findings are shown with evidence for the Reviewer/QA, who still makes the human decision.
 
 ## Finding-level decisions, revision and re-review
 
@@ -76,7 +76,7 @@ Not built (Slice 2 remainder): Judge-assisted review, Evidence Inspector for fin
 - Store: `requestReview`, `#reviewView`, `decideReview`, `withdrawReview`, `reviewRequests` (`REVIEW_QUEUE_LIMIT`) in `OrganizationStore` (`src/product/organization.ts`); table `review_requests` (schema v6, `slice-2` only).
 - API: `versions/<v>/review-requests` (POST, GET), `reviews` (GET, `?project=`), `reviews/<r>/decision`, `reviews/<r>/withdraw` in `handleProduct`; `draftNotice` with `DRAFT_NOTICE`, `CHANGES_REQUESTED_NOTICE`, `APPROVED_NOTICE` (`src/product/api.ts`).
 - Permission: `draft.approve` in `src/product/permissions.ts` (reviewer role only).
-- Tests (`scripts/test-product.mjs`): "Slice 2 review workflow: ..." (permissions, decisions, history, approval notice on meta, review-text and export) and "Slice 2 review queues: newer closed or unreadable requests never hide an older open request; open work comes first".
+- Tests (`scripts/test-product.mjs`): "Slice 2 review workflow: ..." (permissions, decisions, history, approval notice on meta, review-text and export, no new request on an approved version) and "Slice 2 review queues: newer closed or unreadable requests never hide an older open request; open work comes first".
 
 ## Frontend integration
 
@@ -87,7 +87,8 @@ Not built (Slice 2 remainder): Judge-assisted review, Evidence Inspector for fin
 | `#/d/<v>` "공식 검토" card (`reviewCard`) | explanation that approval is for this exact version and is not issuance, distribution or transmission; one card per request (status, requester, date, scope, decision and note) | `GET /orgs/<org>/versions/<v>/review-requests` | readers of the version |
 | | decision note, "이 버전 승인", "수정 요청" (note required) | `POST /orgs/<org>/reviews/<r>/decision` `{decision: "approved" \| "changes_requested", note}` | `canDecide` |
 | | "요청 철회" | `POST /orgs/<org>/reviews/<r>/withdraw` | `canWithdraw` (requester) |
-| | when no request is open: scope text, "공식 검토 요청" | `POST /orgs/<org>/versions/<v>/review-requests` `{scope}` | readers; the server requires `draft.share` and a shared draft |
+| | when the version is approved: "이 버전은 공식 승인되었습니다. 새 검토는 새 버전에 대해 요청합니다." instead of the form | | readers |
+| | when no request is open and the version is not approved: scope text, "공식 검토 요청" | `POST /orgs/<org>/versions/<v>/review-requests` `{scope}` | readers; the server requires `draft.share` and a shared draft |
 | `#/d/<v>` header | status notice (table above) | `GET /orgs/<org>/versions/<v>/meta` (`notice`) | readers |
 
 Empty states: "검토할 요청이나 내가 요청한 검토가 없습니다." (My Workspace), "검토 요청이 없습니다." (project). Errors (for example "share the draft with the project before requesting a formal review") appear under the draft's actions.
@@ -98,7 +99,7 @@ Local preview (`npm run product:preview`):
 1. Sign in as **Reviewer/QA**. My Workspace › 검토 shows "Follow-up letter, site 01 visit 2" with "내 결정 필요".
 2. Open it. Read the letter with "본문 보기 (읽기 전용)" or export the DOCX. Compare it with SOP-MON-01 (회사 지식) and the visit 2 notes: action item 2 has no due date, which SOP-MON-01 requires.
 3. Either "수정 요청" with a reason, or "이 버전 승인". After approval the status notice reads "Formally approved (this exact version). Not released, issued or transmitted."
-4. Sign in as **CRA** to see the decision in My Workspace and on the draft; after changes were requested, a new request can be made on the draft page. Sign in as **PM** to see the project queue (Project › Reviews).
+4. Sign in as **CRA** to see the decision in My Workspace and on the draft; after changes were requested, a new request can be made on the draft page; after approval it cannot (a new version would need its own request). Sign in as **PM** to see the project queue (Project › Reviews).
 
 The preview cannot produce a revised version (the Writer is stubbed) and has no Judge.
 

@@ -1,4 +1,4 @@
-# Operational records: Contact Log, Tasks and Issues, monitoring preparation
+# Operational records and Monitoring Companion: Contact Log, Tasks and Issues, monitoring preparation
 
 **Status.** Planned. Nothing on this page is built in the product. Scheduled as Slice 3 ([plan §10](../research/product-foundation-implementation-plan.md#slice-3-open-items-commitments-and-monitoring-preparation)); several related items are "Later" or backlog in the [feature mapping](../research/product-foundation-implementation-plan.md#3-feature-to-section-mapping).
 
@@ -33,9 +33,21 @@ Responsibilities (intended): Think extracts and proposes; the CRA approves, edit
 | Living Status Report, Voice Memo to Work Record | from approved records | backlog (ADR-58 §1) | Backlog |
 | Communication Intelligence | emails, call transcripts, meeting records → decisions, requests, unresolved issues, evidence-linked follow-up | architecture (recorded only) | Later |
 
+## Monitoring Companion (planned feature group)
+
+**Owner decision (2026-12-05).** Monitoring Companion is a planned **workflow-oriented feature group**, not a separate agent or technical subsystem. It covers the CRA's monitoring cycle:
+- monitoring preparation (prior open items, pre-visit pack);
+- visit support;
+- MVR and Follow-up Letter production;
+- findings and issue management;
+- follow-up action tracking;
+- preparation for the next visit.
+
+It reuses existing and planned capabilities: Knowledge ([Company Knowledge](company-knowledge.md), [project documents](project-documents.md)), [Conversations and Think](conversations-and-think.md), [Document production](document-production.md), [Review and approval](review-and-approval.md), and the Contact Log and Tasks & Issues records below. No separate infrastructure. Its detailed scope will be set through future CRA workflow simulations; nothing is implemented now. The clinical Skills `skills/clinical/monitoring-follow-up` and `skills/clinical/site-readiness` already carry the CRA method Think would apply.
+
 ### Monitoring preparation
 
-"Monitoring Companion" is not a defined feature in the repository. The closest approved scope is Slice 3 monitoring preparation: a **prior open items checklist for this visit** (CRA 2) and a **pre-visit preparation pack** (CRA 3), built from approved records and the follow-up letters produced in Slices 1–2, plus later "next actions and deadline awareness". The clinical Skills `skills/clinical/monitoring-follow-up` and `skills/clinical/site-readiness` already carry the CRA method Think would apply. If "Monitoring Companion" is meant as a broader product concept, it needs an owner decision and a workflow simulation before it is scheduled.
+The first approved slice of it is Slice 3 monitoring preparation: a **prior open items checklist for this visit** (CRA 2) and a **pre-visit preparation pack** (CRA 3), built from approved records and the follow-up letters produced in Slices 1–2, plus later "next actions and deadline awareness".
 
 ## Existing foundations this will reuse
 
