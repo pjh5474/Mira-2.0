@@ -5,7 +5,7 @@
 //   node --import ./scripts/shim/register.mjs scripts/test-product.mjs
 //   npm run test:product
 import { DatabaseSync } from "node:sqlite";
-import { deflateRawSync } from "node:zlib";
+import { zip, syntheticDocx } from "./lib/synthetic-docx.mjs";
 import { createHash, generateKeyPairSync, createSign } from "node:crypto";
 import assert from "node:assert/strict";
 
@@ -122,20 +122,7 @@ async function test(name, fn) {
   catch (e) { failures++; console.log(`FAIL ${name}\n     ${String(e.message).split("\n").slice(0, 14).join("\n     ")}\n     ${e.stack?.split("\n").find((l) => l.includes("test-product")) ?? ""}`); }
 }
 
-// ---- minimal DOCX (a real ZIP with a deflated word/document.xml) -------------------------------------------------------------------------
-function zip(files) {
-  const locals = [], centrals = []; let offset = 0;
-  for (const [name, text] of Object.entries(files)) {
-    const data = Buffer.from(text), comp = deflateRawSync(data), nameB = Buffer.from(name);
-    const crc = (() => { let c, crcv = 0xffffffff; for (const b of data) { c = (crcv ^ b) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcv = (crcv >>> 8) ^ c; } return (crcv ^ 0xffffffff) >>> 0; })();
-    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(nameB.length, 26);
-    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(8, 10); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(nameB.length, 28); ch.writeUInt32LE(offset, 42);
-    locals.push(lh, nameB, comp); centrals.push(ch, nameB); offset += 30 + nameB.length + comp.length;
-  }
-  const cd = Buffer.concat(centrals), end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(centrals.length / 2, 8); end.writeUInt16LE(centrals.length / 2, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
-  return new Uint8Array(Buffer.concat([...locals, cd, end]));
-}
+// ---- minimal DOCX (a real ZIP with a deflated word/document.xml; zip from scripts/lib/synthetic-docx.mjs) -------------------------------------------------------------------------
 const docx = (paragraphs) => zip({ "[Content_Types].xml": "<Types/>", "word/document.xml":
   `<w:document><w:body>${paragraphs.map((p) => `<w:p><w:r><w:t>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</w:t></w:r></w:p>`).join("")}</w:body></w:document>` });
 const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -228,6 +215,12 @@ await test("docx text: body, headers and footers of a deflated DOCX are read; an
   assert.equal(complete, true);
   assert.deepEqual(parts.map((p) => [p.part, p.text.trim()]), [["body", "BodySplit"], ["footer", "Foot"], ["header", "Head"]]);
   assert.equal(await docxParts(zip({ "word/header1.xml": "<w:hdr/>" })), null, "a package without a readable body is unreadable");
+});
+
+await test("docx text: the preview's synthetic DOCX fixture (styles, headings, a table) is read completely", async () => {
+  const { parts, complete } = await docxParts(syntheticDocx([{ title: "Letter" }, { h1: "Actions" }, "Intro & scope", { table: [["#", "Owner"], ["1", "Site coordinator"]] }]));
+  assert.equal(complete, true);
+  assert.match(parts[0].text, /Letter[\s\S]*Actions[\s\S]*Intro & scope[\s\S]*Site coordinator/);
 });
 
 // =========================================================================================================================================
@@ -1701,6 +1694,7 @@ await test("Slice 2 review workflow: a shared draft version is formally reviewed
   assert.equal((await decide(rEmail, { decision: "maybe" })).status, 400);
   assert.equal((await decide(rEmail, { decision: "changes_requested", note: " " })).status, 400);
   assert.equal((await decide(rEmail, { decision: "changes_requested", note: "Add the reply route." })).status, 200);
+  assert.match((await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/meta`), { as: U.craA2 })).data.notice, /^Draft for review\. Changes requested at formal review; not approved/);
   assert.equal((await decide(rEmail, { decision: "approved" })).status, 409, "decided once");
   assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${req.data.requestId}/withdraw`), { as: U.craA2 })).status, 409);
   // A new request, withdrawn by its requester (nobody else can withdraw), then a third approved.
@@ -1712,8 +1706,13 @@ await test("Slice 2 review workflow: a shared draft version is formally reviewed
   assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r3.data.requestId}/decision`), { as: rEmail, body: { decision: "approved" } })).status, 200);
   const hist = (await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/review-requests`), { as: U.craA2 })).data.requests.map((q) => q.status);
   assert.deepEqual(hist.sort(), ["approved", "changes_requested", "withdrawn"]);
-  // Approval is not release: the draft keeps its draft notice; the audit says what the approval is.
-  assert.match((await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/meta`), { as: U.craA2 })).data.notice, /Not approved, issued, released or transmitted/);
+  // The approved version's status follows its formal review record (no contradictory "Not approved"), and approval is still not release.
+  for (const path of ["meta", "review-text"]) {
+    const n = (await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/${path}`), { as: U.craA2 })).data.notice;
+    assert.equal(n, "Formally approved (this exact version). Not released, issued or transmitted.", path);
+    assert.doesNotMatch(n, /Not approved/);
+  }
+  assert.match((await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/export`), { as: U.craA2 })).headers.get("x-mira-status"), /^Formally approved .*Not released, issued or transmitted\.$/);
   const ev = (await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events;
   const approved = ev.find((e) => e.action === "review.approved" && e.target === d.versionId);
   assert.ok(approved, "approval audited"); assert.match(JSON.stringify(approved.detail), /not release, issuance or transmission/);
@@ -1723,6 +1722,45 @@ await test("Slice 2 review workflow: a shared draft version is formally reviewed
   assert.equal((await call("POST", app(`orgs/${orgA}/members/${rId}/status`), { as: U.owner, body: { status: "removed" } })).status, 200);
   assert.equal((await call("GET", app(`orgs/${orgA}/reviews`), { as: rEmail })).status, 403);
   assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r4.data.requestId}/decision`), { as: rEmail, body: { decision: "approved" } })).status, 404, "not found: existence is not revealed");
+});
+
+await test("Slice 2 review queues: newer closed or unreadable requests never hide an older open request; open work comes first", async () => {
+  // Two shared drafts by craA2 (site 01). On the first, one open request; on the second, more closed requests than the display limit, all
+  // newer. Before the correction the queues took the newest 200 rows first, then filtered, and the open request disappeared.
+  const shared = async (line) => {
+    const x = await readyConversation(U.craA2, [docs.notesA.versionId]);
+    assert.ok(!x.error, x.error);
+    const s = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+    assert.equal(s.status, 202, JSON.stringify(s.data));
+    const b = docx(["Follow-up letter (synthetic)", line]), k = `runs/${s.data.runId}/artifacts/note.docx`;
+    R2.set(k, { b, meta: { sha256: sha(b) } });
+    writer.records.set(s.data.runId, { runId: s.data.runId, caseId: x.caseId, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+      artifacts: [{ name: "note.docx", kind: "deliverable", r2Key: k, size: b.byteLength, sha256: sha(b), verifiedInR2: true, signatureOk: true }] });
+    await env.CaseLedger.getByName(x.caseId).settle(s.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+    const d = (await call("GET", app(`orgs/${orgA}/conversations/${x.cid}`), { as: U.craA2 })).data.proposals.at(-1).draft;
+    assert.equal((await call("POST", app(`orgs/${orgA}/documents/${d.documentId}/share`), { as: U.craA2 })).status, 200);
+    return d;
+  };
+  const pending = await shared("Visit date: 2026-11-02 (pending queue case)");
+  const busy = await shared("Visit date: 2026-11-03 (history case)");
+  const open = await call("POST", app(`orgs/${orgA}/versions/${pending.versionId}/review-requests`), { as: U.craA2, body: { scope: "Pending work." } });
+  assert.equal(open.status, 201);
+  for (let i = 0; i < 205; i++) {
+    const r = await call("POST", app(`orgs/${orgA}/versions/${busy.versionId}/review-requests`), { as: U.craA2, body: {} });
+    assert.equal(r.status, 201);
+    assert.equal((await call("POST", app(`orgs/${orgA}/reviews/${r.data.requestId}/withdraw`), { as: U.craA2 })).status, 200);
+  }
+  const queue = async (as, q = "") => (await call("GET", app(`orgs/${orgA}/reviews${q}`), { as })).data.requests;
+  for (const [who, q] of [[U.pm, `?project=${P1}`], [U.craA2, ""]]) {
+    const list = await queue(who, q);
+    assert.ok(list.some((r) => r.id === open.data.requestId), `${who}${q}: the older open request is in the queue`);
+    assert.equal(list.length, 200, "the display limit still applies, after filtering");
+    assert.equal(list[0].status, "open", "open work comes first");
+    const firstClosed = list.findIndex((r) => r.status !== "open");
+    assert.ok(list.slice(firstClosed).every((r) => r.status !== "open"), "closed history follows pending work");
+  }
+  // The full history stays available on the draft itself.
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${busy.versionId}/review-requests`), { as: U.craA2 })).data.requests.length, 205);
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

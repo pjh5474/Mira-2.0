@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, generateKeyPairSync, createSign, randomBytes } from "node:crypto";
+import { syntheticDocx } from "./lib/synthetic-docx.mjs";
 
 const port = Number(process.argv[process.argv.indexOf("--port") + 1]) || 8788;
 
@@ -109,7 +110,7 @@ async function seed() {
   await local("POST", org(`sites/${s1.siteId ?? s1.id}/assignments`), { as: "pm@preview.test", body: { userId: ids["cra@preview.test"], on: true } });
   const put = (path, name, bytes, q, as) => local("PUT", org(`${path}?${new URLSearchParams({ name, ...q })}`), { as, raw: bytes });
   await put(`projects/${projectId}/documents`, "monitoring-plan.md", text("SYN-101 Monitoring Plan (synthetic). On-site visits every 8 weeks. Follow-up letter after each visit."), { title: "Monitoring Plan v1.0" }, "pm@preview.test");
-  await put(`projects/${projectId}/documents`, "visit-2-notes.md", text("Site 01, visit 2 on 2026-11-02 (synthetic). Open actions: (1) delegation log signature for sub-investigator, owner: site coordinator; (2) temperature log gap 2026-10-14, owner: pharmacist."),
+  await put(`projects/${projectId}/documents`, "visit-2-notes.md", text("Site 01, visit 2 on 2026-11-02 (synthetic). ICF reviewed 01-001 to 01-004; SDV visits 1-3 for 01-001 and 01-002; ISF and IP reviewed (kits 1001-1012 reconciled). Open actions: (1) delegation log signature for sub-investigator, owner: site coordinator, due 2026-11-20; (2) temperature log gap 2026-10-14, owner: pharmacist, due date to agree with the pharmacist; (3) 01-002 visit 3 conmed paracetamol missing in eCRF, owner: site coordinator, due 2026-11-16. Closed: sub-investigator CV filed."),
     { title: "Visit 2 notes (site 01)", scope: "site", siteId: s1.siteId ?? s1.id }, "cra@preview.test");
   await put("knowledge", "sop-mon-01-follow-up.md", text("SOP-MON-01 Monitoring follow-up (synthetic).\n1. Send the follow-up letter within 7 working days of the visit.\n2. List every open action item with an owner and a due date.\n3. File the letter in the investigator site file."),
     { kind: "sop", title: "SOP-MON-01 Monitoring follow-up", applicability: "all on-site and remote monitoring visits", effectiveFrom: "2026-12-01" }, "admin@preview.test");
@@ -123,8 +124,8 @@ async function seed() {
   const notes = docs.find((d) => d.title.startsWith("Visit 2 notes")).version.id;
   const { conversationId } = await local("POST", org(`projects/${projectId}/conversations`), { as: "cra@preview.test", body: { title: "Visit 2 follow-up letter", versionIds: [notes] } });
   const access = await store.conversationAccess(craId, conversationId);
-  const bytes = text(["Follow-up letter, site 01, visit 2 (synthetic, seeded for the local preview).", "", "Open actions:", "1. Delegation log signature for the sub-investigator. Owner: site coordinator.", "2. Temperature log gap on 2026-10-14. Owner: pharmacist.", ""].join(String.fromCharCode(10)));
-  const documentId = `d-${crypto.randomUUID()}`, versionId = `v-${crypto.randomUUID()}`, name = "follow-up-letter-site01-v2.md";
+  const bytes = followUpLetter();
+  const documentId = `d-${crypto.randomUUID()}`, versionId = `v-${crypto.randomUUID()}`, name = "follow-up-letter-site01-visit2.docx";
   const key = `org/${orgId}/d/${documentId}/${versionId}/${name}`;
   await MIRA_FILES.put(key, bytes);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
@@ -134,6 +135,40 @@ async function seed() {
   await local("POST", org(`documents/${documentId}/share`), { as: "cra@preview.test" });
   await local("POST", org(`versions/${versionId}/review-requests`), { as: "cra@preview.test", body: { scope: "Check the letter against SOP-MON-01 and the visit notes." } });
   return { orgId };
+}
+
+/**
+ * The seeded draft: a readable monitoring follow-up letter as a real DOCX, entirely synthetic (protocol, site, people and findings are
+ * invented). It is a plausible first draft with ordinary review points left in it on purpose (one action item has no due date although
+ * SOP-MON-01 requires one; a reply route is not stated), so a Reviewer/QA has something real to approve or send back.
+ */
+function followUpLetter() {
+  return syntheticDocx([
+    { title: "Monitoring Visit Follow-up Letter" },
+    "SYNTHETIC DOCUMENT FOR THE LOCAL PREVIEW. Not a real study, site, person or finding.",
+    { table: [["Item", "Detail"], ["Protocol", "SYN-101-02, A Phase II Study of SYN-101 (synthetic)"], ["Sponsor", "Synthetic Pharma Co. (synthetic)"],
+      ["Site", "01, Synthetic University Hospital"], ["Principal Investigator", "Dr. Investigator A (synthetic)"],
+      ["Visit", "Routine on-site monitoring visit 2, 2026-11-02"], ["Monitor", "CRA, Synthetic CRO (preview)"], ["Letter date", "2026-11-09"]] },
+    "Dear Dr. Investigator A,",
+    "Thank you and your study team for your time and support during the routine monitoring visit on 2 November 2026. This letter summarises the activities performed, the findings and the actions agreed with the site.",
+    { h1: "1. Visit summary" },
+    "Attendees: Dr. Investigator A (Principal Investigator), the site coordinator and the study pharmacist (part of the visit).",
+    "Activities: informed consent review for subjects 01-001 to 01-004; source data verification of visit 1 to visit 3 for subjects 01-001 and 01-002; investigator site file review; investigational product accountability and storage review.",
+    "Enrolment status: 4 subjects consented, 4 randomised, no screen failures since the previous visit.",
+    { h1: "2. Findings and action items" },
+    { table: [["No.", "Finding", "Reference", "Owner", "Due date", "Status"],
+      ["1", "The delegation log has no signature from the sub-investigator for the tasks delegated on 2026-10-01.", "Investigator site file, delegation log", "Site coordinator", "2026-11-20", "Open"],
+      ["2", "The pharmacy temperature log has no entry for 2026-10-14. Whether an excursion occurred has not been established.", "Pharmacy temperature log, October 2026", "Study pharmacist", "", "Open"],
+      ["3", "Subject 01-002, visit 3: the concomitant medication page omits paracetamol recorded in the source notes.", "Source notes 2026-10-21; eCRF ConMed page", "Site coordinator", "2026-11-16", "Open"],
+      ["4", "Previous action: updated CV of the sub-investigator filed.", "Investigator site file, section 2", "Site coordinator", "2026-10-15", "Closed"]] },
+    { h1: "3. Investigational product" },
+    "Accountability for kits 1001 to 1012 reconciled without discrepancy. Storage conditions to be confirmed once action item 2 is resolved.",
+    { h1: "4. Next visit" },
+    "The next routine on-site monitoring visit is tentatively planned for the week of 2026-12-28, in line with the 8-week interval in the Monitoring Plan.",
+    "Please file this letter in the investigator site file. Do not hesitate to contact me if you have any questions.",
+    "Kind regards,",
+    "CRA, Synthetic CRO (preview)"
+  ]);
 }
 
 // ---- HTTP: the Worker for /app and /api/app/*, plus a user picker at /preview --------------------------------------------------------

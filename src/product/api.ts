@@ -27,6 +27,15 @@ const TYPES: Record<string, string> = {
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", pdf: "application/pdf", md: "text/markdown; charset=utf-8", txt: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8"
 };
 export const DRAFT_NOTICE = "Draft for review. Not approved, issued, released or transmitted.";
+// A draft version's status line follows its own latest formal review decision (the review_requests record of that exact version and
+// digest): approval is shown as approval, and still never as release, issuance or transmission.
+export const APPROVED_NOTICE = "Formally approved (this exact version). Not released, issued or transmitted.";
+export const CHANGES_REQUESTED_NOTICE = "Draft for review. Changes requested at formal review; not approved, issued, released or transmitted.";
+async function draftNotice(org: DurableObjectStub<import("./organization").OrganizationStore>, userId: string, versionId: string, sha256: string) {
+  const rr = await org.reviewRequests(userId, { versionId });
+  const last = rr.ok ? rr.requests.find((q) => q.sha256 === sha256 && (q.status === "approved" || q.status === "changes_requested")) : undefined;
+  return last?.status === "approved" ? APPROVED_NOTICE : last ? CHANGES_REQUESTED_NOTICE : DRAFT_NOTICE;
+}
 
 async function identify(req: Request, env: Env, deps: ProductDeps): Promise<AccessIdentity | null | "unconfigured"> {
   if (deps.identify) return deps.identify(req);
@@ -197,13 +206,14 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
         await org.outcome(userId, a!, b === "export" ? "draft.export_failed" : "document.content_failed", { reason: "stored bytes do not match the registered version", sha256: r.sha256 });
         return json({ error: "content unavailable or failed its integrity check" }, 410);
       }
+      const notice = r.kind === "draft" ? await draftNotice(org, userId, a!, r.sha256) : null;
       // The final decision and its audit (issued or denied), after the byte I/O; the response is returned without any further await.
       const issued = await org.issue(userId, a!, purpose, r.sha256);
       if (!issued.ok) return out(issued);
       const name = r.kind === "draft" ? `DRAFT - ${r.name}` : r.name;
       return new Response(verified, { headers: { ...H, "content-type": TYPES[r.name.split(".").pop()!.toLowerCase()] ?? "application/octet-stream",
         "content-length": String(r.size), "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "x-mira-sha256": r.sha256,
-        ...(r.kind === "draft" ? { "x-mira-status": DRAFT_NOTICE } : {}) } });
+        ...(notice ? { "x-mira-status": notice } : {}) } });
     }
     if (b === "review-text" && p.length === 5 && m === "GET") {
       // PF-04: the review view for a reviewer without export permission: the draft's verified visible text, read-only, no editable bytes.
@@ -212,19 +222,21 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       const verified = await verifiedBytes(env, r);
       if (!verified) return json({ error: "content unavailable or failed its integrity check" }, 410);
       const inspection = r.name.toLowerCase().endsWith(".docx") ? await docxParts(verified) : null;
+      const notice = await draftNotice(org, userId, a!, r.sha256);
       const issued = await org.issue(userId, a!, "review", r.sha256);
       if (!issued.ok) return out(issued);
-      return json({ name: r.name, sha256: r.sha256, notice: DRAFT_NOTICE, parts: inspection?.parts ?? null, skipped: inspection?.skipped ?? null,
+      return json({ name: r.name, sha256: r.sha256, notice, parts: inspection?.parts ?? null, skipped: inspection?.skipped ?? null,
         note: "Read-only text of the draft's supported parts; layout, comments and images are not shown. Export needs draft.export." });
     }
     if (b === "meta" && p.length === 5 && m === "GET") {
       const r = await org.readVersion(userId, a!, "meta");
       if (!r.ok) return out(r);
       const reviews = await org.reviewsOf(userId, a!);
+      const notice = r.kind === "draft" ? await draftNotice(org, userId, a!, r.sha256) : null;
       const issued = await org.issue(userId, a!, "meta", r.sha256);
       if (!issued.ok) return out(issued);
       return json({ name: r.name, size: r.size, sha256: r.sha256, kind: r.kind, meta: r.metaJson ? JSON.parse(r.metaJson) as unknown : null, derivedFrom: r.derivedFrom,
-        reviews: reviews.ok ? reviews.reviews : [], notice: r.kind === "draft" ? DRAFT_NOTICE : null });
+        reviews: reviews.ok ? reviews.reviews : [], notice });
     }
     if (b === "review" && p.length === 5 && m === "POST") {
       const x = await body<{ note?: string }>();

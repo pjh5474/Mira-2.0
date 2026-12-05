@@ -881,15 +881,26 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#audit(actor, "review.withdrawn", String(q.project_id), String(q.version_id), { requestId });
     return { ok: true as const };
   }
-  /** Review requests the actor may see: of one version, of one project (the PM queue), or the actor's own queue across projects. */
+  /**
+   * Review requests the actor may see: of one version (its full history, newest first), of one project (the PM queue), or the actor's own
+   * queue across projects. A queue is a workspace, not a history list: open requests come first, and the display limit is applied only
+   * after the read check and queue eligibility, so newer closed or unreadable requests can never hide actionable pending work.
+   */
   async reviewRequests(actor: string, filter: { versionId?: string; projectId?: string; mine?: boolean }) {
     if (!this.#orgRole(actor)) return DENIED;
     if (filter.projectId && !this.#member(filter.projectId, actor)) return NOT_FOUND;
+    const queueOrder = "ORDER BY (status = 'open') DESC, created_at DESC";
     const rows = filter.versionId ? this.#sql("SELECT * FROM review_requests WHERE version_id = ? ORDER BY created_at DESC", filter.versionId)
-      : filter.projectId ? this.#sql("SELECT * FROM review_requests WHERE project_id = ? ORDER BY created_at DESC LIMIT 200", filter.projectId)
-      : this.#sql("SELECT * FROM review_requests WHERE status = 'open' OR requested_by = ? ORDER BY created_at DESC LIMIT 200", actor);
-    const views = rows.map((q) => this.#reviewView(actor, q)).filter((v): v is NonNullable<typeof v> => !!v);
-    return { ok: true as const, requests: filter.mine ? views.filter((v) => v.canDecide || v.mine) : views };
+      : filter.projectId ? this.#sql(`SELECT * FROM review_requests WHERE project_id = ? ${queueOrder}`, filter.projectId)
+      : this.#sql(`SELECT * FROM review_requests WHERE status = 'open' OR requested_by = ? ${queueOrder}`, actor);
+    const requests = [];
+    for (const q of rows) {
+      const v = this.#reviewView(actor, q);
+      if (!v || (filter.mine && !v.canDecide && !v.mine)) continue;
+      requests.push(v);
+      if (!filter.versionId && requests.length >= REVIEW_QUEUE_LIMIT) break;
+    }
+    return { ok: true as const, requests };
   }
 
   /** Promotion of one's own draft into the shared project record: explicit, authorized, and never wider than its sources' scope. */
@@ -1035,6 +1046,9 @@ export class OrganizationStore extends DurableObject<Env> {
   /** The schema version stored with this organization's data (PF-11 compatibility check; metadata only). */
   async storedSchema() { this.#sql("SELECT 1"); return Number(this.#one<{ v: string }>("SELECT v FROM meta WHERE k = 'schema'")?.v ?? 0); }
 }
+
+/** The most requests one queue response shows; applied after the read check and queue eligibility (open requests first). */
+const REVIEW_QUEUE_LIMIT = 200;
 
 const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "draft.approve", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];
 
