@@ -22,6 +22,13 @@ export const originalsEnabled = (env: Env) => (env as Env & { MIRA_THINK_ORIGINA
 export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOriginalReads: ORIGINAL_READS_PER_TURN,
   maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
 /**
+ * Product conversations (owner, 2026-12-05): up to ten Think requests per conversation (case ledger) and per evaluation run (experiment
+ * ledger) instead of two. Only the count changes: the per-request reservation and the case and experiment ceilings of the workspace profile
+ * still apply and bind first unless turns cost little (Luna: $0.10 reserved per request against $0.30 ceilings). The booking-attempt bound
+ * keeps the standard profile's four spare attempts. Studio and earlier evaluation profiles keep WORKSPACE_PROFILE.
+ */
+export const PRODUCT_REQUEST_LIMITS = { maxRequests: 10, maxBookings: 14 } as const;
+/**
  * Opt-in bounded profile for multi-source company-procedure tasks. Same per-request reservation and case/experiment ceilings: admission still
  * refuses any invocation whose measured prior usage plus this call's worst case would exceed the $0.10 reservation, so more steps cannot raise spend
  * above it. Selected only by MIRA_THINK_WORKSPACE_PROFILE=extended; every other value is the standard profile.

@@ -6,7 +6,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -1140,7 +1140,10 @@ export class ProjectAgent extends Think<Env> {
       await this.#deliver(runId);
       return { accepted: false as const, reason };
     };
-    const booking = interactive ? { maxRoleRuns: workspaceProfile(this.env).maxRequests, maxRoleBookings: workspaceProfile(this.env).maxBookings } : {};
+    // A product conversation (its case has a tenant) books under the product request limits; a case that cannot be read gets the standard ones.
+    const productCase = interactive && !skillDraft && !!(await this.env.CaseLedger.getByName(this.name).view().catch(() => null))?.tenant;
+    const counts = productCase ? PRODUCT_REQUEST_LIMITS : workspaceProfile(this.env);
+    const booking = interactive ? { maxRoleRuns: counts.maxRequests, maxRoleBookings: counts.maxBookings } : {};
     let caseBookingSent = false;
     try {
       const X = this.env.CaseLedger.getByName(expName);
@@ -1167,7 +1170,7 @@ export class ProjectAgent extends Think<Env> {
         const sources = designated.length ? { ...snapshot, designated } : snapshot;
         // ADR-70: a product turn books the discovery tools with its on-demand catalog.
         const activeTools = snapshot.onDemand ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction, true) : config.activeTools;
-        s.exec("UPDATE think_req SET config = ? WHERE run_id = ?", JSON.stringify({ ...config, activeTools, sources }), runId);
+        s.exec("UPDATE think_req SET config = ? WHERE run_id = ?", JSON.stringify({ ...config, ...(productCase ? PRODUCT_REQUEST_LIMITS : {}), activeTools, sources }), runId);
       }
       if (this.#row("run_id = ?", runId)?.settle_kind) return { accepted: false as const, reason: "the request expired before submission" };
       // Think uses the supplied submission id as its request id. Bind it before the SDK writes or queues the turn.

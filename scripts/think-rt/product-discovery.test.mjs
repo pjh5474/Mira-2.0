@@ -187,3 +187,13 @@ test("ADR-70 P2: a case entry recorded before ADR-70 (same key and digest, no ve
   const [turn] = await c.history();
   assert.equal(turn.sources.filter((s) => s.name === DOCS.notes.name).length, 1);
 });
+
+test("Product request limits: a product conversation takes more than two Think requests (case and evaluation-run ledgers); the money ceilings still apply", async (t) => {
+  const c = await conversation(t);
+  for (const text of ["First question.", "Second question.", "Third question."]) await c.turn(text, [{ kind: "text", text: "ok", usage: { p: 400, c: 20 } }]);
+  const runs = (await c.h.ledger(c.id)).runs.filter((r) => r.role === "think");
+  assert.equal(runs.length, 3);
+  assert.ok(runs.every((r) => r.reservedUsd === 0.1 || r.settled), "the per-request reservation is unchanged");
+  const turns = await c.history();
+  assert.equal(turns.length, 3);
+});
