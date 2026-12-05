@@ -12,8 +12,9 @@ Materials for the comparison in [the procedure](../../docs/experiments/follow-up
 |---|---|
 | Material preparation | done |
 | [Independent material review](../../docs/reviews/2026-12-05-sim-wren-material-review.md) | done; corrections applied (2026-12-05) |
-| Owner sealing of the answer key | pending |
-| Model execution | not authorized |
+| Owner sealing of the answer key | key in owner-managed storage; final hash confirmation pending (owner) |
+| Word layout inspection | pending (owner) |
+| Model execution | not authorized (execution environment pending) |
 | Product-quality evaluation | not started |
 
 ## 1. Source inventory
