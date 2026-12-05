@@ -458,9 +458,11 @@ export default {
       // Test-only Product case (tenant) with registry-style sources under the organization prefix, and the organization stand-in.
       case "org-case": { const c = env.CaseLedger.getByName(id); await c.create(id, "t", { tenant: body.tenant as never }); return j(await c.view()); }
       case "org-file": {
-        const f = body as { name: string; text?: string; base64?: string; role?: string; knowledge?: string; versionId?: string; origin?: "user" | "agent" };
+        // `legacy`: an entry as recorded before ADR-70: the same registry key and digest, without its versionId.
+        const f = body as { name: string; text?: string; base64?: string; role?: string; knowledge?: string; versionId?: string; origin?: "user" | "agent"; legacy?: boolean };
         const bytes = f.text !== undefined ? new TextEncoder().encode(f.text) : Uint8Array.from(atob(String(f.base64)), (v) => v.charCodeAt(0));
         const key = `org/o-1/d/${f.versionId ? `${f.versionId}/` : ""}${f.name}`;
+        if (f.legacy) delete f.versionId;
         await env.MIRA_FILES.put(key, bytes);
         return j(await env.CaseLedger.getByName(id).addProductFile({ name: f.name, key, size: bytes.byteLength, sha256: await sha256Hex(bytes), role: (f.role ?? "reference") as never,
           ...(f.knowledge ? { knowledge: f.knowledge } : {}), ...(f.versionId ? { versionId: f.versionId, origin: f.origin ?? "user" } : {}) }));

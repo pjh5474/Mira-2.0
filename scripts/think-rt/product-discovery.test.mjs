@@ -70,6 +70,8 @@ test("Scenario A: a Follow-up Letter without selected documents: Mira finds, ope
   // The Writer receives the files chosen for this letter, pinned by digest; nothing was designated; unopened catalog documents are absent.
   const [p] = await c.proposals();
   assert.deepEqual(p.files.map((f) => f.name), [DOCS.notes.name, DOCS.sop.name, DOCS.letterTpl.name]);
+  // P1: the brief records every source connected when it was saved (here the same three), the basis of the draft's access scope.
+  assert.deepEqual(p.context.map((f) => f.name), [DOCS.notes.name, DOCS.sop.name, DOCS.letterTpl.name]);
   assert.ok(p.files.every((f) => /^[0-9a-f]{64}$/.test(f.sha256)) && !(p.designated ?? []).length);
   // Each connection is recorded once with its version (origin agent); opening is audited as opening; inspection comes from the reads.
   const files = (await c.h.ledger(c.id)).files;
@@ -116,6 +118,8 @@ test("Scenarios B and C: monitoring preparation without a Writer run, then a pro
   assert.deepEqual(t1.sources.map((s) => s.name), [DOCS.plan.name, DOCS.notes.name]);
   assert.deepEqual(t2.sources.map((s) => s.name), [DOCS.plan.name, DOCS.notes.name, DOCS.protocol.name, DOCS.deviationSop.name, DOCS.deviationForm.name, DOCS.letterTpl.name]);
   assert.equal((await c.proposals())[0].sha256, proposals[0].sha256);
+  // P1: the brief's context is every source connected when it was saved (the Monitoring Plan included, the later company template not).
+  assert.deepEqual(proposals[0].context.map((f) => f.name), [DOCS.plan.name, DOCS.notes.name, DOCS.protocol.name, DOCS.deviationSop.name, DOCS.deviationForm.name]);
   assert.ok(!proposals[0].files.some((f) => f.name === DOCS.letterTpl.name || f.name === DOCS.plan.name));
 });
 
@@ -150,4 +154,36 @@ test("Studio is unchanged: a Studio workspace turn keeps the Studio prompt and h
   const call = (await h.calls()).at(-1);
   assert.match(JSON.stringify(call.inputs.body), /You are Mira for one synthetic clinical study/);
   assert.ok(!call.inputs.body.tools.some((x) => x.name === "findDocuments" || x.name === "openDocument"));
+});
+
+test("ADR-70 P2: repeated and parallel openings of one version in a step share one opening, one catalog entry and one path; the proposal is valid", async (t) => {
+  const c = await conversation(t);
+  const open = { name: "openDocument", args: { versionId: DOCS.notes.versionId } };
+  const r = await c.turn("Prepare the follow-up letter.", [
+    { kind: "tools", calls: [open, open, { name: "openDocument", args: { versionId: DOCS.letterTpl.versionId } }, open] }, use("openDocument", { versionId: DOCS.notes.versionId }),
+    use("read", { path: "source-01.txt" }),
+    use("proposeDocument", brief("follow-up-letter.docx", [DOCS.notes.name, DOCS.letterTpl.name], DOCS.letterTpl.name)), { kind: "text", text: "ok" }]);
+  const notes = r.json.filter((o) => o.versionId === DOCS.notes.versionId);
+  assert.equal(notes.length, 4);
+  assert.ok(notes.every((o) => o.path === "source-01.txt"), JSON.stringify(notes));
+  assert.ok(r.json.at(-1).proposalId, JSON.stringify(r.json.at(-1)).slice(0, 300));
+  assert.deepEqual((await c.h.ledger(c.id)).files.map((f) => f.name), [DOCS.notes.name, DOCS.letterTpl.name]);
+  const org = await c.org();
+  assert.equal(org.filter((x) => x.call === "attachSource" && x.versionId === DOCS.notes.versionId).length, 1, "one connection");
+  assert.equal(org.filter((x) => x.call === "recordAgentUse").length, 1, "one staging");
+  const [turn] = await c.history();
+  assert.deepEqual(turn.sources.map((s) => s.name), [DOCS.notes.name, DOCS.letterTpl.name], "one catalog entry per version");
+});
+
+test("ADR-70 P2: a case entry recorded before ADR-70 (same key and digest, no versionId) is the canonical entry when Mira opens that version", async (t) => {
+  const c = await conversation(t, { selected: [{ ...DOCS.notes, legacy: true }, DOCS.letterTpl] });
+  const r = await c.turn("Prepare the follow-up letter.", [use("openDocument", { versionId: DOCS.notes.versionId }), use("read", { path: "source-01.txt" }),
+    use("proposeDocument", brief("follow-up-letter.docx", [DOCS.notes.name, DOCS.letterTpl.name], DOCS.letterTpl.name)), { kind: "text", text: "ok" }]);
+  assert.equal(r.json[0].path, "source-01.txt"); assert.equal(r.json[0].connected, "earlier");
+  assert.ok(r.outputs[1].includes("re-consent by 2026-12-02"));
+  assert.ok(r.json[2].proposalId, JSON.stringify(r.json[2]).slice(0, 300));
+  const files = (await c.h.ledger(c.id)).files;
+  assert.deepEqual(files.map((f) => [f.name, f.versionId ?? null]), [[DOCS.notes.name, null], [DOCS.letterTpl.name, DOCS.letterTpl.versionId]], "no second entry");
+  const [turn] = await c.history();
+  assert.equal(turn.sources.filter((s) => s.name === DOCS.notes.name).length, 1);
 });

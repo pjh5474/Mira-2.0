@@ -457,9 +457,13 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
         continue;
       }
       if (result.state !== "succeeded") { drafts[id] = { state: result.state, runId: "runId" in result ? result.runId : null }; continue; }
-      // A draft derives from the versions its Writer actually received (ADR-70), not from every source the conversation connected.
-      const inputs = proposal.files.map((f) => access.sources.find((s) => s.name === f.name)?.versionId);
-      drafts[id] = await publishDraft(env, org, userId, conversationId, inputs.every(Boolean) && inputs.length ? inputs as string[] : access.sources.map((s) => s.versionId), proposal, result, state.runs);
+      // ADR-70 P1: a draft keeps the access restrictions (site, blinding) of every source connected when its brief was saved: the brief and
+      // required values can carry information from any of them, even when the Writer received fewer files. The set is part of the approved
+      // proposal, so later discovery never changes it. A proposal without it (before ADR-70) or with an entry that no longer maps derives
+      // from every current conversation source (conservative).
+      const context = (proposal.context ?? []).map((f) => access.sources.find((s) => s.name === f.name)?.versionId);
+      const derivedFrom = proposal.context?.length && context.every(Boolean) ? context as string[] : access.sources.map((s) => s.versionId);
+      drafts[id] = await publishDraft(env, org, userId, conversationId, derivedFrom, proposal, result, state.runs);
     }
     // PF-08: the execution contract the user would approve, shown before confirmation (pending proposals and retryable attempts).
     const execution: Record<string, unknown> = {};

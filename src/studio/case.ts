@@ -71,7 +71,7 @@ export class CaseLedger extends DurableObject<Env> {
   }
 
   async proposeDocument(runId: string, input: ProductionInput, snapshot: ProductionProposal["files"], priorDraft?: ProductionProposal["priorDraft"],
-    scope?: ProductionProposal["scope"], extra: Pick<ProductionProposal, "designated" | "request" | "binding"> = {}) {
+    scope?: ProductionProposal["scope"], extra: Pick<ProductionProposal, "designated" | "request" | "binding" | "context"> = {}) {
     // `template` is Think's raw choice; the resolved binding (with its digest and basis) is what the proposal records and the digest covers.
     const { files: names, template: _template, ...brief } = ProductionInput.parse(input);
     const unique = [...new Set(names)];
@@ -83,7 +83,7 @@ export class CaseLedger extends DurableObject<Env> {
     const base = { runId, ...brief, files: files.map((file) => file!), ...(priorDraft ? { priorDraft } : {}),
       ...(scope && Object.keys(scope).length ? { scope } : {}),
       ...(extra.designated?.length ? { designated: extra.designated } : {}), ...(extra.request ? { request: extra.request } : {}),
-      ...(extra.binding ? { binding: extra.binding } : {}) };
+      ...(extra.binding ? { binding: extra.binding } : {}), ...(extra.context ? { context: extra.context } : {}) };
     return this.ctx.storage.transaction(async (txn) => {
       const state = await txn.get<CaseState>("case");
       const entries = await txn.get<ProductionProposal[]>("document-proposals") ?? [];

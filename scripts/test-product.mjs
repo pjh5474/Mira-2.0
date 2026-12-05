@@ -1846,39 +1846,84 @@ await test("ADR-70 source limit: 60 distinct versions per conversation; at the l
   assert.equal((await store.attachSource(id.craA2, r.data.conversationId, many[0])).attached, false, "a connected version is still opened at the limit");
 });
 
-await test("ADR-70 Writer inputs: a draft derives from the versions its Writer received, not every connected source; Mira drafts are never discoverable", async () => {
-  const store = env.MiraOrganization.getByName(orgA);
-  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "lineage", versionIds: [docs.template.versionId] } });
-  const cid = r.data.conversationId;
-  const caseId = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.conversation.caseId, L = env.CaseLedger.getByName(caseId);
-  // Mira opened the site visit notes during an earlier turn; this document needs only the template.
-  const a = await store.attachSource(id.craA2, cid, docs.notesA.versionId);
-  assert.ok((await L.addProductFile({ name: a.source.name, key: a.source.key, size: a.source.size, sha256: a.source.sha256, role: a.source.role, versionId: a.source.versionId, origin: "agent" })).ok);
+// ADR-70 P1: the brief records every source connected when it was saved; the draft keeps their site and blinding restrictions even when
+// the Writer received only a template. Production runs through the real Product API; only the Writer is stubbed.
+async function produceFrom(cid, caseId, { instructions, context }) {
+  const L = env.CaseLedger.getByName(caseId);
   const run = `think-${crypto.randomUUID()}`;
   assert.ok((await L.reserve({ runId: run, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok);
-  const files = (await L.view()).files.filter((f) => f.name === "confirmation-form.docx").map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
-  const pr = await L.proposeDocument(run, { instructions: "Format the blank synthetic form.", output: "form.docx", files: files.map((f) => f.name), previousProposal: null, template: null,
-    formattingOnly: true, requiredContent: [], requiredContentRationale: "layout only" }, files);
+  const all = (await L.view()).files;
+  const files = all.filter((f) => f.name === "confirmation-form.docx").map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
+  const pr = await L.proposeDocument(run, { instructions, output: "form.docx", files: files.map((f) => f.name), previousProposal: null, template: null,
+    requiredContent: [], requiredContentRationale: "the brief states the content" }, files, undefined, undefined,
+    context ? { context: all.map((f) => ({ name: f.name, key: f.key, sha256: f.sha256 })) } : {});
   assert.ok(!pr.error, pr.error);
   await L.settle(run, { costUsd: 0.001, started: true, outcome: "answered" });
   const p = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.proposals.at(-1);
   const s = await call("POST", app(`orgs/${orgA}/conversations/${cid}/production/${p.proposalId ?? p.runId}`), { as: U.craA2, body: startBody({ proposal: p, execution: p.execution }) });
   assert.equal(s.status, 202, JSON.stringify(s.data));
   assert.deepEqual(writer.started.at(-1).req.inputs.filter((i) => !/request/.test(i.name)).map((i) => i.name), ["confirmation-form.docx"], "only the task's files reach the Writer");
-  const runId = s.data.runId, out = docx(["Visit confirmation form (synthetic)"]);
+  return { runId: s.data.runId, L };
+}
+async function finishDraft(cid, caseId, runId, L) {
+  const out = docx(["Visit confirmation (synthetic). Subject 01-003: re-consent by 2026-12-02."]);
   const k = `runs/${runId}/artifacts/form.docx`; R2.set(k, { b: out, meta: { sha256: sha(out) } });
   writer.records.set(runId, { runId, caseId, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
     artifacts: [{ name: "form.docx", kind: "deliverable", r2Key: k, size: out.byteLength, sha256: sha(out), verifiedInR2: true, signatureOk: true }] });
   await L.settle(runId, { costUsd: 0, started: true, outcome: "collected" });
   const d = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.proposals.at(-1).draft;
   assert.equal(d.state, "draft", JSON.stringify(d));
+  return d;
+}
+const connect = async (store, L, cid, versionId) => {
+  const a = await store.attachSource(id.craA2, cid, versionId);
+  assert.ok(a.ok, JSON.stringify(a));
+  assert.ok((await L.addProductFile({ name: a.source.name, key: a.source.key, size: a.source.size, sha256: a.source.sha256, role: a.source.role, versionId: a.source.versionId, origin: "agent" })).ok);
+};
+
+await test("ADR-70 P1: restricted information carried into a brief keeps its site and blinding restrictions when its source is not a Writer file; later discovery changes nothing", async () => {
+  const store = env.MiraOrganization.getByName(orgA), raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "carry", versionIds: [docs.template.versionId] } });
+  const cid = r.data.conversationId;
+  const caseId = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.conversation.caseId, L = env.CaseLedger.getByName(caseId);
+  // Mira read the site 01 notes and a blinded site 01 record in an earlier turn; the brief carries a fact from them, the Writer gets only the form.
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/unblinded`), { as: U.pm, body: { userId: id.craA2, on: true } })).status, 200);
+  const up = await upload(U.craA2, "kit-allocation-01.md", new TextEncoder().encode("synthetic kit allocation, site 01"), { blinded: "true", scope: "site", siteId: sA });
+  assert.equal(up.status, 201, JSON.stringify(up.data));
+  const blinded = up.data;
+  await connect(store, L, cid, docs.notesA.versionId);
+  await connect(store, L, cid, blinded.versionId);
+  const { runId } = await produceFrom(cid, caseId, { instructions: "Fill the form: subject 01-003 must be re-consented by 2026-12-02 (site 01 notes).", context: true });
+  // Mira connects a company SOP after the brief was saved: the approved scope does not change.
+  await connect(store, L, cid, sop.v2);
+  const d = await finishDraft(cid, caseId, runId, L);
   const meta = await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/meta`), { as: U.craA2 });
-  assert.equal(meta.status, 200);
-  assert.deepEqual(meta.data.derivedFrom.map((x) => x.versionId), [docs.template.versionId], "the draft derives from its Writer inputs only");
+  d.documentId ??= raw("SELECT document_id FROM versions WHERE id = ?", d.versionId)[0].document_id;
+  assert.deepEqual(meta.data.derivedFrom.map((x) => x.versionId).sort(), [docs.template.versionId, docs.notesA.versionId, blinded.versionId].sort(),
+    "the draft derives from every source connected when its brief was saved, not only the Writer files, and not later ones");
+  assert.equal(raw("SELECT blinded FROM documents WHERE id = ?", d.documentId)[0].blinded, 1, "the blinding of a carried source is kept");
+  // Sharing uses the existing contract: the narrowest common scope of those sources (site 01), so another site and blinded members never see it.
+  const shared = await call("POST", app(`orgs/${orgA}/documents/${d.documentId}/share`), { as: U.craA2 });
+  assert.equal(shared.status, 200, JSON.stringify(shared.data));
+  const row = raw("SELECT scope, site_id FROM documents WHERE id = ?", d.documentId)[0];
+  assert.deepEqual([row.scope, row.site_id], ["site", sA]);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/meta`), { as: U.craB })).status, 404, "another site's CRA reads the shared draft");
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.notesA.versionId}/meta`), { as: U.pm })).status, 200, "the PM reads site 01 documents");
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/meta`), { as: U.pm })).status, 404, "a blinded member (the PM) reads the shared draft");
   // The user can read their draft, yet Mira can neither find nor open it (ADR-66, ADR-70 decision 2).
   assert.ok(!(await store.discoverDocuments(id.craA2, cid, { includeHistory: true })).documents.some((x) => x.versionId === d.versionId));
   assert.equal((await store.attachSource(id.craA2, cid, d.versionId)).status, 404);
   assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "x", versionIds: [d.versionId] } })).status, 404);
+});
+
+await test("ADR-70 P1: a brief without a recorded context (saved before ADR-70) derives its draft from every conversation source", async () => {
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "legacy", versionIds: [docs.template.versionId, docs.notesA.versionId] } });
+  const cid = r.data.conversationId;
+  const caseId = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.conversation.caseId;
+  const { runId, L } = await produceFrom(cid, caseId, { instructions: "Format the form.", context: false });
+  const d = await finishDraft(cid, caseId, runId, L);
+  const meta = await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/meta`), { as: U.craA2 });
+  assert.deepEqual(meta.data.derivedFrom.map((x) => x.versionId).sort(), [docs.template.versionId, docs.notesA.versionId].sort());
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

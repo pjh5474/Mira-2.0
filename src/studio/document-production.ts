@@ -56,6 +56,12 @@ export type ProductionProposal = Omit<ProductionInput, "files"> & {
   designated?: { name: string; sha256: string; role: string }[];
   request?: { name: string; key: string; sha256: string; size: number };
   binding?: OutputBinding;
+  /**
+   * Product proposals (ADR-70 correction P1): every conversation source connected when the brief was saved (name, registry key, digest).
+   * The brief and required values can carry information from any of them, so the draft's access scope (site, blinding) derives from this
+   * set, not from the Writer files. Part of the hashed content: approving the proposal approves this scope; later discovery cannot change it.
+   */
+  context?: { name: string; key: string; sha256: string }[];
   sha256: string;
 };
 

@@ -432,7 +432,10 @@ export class ProjectAgent extends Think<Env> {
               return { error: "request_unavailable", detail: "The original request could not be stored with its digest. Nothing was saved." };
             }
             const designated = designatedFiles.map((file) => ({ name: file!.name, sha256: file!.sha256, role: file!.role }));
-            const saved = await ledger.proposeDocument(row.run_id, authorized, files, priorDraft, scope, { designated, request, binding: bound.binding });
+            // ADR-70 P1: a product brief records every source connected so far (selected and opened, this turn's catalog), so the draft keeps
+            // their access restrictions even when the Writer receives fewer files.
+            const context = product ? config.sources!.files.map((f) => ({ name: f.name, key: f.key, sha256: f.sha256 })) : undefined;
+            const saved = await ledger.proposeDocument(row.run_id, authorized, files, priorDraft, scope, { designated, request, binding: bound.binding, ...(context ? { context } : {}) });
             return "proposalId" in saved ? { ...saved, ...PENDING_PROPOSAL, inputScope } : saved;
           }
         });
@@ -509,10 +512,77 @@ export class ProjectAgent extends Think<Env> {
     const store = () => this.env.MiraOrganization.getByName(tenant.orgId);
     const admitted = (signal?: AbortSignal) => this.#bound().run_id === row.run_id && !signal?.aborted && !this.#calls(row.run_id).some((call) => call.state !== "usage");
     const opened = new Map<string, number>();
+    // ADR-70 P2: one opening per version per turn. A repeated or concurrent call for the same version shares the opening in progress (or its
+    // result), so a version gets exactly one catalog entry and path; a failed opening is forgotten, so it can be retried.
+    const openings = new Map<string, Promise<Record<string, unknown>>>();
     const authorize = async (file?: { key: string; sha256: string }) => {
       const r = await store().agentAccess(tenant.userId, tenant.conversationId, file ? { purpose: "think.stage", sources: [file], audit: true } : { purpose: "think.stage" })
         .catch(() => ({ ok: false as const, reason: "product authorization could not be established" }));
       if (!r.ok) throw new Error(`product authorization refused: ${r.reason}`);
+    };
+    const open = async (versionId: string, signal?: AbortSignal): Promise<Record<string, unknown>> => {
+      // The canonical entry: by version, or (an entry recorded before ADR-70 has no versionId) by the registry key and digest.
+      const canonical = (s: { key: string; sha256: string }) => snapshot.files.findIndex((file) => file.key === s.key && file.sha256 === s.sha256);
+      let index = snapshot.files.findIndex((file) => file.versionId === versionId);
+      let connected: "earlier" | "now" = "earlier";
+      if (index < 0) {
+        const r = await store().attachSource(tenant.userId, tenant.conversationId, versionId).catch(() => null);
+        if (!r) return { error: "open_unavailable", detail: "The document could not be connected. Nothing was opened." };
+        if (!r.ok) return r.status === 404 ? { error: "not_available", detail: "This version is not available here: unreadable for this user, a Mira draft, or outside this project and the company knowledge." }
+          : { error: "not_connected", detail: r.error };
+        const s = r.source;
+        index = canonical(s);
+        if (index < 0) {
+          const entry = { name: s.name, key: s.key, size: s.size, sha256: s.sha256, role: s.role, versionId: s.versionId, origin: s.origin ?? "agent" as const, ...(s.knowledge ? { knowledge: s.knowledge } : {}) };
+          const added = await this.env.CaseLedger.getByName(this.name).addProductFile(entry).catch(() => ({ ok: false as const, reason: "the case could not be updated" }));
+          if (!added.ok) return { error: "open_unavailable", detail: `The document is connected but could not be prepared for this turn (${added.reason}).` };
+          if (!admitted(signal)) throw new Error("document opening is not admitted");
+          index = canonical(s);
+        }
+        if (index < 0) {
+          const file = { name: s.name, key: s.key, size: s.size, sha256: s.sha256, role: s.role, versionId: s.versionId, origin: s.origin ?? "agent" as const,
+            ...(s.knowledge ? { knowledge: s.knowledge } : {}), ackId: "product", at: Date.now() };
+          // The booked catalog grows with the turn (append-only), so later steps, proposals and the turn record see the same versions.
+          const booked = JSON.parse(this.#row("run_id = ?", row.run_id)!.config) as WorkspaceConfig;
+          booked.sources!.files.push(file);
+          this.#sql().exec("UPDATE think_req SET config = ? WHERE run_id = ?", JSON.stringify(booked), row.run_id);
+          snapshot.files.push(file);
+          index = snapshot.files.length - 1;
+          sources.push(workspaceCatalog(snapshot)[index]!);
+          await writeSourceCatalog(this.workspace, row.run_id, snapshot, sources);
+          connected = "now";
+        }
+      }
+      const file = snapshot.files[index]!, entry = sources[index]!;
+      const about = { versionId, name: entry.name, role: entry.role, ...(entry.knowledge ? { label: entry.knowledge } : {}), connected };
+      const audit = (access: string) => store().record(tenant.userId, "conversation.source_opened", tenant.projectId, tenant.conversationId, { versionId, runId: row.run_id, access })
+        .catch(() => { throw new Error("the opening could not be recorded"); });
+      if (entry.documentId) {
+        await audit("reader");
+        return { ...about, documentId: entry.documentId, next: "Read it with readDocument (an outline first if you need one)." };
+      }
+      // Connected but not readable here (for example a DOCX template without the original reader): it can still be a Writer input.
+      if (!entry.alias) return { ...about, access: entry.access, note: `${entry.reason ?? "Its content cannot be read in this turn."} It is connected and can be given to the Writer, for example as a template.` };
+      if (opened.has(entry.alias)) return { ...about, path: entry.alias, note: "Already open in this turn." };
+      const used = [...opened.values()].reduce((a, b) => a + b, 0);
+      if (opened.size >= OPEN_TEXT_LIMIT.files || used + file.size > OPEN_TEXT_LIMIT.bytes) {
+        return { ...about, error: "turn_text_limit", detail: "This turn has opened as much text as it can hold. Work with what is open and say what is left, or continue in a new message." };
+      }
+      // The budget is reserved before any await, so parallel openings in one step cannot exceed it; a failed opening releases it.
+      opened.set(entry.alias, file.size);
+      try {
+        await authorize({ key: file.key, sha256: file.sha256 });
+        const staged = await stageWorkspaceSource(this.env, this.workspace, this.name, row.run_id, snapshot, file, entry.alias, () => authorize());
+        opened.set(entry.alias, staged.size);
+      } catch (e) {
+        opened.delete(entry.alias);
+        return { ...about, error: "open_refused", detail: (e as Error).message.slice(0, 200) };
+      }
+      // PF-07: the bytes are in the workspace now; the (blinded) staging is recorded as staged, and the opening as an opening.
+      await store().recordAgentUse(tenant.userId, tenant.conversationId, { purpose: "think.stage", kind: "staged", sources: [{ key: file.key, sha256: file.sha256 }] })
+        .catch(() => { throw new Error("the use of the product sources could not be recorded"); });
+      await audit("text_staged");
+      return { ...about, path: entry.alias, next: "Read it at this path before relying on it." };
     };
     return {
       findDocuments: tool({
@@ -532,59 +602,13 @@ export class ProjectAgent extends Think<Env> {
         inputSchema: z.strictObject({ versionId: z.string().regex(/^v-[0-9a-f-]{36}$/) }),
         execute: async ({ versionId }, options) => {
           if (!admitted(options.abortSignal)) throw new Error("document opening is not admitted");
-          let index = snapshot.files.findIndex((file) => file.versionId === versionId);
-          let connected: "earlier" | "now" = "earlier";
-          if (index < 0) {
-            const r = await store().attachSource(tenant.userId, tenant.conversationId, versionId).catch(() => null);
-            if (!r) return { error: "open_unavailable", detail: "The document could not be connected. Nothing was opened." };
-            if (!r.ok) return r.status === 404 ? { error: "not_available", detail: "This version is not available here: unreadable for this user, a Mira draft, or outside this project and the company knowledge." }
-              : { error: "not_connected", detail: r.error };
-            const s = r.source;
-            const entry = { name: s.name, key: s.key, size: s.size, sha256: s.sha256, role: s.role, versionId: s.versionId, origin: s.origin ?? "agent" as const, ...(s.knowledge ? { knowledge: s.knowledge } : {}) };
-            const added = await this.env.CaseLedger.getByName(this.name).addProductFile(entry).catch(() => ({ ok: false as const, reason: "the case could not be updated" }));
-            if (!added.ok) return { error: "open_unavailable", detail: `The document is connected but could not be prepared for this turn (${added.reason}).` };
-            if (!admitted(options.abortSignal)) throw new Error("document opening is not admitted");
-            const file = { ...entry, ackId: "product", at: Date.now() };
-            // The booked catalog grows with the turn (append-only), so later steps, proposals and the turn record see the same versions.
-            const booked = JSON.parse(this.#row("run_id = ?", row.run_id)!.config) as WorkspaceConfig;
-            booked.sources!.files.push(file);
-            this.#sql().exec("UPDATE think_req SET config = ? WHERE run_id = ?", JSON.stringify(booked), row.run_id);
-            snapshot.files.push(file);
-            index = snapshot.files.length - 1;
-            sources.push(workspaceCatalog(snapshot)[index]!);
-            await writeSourceCatalog(this.workspace, row.run_id, snapshot, sources);
-            connected = "now";
-          }
-          const file = snapshot.files[index]!, entry = sources[index]!;
-          const about = { versionId, name: entry.name, role: entry.role, ...(entry.knowledge ? { label: entry.knowledge } : {}), connected };
-          const audit = (access: string) => store().record(tenant.userId, "conversation.source_opened", tenant.projectId, tenant.conversationId, { versionId, runId: row.run_id, access })
-            .catch(() => { throw new Error("the opening could not be recorded"); });
-          if (entry.documentId) {
-            await audit("reader");
-            return { ...about, documentId: entry.documentId, next: "Read it with readDocument (an outline first if you need one)." };
-          }
-          // Connected but not readable here (for example a DOCX template without the original reader): it can still be a Writer input.
-          if (!entry.alias) return { ...about, access: entry.access, note: `${entry.reason ?? "Its content cannot be read in this turn."} It is connected and can be given to the Writer, for example as a template.` };
-          if (opened.has(entry.alias)) return { ...about, path: entry.alias, note: "Already open in this turn." };
-          const used = [...opened.values()].reduce((a, b) => a + b, 0);
-          if (opened.size >= OPEN_TEXT_LIMIT.files || used + file.size > OPEN_TEXT_LIMIT.bytes) {
-            return { ...about, error: "turn_text_limit", detail: "This turn has opened as much text as it can hold. Work with what is open and say what is left, or continue in a new message." };
-          }
-          // The budget is reserved before any await, so parallel openings in one step cannot exceed it; a failed opening releases it.
-          opened.set(entry.alias, file.size);
-          try {
-            await authorize({ key: file.key, sha256: file.sha256 });
-            const staged = await stageWorkspaceSource(this.env, this.workspace, this.name, row.run_id, snapshot, file, entry.alias, () => authorize());
-            opened.set(entry.alias, staged.size);
-          } catch (e) {
-            opened.delete(entry.alias);
-            return { ...about, error: "open_refused", detail: (e as Error).message.slice(0, 200) };
-          }
-          // PF-07: the bytes are in the workspace now; the (blinded) staging is recorded as staged, and the opening as an opening.
-          await store().recordAgentUse(tenant.userId, tenant.conversationId, { purpose: "think.stage", kind: "staged", sources: [{ key: file.key, sha256: file.sha256 }] })
-            .catch(() => { throw new Error("the use of the product sources could not be recorded"); });
-          await audit("text_staged");
-          return { ...about, path: entry.alias, next: "Read it at this path before relying on it." };
+          const earlier = openings.get(versionId);
+          if (earlier) return { ...await earlier, note: "Already opened in this turn: the same path or document ID." };
+          const opening = open(versionId, options.abortSignal);
+          openings.set(versionId, opening);
+          const result = await opening.catch((e: unknown) => { openings.delete(versionId); throw e; });
+          if ("error" in result) openings.delete(versionId);
+          return result;
         }
       })
     };

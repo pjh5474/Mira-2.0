@@ -26,11 +26,11 @@ Responsibilities:
 - If the Writer blocks on conflicting sources, the proposal shows the blocking conflicts instead of a draft.
 
 **Drafts.**
-- A succeeded run is published once as the user's **personal draft** (kind `draft`, scope `user`), derived from the versions its Writer received (ADR-70; earlier: every conversation source), with the required-content assessment, Writer notes and run identity. Status notice: "Draft for review. Not approved, issued, released or transmitted." (after a formal review decision the notice follows that decision; see [Review and approval](review-and-approval.md)).
+- A succeeded run is published once as the user's **personal draft** (kind `draft`, scope `user`), derived from every conversation source connected when its brief was saved (the proposal's `context`, ADR-70 correction P1; proposals without it: every current conversation source), so it keeps their site and blinding restrictions even when the Writer received fewer files, with the required-content assessment, Writer notes and run identity. Status notice: "Draft for review. Not approved, issued, released or transmitted." (after a formal review decision the notice follows that decision; see [Review and approval](review-and-approval.md)).
 - **Content review** (`draft.review`): a recorded review note. It is explicitly not formal approval.
 - **Read-only text** (`draft.review` or `draft.export`): the draft's visible text of supported DOCX parts; no editable bytes.
 - **Export for review** (`draft.export`): the editable bytes, verified against the registered digest, file name prefixed `DRAFT - `, status header `x-mira-status`; attempts, denials and issuance are audited.
-- **Share with the project** (`draft.share`, owner of the draft): promotes it to the narrowest common scope of its sources (project, or one site); drafts mixing sites are refused.
+- **Share with the project** (`draft.share`, owner of the draft): promotes it to the narrowest common scope of its sources (project, or one site); drafts mixing sites are refused. Because those sources are everything the conversation had connected when the brief was saved, a conversation that touched another site's documents produces drafts that cannot be shared, and one that touched a blinded document produces blinded drafts (deliberate over-restriction, ADR-70 P1). The UI shows the existing refusal message; start a conversation limited to the relevant site for a shareable draft.
 
 ### Required-content contract and draft assessment
 
