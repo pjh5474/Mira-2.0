@@ -157,7 +157,7 @@ The accepted monitoring and issue-management Skills cover general CRA methods fo
 
 ## Company knowledge
 
-Company procedures enter Mira only as registered case sources (ADR-37). A shared company library does not exist. SIM-KESTREL uses fictional documents only. The pinned DOCX reader is expected to omit content-control checkbox states, so Think cannot verify checkbox selections from text reads. Document production outputs DOCX only. XLSX Working Files stay in Think's handoff until ADR-39 is implemented. [SIM-KESTREL procedure](experiments/sim-kestrel-owner-test.md)
+In Studio, company procedures enter Mira only as registered case sources (ADR-37). (Product: the organization's Company Knowledge library exists on `slice-2`, ADR-68; see [Company Knowledge](features/company-knowledge.md).) SIM-KESTREL uses fictional documents only. The pinned DOCX reader is expected to omit content-control checkbox states, so Think cannot verify checkbox selections from text reads. Document production outputs DOCX only. XLSX Working Files stay in Think's handoff until ADR-39 is implemented. [SIM-KESTREL procedure](experiments/sim-kestrel-owner-test.md)
 
 ## Timeline demonstrations
 
@@ -312,7 +312,7 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 ## Slice 2 increment 1: Company Knowledge (2026-12-05; branch `slice-2`, local only, ADR-68)
 
 - **No content search or automatic applicability matching.** Users choose company documents when they start a conversation. Applicability is a stated text, and the agents interpret it.
-- **Company documents reach the Judge only through a later review workflow.** The Slice 2 review and approval workflow is not built yet.
+- **Company documents do not reach a Product Judge yet.** The human formal review workflow exists (ADR-69); Judge-assisted review is sequenced after knowledge discovery and the Follow-up Letter quality comparison.
 - **Sources are fixed when a conversation starts.** A new SOP version does not update existing conversations, which stay pinned to the version they selected.
 - **The local preview is not Cloudflare.** It uses in-memory storage and local identities, and Think and the Writer are unavailable. It is for browsing and workflow checks only.
 
@@ -324,5 +324,5 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **Queues have no reviewer assignment or paging.** Any Reviewer/QA who can read a version may decide it; a queue shows at most 200 requests, open ones first.
 - **No notifications.** Requests appear in My Workspace and the project's Reviews tab only.
 - **Approval does not prove completeness.** It records a Reviewer/QA decision on one exact version, not a verification that the document is complete or correct.
-- **Slice 2 has developer verification only.** No independent review or owner browser acceptance of either increment has been made, and nothing is deployed.
+- **Verification status.** The review workflow is independently verified at `73be49c` (PASS: pending visibility, approval status consistency, approved-version restriction, synthetic DOCX preview). Company Knowledge's stale-picker and date corrections are independently verified. Owner browser acceptance and deployed Product acceptance remain open; nothing is deployed.
 - **Document discovery is still manual.** Users choose documents for a conversation. Agent-driven discovery (ADR-69, decision 1) is the intended direction and is not built.

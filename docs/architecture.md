@@ -81,9 +81,9 @@ Adopt mature libraries, native SDK capabilities and appropriately licensed Skill
 
 For high-fidelity DOCX work, Think authors an evidence-grounded production brief. Studio records the exact brief and source digests in the case. The owner reviews the brief and confirms the existing Writer reservation in the separately authorized Claude mode. Claude Code uses the generic document task and adopted Document Skills to preserve the template, produce editable files, render them and record production findings. In a later Think turn, the same case can retrieve the result, read the produced Word body through the bounded reader when enabled, and propose a revision from the exact earlier draft. Visual verification and clinical content review have independent acceptance criteria. [Document production procedure](experiments/document-production-owner-test.md)
 
-### Product Foundation (approved 2026-12-04; slice 1 implemented; closure corrections (ADR-63) pending targeted verification)
+### Product Foundation (approved 2026-12-04; Slice 1 independently verified at `1406664`, not deployed; Slice 2 on branch `slice-2`)
 
-Status and verification: [slice 1 checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md), [review corrections](research/product-foundation-slice-1-review-corrections-2026-12-04.md) (ADR-62). Not deployed; the points below describe implemented behaviour unless marked as recorded direction.
+Current feature status, verification and frontend integration: [docs/features](features/README.md) (the authoritative status reference). Slice 1 history: [checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md), [review corrections](research/product-foundation-slice-1-review-corrections-2026-12-04.md) (ADR-62 to ADR-67; all nineteen findings independently closed). Not deployed; the points below describe implemented behaviour unless marked as recorded direction.
 
 The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays the developer and evaluation environment with its own tokens. [Plan](research/product-foundation-implementation-plan.md) · [ADR-58](decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)
 
@@ -132,7 +132,18 @@ The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays t
 
 ### Roadmap
 
-**Current (2026-12-04):** Core System readiness is closed (ADR-57) and development has moved to Product Foundation vertical slices: slice 1 document production (implemented, review and acceptance pending), slice 2 document review, revision and Company Knowledge, slice 3 project operations and operational records, then My IRB and Institution Knowledge and Enterprise Connectivity, each extending the shared foundation (ADR-60). [Checkpoint and roadmap](research/product-foundation-slice-1-checkpoint-2026-12-04.md#roadmap). The paragraphs below record the earlier roadmap states.
+**Current development sequence (owner, 2026-12-05, after the [independent product and architecture assessment](reviews/2026-12-05-independent-product-architecture-assessment.md)):** keep the architecture; prioritize practical agent intelligence and end-to-end CRA task completion over further workflow machinery.
+
+1. Agent-driven Knowledge Discovery (Think finds and reads accessible Project and Company Knowledge; manual selection optional).
+2. Product-specific Think instructions.
+3. A practical synthetic Follow-up Letter production and quality comparison with a general-purpose AI (separately authorized paid run).
+4. Judge-assisted review.
+5. Finding-level decisions, authorized revision and re-review.
+6. Release.
+
+Monitoring Companion, Contact Log, Tasks and Issues, IRB Watch and connectors stay planned. Status per feature: [docs/features](features/README.md).
+
+**Earlier (2026-12-04):** Core System readiness is closed (ADR-57) and development has moved to Product Foundation vertical slices: slice 1 document production (implemented, review and acceptance pending), slice 2 document review, revision and Company Knowledge, slice 3 project operations and operational records, then My IRB and Institution Knowledge and Enterprise Connectivity, each extending the shared foundation (ADR-60). [Checkpoint and roadmap](research/product-foundation-slice-1-checkpoint-2026-12-04.md#roadmap). The paragraphs below record the earlier roadmap states.
 
 Agent-authored Skills passed the local and live owner demonstrations. The SIM-LINDEN document-production engineering milestone is closed. The current priority is clinical workflow knowledge and company SOP integration, followed by:
 
@@ -224,7 +235,7 @@ Placement follows the existing roadmap: initial structured citation support is c
   - Requests appear in My Workspace and in the project's Reviews queue, filtered by what each viewer may read.
   - A Reviewer/QA (`draft.approve`) who is not the requester or the author decides once: approved, which is approval of that exact version and not release, or changes requested, with a reason.
   - OrganizationStore schema v6 holds both: added columns plus the `review_requests` table.
-  - After the independent review (ADR-69 decision 2a): queues list open requests first and apply their limit after the read check; a version's status notice follows its own formal review decision.
+  - After the independent review (ADR-69 decisions 2a and 2b): queues list open requests first and apply their limit after the read check; a version's status notice follows its own formal review decision; an approved version takes no ordinary new request. Independently verified at `73be49c` (PASS; review workflow closed).
 - **Feature documentation:** the as-built behaviour, frontend integration and status of every feature are in [docs/features](features/README.md).
 - **Direction (owner, 2026-12-05).**
   - Manual document selection and explicit task-role assignment are interim mechanisms.

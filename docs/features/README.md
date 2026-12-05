@@ -7,7 +7,7 @@ This is the living reference for what Mira does: each feature's CRA workflow, as
 
 It does **not** replace the authoritative records. Decisions live in [decisions.md](../decisions.md) (ADRs), the system design in [architecture.md](../architecture.md), the product plan in the [Product Foundation implementation plan](../research/product-foundation-implementation-plan.md), current status and next steps in the [handoff](../handoff.md), and known gaps in [limitations.md](../limitations.md). Feature pages link to them rather than repeat them. When a feature page and an ADR disagree, the ADR governs and the feature page is corrected.
 
-Last reviewed against the code: 2026-12-05, branch `slice-2` (after the review-workflow corrections, commit `2af24dd`).
+Last reviewed against the code: 2026-12-05, branch `slice-2` at `73be49c`.
 
 ## How to read the status columns
 
@@ -50,12 +50,13 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Company Knowledge (SOPs, working files, templates) | [Company Knowledge](company-knowledge.md) | Product | Developer verified; owner accepted the review of the increment; stale-picker and date corrections independently verified |
 | Private conversations with the Mira Assistant (Think) | [Conversations and Think](conversations-and-think.md) | Product | Slice 1: independently verified; Think not exercised in the local preview |
 | Reader (original documents for Think) | [Conversations and Think](conversations-and-think.md) | Product (inside conversations) | Core: Cloudflare runtime verified (SIM-DAL); product path: independently verified |
-| Knowledge discovery and contextual document roles | [Conversations and Think](conversations-and-think.md#agent-driven-knowledge-discovery-planned) | Planned (manual selection is the interim mechanism) | — |
+| Knowledge discovery and contextual document roles | [Conversations and Think](conversations-and-think.md#agent-driven-knowledge-discovery-planned) | Planned, **next priority** (proposal pending owner decisions; manual selection is the interim mechanism) | — |
+| Product-specific Think instructions | [Conversations and Think](conversations-and-think.md#agent-driven-knowledge-discovery-planned) | Planned, next priority (Product turns still use the Studio workspace prompt) | — |
 | Document production (proposal, execution approval, Writer) | [Document production](document-production.md) | Product | Slice 1: independently verified; paid Writer checks in Product not yet authorized |
 | Required-content contract and draft assessment | [Document production](document-production.md#required-content-contract-and-draft-assessment) | Product | Slice 1: independently verified |
 | Drafts: content review record, read-only text, export, sharing | [Document production](document-production.md#functional-specification-as-built) | Product | Slice 1: independently verified |
-| Review requests, review queues, human formal approval | [Review and approval](review-and-approval.md) | Product | Developer verified; independent review: design sound, two findings corrected in `2af24dd`; no new request on an approved version (ADR-69 decision 2b); owner accepted the corrections as developer-completed; independent re-verification and owner acceptance pending |
-| Judge-assisted review | [Review and approval](review-and-approval.md#judge-assisted-review) | Core only (Studio) | Core: paid model verified on synthetic cases (S1, S4); product integration not started (awaits an independent product and architecture assessment) |
+| Review requests, review queues, human formal approval | [Review and approval](review-and-approval.md) | Product | **Independently verified** at `73be49c` (PASS; all four items closed: pending visibility, approval status consistency, approved-version restriction, synthetic DOCX preview). Owner browser acceptance and deployed acceptance pending |
+| Judge-assisted review | [Review and approval](review-and-approval.md#judge-assisted-review) | Core only (Studio) | Core: paid model verified on synthetic cases (S1, S4); product integration not started (sequenced 4th, after discovery, Product Think and the letter comparison) |
 | Finding-level decisions, revision, re-review | [Review and approval](review-and-approval.md#finding-level-decisions-revision-and-re-review) | Core only (Studio) | Core: S4 evidence; product integration not started |
 | Release (issuance, transmission) | [Review and approval](review-and-approval.md#release) | Planned | — |
 | Contact Log, Communications | [Operational records](operational-records.md) | Planned (Slice 3) | — |
@@ -72,6 +73,17 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Local synthetic preview | [Local preview](#local-synthetic-preview) | Development aid | Developer verified (HTTP); not yet clicked through by the owner |
 
 **Monitoring Companion** (owner decision 2026-12-05) is a planned workflow-oriented feature group, not a separate agent or subsystem: monitoring preparation, visit support, MVR and Follow-up Letter production, findings and issue management, follow-up action tracking and next-visit preparation, reusing Knowledge, Conversation, Document Production, Review, Contact Log and Task/Issue capabilities. Scope to be set through CRA workflow simulations; see [Operational records](operational-records.md#monitoring-companion-planned-feature-group).
+
+## Development sequence (owner, 2026-12-05)
+
+After the [independent product and architecture assessment](../reviews/2026-12-05-independent-product-architecture-assessment.md) (advisory): keep the architecture and put practical agent intelligence and end-to-end CRA task completion before more workflow machinery.
+
+1. Agent-driven Knowledge Discovery (Think finds and reads accessible Project and Company Knowledge; manual selection optional).
+2. Product-specific Think instructions.
+3. A practical synthetic Follow-up Letter production and quality comparison with a general-purpose AI (separately authorized paid run).
+4. Judge-assisted review.
+5. Finding-level decisions, authorized revision and re-review.
+6. Release.
 
 ## Product direction that applies to every feature
 

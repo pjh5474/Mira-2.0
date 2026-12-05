@@ -35,6 +35,20 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 ## Next session
 
+**Resume point (2026-12-05, later): review workflow independently closed; development sequence revised.**
+
+- **Review workflow closed.** The targeted independent verification of `73be49c` returned PASS (58/58 Product checks, TypeScript, lifecycle probes, local DOM walkthrough). Closed: pending review visibility, approval status consistency, approved-version review restriction, synthetic DOCX preview. Owner browser acceptance and deployed Product acceptance remain separate.
+- **Independent product and architecture assessment** (advisory): [report](reviews/2026-12-05-independent-product-architecture-assessment.md). Accepted central conclusion: keep the architecture; next priority is practical agent intelligence and end-to-end CRA task completion.
+- **Approved sequence:**
+  1. Agent-driven Knowledge Discovery (Think finds and reads accessible Project and Company Knowledge; manual selection optional).
+  2. Product-specific Think instructions.
+  3. A practical synthetic Follow-up Letter production and quality comparison with a general-purpose AI (separately authorized paid run).
+  4. Judge-assisted review.
+  5. Finding-level decisions, authorized revision and re-review.
+  6. Release.
+- **Next action:** owner decisions on the knowledge-discovery implementation proposal (designation semantics, drafts in discovery, per-conversation source cap, audit level), then implementation on `slice-2`. No Judge integration or new workflow machinery.
+- Current feature status: [docs/features](features/README.md). `main` stays at `e950981`.
+
 **Resume point (2026-12-05, end-of-day checkpoint): Slice 2 in development on branch `slice-2`; Slice 1 company deployment pending.**
 
 **Slice 1 (`main`).**
@@ -89,7 +103,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 
 **Next development session.**
 - **Owner status (2026-12-05):** the corrections and feature documentation are accepted as developer-completed work, pending independent verification and owner acceptance. ADR-69 decision 2b (no new request on an approved version) is implemented after them, with a regression test (`test:product` 58/58).
-- **Before Judge-assisted review starts:** an independent product and architecture assessment (owner: Grok), then an owner discussion of its CRA workflow and acceptance scenario. Do not begin implementation before that.
+- **Before Judge-assisted review starts:** superseded by the revised sequence above (Judge-assisted review is fourth).
 - **Monitoring Companion** is recorded as a planned feature group (ADR-69; [feature documentation](features/operational-records.md#monitoring-companion-planned-feature-group)); not scheduled.
 - **The next increment:** Judge-assisted review of registered drafts. A review request starts the ADR-57 Judge path on the pinned draft version, and the agent identifies the relevant Company Knowledge itself; the CRA does not assign reference-document roles.
 - **Then:** finding-level decisions, authorized revision, re-review and release (plan §10, Slice 2).

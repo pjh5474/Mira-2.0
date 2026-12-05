@@ -433,8 +433,8 @@ None of these is changed by this plan. They determine what slice 1 must add alon
 - Done:
   - Knowledge › Company (ADR-68);
   - review requests, queues and human formal approval (ADR-69).
-- Next: Judge-assisted review of registered drafts, with agent-identified Company Knowledge.
-- Then: finding-level decisions, revision, re-review and release.
+- Review workflow independently verified at `73be49c` (PASS).
+- Revised sequence (owner, 2026-12-05, after the independent product and architecture assessment): agent-driven knowledge discovery; Product Think instructions; a synthetic Follow-up Letter quality comparison; then Judge-assisted review; finding-level decisions, revision and re-review; release.
 - Owner direction (ADR-69): document discovery and task roles become agent-driven, and manual selection is optional.
 
 ### Slice 3: Open items, commitments and monitoring preparation
