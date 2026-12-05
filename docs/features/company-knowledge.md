@@ -1,0 +1,57 @@
+# Company Knowledge (SOPs, working files, templates)
+
+**Status.** Product (Slice 2 increment 1, branch `slice-2`). Developer verified. The owner accepted the review of this increment; the stale-picker and calendar-date corrections (`a317c38`) are independently verified. Not deployed.
+
+**Decisions.** [ADR-68](../decisions.md#adr-68-slice-2-increment-1-company-knowledge-library-2026-12-05) (including §4a: current version in the picker, historical versions stay readable), [ADR-57](../decisions.md#adr-57-s4-final-disposition-core-system-readiness-closure-and-product-foundation-transition-owner-decisions-2026-12-04) §1 (Company Knowledge adopted for the tested uploaded-document Judge path), [ADR-69](../decisions.md#adr-69-slice-2-increment-2-formal-review-requests-and-queues-and-the-agent-driven-knowledge-direction-2026-12-05) decision 1 (agent-driven discovery). Plan [§7](../research/product-foundation-implementation-plan.md#7-knowledge-domains-and-shared-context). Limitations: [Slice 2 increment 1](../limitations.md#slice-2-increment-1-company-knowledge-2026-12-05-branch-slice-2-local-only-adr-68).
+
+## Purpose and CRA workflow
+
+A CRO's SOPs, working files (checklists, trackers) and company templates define how monitoring work must be done and what a letter or report must contain. A CRA drafting a follow-up letter, or a reviewer checking one, needs the version in force, with its applicability, and needs the agent to apply it.
+
+- **Admin / Owner** registers documents, adds new versions with an effective date and change note, retires or restores documents.
+- **Every organization member** reads Company Knowledge (it is never blinded or site-scoped).
+- **CRA / PM** use it in work: today by ticking the current version when starting a conversation; in the intended workflow the agent finds and applies the relevant documents itself (see [Conversations and Think](conversations-and-think.md#agent-driven-knowledge-discovery-planned)).
+
+Workflow simulation (follow-up letter): the CRA starts a conversation with the visit notes and SOP-MON-01; Think reads the SOP's requirements (send within 7 working days, every action with owner and due date) and the Writer drafts the letter against them. In review, SOP-MON-01 is the standard a Reviewer/QA (and later the Judge) checks the letter against.
+
+## Functional specification (as built)
+
+- **Kinds:** `sop`, `working_file`, `template`. Organization scope, domain `company`, no project.
+- **Per document:** title, kind, applicability statement (free text; the agents interpret it), retired flag.
+- **Per version:** immutable bytes and digest (same upload path and limits as project documents), sequence, optional effective date (a real calendar date, `YYYY-MM-DD`; `2026-02-30` is refused), optional change note.
+- **Manage** (`knowledge.manage`: owner, admin): register, add version, retire / restore. Each is an organization-level audit event.
+- **Use in a conversation:** the picker offers the current version of each non-retired company document. Selecting a non-current version (a stale page) is refused with 409 and a refresh instruction. Once selected, it is an ordinary conversation source pinned by version, labelled for Think's source catalog and the Writer's brief with kind, title, version, effective date and applicability (a company template is staged as a template).
+- **Retiring** stops new selection only; conversations that pinned a version keep it. Historical versions stay readable and downloadable.
+
+Not built: content search, automatic applicability matching, notification of new versions, agent-driven discovery, use in formal review (the Judge path on registered drafts is the next increment).
+
+## How it works
+
+- API: `/orgs/<org>/knowledge` routes in `handleProduct` (`src/product/api.ts`), `effectiveDate`, the shared `store` upload helper.
+- Store: `canManageKnowledge`, `registerKnowledge`, `addKnowledgeVersion`, `retireKnowledge`, `listKnowledge`, and `createConversation` (current-version check) in `OrganizationStore`; `knowledgeLabel` / `KIND_LABEL` produce the label passed to Think and the Writer.
+- Schema v6 (unreleased, `slice-2` only): `documents.applicability`, `documents.retired_at`, `versions.effective_from`, `versions.change_note`. No new tables.
+- Tests: "Company Knowledge ..." tests in `scripts/test-product.mjs`.
+
+## Frontend integration
+
+| Where | Element / action | API | Who |
+|---|---|---|---|
+| Sidebar "Knowledge › 회사 지식" → `#/knowledge` (`knowledgeView`) | grouped by kind (SOP / 작업 파일 / 회사 양식); per document: title, kind pill, "폐기됨" if retired, applicability; version table (v<seq>, "현행" on the current one, file link, digest prefix, effective date, change note, registered date) | `GET /orgs/<org>/knowledge` | every member |
+| | file link: download that version | `GET /orgs/<org>/versions/<v>/content` | every member |
+| | "새 버전 등록": file, effective date, change note | `PUT /orgs/<org>/knowledge/<docId>/versions?name&effectiveFrom&note` | `manage` true |
+| | "폐기" / "다시 사용" | `POST /orgs/<org>/knowledge/<docId>/retire` `{retired}` | `manage` true |
+| | "회사 지식 등록": file, title, kind, applicability, effective date | `PUT /orgs/<org>/knowledge?name&title&kind&applicability&effectiveFrom` | `manage` true |
+| Project › Monitoring › "새 대화" (`monitoringTab`) | "회사 지식 (SOP · 작업 파일 · 회사 양식)" checkboxes with kind, version, effective date | `POST /orgs/<org>/projects/<p>/conversations` `{title, versionIds}` | `assistant.use` |
+| | on 409 with a refresh instruction: "목록 새로 고침" button | reloads the view | |
+
+Empty state: "아직 등록된 회사 지식이 없습니다."
+
+## Usage
+
+Local preview: sign in as **Admin** and open 회사 지식 to see SOP-MON-01 and the action-item checklist, add a version or retire one. As **CRA**, open SYN-101 › Monitoring and see the company documents offered for a new conversation.
+
+## Requirements for a redesign
+
+- Keep: browsing by kind with applicability, version history (current marker, effective date, change note, digest) and downloads; registration, new versions, retire and restore for managers.
+- Keep the ability to direct the agent to specific company documents, but do not make manual selection the primary path: the intended experience is that the agent discovers applicable Company Knowledge itself.
+- Keep the stale-selection refusal recoverable (refresh), and never present a historical version as unavailable for appropriate clinical contexts.

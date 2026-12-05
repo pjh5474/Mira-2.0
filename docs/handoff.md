@@ -52,13 +52,16 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 | `a317c38` | Stale-picker refusal with a refresh instruction; impossible calendar dates refused |
 | `bac5346` | Review requests, review queues (My Workspace, project Reviews tab) and human formal approval or changes requested by Reviewer/QA |
 | `05b4ac5` | Formal review documentation (ADR-69, including the agent-driven knowledge direction) |
+| `2af24dd` | Review workflow corrections after the independent review: open requests first, limit after filtering; version-specific approval notice; synthetic DOCX preview draft (ADR-69 decision 2a) |
+| docs after `2af24dd` | Living feature documentation in [docs/features](features/README.md); maintenance rule in AGENTS.md |
 
 - **Developer verification only**, at `bac5346`:
   - `test:product` 56/56, full `test:think-rt` 96/96, shim 94/94, Reader 29/29;
   - unit, think-safety, accounting, dev-loop, s3-contracts and studio-client pass;
   - `tsc` and the dry-run `check` pass.
   This is **not independent acceptance**: no independent review of Slice 2 has been made.
-- The owner accepted the Company Knowledge review (the basis for `a317c38`). The review workflow (`bac5346`) has had no owner or independent review.
+- The owner accepted the Company Knowledge review (the basis for `a317c38`); the stale-picker and calendar-date corrections are independently verified.
+- The review workflow (`bac5346`) had an independent review: design sound, two material findings (pending work hidden from queues; contradictory "Not approved" notice on approved versions). Both are corrected in `2af24dd` with regression tests that fail on the previous code. Developer verification of `2af24dd`: `test:product` 58/58, `test:unit` 51/51, `tsc` and the dry-run `check` pass; the preview was exercised over HTTP (queue, read-only DOCX text, approval, notice, export header). Independent re-verification and owner browser acceptance are pending.
 - Schema v6 (added columns plus `review_requests`) exists only on `slice-2`.
 - **Remaining limitations:** [limitations](limitations.md), the two Slice 2 sections. In short:
   - document selection is manual;
@@ -70,7 +73,8 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 **Local browser preview (synthetic data, in memory, 127.0.0.1 only).**
 - Run `npm run product:preview` and open `http://127.0.0.1:8788/preview` (`--port N` to change the port).
 - Pick a synthetic user: Owner, Admin, PM, CRA or Reviewer/QA.
-- The seed includes Company Knowledge and a shared draft with an open review request.
+- The seed includes Company Knowledge and a shared synthetic DOCX follow-up letter with an open review request (one action item deliberately lacks the due date SOP-MON-01 requires).
+- Feature-by-feature preview instructions: [docs/features](features/README.md#local-synthetic-preview).
 - Think and the Writer are stubbed (`product-echo`).
 - Checked over HTTP only; not yet clicked through by the owner.
 
@@ -84,6 +88,7 @@ Current Skill authoring starts from explicit natural-language feedback. The owne
 - Formal approval applies to one exact registered document version (id and digest) and is distinct from release, issuance or transmission (ADR-69, decision 2).
 
 **Next development session.**
+- **Before it starts:** discuss with the owner the intended CRA workflow and acceptance scenario for Judge-assisted review (owner instruction 2026-12-05). Do not begin implementation before that.
 - **The next increment:** Judge-assisted review of registered drafts. A review request starts the ADR-57 Judge path on the pinned draft version, and the agent identifies the relevant Company Knowledge itself; the CRA does not assign reference-document roles.
 - **Then:** finding-level decisions, authorized revision, re-review and release (plan §10, Slice 2).
 - **Separate pending track:** company Cloudflare deployment of Slice 1 and owner browser acceptance (each step separately authorized).

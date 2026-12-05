@@ -1,0 +1,113 @@
+# Mira feature documentation
+
+This is the living reference for what Mira does: each feature's CRA workflow, as-built behaviour, frontend integration, code and status. It exists so that:
+- the owner can see what has been built, how to use it and what remains planned;
+- a future UI/UX redesign (with a design specialist) keeps every capability, interaction and API contract, while being free to change layout and visual design;
+- development sessions keep one current picture of the product instead of reconstructing it from ADRs and handoff notes.
+
+It does **not** replace the authoritative records. Decisions live in [decisions.md](../decisions.md) (ADRs), the system design in [architecture.md](../architecture.md), the product plan in the [Product Foundation implementation plan](../research/product-foundation-implementation-plan.md), current status and next steps in the [handoff](../handoff.md), and known gaps in [limitations.md](../limitations.md). Feature pages link to them rather than repeat them. When a feature page and an ADR disagree, the ADR governs and the feature page is corrected.
+
+Last reviewed against the code: 2026-12-05, branch `slice-2` (after the review-workflow corrections, commit `2af24dd`).
+
+## How to read the status columns
+
+**Implementation status** (what exists in code):
+
+| Label | Meaning |
+|---|---|
+| **Product** | Implemented and connected to the product frontend (`/app`). |
+| **Product (backend only)** | Implemented in the product API and store, but no frontend control calls it yet. |
+| **Partial** | Some of the intended capability exists in the product; the rest is planned. |
+| **Core only** | Implemented in Mira's core system (Studio, case engine, Skills, utilities) but not integrated into the product. |
+| **Planned** | Approved direction or backlog; no implementation. Nothing on such a page describes as-built behaviour. |
+| **Restricted** | Implemented but intentionally limited or kept out of the product (for example Studio, developer-only routes). |
+
+**Verification and acceptance status** is kept separate, because implementation is not acceptance (AGENTS.md, "Evidence and Accountability"):
+
+| Label | Meaning |
+|---|---|
+| **Developer verified** | Local automated tests and checks by the implementing developer (`npm run test:product` etc.). Not independent. |
+| **Independently verified** | An independent review verified the implementation or its corrections. |
+| **Owner accepted** | The owner accepted the behaviour (as a reviewer of the design, in the browser, or as a CRA user; the page says which). |
+| **Deployed** | Running in a Cloudflare environment. Nothing in the Product Foundation is deployed yet. |
+
+Real clinical data and production use are not authorized for any feature ([ADR-57](../decisions.md#adr-57-s4-final-disposition-core-system-readiness-closure-and-product-foundation-transition-owner-decisions-2026-12-04)).
+
+## Feature inventory
+
+Branch context: Slice 1 is on `main` (independently verified at `1406664`, not deployed). Slice 2 work is on `slice-2` only.
+
+| Feature | Page | Implementation | Verification / acceptance |
+|---|---|---|---|
+| Sign-in (Cloudflare Access), Mira user identity | [Identity and organization](identity-and-organization.md) | Product | Slice 1: independently verified; not deployed |
+| Organizations, invitations, organization members | [Identity and organization](identity-and-organization.md) | Product | Slice 1: independently verified |
+| Roles and permissions (organization and project), default deny | [Identity and organization](identity-and-organization.md) | Product | Slice 1: independently verified; `draft.approve` (Slice 2): developer verified |
+| Unblinding authority and unblinded access | [Identity and organization](identity-and-organization.md) | Partial (granting is in the UI; owner delegation is backend only) | Slice 1: independently verified |
+| Usage and audit views; organization export | [Identity and organization](identity-and-organization.md) | Product (organization views); backend only (project views, export) | Slice 1: independently verified |
+| Platform operator administration | [Identity and organization](identity-and-organization.md) | Restricted (admin token routes, no UI) | Slice 1: independently verified |
+| Projects, study sites, team, site assignment; institution list | [Projects, sites and team](projects-sites-and-team.md) | Product | Slice 1: independently verified |
+| Project document registry and immutable versions | [Project documents](project-documents.md) | Product | Slice 1: independently verified |
+| Company Knowledge (SOPs, working files, templates) | [Company Knowledge](company-knowledge.md) | Product | Developer verified; owner accepted the review of the increment; stale-picker and date corrections independently verified |
+| Private conversations with the Mira Assistant (Think) | [Conversations and Think](conversations-and-think.md) | Product | Slice 1: independently verified; Think not exercised in the local preview |
+| Reader (original documents for Think) | [Conversations and Think](conversations-and-think.md) | Product (inside conversations) | Core: Cloudflare runtime verified (SIM-DAL); product path: independently verified |
+| Knowledge discovery and contextual document roles | [Conversations and Think](conversations-and-think.md#agent-driven-knowledge-discovery-planned) | Planned (manual selection is the interim mechanism) | — |
+| Document production (proposal, execution approval, Writer) | [Document production](document-production.md) | Product | Slice 1: independently verified; paid Writer checks in Product not yet authorized |
+| Required-content contract and draft assessment | [Document production](document-production.md#required-content-contract-and-draft-assessment) | Product | Slice 1: independently verified |
+| Drafts: content review record, read-only text, export, sharing | [Document production](document-production.md#functional-specification-as-built) | Product | Slice 1: independently verified |
+| Review requests, review queues, human formal approval | [Review and approval](review-and-approval.md) | Product | Developer verified; independent review: design sound, two findings corrected in `2af24dd` (re-verification pending) |
+| Judge-assisted review | [Review and approval](review-and-approval.md#judge-assisted-review) | Core only (Studio) | Core: paid model verified on synthetic cases (S1, S4); product integration not started |
+| Finding-level decisions, revision, re-review | [Review and approval](review-and-approval.md#finding-level-decisions-revision-and-re-review) | Core only (Studio) | Core: S4 evidence; product integration not started |
+| Release (issuance, transmission) | [Review and approval](review-and-approval.md#release) | Planned | — |
+| Contact Log, Communications | [Operational records](operational-records.md) | Planned (Slice 3) | — |
+| Tasks and Issues, open items and commitments | [Operational records](operational-records.md) | Planned (Slice 3) | — |
+| Monitoring preparation (prior open items, pre-visit pack) | [Operational records](operational-records.md#monitoring-preparation) | Planned (Slice 3) | — |
+| Calendar, Portfolio, Timeline section | [Operational records](operational-records.md) | Planned | — |
+| Clinical Toolkit: Document Timeline | [Clinical Toolkit](clinical-toolkit.md) | Core only (Studio, echo extraction) | Core: echo Cloudflare runtime verified; Think Timeline demonstration PASS |
+| Clinical Toolkit: other utilities (backlog) | [Clinical Toolkit](clinical-toolkit.md) | Planned | — |
+| Clinical and document Skills; agent-authored Skills | [Clinical Toolkit](clinical-toolkit.md#as-built-core) | Core only (Skills are used by Think, Writer and Judge; authoring is Studio only) | Core: live owner PASS for agent-authored Skills |
+| IRB Watch integration, My IRB, Institution Knowledge | [IRB Watch and connectivity](irb-watch-and-connectivity.md) | Planned (ADR-59) | — |
+| Enterprise connectivity (NAS, email, EDC) | [IRB Watch and connectivity](irb-watch-and-connectivity.md#enterprise-connectivity-planned) | Planned | — |
+| Studio (developer and evaluation environment) | [Studio and platform](studio-and-platform.md) | Restricted (never a product route) | Core: Cloudflare runtime verified |
+| Execution gates, budgets and accounting | [Studio and platform](studio-and-platform.md#execution-gates-budgets-and-accounting-shared) | Product (shared contract) | Independently verified (Slice 1) |
+| Local synthetic preview | [Local preview](#local-synthetic-preview) | Development aid | Developer verified (HTTP); not yet clicked through by the owner |
+
+"Monitoring Companion", if used to mean an assistant that prepares and follows up monitoring visits, is not a defined feature in the repository. Its closest approved scope is Slice 3 monitoring preparation and open items; see [Operational records](operational-records.md#monitoring-preparation).
+
+## Product direction that applies to every feature
+
+These are owner decisions; each feature page applies them. Sources: [AGENTS.md principles](../../AGENTS.md#principles), [ADR-50](../decisions.md#adr-50-native-capability-first-and-capability-based-architecture), [ADR-53](../decisions.md#adr-53-product-design-track-alignment-and-target-entity-model), [ADR-54](../decisions.md#adr-54-product-feature-development-and-acceptance-model-owner-decision-2026-12-03), [ADR-65](../decisions.md#adr-65-slice-1-simplification-first-corrections-2026-12-05), [ADR-69](../decisions.md#adr-69-slice-2-increment-2-formal-review-requests-and-queues-and-the-agent-driven-knowledge-direction-2026-12-05).
+- **Practical CRA and PM workflows first.** Features are designed from realistic clinical workflow simulations (visit follow-up, review before issue, open items), and accepted by the owner as a CRA user, not by test counts.
+- **Compose three capabilities.** Think (project intelligence), Judge (independent review) and the Claude Harness (document execution) with authorized project context. No feature-specific agent, runtime or workflow engine.
+- **Agents reason; software controls.** Agents interpret documents, applicability and evidence. Deterministic code handles authorization, scope, version pinning, approvals, lifecycle, audit and budgets. No deterministic clinical-interpretation engines.
+- **Agent-driven knowledge, manual selection optional.** Users should be able to delegate a task conversationally; the agent discovers and inspects authorized knowledge and decides each document's task-specific role. Picking documents and assigning roles by hand is an interim mechanism that stays as an option.
+- **Four approvals are never merged.** Run (execution) approval, content review, formal approval and external release are separate acts by permitted people. AI review is not approval; approval is not release.
+- **Simplicity and proportionality.** Reuse the Product Foundation contracts (registry, authorization, conversation sources, execution, accounting, audit). Simplify or restrict before adding defensive logic.
+
+## Shared contracts (used by every product feature)
+
+A redesigned frontend must respect these; they are enforced on the server, so the UI can only hide or show controls, never grant access.
+- **One API surface.** Every product call is `/api/app/...` with a verified Cloudflare Access identity (`cf-access-jwt-assertion`). State-changing requests must carry the header `x-mira-app: 1`. Responses are JSON with `error` (and sometimes `reason`) on failure. Code: `handleProduct` in `src/product/api.ts`.
+- **Organization-scoped routes.** Content lives under `/api/app/orgs/<orgId>/...`. The organization's Durable Object (`OrganizationStore`, `src/product/organization.ts`) decides every content operation from its own records; the Worker only authenticates and forwards.
+- **Not found vs denied.** Content the caller may not read is answered 404 ("not found"), so existence is not revealed. 403 means the caller can see the object but may not perform the action. 409 means the state does not allow it (for example, a stale version or a request that is no longer open).
+- **Version identity.** Every document version is immutable, identified by id and SHA-256, and stored under `org/<orgId>/d/<docId>/<versionId>/<name>` in R2. Work pins versions; approvals bind to the exact version and digest.
+- **Audit.** Every material act is an audit event (actor, action, project, target, detail). Code: `#audit` in `OrganizationStore`; views: `auditLog`.
+- **Frontend.** One single-page script, `src/product/app.js.txt` (Korean UI), served by `src/product/static.ts` at `/app`. Hash routes: `#/` (My Workspace), `#/p/<projectId>/<tab>`, `#/c/<conversationId>`, `#/d/<versionId>`, `#/knowledge`, `#/institutions`, `#/admin/members|usage|audit`.
+
+## Local synthetic preview
+
+`npm run product:preview` runs the real Worker under the Node shim with synthetic seed data, in memory, on `127.0.0.1` only (`scripts/product-preview.mjs`). Open `http://127.0.0.1:8788/preview` and choose a synthetic user: Owner, Admin, PM, CRA (site 01) or Reviewer/QA. `--port N` changes the port.
+
+Seeded: one organization ("Synthetic CRO (preview)"), project SYN-101 with sites 01 and 02, a Monitoring Plan and site 01 visit notes, two Company Knowledge documents (SOP-MON-01 and an action-item checklist working file), and a **shared draft DOCX follow-up letter** (site 01, visit 2) with an **open formal review request**. The letter deliberately contains ordinary review points (one action item has no due date although SOP-MON-01 requires one) so the Reviewer/QA can approve or request changes.
+
+Limits: Think and the Writer are stubbed (`product-echo`), so the assistant does not answer and no new drafts are produced; storage is in memory and lost on exit; identities are local stand-ins, not Cloudflare Access. It is a development aid, not a deployment.
+
+## Keeping this documentation current
+
+A feature increment is **not complete** until its feature page reflects the implementation. Update the relevant page in the same change (or the same session) when:
+- a feature is implemented or extended, or its behaviour changes;
+- a frontend interaction, route or API contract is added or changed;
+- a capability is restricted, removed or deferred;
+- verification or acceptance status changes (record which review and which commit);
+- a product workflow decision is made or revised (link the ADR).
+
+Keep it proportional: Markdown only, link to ADRs and plans instead of copying them, cite stable file paths and symbol names (not line numbers), and do not document internal helpers or describe planned behaviour as built. This rule is recorded in [AGENTS.md](../../AGENTS.md#working-conventions).

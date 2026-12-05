@@ -1231,6 +1231,12 @@ No new authorization subsystem. Studio behaviour unchanged. Published Product dr
 4. **Audit.** `review.request`, `review.approved`, `review.changes_requested` and `review.withdrawn` are project audit events whose target is the version. The organization export includes requests on versions the exporting owner can read.
 5. **Schema.** The same unreleased v6 step adds the `review_requests` table. v6 exists only on `slice-2`.
 
+**Decision 2a: corrections after the independent review (2026-12-05).** The independent review confirmed the design and raised two material findings, corrected in `2af24dd`:
+1. **Pending work stays visible.** A queue is an operational workspace, not a history list. Open requests come first; the display limit (200) is applied only after the version read check and queue eligibility, so newer closed or unreadable requests cannot hide actionable open requests. The full history of one version stays on the draft. The same queries and authorization are reused; no new queue subsystem.
+2. **Consistent approval status.** Point 2 above ("the draft keeps its draft notice") is superseded: the unconditional "Not approved" notice contradicted an approved version. The notice (draft page, read-only text, export header) now follows the version's own latest formal review decision for its exact digest: approved ("Formally approved (this exact version). Not released, issued or transmitted."), changes requested, or the draft notice. Draft creation, review, changes requested, formal approval and release remain distinct; approval is still not release, issuance or transmission. No lifecycle subsystem was added.
+
+The local preview now seeds a readable synthetic DOCX follow-up letter (`scripts/lib/synthetic-docx.mjs`) instead of Markdown. Living feature documentation was established in [docs/features](features/README.md).
+
 **Deferred (next increments):**
 - Judge-assisted review on a request: the ADR-57 uploaded-document path applied to the registered draft, with Company Knowledge found by the agent, not listed by the user;
 - the Evidence Inspector for findings, location approval, revision and independent re-review;

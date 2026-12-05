@@ -319,7 +319,8 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 ## Slice 2 increment 2: formal review requests (2026-12-05; branch `slice-2`, local only, ADR-69)
 
 - **Review is human only so far.** No Judge findings, Evidence Inspector, revision or re-review are attached to a request yet.
-- **Approval is not release.** No release, issuance or transmission step exists, and an approved draft still carries the draft notice.
+- **Approval is not release.** No release, issuance or transmission step exists. An approved version's notice says it is formally approved and not released, issued or transmitted (ADR-69 decision 2a); its export file name keeps the `DRAFT - ` prefix.
+- **Queues have no reviewer assignment or paging.** Any Reviewer/QA who can read a version may decide it; a queue shows at most 200 requests, open ones first.
 - **No notifications.** Requests appear in My Workspace and the project's Reviews tab only.
 - **Approval does not prove completeness.** It records a Reviewer/QA decision on one exact version, not a verification that the document is complete or correct.
 - **Slice 2 has developer verification only.** No independent review or owner browser acceptance of either increment has been made, and nothing is deployed.

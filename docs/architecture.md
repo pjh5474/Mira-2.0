@@ -224,6 +224,8 @@ Placement follows the existing roadmap: initial structured citation support is c
   - Requests appear in My Workspace and in the project's Reviews queue, filtered by what each viewer may read.
   - A Reviewer/QA (`draft.approve`) who is not the requester or the author decides once: approved, which is approval of that exact version and not release, or changes requested, with a reason.
   - OrganizationStore schema v6 holds both: added columns plus the `review_requests` table.
+  - After the independent review (ADR-69 decision 2a): queues list open requests first and apply their limit after the read check; a version's status notice follows its own formal review decision.
+- **Feature documentation:** the as-built behaviour, frontend integration and status of every feature are in [docs/features](features/README.md).
 - **Direction (owner, 2026-12-05).**
   - Manual document selection and explicit task-role assignment are interim mechanisms.
   - The intended workflow is conversational: Think discovers the accessible Company, Project and Institution Knowledge and Operational Records, inspects them with the existing registry, Reader and retrieval capabilities, and decides each document's role for the task at hand.
