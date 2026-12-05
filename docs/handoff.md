@@ -1,5 +1,69 @@
 # Session handoff
 
+## Start here: checkpoint 2026-12-05 (development paused)
+
+This section is the starting point for the next session. Everything below it is earlier history and evidence, kept unchanged; read it only when a reference points there.
+
+### Repository and runtime
+
+| Item | State |
+|---|---|
+| Branch / HEAD | `slice-2`; the checkpoint commit follows `e1e5bf5` (see `git log -1`) |
+| `main` | `e950981`, unchanged (independently verified Slice 1 code baseline; implementation closure recorded at `1406664`). `main` is an ancestor of `slice-2` |
+| Working tree | clean after the checkpoint commit; no uncommitted development material |
+| Unpushed | `slice-2` is 13 commits ahead of `origin/slice-2` (`73be49c`) as of the last fetch; local `main` is 15 commits ahead of `origin/main` (`a807e4d`). Nothing pushed this session |
+| Deployment | unchanged: `mira-dev` runs echo version `0e3ae6b9` (2026-12-04; paid execution off, Think off, no Product code). The company environment is not provisioned. Not re-queried this session |
+| Execution modes | `scripts/mode.mjs`: legacy `echo`, `live`, `think`; Product presets `product-echo`, `product-think`, `product-live`, all fixed to `env dev` (company environment needs the §C.5 parameterization of the [deployment checklist](deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized)) |
+| Spending profiles | Think workspace profile (Studio): 2 requests and 6 booking attempts per case; GPT-6-Luna $0.10 reserved per request, $0.30 per case and per experiment (GPT-6.2-Sol $2.00 / $4.00 / $4.00). Product conversations: 10 requests and 14 booking attempts with the same money ceilings, so ten are reached only if turns cost about $0.02 (`PRODUCT_REQUEST_LIMITS`). Writer defaults $1.00 per run, $2.00 per case, $0.25 minimum start; `product-live` requires explicit Writer budgets (at most $20). $0.20 of a Product case stays reserved for Think |
+
+### Status by area
+
+Labels: implemented (code exists), developer verified (own tests; scripted models verify mechanics, never agent judgment or document quality), independently verified, owner accepted, deployed. Full detail and code references: [docs/features](features/README.md).
+
+| Area | Status |
+|---|---|
+| Core Think, Reader, Writer, Judge (Studio) | Implemented; Cloudflare runtime and paid-model evidence on synthetic cases (see milestones below). Judge, revision and re-review are core only, not in the Product |
+| Product Foundation (Slice 1: identity, organizations, projects, sites, document registry, conversations, document production, drafts, execution gates) | Independently verified (final closure of `1406664`, all nineteen findings closed); on `main`; not deployed; owner browser acceptance pending |
+| Company Knowledge (ADR-68) | Implemented on `slice-2`; owner accepted the increment review; the stale-picker and calendar-date corrections independently verified |
+| Human review workflow (review requests, queues, formal approval; ADR-69) | Independently verified at `73be49c` (PASS) |
+| Agent-driven knowledge discovery, Product Think instructions, dynamic source opening with version provenance, task-specific Writer inputs (ADR-70) | Implemented; [independent review](reviews/2026-12-05-adr-70-independent-review.md) of `ada6648` CONDITIONAL PASS; [closure verification](reviews/2026-12-05-adr-70-closure-verification.md): P1 (draft confidentiality) closed, original P2 (duplicate opening, pre-ADR-70 compatibility) closed; audit-retry residual corrected in `665439b`, developer verified, needs independent closure before real blinded material. No real model run |
+| Draft confidentiality and sharing | Drafts keep the site and blinding restrictions of every source connected when the brief was saved; mixed-site drafts cannot be shared. Accepted limitation (conservative over-restriction) |
+| Conversation spending limits | Ten Product requests within unchanged money ceilings: developer verified, owner accepted |
+| Frontend | One Korean SPA (`/app`), documented per feature in `docs/features/`; local preview `npm run product:preview` (Think and Writer stubbed); visual redesign deferred |
+| SIM-WREN evaluation preparation | Synthetic sources, inventory, task objective, setup, procedure and comparison sheet prepared ([materials](../evals/sim-wren/README.md), [procedure](experiments/follow-up-letter-comparison-procedure.md)); [independent material review](reviews/2026-12-05-sim-wren-material-review.md) preserved and its corrections applied. The answer key is owner-managed: do not search for, access or ask about it. Model execution and the quality evaluation have not started |
+
+**Independent reviews and dispositions:** Slice 1 final closure PASS (`1406664`); Company Knowledge corrections independently verified; review workflow PASS (`73be49c`); [product and architecture assessment](reviews/2026-12-05-independent-product-architecture-assessment.md) (advisory, by Grok per the owner): keep the architecture, prioritise practical agent intelligence; ADR-70 CONDITIONAL PASS then P1 and original P2 closed; SIM-WREN material review: corrections applied and accepted. All reports are under `docs/reviews/`, unchanged. Do not reopen closed findings.
+
+### Accepted limitations (main ones)
+
+Real clinical data and production use unauthorized (ADR-57); draft sharing conservatively restricted; ten requests not guaranteed under $0.30; no real model has run discovery, Product Think or the Product Writer path; no content search (metadata catalog only); project documents have no version chain (separately titled documents); DOCX layout of the SIM-WREN files not rendered; full list in [limitations](limitations.md).
+
+### Owner actions outstanding
+
+1. SIM-WREN: final answer-key hash confirmation and Word layout inspection (not confirmed as done).
+2. Prepare the fresh company Cloudflare environment ([deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)).
+3. The development-token matter is owner-managed separately; it is not part of the SIM-WREN milestone.
+
+### Resume sequence
+
+1. Complete the remaining owner-side SIM-WREN preparation.
+2. Prepare the fresh company Cloudflare environment.
+3. Obtain separate deployment authorization.
+4. Deploy the explicitly selected Product candidate.
+5. Owner browser acceptance.
+6. Separate authorization for live Think, Reader and Writer execution.
+7. Run the private synthetic SIM-WREN Follow-up Letter comparison against a general-purpose AI assistant.
+8. Assess actual agent behaviour, document quality, user effort, elapsed time and cost.
+9. Decide the smallest justified improvements.
+10. Discuss and implement Judge-assisted review.
+11. Then finding-level decisions, authorized revision, re-review and release.
+
+**Do not start yet:** Judge-assisted review or anything after it before step 8; Contact Log, Tasks and Issues, Monitoring Companion, IRB Watch integration, enterprise connectivity and Clinical Toolkit expansion (deferred, not abandoned); visual redesign.
+
+**Restrictions:** no deployment, push, paid model call, cloud resource change, real clinical data or historical evidence modification without explicit owner authorization in that session (AGENTS.md hard rules). Keep `main` at `e950981` unless the owner decides otherwise.
+
+**Principles:** [AGENTS.md](../AGENTS.md#principles), including the owner's product direction of 2026-12-05.
+
 ## Baseline and deployment
 
 - **Verified baselines** Original-document access closed at `f6eab8b`. Agent-authored Skills passed the live owner demonstration from `67aeced`, with closure recorded at `faeb609`. SIM-LINDEN exercised document production and draft review in private Studio.

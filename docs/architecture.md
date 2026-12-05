@@ -239,7 +239,7 @@ Placement follows the existing roadmap: initial structured citation support is c
 - **Knowledge discovery** ([ADR-70](decisions.md#adr-70-slice-2-agent-driven-knowledge-discovery-and-product-think-instructions-owner-decisions-2026-12-05)).
   - A conversation can start empty; a user selection is starting context, never a mandatory Writer input.
   - Think searches a metadata catalog of the project's documents and Company Knowledge (`OrganizationStore.discoverDocuments`; drafts excluded) and opens what it needs (`attachSource`): the version becomes an append-only conversation source (schema v7: origin, time), so the existing `agentAccess`, revocation lock and Writer admission apply unchanged.
-  - Product turns stage nothing up front; opening stages one source under an audited authorization. Writer inputs are the task's subset, pinned at the proposal; drafts derive from them.
+  - Product turns stage nothing up front; opening stages one source under an audited authorization. Writer inputs are the task's subset, pinned at the proposal; a draft derives from every source connected when its brief was saved (the proposal's `context`, ADR-70 P1), so it keeps their site and blinding restrictions.
   - Product turns use their own instructions; Studio is unchanged.
 - **Feature documentation:** the as-built behaviour, frontend integration and status of every feature are in [docs/features](features/README.md).
 - **Direction (owner, 2026-12-05).**

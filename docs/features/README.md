@@ -7,7 +7,7 @@ This is the living reference for what Mira does: each feature's CRA workflow, as
 
 It does **not** replace the authoritative records. Decisions live in [decisions.md](../decisions.md) (ADRs), the system design in [architecture.md](../architecture.md), the product plan in the [Product Foundation implementation plan](../research/product-foundation-implementation-plan.md), current status and next steps in the [handoff](../handoff.md), and known gaps in [limitations.md](../limitations.md). Feature pages link to them rather than repeat them. When a feature page and an ADR disagree, the ADR governs and the feature page is corrected.
 
-Last reviewed against the code: 2026-12-05, branch `slice-2` (knowledge discovery, ADR-70).
+Last reviewed against the code: 2026-12-05 end-of-session checkpoint, branch `slice-2` at `e1e5bf5` (knowledge discovery ADR-70 with its corrections, Product request limits, SIM-WREN evaluation materials). Scripted-model tests verify mechanics only; no feature on this page has been exercised by a real model in the Product, and none says anything yet about agent judgment or clinical document quality.
 
 ## How to read the status columns
 
@@ -70,6 +70,8 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Enterprise connectivity (NAS, email, EDC) | [IRB Watch and connectivity](irb-watch-and-connectivity.md#enterprise-connectivity-planned) | Planned | — |
 | Studio (developer and evaluation environment) | [Studio and platform](studio-and-platform.md) | Restricted (never a product route) | Core: Cloudflare runtime verified |
 | Execution gates, budgets and accounting | [Studio and platform](studio-and-platform.md#execution-gates-budgets-and-accounting-shared) | Product (shared contract) | Independently verified (Slice 1) |
+| Product conversation request limits (ten Think requests per conversation and evaluation run; $0.10 reservation and $0.30 ceilings unchanged) | [Conversations and Think](conversations-and-think.md#knowledge-discovery-as-built-adr-70) | Product (branch `slice-2`) | Developer verified; owner accepted (2026-12-05) |
+| Draft confidentiality: drafts keep the site and blinding restrictions of every source connected when the brief was saved | [Document production](document-production.md#functional-specification-as-built) | Product (branch `slice-2`, ADR-70 P1) | Independently verified (P1 closed); conservative over-restriction owner accepted |
 | Local synthetic preview | [Local preview](#local-synthetic-preview) | Development aid | Developer verified (HTTP); not yet clicked through by the owner |
 
 **Monitoring Companion** (owner decision 2026-12-05) is a planned workflow-oriented feature group, not a separate agent or subsystem: monitoring preparation, visit support, MVR and Follow-up Letter production, findings and issue management, follow-up action tracking and next-visit preparation, reusing Knowledge, Conversation, Document Production, Review, Contact Log and Task/Issue capabilities. Scope to be set through CRA workflow simulations; see [Operational records](operational-records.md#monitoring-companion-planned-feature-group).
@@ -78,9 +80,9 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 
 After the [independent product and architecture assessment](../reviews/2026-12-05-independent-product-architecture-assessment.md) (advisory): keep the architecture and put practical agent intelligence and end-to-end CRA task completion before more workflow machinery.
 
-1. Agent-driven Knowledge Discovery (Think finds and reads accessible Project and Company Knowledge; manual selection optional). **Implemented on `slice-2` (ADR-70), developer verified.**
+1. Agent-driven Knowledge Discovery (Think finds and reads accessible Project and Company Knowledge; manual selection optional). **Implemented on `slice-2` (ADR-70). Independent review CONDITIONAL PASS; P1 and original P2 independently closed; audit-retry residual developer verified.**
 2. Product-specific Think instructions. **Implemented with step 1 (ADR-70).**
-3. A practical synthetic Follow-up Letter production and quality comparison with a general-purpose AI (separately authorized paid run).
+3. A practical synthetic Follow-up Letter production and quality comparison with a general-purpose AI (separately authorized paid run). **SIM-WREN materials prepared, independently reviewed and corrected ([procedure](../experiments/follow-up-letter-comparison-procedure.md), [materials](../../evals/sim-wren/README.md)); owner preparation and the execution environment pending; not run.**
 4. Judge-assisted review.
 5. Finding-level decisions, authorized revision and re-review.
 6. Release.
