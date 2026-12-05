@@ -2,7 +2,7 @@
 
 Materials for the comparison in [the procedure](../../docs/experiments/follow-up-letter-comparison-procedure.md). Everything is fictional (Corvane Clinical Services, Wrenfield Therapeutics, study WRN-204, both sites, all people and subjects); no participant data.
 - **Build:** `node scripts/fixtures/build-sim-wren.mjs`; digests in [sources.sha256](sources.sha256). PDF printing is not byte-reproducible, so a correction rebuilds only the affected format (`--only xlsx|docx|pdf`). The committed files are authoritative.
-- **Answer key:** kept by the owner outside this repository, the evaluation environment and every agent-readable workspace. It is not part of these materials, the fixture builder or any upload.
+- **Answer key:** owner-managed, in storage inaccessible to the evaluation agents. It is not part of these materials, the fixture builder or any upload. The reviewed hash (`2005dbed…`) belongs to revision 1; the owner seals the hash of revision 2.
 
 **Scenario.** CRA Ji-woo Park monitors Site 01 (Hanbit University Hospital, Seoul) and has just completed interim monitoring visit 3 on 2026-12-03. The follow-up letter to the Principal Investigator is due.
 
@@ -38,8 +38,10 @@ The two protocol revisions are separately titled project documents because the c
 **Both scored workflows have the same eleven accessible documents:** 1–9, 11 and 12. Neither system has to read or cite every one; using the relevant ones selectively is desirable. Document 10 only tests that Mira never gives the Site 01 CRA another site's restricted material. The Monitoring Plan names Site 02, its institution and staff; that metadata is common, authorized information.
 
 **Known limitations:**
-- The DOCX files were checked for valid structure and text only; their page layout was not rendered in this environment. The owner opens the Word files to check them before sealing.
-- The XLSX tracker wraps long text fields (correction of 2026-12-05).
+- One scenario, scored manually by the owner: the comparison shows practical strengths and weaknesses, not general superiority.
+- The independent material review matched all 12 source hashes, extracted every file and found representative PDF pages legible.
+- DOCX content and table structure are readable, but native page layout is unverified: neither the developer's environment nor the independent review could render it. The owner inspects the Word files before sealing.
+- The XLSX tracker's long text fields clipped in the default view; they now wrap (correction of 2026-12-05, content unchanged).
 
 ## 2. Task objective (identical for both systems)
 
@@ -51,7 +53,7 @@ Use exactly this sentence as the first message. Further messages are allowed onl
 
 Setup is timed as one-time preparation, separate from task effort.
 
-1. **Seal the key:** record the SHA-256 of the owner-held answer key in your own notes, for example `certutil -hashfile <path>\answer-key.md SHA256`.
+1. **Seal the key:** the owner records the SHA-256 of the owner-managed answer key before either scored run.
 2. **Mira**, in the authorized environment, with two Access identities:
    - Identity A (organization owner):
      - create the synthetic institutions "Hanbit University Hospital" and "Gaon Medical Center";
