@@ -5,3 +5,6 @@ samples/
 
 # SIM-WREN local build output (the owner-only answer key is kept outside the repository)
 runs/sim-wren/
+
+# Product frontend build output (npm run app:build)
+frontend/dist/

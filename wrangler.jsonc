@@ -46,6 +46,13 @@
   // Bundle task Skills (markdown) into the Worker as text.
   "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
 
+  // Product frontend (React, built by Vite into frontend/dist; UI/UX branch). Static Assets is used only as a file store: run_worker_first
+  // sends EVERY request to the Worker first, so no asset is ever served around the Worker's routing, CSP and headers; the Worker reads files
+  // through the ASSETS binding for /app-next/* only (src/product/static.ts). html_handling "none": no implicit redirects or index rewriting.
+  // The build runs before wrangler dev / deploy / --dry-run. Not a new Cloudflare resource.
+  "build": { "command": "npm run app:build" },
+  "assets": { "directory": "./frontend/dist", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
+
   "vars": {
     // "echo" = harness smoke adapter, no model, no credentials (default).
     // "claude" = real Claude Code. Also requires MIRA_PAID_EXECUTION=true and AI Gateway secrets (CLOUDFLARE_ACCOUNT_ID, AI_GATEWAY_ID, AI_GATEWAY_TOKEN; BYOK key stored in the gateway) or a direct ANTHROPIC_API_KEY.
@@ -97,6 +104,7 @@
       "ai": { "binding": "AI" },
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
+      "assets": { "directory": "./frontend/dist", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
       "vars": {
         "MIRA_RUNTIME": "echo",
         "MIRA_PAID_EXECUTION": "false",

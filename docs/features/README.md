@@ -115,6 +115,10 @@ Seeded: one organization ("Synthetic CRO (preview)"), project SYN-101 with sites
 
 Limits: Think and the Writer are stubbed (`product-echo`), so the assistant does not answer and no new drafts are produced; storage is in memory and lost on exit; identities are local stand-ins, not Cloudflare Access. It is a development aid, not a deployment.
 
+**UI/UX fixtures (branch `ui-ux`, opt-in):** `npm run product:preview -- --fixtures` additionally seeds labelled `[시뮬레이션]` states the default preview cannot show: a proposal awaiting execution approval, a paid-consent screen (display only), Writer runs running / cancelled / blocked, a finished draft with required-content warnings, and a blinded, site-restricted project SYN-202 with an unblinded CRA, a blinded document and a locked conversation. They are produced through the real Product routes and case ledger; only the Writer is an in-process stand-in (no model, no cost). With the flag the preview's policy is `per-role` with an echo Writer (so execution conditions can be computed); without it the preview is unchanged. The paid-consent screen rewrites one conversation's execution conditions for display; the server refuses a start from it. Details: [Stage A report](../research/ui-ux-stage-a-frontend-foundation-2026-12-06.md#preview-fixtures).
+
+**React frontend foundation (branch `ui-ux`, Stage A):** after `npm run app:build`, the preview also serves the React frontend at `/app-next/` through the Worker's own serving code; the existing `/app` page is unchanged. `npm run app:browser-check` drives it under the real CSP.
+
 ## Keeping this documentation current
 
 A feature increment is **not complete** until its feature page reflects the implementation. Update the relevant page in the same change (or the same session) when:
