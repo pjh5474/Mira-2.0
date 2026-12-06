@@ -360,7 +360,7 @@ createServer(async (req, res) => {
     if (paidDisplayConversation && req.method === "GET" && r.ok && url.pathname.startsWith("/api/app/") && url.pathname.endsWith(`/conversations/${paidDisplayConversation}`)) {
       const v = await r.json();
       for (const p of v.proposals ?? []) if (p.execution?.contract) {
-        Object.assign(p.execution.contract, { simulated: false, runtime: "claude", paidExecution: true, model: "(미리보기 표시 전용: 유료 실행 불가)" });
+        Object.assign(p.execution.contract, { simulated: false, runtime: "claude", paidExecution: true, model: "미리보기 · 유료 실행 불가" });
         p.execution.sha256 = createHash("sha256").update(JSON.stringify(p.execution.contract)).digest("hex");
       }
       return send(res, Response.json(v, { headers: Object.fromEntries(r.headers) }));

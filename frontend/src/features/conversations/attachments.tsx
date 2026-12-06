@@ -57,7 +57,7 @@ export function StartingDocuments({ projectId, picked, onChange }: { projectId: 
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>취소</Button>
-            <Button onClick={() => { onChange(draft); setOpen(false); }}>{draft.length ? `${draft.length}개 연결` : "연결 없음"}</Button>
+            <Button onClick={() => { onChange(draft); setOpen(false); }}>{draft.length ? `${draft.length}개 연결` : "선택 없이 계속"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

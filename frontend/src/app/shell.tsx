@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BookOpen, Building2, Check, ChevronRight, ClipboardCheck, FileText, FolderKanban, Home, Info, Menu, MessageSquare, MessagesSquare,
+  BookOpen, Building2, Check, ChevronRight, FolderTree, X, ClipboardCheck, FileText, FolderKanban, Home, Info, Menu, MessageSquare, MessagesSquare,
   PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Settings, Users, Wallet
 } from "lucide-react";
 import { api, orgPath } from "@/lib/api";
@@ -74,16 +74,16 @@ function ProjectPicker({ projects, activeId }: { projects: NavProject[]; activeI
     <DropdownMenu>
       <DropdownMenuTrigger render={<button type="button" className={cn(itemClass(!!active, true), "w-full")}
         aria-label={active ? `프로젝트 선택 (현재: ${active.name})` : "프로젝트 선택"} />}>
-        <FolderKanban className="size-4 shrink-0" />
+        <FolderTree className="size-4 shrink-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="right" align="start" className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel>프로젝트</DropdownMenuLabel>
           {projects.map((p) => (
-            <DropdownMenuItem key={p.id} onClick={() => open(p)} className="gap-2">
-              <Check className={cn("size-4 shrink-0", p.id === activeId ? "opacity-100" : "opacity-0")} aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{p.name}</span>
-              <span className="text-xs text-muted-foreground">{ROLE[p.role] ?? p.role}</span>
+            <DropdownMenuItem key={p.id} onClick={() => open(p)} className="items-start gap-2">
+              <Check className={cn("mt-0.5 size-4 shrink-0", p.id === activeId ? "opacity-100" : "opacity-0")} aria-hidden />
+              <span className="min-w-0 flex-1 break-words">{p.name}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{ROLE[p.role] ?? p.role}</span>
               {p.id === activeId ? <span className="sr-only">(현재 프로젝트)</span> : null}
               {p.actions?.includes("assistant.use") ? null : <LegacyMark />}
             </DropdownMenuItem>
@@ -117,7 +117,7 @@ function ProjectGroup({ project, active }: { project: NavProject; active: boolea
   );
 }
 
-function SidebarBody({ collapsed, onToggle }: { collapsed: boolean; onToggle?: () => void }) {
+function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onToggle?: () => void; onClose?: () => void }) {
   const { me, orgId, workspace, switchOrg, orgCan } = useOrg();
   const projectMatch = useMatch("/p/:projectId/*");
   const reviews = useQuery({ queryKey: orgKey(orgId, "reviews", "mine"), queryFn: () => api<{ requests: ReviewRequest[] }>(orgPath(orgId, "reviews")) });
@@ -135,6 +135,7 @@ function SidebarBody({ collapsed, onToggle }: { collapsed: boolean; onToggle?: (
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
           </Button>
         ) : null}
+        {onClose ? <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={onClose} aria-label="탐색 닫기"><X /></Button> : null}
       </div>
       {!collapsed ? (
         <div className="px-3 pb-2">
@@ -201,7 +202,7 @@ export function Shell() {
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetContent side="left" className="w-(--sidebar-width) bg-sidebar p-0" showCloseButton={false}>
           <SheetTitle className="sr-only">탐색</SheetTitle>
-          <SidebarBody collapsed={false} />
+          <SidebarBody collapsed={false} onClose={() => setDrawer(false)} />
         </SheetContent>
       </Sheet>
       <div className="flex min-w-0 flex-1 flex-col">

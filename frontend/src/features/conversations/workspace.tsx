@@ -6,12 +6,12 @@ import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
 import { List, Lock, MoreHorizontal, PanelRight, PanelRightClose, Plus } from "lucide-react";
 import type { ConversationSummary } from "@/lib/contracts";
 import { ApiError } from "@/lib/api";
-import { LOCK_EXPLANATION, TERMS, presentError, shortDate, dateTime } from "@/lib/presentation";
+import { LOCK_EXPLANATION, TERMS, presentError, productionState, shortDate, dateTime } from "@/lib/presentation";
 import { cn } from "@/lib/utils";
-import { MEDIUM, ROOMY, WIDE, useMedia } from "@/lib/use-media";
+import { MEDIUM, ROOMY, SMALL, WIDE, useMedia } from "@/lib/use-media";
 import { useOrg } from "@/app/org";
 import { PageHeader } from "@/components/page";
-import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge } from "@/components/status";
+import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge, TechnicalDetail } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -69,7 +69,8 @@ function ConversationList({ projectId }: { projectId: string }) {
 export function ProjectConversationsLayout() {
   const { projectId = "" } = useParams();
   const medium = useMedia(MEDIUM);
-  const [listOpen, setListOpen] = useState(true);
+  // Around 1024 px the list starts closed so the conversation keeps the working area; it opens beside it on request.
+  const [listOpen, setListOpen] = useState(() => window.matchMedia(WIDE).matches);
   const [drawer, setDrawer] = useState(false);
   const project = useProject(projectId);
   if (project && !project.actions?.includes("assistant.use")) {
@@ -111,6 +112,7 @@ function ConversationPage({ id }: { id: string }) {
   const q = useConversation(id);
   const v = q.isError ? undefined : q.data;
   const wide = useMedia(WIDE);
+  const roomyForComposer = useMedia(SMALL);
   // The conversation comes first (D2): the context panel starts open only where it leaves the thread a comfortable width.
   const [panel, setPanel] = useState(() => window.matchMedia(ROOMY).matches);
   const [panelDrawer, setPanelDrawer] = useState(false);
@@ -147,8 +149,8 @@ function ConversationPage({ id }: { id: string }) {
           {locked ? (
             <Notice tone="danger" title="이 대화는 잠겼습니다.">
               <p>{LOCK_EXPLANATION}</p>
-              <p className="text-xs text-muted-foreground">{presentError(q.error).detail}</p>
-              <Button size="sm" className="mt-1" nativeButton={false} render={<Link to={`/p/${projectId}/conversations`} />}><Plus />새 대화 시작</Button>
+              <Button className="mt-1" nativeButton={false} render={<Link to={`/p/${projectId}/conversations`} />}><Plus />새 대화 시작</Button>
+              <TechnicalDetail summary="기술 정보">{presentError(q.error).detail}</TechnicalDetail>
             </Notice>
           ) : <ErrorMessage error={q.error} />}
         </div>
@@ -158,6 +160,8 @@ function ConversationPage({ id }: { id: string }) {
   if (!v) return <div className="p-6"><Loading /></div>;
   const pending = isPending(v);
   const showPanel = wide && panel;
+  // On a small screen an execution approval needs the room: the composer stays one line until it is used (its text is kept).
+  const awaitingApproval = v.proposals.some((p) => productionState(p).awaitingApproval);
   return (
     <div className="flex h-full">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -181,7 +185,7 @@ function ConversationPage({ id }: { id: string }) {
           <div className="mx-auto w-full max-w-(--content-max-width) space-y-2 px-6 py-3">
             {firstError ? <ErrorMessage error={firstError} /> : null}
             {ask.isError ? <ErrorMessage error={ask.error} /> : null}
-            <Composer value={text} onChange={setText} onSend={send} busy={ask.isPending} />
+            <Composer value={text} onChange={setText} onSend={send} busy={ask.isPending} compact={!roomyForComposer && awaitingApproval} />
           </div>
         </div>
       </div>
@@ -249,7 +253,7 @@ function Starter({ projectId, projectPicker }: { projectId: string | undefined; 
       </div>
       {projectPicker}
       {start.isError ? <ErrorMessage error={start.error} /> : null}
-      <Composer value={text} onChange={setText} onSend={send} busy={start.isPending} sendBlocked={!projectId} autoFocus
+      <Composer value={text} onChange={setText} onSend={send} busy={start.isPending} sendBlocked={!projectId} sendHint="보내려면 프로젝트를 선택하세요" autoFocus
         footer={<StartingDocuments key={projectId} projectId={projectId} picked={picked} onChange={setPicked} />} />
       <p className="text-xs text-muted-foreground">대화 제목은 요청의 첫 줄로 정해집니다. 문서 작성은 제안과 실행 조건을 확인하고 승인한 뒤에만 실행됩니다.</p>
     </div>

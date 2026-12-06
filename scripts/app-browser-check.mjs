@@ -129,7 +129,7 @@ try {
   // Global new conversation: a project must be chosen.
   await go(`${BASE}/app-next/conversations/new`);
   await type("#composer", "프로젝트 선택 전 요청");
-  check("global 새 대화: the request can be typed first, sending waits for a project", await until(has("프로젝트를 선택하세요")) &&
+  check("global 새 대화: the request can be typed first, sending waits for a project (said beside the button)", await until(has("보내려면 프로젝트를 선택하세요")) &&
     (await js_(`document.getElementById("composer").value`)) === "프로젝트 선택 전 요청" && !(await buttonEnabled("보내기")));
   await js_(`document.querySelector('[aria-labelledby="project-label"]').click()`);
   await until(`document.querySelectorAll('[role="option"]').length >= 2`);
@@ -143,6 +143,11 @@ try {
   check("proposal shows the staged progression", await until(`!!document.querySelector('[aria-label="작성 단계"]') && document.querySelector('[aria-current="step"]').textContent.includes("실행 조건")`));
   check("all decision-relevant conditions are visible before approval",
     await js_(`["실행 방식", "시뮬레이션", "비용 한도", "시간 제한", "재시도", "작성에 사용하도록 전달된 자료", "양식", "필수 작성 내용", "작업 제한", "자료에서 확인"].every((t) => document.body.innerText.includes(t))`));
+  check("simulation leads with no model cost; amounts are configured limits, not spending",
+    await js_(`document.body.innerText.includes("시뮬레이션 · 모델 비용 없음") && document.body.innerText.includes("설정된 한도이며 지출 금액이 아닙니다")`));
+  check("no digest is shown outside 기술 정보; changed conditions need fresh approval", await js_(`(() => {
+    const a = document.querySelector('article[aria-label^="문서 작성 제안"]').cloneNode(true); a.querySelectorAll("details").forEach((d) => d.remove());
+    return !/[0-9a-f]{12}/.test(a.textContent) && a.textContent.includes("조건이 바뀌면 다시 승인해야 합니다"); })()`));
   check("the complete contract with its digests is one disclosure away", await js_(`[...document.querySelectorAll("details")].some((d) => d.textContent.includes("실행 조건 다이제스트") && d.textContent.includes("mira.execution-contract/1"))`));
   check("Writer input roles and origins are in user wording", await js_(`document.body.innerText.includes("참고 자료") && document.body.innerText.includes("Mira가 추가") && !document.body.innerText.includes("think-added")`));
   check("작성 실행 is disabled until the approval is ticked", !(await buttonEnabled("작성 실행")));
@@ -160,6 +165,8 @@ try {
   check("approval alone does not enable a paid start", !(await buttonEnabled("작성 실행")));
   await tickByText("비용 발생 동의");
   check("approval and cost consent together enable it", await until(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "작성 실행"); return !!b && !b.disabled; })()`));
+  check("the display-only paid preview says 미리보기 · 유료 실행 불가 beside the action",
+    await js_(`[...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "작성 실행").parentElement.textContent.includes("미리보기 · 유료 실행 불가")`));
   await shot("B05-paid-consent");
   await clickText("button", "작성 실행");
   check("the display-only paid start is refused by the server and explained", await until(has("실행 조건이 바뀌었습니다")));
@@ -228,16 +235,46 @@ try {
   check("expanded again, the project hierarchy is back", await until(`!!document.querySelector('nav[aria-label="주 탐색"] a[href*="/p/"]') && document.querySelector('nav[aria-label="주 탐색"]').innerText.includes("팀·기관")`));
   await collect();
 
+  // About 1024 px: the conversation list starts closed so the conversation keeps the working area.
+  await viewport(1024, 800);
+  await go(conv("초안 완료"));
+  check("1024 px: the conversation list starts closed and opens on request", await until(`!!document.querySelector('[aria-label="대화 목록 열기"]')`) &&
+    !(await js_(`!!document.querySelector('aside[aria-label="대화 목록"]')`)) &&
+    (await js_(`document.querySelector('[aria-label="대화 목록 열기"]').click()`), await until(`!!document.querySelector('aside[aria-label="대화 목록"]')`)));
+
   // Responsive: below 768 px the navigation is a drawer; the conversation stays usable.
   await viewport(390, 844, true);
   await go(conv("유료 실행"));
   check("mobile: navigation collapses behind a menu button", await until(`!!document.querySelector('[aria-label="탐색 열기"]')`) && !(await js_(`!!document.querySelector('aside[aria-label="탐색"]')?.offsetWidth`)));
   check("mobile: the approval keeps its conditions and controls", await until(`${has("실행 방식")} && ${has("이 문서 작성 실행을 승인합니다")}`));
+  // The composer gives the approval the room: one line while conditions are reviewed; text typed there is kept.
+  await type("#composer", "모바일에서 쓰던 요청");
+  await js_(`document.activeElement?.blur()`);
+  await sleep(200);
+  check("mobile approval: the composer is one line while conditions are reviewed, and keeps its text",
+    await until(`document.getElementById("composer").getBoundingClientRect().height <= 48`) && (await js_(`document.getElementById("composer").value`)) === "모바일에서 쓰던 요청");
   await shot("B11-mobile-approval");
+  const startsBefore = requests.filter((r) => r.method === "POST" && /\/production\//.test(r.url)).length;
+  await clickText("button", "승인 항목으로 이동");
+  await sleep(900);
+  check("mobile approval: 승인 항목으로 이동 brings the approval into view without ticking, consenting or starting", await js_(`(() => {
+    const boxes = [...document.querySelectorAll('[role="checkbox"]')]; const composerTop = document.getElementById("composer").getBoundingClientRect().top;
+    const r = boxes[0].getBoundingClientRect();
+    return document.activeElement === boxes[0] && r.top >= 0 && r.bottom <= composerTop && boxes.every((b) => b.getAttribute("aria-checked") !== "true"); })()`)
+    && requests.filter((r) => r.method === "POST" && /\/production\//.test(r.url)).length === startsBefore);
+  check("mobile approval: the cost is shown beside the separate paid consent", await js_(`(() => {
+    const l = [...document.querySelectorAll("label")].find((x) => x.textContent.includes("비용 발생 동의")); const box = l.parentElement;
+    return box.textContent.includes("예약 $1.00") && box.textContent.includes("실행당 한도 $1.00"); })()`));
+  check("mobile approval: consent and 작성 실행 are reachable above the composer", await js_(`(() => {
+    const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "작성 실행"); b.scrollIntoView({ block: "end" });
+    const top = document.getElementById("composer").getBoundingClientRect().top; return b.getBoundingClientRect().bottom <= top + 1; })()`));
+  await shot("B11b-mobile-approval-controls");
   await js_(`document.querySelector('[aria-label="탐색 열기"]').click()`);
   await sleep(600);
   check("mobile: the navigation drawer opens", await until(`!!document.querySelector('[role="dialog"] nav[aria-label="주 탐색"]')`));
   await shot("B12-mobile-navigation");
+  await js_(`document.querySelector('[role="dialog"] [aria-label="탐색 닫기"]').click()`);
+  check("mobile: the navigation drawer has a visible close action", await until(`!document.querySelector('[role="dialog"] nav[aria-label="주 탐색"]')`));
   await viewport(1280, 860);
   await collect();
 

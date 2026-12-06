@@ -3,8 +3,8 @@
 // digests, raw JSON) is one disclosure away. Approval binds the shown proposal and contract digests (server-checked); paid execution needs
 // its own separate consent. No progress percentage or estimate is shown (the API has none); cancellation appears only when the server
 // marks the run cancellable; a run without a result is "취소 또는 실패" because the API does not say which.
-import { useState, type ReactNode } from "react";
-import { Check, FileText } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { ArrowDown, Check, FileText } from "lucide-react";
 import type { ConversationSource, Execution, ExecutionContract, Proposal } from "@/lib/contracts";
 import {
   STAGES, TERMS, inputOrigin, inputRole, minutes, productionState, requiredContentBasis, usd, type ProductionPresented
@@ -63,9 +63,14 @@ function Conditions({ c, sources }: { c: ExecutionContract; sources: Conversatio
   return (
     <dl className="text-sm">
       <Row label="실행 방식">{c.simulated
-        ? <><StatusBadge value={{ label: TERMS.simulated, tone: "neutral" }} /> <span className="ml-1">모델을 실행하지 않으며 비용이 발생하지 않습니다.</span></>
+        ? <><StatusBadge value={{ label: "시뮬레이션 · 모델 비용 없음", tone: "neutral" }} /> <span className="ml-1">모델을 실행하지 않습니다.</span></>
         : <><StatusBadge value={{ label: "유료 실행", tone: "warning" }} /> <span className="ml-1">모델 {c.model ?? "(표시 없음)"}</span></>}</Row>
-      <Row label="비용 한도">이번 실행 예약 {usd(c.reservationUsd)} · 실행당 {usd(c.limits.perRunUsd)} · 대화당 {usd(c.limits.perCaseUsd)} <span className="text-muted-foreground">(추정 한도)</span></Row>
+      <Row label="설정된 비용 한도">
+        이번 실행 예약 {usd(c.reservationUsd)} · 실행당 {usd(c.limits.perRunUsd)} · 대화당 {usd(c.limits.perCaseUsd)}
+        <p className="text-xs text-muted-foreground">{c.simulated
+          ? "설정된 한도이며 지출 금액이 아닙니다. 시뮬레이션에서는 모델 비용이 발생하지 않습니다."
+          : "설정된 한도이며 지출 금액이 아닙니다. 실제 모델 비용은 실행이 끝난 뒤 확정됩니다."}</p>
+      </Row>
       <Row label="시간 제한">{minutes(c.runDeadlineMs)}{typeof c.maxTurns === "number" ? <span className="text-muted-foreground"> · 최대 {c.maxTurns}단계</span> : null}</Row>
       <Row label="재시도">{c.retryFrom ? <>이전 실행을 다시 시도합니다 <span className="text-muted-foreground">({c.retryFrom.slice(0, 8)})</span></> : "새 실행"}</Row>
       <Row label={TERMS.writerInputs}>
@@ -84,7 +89,7 @@ function Conditions({ c, sources }: { c: ExecutionContract; sources: Conversatio
   );
 }
 
-function Approval({ p, exec, conversationId, s, sources }: { p: Proposal; exec: Execution | null; conversationId: string; s: ProductionPresented; sources: ConversationSource[] }) {
+function Approval({ p, exec, conversationId, s, sources, controlsId }: { p: Proposal; exec: Execution | null; conversationId: string; s: ProductionPresented; sources: ConversationSource[]; controlsId: string }) {
   const [approved, setApproved] = useState(false);
   const [paid, setPaid] = useState(false);
   const start = useStartProduction(conversationId);
@@ -110,7 +115,7 @@ function Approval({ p, exec, conversationId, s, sources }: { p: Proposal; exec: 
         </dl>
         <pre className="mt-2 max-h-72 overflow-auto rounded-sm bg-muted p-2 font-mono text-[11px] leading-snug whitespace-pre-wrap">{JSON.stringify(c, null, 2)}</pre>
       </TechnicalDetail>
-      <div className="space-y-2">
+      <div id={controlsId} className="scroll-mt-4 space-y-2">
         <label className="flex items-start gap-2.5">
           <Checkbox className="mt-0.5" checked={approved} onCheckedChange={(v) => setApproved(!!v)} />
           <span>제안 내용, 자료와 위 {TERMS.executionContract}을 검토했고 이 문서 작성 실행을 승인합니다.</span>
@@ -121,6 +126,7 @@ function Approval({ p, exec, conversationId, s, sources }: { p: Proposal; exec: 
               <Checkbox className="mt-0.5" checked={paid} onCheckedChange={(v) => setPaid(!!v)} />
               <span><b className="font-medium">{TERMS.paidConsent}:</b> 이 실행은 유료 모델을 사용하며 실행당 최대 {usd(c.limits.perRunUsd)}의 비용이 발생할 수 있음에 동의합니다.</span>
             </label>
+            <p className="mt-1 pl-6.5 text-xs text-muted-foreground">이번 실행 예약 {usd(c.reservationUsd)} · 실행당 한도 {usd(c.limits.perRunUsd)} · 대화당 한도 {usd(c.limits.perCaseUsd)} · 모델 {c.model ?? "(표시 없음)"}</p>
           </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
@@ -128,7 +134,8 @@ function Approval({ p, exec, conversationId, s, sources }: { p: Proposal; exec: 
             contractSha256: exec.sha256, ...(s.retry && p.productionRunId ? { retryFrom: p.productionRunId } : {}) })}>
             {s.retry ? "다시 실행" : "작성 실행"}
           </Button>
-          <span className="text-xs text-muted-foreground">승인은 이 실행 조건({exec.sha256.slice(0, 12)})에만 적용됩니다. 조건이 바뀌면 다시 승인해야 합니다.</span>
+          {needsPaid ? <StatusBadge value={{ label: `유료 실행 · ${c.model ?? "모델 표시 없음"}`, tone: "warning" }} /> : null}
+          <span className="text-xs text-muted-foreground">승인은 위에 표시된 실행 조건에만 적용됩니다. 조건이 바뀌면 다시 승인해야 합니다.</span>
         </div>
         {start.isError ? <><ErrorMessage error={start.error} />{stale ? <p className="text-xs text-muted-foreground">화면의 실행 조건을 새로 불러왔습니다. 바뀐 조건을 확인한 뒤 다시 승인하세요.</p> : null}</> : null}
       </div>
@@ -139,6 +146,13 @@ function Approval({ p, exec, conversationId, s, sources }: { p: Proposal; exec: 
 export function ProductionCard({ p, conversationId, sources }: { p: Proposal; conversationId: string; sources: ConversationSource[] }) {
   const s = productionState(p);
   const abort = useAbortProduction(conversationId);
+  const controlsId = useId();
+  // Moves to the approval controls without changing anything (no tick, no consent, no start): long conditions on a small screen.
+  const toControls = () => {
+    const el = document.getElementById(controlsId);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    el?.querySelector<HTMLElement>('[role="checkbox"]')?.focus({ preventScroll: true });
+  };
   const finished = s.stage === 4;
   const proposalBody = (
     <div className="space-y-3">
@@ -165,10 +179,12 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
           <h3 className="truncate font-medium">{p.output}</h3>
         </div>
         <StatusBadge value={s} icon={s.stage === 3 && s.tone === "info" ? "spinner" : undefined} />
-        <div className="basis-full"><Steps s={s} /></div>
+        <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1"><Steps s={s} />
+          {s.awaitingApproval && p.execution && !("unavailable" in p.execution)
+            ? <Button variant="link" size="sm" className="ml-auto h-auto px-0" onClick={toControls}><ArrowDown />승인 항목으로 이동</Button> : null}</div>
       </header>
       <div className="space-y-3 px-4 py-3">
-        {s.awaitingApproval ? <>{proposalBody}<Approval p={p} exec={p.execution} conversationId={conversationId} s={s} sources={sources} /></> : (
+        {s.awaitingApproval ? <>{proposalBody}<Approval p={p} exec={p.execution} conversationId={conversationId} s={s} sources={sources} controlsId={controlsId} /></> : (
           <>
             {s.stage === 3 && s.tone === "info" ? (
               <div className="flex flex-wrap items-center gap-3">
@@ -185,7 +201,8 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
             ) : null}
             {s.outcome === "blocked" ? (
               <Notice tone="danger" title="자료 간 충돌로 작성이 보류되었습니다.">
-                {p.draft?.blockingConflicts?.text ? <p className="whitespace-pre-wrap">{p.draft.blockingConflicts.text}</p>
+                {p.draft?.blockingConflicts?.text ? <><p className="whitespace-pre-wrap">{p.draft.blockingConflicts.text}</p>
+                  <p className="text-sm">다음 단계: 위 설명에서 확인이 필요한 내용을 확인한 뒤, 이 대화에서 Mira에게 알려 주세요.</p></>
                   : <p className="text-muted-foreground">{p.draft?.blockingConflicts?.note ?? "충돌 내용을 표시할 수 없습니다."}</p>}
               </Notice>
             ) : null}
