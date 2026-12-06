@@ -9,18 +9,25 @@ import { useOrg } from "@/app/org";
 
 const enc = encodeURIComponent;
 
+/** Project overview (membership, role and actions, sites). Read-only; no audit or state change. */
+export const projectOverviewQuery = (orgId: string, projectId: string) => ({
+  queryKey: orgKey(orgId, "project", projectId, "overview"), queryFn: () => api<ProjectOverview>(orgPath(orgId, `projects/${enc(projectId)}`))
+});
+/** The project's complete document list (permission-filtered by the server; latest version of each). Read-only; no audit or state change. */
+export const projectDocumentsQuery = (orgId: string, projectId: string) => ({
+  queryKey: orgKey(orgId, "project", projectId, "documents"),
+  queryFn: () => api<{ documents: ProjectDocument[] }>(orgPath(orgId, `projects/${enc(projectId)}/documents`)).then((r) => r.documents)
+});
+
 export function useProjectOverview(projectId: string) {
   const { orgId } = useOrg();
-  return useQuery({ queryKey: orgKey(orgId, "project", projectId, "overview"), queryFn: () => api<ProjectOverview>(orgPath(orgId, `projects/${enc(projectId)}`)) });
+  return useQuery(projectOverviewQuery(orgId, projectId));
 }
 
-/** The project's documents (permission-filtered by the server); used to find this version's document, scope, site and version number. */
+/** Used to confirm that a version belongs to the project and to find its document, scope, site and version number. */
 export function useProjectDocuments(projectId: string) {
   const { orgId } = useOrg();
-  return useQuery({
-    queryKey: orgKey(orgId, "project", projectId, "documents"),
-    queryFn: () => api<{ documents: ProjectDocument[] }>(orgPath(orgId, `projects/${enc(projectId)}/documents`)).then((r) => r.documents)
-  });
+  return useQuery(projectDocumentsQuery(orgId, projectId));
 }
 
 export function useVersionMeta(versionId: string) {

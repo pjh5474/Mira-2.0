@@ -1,7 +1,7 @@
 import { StrictMode, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Navigate, createBrowserRouter } from "react-router";
+import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -11,6 +11,7 @@ import { Shell } from "@/app/shell";
 import { ErrorMessage, Loading } from "@/components/status";
 // Route-level code splitting (D9): each feature loads when first opened; the shell, providers and shared components are in the entry.
 const conversations = () => import("@/features/conversations/workspace");
+const reviews = () => import("@/features/reviews/review-queue");
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => () => load().then((m) => ({ Component: m[name] }));
 // Pretendard (self-hosted, OFL-1.1; CSP font-src 'self' on /app-next only), then the theme.
 import "@/assets/fonts/pretendard/pretendard-variable-dynamic-subset.css";
@@ -18,8 +19,9 @@ import "@/styles/globals.css";
 
 const router = createBrowserRouter([
   { path: "/", element: <Shell />, errorElement: <p className="p-6">화면을 표시할 수 없습니다. 새로 고친 뒤 다시 시도하세요.</p>, children: [
-    // Stage C increments 1-2: shell and Conversation Workspace. My Workspace is migrated later (D9 step 4); until then the start page is 내 대화.
-    { index: true, element: <Navigate to="/conversations" replace /> },
+    // Stage C: shell, Conversation Workspace (1-2), Document & Review Workspace (3), My Workspace and review queues (4).
+    { index: true, lazy: page(() => import("@/features/home/my-workspace"), "MyWorkspace") },
+    { path: "reviews", lazy: page(reviews, "ReviewQueue") },
     { path: "conversations", lazy: page(conversations, "MyConversations") },
     { path: "conversations/new", lazy: page(conversations, "GlobalNew") },
     { path: "projects", lazy: page(() => import("@/features/projects/projects-page"), "ProjectsPage") },
@@ -27,6 +29,7 @@ const router = createBrowserRouter([
       { index: true, lazy: page(conversations, "NewInProject") },
       { path: ":conversationId", lazy: page(conversations, "ConversationRoute") }
     ] },
+    { path: "p/:projectId/reviews", lazy: page(reviews, "ProjectReviewQueue") },
     { path: "c/:conversationId", lazy: page(conversations, "ConversationRedirect") },
     { path: "p/:projectId/d/:versionId", lazy: page(() => import("@/features/documents/document-workspace"), "DocumentRoute") },
     { path: "foundation", lazy: page(() => import("@/features/foundation/component-check"), "ComponentCheck") },

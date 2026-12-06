@@ -232,7 +232,9 @@ function ConversationMenu({ id, projectId }: { id: string; projectId: string }) 
 }
 
 // ---- starting a conversation ----------------------------------------------------------------------------------------------------------
-function Starter({ projectId, projectPicker }: { projectId: string | undefined; projectPicker?: ReactNode }) {
+/** Starting a conversation: the request, an optional project picker and optional starting documents. compact (home): no heading, and
+ * the request is only sent once an authorized project is chosen; the conversation then opens with the request in it. */
+export function Starter({ projectId, projectPicker, compact }: { projectId: string | undefined; projectPicker?: ReactNode; compact?: boolean }) {
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<Picked[]>([]);
   const submission = useSubmission();
@@ -245,6 +247,15 @@ function Starter({ projectId, projectPicker }: { projectId: string | undefined; 
     start.mutate({ projectId, text: s.text, key: s.key, versionIds: picked.map((p) => p.versionId) },
       { onSuccess: (cid) => navigate(`/p/${projectId}/conversations/${cid}`) });
   };
+  if (compact) return (
+    <div className="space-y-2">
+      {projectPicker}
+      {start.isError ? <ErrorMessage error={start.error} /> : null}
+      <Composer value={text} onChange={setText} onSend={send} busy={start.isPending} sendBlocked={!projectId} sendHint="보내려면 프로젝트를 선택하세요"
+        placeholder="Mira에게 요청 (예: 2차 방문 후속 서한 초안을 준비해 주세요)"
+        footer={<StartingDocuments key={projectId} projectId={projectId} picked={picked} onChange={setPicked} />} />
+    </div>
+  );
   return (
     <div className="mx-auto w-full max-w-(--content-max-width) space-y-4 px-6 py-10">
       <div className="space-y-1">
@@ -273,19 +284,25 @@ export function NewInProject() {
 }
 
 /** /conversations/new : the global entry; the user chooses the project first (no project-independent conversations). */
-export function GlobalNew() {
+/** The projects where the user may use Mira (server permission flags); one chosen project scopes the new conversation. */
+export function useProjectChoice() {
   const projects = useAssistantProjects();
   const [projectId, setProjectId] = useState<string | undefined>(projects.length === 1 ? projects[0]!.id : undefined);
   const picker = (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-muted-foreground" id="project-label">프로젝트</span>
       <Select value={projectId ?? null} onValueChange={(v) => setProjectId(v ? String(v) : undefined)}>
-        <SelectTrigger className="min-w-64" aria-labelledby="project-label"><SelectValue>
+        <SelectTrigger className="max-w-full min-w-64" aria-labelledby="project-label"><SelectValue>
           {(v: string | null) => (v ? projects.find((p) => p.id === v)?.name ?? v : <span className="text-muted-foreground">프로젝트를 선택하세요</span>)}</SelectValue></SelectTrigger>
         <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
       </Select>
     </div>
   );
+  return { projects, projectId, picker };
+}
+
+export function GlobalNew() {
+  const { projects, projectId, picker } = useProjectChoice();
   return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: "내 대화", to: "/conversations" }]} title="새 대화" />

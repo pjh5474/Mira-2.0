@@ -90,12 +90,13 @@ try {
 
   // Shell, navigation, theme.
   await go(BASE + "/app-next/");
-  check("the start page is 내 대화 (index redirects)", await until(`location.pathname === "/app-next/conversations"`));
+  check("the start page is 내 업무 (My Workspace)", await until(`location.pathname === "/app-next/" && document.querySelector("main h1")?.textContent === "내 업무"`));
+  await go(BASE + "/app-next/conversations");
   check("내 대화 lists conversations of every member project", await until(`${has("SYN-202")} && ${has("SYN-101 Phase II")} && ${has("Visit 2 follow-up letter")}`));
   check("a locked conversation is labelled with text, not color alone", (await text()).includes("잠긴 대화"));
   check("sidebar shows the active entry, the global 새 대화 action and project groups",
     await js_(`!!document.querySelector('nav[aria-label="주 탐색"] a[aria-current="page"]') && [...document.querySelectorAll("a")].some((a) => a.textContent.trim() === "새 대화")`));
-  check("screens not yet migrated open in the existing /app, marked", await js_(`[...document.querySelectorAll('nav a[href^="/app#/"]')].length >= 4 && !!document.querySelector('[aria-label="기존 화면에서 열림"]')`));
+  check("screens not yet migrated open in the existing /app, marked", await js_(`[...document.querySelectorAll('nav a[href^="/app#/"]')].length >= 2 && !!document.querySelector('[aria-label="기존 화면에서 열림"]')`));
   check("Pretendard is loaded from the same origin", await until(`document.fonts.check('14px "Pretendard Variable"') && [...document.fonts].some((f) => f.family.includes("Pretendard") && f.status === "loaded")`)
     && requests.some((r) => /\/app-next\/assets\/.*\.woff2$/.test(r.url)));
   await shot("B01-my-conversations"); await collect();
@@ -295,6 +296,64 @@ try {
   check("a content review is recorded and kept apart from formal approval", await until(`(document.getElementById("panel-content")?.innerText ?? "").includes("서명란과 기한을 확인함.")`));
   await collect();
 
+  // My Workspace and review queues (increment 4) while two requests are open.
+  const p2 = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); const w = await (await fetch("/api/app/orgs/" + me.organizations[0].id + "/workspace")).json();
+    return w.projects.find((p) => p.name.includes("SYN-202")).id; })()`);
+  const homeRequests = () => requests.length;
+  const noSideEffects = (from) => !requests.slice(from).some((r) => r.method !== "GET" || /\/conversations\/c-[^/?]+($|\?)/.test(r.url) || r.url.includes("/review-text"));
+  let mark = homeRequests();
+  await go(BASE + "/app-next/");
+  check("CRA home: heading, compact composer with project selection, 확인할 일, recent conversations, projects with assigned site",
+    await until(`${has("확인할 일")} && ${has("최근 대화")} && ${has("내 프로젝트")} && !!document.getElementById("composer") && ${has("프로젝트를 선택하세요")} && ${has("배정 기관 01")}`));
+  check("CRA home: my draft needing attention, with its project, site, reason and status, opening the exact version", await until(`(() => {
+    const a = [...document.querySelectorAll('section[aria-labelledby="home-actions"] li')].find((l) => l.querySelector('a[href$="/d/${vid}"]'));
+    return !!a && a.innerText.includes("필수 내용 확인 필요") && a.innerText.includes("공식 검토 대기") && a.innerText.includes("SYN-101") && a.innerText.includes("01 Synthetic University Hospital")
+      && a.querySelector("a").getAttribute("href") === "/app-next/p/${syn101}/d/${vid}"; })()`));
+  check("CRA home: limits stated; no decision section for a role that cannot decide", (await text()).includes("내 최근 초안 20개를 기준으로") && !(await text()).includes("내 결정 필요"));
+  check("opening My Workspace sends no write, opens no conversation and reads no draft text", noSideEffects(mark));
+  await shot("B17-home-cra");
+  await go(BASE + "/app-next/reviews");
+  check("CRA queue: the requests I made, open, each opening its exact version; no decision section", await until(`(() => {
+    const s = document.querySelector('section[aria-labelledby="requested"]'); return !!s && s.querySelectorAll("li").length === 2 && !!s.querySelector('a[href$="/d/${vid}"]') && s.innerText.includes("검토 대기"); })()`)
+    && !(await js_(`!!document.querySelector('section[aria-labelledby="decide"]')`)));
+  // Starting from home: the request typed before choosing a project is kept and opens in the Conversation Workspace.
+  await go(BASE + "/app-next/");
+  await until(`!!document.getElementById("composer")`);
+  await type("#composer", "홈에서 시작한 요청");
+  check("home: sending waits for an authorized project", !(await buttonEnabled("보내기")) && (await text()).includes("보내려면 프로젝트를 선택하세요"));
+  await js_(`document.querySelector('[aria-labelledby="project-label"]').click()`);
+  await until(`document.querySelectorAll('[role="option"]').length === 2`);
+  await js_(`[...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.includes("SYN-101")).click()`);
+  await sleep(300);
+  await clickText("button", "보내기");
+  check("home: the conversation starts in the chosen project with the request preserved", await until(`location.pathname.startsWith("/app-next/p/${syn101}/conversations/c-") && document.querySelector("main h1")?.textContent === "홈에서 시작한 요청"`, 8000)
+    && await until(`document.getElementById("composer")?.value === "홈에서 시작한 요청" || ${has("홈에서 시작한 요청")}`));
+  await collect();
+
+  await as("reviewer@preview.test");
+  mark = homeRequests();
+  await go(BASE + "/app-next/");
+  check("Reviewer/QA home: decisions required come first, each opening the exact version", await until(`(() => {
+    const rows = [...document.querySelectorAll('section[aria-labelledby="home-actions"] li')];
+    return rows.length === 2 && rows.every((r) => r.innerText.includes("내 결정 필요")) && rows.some((r) => r.querySelector('a[href$="/d/${vid}"]')); })()`));
+  check("Reviewer/QA home: the navigation shows the two decisions", await js_(`!!document.querySelector('[aria-label="결정 필요 2건"]')`) && noSideEffects(mark));
+  await shot("B18-home-reviewer");
+  await clickText('nav[aria-label="주 탐색"] a', "검토 요청");
+  check("Reviewer/QA queue: 내 결정 필요 kept apart from requests I made", await until(`(() => { const d = document.querySelector('section[aria-labelledby="decide"]'), m = document.querySelector('section[aria-labelledby="requested"]');
+    return !!d && d.querySelectorAll("li").length === 2 && !!m && m.innerText.includes("내가 요청한 공식 검토가 없습니다"); })()`));
+  await shot("B19-review-queue-reviewer");
+  await go(`${BASE}/app-next/p/${syn101}/reviews`);
+  check("project queue (same list component): the project's decisions for this reviewer", await until(`document.querySelector('section[aria-labelledby="decide"]')?.querySelectorAll("li").length === 2`));
+  await js_(`document.querySelector('section[aria-labelledby="decide"] a[href$="/d/${vid}"]').click()`);
+  check("a queue entry opens its exact version in the Document & Review Workspace", await until(`location.pathname === "/app-next/p/${syn101}/d/${vid}" && ${has("내 결정 필요")}`));
+  await as("pm@preview.test");
+  await go(BASE + "/app-next/");
+  check("PM home: the project's open reviews as coordination (not my decision), and the project queue link", await until(`(() => {
+    const s = document.querySelector('section[aria-labelledby="home-project-reviews"]'); return !!s && s.querySelectorAll("li").length === 2 && !s.innerText.includes("내 결정 필요"); })()`)
+    && (await js_(`!!document.querySelector('main a[href="/app-next/p/${syn101}/reviews"]')`)));
+  await shot("B20-home-pm");
+  await collect();
+
   // The Reviewer/QA opens the same version: the material warnings stay beside the decision; changes need a reason; approval is confirmed.
   await as("reviewer@preview.test");
   await go(docUrl(vid));
@@ -326,6 +385,38 @@ try {
   await as("cra@preview.test");
   await go(docUrl(vid));
   check("the author sees the approval of this exact version and no request form", await until(`${has("해당 버전 승인")} && ${has("이 버전은 공식 승인되었습니다")}`) && !(await js_(`!!document.getElementById("review-scope")`)));
+
+  // After the decisions: changes requested becomes an action; the approved version leaves the list though its assessment still flags items.
+  await go(BASE + "/app-next/");
+  check("CRA home: changes requested shown with the reviewer's reason; the approved attention draft is no longer an action", await until(`(() => {
+    const rows = [...document.querySelectorAll('section[aria-labelledby="home-actions"] li')];
+    return rows.length === 1 && rows[0].innerText.includes("수정 요청") && rows[0].innerText.includes("조치 항목 2의 기한") && !rows[0].querySelector('a[href$="/d/${vid}"]'); })()`));
+  await go(BASE + "/app-next/reviews");
+  check("CRA queue: each request keeps its own version-specific status", await until(`(() => { const t = document.querySelector('section[aria-labelledby="requested"]')?.innerText ?? ""; return t.includes("해당 버전 승인") && t.includes("수정 요청"); })()`));
+  await shot("B21-review-queue-cra");
+  // A project in the address is not evidence: a draft of SYN-101 opened under SYN-202 shows no project context and reads no text.
+  const readsBefore = requests.filter((r) => r.url.includes("/review-text")).length;
+  await go(`${BASE}/app-next/p/${p2}/d/${vid}`);
+  check("a draft opened under another project's address is refused without context, text or controls", await until(has("이 프로젝트의 문서에서 이 버전을 찾을 수 없습니다")) &&
+    requests.filter((r) => r.url.includes("/review-text")).length === readsBefore && !(await js_(`document.querySelector("main").innerText`)).includes("SYN-202") && !(await text()).includes("DOCX 내보내기"));
+  // Owner and Admin: administration without clinical project membership.
+  await as("owner@preview.test");
+  await go(BASE + "/app-next/");
+  check("Owner home: no project membership explained; administration shortcuts; no composer or project actions", await until(has("참여 중인 임상 프로젝트가 없습니다")) &&
+    (await text()).includes("임상 프로젝트 자료를 볼 수 있는 권한이 아닙니다") && (await text()).includes("감사 기록") && !(await js_(`!!document.getElementById("composer")`)) && !(await text()).includes("확인할 일"));
+  await shot("B22-home-owner");
+  await go(`${BASE}/app-next/p/${syn101}/reviews`);
+  check("Owner: a project queue without membership is refused (error state, no requests)", await until(`!!document.querySelector('[role="status"], [role="alert"]') && !document.querySelector('section[aria-labelledby="project"]')`));
+  await as("admin@preview.test");
+  await go(BASE + "/app-next/");
+  check("Admin home: Company Knowledge management shortcut and the same explanation", await until(`${has("회사 지식 관리")} && ${has("참여 중인 임상 프로젝트가 없습니다")}`));
+  await as("cra@preview.test");
+  await viewport(390, 844, true);
+  await go(BASE + "/app-next/");
+  check("390 px home: sections stack without horizontal overflow", await until(has("확인할 일")) && await js_(`(() => { const m = document.querySelector("main [class*=overflow-y-auto]"); return m.scrollWidth <= m.clientWidth; })()`));
+  await shot("B23-home-mobile");
+  await viewport(1280, 860);
+  await collect();
 
   // Document layout below 1280 px: the panel becomes a drawer, the document stays first.
   await viewport(1024, 800);

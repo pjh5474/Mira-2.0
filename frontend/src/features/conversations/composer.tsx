@@ -30,8 +30,8 @@ export function Composer({ value, onChange, onSend, busy, disabled, sendBlocked,
         className={cn("block w-full bg-transparent px-3 text-(length:--text-document) leading-relaxed outline-none placeholder:text-muted-foreground",
           small ? "h-10 min-w-0 flex-1 resize-none truncate py-2" : "max-h-64 min-h-20 resize-y pt-2.5")} />
       {small ? send : (
-        <div className="flex items-center gap-2 px-2 pb-2">
-          <div className="min-w-0 flex-1">{footer}</div>
+        <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
+          <div className="min-w-0 flex-auto">{footer}</div>
           {sendBlocked && sendHint ? <span className="text-xs text-muted-foreground">{sendHint}</span>
             : <span className="hidden text-xs text-muted-foreground sm:inline">Ctrl+Enter로 보내기</span>}
           {send}

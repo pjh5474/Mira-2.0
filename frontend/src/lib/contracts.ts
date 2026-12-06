@@ -16,8 +16,10 @@ export interface Workspace {
   /** Organization permissions the server grants this user (org.members, org.usage, org.audit, project.create, ...). */
   orgActions: string[];
   projects: { id: string; name: string; protocol: string | null; role: ProjectRole; blinded?: number; restrict_by_site?: number; actions?: string[] }[];
-  sites: { id: string; site_number: string; institution_name: string }[];
-  drafts: { id: string; version_id: string; title: string; scope: string; created_at: number; needsAttention?: boolean }[];
+  /** Sites assigned to the user (any project). */
+  sites: { id: string; project_id: string; site_number: string; institution_name: string }[];
+  /** The user's own 20 most recent drafts (readable now); needsAttention from the recorded assessment, null when none was recorded. */
+  drafts: { id: string; project_id: string; version_id: string; title: string; scope: string; created_at: number; needsAttention?: boolean | null }[];
   conversations: { id: string; title: string; status: "open" | "locked"; status_reason?: string | null; updated_at: number; project_id?: string }[];
 }
 

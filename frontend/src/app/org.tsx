@@ -7,7 +7,7 @@ import { api, orgPath } from "@/lib/api";
 import type { Me, Workspace } from "@/lib/contracts";
 import { orgKey, useServerData } from "./query-client";
 
-interface OrgState { me: Me; orgId: string; workspace: Workspace | undefined; switchOrg: (id: string) => void; orgCan: (action: string) => boolean }
+interface OrgState { me: Me; orgId: string; workspace: Workspace | undefined; workspaceError: unknown; switchOrg: (id: string) => void; orgCan: (action: string) => boolean }
 const Ctx = createContext<OrgState | null>(null);
 
 export function useOrg(): OrgState {
@@ -33,7 +33,7 @@ export function OrgProvider({ children, fallback }: { children: ReactNode; fallb
   if (!me || !me.user || !orgId) return <>{fallback({ loading: meQ.isPending, error: meQ.error ?? undefined, me })}</>;
   const workspace = (wsQ.isError ? undefined : wsQ.data);
   const value: OrgState = {
-    me, orgId, workspace,
+    me, orgId, workspace, workspaceError: wsQ.isError ? wsQ.error : undefined,
     switchOrg: (id) => { localStorage.setItem("mira.org", id); setChosen(id); },
     orgCan: (a) => !!workspace?.orgActions?.includes(a)
   };

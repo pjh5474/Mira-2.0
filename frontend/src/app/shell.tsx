@@ -1,20 +1,17 @@
 // Application shell (Stage B D1): one left sidebar for global and project navigation, collapsible to icons on desktop and a drawer below
-// 768 px. Global: 새 대화, 내 업무, 내 대화, 검토 요청, 회사 지식, 전체 프로젝트; then one collapsible group per project with its sections
+// 768 px. Global: 새 대화, 내 업무 (home), 내 대화, 검토 요청, 회사 지식, 전체 프로젝트; then one collapsible group per project with its sections
 // (개요, 대화, 문서, 검토, 팀·기관); then administration when the server grants it. Visibility follows server permission flags only; the
 // server still decides every action. Screens not yet migrated open in the existing /app (marked); nothing unimplemented is listed.
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
-import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen, Building2, Check, ChevronRight, FolderTree, X, ClipboardCheck, FileText, FolderKanban, Home, Info, Menu, MessageSquare, MessagesSquare,
   PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Settings, Users, Wallet
 } from "lucide-react";
-import { api, orgPath } from "@/lib/api";
-import type { ReviewRequest } from "@/lib/contracts";
 import { ROLE } from "@/lib/presentation";
 import { cn } from "@/lib/utils";
-import { orgKey } from "@/app/query-client";
 import { useOrg } from "@/app/org";
+import { toDecide, useMyReviews } from "@/features/reviews/data";
 import { LegacyMark, legacyHref } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -110,7 +107,7 @@ function ProjectGroup({ project, active }: { project: NavProject; active: boolea
         <Item to={`/p/${project.id}/overview`} legacy icon={Info} label="개요" collapsed={false} />
         {canAssist ? <Item to={`${base}/conversations`} icon={MessageSquare} label="대화" collapsed={false} /> : null}
         <Item to={`/p/${project.id}/documents`} legacy icon={FileText} label="문서" collapsed={false} />
-        <Item to={`/p/${project.id}/reviews`} legacy icon={ClipboardCheck} label="검토" collapsed={false} />
+        <Item to={`${base}/reviews`} end icon={ClipboardCheck} label="검토" collapsed={false} />
         <Item to={`/p/${project.id}/team`} legacy icon={Users} label="팀·기관" collapsed={false} />
       </CollapsibleContent>
     </Collapsible>
@@ -120,8 +117,8 @@ function ProjectGroup({ project, active }: { project: NavProject; active: boolea
 function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onToggle?: () => void; onClose?: () => void }) {
   const { me, orgId, workspace, switchOrg, orgCan } = useOrg();
   const projectMatch = useMatch("/p/:projectId/*");
-  const reviews = useQuery({ queryKey: orgKey(orgId, "reviews", "mine"), queryFn: () => api<{ requests: ReviewRequest[] }>(orgPath(orgId, "reviews")) });
-  const toDecide = reviews.data?.requests.filter((r) => r.status === "open" && r.canDecide).length ?? 0;
+  const reviews = useMyReviews();
+  const decideCount = reviews.data ? toDecide(reviews.data).length : 0;
   const projects = workspace?.projects ?? [];
   const canStart = projects.some((p) => (p as { actions?: string[] }).actions?.includes("assistant.use"));
   const orgs = me.organizations;
@@ -129,7 +126,7 @@ function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onT
   return (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-12 shrink-0 items-center gap-2 px-3", collapsed && "justify-center px-0")}>
-        {collapsed ? null : <Link to="/conversations" className="text-base font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">Mira</Link>}
+        {collapsed ? null : <Link to="/" className="text-base font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">Mira</Link>}
         {onToggle ? (
           <Button variant="ghost" size="icon-sm" className={cn(!collapsed && "ml-auto")} onClick={onToggle} aria-label={collapsed ? "탐색 펼치기" : "탐색 접기"}>
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -157,10 +154,10 @@ function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onT
       ) : null}
       <nav aria-label="주 탐색" className={cn("min-h-0 flex-1 overflow-y-auto px-2 pb-3", collapsed && "px-1.5")}>
         <div className="space-y-0.5">
-          <Item to="/" legacy icon={Home} label="내 업무" collapsed={collapsed} />
+          <Item to="/" end icon={Home} label="내 업무" collapsed={collapsed} />
           <Item to="/conversations" end icon={MessagesSquare} label="내 대화" collapsed={collapsed} />
-          <Item to="/" legacy icon={ClipboardCheck} label="검토 요청" collapsed={collapsed}
-            badge={toDecide ? <span className="rounded-sm bg-primary px-1.5 text-xs font-medium text-primary-foreground" aria-label={`결정 필요 ${toDecide}건`}>{toDecide}</span> : undefined} />
+          <Item to="/reviews" end icon={ClipboardCheck} label="검토 요청" collapsed={collapsed}
+            badge={decideCount ? <span className="rounded-sm bg-primary px-1.5 text-xs font-medium text-primary-foreground" aria-label={`결정 필요 ${decideCount}건`}>{decideCount}</span> : undefined} />
           <Item to="/knowledge" legacy icon={BookOpen} label="회사 지식" collapsed={collapsed} />
           <Item to="/projects" end icon={FolderKanban} label="전체 프로젝트" collapsed={collapsed} />
         </div>
