@@ -1,6 +1,6 @@
 # UI/UX Stage B: design discussion proposals (2026-12-06)
 
-Status: **proposals for owner discussion; nothing decided or built.** Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
+Status: **in discussion. D1, D2, D4 and D5 approved by the owner on 2026-12-06 with requirements ([below](#owner-decisions-2026-12-06)); D3 and D6–D9 open; nothing built.** Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
 
 Owner direction applied throughout: agent-first and project-aware; Conversation not subordinate to Monitoring; document-first review; progressive disclosure that never hides approval conditions or evidence; a minimal, professional productivity application with an approachable AI conversation; no card mosaics, decorative dashboards, gradients or heavy enterprise patterns; brand-independent theming.
 
@@ -131,14 +131,69 @@ Proposed order by value and risk: (1) shell, navigation and tokens; (2) conversa
 
 ## Decisions requested
 
-| # | Decision | Recommendation |
+| # | Decision | Recommendation | Status |
+|---|---|---|---|
+| D1 | Navigation | Sidebar with sections | **Approved with requirements** |
+| D2 | Conversation placement | Project workspace now | **Approved with requirements** |
+| D3 | Staged production card with plain-word conditions; identifiers behind 기술 정보 | Yes | Open |
+| D4 | Document-first review | Document plus side panel | **Approved with requirements** |
+| D5 | Home | "다음 할 일" list | **Approved with requirements** (compact composer added) |
+| D6 | Glossary | Approve or amend | Open |
+| D7 | Pretendard + `font-src 'self'`; neutral + placeholder brand primary; separate status palette; compact density; dark mode deferred | Yes | Open |
+| D8 | Responsive breakpoints | Yes | Open |
+| D9 | Migration order | Yes | Open |
+| E1 | Home "ongoing work" and "blocked production" without a backend change (see feasibility) | Omit until an aggregated read is authorized | Open |
+
+## Owner decisions (2026-12-06)
+
+Recorded from the owner's answers; these supersede the corresponding proposals above. All four: centralized semantic theme tokens; existing Product APIs, permissions and contracts only; no backend capability added for layout or navigation.
+
+**D1 navigation: sidebar with sections, approved.**
+- A prominent global **새 대화** action; a global **내 대화** entry (the user's own conversations across authorized projects); an **전체 프로젝트** entry so navigation does not depend on the sidebar list.
+- Collapsible project groups with expandable project navigation; the active project and section always identifiable.
+- Project section order: **개요, 대화, 문서, 검토, 팀·기관**. No separate primary tab system inside projects.
+- Breadcrumbs and contextual headings keep project context. The global sidebar is collapsible, to give conversation and review workspaces room.
+- Visible navigation and actions come from server-provided permissions.
+- Starting a conversation outside a project requires choosing a project; no project-independent conversations.
+- Extensible for Monitoring, Communications, Regulatory/IRB, Tasks & Issues and Timeline, but **no empty or disabled entries** for unimplemented features.
+- Additional views are composed from existing authorized APIs.
+
+**D2 conversations: project conversation workspace, approved.** The primary interface for working with Mira.
+- Project-scoped. Reached from the project's 대화 section and from global 새 대화 / 내 대화. Inside a project the context is inherited; globally a project must be chosen.
+- Start by describing the task; no mandatory title or document-selection form; attachment optional and secondary to agent discovery. **No model call to generate titles.**
+- Layout: global sidebar; collapsible project conversation list; main conversation area; collapsible context panel. The conversation has priority; panels must not unnecessarily reduce it.
+- Context panel: project and conversation scope; connected documents with exact versions; user-selected versus Mira-discovered; documents actually read versus documents supplied for generation (kept distinct); generated drafts and status; usage estimates and execution details.
+- Preserved: private and locked states, input during polling, every execution approval requirement.
+- No everywhere-visible assistant panel now. Future contextual "Mira에게 묻기" actions should reuse the same conversation system.
+
+**D4 document workspace: document plus side panel, approved.** One workspace for authors, CRA users and formal reviewers.
+- Body visible by default and primary. Header: title, project, site where applicable, exact version, current status; breadcrumbs kept.
+- Collapsible side panel; document and panel scroll independently; collapsing navigation and panel maximizes the document.
+- Panel sections or tabs: **검토, 출처·근거, 이력**. Within 검토, clearly distinct: (1) required-content assessment and its limitations, (2) content review records, (3) formal review requests and decisions. Material warnings visible before a formal decision. The required-content assessment is not presented as a quality pass. Approve and request-changes sit in a clearly identified decision section.
+- No artificial scroll-completion requirement; opening a document is not claimed as proof of review.
+- Actions follow server permissions, document state and exact version. Review requests, withdrawal, approval, changes requested, content review, sharing and audited export keep their contracts. Formal approval stays distinct from content review, AI-assisted review and release. No duplicate author and reviewer applications.
+- Rendering: existing reading capabilities only; keep structure only where the representation has it; no guessed structure; extracted-text inspection clearly distinguished from faithful rendering; the original DOCX through the audited export; no new rendering engine without separate approval.
+- Future Judge findings, evidence-linked findings, finding decisions, selective revision, version comparison, re-review and release must fit the layout, but **no placeholders, speculative data structures or unfinished controls**.
+- Narrow widths: the panel may become a separate accessible view, without hiding material warnings from the decision flow.
+
+**D5 home: prioritized next actions with a compact composer, approved.** Order: (1) heading, (2) compact Mira composer with project selection, entering the existing project Conversation Workspace, (3) actions needing attention, (4) ongoing work when applicable, (5) recent conversations, (6) my projects.
+- Actionable versus informational kept apart. Actionable: formal review decisions required from me; drafts needing my attention; documents with changes requested; blocked production needing intervention. Running production is ongoing work, not a task. Not every locked conversation, pending operation or completed draft is a task.
+- Each actionable item: title, project, site where available, reason, status, direct link.
+- Deterministic presentation rules on existing authorized data; no AI prioritization, no model calls; no fabricated urgency, deadlines or ownership.
+- Shared layout, content by permissions and records: CRA, PM, Reviewer/QA, and Owner/Admin with management shortcuts and an explanation when they have no clinical project membership (administration does not imply clinical access).
+- Compact lists and section headings; no KPI tiles, decorative charts or productivity metrics; meaningful empty, loading and error states.
+- Future tasks, monitoring activities, IRB deadlines and site action items are extensions only: no task subsystem, aggregation service or placeholder widgets.
+
+## Feasibility with the existing API (checked 2026-12-06)
+
+| Requirement | Existing source | Note |
 |---|---|---|
-| D1 | Navigation: sidebar with project switcher and sections, or global sidebar plus project tabs | Sidebar with sections |
-| D2 | Conversation placement: project conversation workspace now, assistant panel later | Workspace now |
-| D3 | Staged production card with plain-word conditions; identifiers behind 기술 정보 | Yes |
-| D4 | Document-first review: document plus side panel; text always visible | Yes |
-| D5 | Home: single "다음 할 일" list; roles by content | Yes |
-| D6 | Glossary above | Approve or amend |
-| D7 | Pretendard + `font-src 'self'`; neutral + placeholder brand primary; separate status palette; compact density; dark mode deferred | Yes |
-| D8 | Responsive breakpoints | Yes |
-| D9 | Migration order | Yes |
+| 전체 프로젝트 | `GET …/workspace` `projects` | Projects the user is a member of, with role and actions. Owner/Admin without membership see none (by design). |
+| 내 대화 | `workspace.conversations` (20 most recent, all projects); `GET …/projects/<id>/conversations` (complete, per project) | A complete cross-project list is composed from per-project lists (one request per project). |
+| Review decisions required from me; changes requested on my requests | `GET …/reviews` (open requests and those I made, with `canDecide`, `mine`, status; up to 200) | Covered. |
+| My drafts needing attention | `workspace.drafts` (20 most recent own drafts, `needsAttention`) | Covered for the 20 most recent. |
+| **Blocked production; running production (ongoing work)** | Only in each conversation's view (`GET …/conversations/<id>`), which reads the case ledger and **publishes a finished draft as a side effect** | **Not available as a list.** Fanning out conversation views from home would publish drafts as a side effect of opening home and read every ledger; an aggregated read is a backend change. **Owner decision E1**; recommendation: omit both from home until such a read is separately authorized; they remain visible in the conversation. |
+| Conversation states | `open`, `locked` (with reason), `deleted` | Locked shown informationally, per D5. |
+| Document structure (D4) | `docxParts`: visible text per story part (body, headers, footers, notes), **paragraphs only**; tables are flattened into paragraphs; no heading levels | Paragraph breaks can be kept; headings and tables cannot without guessing. The view is labelled as extracted text; the DOCX stays available through the audited export. |
+| Context panel: read versus supplied | Conversation view: per-turn opened/read records; proposal `files` (Writer inputs) and `context` | Covered; the distinctions exist in the data. |
+
