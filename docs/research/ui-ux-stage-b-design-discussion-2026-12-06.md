@@ -1,6 +1,6 @@
 # UI/UX Stage B: design discussion proposals (2026-12-06)
 
-Status: **Stage B approved (owner, 2026-12-06).** D1, D2, D4 and D5 approved with requirements ([decisions](#owner-decisions-2026-12-06)); E1, the D4 document representation, D3 and D6–D9 resolved in the [final decisions](#final-decisions-and-stage-c-authorization-2026-12-06). Stage C authorized for increments 1–2 only ([as implemented](#stage-c-increments-1-2-as-implemented-2026-12-06)). Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
+Status: **Stage B approved (owner, 2026-12-06).** D1, D2, D4 and D5 approved with requirements ([decisions](#owner-decisions-2026-12-06)); E1, the D4 document representation, D3 and D6–D9 resolved in the [final decisions](#final-decisions-and-stage-c-authorization-2026-12-06). Stage C increments 1–2 [implemented](#stage-c-increments-1-2-as-implemented-2026-12-06), independently reviewed and accepted as the design baseline; Increment 3 [implemented](#corrections-and-increment-3-as-implemented-2026-12-06) and awaiting owner review. Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
 
 Owner direction applied throughout: agent-first and project-aware; Conversation not subordinate to Monitoring; document-first review; progressive disclosure that never hides approval conditions or evidence; a minimal, professional productivity application with an approachable AI conversation; no card mosaics, decorative dashboards, gradients or heavy enterprise patterns; brand-independent theming.
 
@@ -227,3 +227,51 @@ Local, branch `ui-ux`, developer verified only; not deployed. Details and rules:
 - **Screens not yet migrated** (내 업무, 검토 요청, 회사 지식, project 개요 / 문서 / 검토 / 팀·기관, administration, 기관 목록, and the draft page a finished run links to) are navigation entries that open the existing `/app` screen, marked with an external-link icon. They are implemented features, not placeholders; nothing unimplemented is listed. 검토 요청 opens `/app` My Workspace (the existing review list) and shows the count of decisions required from the user.
 - **Collapsed sidebar (adjusted after the owner's review, 2026-12-06).** Instead of one identical icon per project, the collapsed sidebar has a single 프로젝트 entry that opens a compact list of the user's projects (role shown, current project marked); the expanded sidebar keeps the project hierarchy, and the active project and section stay identifiable in the page header and breadcrumbs. Reuses the existing dropdown component; no new navigation infrastructure.
 - **Context panel default.** Open by default only from 1600 px; between 1280 and 1600 px it starts closed so the conversation keeps a comfortable width (D2: panels must not unnecessarily reduce the working area); below 1280 px it is a drawer.
+
+## Independent design review of `14ed134` (preserved unchanged, 2026-12-06)
+
+The independent screenshot-based design review of increments 1–2, provided by the owner, as received:
+
+> **Recommendation — Conditional go for Increment 3, the Document & Review Workspace.** Keep the current shell and visual direction. Fix the mobile approval layout before moving on, then make the draft-to-review handoff the first workflow Increment 3 delivers.
+>
+> I reviewed all 19 React captures from C01 through C16b. Every PNG in the ZIP matched the committed capture at `14ed134` byte for byte. The local preview didn’t respond, so this is a screenshot-based design review. [Stage C review page](<C:/Users/warwa/Documents/Mira/docs/research/ui-ux-design-discussion-2026-12-06/index.html:172>)
+>
+> ### Before Increment 3
+>
+> - **Give execution approval priority on mobile (C04–C06, C15a).** At 390 px, the pinned composer takes about 145 px, while the approval checkbox, separate paid consent, and `작성 실행` are all below the fold in the captured view. Let the composer collapse to one line and add an in-card `승인 항목으로 이동` link that scrolls to the controls without submitting. Keep the full conditions available and verify at 390 px that the user can review them, reach both controls, and see the cost beside the consent. [Mobile approval](<C:/Users/warwa/Documents/Mira/docs/research/ui-ux-design-discussion-2026-12-06/C15a-mobile-paid-approval.png>)
+> - **Make cost and approval copy easier to scan (C04–C06, C16).** The simulation says there’s no charge, but the next row still shows a `$1.00` reservation. Lead with `시뮬레이션 · 모델 비용 없음` and label the dollar amounts as configured limits. Put `미리보기 · 유료 실행 불가` beside the action in the paid fixture. Move the visible digest into `기술 정보` and keep the plain-language note that changed conditions require fresh approval.
+>
+> ### Start Increment 3 with the draft handoff
+>
+> - **Carry the exact draft version into review (C10, C14).** The green result card says the draft was created, but the next action is a small `초안 열기 (기존 화면)` link. Make `초안 열고 점검 결과 확인` the primary action. Open the exact version with the document visible and `필수 내용 점검` easy to find. When the available data identifies unresolved items, surface `확인 필요` alongside `초안 작성됨`. Keep content review and formal approval distinct. [Draft result](<C:/Users/warwa/Documents/Mira/docs/research/ui-ux-design-discussion-2026-12-06/C10-draft-created.png>)
+>
+> ### Follow-up polish
+>
+> - **C01–C03, C13.** Keep drafting before project selection. Explain beside the disabled send button that a project is required to send, and change the attachment dialog’s `연결 없음` action to `선택 없이 계속`. The conversation and project tables are readable as-is.
+> - **C07–C09, C12.** Keep the distinct running, no-result, blocked, and locked states. Give blocked runs one next step based on the Writer’s explanation, such as confirming the missing deadline and sending it in the conversation. Keep `새 대화 시작` prominent on the locked screen and put the raw English server reason under `기술 정보`.
+> - **C11, C14–C16b.** Keep the provenance categories and the single collapsed project picker. At 1024 px, start with the conversation list closed so the thread gets more than half the viewport. In the picker, use a distinct icon from `전체 프로젝트` and allow project names to wrap. Add a visible close button to the mobile navigation drawer.
+>
+> The mobile approval layout is the only issue I’d make a prerequisite. The other changes fit within Increment 3 or a later polish pass.
+
+(The screenshots it refers to were later refreshed in place from newer builds; the review describes the `14ed134` captures.)
+
+## Review closure and Increment 3 authorization (owner, 2026-12-06)
+
+- **Accepted as the design baseline** for subsequent migration: the application shell, navigation, visual direction, typography, information density and Conversation Workspace. Design-direction acceptance, not final frontend acceptance or live Product-quality validation.
+- **Before Increment 3:** the mobile execution approval (compact composer keeping its text; an in-card 승인 항목으로 이동 that moves to the controls without submitting, approving or consenting; complete conditions; reachable approval, paid consent and action; cost beside the paid consent; digest-bound approval unchanged; verified at 390 px with the paid-consent fixture), and the cost and approval wording (시뮬레이션 · 모델 비용 없음; configured limits and reservations distinguished from spending; 미리보기 · 유료 실행 불가 on the display-only paid preview; digests under 기술 정보; the fresh-approval sentence kept). No change to limits, accounting or contracts.
+- **Increment 3 — Document & Review Workspace (D4)**, starting with the draft-to-review handoff (primary action 초안 열고 점검 결과 확인; the exact version, never a newer or different one; 확인 필요 only from available assessment data; document body and assessment immediately accessible). Document-first layout with contextual header, collapsible review panel, independent scrolling, navigation back, responsive behaviour; one workspace for authors, CRA users and reviewers. Extracted text only, labelled, with the audited DOCX export. Every supported draft and review interaction preserved, with assessment, content review, formal requests, formal decisions and (unimplemented) release kept distinct; material warnings visible before formal approval; no pass/fail reduction; server permissions only; no artificial scroll completion and no claim that opening means reviewing; room for later Judge, finding decisions, revision, comparison, re-review and release without unfinished controls.
+- **Minor polish** applied opportunistically (list below). Then report and pause before Increment 4.
+
+## Corrections and Increment 3 as implemented (2026-12-06)
+
+Local, branch `ui-ux`, developer verified only; not deployed. Details: [Product frontend](../features/product-frontend.md); screenshots C01–C16b (refreshed) and D01–D10 on the [review page](ui-ux-design-discussion-2026-12-06/index.html#stage-c).
+
+**Corrections (before Increment 3).** Small screens with an approval pending get a one-line composer that keeps its text and expands when used; 승인 항목으로 이동 in the card header moves focus to the approval checkbox without changing any state; the paid consent box shows reservation, limits and model; 실행 방식 leads with 시뮬레이션 · 모델 비용 없음 and the amounts are labelled 설정된 비용 한도 (not spending); the action row names the paid model, which the preview's display-only fixture sets to 미리보기 · 유료 실행 불가; the visible digest moved into 기술 정보.
+
+**Polish applied.** Send hint for global 새 대화; 선택 없이 계속; locked server reason under 기술 정보 with 새 대화 시작 as the main button; one fixed next-step sentence after a blocked run's own explanation (no new model call, nothing inferred); conversation list closed initially below 1280 px; a distinct picker icon with wrapping project names; a close button in the mobile navigation drawer. Found and fixed during verification: screen-reader-only labels extended the page, so a jump to a panel section scrolled the whole page and its header away; the shell root now contains them.
+
+**Deviations and decisions taken in implementation (for owner review):**
+- **Opening the workspace reads the text.** The body is shown by default (as approved), so each opening is one audited review view on the server (`review-text`, purpose `review`); `/app` read it only on a button press. Not refetched on window focus.
+- **Header facts without an API change.** Project, site, sharing scope, version number and document id come from the existing project overview and document list; the version shown is always the one in the address.
+- **Confirmations added** for formal approval, sharing and withdrawal; 수정 요청 stays disabled until a reason is written (the server also requires it). The formal review request form appears only with `draft.share` (in `/app` it was always shown and the server refused).
+- **Entry points.** The conversation card and context panel open the new workspace; My Workspace and the review queues still open the `/app` draft page until Increment 4.
