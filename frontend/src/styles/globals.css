@@ -1,6 +1,11 @@
-/* Mira Product frontend: Tailwind CSS v4, shadcn/ui tokens (base-nova preset, neutral) as CSS variables.
-   PROVISIONAL: these are the shadcn defaults, not Mira's visual identity. Colors, typography, radius and density are decided with the owner
-   (Stage B) before the redesign. No external font: the page CSP has no font-src (default-src 'none' blocks web fonts, even self-hosted). */
+/* Mira Product frontend: THE theme definition (ADR-71 decision 6; Stage B D7, 2026-12-06).
+   Every color, font, radius, shadow and density value the product uses is a CSS variable in :root below, exposed to Tailwind through
+   @theme inline as a semantic token (shadcn/ui names first, small Mira extensions marked "Mira:"). Components use only these tokens
+   (bg-primary, text-muted-foreground, bg-status-warning-subtle, h-row, ...), never palette utilities such as bg-blue-600, so a rebrand
+   edits this file only. Brand colors (primary, ring, sidebar selection) are independent of status colors (status-*), which carry clinical and
+   workflow meaning and must not change with the brand; every status is also shown with a text label.
+   Current values: a temporary baseline (neutral surfaces, muted-blue PLACEHOLDER brand), not Mira's final identity. Light mode only:
+   dark mode is deferred (no dark values are maintained). Font: Pretendard, self-hosted (main.tsx; CSP font-src 'self' on /app-next only). */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./shadcn.css";
@@ -8,100 +13,125 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
+  --font-sans: var(--font-app);
+  --font-heading: var(--font-app);
+  --font-mono: var(--font-code);
   --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
-  /* Semantic status colors (provisional): one vocabulary for draft, pending, attention, blocked, approved. */
+  --color-sidebar-ring: var(--sidebar-ring);
+  /* Mira: semantic status colors (text/icon, subtle background, border), independent of the brand. */
   --color-status-info: var(--status-info);
-  --color-status-warn: var(--status-warn);
-  --color-status-bad: var(--status-bad);
-  --color-status-ok: var(--status-ok);
+  --color-status-info-subtle: var(--status-info-subtle);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-subtle: var(--status-warning-subtle);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-subtle: var(--status-danger-subtle);
+  --color-status-danger-border: var(--status-danger-border);
+  --color-status-success: var(--status-success);
+  --color-status-success-subtle: var(--status-success-subtle);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-neutral: var(--status-neutral);
+  --color-status-neutral-subtle: var(--status-neutral-subtle);
+  --color-status-neutral-border: var(--status-neutral-border);
+  /* Mira: the user's own message in a conversation; the dimmed backdrop behind dialogs and drawers. */
+  --color-message-user: var(--message-user);
+  --color-overlay: var(--overlay);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
+  --shadow-overlay: var(--shadow-overlay);
+  /* Mira: density. h-row / min-h-row: the baseline height of table rows, list rows and navigation items. */
+  --spacing-row: var(--row-height);
 }
 
 :root {
+  /* Brand (PLACEHOLDER until corporate branding exists) */
+  --primary: oklch(0.47 0.09 255);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.58 0.11 255);
+  /* Surfaces and text */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.21 0.01 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --status-info: oklch(0.55 0.12 250);
-  --status-warn: oklch(0.6 0.13 75);
-  --status-bad: oklch(0.55 0.2 27);
-  --status-ok: oklch(0.55 0.13 150);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --status-info: oklch(0.72 0.12 250);
-    --status-warn: oklch(0.8 0.13 80);
-    --status-bad: oklch(0.72 0.17 25);
-    --status-ok: oklch(0.75 0.13 150);
-  }
+  --popover-foreground: var(--foreground);
+  --secondary: oklch(0.965 0.004 260);
+  --secondary-foreground: oklch(0.27 0.01 260);
+  --muted: oklch(0.97 0.003 260);
+  --muted-foreground: oklch(0.5 0.012 260);
+  --accent: oklch(0.955 0.006 260);
+  --accent-foreground: oklch(0.21 0.01 260);
+  --destructive: oklch(0.53 0.19 27);
+  --border: oklch(0.91 0.006 260);
+  --input: oklch(0.88 0.008 260);
+  /* Navigation */
+  --sidebar: oklch(0.977 0.003 260);
+  --sidebar-foreground: oklch(0.3 0.012 260);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.93 0.025 255);
+  --sidebar-accent-foreground: oklch(0.3 0.08 255);
+  --sidebar-border: oklch(0.92 0.005 260);
+  --sidebar-ring: var(--ring);
+  /* Status (independent of the brand) */
+  --status-info: oklch(0.46 0.12 250);
+  --status-info-subtle: oklch(0.96 0.02 250);
+  --status-info-border: oklch(0.85 0.05 250);
+  --status-warning: oklch(0.47 0.1 65);
+  --status-warning-subtle: oklch(0.97 0.035 85);
+  --status-warning-border: oklch(0.85 0.08 80);
+  --status-danger: oklch(0.5 0.17 27);
+  --status-danger-subtle: oklch(0.965 0.02 25);
+  --status-danger-border: oklch(0.85 0.07 25);
+  --status-success: oklch(0.45 0.1 155);
+  --status-success-subtle: oklch(0.965 0.025 155);
+  --status-success-border: oklch(0.84 0.06 155);
+  --status-neutral: oklch(0.45 0.012 260);
+  --status-neutral-subtle: oklch(0.965 0.003 260);
+  --status-neutral-border: oklch(0.88 0.006 260);
+  --message-user: oklch(0.965 0.008 255);
+  --overlay: oklch(0.2 0.01 260 / 0.25);
+  /* Typography: 14 px application text, 15 px document and conversation text */
+  --font-app: "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-code: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --text-app: 0.875rem;
+  --text-document: 0.9375rem;
+  /* Shape, depth, density and layout */
+  --radius: 0.375rem;
+  --shadow-overlay: 0 4px 16px oklch(0.2 0.01 260 / 0.12), 0 1px 3px oklch(0.2 0.01 260 / 0.08);
+  --row-height: 2.375rem;
+  --sidebar-width: 15rem;
+  --sidebar-width-collapsed: 3.25rem;
+  --conversation-list-width: 16rem;
+  --context-panel-width: 20rem;
+  --content-max-width: 48rem;
 }
 
 /* Base UI renders an inline <style> for this class in Select and ScrollArea; the page CSP (style-src 'self') blocks inline style elements,
@@ -111,6 +141,6 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  body { @apply bg-background text-foreground antialiased; }
+  body { @apply bg-background text-foreground antialiased; font-size: var(--text-app); }
   html { @apply font-sans; }
 }
