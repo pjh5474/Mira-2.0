@@ -125,8 +125,10 @@ export function useDeleteConversation(conversationId: string, projectId: string 
 export function useStartingDocuments(projectId: string | undefined, enabled: boolean) {
   const { orgId } = useOrg();
   const docs = useQuery({
+    // Same cache entry as the complete document list (documents/data.ts), so drafts are filtered on read, never in the cached data.
     queryKey: orgKey(orgId, "project", projectId, "documents"), enabled: enabled && !!projectId,
-    queryFn: () => api<{ documents: ProjectDocument[] }>(orgPath(orgId, `projects/${enc(projectId!)}/documents`)).then((r) => r.documents.filter((d) => d.kind !== "draft"))
+    queryFn: () => api<{ documents: ProjectDocument[] }>(orgPath(orgId, `projects/${enc(projectId!)}/documents`)).then((r) => r.documents),
+    select: (documents: ProjectDocument[]) => documents.filter((d) => d.kind !== "draft")
   });
   const knowledge = useQuery({
     queryKey: orgKey(orgId, "knowledge"), enabled,

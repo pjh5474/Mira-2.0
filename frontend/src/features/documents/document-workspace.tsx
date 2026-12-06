@@ -72,7 +72,11 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
   const actions = overview.data?.me.actions ?? [];
   const canRead = actions.includes("draft.review") || actions.includes("draft.export");
   const v = meta.isError ? undefined : meta.data;
-  const text = useReviewText(versionId, !!v && v.kind === "draft" && canRead);
+  // The project in the address is only a hint: the page shows project context (name, role, permissions, scope) and reads the text only
+  // once the project's own authorized document list contains this exact version. Drafts are always version 1 and the list holds every
+  // document the caller may read, so a draft that is not there does not belong to this project (or is not readable).
+  const doc = documents.data?.find((d) => d.version.id === versionId);
+  const text = useReviewText(versionId, !!v && v.kind === "draft" && !!doc && canRead);
 
   // Opens the panel (or the drawer) at a section without changing anything.
   const show = (section: string) => {
@@ -80,13 +84,12 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
     setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start", behavior: "smooth" }), wide ? 50 : 350);
   };
 
-  const project = overview.data?.project;
-  const doc = documents.data?.find((d) => d.version.id === versionId);
+  const project = doc ? overview.data?.project : undefined;
   const site = doc?.site_id ? overview.data?.sites.find((s) => s.id === doc.site_id) : undefined;
   const title = doc?.title ?? v?.name ?? "문서";
   const crumbs: Crumb[] = [
-    { label: project?.name ?? "프로젝트", to: actions.includes("assistant.use") ? `/p/${projectId}/conversations` : undefined },
-    fromConversation ? { label: "대화", to: `/p/${projectId}/conversations/${fromConversation}` } : { label: "문서" },
+    { label: project?.name ?? "프로젝트", to: project && actions.includes("assistant.use") ? `/p/${projectId}/conversations` : undefined },
+    fromConversation && project ? { label: "대화", to: `/p/${projectId}/conversations/${fromConversation}` } : { label: "문서" },
     { label: doc?.version.seq ? `v${doc.version.seq}` : "버전" }
   ];
 
@@ -96,7 +99,22 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
       <div className="mx-auto w-full max-w-(--document-max-width) p-6"><ErrorMessage error={meta.error} /></div>
     </div>
   );
-  if (!v || overview.isPending) return <div className="p-6"><Loading /></div>;
+  if (overview.isError || documents.isError) return (
+    <div className="flex h-full flex-col">
+      <PageHeader crumbs={[{ label: "프로젝트" }, { label: "문서" }]} title={v?.name ?? "문서"} />
+      <div className="mx-auto w-full max-w-(--document-max-width) p-6"><ErrorMessage error={overview.error ?? documents.error} /></div>
+    </div>
+  );
+  if (!v || overview.isPending || documents.isPending) return <div className="p-6"><Loading /></div>;
+  if (!doc) return (
+    <div className="flex h-full flex-col">
+      <PageHeader crumbs={[{ label: "문서" }]} title="문서를 찾을 수 없습니다" />
+      <div className="mx-auto w-full max-w-(--document-max-width) space-y-3 p-6">
+        <Notice tone="warning">이 프로젝트의 문서에서 이 버전을 찾을 수 없습니다. 다른 프로젝트의 링크이거나 볼 수 없는 문서일 수 있습니다. 검토 요청이나 내 업무에서 다시 여세요.</Notice>
+        <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/" />}>내 업무로</Button>
+      </div>
+    </div>
+  );
   if (v.kind !== "draft") return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={crumbs} title={title} />
