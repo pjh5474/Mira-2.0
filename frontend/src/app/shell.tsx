@@ -194,7 +194,7 @@ export function Shell() {
   const location = useLocation();
   useEffect(() => setDrawer(false), [location.pathname]);
   return (
-    <div className="flex h-dvh overflow-hidden bg-background">
+    <div className="relative flex h-dvh overflow-clip bg-background">
       <aside aria-label="탐색" className={cn("hidden shrink-0 border-r border-sidebar-border bg-sidebar md:block transition-[width]",
         collapsed ? "w-(--sidebar-width-collapsed)" : "w-(--sidebar-width)")}>
         <SidebarBody collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
@@ -210,7 +210,7 @@ export function Shell() {
           <Button variant="ghost" size="icon-sm" onClick={() => setDrawer(true)} aria-label="탐색 열기"><Menu /></Button>
           <span className="font-semibold">Mira</span>
         </div>
-        <main className="min-h-0 flex-1 overflow-hidden"><Outlet /></main>
+        <main className="min-h-0 flex-1 overflow-clip"><Outlet /></main>
       </div>
     </div>
   );

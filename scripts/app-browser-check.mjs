@@ -258,6 +258,14 @@ try {
     const r = await fetch(a.getAttribute("href")); return { href: a.getAttribute("href"), status: r.status, cd: r.headers.get("content-disposition"), sha: r.headers.get("x-mira-sha256") }; })()`);
   const metaSha = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); return (await (await fetch("/api/app/orgs/" + me.organizations[0].id + "/versions/${vid}/meta")).json()).sha256; })()`);
   check("audited DOCX export of this exact version (DRAFT-labelled, digest-verified)", !!exp && exp.href.endsWith(`/versions/${vid}/export`) && exp.status === 200 && /DRAFT/.test(decodeURIComponent(exp.cd ?? "")) && exp.sha === metaSha);
+  await clickText("button", "점검 결과 보기");
+  await sleep(900);
+  check("jumping to a panel section scrolls only the panel; the page header stays in place", await js_(`(() => { const m = document.querySelector("main");
+    return m.scrollTop === 0 && m.closest(".h-dvh").scrollTop === 0 && m.querySelector("header").getBoundingClientRect().top >= 0
+      && document.getElementById("panel-assessment").getBoundingClientRect().top < 200; })()`));
+  await js_(`[...document.querySelectorAll('nav[aria-label="검토 패널 바로가기"] button')].find((b) => b.textContent === "자료·기록").click()`);
+  await sleep(900);
+  check("jumping to the last panel section never scrolls the page itself", await js_(`document.scrollingElement.scrollTop === 0 && document.querySelector("main header").getBoundingClientRect().top >= 0`));
   await shot("B13-draft-workspace");
   await collect();
 
