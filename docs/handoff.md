@@ -1,8 +1,64 @@
 # Session handoff
 
-## Start here: checkpoint 2026-12-05 (development paused)
+## Start here: checkpoint 2026-12-06 (two tracks; development paused)
 
-This section is the starting point for the next session. Everything below it is earlier history and evidence, kept unchanged; read it only when a reference points there.
+This section is the starting point for the next session. There are **two separate development tracks**; do not merge them automatically, and do not make Track B a prerequisite for Track A. Track A's full detail is the [2026-12-05 checkpoint](#track-a-checkpoint-2026-12-05-product-development-paused) below (still current, except that the visual redesign now proceeds as Track B). Everything after that is earlier history and evidence, kept unchanged.
+
+### Repository (2026-12-06)
+
+| Item | State |
+|---|---|
+| Branches | `main` `e950981` (Slice 1 baseline, unchanged); `slice-2` `9dbb2f5` (Track A, paused, unchanged); `ui-ux` (Track B) branched from `slice-2` at `9dbb2f5`; this checkpoint commit follows `25028b2` on `ui-ux` (see `git log -1`) |
+| Working tree | clean after the checkpoint commit; no uncommitted or untracked development material |
+| Unpushed | `ui-ux` has no remote branch: its 23 commits after `9dbb2f5` (including this one) are local only. `slice-2` 13 and `main` 15 commits ahead of their remote branches as of the last fetch (unchanged). Nothing pushed, merged or deployed |
+| Build and preview | `npm run app:build` builds `/app-next` into `frontend/dist/app-next/` (git-ignored; built from the current `ui-ux` code); no preview is running. Preview: `npm run app:build`, then `npm run product:preview -- --fixtures`, open `http://127.0.0.1:8788/preview`, choose a synthetic user, then `/app-next/` (`/app` stays at `/app`) |
+| Deployment and cloud | unchanged (see Track A: `mira-dev` echo `0e3ae6b9`; company environment not provisioned) |
+
+### Track A — Product deployment and practical evaluation (`slice-2` at `9dbb2f5`, paused)
+
+Product development remains paused at `slice-2` `9dbb2f5`; nothing changed on it on 2026-12-06. Status by area, accepted limitations and owner actions: the [2026-12-05 checkpoint](#track-a-checkpoint-2026-12-05-product-development-paused). Resume sequence:
+
+1. Complete the outstanding SIM-WREN owner preparation (answer-key hash confirmation, Word layout inspection, execution-environment preparation; the answer key is owner-managed and must not be searched for or accessed).
+2. Prepare the fresh company Cloudflare environment ([deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)).
+3. Obtain separate deployment authorization.
+4. Deploy the explicitly selected Product candidate.
+5. Owner browser acceptance.
+6. Obtain separate authorization for live model execution.
+7. Conduct the SIM-WREN practical Follow-up Letter comparison.
+8. Evaluate actual CRA utility and document quality.
+9. Decide justified improvements before Judge-assisted review.
+
+The candidate for deployment is an explicit owner choice; the React frontend is not part of the Track A candidate unless the owner decides so separately.
+
+### Track B — UI/UX redesign (`ui-ux`, local only)
+
+Completed, in order (each developer verified; owner decisions as stated):
+
+| Step | Outcome | Reference |
+|---|---|---|
+| UI/UX assessment of the existing `/app` | Baseline report and screenshots | [assessment](research/ui-ux-assessment-2026-12-06.md) |
+| Stage A — frontend foundation | React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui on Base UI, React Router, TanStack Query; served by the Worker at `/app-next`; accepted on developer verification | [ADR-71](decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06), [Stage A report](research/ui-ux-stage-a-frontend-foundation-2026-12-06.md) |
+| Stage B — design decisions | D1–D9 and E1 approved (navigation, Conversation Workspace, document-first review, action-oriented home, terminology, theme, migration order) | [Stage B document](research/ui-ux-stage-b-design-discussion-2026-12-06.md) |
+| Increment 1 — application shell; Increment 2 — Conversation Workspace | Independently reviewed from screenshots and accepted as the design baseline (shell, navigation, visual direction, typography, density, Conversation Workspace); design-direction acceptance, not final frontend acceptance | [independent review, preserved](research/ui-ux-stage-b-design-discussion-2026-12-06.md#independent-design-review-of-14ed134-preserved-unchanged-2026-12-06) |
+| Mobile execution approval and usability corrections | Applied before Increment 3 | [as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#corrections-and-increment-3-as-implemented-2026-12-06) |
+| Increment 3 — Document & Review Workspace | Accepted as incremental implementation | same |
+| Increment 4 — My Workspace and review queues | Accepted on developer verification (owner, 2026-12-06), including its implementation decisions and the exact-version project-context and shared document-list cache corrections | [as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#increment-4-as-implemented-2026-12-06) |
+
+Current frontend (routes, migrated and legacy screens, API integration, roles, conventions, theme, responsive behaviour, contracts, verification): [Product frontend](features/product-frontend.md). Screenshots: [review page](research/ui-ux-design-discussion-2026-12-06/index.html). Limitations: [frontend limitations](limitations.md#product-frontend-react-foundation-ui-ux-branch-2026-12-06).
+
+**Latest verification (developer, 2026-12-06, at `25028b2`):** `npm run app:browser-check` 119/119; `npm run test:product` 62/62; frontend type check passed; `npm run check` (build and deployment dry run) passed. Developer verification only: Increments 3–4 have had no independent review; there is no final frontend acceptance, no owner browser acceptance of a deployed frontend and no live model-quality evaluation.
+
+**Outstanding limitations (main ones):** extracted text rather than faithful DOCX rendering; My Workspace covers the review queue and the 20 most recent drafts only; no home aggregation of running or blocked production (E1); blinded-draft browser verification outstanding (no fixture; a final acceptance item); remaining legacy screens open in `/app`; Vite bundle-size warning (entry 621 kB); no live Product model-quality evaluation; no company deployment.
+
+**Resume point:** Increment 5 — Project Documents and Company Knowledge (D9 step 5), not started; it needs the owner's go-ahead in that session. Then Increment 6 — Team, Sites and Administration; Increment 7 — invitation acceptance and remaining supported screens; Stage D — comprehensive frontend acceptance (including blinded-draft browser verification); then separate authorization for legacy frontend retirement and deployment.
+
+**Principles kept (all approved decisions stay in force):** the Stage A stack; centralized, brand-independent theme tokens in `frontend/src/styles/globals.css` (a corporate palette change edits that file, not pages; status colours independent of the brand); self-hosted Pretendard; agent-first, project-aware navigation; a dedicated Conversation Workspace; a document-first review workspace; an action-oriented My Workspace; Korean-first wording with familiar clinical research terms (one glossary in `presentation.ts`); technical information by progressive disclosure; execution approval, content review, formal approval and release kept separate; the server decides every permission; no speculative infrastructure or unnecessary abstraction.
+
+**Restrictions (both tracks):** no deployment, push, merge, paid model call, cloud change, real clinical data, historical evidence modification or answer-key access without explicit owner authorization in that session. Keep `main` at `e950981` and `slice-2` at `9dbb2f5`.
+
+## Track A checkpoint 2026-12-05 (Product development paused)
+
+The Track A starting point; its content is unchanged and remains current for Track A, except that the visual redesign, deferred below, now proceeds separately as Track B on `ui-ux` (ADR-71; it does not change `slice-2`).
 
 ### Repository and runtime
 
