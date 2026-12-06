@@ -1,6 +1,7 @@
-// Browser check of the React Product frontend (UI/UX Stage A) under the Worker's REAL headers and CSP. It starts the local synthetic preview
-// with fixtures (scripts/product-preview.mjs --fixtures: the real Worker under the Node shim, synthetic data in memory, no model, no
-// network) and drives a locally installed Chrome over the DevTools protocol (no added dependency). Local only; nothing leaves the machine.
+// Browser check of the React Product frontend (branch ui-ux; Stage C increments 1-2: shell, navigation, theme, Conversation Workspace) under
+// the Worker's REAL headers and CSP. It starts the local synthetic preview with fixtures (scripts/product-preview.mjs --fixtures: the real
+// Worker under the Node shim, synthetic data in memory, no model, no network) and drives a locally installed Chrome over the DevTools
+// protocol (no added dependency). Local only; nothing leaves the machine.
 //   npm run app:build && npm run app:browser-check [-- --shots <dir>]      (CHROME_PATH=... if Chrome is not in a standard location)
 // Fails on any CSP violation, uncaught exception or console error, and on any failed interaction check.
 import { spawn } from "node:child_process";
@@ -27,14 +28,21 @@ try {
 
   // ---- HTTP-level checks (no browser) -------------------------------------------------------------------------------------------------
   const head = async (p) => { const r = await fetch(BASE + p, { redirect: "manual" }); await r.arrayBuffer(); return r; };
-  const oldApp = await head("/app"), next = await head("/app-next/"), deep = await head("/app-next/c/anything"), missing = await head("/app-next/assets/missing.js");
-  const asset = /src="(\/app-next\/assets\/[^"]+\.js)"/.exec(await (await fetch(BASE + "/app-next/")).text())?.[1];
+  const oldApp = await head("/app"), next = await head("/app-next/"), deep = await head("/app-next/p/x/conversations/y"), missing = await head("/app-next/assets/missing.js");
+  const html = await (await fetch(BASE + "/app-next/")).text();
+  const asset = /src="(\/app-next\/assets\/[^"]+\.js)"/.exec(html)?.[1];
+  const css = /href="(\/app-next\/assets\/[^"]+\.css)"/.exec(html)?.[1];
   const js = asset ? await head(asset) : null;
-  check("/app-next/ serves the application page with the same CSP as /app", next.status === 200 && next.headers.get("content-security-policy") === oldApp.headers.get("content-security-policy"),
-    next.headers.get("content-security-policy") ?? "no CSP");
+  const font = css ? /url\((\/app-next\/assets\/[^)]+\.woff2)\)/.exec(await (await fetch(BASE + css)).text())?.[1] : null;
+  const fontRes = font ? await head(font) : null;
+  const legacyCsp = oldApp.headers.get("content-security-policy") ?? "", nextCsp = next.headers.get("content-security-policy") ?? "";
+  check("/app keeps its policy unchanged (no font-src)", legacyCsp === "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", legacyCsp);
+  check("/app-next/ policy = /app policy + font-src 'self' only", nextCsp === legacyCsp.replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self';"), nextCsp);
   check("client route deep link falls back to the application page", deep.status === 200 && /text\/html/.test(deep.headers.get("content-type")));
   check("a missing asset is 404, never HTML", missing.status === 404);
   check("built script is served as JavaScript with no-store and nosniff", js?.status === 200 && /javascript/.test(js.headers.get("content-type")) && js.headers.get("x-content-type-options") === "nosniff");
+  check("self-hosted font is served from the same origin as font/woff2 with the policy", fontRes?.status === 200 && fontRes.headers.get("content-type") === "font/woff2" && fontRes.headers.get("content-security-policy") === nextCsp, font ?? "no font url");
+  check("font license is served beside the font", (await head("/app-next/fonts/pretendard-LICENSE.txt")).status === 200);
   check("POST to /app-next is not served", (await fetch(BASE + "/app-next/", { method: "POST" })).status !== 200);
 
   // ---- browser ------------------------------------------------------------------------------------------------------------------------
@@ -49,94 +57,198 @@ try {
     if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); return; }
     if (d.method === "Runtime.exceptionThrown") problems.push("exception: " + (d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text));
     if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") problems.push("console.error: " + d.params.args.map((a) => a.value ?? a.description).join(" "));
-    // Network-source log entries are the expected 4xx answers the checks provoke (locked conversation, refused ask); everything else counts.
+    // Network-source log entries are the expected 4xx answers the checks provoke (locked conversation, refused requests); everything else counts.
     if (d.method === "Log.entryAdded" && d.params.entry.level === "error" && d.params.entry.source !== "network") problems.push("log: " + d.params.entry.text);
-    if (d.method === "Network.requestWillBeSent") requests.push(d.params.request.url);
+    if (d.method === "Network.requestWillBeSent") requests.push({ url: d.params.request.url, method: d.params.request.method, body: d.params.request.postData });
   });
   const send = (method, params = {}) => new Promise((r) => { const i = ++id; waiting.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   const js_ = async (expr) => (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
   await Promise.all(["Page.enable", "Runtime.enable", "Log.enable", "Network.enable"].map((m) => send(m)));
   // Installed by DevTools (not subject to the page CSP): records every CSP violation the page triggers.
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__csp = []; document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective + " " + (e.blockedURI || "inline") + " " + (e.sample || "")));` });
-  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
+  const viewport = (width, height, mobile = false) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+  await viewport(1280, 860);
   const go = async (url, wait = 1500) => { await send("Page.navigate", { url }); await sleep(wait); };
   const text = () => js_(`document.body.innerText`);
-  const until = async (pred, ms = 5000) => { for (let t = 0; t < ms; t += 100) { if (await js_(pred)) return true; await sleep(100); } return false; };
-  const cspViolations = async () => (await js_(`window.__csp`)) ?? [];
+  const has = (t) => `document.body.innerText.includes(${JSON.stringify(t)})`;
+  const until = async (pred, ms = 6000) => { for (let t = 0; t < ms; t += 100) { if (await js_(pred)) return true; await sleep(100); } return false; };
   const shot = async (name) => { if (!shotsDir) return; mkdirSync(shotsDir, { recursive: true });
     const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); writeFileSync(join(shotsDir, name + ".png"), Buffer.from(r.result.data, "base64")); };
   const clickText = (sel, t) => js_(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.textContent.trim().startsWith(${JSON.stringify(t)})); if (e) e.click(); return !!e; })()`);
   const center = (sel) => js_(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-  const violationsSoFar = [];
-  const collect = async () => violationsSoFar.push(...await cspViolations());
+  const type = (sel, value) => js_(`(() => { const t = document.querySelector(${JSON.stringify(sel)}); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+    set.call(t, ${JSON.stringify(value)}); t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  const buttonEnabled = (t) => js_(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim().startsWith(${JSON.stringify(t)})); return !!b && !b.disabled; })()`);
+  const tickByText = (t) => js_(`(() => { const l = [...document.querySelectorAll("label")].find((x) => x.textContent.includes(${JSON.stringify(t)})); const c = l?.querySelector('[role="checkbox"]'); c?.click(); return !!c; })()`);
+  const violations = [];
+  const collect = async () => violations.push(...((await js_(`window.__csp`)) ?? []));
 
   await go(BASE + "/preview/as/cra%40preview.test", 1200);
-  await go(BASE + "/app-next/");
-  check("workspace renders Product data over the same origin", await until(`document.body.innerText.includes("SYN-101")`), "");
-  check("review queue status is mapped to user wording", (await text()).includes("검토 대기"));
-  await shot("A1-workspace"); await collect();
+  const convs = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); const o = me.organizations[0].id;
+    const w = await (await fetch("/api/app/orgs/" + o + "/workspace")).json(); return w.conversations.map((c) => [c.id, c.title, c.project_id]); })()`);
+  const conv = (t) => { const c = convs.find((x) => x[1].includes(t)); return `${BASE}/app-next/p/${c[2]}/conversations/${c[0]}`; };
 
-  // Components under the strict CSP.
+  // Shell, navigation, theme.
+  await go(BASE + "/app-next/");
+  check("the start page is 내 대화 (index redirects)", await until(`location.pathname === "/app-next/conversations"`));
+  check("내 대화 lists conversations of every member project", await until(`${has("SYN-202")} && ${has("SYN-101 Phase II")} && ${has("Visit 2 follow-up letter")}`));
+  check("a locked conversation is labelled with text, not color alone", (await text()).includes("잠긴 대화"));
+  check("sidebar shows the active entry, the global 새 대화 action and project groups",
+    await js_(`!!document.querySelector('nav[aria-label="주 탐색"] a[aria-current="page"]') && [...document.querySelectorAll("a")].some((a) => a.textContent.trim() === "새 대화")`));
+  check("screens not yet migrated open in the existing /app, marked", await js_(`[...document.querySelectorAll('nav a[href^="/app#/"]')].length >= 4 && !!document.querySelector('[aria-label="기존 화면에서 열림"]')`));
+  check("Pretendard is loaded from the same origin", await until(`document.fonts.check('14px "Pretendard Variable"') && [...document.fonts].some((f) => f.family.includes("Pretendard") && f.status === "loaded")`)
+    && requests.some((r) => /\/app-next\/assets\/.*\.woff2$/.test(r.url)));
+  await shot("B01-my-conversations"); await collect();
+
+  // Starting a conversation in a project: describe the task; the title comes from the request (no model call); the first request is sent.
+  const syn101 = convs.find((x) => x[1].includes("Visit 2 follow-up"))[2];
+  await go(`${BASE}/app-next/p/${syn101}/conversations`);
+  check("new conversation in a project starts with the composer (no title or selection form)", await until(`!!document.getElementById("composer") && ${has("무엇을 도와드릴까요?")}`));
+  await clickText("button", "자료 연결");
+  check("optional starting documents open in a dialog", await until(`!!document.querySelector('[role="dialog"]') && document.querySelector('[role="dialog"]').innerText.includes("SOP-MON-01")`));
+  await shot("B02-starting-documents");
+  await js_(`[...document.querySelectorAll('[role="dialog"] label')].find((l) => l.textContent.includes("SOP-MON-01")).querySelector('[role="checkbox"]').click()`);
+  await clickText('[role="dialog"] button', "1개 연결");
+  check("a chosen starting document is shown as removable", await until(`!document.querySelector('[role="dialog"]') && !!document.querySelector('[aria-label$="연결 취소"]')`));
+  const request = "SOP에 맞춰 3차 방문 후속 서한 준비\n세부 사항은 방문 기록을 참고";
+  await type("#composer", request);
+  await clickText("button", "보내기");
+  check("the conversation is created and opened in its project", await until(`/\\/p\\/[^/]+\\/conversations\\/c-/.test(location.pathname)`, 8000));
+  check("its title is the first line of the request", await until(has("SOP에 맞춰 3차 방문 후속 서한 준비")));
+  check("a refused first request is shown in user wording, with the server text as detail", await until(has("지금은 Mira를 사용할 수 없습니다.")) &&
+    await js_(`[...document.querySelectorAll("details")].some((d) => d.textContent.includes("think_unavailable"))`));
+  check("the request text is kept in the composer after the refusal", (await js_(`document.getElementById("composer").value`)) === request);
+  await clickText("button", "보내기");
+  await sleep(1500);
+  const asks = requests.filter((r) => r.method === "POST" && /\/ask$/.test(r.url)).map((r) => JSON.parse(r.body ?? "{}"));
+  check("the same text retried reuses its idempotency key", asks.length >= 2 && asks.at(-1).key === asks.at(-2).key && asks.at(-1).text === request, `${asks.length} asks`);
+  const created = requests.find((r) => r.method === "POST" && /\/projects\/[^/]+\/conversations$/.test(r.url));
+  check("the starting document was sent as the conversation's starting context", JSON.parse(created?.body ?? "{}").versionIds?.length === 1);
+  await shot("B03-new-conversation-refused"); await collect();
+
+  // Global new conversation: a project must be chosen.
+  await go(`${BASE}/app-next/conversations/new`);
+  await type("#composer", "프로젝트 선택 전 요청");
+  check("global 새 대화: the request can be typed first, sending waits for a project", await until(has("프로젝트를 선택하세요")) &&
+    (await js_(`document.getElementById("composer").value`)) === "프로젝트 선택 전 요청" && !(await buttonEnabled("보내기")));
+  await js_(`document.querySelector('[aria-labelledby="project-label"]').click()`);
+  await until(`document.querySelectorAll('[role="option"]').length >= 2`);
+  await js_(`[...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.includes("SYN-101")).click()`);
+  check("choosing a project enables sending", await until(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim().startsWith("보내기")); return !!b && !b.disabled; })()`));
+  await shot("B04a-global-new");
+  await collect();
+
+  // Document production states (fixtures).
+  await go(conv("실행 승인 대기"));
+  check("proposal shows the staged progression", await until(`!!document.querySelector('[aria-label="작성 단계"]') && document.querySelector('[aria-current="step"]').textContent.includes("실행 조건")`));
+  check("all decision-relevant conditions are visible before approval",
+    await js_(`["실행 방식", "시뮬레이션", "비용 한도", "시간 제한", "재시도", "작성에 사용하도록 전달된 자료", "양식", "필수 작성 내용", "작업 제한", "자료에서 확인"].every((t) => document.body.innerText.includes(t))`));
+  check("the complete contract with its digests is one disclosure away", await js_(`[...document.querySelectorAll("details")].some((d) => d.textContent.includes("실행 조건 다이제스트") && d.textContent.includes("mira.execution-contract/1"))`));
+  check("Writer input roles and origins are in user wording", await js_(`document.body.innerText.includes("참고 자료") && document.body.innerText.includes("Mira가 추가") && !document.body.innerText.includes("think-added")`));
+  check("작성 실행 is disabled until the approval is ticked", !(await buttonEnabled("작성 실행")));
+  await tickByText("이 문서 작성 실행을 승인합니다");
+  check("ticking the approval enables 작성 실행", await until(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "작성 실행"); return !!b && !b.disabled; })()`));
+  await shot("B04-approval");
+  await clickText("button", "작성 실행");
+  const start = () => requests.filter((r) => r.method === "POST" && /\/production\//.test(r.url)).at(-1);
+  check("the approval names the shown proposal and contract digests", await until(`${has("작성 중")}`, 8000) && (() => { const b = JSON.parse(start()?.body ?? "{}"); return b.reviewed === true && /^[0-9a-f]{64}$/.test(b.contractSha256 ?? "") && /^[0-9a-f]{64}$/.test(b.sha256 ?? "") && b.confirmPaid === false; })());
+  await collect();
+
+  await go(conv("유료 실행"));
+  check("paid execution shows a separate cost consent", await until(has("비용 발생 동의")));
+  await tickByText("이 문서 작성 실행을 승인합니다");
+  check("approval alone does not enable a paid start", !(await buttonEnabled("작성 실행")));
+  await tickByText("비용 발생 동의");
+  check("approval and cost consent together enable it", await until(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "작성 실행"); return !!b && !b.disabled; })()`));
+  await shot("B05-paid-consent");
+  await clickText("button", "작성 실행");
+  check("the display-only paid start is refused by the server and explained", await until(has("실행 조건이 바뀌었습니다")));
+  await collect();
+
+  await go(conv("작성 실행 중"));
+  check("running production is shown with a cancel action from the server flag", await until(`${has("작성 중")} && [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "실행 취소")`));
+  check("no progress percentage is shown", !/\d+\s*%/.test(await text()));
+  await type("#composer", "작성 중인 요청: 지워지면 안 됩니다");
+  const polls = () => requests.filter((r) => r.method === "GET" && /\/conversations\/c-[^/]+$/.test(r.url) && r.url.includes(conv("작성 실행 중").split("/").pop())).length;
+  const before = polls();
+  await sleep(11500);
+  check("pending work is polled", polls() - before >= 2, `${polls() - before} refreshes in 11.5 s`);
+  check("composer text survives the refreshes", (await js_(`document.getElementById("composer").value`)) === "작성 중인 요청: 지워지면 안 됩니다");
+  await clickText("button", "실행 취소");
+  check("cancelling asks for confirmation first", await until(`!!document.querySelector('[role="dialog"]') && ${has("문서 작성을 취소할까요?")}`));
+  await shot("B06-running-cancel-confirm");
+  await clickText('[role="dialog"] button', "계속 작성");
+  await collect();
+
+  await go(conv("작성 취소됨"));
+  check("a run without a result says 취소 또는 실패 (no invented distinction)", await until(has("작성 결과 없음 — 취소 또는 실패")));
+  await go(conv("작성 보류"));
+  check("blocked production shows the Writer's conflict explanation", await until(`${has("자료 간 충돌로 작성이 보류되었습니다.")} && ${has("확정 기한을 요구합니다")}`));
+  await shot("B07-blocked");
+  await go(conv("초안 완료"));
+  check("a finished run is a draft, not a verified or approved document", await until(`${has("초안이 작성되었습니다.")} && ${has("검증·승인·발행된 문서가 아닙니다")}`) &&
+    await js_(`!!document.querySelector('a[href^="/app#/d/"]')`));
+  await collect();
+
+  const idle = conv("Visit 2 follow-up letter");
+  await go(idle);
+  const idleId = idle.split("/").pop();
+  const idleBefore = requests.filter((r) => r.url.endsWith("/conversations/" + idleId)).length;
+  await sleep(6000);
+  check("a conversation with nothing pending is not polled", requests.filter((r) => r.url.endsWith("/conversations/" + idleId)).length - idleBefore === 0);
+  check("the context panel starts closed at 1280 px (the conversation comes first)", !(await js_(`!!document.querySelector('aside[aria-label="대화 맥락"]')`)));
+  await js_(`document.querySelector('[aria-label="맥락 패널 열기"]').click()`);
+  check("the context panel opens with connected, opened/read and supplied documents kept distinct",
+    await until(`(() => { const a = document.querySelector('aside[aria-label="대화 맥락"]'); return !!a && ["연결된 자료", "열람한 자료", "읽은 자료", "작성에 사용하도록 전달된 자료", "사용량 (추정)"].every((t) => a.innerText.includes(t)); })()`));
+  await shot("B08-context-panel");
+  await go(conv("문서 선택 없이"));
+  check("per turn, opened and read documents are shown separately", await until(`${has("열람한 자료 3")} && ${has("읽은 자료 2")}`));
+  await shot("B09-discovery"); await collect();
+
+  await go(conv("잠긴 대화"));
+  check("a locked conversation shows the lock and not its content", await until(has("이 대화는 잠겼습니다.")) && !(await text()).includes("IP allocation"));
+  await shot("B10-locked"); await collect();
+
+  // Responsive: below 768 px the navigation is a drawer; the conversation stays usable.
+  await viewport(390, 844, true);
+  await go(conv("유료 실행"));
+  check("mobile: navigation collapses behind a menu button", await until(`!!document.querySelector('[aria-label="탐색 열기"]')`) && !(await js_(`!!document.querySelector('aside[aria-label="탐색"]')?.offsetWidth`)));
+  check("mobile: the approval keeps its conditions and controls", await until(`${has("실행 방식")} && ${has("이 문서 작성 실행을 승인합니다")}`));
+  await shot("B11-mobile-approval");
+  await js_(`document.querySelector('[aria-label="탐색 열기"]').click()`);
+  await sleep(600);
+  check("mobile: the navigation drawer opens", await until(`!!document.querySelector('[role="dialog"] nav[aria-label="주 탐색"]')`));
+  await shot("B12-mobile-navigation");
+  await viewport(1280, 860);
+  await collect();
+
+  // Components under the strict CSP (Stage A page kept as a regression check).
   await go(BASE + "/app-next/foundation");
-  check("component page renders (client route)", await until(`document.body.innerText.includes("구성 요소·CSP 점검")`));
+  check("component page renders (lazy client route)", await until(has("구성 요소·CSP 점검")));
   await clickText("button", "프로젝트에서 제외");
   check("Dialog opens", await until(`!!document.querySelector('[role="dialog"]')`));
-  await shot("A2-dialog");
   await js_(`[...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === "제외").click()`);
   check("Dialog confirms and closes", await until(`document.querySelector('[data-testid="confirmed"]').textContent.includes("1회") && !document.querySelector('[role="dialog"]')`));
   await js_(`document.querySelector('[aria-label="역할"]').click()`);
   check("Select opens its list", await until(`document.querySelectorAll('[role="option"]').length === 3`));
-  await shot("A3-select");
   await js_(`[...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.includes("PM")).click()`);
   check("Select changes the value", await until(`document.querySelector('[data-testid="role"]').textContent.includes("pm")`));
   await clickText("button", "실행 조건 세부 정보");
-  check("Popover opens", await until(`document.body.innerText.includes("지시문 버전 2026-12-04.2")`));
-  await shot("A4-popover");
+  check("Popover opens", await until(has("지시문 버전 2026-12-04.2")));
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await sleep(300);
   const [x, y] = await center('[aria-label="도움말"]');
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-  check("Tooltip opens on hover", await until(`document.body.innerText.includes("승인은 이 정확한 버전에만 적용됩니다.")`, 4000));
-  await shot("A5-tooltip");
+  check("Tooltip opens on hover", await until(has("승인은 이 정확한 버전에만 적용됩니다."), 4000));
   check("untrusted text is shown literally, never as markup", await js_(`(() => { const p = document.querySelector('[data-testid="untrusted"]'); return p.textContent.includes("<script>alert(2)</script>") && !p.querySelector("img,script,a"); })()`));
   await collect();
 
-  // Conversation lifecycle: polling only while pending, composer input preserved across refreshes.
-  const convs = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); const o = me.organizations[0].id;
-    const w = await (await fetch("/api/app/orgs/" + o + "/workspace")).json(); return w.conversations.map((c) => [c.id, c.title, c.status]); })()`);
-  const byTitle = (t) => convs.find((c) => c[1].includes(t));
-  const running = byTitle("작성 실행 중"), idle = byTitle("Visit 2 follow-up letter"), locked = byTitle("잠긴 대화");
-  await go(`${BASE}/app-next/c/${running[0]}`);
-  check("running conversation shows the mapped production state", await until(`document.body.innerText.includes("작성 중")`));
-  await js_(`(() => { const t = document.getElementById("composer"); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
-    set.call(t, "작성 중인 요청: 지워지면 안 됩니다"); t.dispatchEvent(new Event("input", { bubbles: true })); window.scrollTo(0, 80); })()`);
-  const before = requests.filter((u) => u.endsWith("/conversations/" + running[0])).length;
-  await sleep(11500);
-  const polled = requests.filter((u) => u.endsWith("/conversations/" + running[0])).length - before;
-  check("pending work is polled", polled >= 2, `${polled} refreshes in 11.5 s`);
-  check("composer text survives the refreshes", (await js_(`document.getElementById("composer").value`)) === "작성 중인 요청: 지워지면 안 됩니다");
-  await shot("A6-conversation-running");
-  await go(`${BASE}/app-next/c/${idle[0]}`);
-  const idleBefore = requests.filter((u) => u.endsWith("/conversations/" + idle[0])).length;
-  await sleep(6000);
-  check("a conversation with nothing pending is not polled", requests.filter((u) => u.endsWith("/conversations/" + idle[0])).length - idleBefore === 0);
-  await js_(`(() => { const t = document.getElementById("composer"); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
-    set.call(t, "후속 서한을 준비해 주세요."); t.dispatchEvent(new Event("input", { bubbles: true })); })()`);
-  await clickText("button", "보내기");
-  check("a refused request is shown in user wording", await until(`document.body.innerText.includes("지금은 Mira Assistant를 사용할 수 없습니다.")`));
-  check("the server's own text is kept as technical detail", await js_(`[...document.querySelectorAll("details")].some((d) => d.textContent.includes("think_unavailable"))`));
-  check("the composer keeps the text after a refused request", (await js_(`document.getElementById("composer").value`)) === "후속 서한을 준비해 주세요.");
-  await shot("A7-refused-request");
-  await go(`${BASE}/app-next/c/${locked[0]}`);
-  check("a locked conversation shows the lock, not its content", await until(`document.body.innerText.includes("대화가 잠겼습니다")`) && !(await text()).includes("IP allocation"));
-  await shot("A8-locked"); await collect();
-
   // The existing page is unaffected.
   await go(BASE + "/app");
-  check("existing /app still renders", await until(`document.body.innerText.includes("내 업무 공간")`));
+  check("existing /app still renders", await until(has("내 업무 공간")));
   await collect();
 
-  check("no CSP violation", violationsSoFar.length === 0, violationsSoFar.join(" | "));
+  check("no CSP violation", violations.length === 0, violations.join(" | "));
   check("no uncaught exception or console error", problems.length === 0, problems.join(" | "));
   ws.close();
 } finally {

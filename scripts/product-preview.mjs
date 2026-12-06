@@ -354,12 +354,15 @@ createServer(async (req, res) => {
     const body = req.method === "GET" || req.method === "HEAD" ? undefined : Readable.toWeb(req);
     const r = await worker.fetch(new Request(url, { method: req.method, headers, body, duplex: "half" }), env);
     // --fixtures, display only: the ONE labelled paid-consent conversation shows its execution conditions as a paid run would (a paid
-    // contract exists only with MIRA_RUNTIME=claude, which the preview never uses). The stored contract is unchanged, so a start from this
-    // screen names a digest the server does not issue and is refused; nothing can run or be charged.
-    if (paidDisplayConversation && req.method === "GET" && r.ok && url.pathname.endsWith(`/conversations/${paidDisplayConversation}`)) {
+    // contract exists only with MIRA_RUNTIME=claude, which the preview never uses). The shown contract carries the digest of the REWRITTEN
+    // contract, which the server never issues, so a start from this screen is refused (409, changed execution settings). Even an accepted
+    // start would only run the echo runtime with the in-process stand-in Writer: nothing paid can run here.
+    if (paidDisplayConversation && req.method === "GET" && r.ok && url.pathname.startsWith("/api/app/") && url.pathname.endsWith(`/conversations/${paidDisplayConversation}`)) {
       const v = await r.json();
-      for (const p of v.proposals ?? []) if (p.execution?.contract) Object.assign(p.execution.contract, { simulated: false, runtime: "claude", paidExecution: true,
-        model: "(미리보기 표시 전용: 유료 실행 불가)" });
+      for (const p of v.proposals ?? []) if (p.execution?.contract) {
+        Object.assign(p.execution.contract, { simulated: false, runtime: "claude", paidExecution: true, model: "(미리보기 표시 전용: 유료 실행 불가)" });
+        p.execution.sha256 = createHash("sha256").update(JSON.stringify(p.execution.contract)).digest("hex");
+      }
       return send(res, Response.json(v, { headers: Object.fromEntries(r.headers) }));
     }
     send(res, r);
