@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mira: current interface for the design discussion (2026-12-06)</title>
+<style>
+  :root { --fg:#1b2430; --muted:#5d6b7d; --line:#d9dee5; --bg:#f6f7f9; --card:#fff; --accent:#1f4e8c; --sim:#8a5a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; color:var(--fg); background:var(--bg); }
+  header.top { padding:24px 32px 8px; max-width:1500px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 6px; } h2 { font-size:18px; margin:0 0 4px; } h3 { font-size:14px; margin:14px 0 6px; }
+  nav.toc { max-width:1500px; margin:0 auto 8px; padding:0 32px; display:flex; flex-wrap:wrap; gap:6px; }
+  nav.toc a { font-size:13px; padding:3px 10px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--fg); text-decoration:none; }
+  section.screen { max-width:1500px; margin:16px auto; padding:18px 32px; background:var(--card); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .meta { color:var(--muted); font-size:13px; margin:0 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:14px; align-items:start; }
+  .grid.main { grid-template-columns:minmax(0, 2fr) minmax(280px, 1fr); }
+  figure { margin:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+  figure img { display:block; width:100%; height:auto; max-height:640px; object-fit:cover; object-position:top; }
+  .grid .grid figure img { max-height:300px; }
+  figcaption { padding:6px 10px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); }
+  figcaption b { color:var(--fg); }
+  .sim { color:var(--sim); font-weight:600; }
+  ul.notes { margin:0; padding-left:18px; font-size:14px; } ul.notes li { margin:3px 0; }
+  .tag { display:inline-block; font-size:11.5px; padding:0 7px; border-radius:9px; border:1px solid var(--line); color:var(--muted); margin-left:4px; vertical-align:middle; }
+  a.full { color:var(--accent); }
+  .callout { border-left:3px solid var(--sim); padding:6px 12px; background:#fff8e6; font-size:13.5px; margin:8px 0 0; }
+  @media (max-width: 900px) { .grid.main { grid-template-columns:1fr; } section.screen, header.top, nav.toc { padding-left:14px; padding-right:14px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Mira: current Product interface for the design discussion</h1>
+  <p class="meta">Branch <code>ui-ux</code> from <code>slice-2</code> at <code>9dbb2f5</code>; local synthetic preview, Chrome headless at 1400 px (two at 390 px). Local page only: open this file in a browser; images are local files beside it.
+    Baseline screenshots (unchanged) are in <code>../ui-ux-assessment-2026-12-06/</code>; findings in <a class="full" href="../ui-ux-assessment-2026-12-06.md">the assessment report</a>.
+    Screenshots marked <span class="sim">[시뮬레이션]</span> come from <code>npm run product:preview -- --fixtures</code>: states produced through the real Product routes with a stand-in Writer (no model, no cost); the paid-consent screen is display only.
+    Click any image for full size.</p>
+</header>
+<nav class="toc">
+  <a href="#s1">1 My Workspace</a><a href="#s2">2 Projects &amp; overview</a><a href="#s3">3 Starting a conversation</a><a href="#s4">4 Conversation &amp; sources</a>
+  <a href="#s4b">4b Document production states</a><a href="#s5">5 Company Knowledge</a><a href="#s6">6 Project Documents</a><a href="#s7">7 Review queue</a>
+  <a href="#s8">8 Draft &amp; formal review</a><a href="#s9">9 Administration</a><a href="#not">Not shown</a>
+</nav>
+
+<section class="screen" id="s1">
+  <h2>1. My Workspace <span class="tag">#/</span></h2>
+  <p class="meta">Represents: the same page for every role (11 Reviewer, 14 PM, 17 Admin, 20 Owner differ only in which cards are filled) and the mobile layout (23).</p>
+  <div class="grid main">
+    <figure><a href="../ui-ux-assessment-2026-12-06/01-cra-my-workspace.png"><img src="../ui-ux-assessment-2026-12-06/01-cra-my-workspace.png" alt="CRA workspace"></a><figcaption><b>01</b> CRA: projects, assigned site, review queue, my drafts, recent conversations</figcaption></figure>
+    <div>
+      <ul class="notes">
+        <li>Five equal cards; nothing says what to do next. Review requests I must decide and ones I made share one table.</li>
+        <li>Owner and Admin are not project members, so their workspace is empty (by design: administration ≠ clinical access) with no explanation.</li>
+        <li>Tables wrap badly (status pill split over two lines; long timestamps).</li>
+      </ul>
+      <div class="grid" style="margin-top:10px">
+        <figure><a href="../ui-ux-assessment-2026-12-06/20-owner-my-workspace.png"><img src="../ui-ux-assessment-2026-12-06/20-owner-my-workspace.png" alt="Owner workspace"></a><figcaption><b>20</b> Owner: empty (also 17 Admin)</figcaption></figure>
+        <figure><a href="../ui-ux-assessment-2026-12-06/23-cra-mobile-workspace.png"><img src="../ui-ux-assessment-2026-12-06/23-cra-mobile-workspace.png" alt="Mobile"></a><figcaption><b>23</b> 390 px</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s2">
+  <h2>2. Project list and project overview <span class="tag">#/p/&lt;id&gt;/overview</span></h2>
+  <p class="meta">There is no separate project list: projects are listed on My Workspace (card “내 프로젝트”) and in the sidebar. The overview header and tabs represent every project tab. Blinded and site-restricted projects show their facts under the title (F09).</p>
+  <div class="grid">
+    <figure><a href="../ui-ux-assessment-2026-12-06/02-cra-project-overview.png"><img src="../ui-ux-assessment-2026-12-06/02-cra-project-overview.png" alt="Overview"></a><figcaption><b>02</b> Overview: counts, raw permission identifiers, drafts needing attention</figcaption></figure>
+    <figure><a href="F09-blinded-project-overview-cra.png"><img src="F09-blinded-project-overview-cra.png" alt="Blinded overview"></a><figcaption><b>F09</b> <span class="sim">[시뮬레이션]</span> blinded, site-restricted project</figcaption></figure>
+  </div>
+  <ul class="notes"><li>Little to act on: no open reviews, recent conversations or drafts of this project; “내 권한: doc.read, …” exposes internal action names.</li><li>Tabs are in English (Overview, Documents, Monitoring, Reviews, Team) inside a Korean UI.</li></ul>
+</section>
+
+<section class="screen" id="s3">
+  <h2>3. Starting a conversation <span class="tag">#/p/&lt;id&gt;/monitoring</span></h2>
+  <p class="meta">Represents: the same tab for every role with <code>assistant.use</code> (13 Reviewer, 16b PM). Conversations exist only under “Monitoring”.</p>
+  <div class="grid main">
+    <figure><a href="../ui-ux-assessment-2026-12-06/02-cra-project-monitoring.png"><img src="../ui-ux-assessment-2026-12-06/02-cra-project-monitoring.png" alt="Monitoring tab"></a><figcaption><b>02</b> My conversations and “새 대화”: title, optional project documents and current Company Knowledge</figcaption></figure>
+    <ul class="notes">
+      <li>Conversation is conceptually subordinate to Monitoring (owner direction: it must not be).</li>
+      <li>Two steps: name the conversation and optionally tick documents, then type the request on the next page. The agent-first path (“just ask”) is visually secondary to the checklist.</li>
+      <li>Locked conversations are listed with the server's English reason (F11).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="s4">
+  <h2>4. Active conversation and discovered sources <span class="tag">#/c/&lt;id&gt;</span></h2>
+  <p class="meta">03 is the only screen with agent-discovered sources (a labelled simulated turn; Think is off in the preview). 04/05 represent every conversation without a reply. Locked: F08.</p>
+  <div class="grid">
+    <figure><a href="../ui-ux-assessment-2026-12-06/03-cra-conversation-discovery.png"><img src="../ui-ux-assessment-2026-12-06/03-cra-conversation-discovery.png" alt="Discovery"></a><figcaption><b>03</b> Connected sources (“Mira가 찾음”, version), opened vs read per turn</figcaption></figure>
+    <figure><a href="../ui-ux-assessment-2026-12-06/05-cra-conversation-ask-echo.png"><img src="../ui-ux-assessment-2026-12-06/05-cra-conversation-ask-echo.png" alt="Refused ask"></a><figcaption><b>05</b> A refused request shows the raw code “think_unavailable — …”</figcaption></figure>
+    <figure><a href="F08-locked-conversation.png"><img src="F08-locked-conversation.png" alt="Locked"></a><figcaption><b>F08</b> <span class="sim">[시뮬레이션]</span> locked conversation (unblinded access withdrawn, then re-granted: stays locked)</figcaption></figure>
+  </div>
+  <ul class="notes"><li>No project context, breadcrumb or active navigation item on this page. Turns are cards with raw states (“answered”); the composer is at the very bottom after proposals.</li>
+    <li>The existing page re-renders everything every 5 s while work is pending, which erases text being typed (fixed in the React foundation: see the Stage A report).</li></ul>
+</section>
+
+<section class="screen" id="s4b">
+  <h2>4b. Document production inside a conversation (new fixtures)</h2>
+  <p class="meta">Proposal → execution conditions → approval (and separate paid consent) → running / cancelled / blocked / finished. All six are <span class="sim">[시뮬레이션]</span>.</p>
+  <div class="grid">
+    <figure><a href="F01-proposal-execution-approval-simulated.png"><img src="F01-proposal-execution-approval-simulated.png" alt="Proposal"></a><figcaption><b>F01</b> Proposal, required content and the full execution conditions; one approval checkbox</figcaption></figure>
+    <figure><a href="F02-proposal-paid-consent-display-only.png"><img src="F02-proposal-paid-consent-display-only.png" alt="Paid consent"></a><figcaption><b>F02</b> Paid run: separate cost-consent checkbox (display only)</figcaption></figure>
+    <figure><a href="F03-writer-running-cancellable.png"><img src="F03-writer-running-cancellable.png" alt="Running"></a><figcaption><b>F03</b> Running: raw “running” pill and 실행 취소</figcaption></figure>
+    <figure><a href="F04-writer-cancelled.png"><img src="F04-writer-cancelled.png" alt="Cancelled"></a><figcaption><b>F04</b> Cancelled: shown only as “unavailable”</figcaption></figure>
+    <figure><a href="F05-writer-blocked-conflict.png"><img src="F05-writer-blocked-conflict.png" alt="Blocked"></a><figcaption><b>F05</b> Blocked by a conflict between sources: the Writer's explanation</figcaption></figure>
+    <figure><a href="F06-draft-done-in-conversation.png"><img src="F06-draft-done-in-conversation.png" alt="Done"></a><figcaption><b>F06</b> Finished: a link “초안 검토하기 →”</figcaption></figure>
+  </div>
+  <ul class="notes">
+    <li>The approval conditions are complete and visible (required), but mix decision-relevant facts (paid or simulated, limits, inputs, required content) with implementation identifiers (instruction version and digest, “per-role · claude”).</li>
+    <li>States are raw English words (running, unavailable); a cancelled run is indistinguishable from a failed one. Required-content bases appear as raw codes in the contract row but translated in the table above it.</li>
+  </ul>
+</section>
+
+<section class="screen" id="s5">
+  <h2>5. Company Knowledge <span class="tag">#/knowledge</span></h2>
+  <p class="meta">Two variants: every member reads (08); managers also register, add versions and retire (18).</p>
+  <div class="grid">
+    <figure><a href="../ui-ux-assessment-2026-12-06/08-cra-company-knowledge.png"><img src="../ui-ux-assessment-2026-12-06/08-cra-company-knowledge.png" alt="Knowledge"></a><figcaption><b>08</b> Reader: by kind, applicability, version history, digest</figcaption></figure>
+    <figure><a href="../ui-ux-assessment-2026-12-06/18-admin-company-knowledge-manage.png"><img src="../ui-ux-assessment-2026-12-06/18-admin-company-knowledge-manage.png" alt="Knowledge manager"></a><figcaption><b>18</b> Manager: an upload form inside every card; 폐기 without confirmation</figcaption></figure>
+  </div>
+</section>
+
+<section class="screen" id="s6">
+  <h2>6. Project Documents <span class="tag">#/p/&lt;id&gt;/documents</span></h2>
+  <p class="meta">Represents every role's list (13b Reviewer is the same list without upload). Blinded marking and the blinded checkbox appear only in a blinded project (F10, F13).</p>
+  <div class="grid">
+    <figure><a href="../ui-ux-assessment-2026-12-06/16-pm-project-documents.png"><img src="../ui-ux-assessment-2026-12-06/16-pm-project-documents.png" alt="Documents"></a><figcaption><b>16</b> PM: list (kind, scope, version + digest) and registration</figcaption></figure>
+    <figure><a href="F10-blinded-project-documents-unblinded-cra.png"><img src="F10-blinded-project-documents-unblinded-cra.png" alt="Blinded documents unblinded"></a><figcaption><b>F10</b> <span class="sim">[시뮬레이션]</span> unblinded CRA sees the “비눈가림 전용” document</figcaption></figure>
+    <figure><a href="F13-blinded-project-documents-blinded-pm.png"><img src="F13-blinded-project-documents-blinded-pm.png" alt="Blinded documents blinded"></a><figcaption><b>F13</b> <span class="sim">[시뮬레이션]</span> blinded PM: the document is simply absent</figcaption></figure>
+  </div>
+  <ul class="notes"><li>Drafts and evidence documents share one table; a draft opens the draft page, others download.</li><li>Registration form stacks into tall full-width fields without labels.</li></ul>
+</section>
+
+<section class="screen" id="s7">
+  <h2>7. Review queue <span class="tag">#/p/&lt;id&gt;/reviews</span></h2>
+  <p class="meta">One table component used three times: project Reviews tab (here), the “검토” card on My Workspace (01, 11) and after a decision (26).</p>
+  <div class="grid">
+    <figure><a href="../ui-ux-assessment-2026-12-06/02-cra-project-reviews.png"><img src="../ui-ux-assessment-2026-12-06/02-cra-project-reviews.png" alt="Review queue"></a><figcaption><b>02</b> Project review queue</figcaption></figure>
+    <figure><a href="../ui-ux-assessment-2026-12-06/11-reviewer-my-workspace.png"><img src="../ui-ux-assessment-2026-12-06/11-reviewer-my-workspace.png" alt="Reviewer workspace"></a><figcaption><b>11</b> Reviewer: “내 결정 필요” beside the status</figcaption></figure>
+    <figure><a href="../ui-ux-assessment-2026-12-06/26-cra-workspace-after-changes-requested.png"><img src="../ui-ux-assessment-2026-12-06/26-cra-workspace-after-changes-requested.png" alt="After decision"></a><figcaption><b>26</b> CRA after “수정 요청”: no next step (revision is planned)</figcaption></figure>
+  </div>
+</section>
+
+<section class="screen" id="s8">
+  <h2>8. Draft and formal review page <span class="tag">#/d/&lt;versionId&gt;</span></h2>
+  <p class="meta">One page for author and reviewer; controls depend on permissions. 12 (deciding reviewer) represents 06 (author); 25 shows the decided state; F07 shows required-content warnings.</p>
+  <div class="grid">
+    <figure><a href="../ui-ux-assessment-2026-12-06/12-reviewer-draft-formal-review.png"><img src="../ui-ux-assessment-2026-12-06/12-reviewer-draft-formal-review.png" alt="Formal review"></a><figcaption><b>12</b> Reviewer: approve / request changes above any document content</figcaption></figure>
+    <figure><a href="../ui-ux-assessment-2026-12-06/07-cra-draft-readonly-text.png"><img src="../ui-ux-assessment-2026-12-06/07-cra-draft-readonly-text.png" alt="Read-only text"></a><figcaption><b>07</b> The letter appears only after “본문 보기”, as flattened lines</figcaption></figure>
+    <figure><a href="F07-draft-required-content-warnings.png"><img src="F07-draft-required-content-warnings.png" alt="Warnings"></a><figcaption><b>F07</b> <span class="sim">[시뮬레이션]</span> required-content warnings (raw basis codes, English limitations)</figcaption></figure>
+    <figure><a href="../ui-ux-assessment-2026-12-06/25-reviewer-draft-after-changes-requested.png"><img src="../ui-ux-assessment-2026-12-06/25-reviewer-draft-after-changes-requested.png" alt="Changes requested"></a><figcaption><b>25</b> After “수정 요청”: the request form re-appears for any viewer</figcaption></figure>
+  </div>
+  <ul class="notes"><li>Highest-impact workflow issue: formal approval is possible without the document on screen (owner direction: document-first review).</li>
+    <li>“공식 검토” (formal approval) and “검토” (content-review note) sit side by side with similar controls.</li>
+    <li>Heading is the file name; the status notice is English.</li></ul>
+</section>
+
+<section class="screen" id="s9">
+  <h2>9. Organization and project administration</h2>
+  <p class="meta">Organization: Members with invitations and project creation (19), Usage (21), Audit (22), Institutions (09). Project: Team with members, unblinding, sites and assignment (15; blinded variant F12).</p>
+  <div class="grid">
+    <figure><a href="../ui-ux-assessment-2026-12-06/19-admin-members.png"><img src="../ui-ux-assessment-2026-12-06/19-admin-members.png" alt="Members"></a><figcaption><b>19</b> Members, invite, create project</figcaption></figure>
+    <figure><a href="../ui-ux-assessment-2026-12-06/15-pm-project-team.png"><img src="../ui-ux-assessment-2026-12-06/15-pm-project-team.png" alt="Team"></a><figcaption><b>15</b> Team: role select defaults to PM; remove next to save; per-site assign / unassign</figcaption></figure>
+    <figure><a href="F12-blinded-project-team-unblinding-pm.png"><img src="F12-blinded-project-team-unblinding-pm.png" alt="Unblinding"></a><figcaption><b>F12</b> <span class="sim">[시뮬레이션]</span> unblinding authority (PM): grant / revoke unblinded access</figcaption></figure>
+    <figure><a href="../ui-ux-assessment-2026-12-06/22-owner-audit.png"><img src="../ui-ux-assessment-2026-12-06/22-owner-audit.png" alt="Audit"></a><figcaption><b>22</b> Audit: raw IDs and action codes (Usage 21 has the same raw-column table)</figcaption></figure>
+  </div>
+</section>
+
+<section class="screen" id="not">
+  <h2>Not shown</h2>
+  <ul class="notes">
+    <li>Invitation acceptance (a user with no organization) and the organization switcher (only one organization is seeded).</li>
+    <li>A real Think answer or real discovery choices (Think is off in the preview; 03 is a labelled simulation).</li>
+    <li>A retry after a failed Writer attempt, an approved review, Company Knowledge stale-selection refresh.</li>
+  </ul>
+  <p class="callout">Fixture limits: the Writer is an in-process stand-in whose run records are set to each state; everything else (ledger, start route with the shown contract digest, abort route, publication, locking, blinding) is the real Product code. The paid-consent screen (F02) rewrites one conversation's execution conditions for display only; a start from it is refused by the server.</p>
+</section>
+</body>
+</html>
