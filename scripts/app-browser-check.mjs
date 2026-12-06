@@ -209,6 +209,25 @@ try {
   check("a locked conversation shows the lock and not its content", await until(has("이 대화는 잠겼습니다.")) && !(await text()).includes("IP allocation"));
   await shot("B10-locked"); await collect();
 
+  // Collapsed sidebar: one project entry opening a compact list, not a row of identical project icons; the header keeps the context.
+  await go(conv("문서 선택 없이"));
+  await until(`!!document.querySelector('[aria-label="탐색 접기"]')`);
+  await js_(`document.querySelector('[aria-label="탐색 접기"]').click()`);
+  await sleep(300);
+  check("collapsed sidebar: a single project entry naming the active project, no per-project icons",
+    await until(`(() => { const n = document.querySelector('nav[aria-label="주 탐색"]'); const b = n?.querySelectorAll('[aria-label^="프로젝트 선택"]');
+      return b?.length === 1 && b[0].getAttribute("aria-label").includes("SYN-101") && ![...n.querySelectorAll("a")].some((a) => (a.getAttribute("href") ?? "").includes("/p/")); })()`));
+  check("collapsed sidebar: the header and breadcrumbs keep the active project", await js_(`document.querySelector("main").innerText.includes("SYN-101 Phase II")`));
+  await js_(`document.querySelector('nav[aria-label="주 탐색"] [aria-label^="프로젝트 선택"]').click()`);
+  check("the project entry opens a compact list of the user's projects with the current one marked",
+    await until(`(() => { const m = document.querySelector('[role="menu"]'); return !!m && m.querySelectorAll('[role="menuitem"]').length === 2 && m.innerText.includes("SYN-202") && m.innerText.includes("(현재 프로젝트)"); })()`));
+  await shot("B10a-collapsed-project-list");
+  await js_(`[...document.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent.includes("SYN-202")).click()`);
+  check("choosing a project opens it", await until(`location.pathname.startsWith("/app-next/p/") && location.pathname.endsWith("/conversations") && document.querySelector("main").innerText.includes("SYN-202")`));
+  await js_(`document.querySelector('[aria-label="탐색 펼치기"]').click()`);
+  check("expanded again, the project hierarchy is back", await until(`!!document.querySelector('nav[aria-label="주 탐색"] a[href*="/p/"]') && document.querySelector('nav[aria-label="주 탐색"]').innerText.includes("팀·기관")`));
+  await collect();
+
   // Responsive: below 768 px the navigation is a drawer; the conversation stays usable.
   await viewport(390, 844, true);
   await go(conv("유료 실행"));

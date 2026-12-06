@@ -3,10 +3,10 @@
 // (개요, 대화, 문서, 검토, 팀·기관); then administration when the server grants it. Visibility follows server permission flags only; the
 // server still decides every action. Screens not yet migrated open in the existing /app (marked); nothing unimplemented is listed.
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useLocation, useMatch } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BookOpen, Building2, ChevronRight, ClipboardCheck, FileText, FolderKanban, Home, Info, Menu, MessageSquare, MessagesSquare,
+  BookOpen, Building2, Check, ChevronRight, ClipboardCheck, FileText, FolderKanban, Home, Info, Menu, MessageSquare, MessagesSquare,
   PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Settings, Users, Wallet
 } from "lucide-react";
 import { api, orgPath } from "@/lib/api";
@@ -18,6 +18,7 @@ import { useOrg } from "@/app/org";
 import { LegacyMark, legacyHref } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -59,12 +60,45 @@ const Group = ({ label, collapsed, children }: { label: string; collapsed: boole
   </div>
 );
 
-function ProjectGroup({ project, active, collapsed }: { project: { id: string; name: string; role: string; actions?: string[] }; active: boolean; collapsed: boolean }) {
+type NavProject = { id: string; name: string; role: string; actions?: string[] };
+
+/** Collapsed sidebar: one entry that opens a compact list of the user's projects, instead of a row of identical project icons. The active
+ * project and section stay identifiable in the page header and breadcrumbs. A project opens its conversations where the user may use
+ * Mira, otherwise its overview in the existing /app. */
+function ProjectPicker({ projects, activeId }: { projects: NavProject[]; activeId?: string }) {
+  const navigate = useNavigate();
+  const active = projects.find((p) => p.id === activeId);
+  const open = (p: NavProject) => p.actions?.includes("assistant.use")
+    ? navigate(`/p/${p.id}/conversations`) : window.location.assign(legacyHref(`/p/${p.id}/overview`));
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<button type="button" className={cn(itemClass(!!active, true), "w-full")}
+        aria-label={active ? `프로젝트 선택 (현재: ${active.name})` : "프로젝트 선택"} />}>
+        <FolderKanban className="size-4 shrink-0" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="right" align="start" className="w-64">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>프로젝트</DropdownMenuLabel>
+          {projects.map((p) => (
+            <DropdownMenuItem key={p.id} onClick={() => open(p)} className="gap-2">
+              <Check className={cn("size-4 shrink-0", p.id === activeId ? "opacity-100" : "opacity-0")} aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{p.name}</span>
+              <span className="text-xs text-muted-foreground">{ROLE[p.role] ?? p.role}</span>
+              {p.id === activeId ? <span className="sr-only">(현재 프로젝트)</span> : null}
+              {p.actions?.includes("assistant.use") ? null : <LegacyMark />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function ProjectGroup({ project, active }: { project: NavProject; active: boolean }) {
   const [open, setOpen] = useState(active);
   useEffect(() => { if (active) setOpen(true); }, [active]);
   const base = `/p/${project.id}`;
   const canAssist = project.actions?.includes("assistant.use");
-  if (collapsed) return <Item to={`${base}/conversations`} icon={FolderKanban} label={project.name} collapsed />;
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className={cn(itemClass(false, false), "w-full text-left", active && "font-medium text-foreground")}>
@@ -131,7 +165,9 @@ function SidebarBody({ collapsed, onToggle }: { collapsed: boolean; onToggle?: (
         </div>
         {projects.length ? (
           <Group label="프로젝트" collapsed={collapsed}>
-            {projects.map((p) => <ProjectGroup key={p.id} project={p as never} active={projectMatch?.params.projectId === p.id} collapsed={collapsed} />)}
+            {collapsed
+              ? <ProjectPicker projects={projects as NavProject[]} activeId={projectMatch?.params.projectId} />
+              : projects.map((p) => <ProjectGroup key={p.id} project={p as NavProject} active={projectMatch?.params.projectId === p.id} />)}
           </Group>
         ) : null}
         <Group label={admin ? "관리" : "자료"} collapsed={collapsed}>
