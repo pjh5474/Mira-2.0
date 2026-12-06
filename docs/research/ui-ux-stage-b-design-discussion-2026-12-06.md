@@ -1,6 +1,6 @@
 # UI/UX Stage B: design discussion proposals (2026-12-06)
 
-Status: **in discussion. D1, D2, D4 and D5 approved by the owner on 2026-12-06 with requirements ([below](#owner-decisions-2026-12-06)); D3 and D6–D9 open; nothing built.** Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
+Status: **Stage B approved (owner, 2026-12-06).** D1, D2, D4 and D5 approved with requirements ([decisions](#owner-decisions-2026-12-06)); E1, the D4 document representation, D3 and D6–D9 resolved in the [final decisions](#final-decisions-and-stage-c-authorization-2026-12-06). Stage C authorized for increments 1–2 only ([as implemented](#stage-c-increments-1-2-as-implemented-2026-12-06)). Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
 
 Owner direction applied throughout: agent-first and project-aware; Conversation not subordinate to Monitoring; document-first review; progressive disclosure that never hides approval conditions or evidence; a minimal, professional productivity application with an approachable AI conversation; no card mosaics, decorative dashboards, gradients or heavy enterprise patterns; brand-independent theming.
 
@@ -135,14 +135,14 @@ Proposed order by value and risk: (1) shell, navigation and tokens; (2) conversa
 |---|---|---|---|
 | D1 | Navigation | Sidebar with sections | **Approved with requirements** |
 | D2 | Conversation placement | Project workspace now | **Approved with requirements** |
-| D3 | Staged production card with plain-word conditions; identifiers behind 기술 정보 | Yes | Open |
+| D3 | Staged production card with plain-word conditions; identifiers behind 기술 정보 | Yes | **Approved with requirements** |
 | D4 | Document-first review | Document plus side panel | **Approved with requirements** |
 | D5 | Home | "다음 할 일" list | **Approved with requirements** (compact composer added) |
-| D6 | Glossary | Approve or amend | Open |
-| D7 | Pretendard + `font-src 'self'`; neutral + placeholder brand primary; separate status palette; compact density; dark mode deferred | Yes | Open |
-| D8 | Responsive breakpoints | Yes | Open |
-| D9 | Migration order | Yes | Open |
-| E1 | Home "ongoing work" and "blocked production" without a backend change (see feasibility) | Omit until an aggregated read is authorized | Open |
+| D6 | Glossary | Approve or amend | **Approved, amended** |
+| D7 | Pretendard + `font-src 'self'`; neutral + placeholder brand primary; separate status palette; compact density; dark mode deferred | Yes | **Approved; `font-src 'self'` authorized for the new frontend** |
+| D8 | Responsive breakpoints | Yes | **Approved (guidelines)** |
+| D9 | Migration order | Yes | **Approved (eight steps)** |
+| E1 | Home "ongoing work" and "blocked production" without a backend change (see feasibility) | Omit until an aggregated read is authorized | **Accepted** |
 
 ## Owner decisions (2026-12-06)
 
@@ -197,3 +197,33 @@ Recorded from the owner's answers; these supersede the corresponding proposals a
 | Document structure (D4) | `docxParts`: visible text per story part (body, headers, footers, notes), **paragraphs only**; tables are flattened into paragraphs; no heading levels | Paragraph breaks can be kept; headings and tables cannot without guessing. The view is labelled as extracted text; the DOCX stays available through the audited export. |
 | Context panel: read versus supplied | Conversation view: per-turn opened/read records; proposal `files` (Writer inputs) and `context` | Covered; the distinctions exist in the data. |
 
+
+## Final decisions and Stage C authorization (2026-12-06)
+
+Recorded from the owner's final Stage B decisions; D1, D2, D4, D5, ADR-71 and the brand-independent theming requirement stay in force.
+
+**E1 home aggregation: accepted.** Running and blocked production are omitted from My Workspace for now and stay visible in their conversations. No fan-out of conversation detail requests from home; opening My Workspace must not trigger draft publication or any other state change; no backend aggregation endpoint in this redesign. Limited recent drafts and conversations are used without implying they are every outstanding item. Complete project conversation lists are fetched for explicit navigation, never every conversation detail. Revisit with the operational workflows.
+
+**D4 document representation: accepted.** Keep real paragraph breaks and available story-part boundaries; do not infer heading levels, reconstruct tables or simulate faithful DOCX rendering; label the view as extracted text; keep the authorized, audited DOCX download. No new rendering engine.
+
+**D3 production card: approved.** Inside the thread, progression 제안 → 실행 조건 → 승인 → 작성 → 결과, sized to the current state. Before approval, all decision-relevant conditions: intended output and instructions; named sources and exact versions; required content and basis; execution mode and model; cost and time limits; material runtime and retry conditions; restrictions and limitations. Identifiers and digests may sit behind a technical-details disclosure if the complete contract stays accessible before approval. Separate paid consent and every digest-bound approval requirement are preserved. No fabricated progress, estimates or states; cancellation only where the server authorizes it; where cancellation and failure cannot be distinguished, neutral wording such as "작성 결과 없음 — 취소 또는 실패". A completed run produces a draft, not a verified, approved or issued document.
+
+**D6 terminology: approved, amended.** Korean first, familiar clinical terms kept (CRA, PM, IRB, SOP, Protocol, document names). Mira (Think/Assistant); 문서 작성 (Writer run); 실행 조건 (execution contract); 작성 실행 승인 (execution approval); 비용 발생 동의 (paid consent); 필수 작성 내용 (required content); 필수 내용 점검 (required-content assessment); 연결된 자료 / 열람한 자료 / 읽은 자료 (connected / opened / read); 작성에 사용하도록 전달된 자료 (Writer inputs); 내용 검토 / 공식 검토 (content / formal review); 수정 요청 (changes requested); 해당 버전 승인 (approved); 작성 보류 (blocked); 잠긴 대화 (locked); 눈가림 / 비눈가림. Supplying a document for generation is never presented as proof it was read or used; warnings and technical evidence stay available; no distinction the API does not support.
+
+**D7 visual system: approved.** Minimal, professional productivity application; neutral backgrounds and surfaces; muted-blue placeholder brand primary; Pretendard, self-hosted; 14 px application and 15–16 px document typography; compact tables (about 36–40 px rows); about 6 px radius; restrained borders, shadows and decoration; clear hierarchy and accessible interaction states. **`font-src 'self'` is authorized for the new frontend** when the self-hosted font is introduced; font serving, licensing and production-build CSP compatibility must be verified; no external font origin or other policy change; the legacy frontend's policy and behaviour are preserved. Tokens centralized; status colors independent of brand; no status by color alone. Light mode only; dark mode and theme switching deferred; no theme management subsystem.
+
+**D8 responsive: approved as guidelines.** About ≥1280 px full workspace with optional collapsible panels; below 1024 px contextual panels may become drawers or separate views; below 768 px collapsed navigation and mostly single-column layouts. Usable conversation and document areas over keeping every panel visible; keyboard accessibility, form usability, readable tables and meaningful focus; mobile approval and execution keep material warnings and decision-relevant conditions; no separate mobile application.
+
+**D9 migration order: approved.** (1) shell, navigation, theme, shared components; (2) conversation workspace and document-production interactions; (3) document and review workspace; (4) My Workspace and review queues; (5) project documents and Company Knowledge; (6) team, sites and administration; (7) invitation acceptance and remaining supported screens; (8) frontend acceptance. Route-level code splitting where useful; functional parity, API behaviour and the legacy `/app` preserved throughout.
+
+**Stage C authorization.** Increments 1 and 2 only; then browser and regression checks, screenshots and preview instructions, a report of interactions, limitations and deviations, and a pause for the owner's design and functional review before any other screen is migrated.
+
+## Stage C increments 1-2 as implemented (2026-12-06)
+
+Local, branch `ui-ux`, developer verified only; not deployed. Details and rules: [Product frontend](../features/product-frontend.md); screenshots C01–C16 on the [review page](ui-ux-design-discussion-2026-12-06/index.html#stage-c).
+
+**Deviations from the approved design (interim, for owner review):**
+- **Start page.** `/app-next/` opens 내 대화 until My Workspace is migrated (D9 step 4); the D5 home with its compact composer is not built yet.
+- **Screens not yet migrated** (내 업무, 검토 요청, 회사 지식, project 개요 / 문서 / 검토 / 팀·기관, administration, 기관 목록, and the draft page a finished run links to) are navigation entries that open the existing `/app` screen, marked with an external-link icon. They are implemented features, not placeholders; nothing unimplemented is listed. 검토 요청 opens `/app` My Workspace (the existing review list) and shows the count of decisions required from the user.
+- **Collapsed sidebar.** Projects collapse to identical folder icons (identified by tooltip only); a better compact project identifier is an open design point.
+- **Context panel default.** Open by default only from 1600 px; between 1280 and 1600 px it starts closed so the conversation keeps a comfortable width (D2: panels must not unnecessarily reduce the working area); below 1280 px it is a drawer.

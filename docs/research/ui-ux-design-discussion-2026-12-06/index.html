@@ -40,7 +40,7 @@
 <nav class="toc">
   <a href="#s1">1 My Workspace</a><a href="#s2">2 Projects &amp; overview</a><a href="#s3">3 Starting a conversation</a><a href="#s4">4 Conversation &amp; sources</a>
   <a href="#s4b">4b Document production states</a><a href="#s5">5 Company Knowledge</a><a href="#s6">6 Project Documents</a><a href="#s7">7 Review queue</a>
-  <a href="#s8">8 Draft &amp; formal review</a><a href="#s9">9 Administration</a><a href="#not">Not shown</a>
+  <a href="#s8">8 Draft &amp; formal review</a><a href="#s9">9 Administration</a><a href="#not">Not shown</a><a href="#stage-c">Stage C: new shell &amp; conversation workspace</a>
 </nav>
 
 <section class="screen" id="s1">
@@ -167,6 +167,34 @@
     <figure><a href="F12-blinded-project-team-unblinding-pm.png"><img src="F12-blinded-project-team-unblinding-pm.png" alt="Unblinding"></a><figcaption><b>F12</b> <span class="sim">[시뮬레이션]</span> unblinding authority (PM): grant / revoke unblinded access</figcaption></figure>
     <figure><a href="../ui-ux-assessment-2026-12-06/22-owner-audit.png"><img src="../ui-ux-assessment-2026-12-06/22-owner-audit.png" alt="Audit"></a><figcaption><b>22</b> Audit: raw IDs and action codes (Usage 21 has the same raw-column table)</figcaption></figure>
   </div>
+</section>
+
+<section class="screen" id="stage-c">
+  <h2>Stage C increments 1–2: new shell and Conversation Workspace <span class="tag">/app-next/</span></h2>
+  <p class="meta">Branch <code>ui-ux</code>, local synthetic preview with fixtures (<code>npm run app:build</code>, then <code>npm run product:preview -- --fixtures</code>), Chrome headless at 1440 px unless noted. Developer verified only; not deployed. Decisions and deviations: <a class="full" href="../ui-ux-stage-b-design-discussion-2026-12-06.md#stage-c-increments-1-2-as-implemented-2026-12-06">Stage B document</a>.</p>
+  <div class="grid">
+    <figure><a href="C01-my-conversations.png"><img src="C01-my-conversations.png" alt="C01-my-conversations"></a><figcaption><b>C01</b> 내 대화: conversations of every member project; the index redirects here until My Workspace is migrated</figcaption></figure>
+    <figure><a href="C02-new-in-project-starting-documents.png"><img src="C02-new-in-project-starting-documents.png" alt="C02-new-in-project-starting-documents"></a><figcaption><b>C02</b> New conversation in a project: composer first; optional starting documents in a dialog</figcaption></figure>
+    <figure><a href="C03-global-new-conversation.png"><img src="C03-global-new-conversation.png" alt="C03-global-new-conversation"></a><figcaption><b>C03</b> Global 새 대화: the request can be typed first; sending waits for a project</figcaption></figure>
+    <figure><a href="C04-proposal-top.png"><img src="C04-proposal-top.png" alt="C04-proposal-top"></a><figcaption><b>C04</b> Proposal card: 제안 → 실행 조건 → 승인 → 작성 → 결과, output, instructions and required content with its basis</figcaption></figure>
+    <figure><a href="C05-execution-conditions-approval.png"><img src="C05-execution-conditions-approval.png" alt="C05-execution-conditions-approval"></a><figcaption><b>C05</b> 실행 조건 in plain words, technical details one disclosure away, 작성 실행 승인 gating 작성 실행</figcaption></figure>
+    <figure><a href="C06-paid-consent.png"><img src="C06-paid-consent.png" alt="C06-paid-consent"></a><figcaption><b>C06</b> Paid run (display only): separate 비용 발생 동의; the server refuses a start from this screen</figcaption></figure>
+    <figure><a href="C07-writing-running.png"><img src="C07-writing-running.png" alt="C07-writing-running"></a><figcaption><b>C07</b> 작성 중: no progress or estimate; 실행 취소 only because the server reports it cancellable</figcaption></figure>
+    <figure><a href="C08-no-result-cancelled-or-failed.png"><img src="C08-no-result-cancelled-or-failed.png" alt="C08-no-result-cancelled-or-failed"></a><figcaption><b>C08</b> 작성 결과 없음 — 취소 또는 실패 (the API does not distinguish them)</figcaption></figure>
+    <figure><a href="C09-blocked.png"><img src="C09-blocked.png" alt="C09-blocked"></a><figcaption><b>C09</b> 작성 보류: the Writer's conflict explanation</figcaption></figure>
+    <figure><a href="C10-draft-created.png"><img src="C10-draft-created.png" alt="C10-draft-created"></a><figcaption><b>C10</b> 초안 작성됨: a draft, not verified, approved or issued; the draft opens in the existing /app page</figcaption></figure>
+    <figure><a href="C11-discovery-context-panel-1700.png"><img src="C11-discovery-context-panel-1700.png" alt="C11-discovery-context-panel-1700"></a><figcaption><b>C11</b> Context panel at 1700 px: 연결된 자료, 열람한 자료 · 읽은 자료, 작성에 사용하도록 전달된 자료 kept distinct</figcaption></figure>
+    <figure><a href="C12-locked.png"><img src="C12-locked.png" alt="C12-locked"></a><figcaption><b>C12</b> 잠긴 대화: the lock and its explanation, not the content</figcaption></figure>
+    <figure><a href="C13-all-projects.png"><img src="C13-all-projects.png" alt="C13-all-projects"></a><figcaption><b>C13</b> 전체 프로젝트: role, blinded and site-restriction labels</figcaption></figure>
+    <figure><a href="C14-conversation-1024.png"><img src="C14-conversation-1024.png" alt="C14-conversation-1024"></a><figcaption><b>C14</b> 1024 px: list column inline, context panel closed</figcaption></figure>
+    <figure><a href="C14-conversation-1024-context-drawer.png"><img src="C14-conversation-1024-context-drawer.png" alt="C14-conversation-1024-context-drawer"></a><figcaption><b>C14</b> 1024 px: the context panel as a drawer</figcaption></figure>
+    <figure><a href="C15a-mobile-paid-approval.png"><img src="C15a-mobile-paid-approval.png" alt="C15a-mobile-paid-approval"></a><figcaption><b>C15a</b> 390 px: approval keeps every condition and the cost consent</figcaption></figure>
+    <figure><a href="C15b-mobile-navigation.png"><img src="C15b-mobile-navigation.png" alt="C15b-mobile-navigation"></a><figcaption><b>C15b</b> 390 px: navigation in a drawer</figcaption></figure>
+    <figure><a href="C16-sidebar-collapsed.png"><img src="C16-sidebar-collapsed.png" alt="C16-sidebar-collapsed"></a><figcaption><b>C16</b> Collapsed sidebar with the context panel open</figcaption></figure>
+  </div>
+  <ul class="notes">
+    <li>Entries marked with an external-link icon open the existing <code>/app</code> screen; they are migrated in later steps (D9).</li>
+  </ul>
 </section>
 
 <section class="screen" id="not">
