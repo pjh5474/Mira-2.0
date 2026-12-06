@@ -98,7 +98,7 @@ function Actions({ projectName }: { projectName: (id?: string) => string | undef
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                 {i.reasons.map((r) => <StatusBadge key={r.label} value={r} />)}
-                <StatusBadge value={i.status} />
+                {i.reasons.some((r) => r.label === i.status.label) ? null : <StatusBadge value={i.status} />}
               </div>
             </li>
           );
