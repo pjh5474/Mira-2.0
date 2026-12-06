@@ -28,6 +28,7 @@ const router = createBrowserRouter([
       { path: ":conversationId", lazy: page(conversations, "ConversationRoute") }
     ] },
     { path: "c/:conversationId", lazy: page(conversations, "ConversationRedirect") },
+    { path: "p/:projectId/d/:versionId", lazy: page(() => import("@/features/documents/document-workspace"), "DocumentRoute") },
     { path: "foundation", lazy: page(() => import("@/features/foundation/component-check"), "ComponentCheck") },
     { path: "*", element: <p className="p-6 text-muted-foreground">없는 화면입니다.</p> }
   ] }

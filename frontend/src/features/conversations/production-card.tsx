@@ -4,14 +4,15 @@
 // its own separate consent. No progress percentage or estimate is shown (the API has none); cancellation appears only when the server
 // marks the run cancellable; a run without a result is "취소 또는 실패" because the API does not say which.
 import { useId, useState, type ReactNode } from "react";
-import { ArrowDown, Check, FileText } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, FileText } from "lucide-react";
+import { Link, useParams } from "react-router";
+import { useOrg } from "@/app/org";
 import type { ConversationSource, Execution, ExecutionContract, Proposal } from "@/lib/contracts";
 import {
   STAGES, TERMS, inputOrigin, inputRole, minutes, productionState, requiredContentBasis, usd, type ProductionPresented
 } from "@/lib/presentation";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { legacyHref } from "@/components/page";
 import { ErrorMessage, Notice, StatusBadge, TechnicalDetail } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -146,6 +147,10 @@ function Approval({ p, exec, conversationId, s, sources, controlsId }: { p: Prop
 export function ProductionCard({ p, conversationId, sources }: { p: Proposal; conversationId: string; sources: ConversationSource[] }) {
   const s = productionState(p);
   const abort = useAbortProduction(conversationId);
+  const { projectId = "" } = useParams();
+  const { workspace } = useOrg();
+  // 확인 필요 only from a recorded assessment flag (the workspace's recent drafts); unknown is shown as nothing, never as a pass.
+  const needsAttention = p.draft?.versionId ? workspace?.drafts.find((d) => d.version_id === p.draft!.versionId)?.needsAttention : undefined;
   const controlsId = useId();
   // Moves to the approval controls without changing anything (no tick, no consent, no start): long conditions on a small screen.
   const toControls = () => {
@@ -179,6 +184,7 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
           <h3 className="truncate font-medium">{p.output}</h3>
         </div>
         <StatusBadge value={s} icon={s.stage === 3 && s.tone === "info" ? "spinner" : undefined} />
+        {s.outcome === "draft" && needsAttention ? <StatusBadge value={{ label: "확인 필요", tone: "warning" }} /> : null}
         <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1"><Steps s={s} />
           {s.awaitingApproval && p.execution && !("unavailable" in p.execution)
             ? <Button variant="link" size="sm" className="ml-auto h-auto px-0" onClick={toControls}><ArrowDown />승인 항목으로 이동</Button> : null}</div>
@@ -194,9 +200,10 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
             ) : null}
             {s.stage === 3 && s.tone === "warning" ? <Notice tone="warning">실행 상태를 확인할 수 없습니다. 비용 확인이 끝나기 전에는 결과를 표시하지 않습니다.</Notice> : null}
             {s.outcome === "draft" && p.draft?.versionId ? (
-              <Notice tone="success" title="초안이 작성되었습니다.">
-                <p>초안은 검증·승인·발행된 문서가 아닙니다. 필수 내용 점검 결과와 함께 확인하세요.</p>
-                <a className="inline-flex items-center gap-1 font-medium text-primary underline-offset-2 hover:underline" href={legacyHref(`/d/${p.draft.versionId}`)}>초안 열기 (기존 화면)</a>
+              <Notice tone={needsAttention ? "warning" : "success"} title="초안이 작성되었습니다.">
+                <p>초안은 검증·승인·발행된 문서가 아닙니다.{needsAttention ? " 필수 내용 점검에서 사람이 확인할 항목이 표시되었습니다." : " 필수 내용 점검 결과와 함께 확인하세요."}</p>
+                <Button size="sm" className="mt-1" nativeButton={false}
+                  render={<Link to={`/p/${projectId}/d/${p.draft.versionId}?c=${encodeURIComponent(conversationId)}`} />}>초안 열고 점검 결과 확인<ArrowRight /></Button>
               </Notice>
             ) : null}
             {s.outcome === "blocked" ? (

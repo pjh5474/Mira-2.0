@@ -5,7 +5,6 @@ import { Link } from "react-router";
 import { FileText } from "lucide-react";
 import type { ConversationSource, ConversationTurn, ConversationView, Proposal } from "@/lib/contracts";
 import { TERMS, dateTime, productionState, sourceDomain, sourceOrigin, turnStatus, usageText } from "@/lib/presentation";
-import { legacyHref } from "@/components/page";
 import { StatusBadge, TechnicalDetail } from "@/components/status";
 import { ProductionCard } from "./production-card";
 
@@ -106,7 +105,7 @@ export function ContextPanel({ v, projectName }: { v: ConversationView; projectN
         {drafts.length ? <ul className="space-y-1">{drafts.map((p) => (
           <li key={p.proposalId ?? p.runId} className="flex items-center gap-2">
             <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            <a className="min-w-0 flex-1 truncate text-primary hover:underline" href={legacyHref(`/d/${p.draft!.versionId}`)}>{p.output}</a>
+            <Link className="min-w-0 flex-1 truncate text-primary hover:underline" to={`/p/${v.conversation.projectId}/d/${p.draft!.versionId}?c=${encodeURIComponent(v.conversation.id)}`}>{p.output}</Link>
             <StatusBadge value={productionState(p)} />
           </li>
         ))}</ul> : <Muted>이 대화에서 만든 초안이 없습니다.</Muted>}

@@ -131,6 +131,8 @@
   --sidebar-width-collapsed: 3.25rem;
   --conversation-list-width: 16rem;
   --context-panel-width: 20rem;
+  --review-panel-width: 25rem;
+  --document-max-width: 46rem;
   --content-max-width: 48rem;
 }
 

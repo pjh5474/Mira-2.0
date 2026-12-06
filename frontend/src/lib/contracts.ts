@@ -23,7 +23,7 @@ export interface Workspace {
 
 export type ReviewStatus = "open" | "approved" | "changes_requested" | "withdrawn";
 export interface ReviewRequest {
-  id: string; versionId: string; title: string; status: ReviewStatus; scope?: string | null;
+  id: string; projectId?: string; versionId: string; sha256?: string; name?: string; mine?: boolean; title: string; status: ReviewStatus; scope?: string | null;
   requestedBy?: string; createdAt: number; decidedBy?: string | null; decidedAt?: number | null; decisionNote?: string | null;
   canDecide?: boolean; canWithdraw?: boolean;
 }
@@ -74,5 +74,45 @@ export interface ConversationView {
 }
 
 /** Documents offered as optional starting context when a conversation is created (the same lists the existing page offers). */
-export interface ProjectDocument { id: string; title: string; kind: string; version: { id: string; seq?: number } }
+export interface ProjectDocument {
+  id: string; title: string; kind: string; scope?: string; site_id?: string | null; blinded?: boolean; created_at?: number; shared_at?: number | null;
+  version: { id: string; seq?: number; name?: string; sha256?: string; size?: number };
+}
+
+/** GET projects/<id>: the project, the caller's membership and permissions, its sites. */
+export interface ProjectOverview {
+  project: { id: string; name: string; protocol: string | null; blinded: boolean; restrictBySite: boolean };
+  me: { role: ProjectRole; unblinded?: boolean | number; actions: string[] };
+  sites: { id: string; institution_name: string; site_number: string }[];
+}
+
+/** Required-content assessment of a draft (src/studio/required-content.ts, schema 3; older drafts carry older shapes, read defensively). */
+export interface AssessedItem {
+  item: string; basis: string; approvedValue?: string; ledgerEntries?: number;
+  writer: { status: string; value?: string; location?: string; verifiedInSources?: boolean; sources?: { file: string; location?: string }[]; reason?: string };
+  documentCheck: unknown; attention: string | null; issues?: string[]; notes?: string[];
+}
+export interface Assessment {
+  schema?: string;
+  contract?: { status: string; rationale: string | null; issues: string[] } | null;
+  reportStatus?: string; partsRead?: string[] | null;
+  inspection?: { complete: boolean; skipped: { name: string; reason: string }[] } | null;
+  items: AssessedItem[]; needsAttention?: boolean; limitations?: string[];
+}
+
+/** GET versions/<id>/meta. `meta` is the Writer publication record (runId and proposalId only for the author in their own conversation). */
+export interface VersionMeta {
+  name: string; size: number; sha256: string; kind: string;
+  meta: { status?: string; notice?: string; simulated?: boolean; writerNotes?: string; assessment?: Assessment; runId?: string;
+    writerInstructions?: { version: string; sha256: string }; approval?: { contractSha256?: string } } | null;
+  derivedFrom: { versionId: string; name: string | null; sha256: string | null }[];
+  reviews: { user_id: string; at: number; note: string | null; email: string | null }[];
+  notice: string | null;
+}
+
+/** GET versions/<id>/review-text: the verified visible text per DOCX story part; null parts for other formats. Audited as a review view. */
+export interface ReviewText {
+  name: string; sha256: string; notice: string | null; note: string;
+  parts: { part: string; name: string; text: string }[] | null; skipped: { name: string; reason: string }[] | null;
+}
 export interface KnowledgeDocument { id: string; title: string; kind: string; retired?: boolean | number | null; versions: { id: string; seq: number; effectiveFrom?: string | null }[] }

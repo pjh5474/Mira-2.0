@@ -107,7 +107,16 @@ const ERRORS: [RegExp, string][] = [
   [/already in progress/i, "이전 요청을 처리하는 중입니다. 끝난 뒤 다시 보내세요."],
   [/newer version of .* was registered/i, "선택한 문서에 새 버전이 등록되었습니다. 목록을 새로 고친 뒤 다시 선택하세요."],
   [/same file name/i, "같은 파일 이름의 문서 두 개를 함께 연결할 수 없습니다."],
-  [/selected company document is retired/i, "선택한 회사 문서가 폐기되었습니다."]
+  [/selected company document is retired/i, "선택한 회사 문서가 폐기되었습니다."],
+  [/share the draft with the project before requesting/i, "공식 검토를 요청하려면 먼저 초안을 프로젝트에 공유하세요."],
+  [/already has an open review request/i, "이 버전에는 이미 진행 중인 공식 검토 요청이 있습니다."],
+  [/this version is formally approved/i, "이 버전은 이미 공식 승인되었습니다. 새 검토는 새 버전에 대해 요청합니다."],
+  [/no longer open/i, "검토 요청이 더 이상 진행 중이 아닙니다. 새로 고친 뒤 확인하세요."],
+  [/requester or the draft's author cannot decide/i, "검토를 요청한 사람이나 초안 작성자는 공식 검토를 결정할 수 없습니다."],
+  [/say what needs to change/i, "수정 요청에는 수정할 내용을 적어야 합니다."],
+  [/version changed after the review was requested/i, "검토 요청 뒤 버전이 바뀌었습니다. 새 버전에 대해 다시 요청하세요."],
+  [/span more than one site or include personal material/i, "자료가 여러 기관에 걸치거나 개인 자료를 포함해 초안을 공유할 수 없습니다. 비공개로 남습니다."],
+  [/failed its integrity check|content unavailable/i, "문서 내용을 확인할 수 없습니다 (저장된 파일이 등록된 버전과 일치하지 않거나 없음)."]
 ];
 export function presentError(e: unknown): Presented {
   if (!(e instanceof ApiError)) return { label: "요청을 처리하지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.", tone: "danger", detail: String(e) };
@@ -147,3 +156,63 @@ export const ROLE: Record<string, string> = { pm: "PM", lead_cra: "Lead CRA", cr
 
 export const KNOWLEDGE_KIND: Record<string, string> = { sop: "SOP", working_file: "작업 파일", template: "회사 양식" };
 export const documentKind = (k: string) => (k === "template" ? "양식" : k === "draft" ? "초안" : "자료");
+
+// ---- documents and review (Stage C increment 3) ---------------------------------------------------------------------------------------
+// Required-content assessment (src/studio/required-content.ts). Every value is mapped; an unknown one is shown as recorded, never as a pass.
+const ATTENTION: Record<string, Presented> = {
+  contract_invalid: { label: "필수 내용 계약 문제", tone: "danger" },
+  ledger_conflict: { label: "Writer 보고 상충", tone: "danger" },
+  value_conflict: { label: "승인된 값과 다름", tone: "danger" },
+  source_disallowed: { label: "승인되지 않은 근거 인용", tone: "danger" },
+  blocked: { label: "충돌로 보류", tone: "danger" },
+  verified_but_omitted: { label: "자료로 확인되었으나 문서에 빠짐", tone: "danger" },
+  unresolved_mandatory: { label: "필수 항목 미해결", tone: "danger" },
+  reported_but_not_found: { label: "포함 보고됐으나 문서에서 찾지 못함", tone: "danger" },
+  source_unverified: { label: "자료 확인 근거 없음", tone: "warning" },
+  inclusion_unverified: { label: "포함 여부 미확인", tone: "warning" },
+  owner_action: { label: "작성자 결정 필요", tone: "warning" },
+  not_reported: { label: "Writer 보고 없음", tone: "warning" },
+  ledger_duplicate: { label: "중복 보고", tone: "warning" }
+};
+export const attention = (a: string): Presented => ({ ...(ATTENTION[a] ?? { label: a, tone: "warning" }), detail: a });
+
+const CONTRACT: Record<string, string> = { declared: "선언됨", none_required: "필수 항목 없음 (사유 있음)", empty_unjustified: "비어 있음 (사유 없음)", missing: "없음" };
+export const contractStatus = (s: string) => CONTRACT[s] ?? s;
+
+const WRITER_STATUS: Record<string, string> = { included: "포함했다고 보고", placeholder: "빈칸으로 둠", blocked: "충돌로 보류", not_reported: "보고 없음" };
+export const writerStatus = (s: string) => WRITER_STATUS[s] ?? s;
+
+const REPORT_STATUS: Record<string, string> = { reported: "있음", not_reported: "없음", invalid: "형식 오류" };
+export const reportStatus = (s: string) => REPORT_STATUS[s] ?? s;
+
+/** Platform document check of one item. Drafts from before assessment schema 2 carry a plain string: shown as recorded, never upgraded. */
+const LEGACY_CHECK: Record<string, string> = { found_in_document: "본문 문자열 있음 (이전 형식, 본문만 확인)", not_found_in_document: "본문에서 찾지 못함 (이전 형식)", not_checked: "확인 안 함" };
+export function documentCheck(c: unknown): string {
+  if (!c) return "확인 기록 없음";
+  if (typeof c === "string") return LEGACY_CHECK[c] ?? c;
+  const x = c as { status: string; parts?: string[]; reason?: string };
+  if (x.status === "text_present") return `값 문자열 있음 (${(x.parts ?? []).map(partLabel).join(", ")}) · 위치·정확성은 확인하지 않음`;
+  if (x.status === "text_absent") return "문서에서 찾지 못함";
+  if (x.status === "not_found_in_inspected") return "확인한 부분에서 찾지 못함 (일부 부분은 확인하지 못함)";
+  if (x.status === "unverified") return `확인하지 못함${x.reason ? ` (${x.reason})` : ""}`;
+  if (x.status === "not_applicable") return "해당 없음 (값이 정해지지 않은 항목)";
+  return x.status;
+}
+
+const PART: Record<string, string> = { body: "본문", header: "머리글", footer: "바닥글", footnotes: "각주", endnotes: "미주" };
+export const partLabel = (p: string) => PART[p] ?? p;
+
+/** A draft's status line (api.ts draftNotice): it follows the latest formal decision of that exact version. Never release or issuance. */
+export function draftNotice(notice: string | null | undefined): Presented {
+  if (notice?.startsWith("Formally approved")) return { label: TERMS.approved, tone: "success", detail: notice };
+  if (notice?.includes("Changes requested")) return { label: TERMS.changesRequested, tone: "danger", detail: notice };
+  return { label: "초안", tone: "neutral", detail: notice ?? undefined };
+}
+
+/** Where a document is visible (documents.scope). */
+export function documentScope(scope: string | undefined, site?: string | null): Presented {
+  if (scope === "user") return { label: "비공개 초안 · 나만 볼 수 있음", tone: "neutral" };
+  if (scope === "site") return { label: `기관 공유${site ? ` · ${site}` : ""}`, tone: "neutral" };
+  if (scope === "project") return { label: "프로젝트 공유", tone: "neutral" };
+  return { label: scope ?? "공유 범위 확인 불가", tone: "neutral" };
+}

@@ -194,7 +194,7 @@ try {
   await shot("B07-blocked");
   await go(conv("초안 완료"));
   check("a finished run is a draft, not a verified or approved document", await until(`${has("초안이 작성되었습니다.")} && ${has("검증·승인·발행된 문서가 아닙니다")}`) &&
-    await js_(`!!document.querySelector('a[href^="/app#/d/"]')`));
+    await js_(`[...document.querySelectorAll("a")].some((a) => a.textContent.includes("초안 열고 점검 결과 확인") && a.getAttribute("href").includes("/d/v-"))`));
   await collect();
 
   const idle = conv("Visit 2 follow-up letter");
@@ -233,6 +233,106 @@ try {
   check("choosing a project opens it", await until(`location.pathname.startsWith("/app-next/p/") && location.pathname.endsWith("/conversations") && document.querySelector("main").innerText.includes("SYN-202")`));
   await js_(`document.querySelector('[aria-label="탐색 펼치기"]').click()`);
   check("expanded again, the project hierarchy is back", await until(`!!document.querySelector('nav[aria-label="주 탐색"] a[href*="/p/"]') && document.querySelector('nav[aria-label="주 탐색"]').innerText.includes("팀·기관")`));
+  await collect();
+
+  // Document & Review Workspace (increment 3): conversation → exact draft version → review, with every role's permissions from the server.
+  const as = (email) => go(BASE + "/preview/as/" + encodeURIComponent(email), 1000);
+  const docUrl = (vid) => `${BASE}/app-next/p/${syn101}/d/${vid}`;
+  const dialogButton = (t) => js_(`[...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === ${JSON.stringify(t)}).click()`);
+  const panel = () => js_(`document.querySelector('aside[aria-label="검토 패널"]')?.innerText ?? ""`);
+  await go(conv("초안 완료"));
+  await until(has("초안 열고 점검 결과 확인"));
+  const draftHref = await js_(`[...document.querySelectorAll("a")].find((a) => a.textContent.includes("초안 열고 점검 결과 확인")).getAttribute("href")`);
+  const vid = /\/d\/([^/?]+)/.exec(draftHref ?? "")?.[1];
+  check("a finished run marks 확인 필요 from the recorded assessment and offers 초안 열고 점검 결과 확인 as its primary action",
+    !!vid && (await js_(`document.querySelector('article[aria-label^="문서 작성 제안"]').innerText.includes("확인 필요")`)));
+  await clickText("a", "초안 열고 점검 결과 확인");
+  check("the handoff opens that exact draft version in the new workspace", await until(`location.pathname.endsWith("/d/${vid}") && ${has("follow-up-letter-attention.docx")}`));
+  check("the document body is visible by default, labelled as extracted text", await until(`(document.querySelector('article[aria-label^="초안 본문"]')?.innerText ?? "").includes("Monitoring Visit Follow-up Letter")`)
+    && (await text()).includes("추출된 텍스트입니다"));
+  check("required-content warnings: flagged items, Writer self-report and platform check kept apart, limitations shown",
+    (await text()).includes("확인 필요 · 3개 항목") &&
+    await js_(`(() => { const t = document.querySelector('aside[aria-label="검토 패널"]').innerText; return ["자료로 확인되었으나 문서에 빠짐", "자체 보고, 증거 아님", "플랫폼 문서 확인", "점검의 한계"].every((x) => t.includes(x)); })()`));
+  check("a way back to the originating conversation", await js_(`[...document.querySelectorAll("a")].some((a) => a.textContent.includes("대화로") && a.getAttribute("href").includes("/conversations/"))`));
+  const exp = await js_(`(async () => { const a = [...document.querySelectorAll("a")].find((x) => x.textContent.includes("DOCX 내보내기")); if (!a) return null;
+    const r = await fetch(a.getAttribute("href")); return { href: a.getAttribute("href"), status: r.status, cd: r.headers.get("content-disposition"), sha: r.headers.get("x-mira-sha256") }; })()`);
+  const metaSha = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); return (await (await fetch("/api/app/orgs/" + me.organizations[0].id + "/versions/${vid}/meta")).json()).sha256; })()`);
+  check("audited DOCX export of this exact version (DRAFT-labelled, digest-verified)", !!exp && exp.href.endsWith(`/versions/${vid}/export`) && exp.status === 200 && /DRAFT/.test(decodeURIComponent(exp.cd ?? "")) && exp.sha === metaSha);
+  await shot("B13-draft-workspace");
+  await collect();
+
+  // A private draft is not visible to another project member: no metadata, no text, no controls.
+  await as("reviewer@preview.test");
+  const textReadsBefore = requests.filter((r) => r.url.includes(`/versions/${vid}/review-text`)).length;
+  await go(docUrl(vid));
+  check("private draft: another member gets not-found, no text request and no review controls", await until(has("찾을 수 없거나 볼 권한이 없습니다")) &&
+    requests.filter((r) => r.url.includes(`/versions/${vid}/review-text`)).length === textReadsBefore && !(await text()).includes("이 버전 승인"));
+  await collect();
+
+  // The author shares the draft, then requests a formal review of this exact version; the author cannot decide it.
+  await as("cra@preview.test");
+  await go(docUrl(vid));
+  await until(has("프로젝트에 공유"));
+  await clickText("button", "프로젝트에 공유");
+  await until(`!!document.querySelector('[role="dialog"]')`);
+  await dialogButton("공유");
+  check("sharing a private draft (confirmed) widens it only to its sources' scope", await until(has("기관 공유")));
+  await until(`!!document.getElementById("review-scope")`);
+  await type("#review-scope", "방문 기록과 SOP 기준으로 확인해 주세요.");
+  await clickText("button", "공식 검토 요청");
+  check("the author requests a formal review of this version", await until(`${has("공식 검토 대기")} && ${has("요청 철회")}`));
+  check("the author has no decision controls on their own request", !(await text()).includes("이 버전 승인"));
+  await type("#content-review", "서명란과 기한을 확인함.");
+  await clickText("button", "내용 검토 기록");
+  check("a content review is recorded and kept apart from formal approval", await until(`(document.getElementById("panel-content")?.innerText ?? "").includes("서명란과 기한을 확인함.")`));
+  await collect();
+
+  // The Reviewer/QA opens the same version: the material warnings stay beside the decision; changes need a reason; approval is confirmed.
+  await as("reviewer@preview.test");
+  await go(docUrl(vid));
+  check("the reviewer opens the requested version with its body and 내 결정 필요", await until(`(document.querySelector('article[aria-label^="초안 본문"]')?.innerText ?? "").includes("Monitoring Visit") && ${has("내 결정 필요")}`));
+  check("material warnings are visible in the decision area before formal approval", await js_(`(() => { const d = [...document.querySelectorAll("#panel-formal div")].find((x) => x.textContent.startsWith("이 버전에 대한 공식 결정"));
+    return !!d && d.textContent.includes("확인 필요") && d.textContent.includes("자료로 확인되었으나 문서에 빠짐"); })()`));
+  check("changes requested needs a reason before it can be sent", !(await buttonEnabled("수정 요청")));
+  await shot("B14-reviewer-decision");
+  await clickText("button", "이 버전 승인");
+  await until(`!!document.querySelector('[role="dialog"]')`);
+  check("approval asks for confirmation and says it is this exact version, not release", await js_(`document.querySelector('[role="dialog"]').innerText.includes("발행·배포·전송이 아니며")`));
+  await dialogButton("이 버전 승인");
+  check("the approved version shows 해당 버전 승인 and offers no new request on it", await until(`${has("해당 버전 승인")} && ${has("이 버전은 공식 승인되었습니다")}`) && !(await text()).includes("공식 검토 요청"));
+  await collect();
+
+  // The seeded shared draft: changes requested with the required reason.
+  const seeded = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); const r = await (await fetch("/api/app/orgs/" + me.organizations[0].id + "/reviews")).json();
+    return r.requests.find((q) => q.status === "open" && q.canDecide)?.versionId; })()`);
+  await go(docUrl(seeded));
+  await until(has("내 결정 필요"));
+  await js_(`(() => { const t = document.querySelector('#panel-formal textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+    set.call(t, "조치 항목 2의 기한을 SOP-MON-01에 맞게 적어 주세요."); t.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await clickText("button", "수정 요청");
+  check("the reviewer requests changes with a reason; the request records it", await until(`${has("조치 항목 2의 기한을 SOP-MON-01에 맞게 적어 주세요.")} && !${has("내 결정 필요")}`) &&
+    (await js_(`document.querySelector("header").innerText.includes("수정 요청")`)));
+  await collect();
+
+  // The author sees the approval; the approved version accepts no new request.
+  await as("cra@preview.test");
+  await go(docUrl(vid));
+  check("the author sees the approval of this exact version and no request form", await until(`${has("해당 버전 승인")} && ${has("이 버전은 공식 승인되었습니다")}`) && !(await js_(`!!document.getElementById("review-scope")`)));
+
+  // Document layout below 1280 px: the panel becomes a drawer, the document stays first.
+  await viewport(1024, 800);
+  await go(docUrl(vid));
+  check("1024 px: the document comes first and the review panel is a drawer", await until(`(document.querySelector('article[aria-label^="초안 본문"]')?.innerText ?? "").includes("Monitoring Visit")`) &&
+    !(await js_(`!!document.querySelector('aside[aria-label="검토 패널"]')`)));
+  await shot("B15-document-1024");
+  await viewport(390, 844, true);
+  await go(docUrl(vid));
+  await until(`!!document.querySelector('article[aria-label^="초안 본문"]')`);
+  await clickText("button", "점검 결과 보기");
+  check("390 px: the review panel opens as a drawer at the assessment", await until(`(document.querySelector('[role="dialog"]')?.innerText ?? "").includes("필수 내용 점검")`));
+  await sleep(500);
+  await shot("B16-document-mobile-panel");
+  await viewport(1280, 860);
   await collect();
 
   // About 1024 px: the conversation list starts closed so the conversation keeps the working area.
