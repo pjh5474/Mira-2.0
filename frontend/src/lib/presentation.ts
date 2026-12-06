@@ -1,57 +1,128 @@
-// Presentation mapping (owner decision 2026-12-06): server states, codes and messages are mapped to CRA/PM/Reviewer wording HERE, in one
-// place. The server's contract is unchanged; the original value is always kept as technical detail (progressive disclosure), never dropped.
-// PROVISIONAL wording for Stage A; the vocabulary is reviewed with the owner in Stage B.
+// Presentation glossary and mappings (Stage B D6, owner decision 2026-12-06): server states, codes and messages become CRA/PM/Reviewer
+// wording HERE and nowhere else. The server's contract is unchanged; the original value always stays available as technical detail.
+// Rules: Korean first, familiar clinical terms (CRA, PM, IRB, SOP, Protocol) kept; no distinction the API does not provide (a cancelled and a
+// failed Writer run look the same); supplying a document to the Writer is never presented as proof that it was read or used.
 import { ApiError } from "./api";
 
-export type Tone = "neutral" | "info" | "warn" | "bad" | "ok";
+export const TERMS = {
+  assistant: "Mira",
+  writerRun: "문서 작성",
+  executionContract: "실행 조건",
+  executionApproval: "작성 실행 승인",
+  paidConsent: "비용 발생 동의",
+  requiredContent: "필수 작성 내용",
+  requiredContentCheck: "필수 내용 점검",
+  connected: "연결된 자료",
+  opened: "열람한 자료",
+  read: "읽은 자료",
+  writerInputs: "작성에 사용하도록 전달된 자료",
+  contentReview: "내용 검토",
+  formalReview: "공식 검토",
+  changesRequested: "수정 요청",
+  approved: "해당 버전 승인",
+  blocked: "작성 보류",
+  locked: "잠긴 대화",
+  blinded: "눈가림",
+  unblinded: "비눈가림",
+  privateConversation: "비공개 대화",
+  simulated: "시뮬레이션"
+} as const;
+
+export type Tone = "neutral" | "info" | "warning" | "danger" | "success";
 export interface Presented { label: string; tone: Tone; detail?: string }
 
 const REVIEW: Record<string, Presented> = {
-  open: { label: "검토 대기", tone: "warn" },
-  approved: { label: "공식 승인됨 (발행 아님)", tone: "ok" },
-  changes_requested: { label: "수정 요청됨", tone: "bad" },
-  withdrawn: { label: "요청 철회됨", tone: "neutral" }
+  open: { label: "검토 대기", tone: "warning" },
+  approved: { label: TERMS.approved, tone: "success" },
+  changes_requested: { label: TERMS.changesRequested, tone: "danger" },
+  withdrawn: { label: "요청 철회", tone: "neutral" }
 };
 export const reviewStatus = (s: string): Presented => ({ ...(REVIEW[s] ?? { label: s, tone: "neutral" }), detail: s });
 
-// Document production: the proposal's engine state, then the draft state derived from the run (api.ts conversation view).
-const PRODUCTION: Record<string, Presented> = {
-  pending: { label: "실행 승인 대기", tone: "info" },
-  running: { label: "작성 중", tone: "info" },
-  uncertain: { label: "상태 확인 필요", tone: "warn" },
-  not_started: { label: "실행되지 않음", tone: "warn" },
-  draft: { label: "초안 완료", tone: "ok" },
-  blocked: { label: "작성 보류: 자료 간 충돌", tone: "bad" },
-  // A run that ended without a usable result (cancelled, failed, lost). The server does not say which; the wording must not guess.
-  unavailable: { label: "결과 없음 (취소 또는 실패)", tone: "warn" },
-  missing_output: { label: "결과 파일 확인 불가", tone: "bad" }
+// ---- Think turns ---------------------------------------------------------------------------------------------------------------------
+const TURN: Record<string, Presented> = {
+  in_progress: { label: "Mira가 작업 중", tone: "info" },
+  answered: { label: "답변", tone: "neutral" },
+  pending_approval: { label: "승인 대기", tone: "info" },
+  refused: { label: "접수되지 않음", tone: "danger" },
+  failed: { label: "처리 실패", tone: "danger" },
+  empty: { label: "답변 없음", tone: "warning" },
+  uncertain_usage: { label: "사용량 확인 불가", tone: "warning" }
 };
-export const productionStatus = (proposalState: string, draftState?: string | null): Presented => {
-  const key = draftState && draftState !== "pending" && draftState !== "running" ? draftState : proposalState;
-  return { ...(PRODUCTION[key] ?? { label: key, tone: "neutral" }), detail: draftState ? `${proposalState} / ${draftState}` : proposalState };
-};
+export const turnStatus = (s: string): Presented => ({ ...(TURN[s] ?? { label: s, tone: "neutral" }), detail: s });
+export const turnPending = (s: string) => s === "in_progress";
+
+// ---- Document production -------------------------------------------------------------------------------------------------------------
+/** The stages of one proposal (D3): 제안 → 실행 조건 → 승인 → 작성 → 결과. */
+export const STAGES = ["제안", "실행 조건", "승인", "작성", "결과"] as const;
+export type Stage = 0 | 1 | 2 | 3 | 4;
+
+export interface ProductionPresented extends Presented { stage: Stage; awaitingApproval: boolean; retry: boolean; outcome?: "draft" | "blocked" | "none" }
+/**
+ * Proposal state (ledger) and draft state (conversation view) → one presented state. "pending" and a retryable "not_started" await the
+ * user's approval of the shown execution conditions; "unavailable" is any run that ended without a usable result (the API does not say
+ * whether it was cancelled or failed).
+ */
+export function productionState(p: { state: string; retryable?: boolean; draft: { state: string } | null }): ProductionPresented {
+  const d = p.draft?.state;
+  const detail = d ? `${p.state} / ${d}` : p.state;
+  if (d === "draft") return { label: "초안 작성됨", tone: "success", stage: 4, awaitingApproval: false, retry: false, outcome: "draft", detail };
+  if (d === "blocked") return { label: TERMS.blocked, tone: "danger", stage: 4, awaitingApproval: false, retry: false, outcome: "blocked", detail };
+  if (d === "unavailable") return { label: "작성 결과 없음 — 취소 또는 실패", tone: "warning", stage: 4, awaitingApproval: false, retry: false, outcome: "none", detail };
+  if (p.state === "pending") return { label: "실행 조건 확인 후 승인 필요", tone: "info", stage: 1, awaitingApproval: true, retry: false, detail };
+  if (p.state === "not_started" && p.retryable) return { label: "실행되지 않음 — 다시 승인할 수 있음", tone: "warning", stage: 1, awaitingApproval: true, retry: true, detail };
+  if (p.state === "not_started") return { label: "실행되지 않음", tone: "warning", stage: 4, awaitingApproval: false, retry: false, outcome: "none", detail };
+  if (p.state === "running" || p.state === "queued" || d === "running") return { label: "작성 중", tone: "info", stage: 3, awaitingApproval: false, retry: false, detail };
+  if (p.state === "uncertain" || d === "uncertain") return { label: "상태 확인 필요", tone: "warning", stage: 3, awaitingApproval: false, retry: false, detail };
+  return { label: "확인 중", tone: "neutral", stage: 3, awaitingApproval: false, retry: false, detail };
+}
+export const productionPending = (p: { state: string; draft: { state: string } | null }) =>
+  p.state === "running" || p.state === "queued" || p.draft?.state === "running";
 
 const BASIS: Record<string, string> = { owner_reserved: "작성자가 정할 사항", to_resolve_from_sources: "자료에서 확인", specified: "지정된 값" };
 export const requiredContentBasis = (b: string): Presented => ({ label: BASIS[b] ?? b, tone: "neutral", detail: b });
 
-/** Known server messages and codes, mapped to user wording; anything unknown is shown with a generic sentence plus the server's text. */
+/** Writer input roles as the contract states them (free text in some paths); unknown text is shown as it is. */
+const INPUT_ROLE: [RegExp, string][] = [[/^template/i, "양식"], [/^requirement/i, "요구 사항 근거"], [/^evidence/i, "사실 근거"], [/^reference/i, "참고 자료"], [/^source document/i, "자료"]];
+export const inputRole = (r?: string) => (r ? INPUT_ROLE.find(([re]) => re.test(r))?.[1] ?? r : "");
+/** Who put a Writer input into the proposal (output-binding.ts Origin). */
+const INPUT_ORIGIN: Record<string, string> = { designated: "내가 지정", "think-added": "Mira가 추가", "owner-selected": "내가 선택", "case-file": "대화 자료",
+  "run-artifact": "이전 초안", "platform-generated": "플랫폼 생성", user: "내가 선택", agent: "Mira가 찾음" };
+export const inputOrigin = (o?: string | null) => (o ? INPUT_ORIGIN[o] ?? o : "");
+export const sourceOrigin = (o?: string | null) => (o === "agent" ? "Mira가 찾음" : o === "user" ? "내가 선택" : o ?? "");
+export const sourceDomain = (d: string) => (d === "company" ? "회사 지식" : "프로젝트");
+
+export const usd = (n?: number | null) => (typeof n === "number" ? `$${n.toFixed(2)}` : "—");
+export const minutes = (ms?: number) => (typeof ms === "number" ? `${Math.round(ms / 60000)}분` : "—");
+
+// ---- Errors --------------------------------------------------------------------------------------------------------------------------
+/** Known server messages and codes, mapped to user wording; anything unknown gets a generic sentence plus the server's text. */
 const ERRORS: [RegExp, string][] = [
-  [/think_unavailable|assistant is not available/i, "지금은 Mira Assistant를 사용할 수 없습니다."],
+  [/think_unavailable|assistant is not available/i, "지금은 Mira를 사용할 수 없습니다."],
   [/conversation locked/i, "권한 변경으로 이 대화가 잠겼습니다. 현재 권한으로 새 대화를 시작하세요."],
   [/access to a source of this conversation was removed/i, "이 대화의 자료 중 하나에 대한 접근 권한이 없어져 대화가 잠겼습니다."],
   [/Confirm the current execution settings/i, "실행 조건이 바뀌었습니다. 새 조건을 확인한 뒤 다시 승인하세요."],
-  [/Review the exact production proposal/i, "제안 내용을 확인했다는 표시가 필요합니다."]
+  [/Review the exact production proposal/i, "제안 내용을 확인하고 승인한다는 표시가 필요합니다."],
+  [/previous request has the same text/i, "직전 요청과 같은 내용입니다. 내용을 바꿔서 보내세요."],
+  [/already in progress/i, "이전 요청을 처리하는 중입니다. 끝난 뒤 다시 보내세요."],
+  [/newer version of .* was registered/i, "선택한 문서에 새 버전이 등록되었습니다. 목록을 새로 고친 뒤 다시 선택하세요."],
+  [/same file name/i, "같은 파일 이름의 문서 두 개를 함께 연결할 수 없습니다."],
+  [/selected company document is retired/i, "선택한 회사 문서가 폐기되었습니다."]
 ];
 export function presentError(e: unknown): Presented {
-  if (!(e instanceof ApiError)) return { label: "요청을 처리하지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.", tone: "bad", detail: String(e) };
+  if (!(e instanceof ApiError)) return { label: "요청을 처리하지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.", tone: "danger", detail: String(e) };
   const detail = [e.serverMessage, e.reason].filter(Boolean).join(" — ");
   const known = ERRORS.find(([re]) => re.test(e.serverMessage) || (e.reason && re.test(e.reason)));
-  if (known) return { label: known[1], tone: "bad", detail };
-  if (e.status === 404) return { label: "찾을 수 없거나 볼 권한이 없습니다.", tone: "bad", detail };
-  if (e.status === 403) return { label: "이 작업을 할 권한이 없습니다.", tone: "bad", detail };
-  if (e.status === 409) return { label: "현재 상태에서는 할 수 없습니다. 새로 고친 뒤 다시 확인하세요.", tone: "warn", detail };
-  return { label: "요청을 처리하지 못했습니다.", tone: "bad", detail };
+  if (known) return { label: known[1], tone: "danger", detail };
+  if (e.status === 404) return { label: "찾을 수 없거나 볼 권한이 없습니다.", tone: "danger", detail };
+  if (e.status === 403) return { label: "이 작업을 할 권한이 없습니다.", tone: "danger", detail };
+  if (e.status === 409) return { label: "현재 상태에서는 할 수 없습니다. 새로 고친 뒤 다시 확인하세요.", tone: "warning", detail };
+  return { label: "요청을 처리하지 못했습니다.", tone: "danger", detail };
 }
+
+/** The lock explanation (same facts as the existing page). */
+export const LOCK_EXPLANATION = "권한 변경(기관 배정, 눈가림 해제, 역할, 문서 범위)으로 이 대화의 자료 중 하나 이상을 더 이상 볼 수 없게 되어 대화가 잠겼습니다. " +
+  "이전 내용에 해당 자료가 들어 있을 수 있으므로 권한이 다시 부여되어도 잠긴 대화는 열리지 않으며, 이 대화에서 나온 초안도 더 이상 표시되지 않습니다. 현재 권한으로 새 대화를 시작하세요.";
 
 /** Spend: unknown is never $0 (PF-07); reservations are bookings, not cost. */
 export function usageText(u: { runs: number; settledUsd: number; active: number; reservedUsd: number; unknownSpendRuns: number }) {
@@ -60,3 +131,19 @@ export function usageText(u: { runs: number; settledUsd: number; active: number;
 }
 
 export const dateTime = (t?: number | null) => (t ? new Date(t).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "");
+export const shortDate = (t?: number | null) => {
+  if (!t) return "";
+  const d = new Date(t), now = new Date();
+  return d.toDateString() === now.toDateString() ? d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("ko-KR", { month: "short", day: "numeric" });
+};
+
+/** A conversation title from the user's first request, without any model call (D2): its first line, shortened. */
+export const titleFromRequest = (text: string) => {
+  const line = text.trim().split(/\r?\n/)[0]!.replace(/\s+/g, " ");
+  return line.length > 60 ? line.slice(0, 59) + "…" : line;
+};
+
+export const ROLE: Record<string, string> = { pm: "PM", lead_cra: "Lead CRA", cra: "CRA", reviewer: "Reviewer/QA", contributor: "Contributor", viewer: "Viewer" };
+
+export const KNOWLEDGE_KIND: Record<string, string> = { sop: "SOP", working_file: "작업 파일", template: "회사 양식" };
+export const documentKind = (k: string) => (k === "template" ? "양식" : k === "draft" ? "초안" : "자료");

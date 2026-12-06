@@ -1,7 +1,7 @@
-import { StrictMode } from "react";
+import { StrictMode, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter } from "react-router";
+import { Navigate, createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,17 +9,27 @@ import { queryClient } from "@/app/query-client";
 import { OrgProvider } from "@/app/org";
 import { Shell } from "@/app/shell";
 import { ErrorMessage, Loading } from "@/components/status";
-import { WorkspaceCheck } from "@/features/workspace/workspace-check";
-import { ConversationCheck } from "@/features/conversations/conversation-check";
-import { ComponentCheck } from "@/features/foundation/component-check";
+// Route-level code splitting (D9): each feature loads when first opened; the shell, providers and shared components are in the entry.
+const conversations = () => import("@/features/conversations/workspace");
+const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => () => load().then((m) => ({ Component: m[name] }));
+// Pretendard (self-hosted, OFL-1.1; CSP font-src 'self' on /app-next only), then the theme.
+import "@/assets/fonts/pretendard/pretendard-variable-dynamic-subset.css";
 import "@/styles/globals.css";
 
 const router = createBrowserRouter([
-  { path: "/", element: <Shell />, errorElement: <p className="p-6">페이지를 표시할 수 없습니다.</p>, children: [
-    { index: true, element: <WorkspaceCheck /> },
-    { path: "c/:conversationId", element: <ConversationCheck /> },
-    { path: "foundation", element: <ComponentCheck /> },
-    { path: "*", element: <p className="text-sm text-muted-foreground">없는 화면입니다.</p> }
+  { path: "/", element: <Shell />, errorElement: <p className="p-6">화면을 표시할 수 없습니다. 새로 고친 뒤 다시 시도하세요.</p>, children: [
+    // Stage C increments 1-2: shell and Conversation Workspace. My Workspace is migrated later (D9 step 4); until then the start page is 내 대화.
+    { index: true, element: <Navigate to="/conversations" replace /> },
+    { path: "conversations", lazy: page(conversations, "MyConversations") },
+    { path: "conversations/new", lazy: page(conversations, "GlobalNew") },
+    { path: "projects", lazy: page(() => import("@/features/projects/projects-page"), "ProjectsPage") },
+    { path: "p/:projectId/conversations", lazy: page(conversations, "ProjectConversationsLayout"), children: [
+      { index: true, lazy: page(conversations, "NewInProject") },
+      { path: ":conversationId", lazy: page(conversations, "ConversationRoute") }
+    ] },
+    { path: "c/:conversationId", lazy: page(conversations, "ConversationRedirect") },
+    { path: "foundation", lazy: page(() => import("@/features/foundation/component-check"), "ComponentCheck") },
+    { path: "*", element: <p className="p-6 text-muted-foreground">없는 화면입니다.</p> }
   ] }
 ], { basename: import.meta.env.BASE_URL.replace(/\/$/, "") });
 
