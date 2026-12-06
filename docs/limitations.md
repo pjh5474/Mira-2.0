@@ -22,6 +22,14 @@ Local implementation of [plan §16](research/product-foundation-implementation-p
 - **Deploy during an active run not exercised:** Durable Objects defer code updates for at most 300 s (best effort); Writer, Judge and Revision runs can last 30 min. Their persistence and guard paths are expected to resolve an interruption, but no scenario covers a deploy-triggered reset mid-run.
 - **Run provenance (admission vs continuity):** admission identity is recorded at start: Writer, Judge and Revision `RunRecord.deployment`, Think `config.deployment` (Worker version, tag, execution policy). Runtime continuity is recorded at the end: `RunRecord.settledWorkerVersionId` and the Think request's `settled_version` name the Worker version that recorded the terminal outcome; a difference means an update landed while the run was active. Versions in between (if several deploys passed) are not recorded, and per-call versions of a Think turn are not recorded. Organization usage is derived from the case ledgers since `16e88bf` (the schema v2 `usage.recorded_version` rows are no longer written); a run's admission identity is reached through its run record. Records written before these fields keep them absent or NULL.
 
+## Product frontend: React foundation (`ui-ux` branch, 2026-12-06)
+
+Stage A accepted on developer verification only ([ADR-71](decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06)); not frontend acceptance; `/app-next/` local only.
+- **Bundle size:** 574 kB JS (186 kB gzip) in one chunk; Vite warns above 500 kB. Route-level code splitting during migration (Stage C).
+- **Cancelled versus failed Writer run (API limitation):** the conversation view reports any settled run whose ledger outcome is not collected or succeeded as draft `unavailable` with its run id only (`classifyProduction`, `src/studio/document-production.ts`); an owner abort (`aborted`) and a failure look the same, and the abort is not a Product audit event. The frontend must not invent a distinction; showing one needs an API change, which is not authorized.
+- **Raw wording:** required-content bases appear as codes (`to_resolve_from_sources`) on the draft page and in the execution conditions row; the lock reason, the draft notice and Writer limitations are English server text; Writer drafts are titled `Draft: <file name>`. To be handled in the presentation layer (`frontend/src/lib/presentation.ts`) during migration, keeping the server text as detail.
+- **Not verified:** the full Worker under `wrangler dev` or any Cloudflare runtime with the assets binding; Access path coverage of `/app-next/*`.
+
 ## Open observations (end of day 2026-12-02)
 
 Classified as **confirmed defect**, **accepted limitation** or **to investigate**. None is being fixed now.
