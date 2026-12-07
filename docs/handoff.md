@@ -9,7 +9,78 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
-### Final frontend deployment (2026-12-07, latest; paused after deployment)
+### Company Sol smoke test: Think turn failed (2026-12-07, latest; investigation paused, handed to Codex)
+
+**Where things stand.** `41bfec3` (Unified Billing for Think, ADR-74) was accepted by the owner. The owner then authorized the smoke-test activation, run with exactly this command:
+
+```
+node scripts/mode.mjs product-think --confirm --experiment echo-smoke-1 --cap-usd 4.00 --model openai/gpt-6.2-sol --unified-billing --env company-dev --profile company
+```
+
+- **Deployed:** company-dev version `46c6f8d8-cf15-420d-8d0b-5da6a4818c2b` (100%), verified by `mode.mjs status`.
+- **Effective configuration:** Think on with `openai/gpt-6.2-sol`, `thinkBilling: unified`. Writer simulated (runtime echo), paid execution off.
+- **Budgets:** Think $2.00 per request, $4.00 per case, $4.00 for the experiment. Writer case budget $2.00 (the default).
+- **Records:** Product store schema 7, inventory complete.
+- **The company-dev Worker is STILL IN THIS THINK-ON CONFIGURATION.** Returning it to Echo (`node scripts/mode.mjs product-echo --env company-dev --profile company`) needs the owner's separate authorization. It is safe now: nothing is pending.
+
+**What the owner observed in ECHO-SMOKE.**
+- Think discovered, opened and read one XLSX and produced a detailed DOCX production proposal.
+- After the owner's approval step, the card showed stage 작성 with "확인 중", plus "Mira 처리 실패 / 요청 처리가 실패했습니다".
+- No draft was produced.
+- Usage: Think 1 request, $0.0632; document production 0 requests.
+
+**Established by the read-only investigation.** Admin routes used: `/api/admin/product/activity` and `/api/admin/ledger/experiment-echo-smoke-1`. No source or reply content was read.
+
+1. **The Think run:**
+   - run `think-6f177520-495d-4390-b769-6bef3a7e0de5`, started 2026-12-07 08:47:10Z;
+   - reserved $2.00, settled at $0.063216; the cost is known, the run is reconciled, and **its outcome is `error`**;
+   - a known cost above zero means the provider was reached through Unified Billing at least once. That is first practical evidence for Sol on Unified Billing, not a confirmed success.
+2. **The failure message belongs to the Think turn,** not the Writer. "요청 처리가 실패했습니다" is `#outcome` for a settled, cost-known, non-answered turn (`src/agents/project-agent.ts` around line 1585). `error` is set by `onChatError` or by an `error`/`aborted` terminal status (`#finalizeSubmission`).
+3. **The proposal cannot be executed.**
+   - `readyProposal` (`src/studio/document-production.ts:108`) requires the proposing Think run to be `answered`, so the proposal lists as `unavailable`.
+   - The frontend's `productionState` (`frontend/src/lib/presentation.ts`) falls through to "확인 중" at stage 3. The stepper therefore ticks 제안, 실행 조건 and 승인 and marks 작성 as current, which is misleading.
+   - An approval POST against an `unavailable` proposal returns 409 before any reservation, recorded as `execution.refused`. Whether the owner actually clicked approve is visible only in the owner's 감사 기록.
+4. **Nothing pending.** Product activity: complete, 2 cases, no unsettled, uncertain or unknown-spend run. No Writer reservation, staging, container start or Writer run exists.
+5. **Root cause NOT established.**
+   - The stored error note (`think_req.why`, at most 150 characters; also the case ledger settle note) is not readable through operator routes, because PF-06 hides tenant cases.
+   - The Workers Logs telemetry API returned 403 for the Wrangler OAuth token.
+   - **Candidates, unverified:** a provider error on a later step, a `checkResponsesRequest` refusal of a later Sol request (thrown before the provider), or a stream error.
+   - **Next evidence:** the owner's AI Gateway log entries for `mira-gateway` around 17:47 KST (request count, statuses, model, error code of the last request; no payloads), and the 감사 기록 `execution.*` events.
+6. **Budget configuration defect (mine; verified in code, not by a run).**
+   - With a $2.00 case budget, after one settled Sol turn: `productionBudgetRemaining` = max(0, (2 − 0.063) − (2 × 2.00 − 0.063)) = **0**, below `minStartUsd` $0.25 (`src/studio/ledger-core.ts:143`).
+   - The simulated Writer reserves money (it is not `fixedLimitUsd: 0`), so even it would be refused (`writerReservationUsd` null, `budget_exhausted`).
+   - The preparation record prescribed a $6.00 case budget only for `product-live`, and `product-think` has no case-budget option.
+   - This did not cause this failure, because Think failed first, but it would block the next stage.
+
+**Data-handling note.** The owner may have used a real company operational XLSX in ECHO-SMOKE. Treat it as confidential and do not retrieve or reproduce its contents.
+- **Received the content:** R2 (the upload and the stored request object), Mira's original reader, and Think: GPT-6.2 Sol at OpenAI via `mira-gateway`. The proposal's cell-level analysis shows it was in the model input.
+- **Did not receive it:** the Writer and the Judge.
+- **Gateway:** payload logging should be off per the owner attestation; the owner should confirm.
+- **Preserve all evidence:** no deletion of the source, the conversation, run records or gateway logs without separate authorization.
+- **Any further execution:** synthetic material only.
+
+**Proposed smallest corrections (NOT implemented; owner decision first):**
+1. Give `product-think` an optional `--writer-case-usd` (set `MIRA_BUDGET_TASK_USD`; check it in `violations`), used as `6.00` with Sol. This is a configuration change in `scripts/mode.mjs` and `scripts/lib/mode-vars.mjs`; the budget implementation is unchanged. Alternative: smoke on Luna, but the owner chose Sol for both runs.
+2. Fix the Think `error` once the gateway evidence identifies the cause.
+3. Optionally, present an `unavailable` proposal as "제안한 턴이 실패하여 실행할 수 없음" instead of "확인 중" with approval ticked.
+
+**Standing restrictions:**
+- Read-only until the owner authorizes otherwise: no further Think requests, Writer execution, retries, paid calls, deployments, cloud or secret changes.
+- No Git push.
+- No WRN-204 access, no answer-key access, no real clinical data.
+
+**Pending owner inputs:**
+- gateway log summary;
+- audit events;
+- remaining Unified Billing credit balance (from $10);
+- authorization to return to Echo;
+- decision on the corrections.
+
+The scored SIM-WREN evaluation must not start before these are resolved.
+
+**Diagnostics tip (Git Bash):** set `MSYS_NO_PATHCONV=1` before passing `/api/...` paths to node scripts, otherwise Git Bash rewrites them into Windows paths. Admin token: `%USERPROFILE%\.mira\company-devdmin-token`; never print it.
+
+### Final frontend deployment (2026-12-07; paused after deployment)
 
 - **Accepted (owner):** the route consolidation `90ad1c3` and the ADR split `7c0f140`/`254e53e`.
 - **Deployed:** `254e53e` to company-dev as version **`7ee0ce9c-e68a-41d5-b165-69dedb3c34c5`** (deployment `f8772dff-bbfb-4ba1-8d64-b04dd2dca948`, 100%), Worker and static assets only, `--containers-rollout=none`.
