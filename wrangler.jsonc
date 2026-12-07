@@ -134,9 +134,9 @@
     // Company-owned environment (ADR-60 fresh deployment; deployment checklist §C). Fail-closed product-echo: every model execution is disabled
     // in the file itself, because the first deploy is a direct `wrangler deploy --env company-dev` (scripts/mode.mjs is fixed to env.dev).
     // Hostname: mira-company-dev.miraculuscs.workers.dev only (no route, no custom domain, no preview URLs). The Access application
-    // "Mira Company Dev" covers /app, /app/*, /api/app and /api/app/*; Studio and admin routes keep their bearer tokens.
-    // No "assets" (React /app-next) here on purpose: add it only after the Access application also covers /app-next and /app-next/*, and
-    // that has been verified, as its own authorized step.
+    // "Mira Company Dev" covers /app, /app/*, /app-next, /app-next/*, /api/app and /api/app/*; Studio and admin routes keep their bearer tokens.
+    // "assets" (React /app-next) added 2026-12-07 (owner authorization after Stage D acceptance, ADR-73), only after the owner added /app-next
+    // and /app-next/* to that Access application and unauthenticated requests were verified to redirect to its login with the same AUD.
     "company-dev": {
       "account_id": "3f56ec3309aa3e1dc475e4d21acd334a",
       "name": "mira-company-dev",
@@ -168,6 +168,7 @@
       "ai": { "binding": "AI" },
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
+      "assets": { "directory": "./frontend/dist", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
       "vars": {
         // product-echo (node scripts/mode.mjs product-config product-echo)
         "MIRA_RUNTIME": "echo",
