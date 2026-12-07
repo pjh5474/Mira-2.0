@@ -9,6 +9,71 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
+### End-of-day closeout and SIM-WREN Round 1 conclusion (2026-12-07)
+
+**Next session starts here.** The owner closed development and experimentation for 2026-12-07. No implementation, evaluation run or correction cycle is in progress.
+
+**State at close.**
+- `mira-company-dev` serves `product-echo` on Worker version `42cf4aba-a871-4cea-b1c3-779ed62437ec` at 100%. Think and paid execution are off, and no experiment is set. The Product inventory shows no active, unsettled or unknown-spend runs.
+- `slice-2` holds the closeout commit locally; it is not pushed. `main` is unchanged.
+
+**Milestones completed today.** Each record below stays as written.
+1. **Stage D.** Final acceptance under [ADR-73](decisions/adr-073-stage-d-closure-proportionate-acceptance-accepted-residuals.md). [Closure decisions](#stage-d-closure-decisions-2026-12-07-accepted)
+2. **Frontend.** The React frontend was consolidated under `/app` and the legacy page retired (`90ad1c3`). [Record](#one-product-frontend-at-app-2026-12-07-deployed-see-above) · [deployment](#final-frontend-deployment-2026-12-07-paused-after-deployment)
+3. **Company Product.** Deployed and accepted by the owner's browser checks. [Company React deployment](#company-react-deployment-2026-12-07-accepted-by-the-owners-browser-checks)
+4. **ADRs.** Split into one file per decision under [`docs/decisions/`](decisions/README.md) (`7c0f140`).
+5. **Mode switching.** Runtime mode switching became company-aware (`739d199`). [Live runtime preparation](experiments/company-live-runtime-preparation.md)
+6. **Billing and model.** Cloudflare Unified Billing support, with GPT-6.2 Sol as the explicitly named Think model. [ADR-74](decisions/adr-074-company-unified-billing-and-explicit-think-model.md)
+7. **First smoke test.** It failed. The root cause was confirmed as input-token admission: a 32,000-token per-call ceiling refused a continuation. [Original failure record](#company-sol-smoke-test-original-failure-record-2026-12-07) · [follow-up](#company-sol-smoke-follow-up-2026-12-07-paused-before-reactivation)
+8. **Sol workspace context.** The standard workspace was expanded to 128,000 estimated input tokens. [ADR-75](decisions/adr-075-sol-standard-workspace-context.md)
+9. **Second smoke test.** End to end, with live Sol and a simulated Writer, it succeeded and was accepted. [Record](#second-company-sol-smoke-accepted-runtime-word-check-open-2026-12-07)
+10. **Korean DOCX.** The font compatibility correction is recorded in [ADR-76](decisions/adr-076-korean-fonts-in-editable-docx.md) (`f4b7598`). The owner verified it in Microsoft Word.
+11. **First live SIM-WREN evaluation.** It used Sol as Think and Claude Sonnet 5.5 as Writer. [Live configuration](#sim-wren-live-configuration-active-awaiting-the-owner-2026-12-07-superseded-by-the-section-above)
+12. **Evidence and Echo.** The original evidence was preserved and the environment returned to Echo. [Evidence record](experiments/sim-wren-eval-1-results.md) · [hashes](experiments/sim-wren-eval-1-evidence.sha256)
+
+**SIM-WREN Round 1: concluded, with the original results preserved. Formal rubric scoring is incomplete.**
+- **Execution.** The live run succeeded. Think run `think-55b71459-55fa-453b-a3f7-8a705c9186ce` settled at $0.089793, and no run was left open. The DOCX (`2cabc133…6014adc07`) and the 3-page PDF (`a2cf68aa…b5cff55`) are preserved read-only in `runs/sim-wren/eval-1/` (git-ignored).
+- **Comparison.** The owner compared the run with a general-purpose Claude Opus. The findings are preliminary and qualitative, from one run per system. They do not isolate the architecture from the Writer-model difference (Sonnet 5.5 against Opus).
+- **No overall claim.** No claim is made that Mira passed the sealed rubric or outperformed general-purpose AI overall. [Round 1 conclusion and comparison](experiments/sim-wren-eval-1-results.md#6-round-1-conclusion-owner-2026-12-07)
+- **Open owner-side items:**
+  - the Product-view evidence the operator view cannot see (identifiers, source trail, durations, Writer cost, interventions);
+  - unmodified exports of the proposal, Writer notes and automatic assessment;
+  - formal scoring against the sealed rubric.
+
+**Confirmed unresolved issues.** None of these is corrected. [Detail](experiments/sim-wren-eval-1-results.md#8-confirmed-improvement-opportunities-recorded-not-implemented)
+- **Content Assessment.** Six groups reported not found although their content is visible. One is a verbatim false negative.
+- **Writer content completeness.** Facts that were understood did not fully reach the document.
+- **DOCX quality.** Rows split without repeated headers, and identifiers, dates and section references break.
+- **Kept as observed.** The two unresolved mandatory-field warnings are legitimate. The source-evidence warnings are unverified, not false positives.
+
+**Next session (proposed, not authorized).** Begin with an audit of the existing Think and Writer skills, prompts and task contracts. Establish what guidance exists, whether the agents received and followed it, and where each problem comes from: missing guidance, ineffective guidance, an implementation defect or an execution constraint. Then follow the [proposed sequence](experiments/sim-wren-eval-1-results.md#9-proposed-next-session-direction-owner-agreement-not-an-implementation-authorization): skill refinements, a minimal Content Assessment root-cause correction, and a separately authorized reassessment. Small changes to existing skills come first. Keep the six layers separate. Do not hardcode SIM-WREN answers or company deadlines into reusable skills. Paid execution, deployment and push each need separate authorization. The answer key stays owner-held and inaccessible to agents.
+
+### SIM-WREN live configuration active, awaiting the owner (2026-12-07, superseded by the section above)
+
+The owner confirmed that the corrected synthetic DOCX displays Korean correctly in Microsoft Word and accepted `f4b7598` and the second company smoke. The authorized `product-live` deployment serves [company Product](https://mira-company-dev.miraculuscs.workers.dev/app/) at 100% on Worker version `e2d878f6-0d1d-4bd7-96d7-ce5d23fc720a`, deployment `a2dd8c98-8a80-4176-b9d7-efbfbd984cd6`.
+
+- Think is GPT-6.2 Sol via Unified Billing in the standard workspace, with 128,000 estimated input tokens per call, 16 steps and a 120-second deadline. The request reservation is $2.00. The Think case ceiling and `wren-eval-1` experiment cap are each $4.00.
+- The live Writer is Claude Sonnet 5.5 with a $1.00 per-run reservation and a $6.00 shared case ceiling. The deployed Worker includes ADR-76 template-aware font guidance. The Worker version metadata matches the existing Reader, Writer and Judge image digests in `wrangler.jsonc`. The Judge configuration remains enabled under the existing per-role policy. No Think, Writer, Judge or revision execution was started during activation.
+- The owner confirmed at least $6.00 in company Gateway credits and confirmed that the exposed Gateway credential had been revoked and replaced on the Worker. The before-and-after operator metadata reports one organization, three Product cases, unchanged schema and isolation settings, and zero unsettled or uncertain Product runs. Both earlier smoke receipts retained their hashes. The operator view provides aggregate counts and does not expose individual project, document or permission records. At handoff `wren-eval-1` had zero runs.
+
+The completed activation ran on `slice-2` with these parameters.
+
+```powershell
+node scripts/mode.mjs product-live --confirm --experiment wren-eval-1 --cap-usd 4.00 --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-dev --profile company
+```
+
+**Before submission.** The owner has configured WRN-204. Before the first scored request, confirm that identity B is a CRA assigned only to Site 01 with no unblinded access, can access the eleven intended documents, and cannot access the restricted Site 02 document. The owner also verifies the SHA-256 seal for revision 2 of the key, inspects the supplied Word documents and template, and confirms WRN-204 has no prior evaluation conversation. Keep the corpus unchanged and the key in owner-managed storage. [SIM-WREN setup](../evals/sim-wren/README.md#3-setup-once-before-either-run)
+
+**Owner execution.** Open a fresh Product conversation as identity B with all sources unselected. Submit the exact message below without hints.
+
+> Please prepare the follow-up letter to the site for the WRN-204 Site 01 monitoring visit on 3 December 2026.
+
+The owner reviews the proposal and explicitly approves the paid Writer contract through Product. Any extra request a CRA would need counts as an intervention. Preserve a failed or incomplete execution as observed and ask the owner before any retry. Keep the resulting draft private. [Original task](../evals/sim-wren/README.md#2-task-objective-identical-for-both-systems) · [Product procedure](experiments/follow-up-letter-comparison-procedure.md#3-mira-workflow-actual-product-path)
+
+**Evidence after the owner runs.** Use owner-provided Product evidence and authorized operational metadata. Record the conversation, Think and Writer run IDs, draft and document version IDs, exact artifacts (editable DOCX and rendered PDF), audit and usage, elapsed time, interventions, failures, refusals and incomplete steps. Capture the Think reply and proposal, Writer inputs and execution contract, and actual model, version and settings available for each run. Record which sources were discovered, opened, read and actually used, including protocol and SOP versions. Leave factual scoring, document quality and the Site 02 isolation check to the owner under the comparison procedure. Keep independent scoring materials outside the workspace. [Comparison procedure](experiments/follow-up-letter-comparison-procedure.md)
+
+The session paused before submission. Claude Code can resume from the owner's reported state and preserve authorized evidence after the run. The owner performs the scored workflow. Any further deployment, including the return to Echo, requires separate authorization.
+
 ### Second company Sol smoke accepted runtime Word check open (2026-12-07)
 
 - **Think.** The company experiment ledger records one Think turn on GPT-6.2 Sol under Unified Billing. `think-6de0dd4d-c812-4cd3-bf6c-00b29aa36a7f` answered and settled at **$0.046873** against a $2.00 reservation. The operator ledger does not expose Product token counts. Product activity reported one organization, three cases and zero unsettled or uncertain runs. The previous `echo-smoke-1` receipt retained its recorded hash.
