@@ -333,3 +333,45 @@ Authorized by the owner on 2026-12-07 together with the acceptance of the integr
 **Verification (developer, 2026-12-07).** `app:browser-check` 150/150: 31 new checks run before the Increment 3 checks (which share the CRA's private draft). They cover the authorized list and scope labels, download route and digest, filters and empty results, exact-version draft navigation and the breadcrumb back, registration validation without upload, a real site registration, reviewer visibility (no private draft of another user, no registration), blinded-PM visibility and the server's refusal shown in the dialog, unblinded CRA visibility, the owner without membership refused, the member library without management, manager registration, a new version becoming current with the previous one kept, a conversation still pinned to v1, retirement with confirmation, retired filtering and server state, restoration, and 390 px layouts. The 119 earlier checks are unchanged and pass. `test:product` 62/62, `test:shim` 94/94, Worker and frontend type checks, `npm run check`, and dry runs for the top level, `dev` (`ASSETS`) and `company-dev` (no `ASSETS`).
 
 **Paused** before Increment 6 (Team, Sites and Administration), which needs the owner's go-ahead.
+
+## Increment 5 acceptance and Increment 6 authorization (owner, 2026-12-07)
+
+The owner accepted Increment 5 (`048d9a1`) and both of its implementation decisions, with one wording correction: applicability on a new Company Knowledge version is presented according to the API's semantics. Applicability is a document-level field, so the form now labels it 문서의 적용 범위 and states that it is one value for the document, not per version, and that changing it changes what is shown for all versions. Retired knowledge stays hidden by default. The Increment 5 limitations were accepted without new backend capabilities. Increment 6, Team, Sites and Administration, was authorized as a frontend migration with no new capabilities, APIs, schema, agent or authorization changes.
+
+## Increment 6 as implemented (2026-12-07)
+
+Local, branch `slice-2`, developer verified only; not deployed. As built: [Product frontend](../features/product-frontend.md), [Identity and organization](../features/identity-and-organization.md#frontend-integration), [Projects, sites and team](../features/projects-sites-and-team.md#frontend-integration). Screenshots G01–G11 on the [review page](ui-ux-design-discussion-2026-12-06/index.html#stage-c-6).
+
+**Scope.** Frontend only: no Worker, API, store, schema, permission or configuration change. Routes `/p/:projectId/team`, `/admin/members`, `/admin/usage`, `/admin/audit`, `/institutions`; the sidebar and My Workspace link to them. The project 개요 remains in `/app` (Increment 7).
+
+**Functional parity with `/app`:**
+
+| Legacy interaction | `/app-next` |
+|---|---|
+| `membersView`: member list (email, name, role, status) | Same, with status filter (활성 default, 제외됨, 전체) and search |
+| 제외 / 복원 | Same routes, each confirmed with member, organization role and change and the server's consequences; not offered for oneself, nor by an Admin for an Owner (the server refuses both) |
+| Pending invitations with 초대 취소 | Same (email, role, invited, expires), revocation confirmed; Owner invitations revocable only by an Owner (as the server rules) |
+| 초대 (email, role member/admin) | Same roles; **Member preselected** (legacy also defaulted to member) |
+| Project creation (name, protocol, PM, blinded, restrict by site) | Same fields in a dialog; **no PM preselected** (legacy preselected the first member); summary of the result; states that the creator gets no access unless chosen as PM |
+| `tableView` usage | Per project, user and run role: runs, active and reserved, settled, unknown runs; unknown never $0; incomplete report warned; estimates labelled as not invoices |
+| `tableView` audit | Time, wording plus recorded action code, actor, project and target (withheld shown as —); area filter and search |
+| `teamTab`: team table (role, unblinded, sites) | Same, with unblinded access and unblinding authority as separate marks (column only on blinded projects) and the caller's own access summarized |
+| 구성원 추가 / 역할 변경 / 프로젝트에서 제외 | Same route; add and change in dialogs with **no preselected role** (legacy preselected PM); consequences listed; removal confirmed |
+| 비눈가림 부여 / 해제 | Same route, only for the holder of unblinding authority, never for oneself; both confirmed, revocation states that conversations lock and do not reopen |
+| Site list with 배정 / 해제 | Same route; assignment in a dialog, unassignment confirmed |
+| 기관 추가 | Same (institution from the directory, site number); a duplicate number is flagged, the server decides |
+| `institutionsView` | Same directory with search |
+
+**Decisions taken in implementation (for owner review):**
+- **Unsafe defaults removed.** Role selections in team dialogs and the PM in project creation start empty; the invitation role starts at Member, the least privilege.
+- **Unblinding-authority delegation not exposed.** The route exists (Owner) but is not in `/app`; the Owner is normally not a project member and cannot open the team, so a control would need an organization-level team view, which is a new capability. Project-level usage and audit routes are likewise not exposed (not in `/app`).
+- **Names never invented.** Projects the administrator is not a member of appear by identifier on usage and audit; users by the email in the member list; audit targets by identifier with a name only where the caller already has one; withheld targets as —.
+- **Consequences stated as rules, not predictions.** Confirmations list what the server does (locks, cleared unblinded access, invalidated approvals) without predicting which conversations are affected.
+- **Usage totals.** One summary strip sums the rows shown and says so; no other aggregation.
+- **Shared components.** `Confirm` gained `details`, `variant` and an accessible `label`; `ChangeSummary` shows target and change. No admin framework.
+
+**Deviations and unsupported interactions:** none of the legacy interactions is missing. Server audit `detail` is not returned by the organization audit route, so it is not shown.
+
+**Verification (developer, 2026-12-07).** `app:browser-check` 208/208: 58 new checks after the Increment 3–4 checks (they change memberships, sites and access): Owner without project membership (members, separation statement, refused project team, workspace without the created project), project creation with no preselected PM, invitation with Member preselected, invalid-email refusal, invitation and revocation, Admin not offered Owner changes, team table distinctions, add, role change (no preselected role) and project removal, the only-PM refusal, site registration, assignment and unassignment, blinding grant and revocation by the authority and not for oneself, CRA without management, a Member refused administration, the institution directory, organization removal refused for the only PM, removal and restoration without project roles (server-verified), usage wording and unknown spend (a substituted response with unknown runs and an incomplete report), audit wording, codes and withheld targets, and 390 px layouts. One earlier check (legacy entries are marked) now looks inside a project, where 개요 is the remaining legacy entry. `test:product` 62/62, `test:shim` 94/94, `test:unit` 51/51, Worker and frontend type checks, `npm run check`, and dry runs: `ASSETS` only for `dev`; `company-dev` none.
+
+**Paused** before Increment 7 (invitation acceptance and remaining screens), which needs the owner's go-ahead.

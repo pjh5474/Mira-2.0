@@ -81,12 +81,28 @@ export interface ProjectDocument {
   version: { id: string; seq?: number; name?: string; sha256?: string; size?: number };
 }
 
-/** GET projects/<id>: the project, the caller's membership and permissions, its sites. */
+/** GET projects/<id>: the project, the caller's membership and permissions, the team and its sites (with assigned user ids). */
 export interface ProjectOverview {
   project: { id: string; name: string; protocol: string | null; blinded: boolean; restrictBySite: boolean };
-  me: { role: ProjectRole; unblinded?: boolean | number; actions: string[] };
-  sites: { id: string; institution_name: string; site_number: string }[];
+  me: { role: ProjectRole; unblinded?: boolean | number; unblindingAuthority?: boolean | number; actions: string[] };
+  team?: { user_id: string; role: ProjectRole; unblinded: number | boolean; unblinding_authority: number | boolean; name: string | null; email: string }[];
+  sites: { id: string; institution_id?: string; institution_name: string; site_number: string; assigned?: string[] }[];
 }
+
+/** GET members: every member; with org.members also organization role, status and the open invitations (otherwise id, name, email only). */
+export interface OrgMembers {
+  members: { user_id: string; email: string; name: string | null; org_role?: OrgRole; status?: "active" | "removed" }[];
+  invitations: { id: string; email: string; org_role: OrgRole; created_at: number; expires_at: number | null }[];
+}
+/** GET institutions: the public reference directory. */
+export interface Institution { id: string; name: string; country?: string | null }
+/** GET usage (org.usage): per project, user and run role, derived from the case ledgers. Estimates, not provider billing. */
+export interface UsageReport {
+  rows: { project_id: string; user_id?: string; role: string; runs: number; executed: number; active: number; reservedUsd: number; settledUsd: number; unknownSpendRuns: number; reconciledRuns: number }[];
+  complete: boolean; unavailableConversations: string[]; note: string;
+}
+/** GET audit (org.audit): the 200 newest events, metadata only; target null when the viewer may not see the referenced record. */
+export interface AuditEvent { at: number; actor: string; action: string; project_id: string | null; target: string | null }
 
 /** Required-content assessment of a draft (src/studio/required-content.ts, schema 3; older drafts carry older shapes, read defensively). */
 export interface AssessedItem {

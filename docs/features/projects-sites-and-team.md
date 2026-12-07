@@ -47,6 +47,14 @@ Not built: site status and activation tracking, project-level PM recovery when n
 
 Errors appear in the page's message area; actions reload the view on success.
 
+**React frontend (`/app-next/p/<p>/team`, `/app-next/institutions`; Stage C increment 6, 2026-12-07; developer verified, not deployed).** `frontend/src/features/team/`, `frontend/src/features/admin/institutions-page.tsx`. The same routes; the server re-checks every change. The project 개요 still opens the legacy page (Increment 7).
+- **Kept apart, never merged:** project role (a column), assigned sites (a column, and on each site), unblinded access and unblinding authority (separate marks, in a column shown only for blinded projects), and 이 프로젝트에서 내 권한, which lists the caller's role, the actions the server derives from it (`me.actions`), assigned sites, unblinded access and authority. Organization roles are not shown here; the page states they grant no project access.
+- **팀** (`project.members`). 구성원 추가 (an active organization member not yet in the team, and a role: **no role is preselected**); 역할 변경 (dialog, no new role preselected; it names member, project and change, and lists the server's consequences: unblinded access cleared when the member had it, Writer authorizations invalidated when the new role lacks execution approval, conversations locked when material becomes unreadable; site assignments stay; a warning when the member is the only PM); 제외 (Confirm: the project role and its site assignments end, organization membership stays). Refusals (one PM at least, not an organization member) are shown in plain words.
+- **비눈가림 부여 / 해제** (blinded projects, the caller holds delegated unblinding authority; never for oneself). Confirmed with member, project and change; revocation states that affected conversations lock and do not reopen on a new grant.
+- **기관 (Study Site).** Sites with their assigned members; 기관 추가 (`site.manage`: institution from the directory and site number), 구성원 배정 and per-member 배정 해제 (Confirm) (`site.assign`). For site-restricted projects the page states the actual rule: CRA, Contributor and Viewer see site material only for their assigned sites; PM, Lead CRA and Reviewer/QA regardless of assignment.
+- **기관 목록.** The public directory (name, country) with search.
+- Roles without these permissions see the team, sites and their own access, with no actions.
+
 ## Usage
 
 Local preview: sign in as **PM** and open SYN-101 › Team to add members, change roles, assign site 01 or 02, or add a site. Sign in as **CRA (site 01)** to see that site 02 material is not listed.

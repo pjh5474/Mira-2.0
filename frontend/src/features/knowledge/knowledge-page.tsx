@@ -238,8 +238,9 @@ function NewVersion({ d }: { d: KnowledgeDocument }) {
         <div className="space-y-1"><label htmlFor={`kv-note-${d.id}`} className="text-xs text-muted-foreground">변경 내용 (선택)</label>
           <Input id={`kv-note-${d.id}`} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="무엇이 바뀌었는지" /></div>
       </div>
-      <div className="space-y-1"><label htmlFor={`kv-app-${d.id}`} className="text-xs text-muted-foreground">적용 범위 (바꿀 때만 수정)</label>
-        <Textarea id={`kv-app-${d.id}`} rows={2} value={applicability} maxLength={1000} onChange={(e) => setApplicability(e.target.value)} /></div>
+      <div className="space-y-1"><label htmlFor={`kv-app-${d.id}`} className="text-xs text-muted-foreground">문서의 적용 범위 (바꿀 때만 수정)</label>
+        <Textarea id={`kv-app-${d.id}`} rows={2} value={applicability} maxLength={1000} onChange={(e) => setApplicability(e.target.value)} aria-describedby={`kv-app-help-${d.id}`} />
+        <p id={`kv-app-help-${d.id}`} className="text-xs text-muted-foreground">적용 범위는 버전별이 아니라 문서 하나에 하나만 기록됩니다. 바꾸면 이 문서의 모든 버전에 대해 표시되는 적용 범위가 바뀝니다.</p></div>
       {add.isError ? <ErrorMessage error={add.error} /> : null}
       <Button size="sm" onClick={submit} disabled={add.isPending}>{add.isPending ? "등록 중…" : "새 버전 등록"}</Button>
     </div>

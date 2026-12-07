@@ -124,6 +124,18 @@ const ERRORS: [RegExp, string][] = [
   [/a title and a kind/i, "제목과 종류를 입력하세요."],
   [/kind must be sop, working_file or template/i, "회사 지식의 종류를 고르세요."],
   [/unknown site/i, "선택한 기관이 이 프로젝트에 없습니다."],
+  [/a project keeps at least one PM/i, "프로젝트에는 PM이 한 명 이상 있어야 합니다. 다른 PM을 먼저 지정하세요."],
+  [/assign another active PM to these projects first/i, "이 구성원이 유일한 PM인 프로젝트가 있습니다. 그 프로젝트에 다른 PM을 먼저 지정하세요."],
+  [/keeps at least one active owner/i, "조직에는 활성 Owner가 한 명 이상 있어야 합니다."],
+  [/invalid email/i, "이메일 주소가 올바르지 않습니다."],
+  [/invalid role/i, "선택할 수 없는 역할입니다."],
+  [/not an organization member/i, "조직의 활성 구성원이 아닙니다."],
+  [/not a project member/i, "이 프로젝트의 구성원이 아닙니다. 먼저 프로젝트 구성원으로 추가하세요."],
+  [/institution and site number required/i, "기관과 기관 번호를 입력하세요."],
+  [/unknown institution/i, "기관 목록에 없는 기관입니다."],
+  [/a name and an organization member as PM are required/i, "프로젝트 이름과 PM(조직 구성원)이 필요합니다."],
+  [/unblinded access cannot be self-granted/i, "비눈가림 접근은 자신에게 부여할 수 없습니다."],
+  [/the invitation is no longer open/i, "이미 수락되었거나 취소된 초대입니다."],
   [/failed its integrity check|content unavailable/i, "문서 내용을 확인할 수 없습니다 (저장된 파일이 등록된 버전과 일치하지 않거나 없음)."]
 ];
 export function presentError(e: unknown): Presented {
@@ -161,6 +173,43 @@ export const titleFromRequest = (text: string) => {
 };
 
 export const ROLE: Record<string, string> = { pm: "PM", lead_cra: "Lead CRA", cra: "CRA", reviewer: "Reviewer/QA", contributor: "Contributor", viewer: "Viewer" };
+/** Organization roles (a different concept from project roles: they grant administration, never project content). */
+export const ORG_ROLE: Record<string, string> = { owner: "Owner", admin: "Admin", member: "Member" };
+/** Project actions as the server grants them per role (permissions.ts); shown, never decided, here. */
+export const PROJECT_ACTION: Record<string, string> = {
+  "doc.read": "문서 보기", "doc.register": "문서 등록", "assistant.use": "Mira 사용", "execution.approve": "문서 작성 실행 승인", "draft.review": "초안 검토 보기",
+  "draft.export": "초안 내보내기", "draft.share": "초안 공유·검토 요청", "draft.approve": "공식 검토 결정", "project.members": "팀 관리", "site.manage": "기관 추가",
+  "site.assign": "기관 배정", "audit.read": "프로젝트 감사 기록", "usage.read": "프로젝트 사용량"
+};
+/** Run roles in usage records. */
+export const RUN_ROLE: Record<string, string> = { think: "Mira (Think)", assistant: "Mira (Assistant)", writer: "문서 작성 (Writer)" };
+
+/** Audit actions → wording. Unknown actions are shown as recorded. The original code always stays visible. */
+const AUDIT: Record<string, string> = {
+  "org.bootstrap": "조직 생성", "org.owner_invitation": "Owner 초대 (플랫폼)", "org.invite": "구성원 초대", "org.invitation_revoked": "초대 취소", "org.join": "초대 수락 (조직 가입)",
+  "org.member_status": "구성원 상태 변경", "org.export": "기록 내보내기",
+  "project.create": "프로젝트 생성", "project.member": "프로젝트 역할 변경", "project.unblinded": "비눈가림 접근 변경", "project.unblinding_authority": "비눈가림 권한자 지정 변경",
+  "site.create": "기관 추가", "site.assign": "기관 배정 변경",
+  "document.register": "문서 등록", "document.content_failed": "문서 내용 확인 실패", "document.issue_denied": "문서 제공 거부",
+  "knowledge.register": "회사 지식 등록", "knowledge.version": "회사 지식 새 버전", "knowledge.retire": "회사 지식 폐기", "knowledge.restore": "회사 지식 다시 사용",
+  "conversation.create": "대화 시작", "conversation.delete": "대화 삭제", "conversation.delete_work": "대화 삭제에 따른 작업 취소", "conversation.locked": "대화 잠김",
+  "conversation.source_attached": "대화 자료 연결",
+  "think.open": "Mira 자료 열람", "think.discover": "Mira 자료 찾기", "think.stage": "Mira 자료 준비",
+  "execution.approve": "문서 작성 실행 승인", "execution.admitted": "문서 작성 시작 허용", "execution.refused": "문서 작성 거부", "execution.abort": "문서 작성 중단",
+  "execution.duplicate": "중복 실행 요청", "execution.confirmation_required": "실행 조건 재확인 요구",
+  "writer.admit": "Writer 시작 확인", "writer.stage": "Writer 자료 준비", "writer.continue": "Writer 계속",
+  "draft.publish": "초안 생성", "draft.share": "초안 공유", "draft.review": "초안 검토 기록", "draft.content_review": "내용 검토 기록", "draft.review_view": "초안 본문 열람",
+  "draft.export": "초안 내보내기", "draft.export_attempt": "초안 내보내기 시도", "draft.export_denied": "초안 내보내기 거부", "draft.export_failed": "초안 내보내기 실패", "draft.approve": "초안 승인",
+  "review.request": "공식 검토 요청", "review.approved": "공식 검토 승인", "review.changes_requested": "공식 검토 수정 요청", "review.withdrawn": "공식 검토 요청 철회",
+  "blinded.read": "비눈가림 자료 열람", "blinded.access_authorized": "비눈가림 자료 접근 허용"
+};
+export const auditAction = (a: string) => AUDIT[a] ?? a;
+/** The area an audit action belongs to (for the filter), from its prefix. */
+export const auditArea = (a: string) => {
+  const p = a.split(".")[0]!;
+  return ["org"].includes(p) ? "조직" : ["project", "site"].includes(p) ? "프로젝트·기관" : ["document", "knowledge", "blinded"].includes(p) ? "문서·회사 지식"
+    : ["draft", "review"].includes(p) ? "초안·검토" : ["conversation", "think", "execution", "writer"].includes(p) ? "대화·작성" : "기타";
+};
 
 export const KNOWLEDGE_KIND: Record<string, string> = { sop: "SOP", working_file: "작업 파일", template: "회사 양식" };
 /** Company Knowledge state: retirement keeps the document and its versions (not deletion); it only stops new selection. */

@@ -47,7 +47,7 @@ Company commands use `--env company-dev --profile company` ([§C.2a](deployment-
   - it is served with the `/app` headers and CSP plus `font-src 'self'`.
 - **Not done:** independent review of the integration; owner acceptance; any deployment.
 
-### Increment 5: Project Documents and Company Knowledge (2026-12-07; developer verified, paused before Increment 6)
+### Increment 5: Project Documents and Company Knowledge (2026-12-07; accepted by the owner)
 
 - **What:** `/app-next/p/<project>/documents` and `/app-next/knowledge` replace the legacy 문서 and 회사 지식 screens in the new frontend. It is a frontend migration only: no Worker, API, store, schema or `wrangler.jsonc` change. Legacy `/app` is unchanged.
 - **Parity:** every legacy interaction is present. Project documents show one version each because the API has no project-document versioning. Parity table and implementation decisions: [Increment 5 as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#increment-5-as-implemented-2026-12-07). Screenshots F01–F08: [review page](research/ui-ux-design-discussion-2026-12-06/index.html#stage-c-5).
@@ -55,15 +55,24 @@ Company commands use `--env company-dev --profile company` ([§C.2a](deployment-
   - `app:browser-check` 150/150 (31 new checks);
   - `test:product` 62/62; `test:shim` 94/94; type checks, `check` and the three dry runs pass;
   - `company-dev` still has no `ASSETS`.
-- **Not done:** independent review; owner review of the implementation decisions; any deployment.
+- **Owner acceptance (2026-12-07):** `048d9a1` and both implementation decisions accepted; applicability on a new version is now labelled as the document's (one value for all versions, as the API stores it); retired knowledge stays hidden by default; limitations accepted without new backend capabilities.
+
+### Increment 6: Team, Sites and Administration (2026-12-07; developer verified, paused before Increment 7)
+
+- **What:** `/app-next/p/<project>/team`, `/app-next/admin/members`, `/admin/usage`, `/admin/audit` and `/institutions` replace the legacy team, members (with project creation), usage, audit and institution screens in the new frontend. Frontend migration only: no Worker, API, store, schema, permission or `wrangler.jsonc` change; legacy `/app` and Studio unchanged. Only the project 개요 still opens `/app`.
+- **Parity:** every legacy interaction is present. Unsafe defaults removed (no preselected project role or PM; invitations start at Member). Unblinding-authority delegation and project-level usage and audit remain API only (not in `/app` either). Parity table and decisions: [Increment 6 as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#increment-6-as-implemented-2026-12-07). Screenshots G01–G11: [review page](research/ui-ux-design-discussion-2026-12-06/index.html#stage-c-6).
+- **Verification:**
+  - `app:browser-check` 208/208 (58 new checks);
+  - `test:product` 62/62; `test:shim` 94/94; `test:unit` 51/51; type checks, `check` and the three dry runs pass;
+  - `company-dev` still has no `ASSETS`.
+- **Not done:** independent review; owner review; any deployment.
 
 ### Remaining work (in order)
 
-1. Done 2026-12-07: baseline accepted, `slice-2` fast-forwarded, temporary branch deleted; Increment 5 implemented (above).
+1. Done 2026-12-07: baseline accepted, `slice-2` fast-forwarded, temporary branch deleted; Increment 5 implemented and accepted; Increment 6 implemented (above).
 2. **Frontend:**
-   - owner review of Increment 5;
-   - Increment 6: Team, Sites and Administration (needs the owner's go-ahead);
-   - Increment 7: invitation acceptance and the remaining supported screens;
+   - owner review of Increment 6;
+   - Increment 7: invitation acceptance and the remaining supported screens, including the project 개요 (needs the owner's go-ahead);
    - Stage D: comprehensive frontend acceptance;
    - then separately authorized: `/app-next` Access coverage and company deployment, and later legacy `/app` retirement.
 3. **Product and evaluation:**

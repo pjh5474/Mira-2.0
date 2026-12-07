@@ -261,6 +261,28 @@
   </ul>
 </section>
 
+<section class="screen" id="stage-c-6">
+  <h2>Stage C increment 6: Team, Sites and Administration <span class="tag">/app-next/p/…/team, /admin/*, /institutions</span></h2>
+  <p class="meta">Same preview with fixtures, captured by <code>npm run app:browser-check -- --shots</code> (2026-12-07), except G10 and G11 (single-page captures). Developer verified only; not deployed. Decisions and parity: <a class="full" href="../ui-ux-stage-b-design-discussion-2026-12-06.md#increment-6-as-implemented-2026-12-07">Stage B document</a>.</p>
+  <div class="grid">
+    <figure><a href="G01-members-owner.png"><img src="G01-members-owner.png" alt="G01-members-owner"></a><figcaption><b>G01</b> Owner (no project membership): members with organization role and status, open invitations; administration is stated not to be project access</figcaption></figure>
+    <figure><a href="G02-create-project.png"><img src="G02-create-project.png" alt="G02-create-project"></a><figcaption><b>G02</b> 프로젝트 만들기: no PM preselected; the summary names project, PM and conditions; the creator gets no access unless chosen as PM</figcaption></figure>
+    <figure><a href="G06-remove-member.png"><img src="G06-remove-member.png" alt="G06-remove-member"></a><figcaption><b>G06</b> Removal from the organization: target, change and the server's consequences (captured during the open animation)</figcaption></figure>
+    <figure><a href="G03-role-change.png"><img src="G03-role-change.png" alt="G03-role-change"></a><figcaption><b>G03</b> PM: role change with no preselected role; member, project and change; the server's consequences</figcaption></figure>
+    <figure><a href="G04-unblinded-grant.png"><img src="G04-unblinded-grant.png" alt="G04-unblinded-grant"></a><figcaption><b>G04</b> Blinded project, PM with delegated authority: unblinded access granted to another member, confirmed; no control for oneself</figcaption></figure>
+    <figure><a href="G05-team-blinded-pm.png"><img src="G05-team-blinded-pm.png" alt="G05-team-blinded-pm"></a><figcaption><b>G05</b> Team: project role, assigned sites, unblinded access and unblinding authority kept apart; sites with assignments; the caller's own access</figcaption></figure>
+    <figure><a href="G11-team-cra.png"><img src="G11-team-cra.png" alt="G11-team-cra"></a><figcaption><b>G11</b> CRA: the same team and own access, no management actions</figcaption></figure>
+    <figure><a href="G07-audit.png"><img src="G07-audit.png" alt="G07-audit"></a><figcaption><b>G07</b> Audit: wording with the recorded action code, actor, project and target; withheld targets shown as —</figcaption></figure>
+    <figure><a href="G10-usage-unknown-spend.png"><img src="G10-usage-unknown-spend.png" alt="G10-usage-unknown-spend"></a><figcaption><b>G10</b> <span class="sim">[substituted response]</span> usage with unknown spend (never $0) and an incomplete report</figcaption></figure>
+    <figure><a href="G08-mobile-members.png"><img src="G08-mobile-members.png" alt="G08-mobile-members"></a><figcaption><b>G08</b> 390 px: members as compact rows</figcaption></figure>
+    <figure><a href="G09-mobile-team.png"><img src="G09-mobile-team.png" alt="G09-mobile-team"></a><figcaption><b>G09</b> 390 px: team and sites, assignments under each site</figcaption></figure>
+  </div>
+  <ul class="notes">
+    <li>G10 uses a substituted usage response (the preview's echo runs have known $0 spend); the page logic is the same as for a real response.</li>
+    <li>Unblinding-authority delegation and project-level usage and audit stay API only (not in <code>/app</code> either).</li>
+  </ul>
+</section>
+
 <section class="screen" id="not">
   <h2>Not shown</h2>
   <ul class="notes">

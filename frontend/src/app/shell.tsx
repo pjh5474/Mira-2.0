@@ -108,7 +108,7 @@ function ProjectGroup({ project, active }: { project: NavProject; active: boolea
         {canAssist ? <Item to={`${base}/conversations`} icon={MessageSquare} label="대화" collapsed={false} /> : null}
         <Item to={`${base}/documents`} end icon={FileText} label="문서" collapsed={false} />
         <Item to={`${base}/reviews`} end icon={ClipboardCheck} label="검토" collapsed={false} />
-        <Item to={`/p/${project.id}/team`} legacy icon={Users} label="팀·기관" collapsed={false} />
+        <Item to={`${base}/team`} end icon={Users} label="팀·기관" collapsed={false} />
       </CollapsibleContent>
     </Collapsible>
   );
@@ -169,10 +169,10 @@ function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onT
           </Group>
         ) : null}
         <Group label={admin ? "관리" : "자료"} collapsed={collapsed}>
-          {orgCan("org.members") ? <Item to="/admin/members" legacy icon={Settings} label="구성원" collapsed={collapsed} /> : null}
-          {orgCan("org.usage") ? <Item to="/admin/usage" legacy icon={Wallet} label="사용량" collapsed={collapsed} /> : null}
-          {orgCan("org.audit") ? <Item to="/admin/audit" legacy icon={ScrollText} label="감사 기록" collapsed={collapsed} /> : null}
-          <Item to="/institutions" legacy icon={Building2} label="기관 목록" collapsed={collapsed} />
+          {orgCan("org.members") ? <Item to="/admin/members" end icon={Settings} label="구성원" collapsed={collapsed} /> : null}
+          {orgCan("org.usage") ? <Item to="/admin/usage" end icon={Wallet} label="사용량" collapsed={collapsed} /> : null}
+          {orgCan("org.audit") ? <Item to="/admin/audit" end icon={ScrollText} label="감사 기록" collapsed={collapsed} /> : null}
+          <Item to="/institutions" end icon={Building2} label="기관 목록" collapsed={collapsed} />
         </Group>
       </nav>
       {!collapsed ? (

@@ -97,7 +97,11 @@ try {
   check("a locked conversation is labelled with text, not color alone", (await text()).includes("잠긴 대화"));
   check("sidebar shows the active entry, the global 새 대화 action and project groups",
     await js_(`!!document.querySelector('nav[aria-label="주 탐색"] a[aria-current="page"]') && [...document.querySelectorAll("a")].some((a) => a.textContent.trim() === "새 대화")`));
-  check("screens not yet migrated open in the existing /app, marked", await js_(`[...document.querySelectorAll('nav a[href^="/app#/"]')].length >= 1 && !!document.querySelector('[aria-label="기존 화면에서 열림"]')`));
+  await go(conv("Visit 2 follow-up letter"));
+  check("screens not yet migrated (the project 개요) open in the existing /app, marked",
+    await until(`[...document.querySelectorAll('nav a[href^="/app#/"]')].some((l) => l.textContent.includes("개요")) && !!document.querySelector('nav [aria-label="기존 화면에서 열림"]')`));
+  await go(BASE + "/app-next/conversations");
+  await until(has("Visit 2 follow-up letter"));
   check("Pretendard is loaded from the same origin", await until(`document.fonts.check('14px "Pretendard Variable"') && [...document.fonts].some((f) => f.family.includes("Pretendard") && f.status === "loaded")`)
     && requests.some((r) => /\/app-next\/assets\/.*\.woff2$/.test(r.url)));
   await shot("B01-my-conversations"); await collect();
@@ -637,6 +641,210 @@ try {
   await shot("B12-mobile-navigation");
   await js_(`document.querySelector('[role="dialog"] [aria-label="탐색 닫기"]').click()`);
   check("mobile: the navigation drawer has a visible close action", await until(`!document.querySelector('[role="dialog"] nav[aria-label="주 탐색"]')`));
+  await viewport(1280, 860);
+  await collect();
+
+  // ---- Increment 6: Team, Sites and Administration ----------------------------------------------------------------------------------
+  // (Runs after increments 3-4: it changes memberships, sites and access, which those sections rely on.)
+  const byLabel = (l) => js_(`(() => { const e = document.querySelector(${JSON.stringify(`[aria-label="${l}"]`)}); if (e) e.click(); return !!e; })()`);
+  const lastDialogButton = (t) => js_(`(() => { const b = [...document.querySelectorAll('[role="dialog"] button')].filter((x) => x.textContent.trim() === ${JSON.stringify(t)}).pop(); if (b) b.click(); return !!b; })()`);
+  const dialogHas = (t) => `[...document.querySelectorAll('[role="dialog"]')].some((d) => d.innerText.includes(${JSON.stringify(t)}))`;
+  const closeDialog = async () => { await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }); await until(`!document.querySelector('[role="dialog"]')`); };
+  const row = (attr, v) => `document.querySelector('[${attr}="${v}"]')`;
+
+  // Owner and Admin without project membership: administration, never project content.
+  await as("owner@preview.test");
+  await go(`${BASE}/app-next/admin/members`);
+  check("admin: the Owner (no project membership) sees members, organization roles, status and open invitations",
+    await until(`${has("owner@preview.test")} && ${has("reviewer@preview.test")} && !!${row("data-invitation", "invited@preview.test")} && ${has("조직 역할")}`));
+  check("admin: the page states that organization roles grant no project, conversation or unblinded access", await js_(has("프로젝트 문서, 다른 구성원의 대화, 비눈가림 자료에 접근하는 권한이 아닙니다")));
+  check("admin: nobody can change their own status", await js_(`${row("data-member", "owner@preview.test")}.innerText.includes("본인은 변경할 수 없음")`));
+  check("admin: the sidebar opens the new administration screens (no legacy mark)",
+    await js_(`["/app-next/admin/members", "/app-next/admin/usage", "/app-next/admin/audit", "/app-next/institutions"].every((h) => !!document.querySelector('nav a[href="' + h + '"]'))`));
+  await shot("G01-members-owner");
+  const ownerTeam = await apiGet(`projects/${P1}`);
+  check("admin: the Owner is refused the project team and documents (not a member)", ownerTeam.status === 403 || ownerTeam.status === 404, String(ownerTeam.status));
+  await go(`${BASE}/app-next/p/${P1}/team`);
+  check("admin: opening a project's team page as the Owner shows the server's refusal, no team", await until(`${has("찾을 수 없거나 볼 권한이 없습니다.")} && !${has("cra@preview.test")}`));
+
+  // Project creation with an explicitly chosen PM.
+  await go(`${BASE}/app-next/admin/members`);
+  await until(has("프로젝트 만들기"));
+  await clickText("button", "프로젝트 만들기");
+  await until(`!!document.querySelector("#pj-name")`);
+  await typeInput("#pj-name", "SYN-303 Admin check (synthetic)");
+  check("create project: no PM is preselected and 만들기 stays disabled until one is chosen",
+    await js_(`${dialogHas("PM을 선택하세요")} && [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === "만들기").disabled`));
+  await chooseOption('[aria-labelledby="pj-pm"]', "pm@preview.test");
+  check("create project: the summary names the project, the PM and the conditions", await until(`${dialogHas("SYN-303 Admin check (synthetic)")} && ${dialogHas("조건")}`));
+  await sleep(400); await shot("G02-create-project");
+  await dialogButton("만들기");
+  check("create project: created, and the creator is told they are not a member", await until(has("만든 사람은 이 프로젝트의 구성원이 아닙니다.")));
+  const ownerWs = await apiGet("workspace");
+  check("create project: the Owner's workspace still has no project (no implied access)", !ownerWs.body.projects.some((p) => p.name.includes("SYN-303")));
+
+  // Invitations: Member preselected, refusal shown, revocation confirmed.
+  await clickText("button", "구성원 초대");
+  await until(`!!document.querySelector("#inv-email")`);
+  check("invite: the least-privilege role (Member) is preselected", await js_(`document.querySelector('[aria-labelledby="inv-role"]').innerText.includes("Member")`));
+  await typeInput("#inv-email", "not-an-email");
+  await dialogButton("초대");
+  check("invite: the server's refusal is shown in plain words", await until(dialogHas("이메일 주소가 올바르지 않습니다.")));
+  await typeInput("#inv-email", "newhire@preview.test");
+  await dialogButton("초대");
+  check("invite: a new invitation is listed with its role and expiry", await until(`${has("newhire@preview.test에게 Member 초대를 보냈습니다")} && !!${row("data-invitation", "newhire@preview.test")}`));
+  await byLabel("newhire@preview.test 초대 취소");
+  check("invite: revocation asks for confirmation naming the invitation", await until(`${dialogHas("초대를 취소할까요?")} && ${dialogHas("newhire@preview.test")}`));
+  await lastDialogButton("초대 취소");
+  check("invite: the revoked invitation leaves the open list", await until(`!${row("data-invitation", "newhire@preview.test")}`));
+  await collect();
+
+  // Admin: cannot act on the Owner.
+  await as("admin@preview.test");
+  await go(`${BASE}/app-next/admin/members`);
+  check("admin: an Admin is not offered changes to the Owner", await until(`${row("data-member", "owner@preview.test")}?.innerText.includes("Owner만 변경 가능")`));
+
+  // Project team and sites as the PM (SYN-101).
+  await as("pm@preview.test");
+  await go(`${BASE}/app-next/p/${P1}/team`);
+  check("team: the team lists project role and assigned sites separately", await until(`${row("data-team", "cra@preview.test")}?.innerText.includes("CRA") && ${row("data-team", "cra@preview.test")}.innerText.includes("01")`));
+  check("team: a non-blinded project shows no unblinded column", await js_(`![...document.querySelectorAll("th")].some((t) => t.textContent.includes("비눈가림"))`));
+  check("team: the sidebar's 팀·기관 opens the new screen", await js_(`!!document.querySelector('nav a[href="/app-next/p/${P1}/team"][aria-current="page"]')`));
+  await clickText("button", "구성원 추가");
+  await until(`!!document.querySelector('[aria-labelledby="add-user"]')`);
+  check("team: adding a member has no preselected role", await js_(`${dialogHas("역할을 선택하세요")} && [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === "추가").disabled`));
+  await chooseOption('[aria-labelledby="add-user"]', "admin@preview.test");
+  await chooseOption('[aria-labelledby="add-role"]', "Viewer");
+  await dialogButton("추가");
+  check("team: the added member appears with the chosen role", await until(`${row("data-team", "admin@preview.test")}?.innerText.includes("Viewer")`));
+  await byLabel("admin@preview.test 역할 변경");
+  await until(dialogHas("새 역할"));
+  check("team: changing a role starts with no new role chosen", await js_(`${dialogHas("역할을 선택하세요")} && [...document.querySelectorAll('[role="dialog"] button')].filter((b) => b.textContent.trim() === "역할 변경").pop().disabled`));
+  await js_(`document.querySelector('[role="dialog"] [aria-labelledby^="role-"]').click()`); await until(`document.querySelectorAll('[role="option"]').length > 0`);
+  await js_(`[...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.includes("Contributor")).click()`); await sleep(300);
+  check("team: the role dialog names member, project and the change", await until(`${dialogHas("Viewer → Contributor")} && ${dialogHas("SYN-101 Phase II")}`));
+  await sleep(400); await shot("G03-role-change");
+  await lastDialogButton("역할 변경");
+  check("team: the new role is shown", await until(`${row("data-team", "admin@preview.test")}?.innerText.includes("Contributor")`));
+  await byLabel("admin@preview.test 프로젝트에서 제외");
+  check("team: removal from the project is confirmed and says organization membership stays", await until(dialogHas("조직 구성원 자격은 그대로입니다")));
+  await lastDialogButton("제외");
+  check("team: the removed member leaves the team", await until(`!${row("data-team", "admin@preview.test")}`));
+  // Refusal: the only PM cannot give up the PM role.
+  await byLabel("pm@preview.test 역할 변경");
+  await until(dialogHas("새 역할"));
+  check("team: the dialog warns that the only PM cannot change role", await js_(dialogHas("유일한 PM입니다")));
+  await js_(`document.querySelector('[role="dialog"] [aria-labelledby^="role-"]').click()`); await until(`document.querySelectorAll('[role="option"]').length > 0`);
+  await js_(`[...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.includes("Lead CRA")).click()`); await sleep(300);
+  await lastDialogButton("역할 변경");
+  check("team: the server's refusal (one PM at least) is shown and the role is unchanged",
+    await until(`${has("프로젝트에는 PM이 한 명 이상 있어야 합니다.")} && ${row("data-team", "pm@preview.test")}.innerText.includes("PM")`));
+  // Sites: registration, assignment and unassignment.
+  await clickText("button", "기관 추가");
+  await until(`!!document.querySelector("#site-num")`);
+  await chooseOption('[aria-labelledby="site-inst"]', "Synthetic Medical Center");
+  await typeInput("#site-num", "03");
+  await dialogButton("추가");
+  check("sites: a new site is registered from the institution directory", await until(`!!${row("data-site", "03")} && ${row("data-site", "03")}.innerText.includes("Synthetic Medical Center")`));
+  await byLabel("기관 03에 구성원 배정");
+  await until(`!!document.querySelector('[role="dialog"] [aria-labelledby^="as-"]')`);
+  await js_(`document.querySelector('[role="dialog"] [aria-labelledby^="as-"]').click()`); await until(`document.querySelectorAll('[role="option"]').length > 0`);
+  await js_(`[...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.includes("reviewer@preview.test")).click()`); await sleep(300);
+  await dialogButton("배정");
+  check("sites: the assigned member is listed on the site and in the team's assigned sites",
+    await until(`${row("data-site", "03")}.innerText.includes("reviewer@preview.test") && ${row("data-team", "reviewer@preview.test")}.innerText.includes("03")`));
+  await js_(`[...document.querySelectorAll('[aria-label="reviewer@preview.test 기관 03 배정 해제"]')].find((b) => b.offsetParent).click()`);
+  check("sites: unassignment is confirmed, naming member and site", await until(`${dialogHas("기관 배정을 해제할까요?")} && ${dialogHas("03 Synthetic Medical Center")}`));
+  await lastDialogButton("해제");
+  check("sites: the assignment is removed", await until(`!${row("data-site", "03")}.innerText.includes("reviewer@preview.test")`));
+  await collect();
+
+  // Blinded project: unblinded access by the delegated authority, never to oneself.
+  await go(`${BASE}/app-next/p/${P2}/team`);
+  check("blinding: unblinded access and unblinding authority are shown as separate marks",
+    await until(`${row("data-team", "cra@preview.test")}?.innerText.includes("비눈가림 접근") && ${row("data-team", "pm@preview.test")}.innerText.includes("비눈가림 권한자")`));
+  check("blinding: the authority is offered grant/revoke for others but not for themselves",
+    await js_(`!!document.querySelector('[aria-label="reviewer@preview.test 비눈가림 접근 부여"]') && !!document.querySelector('[aria-label="cra@preview.test 비눈가림 접근 해제"]') && !document.querySelector('[aria-label^="pm@preview.test 비눈가림"]')`));
+  await byLabel("reviewer@preview.test 비눈가림 접근 부여");
+  check("blinding: granting is confirmed with member, project and change", await until(`${dialogHas("비눈가림 접근 없음 → 있음")} && ${dialogHas("reviewer@preview.test")}`));
+  await sleep(400); await shot("G04-unblinded-grant");
+  await lastDialogButton("부여");
+  check("blinding: the grant is recorded", await until(`${row("data-team", "reviewer@preview.test")}?.innerText.includes("비눈가림 접근")`));
+  await byLabel("reviewer@preview.test 비눈가림 접근 해제");
+  check("blinding: revocation warns that affected conversations lock and do not reopen", await until(dialogHas("다시 부여해도 열리지 않습니다")));
+  await lastDialogButton("해제");
+  check("blinding: the revocation is recorded", await until(`!${row("data-team", "reviewer@preview.test")}?.innerText.includes("비눈가림 접근")`));
+  await shot("G05-team-blinded-pm");
+  await collect();
+
+  // Role-dependent actions: the CRA sees the team, no management.
+  await as("cra@preview.test");
+  await go(`${BASE}/app-next/p/${P2}/team`);
+  check("roles: a CRA sees the team and own access but no team, site or blinding actions",
+    await until(`${has("이 프로젝트에서 내 권한")} && ${has("있음 (권한자가 부여)")}`) &&
+    (await js_(`![...document.querySelectorAll("button")].some((b) => ["구성원 추가", "역할 변경", "기관 추가", "구성원 배정", "비눈가림 부여", "비눈가림 해제"].includes(b.textContent.trim()))`)));
+  await go(`${BASE}/app-next/admin/members`);
+  check("roles: a Member opening administration gets an explanation, not the member list",
+    await until(has("이 화면을 볼 권한이 없습니다.")) && !(await js_(`!!document.querySelector('[data-member]')`)));
+  check("roles: a Member's sidebar has no administration entries", await js_(`!document.querySelector('nav a[href="/app-next/admin/members"]')`));
+  await go(`${BASE}/app-next/institutions`);
+  check("institutions: the public directory is listed", await until(`${has("Synthetic University Hospital")} && ${has("Synthetic Medical Center")}`));
+  await collect();
+
+  // Organization removal and restoration (Admin): refusals, then removal and restoration of organization membership only.
+  await as("admin@preview.test");
+  await go(`${BASE}/app-next/admin/members`);
+  await until(`!!${row("data-member", "pm@preview.test")}`);
+  await byLabel("pm@preview.test 조직에서 제외");
+  check("removal: the confirmation names the member and states the consequences", await until(`${dialogHas("pm@preview.test")} && ${dialogHas("모든 프로젝트 역할과 기관 배정이 끝나고")}`));
+  await sleep(400); await shot("G06-remove-member");
+  await lastDialogButton("제외");
+  check("removal: the server's refusal (the only PM of projects) is shown with the projects", await until(has("다른 PM을 먼저 지정하세요")));
+  check("removal: the refused member stays active", await js_(`${row("data-member", "pm@preview.test")}.innerText.includes("활성")`));
+  await byLabel("reviewer@preview.test 조직에서 제외");
+  await until(dialogHas("reviewer@preview.test"));
+  await lastDialogButton("제외");
+  check("removal: the removed member leaves the active list", await until(`!${row("data-member", "reviewer@preview.test")}`));
+  await chooseOption('[aria-label="상태"]', "제외됨");
+  check("removal: the 제외됨 filter shows the member with 복원", await until(`!!document.querySelector('[aria-label="reviewer@preview.test 복원"]')`));
+  await byLabel("reviewer@preview.test 복원");
+  check("restoration: the confirmation says project roles, sites and unblinded access do not return", await until(dialogHas("이전의 프로젝트 역할, 기관 배정, 비눈가림 접근은 돌아오지 않으며")));
+  await lastDialogButton("복원");
+  check("restoration: the member is active again", await until(`!document.querySelector('[aria-label="reviewer@preview.test 복원"]')`));
+  await as("pm@preview.test");
+  const afterRestore = await apiGet(`projects/${P1}`);
+  check("restoration: the restored member has no project role (as recorded by the server)", afterRestore.status === 200 && !afterRestore.body.team.some((t) => t.email === "reviewer@preview.test"));
+  await collect();
+
+  // Usage and audit (Admin).
+  await as("admin@preview.test");
+  await go(`${BASE}/app-next/admin/usage`);
+  check("usage: estimates are labelled as not provider billing, with settled, reserved and unknown kept apart",
+    await until(`${has("Cloudflare나 모델 제공자의 청구서가 아닙니다")} && ${has("확정 비용 (알려진 금액)")} && ${has("진행 중 · 예약 (비용 아님)")} && ${has("비용 미확인")}`));
+  check("usage: a project the Admin cannot read is shown by identifier, not by a name", await js_(`document.querySelector('[data-usage-row="0"]').innerText.includes("프로젝트 p-")`));
+  await js_(`(() => { const real = window.fetch; window.fetch = async (u, o) => String(u).endsWith("/usage") ? new Response(JSON.stringify({ rows: [
+    { project_id: "p-x", user_id: "u-x", role: "writer", runs: 3, executed: 3, active: 0, reservedUsd: 0, settledUsd: 0, unknownSpendRuns: 2, reconciledRuns: 0 }],
+    complete: false, unavailableConversations: ["c-1"], note: "n" }), { headers: { "content-type": "application/json" } }) : real(u, o); return true; })()`);
+  await clickText("button", "다시 계산");
+  check("usage: unknown spend is never shown as $0, and an incomplete report says so",
+    await until(`${has("알 수 없음")} && ${has("비용 미확인 2건")} && ${has("합계가 불완전합니다")}`) && !(await js_(`document.querySelector('[data-usage-row="0"]').innerText.includes("$0.0000")`)));
+  await go(`${BASE}/app-next/admin/audit`);
+  check("audit: events show wording, the recorded action code, actor and time",
+    await until(`!!document.querySelector('[data-audit="project.create"]') && ${has("프로젝트 생성")} && ${has("org.member_status")} && ${has("owner@preview.test")}`));
+  check("audit: targets the Admin may not see are withheld (—), not invented", await js_(`[...document.querySelectorAll('[data-audit="document.register"]')].every((r) => r.innerText.includes("대상 —"))`));
+  check("audit: no edit or delete action is offered", await js_(`![...document.querySelectorAll("main button")].some((b) => /삭제|수정|편집/.test(b.textContent))`));
+  await shot("G07-audit");
+  await collect();
+
+  // Responsive administration and team.
+  await viewport(390, 844, true);
+  await go(`${BASE}/app-next/admin/members`);
+  check("mobile: members fold to compact rows without horizontal overflow", await until(`!!${row("data-member", "pm@preview.test")}`) && (await js_(`document.documentElement.scrollWidth <= innerWidth`)));
+  await shot("G08-mobile-members");
+  await as("pm@preview.test");
+  await go(`${BASE}/app-next/p/${P1}/team`);
+  check("mobile: the team and sites fold without horizontal overflow", await until(`!!${row("data-site", "01")}`) && (await js_(`document.documentElement.scrollWidth <= innerWidth`)));
+  await shot("G09-mobile-team");
   await viewport(1280, 860);
   await collect();
 
