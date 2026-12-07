@@ -13,6 +13,7 @@ This section is the starting point for the next session. Everything below it is 
   - the owner's Access sign-in worked;
   - created the synthetic institutions Hanbit University Hospital and Gaon Medical Center (KR), and the organization "Miraculus" (`o-f5ff7605…`) with its owner invitation;
   - persisted schema 7, so the rollback floor now applies (checklist C.4 step 7).
+- **Invitation screen update (2026-12-07):** the redesigned welcome/invitation gate (`5b3d756`) is live as Worker-only version `b7717622…` (checklist C.4 step 6). This is a limited fix to the legacy screen, not the UI/UX migration.
 - **Not done yet:**
   - owner acceptance of the invitation;
   - the project, members, sites and synthetic documents (through the Product workflow);
