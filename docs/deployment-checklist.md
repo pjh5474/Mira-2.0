@@ -290,6 +290,20 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
      - after it: status echo, paid off, Think off, `legacy`, isolation 2; inventory unchanged (1 organization, schema 7);
      - Access, token isolation and the encoded-slash 401 are as before; both secrets are still `secret_text`; the bucket is still private and empty;
      - the container application timestamp is unchanged (no rollout) and there are 0 instances.
+   - **React frontend update 2026-12-07** (`ec68747` on `2ddefd3`, the accepted Stage D checkpoint, ADR-73; owner-authorized Worker and static-asset update):
+     - **Access first:** the owner added `/app-next` and `/app-next/*` to "Mira Company Dev". Before the assets were enabled, unauthenticated `/app-next`, `/app-next/`, deep links, `/app-next/assets/…`, `/APP-NEXT/`, a query and `/app-next/%2Fx` all redirected (302) to the team login with `kid` = the existing AUD. `/app-next%2F` is not matched by Access and reaches the Worker, which serves the React files only on `/app-next` and `/app-next/…` and answers 401.
+     - **Before:** version `b7717622` at 100%; inventory complete, idle (0 active, 0 cases), 1 organization, schema 7; status echo, paid off, Think off, `legacy`, isolation 2.
+     - **Configuration:** `env.company-dev` gained the `env.dev` assets block (`frontend/dist`, `ASSETS`, `run_worker_first`, `html_handling` and `not_found_handling` `none`). Nothing else changed; the dry run listed the same bindings and variables plus `ASSETS`, and the bundle contains no preview users or fixture code.
+     - **Command:** `npx wrangler deploy --env company-dev --profile company --containers-rollout=none` (128 static files uploaded).
+     - **Result:** version `deb3742c-a29d-4f8a-b135-aa01927feff6`, deployment `a56e7590-e1bb-4c9e-bf3b-2cf98555195a` (100%).
+     - **After:**
+       - status echo, paid off, Think off, `legacy`, no seeding, isolation 2, no model credentials, the new version;
+       - inventory unchanged (complete, 1 organization, 0 cases, 0 active, schema 7);
+       - both secrets still `secret_text`;
+       - container application last modified at the first deploy, 0 instances (no rollout).
+     - **Access after:** the same `/app-next` variants and `/app`, `/app/`, `/api/app/me` redirect to the login with the AUD; `/app-next%2F`, `/app-next%2Fassets` and `/api/app%2Fme` return 401, also with garbage and `alg:none` assertions.
+     - **Tokens after:** `/` (public Studio page) 200; Studio status without a token or with the admin token 401; admin inventory without a token or with the Studio token 401.
+     - **Not verified (needs the owner's browser behind Access):** the React page loading, its headers and CSP on the deployed entry, deep links and assets after sign-in, `/api/app/me` 200, the authenticated Echo workflow. The headers and CSP are the Worker code verified locally (`app:browser-check`), not yet observed on the deployment.
    - **Not yet verified:**
      - the one-time PIN login and the "Mira Test Users" allowlist (they need the owner's browser sign-in);
      - `/api/app/me` returning 200 through Access;
@@ -325,7 +339,7 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
 
 ### C.5 Before the next step (`product-think`; separately authorized)
 
-- **React frontend (`/app-next`) in the company environment.** Separately authorized; not part of `product-think`. Added with the 2026-12-07 integration.
+- **React frontend (`/app-next`) in the company environment.** **Done 2026-12-07** (version `deb3742c`, see C.4 step 6). The steps below are kept as the record of what was required.
   - `env.company-dev` deliberately has no `assets`, so the Worker does not serve `/app-next` there. A deploy from the integrated baseline therefore changes nothing for `/app-next`.
   - Before adding `assets` to the block:
     1. add `/app-next` and `/app-next/*` to the "Mira Company Dev" Access application (same AUD);

@@ -9,7 +9,27 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
-### Stage D closure decisions (2026-12-07, latest; paused for focused verification)
+### Company React deployment (2026-12-07, latest; paused before the authenticated Echo acceptance)
+
+- **Accepted:** the final Stage D closure verification of `2ddefd3` (owner). SD-02, SD-05 and the OWN-01 audit are closed; the ADR-73 limitations stay accepted.
+- **Access:** the owner added `/app-next` and `/app-next/*` to "Mira Company Dev". Before enabling assets, unauthenticated requests were verified to redirect to the team login with the same AUD.
+- **Deployed:** `ec68747` (the `env.dev` assets block added to `env.company-dev`, nothing else) as version **`deb3742c-a29d-4f8a-b135-aa01927feff6`** at 100%, Worker and static assets only, `--containers-rollout=none`.
+- **Verified on the deployment:**
+  - echo, paid off, Think off, isolation 2, no model credentials;
+  - inventory unchanged (1 organization, 0 cases, schema 7);
+  - Access and token boundaries as before;
+  - no container rollout.
+  - Record: [checklist C.4 step 6](deployment-checklist.md#c4-exact-first-deployment-when-authorized).
+- **React Product URL:** https://mira-company-dev.miraculuscs.workers.dev/app-next/ (`/app` is unchanged and still served; Studio at `/`).
+- **Owner checks still open (browser, behind Access):**
+  - sign-in and the React page loading;
+  - headers and CSP on the deployed entry;
+  - deep links;
+  - accepting the Miraculus invitation;
+  - then the authenticated Echo workflow acceptance.
+- **Then:** SIM-WREN setup and the separately authorized live evaluation. Nothing started.
+
+### Stage D closure decisions (2026-12-07; accepted)
 
 - **Closure verification** of `fe3084c` (Codex, [kept unchanged](reviews/2026-12-07-stage-d-closure-verification.md)): NO-GO with residuals. SD-03 and SD-04 are closed; SD-01, SD-02, SD-05, SD-V01 and OWN-01 are partially closed.
 - **Owner decisions:** [ADR-73](decisions.md#adr-73-stage-d-closure-proportionate-acceptance-accepted-residuals-and-the-synthetic-pilot-pdf-copy-exception-owner-decisions-2026-12-07). Acceptance is proportionate to real CRA workflows, frequency, impact and security risk.
@@ -61,7 +81,7 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 
 - **Live:** `mira-company-dev` version `b7717622…` (from `slice-2` `5b3d756`: the legacy invitation gate; owner accepted, do not roll back), echo, paid off, Think off, isolation 2, schema 7. The full record is in the [deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05).
 - **Organization:** "Miraculus", with its owner invitation still pending. The synthetic institutions are Hanbit University Hospital and Gaon Medical Center. The rollback floor applies.
-- **`/app-next`:** not deployed anywhere. Prerequisites: [checklist §C.5](deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized).
+- **`/app-next`:** not deployed anywhere. Prerequisites: [checklist §C.5](deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized). *(Superseded 2026-12-07: deployed to company-dev as `deb3742c`; see the top of this section.)*
 
 ### Effective configuration
 
