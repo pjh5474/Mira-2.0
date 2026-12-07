@@ -1,8 +1,132 @@
 # Session handoff
 
-## Start here: checkpoint 2026-12-05 (development paused)
+## Start here: integrated baseline 2026-12-07 (`integration/product-ui`; awaiting owner acceptance)
 
-This section is the starting point for the next session. Everything below it is earlier history and evidence, kept unchanged; read it only when a reference points there.
+This section is the starting point for the next session. On 2026-12-07 the owner decided to consolidate the two tracks. Track A (Product and company deployment, `slice-2`) and Track B (React frontend, `ui-ux`) are merged into one local development baseline on `integration/product-ui`. Below this section:
+- the 2026-12-06 two-track checkpoint (kept unchanged as history; its Track B detail is still current);
+- the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
+- earlier evidence.
+
+### Repository (2026-12-07)
+
+| Item | State |
+|---|---|
+| Integrated baseline | `integration/product-ui`: created from `slice-2` `77ac845`, then `ui-ux` `60800b5` merged with `--no-ff` (merge base `9dbb2f5`). Local only. Not yet accepted |
+| Preserved, unchanged | `main` `e950981`, `slice-2` `77ac845`, `ui-ux` `60800b5`. Nothing pushed, nothing rewritten |
+| Conflicts | `.gitignore` only: both additions kept (`.dev.*` credential files and `frontend/dist/`). `wrangler.jsonc`, `docs/handoff.md` and `scripts/product-preview.mjs` merged automatically and were reviewed |
+| Reconciliation change | `wrangler.jsonc`: `assets` moved from the top level to per-environment. Wrangler environments inherit a top-level `assets`, which after the merge would have given `env.company-dev` an `ASSETS` binding and so published `/app-next` outside its Access application. `env.dev` keeps its `assets`. The top level and `env.company-dev` have none, so the company block is identical to the deployed one apart from comments |
+
+### Company deployment (unchanged by the integration)
+
+- **Live:** `mira-company-dev` version `b7717622…` (from `slice-2` `5b3d756`: the legacy invitation gate), echo, paid off, Think off, isolation 2, schema 7. The full record is in the [deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05).
+- **Organization:** "Miraculus", with its owner invitation still pending. The synthetic institutions are Hanbit University Hospital and Gaon Medical Center. The rollback floor applies.
+- **`/app-next`:** not deployed anywhere. Prerequisites: [checklist §C.5](deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized).
+
+### Effective configuration
+
+| Environment | Account | Worker / bucket | Images | `/app-next` (`ASSETS`) |
+|---|---|---|---|---|
+| top level | personal | `mira` / `mira-files` | none | no |
+| `dev` | personal | `mira-dev` / `mira-files-dev` | personal registry, digest-pinned | yes |
+| `company-dev` | company | `mira-company-dev` / `mira-files-company-dev` | company registry, digest-pinned; Skills from `image:prepare` | no (Access does not cover it) |
+
+Company commands use `--env company-dev --profile company` ([§C.2a](deployment-checklist.md#c2a-account-and-authentication-selection-2026-12-07-wrangler-41680)).
+
+### Verification of the integrated baseline (developer, 2026-12-07)
+
+- **Checks:**
+  - `typecheck`, `app:typecheck`, `test:unit`, `test:dev-loop` and `test:selftest-shim` pass;
+  - `test:product` 62/62; `test:shim` 94/94; `app:build` and `check` pass;
+  - `app:browser-check` 119/119 (the same count as `ui-ux`), covering the conversation, production proposal, exact-version navigation, content and formal review, My Workspace and queues, mobile, the CSP and the existing `/app`.
+- **Dry runs:** top level, `dev` and `company-dev` all pass. `ASSETS` is present only for `dev`.
+- **Invitation gate (in the preview):** the invited and empty states render, and Accept opens the workspace.
+- **`/app-next` in the preview:**
+  - for a user without an organization it points to `/app` (React invitation acceptance is Increment 7);
+  - it is served with the `/app` headers and CSP plus `font-src 'self'`.
+- **Not done:** independent review of the integration; owner acceptance; any deployment.
+
+### Remaining work (in order)
+
+1. Owner acceptance of the integrated baseline, then the branch consolidation decision. Recommended:
+   - fast-forward `slice-2` to the accepted integration commit and continue there;
+   - keep `ui-ux` as a historical reference until it is retired;
+   - merge into `main` only at a release decision.
+2. **Track B:**
+   - Increment 5: Project Documents and Company Knowledge (not started; needs the owner's go-ahead);
+   - Increment 6: Team, Sites and Administration;
+   - Increment 7: invitation acceptance and the remaining supported screens;
+   - Stage D: comprehensive frontend acceptance;
+   - then separately authorized: `/app-next` Access coverage and company deployment, and later legacy `/app` retirement.
+3. **Track A:**
+   - owner acceptance of the Miraculus invitation;
+   - project, members, sites and synthetic documents through the Product workflow;
+   - SIM-WREN preparation and the separately authorized live execution.
+
+`/app` stays the production entry point until the React migration is completed and accepted.
+
+**Restrictions:** no deployment, push, merge into `main`, paid model call, cloud or Access change, real clinical data, historical evidence modification or answer-key access without explicit owner authorization in that session.
+
+<a id="start-here-checkpoint-2026-12-06-two-tracks-development-paused"></a>
+
+## Two-track checkpoint 2026-12-06 (superseded as the starting point by the 2026-12-07 integration above)
+
+This section was the starting point until 2026-12-07. There are **two separate development tracks**; do not merge them automatically, and do not make Track B a prerequisite for Track A. Track A's full detail is the [2026-12-05 checkpoint](#track-a-checkpoint-2026-12-05-product-development-paused) below (still current, except that the visual redesign now proceeds as Track B). Everything after that is earlier history and evidence, kept unchanged.
+
+### Repository (2026-12-06)
+
+| Item | State |
+|---|---|
+| Branches | `main` `e950981` (Slice 1 baseline, unchanged); `slice-2` `9dbb2f5` (Track A, paused, unchanged); `ui-ux` (Track B) branched from `slice-2` at `9dbb2f5`; this checkpoint commit follows `25028b2` on `ui-ux` (see `git log -1`) |
+| Working tree | clean after the checkpoint commit; no uncommitted or untracked development material |
+| Unpushed | `ui-ux` has no remote branch: its 23 commits after `9dbb2f5` (including this one) are local only. `slice-2` 13 and `main` 15 commits ahead of their remote branches as of the last fetch (unchanged). Nothing pushed, merged or deployed |
+| Build and preview | `npm run app:build` builds `/app-next` into `frontend/dist/app-next/` (git-ignored; built from the current `ui-ux` code); no preview is running. Preview: `npm run app:build`, then `npm run product:preview -- --fixtures`, open `http://127.0.0.1:8788/preview`, choose a synthetic user, then `/app-next/` (`/app` stays at `/app`) |
+| Deployment and cloud | unchanged (see Track A: `mira-dev` echo `0e3ae6b9`; company environment not provisioned) |
+
+### Track A — Product deployment and practical evaluation (`slice-2` at `9dbb2f5`, paused)
+
+Product development remains paused at `slice-2` `9dbb2f5`; nothing changed on it on 2026-12-06. Status by area, accepted limitations and owner actions: the [2026-12-05 checkpoint](#track-a-checkpoint-2026-12-05-product-development-paused). Resume sequence:
+
+1. Complete the outstanding SIM-WREN owner preparation (answer-key hash confirmation, Word layout inspection, execution-environment preparation; the answer key is owner-managed and must not be searched for or accessed).
+2. Prepare the fresh company Cloudflare environment ([deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)).
+3. Obtain separate deployment authorization.
+4. Deploy the explicitly selected Product candidate.
+5. Owner browser acceptance.
+6. Obtain separate authorization for live model execution.
+7. Conduct the SIM-WREN practical Follow-up Letter comparison.
+8. Evaluate actual CRA utility and document quality.
+9. Decide justified improvements before Judge-assisted review.
+
+The candidate for deployment is an explicit owner choice; the React frontend is not part of the Track A candidate unless the owner decides so separately.
+
+### Track B — UI/UX redesign (`ui-ux`, local only)
+
+Completed, in order (each developer verified; owner decisions as stated):
+
+| Step | Outcome | Reference |
+|---|---|---|
+| UI/UX assessment of the existing `/app` | Baseline report and screenshots | [assessment](research/ui-ux-assessment-2026-12-06.md) |
+| Stage A — frontend foundation | React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui on Base UI, React Router, TanStack Query; served by the Worker at `/app-next`; accepted on developer verification | [ADR-71](decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06), [Stage A report](research/ui-ux-stage-a-frontend-foundation-2026-12-06.md) |
+| Stage B — design decisions | D1–D9 and E1 approved (navigation, Conversation Workspace, document-first review, action-oriented home, terminology, theme, migration order) | [Stage B document](research/ui-ux-stage-b-design-discussion-2026-12-06.md) |
+| Increment 1 — application shell; Increment 2 — Conversation Workspace | Independently reviewed from screenshots and accepted as the design baseline (shell, navigation, visual direction, typography, density, Conversation Workspace); design-direction acceptance, not final frontend acceptance | [independent review, preserved](research/ui-ux-stage-b-design-discussion-2026-12-06.md#independent-design-review-of-14ed134-preserved-unchanged-2026-12-06) |
+| Mobile execution approval and usability corrections | Applied before Increment 3 | [as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#corrections-and-increment-3-as-implemented-2026-12-06) |
+| Increment 3 — Document & Review Workspace | Accepted as incremental implementation | same |
+| Increment 4 — My Workspace and review queues | Accepted on developer verification (owner, 2026-12-06), including its implementation decisions and the exact-version project-context and shared document-list cache corrections | [as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#increment-4-as-implemented-2026-12-06) |
+
+Current frontend (routes, migrated and legacy screens, API integration, roles, conventions, theme, responsive behaviour, contracts, verification): [Product frontend](features/product-frontend.md). Screenshots: [review page](research/ui-ux-design-discussion-2026-12-06/index.html). Limitations: [frontend limitations](limitations.md#product-frontend-react-foundation-ui-ux-branch-2026-12-06).
+
+**Latest verification (developer, 2026-12-06, at `25028b2`):** `npm run app:browser-check` 119/119; `npm run test:product` 62/62; frontend type check passed; `npm run check` (build and deployment dry run) passed. Developer verification only: Increments 3–4 have had no independent review; there is no final frontend acceptance, no owner browser acceptance of a deployed frontend and no live model-quality evaluation.
+
+**Outstanding limitations (main ones):** extracted text rather than faithful DOCX rendering; My Workspace covers the review queue and the 20 most recent drafts only; no home aggregation of running or blocked production (E1); blinded-draft browser verification outstanding (no fixture; a final acceptance item); remaining legacy screens open in `/app`; Vite bundle-size warning (entry 621 kB); no live Product model-quality evaluation; no company deployment.
+
+**Resume point:** Increment 5 — Project Documents and Company Knowledge (D9 step 5), not started; it needs the owner's go-ahead in that session. Then Increment 6 — Team, Sites and Administration; Increment 7 — invitation acceptance and remaining supported screens; Stage D — comprehensive frontend acceptance (including blinded-draft browser verification); then separate authorization for legacy frontend retirement and deployment.
+
+**Principles kept (all approved decisions stay in force):** the Stage A stack; centralized, brand-independent theme tokens in `frontend/src/styles/globals.css` (a corporate palette change edits that file, not pages; status colours independent of the brand); self-hosted Pretendard; agent-first, project-aware navigation; a dedicated Conversation Workspace; a document-first review workspace; an action-oriented My Workspace; Korean-first wording with familiar clinical research terms (one glossary in `presentation.ts`); technical information by progressive disclosure; execution approval, content review, formal approval and release kept separate; the server decides every permission; no speculative infrastructure or unnecessary abstraction.
+
+**Restrictions (both tracks):** no deployment, push, merge, paid model call, cloud change, real clinical data, historical evidence modification or answer-key access without explicit owner authorization in that session. Keep `main` at `e950981` and `slice-2` at `9dbb2f5`.
+
+## Track A checkpoint 2026-12-05 (Product development paused)
+
+The Track A starting point; its content is unchanged and remains current for Track A, except that the visual redesign, deferred below, now proceeds separately as Track B on `ui-ux` (ADR-71; it does not change `slice-2`).
 
 **Update 2026-12-07 (Track A resumed): company `product-echo` deployed.** The record is the [deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05).
 - **Deployment:** `mira-company-dev` at `https://mira-company-dev.miraculuscs.workers.dev`, in the company account, version `a6911ea5-6ad7-4eb9-be8a-9c7e80442620` (deployment `dfd7e8a9…`), from `slice-2` `67a0742`.

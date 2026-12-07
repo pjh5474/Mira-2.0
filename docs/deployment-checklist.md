@@ -325,6 +325,14 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
 
 ### C.5 Before the next step (`product-think`; separately authorized)
 
+- **React frontend (`/app-next`) in the company environment.** Separately authorized; not part of `product-think`. Added with the 2026-12-07 integration.
+  - `env.company-dev` deliberately has no `assets`, so the Worker does not serve `/app-next` there. A deploy from the integrated baseline therefore changes nothing for `/app-next`.
+  - Before adding `assets` to the block:
+    1. add `/app-next` and `/app-next/*` to the "Mira Company Dev" Access application (same AUD);
+    2. verify unauthenticated requests redirect to the team login with that AUD, including the case, slash, query and encoded-slash variants;
+    3. confirm the Worker headers and CSP on `/app-next/` (the `/app` policy plus `font-src 'self'`);
+    4. deploy as an authorized Worker-only update and repeat the C.4 step 6 checks.
+  - `/app-next` makes calls only to `/api/app/*`, which stays protected by Access and by the Worker's own token check either way.
 - `scripts/mode.mjs` must name its target environment and token files (it is fixed to `env dev`, `MIRA_BASE` and `runs/.studio-token`/`.admin-token`). This is the parameterization already listed in §B.8. It is not needed for C.4.
 - **Gateway in the company account:**
   - create the gateway with BYOK keys;

@@ -18,7 +18,7 @@ import { CaseLedger } from "./studio/case";
 import { Directory } from "./product/directory";
 import { OrganizationStore } from "./product/organization";
 import { handleProduct } from "./product/api";
-import { serveProductStatic } from "./product/static";
+import { serveProductNext, serveProductStatic } from "./product/static";
 export { CaseLedger, Directory, DocumentAgent, OrganizationStore, ProjectAgent };
 
 const UUID = /^(judge-|rev-)?[0-9a-f-]{36}$/;
@@ -137,7 +137,7 @@ export default {
     // Agents are deliberately NOT exposed through routeAgentRequest: every path goes through one of two disjoint auth checks.
     const url = new URL(req.url);
     // 1. The Studio page and its script/style are public static files and contain no secret.
-    const page = serveStatic(req, url.pathname) ?? serveProductStatic(req, url.pathname);
+    const page = serveStatic(req, url.pathname) ?? serveProductStatic(req, url.pathname) ?? await serveProductNext(req, env, url.pathname);
     if (page) return page;
     // 2a. /api/app/* (Product Foundation): ONLY a verified Cloudflare Access identity of a Mira user; neither token opens it.
     if (url.pathname.startsWith("/api/app/")) return handleProduct(req, env, url);

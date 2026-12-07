@@ -9,8 +9,13 @@ import { Readable } from "node:stream";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, generateKeyPairSync, createSign, randomBytes } from "node:crypto";
 import { syntheticDocx } from "./lib/synthetic-docx.mjs";
+import { readFile } from "node:fs/promises";
 
 const port = Number(process.argv[process.argv.indexOf("--port") + 1]) || 8788;
+// --fixtures (UI/UX preparation, opt-in): additionally seeds labelled SIMULATED states the default preview cannot show (proposals with their
+// execution conditions, running / cancelled / blocked Writer runs, a draft with required-content warnings, a blinded project and a locked
+// conversation). Without the flag the preview is unchanged (product-echo: legacy policy, Writer starts refused).
+const FIXTURES = process.argv.includes("--fixtures");
 
 // ---- Workers runtime stand-ins (as in test-product.mjs) --------------------------------------------------------------------------------
 globalThis.FixedLengthStream ??= class extends TransformStream { constructor() { super(); } };
@@ -66,17 +71,36 @@ const instances = (Cls, storage) => { const m = new Map(); return { getByName: (
 // ADR-70: the preview cannot run Think. A seeded conversation shows what discovery leaves behind (versions Mira connected through the REAL
 // store and case paths) with one SIMULATED turn record, labelled as simulated in its reply; no model chose anything.
 const simulatedTurns = new Map();
+// --fixtures: an in-process Writer stand-in (the same record-map stub as scripts/test-product.mjs). It never runs anything: a start is only
+// recorded, and the fixture code below sets each run's record to the state it illustrates. Nothing leaves the process.
+const writer = { started: [], records: new Map() };
+const fixtureWriter = (id) => ({
+  status: async () => writer.records.get(id) ?? null, abort: async () => true, writerImage: async () => null,
+  userAbort: async () => { const r = writer.records.get(id); if (!r || r.status !== "running") return { aborted: false, state: r ? `not cancellable while ${r.status}` : "unknown" };
+    r.status = "aborting"; return { aborted: true, state: "running" }; },
+  withdrawDispatch: async () => ({ state: writer.records.has(id) ? "active" : "withdrawn" }),
+  startStudio: async (runId, req, opts) => { writer.started.push({ runId, req, opts }); return { status: "staging" }; } });
 const env = {
-  MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false",
+  // --fixtures only: "per-role" lets the REAL start route compute execution conditions for a SIMULATED Writer (runtime stays echo, paid
+  // execution stays off, Think stays off). The default preview keeps product-echo's "legacy" policy, which refuses every Writer start.
+  MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_EXECUTION_POLICY: FIXTURES ? "per-role" : "legacy", MIRA_SEED_SETUP: "false",
   MIRA_MODEL: "claude-sonnet-5-5", MIRA_JUDGE_ENABLED: "true", MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25",
   MIRA_API_TOKEN: ADMIN, MIRA_STUDIO_TOKEN: randomBytes(16).toString("hex"), MIRA_ACCESS_TEAM_DOMAIN: TEAM, MIRA_ACCESS_AUD: AUD, MIRA_FILES,
   ProjectAgent: { getByName: (name) => ({
     ask: async () => ({ accepted: false, reason: "The assistant is not available in the local preview (product-echo)." }),
     workspaceHistory: async () => simulatedTurns.get(name) ?? [], workspaceRequest: async () => null, approvals: async () => [], requests: async () => [],
     proposalEvidenceScope: async () => ({ scope: {}, templateOnly: false }) }) },
-  DocumentAgent: { getByName: () => ({ status: async () => null, abort: async () => false, userAbort: async () => ({ aborted: false, state: "unknown" }),
+  DocumentAgent: { getByName: (id) => FIXTURES ? fixtureWriter(id) : ({ status: async () => null, abort: async () => false, userAbort: async () => ({ aborted: false, state: "unknown" }),
     writerImage: async () => null, withdrawDispatch: async () => ({ state: "withdrawn" }), startStudio: async () => ({ status: "refused", error: "no Writer in the local preview" }) }) }
 };
+// The Static Assets binding, as the Worker sees it: the Vite build in frontend/dist (npm run app:build), exact paths only (html_handling
+// "none"). The Worker's own serveProductNext decides routing and headers, exactly as deployed. No build: /app-next answers 404.
+const DIST = new URL("../frontend/dist", import.meta.url);
+env.ASSETS = { fetch: async (req) => {
+  const p = decodeURIComponent(new URL(req.url).pathname);
+  if (p.includes("..")) return new Response(null, { status: 404 });
+  try { return new Response(await readFile(new URL("." + p, DIST + "/"))); } catch { return new Response(null, { status: 404 }); }
+} };
 env.CaseLedger = instances(CaseLedger, kvStorage);
 env.MiraDirectory = instances(Directory, sqlStorage);
 env.MiraOrganization = instances(OrganizationStore, sqlStorage);
@@ -142,7 +166,112 @@ async function seed() {
   await local("POST", org(`documents/${documentId}/share`), { as: "cra@preview.test" });
   await local("POST", org(`versions/${versionId}/review-requests`), { as: "cra@preview.test", body: { scope: "Check the letter against SOP-MON-01 and the visit notes." } });
   await discoveryConversation(store, craId, projectId, org);
+  if (FIXTURES) await seedFixtures({ org, ids, store, projectId, notes, inst2: inst2.institutionId ?? inst2.id });
   return { orgId };
+}
+
+/**
+ * --fixtures: labelled SIMULATED states for UI/UX inspection. Every state is produced through the REAL Product routes and case ledger
+ * (proposal saved in the ledger as a Think turn would, start through the Product start route with the shown contract digest, cancellation
+ * through the Product abort route, publication through the Product conversation view). Only the Writer is a stand-in: its run record is set
+ * to the state each fixture illustrates. No model runs, nothing is charged, nothing leaves the process. Every fixture title starts with
+ * "[시뮬레이션]" and each conversation carries a simulated turn saying what is simulated.
+ */
+const LABEL = "[시뮬레이션]";
+let paidDisplayConversation = null; // the one conversation whose execution conditions are rewritten for display (see the HTTP server)
+async function seedFixtures({ org, ids, store, projectId, notes, inst2 }) {
+  const cra = "cra@preview.test", pm = "pm@preview.test";
+  const conversation = async (title, versionIds, note, as = cra) => {
+    const { conversationId } = await local("POST", org(`projects/${projectId}/conversations`), { as, body: { title: `${LABEL} ${title}`, versionIds } });
+    const caseId = (await store.conversationAccess(ids[as], conversationId)).conversation.caseId;
+    simulatedTurns.set(caseId, [{ runId: "preview-fixture", createdAt: Date.now(), state: "answered", request: "(미리보기 고정 장면)",
+      reply: `[로컬 미리보기 시뮬레이션] ${note} 모델은 실행되지 않았고 비용도 발생하지 않았습니다.`, activity: [], sources: [] }]);
+    return { cid: conversationId, caseId };
+  };
+  // A proposal saved in the case ledger exactly as a Think turn saves one (reserve, propose, settle at $0: no model ran).
+  const propose = async (caseId, output, requiredContent) => {
+    const L = env.CaseLedger.getByName(caseId), run = `think-${crypto.randomUUID()}`;
+    if (!(await L.reserve({ runId: run, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok) throw new Error("fixture reserve");
+    const snapshot = (await L.view()).files.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
+    const r = await L.proposeDocument(run, { instructions: "2차 방문(2026-11-02) 후속 조치 서한을 작성합니다. 방문 기록의 조치 항목마다 담당자와 기한을 표로 정리합니다.",
+      output, files: snapshot.map((f) => f.name), previousProposal: null, template: null, requiredContent }, snapshot);
+    if (r.error) throw new Error("fixture proposal: " + r.error);
+    await L.settle(run, { costUsd: 0, started: true, outcome: "answered" });
+  };
+  const view = async (cid, as = cra) => local("GET", org(`conversations/${cid}`), { as });
+  // Start through the Product start route with the contract digest the page shows (what the user's approval sends).
+  const start = async (cid) => {
+    const p = (await view(cid)).proposals.at(-1);
+    const r = await local("POST", org(`conversations/${cid}/production/${p.proposalId ?? p.runId}`), { as: cra, body: { sha256: p.sha256, reviewed: true, confirmPaid: false, contractSha256: p.execution.sha256 } });
+    return r.runId;
+  };
+  const art = async (runId, name, bytes) => {
+    const key = `runs/${runId}/artifacts/${name}`, sha256 = createHash("sha256").update(bytes).digest("hex");
+    await MIRA_FILES.put(key, bytes, { customMetadata: { sha256 } });
+    return { name, kind: "deliverable", r2Key: key, size: bytes.byteLength, sha256, verifiedInR2: true, signatureOk: true };
+  };
+  const finish = async (caseId, runId, artifacts) => {
+    writer.records.set(runId, { runId, caseId, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo", artifacts });
+    await env.CaseLedger.getByName(caseId).settle(runId, { costUsd: 0, started: true, outcome: "collected" });
+  };
+  const RC = [{ item: "조치 항목별 기한", basis: "to_resolve_from_sources", sources: ["visit-2-notes.md"] },
+    { item: "서명", basis: "owner_reserved" }, { item: "방문일", basis: "specified", value: "2026-11-02", sources: ["visit-2-notes.md"] }];
+
+  // 1. A proposal awaiting execution approval (simulated Writer: no cost).
+  const a = await conversation("작성 제안: 실행 승인 대기", [notes], "Mira가 서한 작성을 제안했고, 실행 조건을 검토한 뒤 승인하는 단계입니다.");
+  await propose(a.caseId, "follow-up-letter-v2.docx", RC);
+  // 2. The same step for a PAID run: display only. A paid contract exists only with MIRA_RUNTIME=claude, which the preview never uses; the HTTP
+  //    server rewrites this one conversation's contract for display, and the server still refuses any start from it (digest mismatch).
+  const b = await conversation("유료 실행 동의 화면 (표시 전용)", [notes], "유료 실행 조건과 별도의 비용 동의를 보여 주는 표시 전용 장면입니다. 이 미리보기에서는 유료 실행이 불가능하며, 실행을 누르면 서버가 거부합니다.");
+  await propose(b.caseId, "follow-up-letter-paid.docx", RC);
+  paidDisplayConversation = b.cid;
+  // 3. A Writer run in progress (cancellable).
+  const c = await conversation("작성 실행 중", [notes], "승인된 작성이 실행 중인 상태입니다. 실행 취소를 누를 수 있습니다.");
+  await propose(c.caseId, "follow-up-letter-running.docx", RC);
+  const cRun = await start(c.cid);
+  writer.records.set(cRun, { runId: cRun, caseId: c.caseId, status: "running" });
+  // 4. A cancelled run: cancelled through the Product abort route, then settled as the Writer's abort would settle it.
+  const d = await conversation("작성 취소됨", [notes], "실행 중에 사용자가 취소한 상태입니다.");
+  await propose(d.caseId, "follow-up-letter-cancelled.docx", RC);
+  const dRun = await start(d.cid);
+  writer.records.set(dRun, { runId: dRun, caseId: d.caseId, status: "running" });
+  await local("POST", org(`conversations/${d.cid}/runs/${dRun}/abort`), { as: cra });
+  writer.records.set(dRun, { runId: dRun, caseId: d.caseId, status: "aborted", outcome: "aborted", runtime: "echo" });
+  await env.CaseLedger.getByName(d.caseId).settle(dRun, { costUsd: 0, started: true, outcome: "aborted" });
+  // 5. Blocked: the Writer reported a conflict between sources it could not resolve without the owner.
+  const e = await conversation("작성 보류 (자료 간 충돌)", [notes], "Writer가 자료 간 충돌을 해결하지 못해 작성을 보류한 상태입니다.");
+  await propose(e.caseId, "follow-up-letter-blocked.docx", RC);
+  const eRun = await start(e.cid);
+  await finish(e.caseId, eRun, [await art(eRun, "blocking-conflicts.md", text("[시뮬레이션] 방문 기록은 2번 조치 항목의 기한을 '약사와 합의 예정'으로 기록하지만, 모니터링 계획은 모든 조치에 확정 기한을 요구합니다. 기한은 담당자가 정해야 하므로 작성을 보류했습니다."))]);
+  // 6. A finished draft whose required-content check needs attention (omitted verified item, owner action, a value not found).
+  const f = await conversation("초안 완료: 필수 내용 확인 필요", [notes], "작성이 끝났지만 필수 내용 점검에서 사람이 확인할 항목이 표시된 초안입니다.");
+  await propose(f.caseId, "follow-up-letter-attention.docx", RC);
+  const fRun = await start(f.cid);
+  const ledger = text(JSON.stringify({ items: [
+    { item: "조치 항목별 기한", status: "placeholder", verifiedInSources: true, sources: [{ file: "visit-2-notes.md", location: "Open actions (2)" }], reason: "약사와 합의 필요" },
+    { item: "서명", status: "placeholder", reason: "작성자 서명" },
+    { item: "방문일", status: "included", value: "2026-11-02", location: "1. Visit summary" }] }));
+  await finish(f.caseId, fRun, [await art(fRun, "follow-up-letter-attention.docx", followUpLetter()), await art(fRun, "required-content.json", ledger),
+    await art(fRun, "notes.md", text("[시뮬레이션] Writer 메모: 2번 조치 항목의 기한은 비워 두었습니다."))]);
+  await view(f.cid); // publication happens in the Product conversation view, as after a real run
+
+  // 7. A blinded project with an unblinded CRA, a blinded document, and a conversation locked when unblinded access was withdrawn.
+  const owner = "owner@preview.test";
+  const { projectId: p2 } = await local("POST", org("projects"), { as: owner, body: { name: `${LABEL} SYN-202 눈가림 연구`, protocol: "SYN-202-01", blinded: true, restrictBySite: true, pmUserId: ids[pm] } });
+  for (const [email, role] of [[cra, "cra"], ["reviewer@preview.test", "reviewer"]]) await local("POST", org(`projects/${p2}/members`), { as: pm, body: { userId: ids[email], role } });
+  const s = await local("POST", org(`projects/${p2}/sites`), { as: pm, body: { institutionId: inst2, siteNumber: "01" } });
+  await local("POST", org(`sites/${s.siteId ?? s.id}/assignments`), { as: pm, body: { userId: ids[cra], on: true } });
+  await local("POST", org(`projects/${p2}/unblinding-authority`), { as: owner, body: { userId: ids[pm], on: true } });
+  await local("POST", org(`projects/${p2}/unblinded`), { as: pm, body: { userId: ids[cra], on: true } });
+  const put = (name, title, body, q) => local("PUT", org(`projects/${p2}/documents?${new URLSearchParams({ name, title, ...q })}`), { as: cra, raw: text(body) });
+  await put("protocol-synopsis.md", "Protocol synopsis (synthetic)", "SYN-202 protocol synopsis (synthetic). Double-blind, placebo-controlled.", { scope: "project", blinded: "false" });
+  await put("ip-allocation.md", "[시뮬레이션] IP allocation log (unblinded only)", "SYNTHETIC unblinded allocation log. Kit 2001: arm A; kit 2002: arm B.", { scope: "project", blinded: "true" });
+  const docs2 = (await local("GET", org(`projects/${p2}/documents`), { as: cra })).documents;
+  const blindedDoc = docs2.find((x) => x.blinded).version.id;
+  const { conversationId } = await local("POST", org(`projects/${p2}/conversations`), { as: cra, body: { title: `${LABEL} 잠긴 대화 (비눈가림 자료 포함)`, versionIds: [blindedDoc] } });
+  void conversationId;
+  await local("POST", org(`projects/${p2}/unblinded`), { as: pm, body: { userId: ids[cra], on: false } }); // locks the conversation for good
+  await local("POST", org(`projects/${p2}/unblinded`), { as: pm, body: { userId: ids[cra], on: true } });  // re-granting does not reopen it
 }
 
 /**
@@ -207,8 +336,10 @@ const seeded = await seed();
 const picker = () => new Response(`<!doctype html><meta charset="utf-8"><title>Mira local preview</title>
 <style>body{font:15px system-ui;margin:40px;max-width:640px}a{display:block;margin:8px 0}</style>
 <h1>Mira local preview</h1><p>Synthetic data in memory; Think and the Writer are not available (product-echo). Choose who to sign in as:</p>
+${FIXTURES ? `<p><b>Fixtures on:</b> conversations and a project titled “[시뮬레이션]” show SIMULATED states (Writer stand-in, no model, no cost); the paid-consent screen is display only.</p>` : ""}
 ${Object.entries(USERS).map(([e, l]) => `<a href="/preview/as/${encodeURIComponent(e)}">${l} — ${e}</a>`).join("")}
-<p>Organization ${seeded.orgId}</p>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+<p>Organization ${seeded.orgId}</p>
+<p>After choosing a user: the existing page is <a href="/app" style="display:inline">/app</a>; the React foundation (UI/UX Stage A, needs <code>npm run app:build</code>) is <a href="/app-next/" style="display:inline">/app-next/</a>.</p>`, { headers: { "content-type": "text/html; charset=utf-8" } });
 
 createServer(async (req, res) => {
   try {
@@ -225,7 +356,20 @@ createServer(async (req, res) => {
     for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string" && k !== "host" && k !== "cookie") headers.set(k, v);
     if (USERS[email]) headers.set("cf-access-jwt-assertion", tokenFor(email));
     const body = req.method === "GET" || req.method === "HEAD" ? undefined : Readable.toWeb(req);
-    send(res, await worker.fetch(new Request(url, { method: req.method, headers, body, duplex: "half" }), env));
+    const r = await worker.fetch(new Request(url, { method: req.method, headers, body, duplex: "half" }), env);
+    // --fixtures, display only: the ONE labelled paid-consent conversation shows its execution conditions as a paid run would (a paid
+    // contract exists only with MIRA_RUNTIME=claude, which the preview never uses). The shown contract carries the digest of the REWRITTEN
+    // contract, which the server never issues, so a start from this screen is refused (409, changed execution settings). Even an accepted
+    // start would only run the echo runtime with the in-process stand-in Writer: nothing paid can run here.
+    if (paidDisplayConversation && req.method === "GET" && r.ok && url.pathname.startsWith("/api/app/") && url.pathname.endsWith(`/conversations/${paidDisplayConversation}`)) {
+      const v = await r.json();
+      for (const p of v.proposals ?? []) if (p.execution?.contract) {
+        Object.assign(p.execution.contract, { simulated: false, runtime: "claude", paidExecution: true, model: "미리보기 · 유료 실행 불가" });
+        p.execution.sha256 = createHash("sha256").update(JSON.stringify(p.execution.contract)).digest("hex");
+      }
+      return send(res, Response.json(v, { headers: Object.fromEntries(r.headers) }));
+    }
+    send(res, r);
   } catch (e) { send(res, new Response(String(e?.message ?? e), { status: 500 })); }
 }).listen(port, "127.0.0.1", () => console.log(`Mira local preview: http://127.0.0.1:${port}/preview  (Ctrl+C to stop; data is in memory)`));
 

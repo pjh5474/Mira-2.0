@@ -1,0 +1,57 @@
+import { StrictMode, type ComponentType } from "react";
+import { createRoot } from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createBrowserRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { CSPProvider } from "@base-ui/react/csp-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { queryClient } from "@/app/query-client";
+import { OrgProvider } from "@/app/org";
+import { Shell } from "@/app/shell";
+import { ErrorMessage, Loading } from "@/components/status";
+// Route-level code splitting (D9): each feature loads when first opened; the shell, providers and shared components are in the entry.
+const conversations = () => import("@/features/conversations/workspace");
+const reviews = () => import("@/features/reviews/review-queue");
+const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => () => load().then((m) => ({ Component: m[name] }));
+// Pretendard (self-hosted, OFL-1.1; CSP font-src 'self' on /app-next only), then the theme.
+import "@/assets/fonts/pretendard/pretendard-variable-dynamic-subset.css";
+import "@/styles/globals.css";
+
+const router = createBrowserRouter([
+  { path: "/", element: <Shell />, errorElement: <p className="p-6">화면을 표시할 수 없습니다. 새로 고친 뒤 다시 시도하세요.</p>, children: [
+    // Stage C: shell, Conversation Workspace (1-2), Document & Review Workspace (3), My Workspace and review queues (4).
+    { index: true, lazy: page(() => import("@/features/home/my-workspace"), "MyWorkspace") },
+    { path: "reviews", lazy: page(reviews, "ReviewQueue") },
+    { path: "conversations", lazy: page(conversations, "MyConversations") },
+    { path: "conversations/new", lazy: page(conversations, "GlobalNew") },
+    { path: "projects", lazy: page(() => import("@/features/projects/projects-page"), "ProjectsPage") },
+    { path: "p/:projectId/conversations", lazy: page(conversations, "ProjectConversationsLayout"), children: [
+      { index: true, lazy: page(conversations, "NewInProject") },
+      { path: ":conversationId", lazy: page(conversations, "ConversationRoute") }
+    ] },
+    { path: "p/:projectId/reviews", lazy: page(reviews, "ProjectReviewQueue") },
+    { path: "c/:conversationId", lazy: page(conversations, "ConversationRedirect") },
+    { path: "p/:projectId/d/:versionId", lazy: page(() => import("@/features/documents/document-workspace"), "DocumentRoute") },
+    { path: "foundation", lazy: page(() => import("@/features/foundation/component-check"), "ComponentCheck") },
+    { path: "*", element: <p className="p-6 text-muted-foreground">없는 화면입니다.</p> }
+  ] }
+], { basename: import.meta.env.BASE_URL.replace(/\/$/, "") });
+
+function SignedOut({ loading, error }: { loading: boolean; error?: unknown }) {
+  return <main className="p-6">{loading ? <Loading /> : error ? <ErrorMessage error={error} /> : <p className="text-sm">이 계정에 연결된 조직이 없습니다. 초대 수락은 기존 화면(/app)에서 합니다.</p>}</main>;
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    {/* The page CSP (style-src 'self') blocks inline <style> elements; Base UI then relies on globals.css for the one rule it would inject. */}
+    <CSPProvider disableStyleElements>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <OrgProvider fallback={(s) => <SignedOut {...s} />}>
+            <RouterProvider router={router} />
+          </OrgProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </CSPProvider>
+  </StrictMode>
+);

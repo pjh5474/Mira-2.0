@@ -1,0 +1,301 @@
+# UI/UX Stage B: design discussion proposals (2026-12-06)
+
+Status: **Stage B approved (owner, 2026-12-06).** D1, D2, D4 and D5 approved with requirements ([decisions](#owner-decisions-2026-12-06)); E1, the D4 document representation, D3 and D6–D9 resolved in the [final decisions](#final-decisions-and-stage-c-authorization-2026-12-06). Stage C increments 1–2 [implemented](#stage-c-increments-1-2-as-implemented-2026-12-06), independently reviewed and accepted as the design baseline; Increment 3 [implemented](#corrections-and-increment-3-as-implemented-2026-12-06) and accepted as incremental implementation; Increment 4 [implemented](#increment-4-as-implemented-2026-12-06) and accepted ([checkpoint](#end-of-session-checkpoint-owner-2026-12-06)); paused before Increment 5. Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
+
+Owner direction applied throughout: agent-first and project-aware; Conversation not subordinate to Monitoring; document-first review; progressive disclosure that never hides approval conditions or evidence; a minimal, professional productivity application with an approachable AI conversation; no card mosaics, decorative dashboards, gradients or heavy enterprise patterns; brand-independent theming.
+
+## D1. Global structure and navigation
+
+**Recommendation: one left sidebar with a project switcher; project sections in the sidebar, not as tabs.**
+
+```
+┌──────────────────────┬──────────────────────────────────────────────┐
+│ Mira   Synthetic CRO▾│  SYN-101 Phase II › 대화                      │
+│                      │                                              │
+│ ⌂ 내 업무             │                                              │
+│ ✓ 검토 요청      2   │                                              │
+│ 📖 회사 지식          │                (page content)                │
+│                      │                                              │
+│ 프로젝트  SYN-101 ▾  │                                              │
+│   💬 대화             │                                              │
+│   📄 문서             │                                              │
+│   ✓ 검토              │                                              │
+│   👥 팀·기관           │                                              │
+│   ⓘ 개요              │                                              │
+│                      │                                              │
+│ ⚙ 관리 (권한자만)     │                                              │
+│ cra@… ▾              │                                              │
+└──────────────────────┴──────────────────────────────────────────────┘
+```
+
+- Global: 내 업무 (home), 검토 요청 (cross-project review queue with a count of decisions needed), 회사 지식, 관리 (members, usage, audit, institutions; shown only with the permission flags).
+- Project: a switcher (a CRA has few projects; PMs may have more) and the project's sections. "Monitoring" disappears as a container: conversations become their own section; monitoring-specific features (Monitoring Companion, plan §2.2) get their place when they exist.
+- Breadcrumb in the page header (project › section › item), so a conversation or draft always shows its project (today they show none: 03, 06).
+- Korean section names throughout (today the tabs are English).
+- Alternative: global sidebar plus project tabs (today's model, cleaned up). Simpler, but puts conversation one level deeper.
+
+## D2. Where conversations live (agent-first)
+
+**Recommendation: a project-scoped conversation workspace now; a persistent assistant panel later, if needed.**
+
+```
+┌ sidebar ┐┌ 대화 목록 ──────┐┌ 대화 ─────────────────────────┐┌ 맥락 (접기 가능) ┐
+│         ││ + 새 대화        ││ 2차 방문 후속 서한             ││ 연결된 문서 (3)  │
+│         ││ ● 2차 방문 후속…  ││                               ││  내가 선택 · v2  │
+│         ││   방문 확인 서한  ││  나: …요청…                    ││  Mira가 찾음 · v1│
+│         ││ 🔒 잠긴 대화      ││  Mira: …답변… (읽은 문서 2개 ▸) ││ 만든 초안 (1)    │
+│         ││                  ││  ┌ 문서 작성 제안 ───────────┐  ││ 사용량 (추정)    │
+│         ││                  ││  │ … 실행 조건 … [승인]       │  ││                  │
+│         ││                  ││  └──────────────────────────┘  ││                  │
+│         ││                  ││ [ 요청을 입력하세요…      ] [보내기]│                  │
+└─────────┘└──────────────────┘└───────────────────────────────┘└──────────────────┘
+```
+
+- Starting is "just ask": 새 대화 opens an empty thread with the composer focused; attaching documents is an optional action in the composer (today: name and checklist first, then a second page; 02-monitoring). This uses the existing create-then-ask API (create with no selection is supported since ADR-70).
+- The thread is the primary column; sources, drafts and usage move to a collapsible context panel. The composer is pinned to the bottom (today it is below all proposals).
+- My Workspace keeps a "새 대화" entry with a project picker.
+- A persistent assistant panel on every page (document, review) is attractive but raises "which conversation, which context" questions and has no backend concept today; recommended to defer.
+
+## D3. Document production inside the conversation
+
+**Recommendation: one staged card per proposal, in the thread.**
+
+Stages shown as a short step line: 제안 → 실행 조건 확인 → 승인 → 작성 중 → 결과. The card always shows the decision-relevant conditions in plain words: what will be produced, from which documents (named), required content and its basis, **simulated or paid**, cost limit, time limit. Identifiers (instruction version and digest, policy, runtime, contract digest) move behind "기술 정보". Paid consent stays a separate, visually distinct checkbox (F02). Results: running with 실행 취소 (F03); blocked with the Writer's explanation (F05); finished with the draft link and the attention count (F06); a non-success shows "결과 없음 (취소 또는 실패)" because the API does not distinguish them (F04, limitations).
+
+## D4. Document-first review workspace
+
+**Recommendation: the document is the page; status and decisions sit in a side panel beside it.**
+
+```
+┌ SYN-101 › 문서 › 방문 후속 서한 (site 01, visit 2)        초안 · v1 · 공유됨 ┐
+│┌ 문서 ────────────────────────────────────┐┌ 검토 ─────────────────────┐│
+││                                          ││ 공식 검토: 검토 대기          ││
+││  (letter text, always visible,           ││ 요청자 cra@… · 12/6          ││
+││   scrolls independently)                 ││ [승인] [수정 요청] + 의견     ││
+││                                          ││───────────────────────────││
+││                                          ││ 필수 내용 확인  ⚠ 2          ││
+││                                          ││ 내용 검토 의견 (승인 아님)   ││
+││                                          ││ 출처 문서 · 작성 조건        ││
+││                                          ││ 이력 · 다운로드              ││
+│└──────────────────────────────────────────┘└───────────────────────────┘│
+```
+
+- The text is visible without a click (today: behind "본문 보기", decision buttons above it; 12, 07). The view uses the existing read-only text the API already returns (flattened paragraphs); faithful DOCX rendering would need a document renderer, which the addendum excludes for now.
+- Formal decision (공식 검토) and content-review note (내용 검토, explicitly "승인 아님") are separate, labelled sections; the four approvals stay separate.
+- Required-content flags appear in the panel with translated bases and link to the relevant item; never hidden.
+- Room reserved in the panel for Judge findings, finding decisions, revision lineage and release, without implementing them.
+
+## D5. My Workspace and role experiences
+
+**Recommendation: one home page whose first section is "다음 할 일" (a single prioritized list), then recent conversations and my projects; no card mosaic.**
+
+- 다음 할 일 gathers, from existing data: review decisions I must make (`canDecide`), my drafts with attention flags or changes requested, running or blocked document production, locked conversations needing a new start. Each row says the next action.
+- Requests I made are listed separately from decisions I must make (today they share one table; 01, 11).
+- Roles differ by content, not by separate pages: CRA (sites, conversations, drafts), PM (team and reviews of the project), Reviewer/QA (decisions needed first).
+- Owner and Admin without project membership see an explanation and administration shortcuts instead of empty cards (20, 17).
+- Not proposed: KPI tiles, charts or dashboards.
+
+## D6. Terminology (user wording)
+
+Proposed glossary, applied only in `presentation.ts` and labels; the API keeps its terms.
+
+| Internal | Proposed user wording |
+|---|---|
+| Think / assistant | Mira |
+| Writer run | 문서 작성 |
+| execution contract | 실행 조건 |
+| execution approval | 작성 승인 |
+| paid execution consent | 비용 발생 동의 |
+| simulated (echo) | 시뮬레이션 (비용 없음) |
+| required content | 필수 내용 |
+| connected / opened / read | 연결됨 / 열어 봄 / 읽음 |
+| formal review / content review | 공식 검토 / 내용 검토 의견 |
+| locked conversation | 잠긴 대화 (권한 변경) |
+| blinded / unblinded | 눈가림 / 비눈가림 |
+
+## D7. Visual system and theming
+
+- **Typography:** Pretendard, self-hosted (needs `font-src 'self'`, accepted in principle); 14 px base for the application, 15–16 px for document text; three heading sizes; tabular figures for dates and amounts.
+- **Color:** neutral surfaces and text; one brand primary (placeholder until branding exists; muted blue proposed only as a stand-in); semantic status colors separate from brand: info (pending, running), warning (attention, changes requested), danger (blocked, refused, locked), success (approved, finished), neutral (draft, simulated). Status always with a label and, where useful, an icon.
+- **Density:** compact tables (36–40 px rows), borders and whitespace instead of cards and shadows, radius 6 px, one shadow level for popovers and dialogs only.
+- **Theming (mandatory):** all of the above as CSS variables in one theme file with shadcn token names plus a small extension: `status-{info,warning,danger,success,neutral}` each with a `-foreground`, and font and radius variables. A rebrand edits that file only ([rules](../features/product-frontend.md#design-tokens-and-theming)).
+- **Dark mode:** tokens are defined for it already; proposed not to design or verify it in the first migration (owner choice).
+
+## D8. Responsive behaviour
+
+Desktop CRA/PM first (≥ 1280 px: three columns in conversation and review). Below 1024 px the context panel becomes a drawer; below 768 px the sidebar collapses to a menu and the review panel stacks under the document. Mobile is for reading, approving and short requests, not for long production work.
+
+## D9. Migration order (Stage C, after approval)
+
+Proposed order by value and risk: (1) shell, navigation and tokens; (2) conversation workspace with document production; (3) draft and review workspace; (4) My Workspace and review queue; (5) project documents and Company Knowledge; (6) team, sites and administration; (7) invitation acceptance, then retirement of `/app` by separate decision. Each step with route-level code splitting, the browser check extended to the migrated screens, and both UIs working side by side.
+
+## Decisions requested
+
+| # | Decision | Recommendation | Status |
+|---|---|---|---|
+| D1 | Navigation | Sidebar with sections | **Approved with requirements** |
+| D2 | Conversation placement | Project workspace now | **Approved with requirements** |
+| D3 | Staged production card with plain-word conditions; identifiers behind 기술 정보 | Yes | **Approved with requirements** |
+| D4 | Document-first review | Document plus side panel | **Approved with requirements** |
+| D5 | Home | "다음 할 일" list | **Approved with requirements** (compact composer added) |
+| D6 | Glossary | Approve or amend | **Approved, amended** |
+| D7 | Pretendard + `font-src 'self'`; neutral + placeholder brand primary; separate status palette; compact density; dark mode deferred | Yes | **Approved; `font-src 'self'` authorized for the new frontend** |
+| D8 | Responsive breakpoints | Yes | **Approved (guidelines)** |
+| D9 | Migration order | Yes | **Approved (eight steps)** |
+| E1 | Home "ongoing work" and "blocked production" without a backend change (see feasibility) | Omit until an aggregated read is authorized | **Accepted** |
+
+## Owner decisions (2026-12-06)
+
+Recorded from the owner's answers; these supersede the corresponding proposals above. All four: centralized semantic theme tokens; existing Product APIs, permissions and contracts only; no backend capability added for layout or navigation.
+
+**D1 navigation: sidebar with sections, approved.**
+- A prominent global **새 대화** action; a global **내 대화** entry (the user's own conversations across authorized projects); an **전체 프로젝트** entry so navigation does not depend on the sidebar list.
+- Collapsible project groups with expandable project navigation; the active project and section always identifiable.
+- Project section order: **개요, 대화, 문서, 검토, 팀·기관**. No separate primary tab system inside projects.
+- Breadcrumbs and contextual headings keep project context. The global sidebar is collapsible, to give conversation and review workspaces room.
+- Visible navigation and actions come from server-provided permissions.
+- Starting a conversation outside a project requires choosing a project; no project-independent conversations.
+- Extensible for Monitoring, Communications, Regulatory/IRB, Tasks & Issues and Timeline, but **no empty or disabled entries** for unimplemented features.
+- Additional views are composed from existing authorized APIs.
+
+**D2 conversations: project conversation workspace, approved.** The primary interface for working with Mira.
+- Project-scoped. Reached from the project's 대화 section and from global 새 대화 / 내 대화. Inside a project the context is inherited; globally a project must be chosen.
+- Start by describing the task; no mandatory title or document-selection form; attachment optional and secondary to agent discovery. **No model call to generate titles.**
+- Layout: global sidebar; collapsible project conversation list; main conversation area; collapsible context panel. The conversation has priority; panels must not unnecessarily reduce it.
+- Context panel: project and conversation scope; connected documents with exact versions; user-selected versus Mira-discovered; documents actually read versus documents supplied for generation (kept distinct); generated drafts and status; usage estimates and execution details.
+- Preserved: private and locked states, input during polling, every execution approval requirement.
+- No everywhere-visible assistant panel now. Future contextual "Mira에게 묻기" actions should reuse the same conversation system.
+
+**D4 document workspace: document plus side panel, approved.** One workspace for authors, CRA users and formal reviewers.
+- Body visible by default and primary. Header: title, project, site where applicable, exact version, current status; breadcrumbs kept.
+- Collapsible side panel; document and panel scroll independently; collapsing navigation and panel maximizes the document.
+- Panel sections or tabs: **검토, 출처·근거, 이력**. Within 검토, clearly distinct: (1) required-content assessment and its limitations, (2) content review records, (3) formal review requests and decisions. Material warnings visible before a formal decision. The required-content assessment is not presented as a quality pass. Approve and request-changes sit in a clearly identified decision section.
+- No artificial scroll-completion requirement; opening a document is not claimed as proof of review.
+- Actions follow server permissions, document state and exact version. Review requests, withdrawal, approval, changes requested, content review, sharing and audited export keep their contracts. Formal approval stays distinct from content review, AI-assisted review and release. No duplicate author and reviewer applications.
+- Rendering: existing reading capabilities only; keep structure only where the representation has it; no guessed structure; extracted-text inspection clearly distinguished from faithful rendering; the original DOCX through the audited export; no new rendering engine without separate approval.
+- Future Judge findings, evidence-linked findings, finding decisions, selective revision, version comparison, re-review and release must fit the layout, but **no placeholders, speculative data structures or unfinished controls**.
+- Narrow widths: the panel may become a separate accessible view, without hiding material warnings from the decision flow.
+
+**D5 home: prioritized next actions with a compact composer, approved.** Order: (1) heading, (2) compact Mira composer with project selection, entering the existing project Conversation Workspace, (3) actions needing attention, (4) ongoing work when applicable, (5) recent conversations, (6) my projects.
+- Actionable versus informational kept apart. Actionable: formal review decisions required from me; drafts needing my attention; documents with changes requested; blocked production needing intervention. Running production is ongoing work, not a task. Not every locked conversation, pending operation or completed draft is a task.
+- Each actionable item: title, project, site where available, reason, status, direct link.
+- Deterministic presentation rules on existing authorized data; no AI prioritization, no model calls; no fabricated urgency, deadlines or ownership.
+- Shared layout, content by permissions and records: CRA, PM, Reviewer/QA, and Owner/Admin with management shortcuts and an explanation when they have no clinical project membership (administration does not imply clinical access).
+- Compact lists and section headings; no KPI tiles, decorative charts or productivity metrics; meaningful empty, loading and error states.
+- Future tasks, monitoring activities, IRB deadlines and site action items are extensions only: no task subsystem, aggregation service or placeholder widgets.
+
+## Feasibility with the existing API (checked 2026-12-06)
+
+| Requirement | Existing source | Note |
+|---|---|---|
+| 전체 프로젝트 | `GET …/workspace` `projects` | Projects the user is a member of, with role and actions. Owner/Admin without membership see none (by design). |
+| 내 대화 | `workspace.conversations` (20 most recent, all projects); `GET …/projects/<id>/conversations` (complete, per project) | A complete cross-project list is composed from per-project lists (one request per project). |
+| Review decisions required from me; changes requested on my requests | `GET …/reviews` (open requests and those I made, with `canDecide`, `mine`, status; up to 200) | Covered. |
+| My drafts needing attention | `workspace.drafts` (20 most recent own drafts, `needsAttention`) | Covered for the 20 most recent. |
+| **Blocked production; running production (ongoing work)** | Only in each conversation's view (`GET …/conversations/<id>`), which reads the case ledger and **publishes a finished draft as a side effect** | **Not available as a list.** Fanning out conversation views from home would publish drafts as a side effect of opening home and read every ledger; an aggregated read is a backend change. **Owner decision E1**; recommendation: omit both from home until such a read is separately authorized; they remain visible in the conversation. |
+| Conversation states | `open`, `locked` (with reason), `deleted` | Locked shown informationally, per D5. |
+| Document structure (D4) | `docxParts`: visible text per story part (body, headers, footers, notes), **paragraphs only**; tables are flattened into paragraphs; no heading levels | Paragraph breaks can be kept; headings and tables cannot without guessing. The view is labelled as extracted text; the DOCX stays available through the audited export. |
+| Context panel: read versus supplied | Conversation view: per-turn opened/read records; proposal `files` (Writer inputs) and `context` | Covered; the distinctions exist in the data. |
+
+
+## Final decisions and Stage C authorization (2026-12-06)
+
+Recorded from the owner's final Stage B decisions; D1, D2, D4, D5, ADR-71 and the brand-independent theming requirement stay in force.
+
+**E1 home aggregation: accepted.** Running and blocked production are omitted from My Workspace for now and stay visible in their conversations. No fan-out of conversation detail requests from home; opening My Workspace must not trigger draft publication or any other state change; no backend aggregation endpoint in this redesign. Limited recent drafts and conversations are used without implying they are every outstanding item. Complete project conversation lists are fetched for explicit navigation, never every conversation detail. Revisit with the operational workflows.
+
+**D4 document representation: accepted.** Keep real paragraph breaks and available story-part boundaries; do not infer heading levels, reconstruct tables or simulate faithful DOCX rendering; label the view as extracted text; keep the authorized, audited DOCX download. No new rendering engine.
+
+**D3 production card: approved.** Inside the thread, progression 제안 → 실행 조건 → 승인 → 작성 → 결과, sized to the current state. Before approval, all decision-relevant conditions: intended output and instructions; named sources and exact versions; required content and basis; execution mode and model; cost and time limits; material runtime and retry conditions; restrictions and limitations. Identifiers and digests may sit behind a technical-details disclosure if the complete contract stays accessible before approval. Separate paid consent and every digest-bound approval requirement are preserved. No fabricated progress, estimates or states; cancellation only where the server authorizes it; where cancellation and failure cannot be distinguished, neutral wording such as "작성 결과 없음 — 취소 또는 실패". A completed run produces a draft, not a verified, approved or issued document.
+
+**D6 terminology: approved, amended.** Korean first, familiar clinical terms kept (CRA, PM, IRB, SOP, Protocol, document names). Mira (Think/Assistant); 문서 작성 (Writer run); 실행 조건 (execution contract); 작성 실행 승인 (execution approval); 비용 발생 동의 (paid consent); 필수 작성 내용 (required content); 필수 내용 점검 (required-content assessment); 연결된 자료 / 열람한 자료 / 읽은 자료 (connected / opened / read); 작성에 사용하도록 전달된 자료 (Writer inputs); 내용 검토 / 공식 검토 (content / formal review); 수정 요청 (changes requested); 해당 버전 승인 (approved); 작성 보류 (blocked); 잠긴 대화 (locked); 눈가림 / 비눈가림. Supplying a document for generation is never presented as proof it was read or used; warnings and technical evidence stay available; no distinction the API does not support.
+
+**D7 visual system: approved.** Minimal, professional productivity application; neutral backgrounds and surfaces; muted-blue placeholder brand primary; Pretendard, self-hosted; 14 px application and 15–16 px document typography; compact tables (about 36–40 px rows); about 6 px radius; restrained borders, shadows and decoration; clear hierarchy and accessible interaction states. **`font-src 'self'` is authorized for the new frontend** when the self-hosted font is introduced; font serving, licensing and production-build CSP compatibility must be verified; no external font origin or other policy change; the legacy frontend's policy and behaviour are preserved. Tokens centralized; status colors independent of brand; no status by color alone. Light mode only; dark mode and theme switching deferred; no theme management subsystem.
+
+**D8 responsive: approved as guidelines.** About ≥1280 px full workspace with optional collapsible panels; below 1024 px contextual panels may become drawers or separate views; below 768 px collapsed navigation and mostly single-column layouts. Usable conversation and document areas over keeping every panel visible; keyboard accessibility, form usability, readable tables and meaningful focus; mobile approval and execution keep material warnings and decision-relevant conditions; no separate mobile application.
+
+**D9 migration order: approved.** (1) shell, navigation, theme, shared components; (2) conversation workspace and document-production interactions; (3) document and review workspace; (4) My Workspace and review queues; (5) project documents and Company Knowledge; (6) team, sites and administration; (7) invitation acceptance and remaining supported screens; (8) frontend acceptance. Route-level code splitting where useful; functional parity, API behaviour and the legacy `/app` preserved throughout.
+
+**Stage C authorization.** Increments 1 and 2 only; then browser and regression checks, screenshots and preview instructions, a report of interactions, limitations and deviations, and a pause for the owner's design and functional review before any other screen is migrated.
+
+## Stage C increments 1-2 as implemented (2026-12-06)
+
+Local, branch `ui-ux`, developer verified only; not deployed. Details and rules: [Product frontend](../features/product-frontend.md); screenshots C01–C16 on the [review page](ui-ux-design-discussion-2026-12-06/index.html#stage-c).
+
+**Deviations from the approved design (interim, for owner review):**
+- **Start page.** `/app-next/` opens 내 대화 until My Workspace is migrated (D9 step 4); the D5 home with its compact composer is not built yet.
+- **Screens not yet migrated** (내 업무, 검토 요청, 회사 지식, project 개요 / 문서 / 검토 / 팀·기관, administration, 기관 목록, and the draft page a finished run links to) are navigation entries that open the existing `/app` screen, marked with an external-link icon. They are implemented features, not placeholders; nothing unimplemented is listed. 검토 요청 opens `/app` My Workspace (the existing review list) and shows the count of decisions required from the user.
+- **Collapsed sidebar (adjusted after the owner's review, 2026-12-06).** Instead of one identical icon per project, the collapsed sidebar has a single 프로젝트 entry that opens a compact list of the user's projects (role shown, current project marked); the expanded sidebar keeps the project hierarchy, and the active project and section stay identifiable in the page header and breadcrumbs. Reuses the existing dropdown component; no new navigation infrastructure.
+- **Context panel default.** Open by default only from 1600 px; between 1280 and 1600 px it starts closed so the conversation keeps a comfortable width (D2: panels must not unnecessarily reduce the working area); below 1280 px it is a drawer.
+
+## Independent design review of `14ed134` (preserved unchanged, 2026-12-06)
+
+The independent screenshot-based design review of increments 1–2, provided by the owner, as received:
+
+> **Recommendation — Conditional go for Increment 3, the Document & Review Workspace.** Keep the current shell and visual direction. Fix the mobile approval layout before moving on, then make the draft-to-review handoff the first workflow Increment 3 delivers.
+>
+> I reviewed all 19 React captures from C01 through C16b. Every PNG in the ZIP matched the committed capture at `14ed134` byte for byte. The local preview didn’t respond, so this is a screenshot-based design review. [Stage C review page](<C:/Users/warwa/Documents/Mira/docs/research/ui-ux-design-discussion-2026-12-06/index.html:172>)
+>
+> ### Before Increment 3
+>
+> - **Give execution approval priority on mobile (C04–C06, C15a).** At 390 px, the pinned composer takes about 145 px, while the approval checkbox, separate paid consent, and `작성 실행` are all below the fold in the captured view. Let the composer collapse to one line and add an in-card `승인 항목으로 이동` link that scrolls to the controls without submitting. Keep the full conditions available and verify at 390 px that the user can review them, reach both controls, and see the cost beside the consent. [Mobile approval](<C:/Users/warwa/Documents/Mira/docs/research/ui-ux-design-discussion-2026-12-06/C15a-mobile-paid-approval.png>)
+> - **Make cost and approval copy easier to scan (C04–C06, C16).** The simulation says there’s no charge, but the next row still shows a `$1.00` reservation. Lead with `시뮬레이션 · 모델 비용 없음` and label the dollar amounts as configured limits. Put `미리보기 · 유료 실행 불가` beside the action in the paid fixture. Move the visible digest into `기술 정보` and keep the plain-language note that changed conditions require fresh approval.
+>
+> ### Start Increment 3 with the draft handoff
+>
+> - **Carry the exact draft version into review (C10, C14).** The green result card says the draft was created, but the next action is a small `초안 열기 (기존 화면)` link. Make `초안 열고 점검 결과 확인` the primary action. Open the exact version with the document visible and `필수 내용 점검` easy to find. When the available data identifies unresolved items, surface `확인 필요` alongside `초안 작성됨`. Keep content review and formal approval distinct. [Draft result](<C:/Users/warwa/Documents/Mira/docs/research/ui-ux-design-discussion-2026-12-06/C10-draft-created.png>)
+>
+> ### Follow-up polish
+>
+> - **C01–C03, C13.** Keep drafting before project selection. Explain beside the disabled send button that a project is required to send, and change the attachment dialog’s `연결 없음` action to `선택 없이 계속`. The conversation and project tables are readable as-is.
+> - **C07–C09, C12.** Keep the distinct running, no-result, blocked, and locked states. Give blocked runs one next step based on the Writer’s explanation, such as confirming the missing deadline and sending it in the conversation. Keep `새 대화 시작` prominent on the locked screen and put the raw English server reason under `기술 정보`.
+> - **C11, C14–C16b.** Keep the provenance categories and the single collapsed project picker. At 1024 px, start with the conversation list closed so the thread gets more than half the viewport. In the picker, use a distinct icon from `전체 프로젝트` and allow project names to wrap. Add a visible close button to the mobile navigation drawer.
+>
+> The mobile approval layout is the only issue I’d make a prerequisite. The other changes fit within Increment 3 or a later polish pass.
+
+(The screenshots it refers to were later refreshed in place from newer builds; the review describes the `14ed134` captures.)
+
+## Review closure and Increment 3 authorization (owner, 2026-12-06)
+
+- **Accepted as the design baseline** for subsequent migration: the application shell, navigation, visual direction, typography, information density and Conversation Workspace. Design-direction acceptance, not final frontend acceptance or live Product-quality validation.
+- **Before Increment 3:** the mobile execution approval (compact composer keeping its text; an in-card 승인 항목으로 이동 that moves to the controls without submitting, approving or consenting; complete conditions; reachable approval, paid consent and action; cost beside the paid consent; digest-bound approval unchanged; verified at 390 px with the paid-consent fixture), and the cost and approval wording (시뮬레이션 · 모델 비용 없음; configured limits and reservations distinguished from spending; 미리보기 · 유료 실행 불가 on the display-only paid preview; digests under 기술 정보; the fresh-approval sentence kept). No change to limits, accounting or contracts.
+- **Increment 3 — Document & Review Workspace (D4)**, starting with the draft-to-review handoff (primary action 초안 열고 점검 결과 확인; the exact version, never a newer or different one; 확인 필요 only from available assessment data; document body and assessment immediately accessible). Document-first layout with contextual header, collapsible review panel, independent scrolling, navigation back, responsive behaviour; one workspace for authors, CRA users and reviewers. Extracted text only, labelled, with the audited DOCX export. Every supported draft and review interaction preserved, with assessment, content review, formal requests, formal decisions and (unimplemented) release kept distinct; material warnings visible before formal approval; no pass/fail reduction; server permissions only; no artificial scroll completion and no claim that opening means reviewing; room for later Judge, finding decisions, revision, comparison, re-review and release without unfinished controls.
+- **Minor polish** applied opportunistically (list below). Then report and pause before Increment 4.
+
+## Corrections and Increment 3 as implemented (2026-12-06)
+
+Local, branch `ui-ux`, developer verified only; not deployed. Details: [Product frontend](../features/product-frontend.md); screenshots C01–C16b (refreshed) and D01–D10 on the [review page](ui-ux-design-discussion-2026-12-06/index.html#stage-c).
+
+**Corrections (before Increment 3).** Small screens with an approval pending get a one-line composer that keeps its text and expands when used; 승인 항목으로 이동 in the card header moves focus to the approval checkbox without changing any state; the paid consent box shows reservation, limits and model; 실행 방식 leads with 시뮬레이션 · 모델 비용 없음 and the amounts are labelled 설정된 비용 한도 (not spending); the action row names the paid model, which the preview's display-only fixture sets to 미리보기 · 유료 실행 불가; the visible digest moved into 기술 정보.
+
+**Polish applied.** Send hint for global 새 대화; 선택 없이 계속; locked server reason under 기술 정보 with 새 대화 시작 as the main button; one fixed next-step sentence after a blocked run's own explanation (no new model call, nothing inferred); conversation list closed initially below 1280 px; a distinct picker icon with wrapping project names; a close button in the mobile navigation drawer. Found and fixed during verification: screen-reader-only labels extended the page, so a jump to a panel section scrolled the whole page and its header away; the shell root now contains them.
+
+**Deviations and decisions taken in implementation (for owner review):**
+- **Opening the workspace reads the text.** The body is shown by default (as approved), so each opening is one audited review view on the server (`review-text`, purpose `review`); `/app` read it only on a button press. Not refetched on window focus.
+- **Header facts without an API change.** Project, site, sharing scope, version number and document id come from the existing project overview and document list; the version shown is always the one in the address.
+- **Confirmations added** for formal approval, sharing and withdrawal; 수정 요청 stays disabled until a reason is written (the server also requires it). The formal review request form appears only with `draft.share` (in `/app` it was always shown and the server refused).
+- **Entry points.** The conversation card and context panel open the new workspace; My Workspace and the review queues still open the `/app` draft page until Increment 4.
+
+## Increment 3 checkpoint and Increment 4 authorization (owner, 2026-12-06)
+
+- **Increment 3 accepted** on the reported developer verification, with its limitations (extracted text, bundle size, remaining browser coverage); incremental implementation acceptance, not final frontend acceptance. Shell, visual identity, Conversation Workspace and the document-first review workspace retained.
+- **Points to keep:** an audited document view stays distinct from content review and formal approval, without repeated view events caused by re-rendering; a project ID in the client route is not evidence of ownership or membership (context comes from authorized records); missing assessment information is never presented as "no issues". An actual material defect gets the smallest justified correction, without a new stabilization cycle.
+- **Increment 4 authorized:** My Workspace (D5, E1) replacing the interim start page, prioritized actions from existing authorized data, migrated global and project review queues with decisions required kept apart from requests made and exact-version links, role-aware content (CRA, PM, Reviewer/QA, Owner/Admin without clinical membership). Then report and pause before Increment 5 (project documents and Company Knowledge).
+
+## Increment 4 as implemented (2026-12-06)
+
+Local, branch `ui-ux`, developer verified only; not deployed. Details: [Product frontend](../features/product-frontend.md#what-exists-as-built); screenshots E01–E10 on the [review page](ui-ux-design-discussion-2026-12-06/index.html#stage-c-4).
+
+**Correction under the Increment 3 points (material defect found).** The Document & Review Workspace took the project name, role and permissions from the address; with a valid draft under another project's address it showed that project's context around the draft (the server still protected the content). It now shows context, and reads the audited text, only after the project's authorized document list contains the exact version, and otherwise shows a not-found notice. Found at the same time: the starting-documents dialog cached a draft-filtered list under the complete document list's key, so after opening it the document page could miss its own draft; filtering now happens on read. The audited text read was checked: one per opening, not repeated on re-render or window focus.
+
+**Decisions taken in implementation (for owner review):**
+- **Action rules.** 내 결정 필요 (canDecide), 수정 요청 (newest of my own requests on that version is changes requested), 필수 내용 확인 필요 (my 20 most recent drafts with a recorded attention flag, unless my newest request on that version was approved); one row per version, group order as listed, newest first; no other ranking. An approved draft drops out of 확인할 일 even though its assessment still flags items (the decision is the human check); its flags stay on the document page.
+- **PM.** "Project review responsibilities" are shown as the open formal reviews of projects whose team the user manages (`project.members`), labelled as coordination; PMs cannot decide formal reviews (server rule unchanged).
+- **Sites.** Shown for action rows from the project's own document list and site records (read-only, one read per project with an action item); no site is guessed.
+- **Composer.** The existing start flow (also used by global 새 대화) in a compact form; with one Mira project it is preselected. Typed text is kept until the conversation exists; a refused first request keeps its text in the opened conversation.
+- **Layout fixes found in verification:** the composer's bottom row now wraps (overlapped at 390 px, also in global 새 대화); the home grid no longer widens with long titles.
+
+## End-of-session checkpoint (owner, 2026-12-06)
+
+- **Increment 4 accepted** on the reported developer verification. Accepted implementation decisions: an approved draft leaves the home action list when the applicable latest formal review request was approved, its required-content flags stay visible on the document page, and formal approval does not establish that every assessment concern was resolved; PM review coordination is shown apart from formal decision authority, from server permissions; site labels come from authorized project document and site records, never guessed; the exact-version project-context validation; the shared document-list cache correction; the audited document view without duplicate events from ordinary re-rendering. No further correction or stabilization cycle.
+- **Paused.** Next UI/UX task: Increment 5 (project documents and Company Knowledge), then Increments 6–7, Stage D acceptance and separately authorized legacy retirement and deployment. Track A (deployment and the SIM-WREN evaluation on `slice-2`) is independent of this migration. Resume points: [handoff](../handoff.md#start-here-checkpoint-2026-12-06-two-tracks-development-paused).

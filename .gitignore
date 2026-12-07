@@ -9,3 +9,6 @@ runs/sim-wren/
 # Local variable files hold credentials (.dev.vars, .dev.vars.<env>, owner files such as .dev.company-dev); only the example is tracked.
 .dev.*
 !.dev.vars.example
+
+# Product frontend build output (npm run app:build)
+frontend/dist/

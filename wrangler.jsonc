@@ -49,6 +49,15 @@
   // Bundle task Skills (markdown) into the Worker as text.
   "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
 
+  // Product frontend (React, built by Vite into frontend/dist; UI/UX branch). Static Assets is used only as a file store: run_worker_first
+  // sends EVERY request to the Worker first, so no asset is ever served around the Worker's routing, CSP and headers; the Worker reads files
+  // through the ASSETS binding for /app-next/* only (src/product/static.ts). html_handling "none": no implicit redirects or index rewriting.
+  // The build runs before wrangler dev / deploy / --dry-run. Not a new Cloudflare resource.
+  // "assets" is set per environment, never here: Wrangler environments INHERIT a top-level "assets", which would publish /app-next in every
+  // environment, including ones whose Access application does not cover it (integration 2026-12-07). Without an ASSETS binding the Worker
+  // does not serve /app-next at all (serveProductNext returns nothing).
+  "build": { "command": "npm run app:build" },
+
   "vars": {
     // "echo" = harness smoke adapter, no model, no credentials (default).
     // "claude" = real Claude Code. Also requires MIRA_PAID_EXECUTION=true and AI Gateway secrets (CLOUDFLARE_ACCOUNT_ID, AI_GATEWAY_ID, AI_GATEWAY_TOKEN; BYOK key stored in the gateway) or a direct ANTHROPIC_API_KEY.
@@ -101,6 +110,7 @@
       "ai": { "binding": "AI" },
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
+      "assets": { "directory": "./frontend/dist", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
       "vars": {
         "MIRA_RUNTIME": "echo",
         "MIRA_PAID_EXECUTION": "false",
@@ -125,6 +135,8 @@
     // in the file itself, because the first deploy is a direct `wrangler deploy --env company-dev` (scripts/mode.mjs is fixed to env.dev).
     // Hostname: mira-company-dev.miraculuscs.workers.dev only (no route, no custom domain, no preview URLs). The Access application
     // "Mira Company Dev" covers /app, /app/*, /api/app and /api/app/*; Studio and admin routes keep their bearer tokens.
+    // No "assets" (React /app-next) here on purpose: add it only after the Access application also covers /app-next and /app-next/*, and
+    // that has been verified, as its own authorized step.
     "company-dev": {
       "account_id": "3f56ec3309aa3e1dc475e4d21acd334a",
       "name": "mira-company-dev",
