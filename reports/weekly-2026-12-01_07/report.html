@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Mira 2.0 주간 진행 보고 (2026-12-01 ~ 12-07)</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  body { font-family: "Malgun Gothic", "맑은 고딕", sans-serif; font-size: 10pt; line-height: 1.55; color: #1f2328; }
+  h1 { font-size: 18pt; margin: 0 0 4px; }
+  .sub { color: #57606a; margin-bottom: 14px; }
+  h2 { font-size: 13.5pt; border-bottom: 2px solid #2f5d8a; padding-bottom: 3px; margin: 22px 0 8px; color: #2f5d8a; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12px 0 4px; page-break-after: avoid; }
+  .day { page-break-before: always; }
+  .day:first-of-type { page-break-before: auto; }
+  ul { margin: 3px 0 6px; padding-left: 20px; }
+  li { margin: 1px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.2pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #c9d1d9; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #eef3f8; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .box { background: #f6f8fa; border-left: 4px solid #2f5d8a; padding: 8px 12px; margin: 8px 0; }
+  .warn { background: #fff8e6; border-left: 4px solid #d4a017; padding: 8px 12px; margin: 8px 0; }
+  code { font-family: Consolas, monospace; font-size: 8.8pt; background: #f0f2f4; padding: 0 3px; border-radius: 3px; }
+  .tag { display: inline-block; font-size: 8.5pt; padding: 0 6px; border-radius: 8px; background: #dfe9f3; color: #2f5d8a; margin-left: 4px; font-weight: normal; }
+  .tag.partial { background: #fff1cc; color: #8a6100; }
+  .tag.fail { background: #fde2e1; color: #a1260d; }
+</style>
+</head>
+<body>
+
+<h1>Mira 2.0 주간 진행 보고</h1>
+<div class="sub">기간: 2026-12-01 (화) ~ 2026-12-07 (월) · 출처: <code>docs/daily/2026-12-01.md</code> ~ <code>2026-12-07.md</code> · 작성일: 2026-12-07</div>
+
+<h2>1. 주간 요약</h2>
+<div class="box">
+이번 주 Mira는 <b>Core System 평가 단계(S1~S4)를 마치고 Product Foundation 개발로 넘어갔습니다</b>. 신규 React 프론트엔드를 완성했고, 회사 Cloudflare 환경에서 <b>첫 실가동 엔드투엔드 문서 생성</b>에 성공했습니다. 주말(12-07)에는 SIM-WREN Round 1 실평가를 실행했고, 원본 증거를 보존했습니다. 공식 루브릭 채점은 아직 끝나지 않았습니다.
+</div>
+
+<table>
+<tr><th style="width:13%">일자</th><th>핵심 내용</th><th class="num" style="width:13%">모델 비용(추정)</th></tr>
+<tr><td>12-01 (화)</td><td>플랫폼 보정 종결. Task A에서 Luna/Sol을 비교하고 블라인드 평가를 실시함. Mira Sol은 최소 임상 수용 기준을 충족했으나, 범용 AI 대비 우위는 없음</td><td class="num">$1.365084</td></tr>
+<tr><td>12-02 (수)</td><td>소유자 결정 1~6. Direct Evidence 01과 Standalone Review 01 실험을 실행함. ADR-50/51 기록, S0 Think 기준선 측정, S1 구현·배포</td><td class="num">$1.613342</td></tr>
+<tr><td>12-03 (목)</td><td>S1·S2를 조건부로 종결. S3 구현 후 echo 배포. Prebuilt 이미지 도입으로 컨테이너 기동 시간이 58–139초에서 14–18초로 줄어듦</td><td class="num">$0.880697</td></tr>
+<tr><td>12-04 (금)</td><td>S3 종결. Knowledge Stage 1은 채택 기준 미달이었고, S4에서 Company Knowledge를 Judge 경로에 한해 채택함. Core System 준비성 검토 종결, Product Foundation Slice 1 구현</td><td class="num">$3.807321</td></tr>
+<tr><td>12-05 (토)</td><td>Slice 1 종결(독립 검증 PASS). Slice 2 증분 1~2와 에이전트 기반 지식 탐색(ADR-70) 구현. SIM-WREN 평가 자료를 준비하고 동결함</td><td class="num">$0</td></tr>
+<tr><td>12-06 (일)</td><td>UI/UX 트랙에서 React 프론트엔드 Stage A·B·C(Increment 1~4) 진행</td><td class="num">$0</td></tr>
+<tr><td>12-07 (월)</td><td>회사 환경 구축. 프론트엔드를 <code>/app</code>으로 통합(Stage D 종결). Sol 스모크 테스트는 1차 실패, 2차 성공. SIM-WREN Round 1 실행</td><td class="num">$0.199882*</td></tr>
+<tr><th colspan="2">합계(원장 추정치, 제공자 실청구 미확인)</th><th class="num">$7.866326</th></tr>
+</table>
+<div style="font-size:8.8pt;color:#57606a">* 12-07 SIM-WREN Writer 비용은 소유자 Product 화면에만 표시되고 원장에는 아직 기록되지 않아 합계에서 제외했습니다. 컨테이너 컴퓨트 비용도 포함하지 않았습니다.</div>
+
+<h3>주요 의사결정 기록(ADR)</h3>
+<ul>
+  <li>ADR-43 ~ ADR-48 (12-01), ADR-49 ~ ADR-51 (12-02), ADR-52 ~ ADR-55 (12-03~04), ADR-56 ~ ADR-61 (12-04), ADR-65 ~ ADR-70 (12-05), ADR-71 (12-06), ADR-72 ~ ADR-76 (12-07)</li>
+  <li>12-07에 ADR을 결정별 개별 파일로 분리했습니다(<code>docs/decisions/</code>).</li>
+</ul>
+
+<div class="warn">
+<b>이번 주 결과로 아직 입증되지 않은 것</b>
+<ul>
+  <li>Mira가 범용 AI 직접 사용보다 문서 품질이 우수하다는 점. 12-01 Task A에서 범용 AI arm이 두 평가 모두 96점이었습니다.</li>
+  <li>SIM-WREN 봉인 루브릭 통과 여부와 생성 서한의 임상적 정확성</li>
+  <li>단일 실가동 실행을 넘어서는 신뢰성, 그리고 실제 임상 데이터·운영 환경에서의 사용</li>
+</ul>
+모든 유료 실행은 합성 데이터 기반의 제한된 시연이며, 독립적인 임상 검증은 아닙니다.
+</div>
+
+<!-- ===================== 12-01 ===================== -->
+<div class="day">
+<h2>2. 12월 1일 (화) — 플랫폼 보정 종결 및 Task A 비교 평가</h2>
+
+<h3>요약</h3>
+<p>플랫폼 보정을 마무리하고, GPT-6-Luna 기반 Mira와 GPT-6.2-Sol 기반 Mira를 Task A로 처음 비교했습니다. 독립 평가자 두 명(Grok, GPT)이 네 arm(Mira Luna, Mira Sol, 독립 Claude, 독립 GPT)을 블라인드로 채점했습니다.</p>
+<table>
+<tr><th>Arm</th><th class="num">Grok</th><th class="num">GPT</th><th>최소 임상 수용 기준</th></tr>
+<tr><td>Mira Sol</td><td class="num">96</td><td class="num">84</td><td>두 평가 모두 충족</td></tr>
+<tr><td>Mira Luna</td><td class="num">61</td><td class="num">40</td><td>두 평가 모두 미충족</td></tr>
+<tr><td>범용 AI 직접 사용(Claude / GPT)</td><td class="num">96</td><td class="num">96</td><td>충족</td></tr>
+</table>
+<p>→ Mira가 범용 AI를 직접 쓰는 것보다 문서 품질이 낫다는 결과는 나오지 않았습니다.</p>
+
+<h3>완료 사항</h3>
+<ul>
+  <li><b>SIM-KESTREL 응답 복구 및 실행 경계 수정:</b> 5,057자 분량의 brief 응답 전체를 모델 호출 없이 echo에서 복구했습니다. F2(reader 회계, 실행 경계, deadline race)와 F4(Writer 승인 fail-closed)는 <code>02e1f87</code>에서 독립 검증을 거쳐 종결했습니다(ADR-43, ADR-44).</li>
+  <li><b>비교 평가 기반 마련:</b> Think 턴당 production proposal을 최대 3개까지 허용했습니다(ADR-45). 주 모델을 Luna/Sol 중에서 설정할 수 있게 하고, 모델별 예약(reservation)을 적용했습니다(ADR-46). Sol 호환성 스모크는 통과했습니다(호출 1회, $0.005226).</li>
+  <li><b>Task A 1차 시도:</b> 두 arm 모두 호출당 입력 상한(추정 48,000 토큰)에 걸려 Writer가 실행되지 않았습니다. 추정치가 제공자 보고값의 2.2~2.7배로 과대 산정되는 것을 확인했고, 소유자 승인을 받아 공용 확장 상한을 80,000으로 올렸습니다(<code>37787f6</code>).</li>
+  <li><b>Task A 비교 2차:</b> Luna는 두 산출물을 proposal 하나로 묶었고, Writer가 DOCX 3개를 생성했습니다. Sol은 과제를 proposal 두 개로 스스로 분해해 각각 별도 템플릿을 적용했고, 두 문서 모두 구조 검증을 통과했습니다.</li>
+  <li><b>템플릿 연결 결함 확인:</b> Writer 검증이 모든 산출물에 실행의 첫 번째 템플릿만 적용하는 결함을 확인했습니다. 수정은 산출물별 명시적 출력 계약을 도입할 때로 미뤘습니다.</li>
+</ul>
+
+<h3>비용</h3>
+<table>
+<tr><th>항목</th><th class="num">Think</th><th class="num">Writer</th><th class="num">합계</th></tr>
+<tr><td>Task A 비교 2차, Luna</td><td class="num">$0.004906</td><td class="num">$0.507242</td><td class="num">$0.512148</td></tr>
+<tr><td>Task A 비교 2차, Sol</td><td class="num">$0.08959</td><td class="num">$0.677715</td><td class="num">$0.767305</td></tr>
+<tr><td>Task A 1차 시도</td><td class="num">$0.080405</td><td class="num">—</td><td class="num">$0.080405</td></tr>
+<tr><td>Sol 스모크</td><td class="num">$0.005226</td><td class="num">—</td><td class="num">$0.005226</td></tr>
+</table>
+
+<h3>후속 방향</h3>
+<ul>
+  <li>개선 우선순위(ADR-47): P0-A 근거 접근성 → P0-B 생성 후 의미 검토 → P1 명시적 출력 계약 → P2 모델 선택 → P3 표현 품질</li>
+  <li>소유자 제안(ADR-48, 설계만 해당): 사용자 근거는 원본 그대로 Writer에 전달하고, Think는 탐색·맥락·계획·위임·검토 역할로 재정의합니다. 코드 점검 결과 현재 구조로는 이 분리가 불가능하다는 것을 확인했고, 실험 3건을 별도 승인 대상으로 제안했습니다.</li>
+</ul>
+</div>
+
+<!-- ===================== 12-02 ===================== -->
+<div class="day">
+<h2>3. 12월 2일 (수) — 소유자 결정, 실험 1·2, S0·S1</h2>
+
+<h3>요약</h3>
+<p>소유자가 결정 1~6과 제품 순서(A 품질 동등성 → C 문서 검토 → B 프로젝트 인텔리전스)를 확정했습니다(ADR-49). 승인된 실험 2건을 실행했고 모두 Execution PASS였습니다. 실행 3건 모두 모든 게이트를 통과했고, 재시도는 없었습니다.</p>
+
+<h3>실험 결과</h3>
+<ul>
+  <li><b>실험 1 — Direct Evidence 01</b> (Writer 2회 실행). 블라인드 평가 후 매핑을 공개했습니다(Arm-H: 기존 Sol 초안, Arm-R: Direct Evidence).
+    <ul>
+      <li>Grok 96/96(둘 다 충족), GPT 66/78(둘 다 미충족, S1-03과 A2가 0점)</li>
+      <li>Direct Evidence 초안에서는 근거 접근 오류('not supplied' 주장, Ortega, 15일 간격)가 사라졌습니다.</li>
+      <li>동일한 Sol 초안에 대한 GPT 점수가 84(충족)에서 66(미충족)으로 바뀌었습니다. 수용 여부는 소유자 판정을 기다리고 있습니다.</li>
+    </ul></li>
+  <li><b>실험 2 — Standalone Review 01:</b> 검토 역량 PASS, 전체는 조건부 수용입니다. 두 평가자 모두 핵심 결함 4/4(J-01 포함)를 탐지했고, 영향이 큰 오탐은 없었습니다.</li>
+</ul>
+
+<h3>방향 및 계획</h3>
+<ul>
+  <li><b>ADR-50 (Native Capability First)</b>: 역량 기반 아키텍처 원칙을 AGENTS.md와 아키텍처 개요에 반영했습니다.</li>
+  <li><b>Mira 2.0 구현 제안서</b>를 원칙적으로 수용했습니다(D1~D10). 첫 마일스톤은 S1 "업로드 문서 검토"입니다.</li>
+  <li><b>ADR-51</b>: 통합 역량 방향, Think Consultation 후보, Clinical Intelligence 워크스트림을 기록했습니다.</li>
+</ul>
+
+<h3>S0 · S1</h3>
+<ul>
+  <li><b>S0 Think 기준선:</b> envelope 3개, 6턴, $0.0114. 근거 접근 실패는 없었고, 완결성·종합에서 격차가 있었습니다. 조건부로 수용했습니다.</li>
+  <li><b>S1 Standalone 문서 검토:</b> 구현 후 코드 리뷰를 거쳐 F1~F10을 수정했습니다. echo에 배포했고 소유자 수용을 통과했습니다. 유료 SIM-LINDEN 검토는 기술적으로 통과했고, 독립 의미 평가(ChatGPT)는 차단 사항 없이 조건부 수용이었습니다.</li>
+</ul>
+
+<h3>비용</h3>
+<table>
+<tr><th>항목</th><th class="num">원장 추정</th><th class="num">CLI 보고(Claude)</th></tr>
+<tr><td>실험 1 (Writer 2회)</td><td class="num">$0.992389</td><td class="num">$0.900274</td></tr>
+<tr><td>실험 2 (검토)</td><td class="num">$0.487160</td><td class="num">$0.435051</td></tr>
+<tr><td>SIM-LINDEN 유료 검토</td><td class="num">$0.122369</td><td class="num">$0.100283</td></tr>
+<tr><td>S0 Think (Luna 6턴)</td><td class="num">$0.011424</td><td class="num">—</td></tr>
+<tr><th>합계</th><th class="num">$1.613342</th><th class="num">—</th></tr>
+</table>
+<p><b>제약:</b> 한 arm의 본문에 Mira가 언급되어 블라인드가 부분적으로 깨졌습니다(승인에 따라 가리지 않음). 실험 2의 문서는 실험 1의 한 arm과 바이트 단위로 같으므로 두 평가는 분리해서 다뤄야 합니다.</p>
+</div>
+
+<!-- ===================== 12-03 ===================== -->
+<div class="day">
+<h2>4. 12월 3일 (목) — S1·S2 종결, S3 구현, Prebuilt 이미지</h2>
+
+<h3>S1 조건부 종결 <span class="tag">완료</span></h3>
+<ul>
+  <li>유료 SIM-ALDER 검토($0.161906)는 기술 수용 PASS였습니다(페이지 이미지 4장, 계약 완비, 입력 격리).</li>
+  <li>독립 평가(ChatGPT)는 조건부 수용으로, 동결된 기준 10개 중 9개를 충족했습니다. 기준 8(근거 없는 교육 관련 서술을 확정 결함으로 표기)은 미충족이며, 소유자가 미충족을 명시적으로 수용했습니다.</li>
+</ul>
+
+<h3>S2 승인·수정·재검토 <span class="tag">조건부 종결</span></h3>
+<ul>
+  <li>업로드 문서 수정, findings digest에 묶인 finding별 결정, 위치 단위 승인, 종결 및 독립 재검토를 구현했습니다(<code>5f3b18d</code>). 코드 리뷰 결과 CR-1~CR-3은 수정했고 CR-4~CR-7은 처분을 정해 수용했습니다(ADR-52).</li>
+  <li>유료 평가 5회(S2-A: 초기 검토·수정·종결 재검토 / S2-B: 초기 검토·수정)를 실행했고, S2-A는 종결 시점에 독립 수용을 받았습니다.</li>
+  <li><b>지시 전달 결함 수정</b>(<code>bfdb9de</code>): 위치가 체크되지 않은 accepted finding에 붙은 지시가 조용히 누락되던 클라이언트 결함을 고쳤습니다. 이제 서버가 위치 없는 지시를 거부하고, 유료 확인은 digest로 묶입니다. <code>test:studio-client</code> 10/10.</li>
+  <li><b>미결:</b> S2-B의 원래 근본 원인은 여전히 밝혀지지 않았습니다. 다음 3개 조건은 통과하지 못한 상태로 이월합니다. ① 원본과 충돌하는 지시를 거부하고 보고 ② 정직한 <code>not_implemented</code> 종결 ③ 유료 독립 재검토. 전체 <code>think-rt</code>는 83/84이며, 실패 1건은 타이밍 flake로 추정됩니다.</li>
+</ul>
+
+<h3>제품 로드맵 정렬 <span class="tag">방향만 확정</span></h3>
+<ul>
+  <li>로드맵 정렬 평가에서 누락된 공통 계약(엔티티 모델, ID·접근, 대화 수명주기, 검증된 프로젝트 기록 등)을 식별했습니다.</li>
+  <li>ADR-53(타깃 엔티티 모델)과 ADR-54(제품 기능은 CRA 사용자가 직접 수용하는 엔드투엔드 방식으로 전달)를 기록했습니다. Company Knowledge Stage 1 J0/J1 프로토콜과 $4.00 예산을 승인했습니다.</li>
+</ul>
+
+<h3>S3 Direct Evidence <span class="tag partial">부분 검증</span></h3>
+<ul>
+  <li>지정 근거, <code>request.md</code> 맥락, 산출물별 정확한 템플릿 바인딩, 예약 감사 기능을 구현했습니다(<code>715b9b2</code>). 로컬 테스트는 모두 통과했습니다(<code>think-rt</code> 85/85, <code>shim</code> 48/48 등).</li>
+  <li>echo에 <code>f849647d</code>로 배포했습니다. 배포 점검은 <code>studio-auth</code> 30/30, <code>studio-e2e</code> 55/55, focused check 22/24입니다(실패 2건은 스크립트 오류).</li>
+</ul>
+
+<h3>개발 루프 · Prebuilt 이미지 <span class="tag">완료</span></h3>
+<ul>
+  <li><code>npm run test:affected</code>(변경 영향 suite 선택 및 병렬 실행)와 <code>test:dev-loop</code>를 도입하고, 실행별 기동 시간을 기록하도록 했습니다.</li>
+  <li><b>Writer/Revision·Judge prebuilt 이미지</b>를 digest로 고정했습니다. Skills digest가 일치하지 않으면 실행 전에 거부합니다. <b>기동 시간이 58–139초에서 14–18초로 줄었고</b>(echo 실행 4회 기준), 소유자가 수용했습니다.</li>
+  <li>최종 코드 리뷰에서 8건(모두 개발 도구·문서 관련)이 나왔고, 이는 다음 날 수정했습니다.</li>
+</ul>
+
+<h3>비용</h3>
+<table>
+<tr><th>항목</th><th class="num">원장 추정</th><th class="num">CLI 보고</th></tr>
+<tr><td>S1 SIM-ALDER</td><td class="num">$0.161906</td><td class="num">$0.138509</td></tr>
+<tr><td>S2-A 초기 검토 / 수정 / 종결 재검토</td><td class="num">$0.474048</td><td class="num">$0.397325</td></tr>
+<tr><td>S2-B 초기 검토 / 수정</td><td class="num">$0.244743</td><td class="num">$0.207058</td></tr>
+<tr><th>합계</th><th class="num">$0.880697</th><th class="num">$0.742893</th></tr>
+</table>
+</div>
+
+<!-- ===================== 12-04 ===================== -->
+<div class="day">
+<h2>5. 12월 4일 (금) — Core System 평가 종결, Product Foundation 착수</h2>
+
+<h3>오전 수정 <span class="tag">완료</span></h3>
+<ul>
+  <li>전날 코드 리뷰 8건을 모두 해결했습니다(<code>b06c496</code>). Prebuilt 이미지는 ADR-55로 기록했습니다.</li>
+  <li>대기 중인 prompt를 소유자가 취소하면 $0로 한 번만 정산되도록 했습니다(<code>7118f01</code>). 스테이징 deadline은 제출 시각 기준 절대값으로 바꿨습니다(<code>4f65bcc</code>).</li>
+</ul>
+
+<h3>S3 <span class="tag">조건부 수용</span></h3>
+<ul>
+  <li>소유자 Studio 수용 1~5단계를 조건부로 수용했습니다.</li>
+  <li>SIM-HERON 유료 검증 결과 총 $0.487984(한도 $2.20)이며, 기계적 기준을 모두 충족했습니다(지정 파일 21개 + <code>request.md</code>, 템플릿 바인딩, DOCX 검증).</li>
+  <li>독립 검토 결과 memo는 Sponsor Quality 검토에 적합했지만, SAE 서한은 onset 날짜를 실질적으로 수정해야 합니다(미수정).</li>
+</ul>
+
+<h3>Company Knowledge Stage 1 (J0/J1) <span class="tag fail">채택 기준 미달</span></h3>
+<ul>
+  <li>4회 실행에 $0.834812(한도 $4.00)를 썼습니다. 도중에 gateway를 Unified Billing으로 전환했습니다(UB-SMOKE $0.102859).</li>
+  <li>독립 평가 결과 근거 있는 절차 결함 탐지는 J1 4/4, J0 0/4였습니다. 다만 거짓 확정 결함이 있어 채택하지 못했습니다.</li>
+  <li>후속 조치(ADR-56)로 C3 소스별 역할과 요소 단위 검증을 구현했고, 이미지를 재빌드해 echo <code>c0ac4e8f</code>에 배포했습니다.</li>
+</ul>
+
+<h3>S4 통합 평가 <span class="tag partial">Judge 경로만 채택, 전체 수용 보류</span></h3>
+<ul>
+  <li>승인된 모든 단계(E1–E2, T1–T2, L1–L15)를 재시도 없이 실행했습니다. 비용은 $2.381666(한도 $9.30)입니다.</li>
+  <li>Company Knowledge 사용 시 4/4, 대조군 0/4였고 모든 비교에서 거짓 확정이 더 적었습니다. 그래서 <b>업로드 문서 Judge 경로에 한해 채택</b>했습니다(ADR-57).</li>
+  <li>VEILWATER 회신 경로 누락과 DUSKMARSH 선택 요건 미충족 때문에 전체 수용은 보류했습니다.</li>
+</ul>
+
+<h3>Core System 준비성 검토 <span class="tag">종결</span></h3>
+<ul>
+  <li>F1(시작 전 취소 race), F2(요소가 거부권처럼 작동), F3(수정 바인딩 미표시)를 수정했고 독립 검증을 마쳤습니다. echo <code>0e3ae6b9</code>에 배포했습니다.</li>
+  <li>합성·내부 데이터에 한해 개발을 승인받았습니다.</li>
+</ul>
+
+<h3>Product Foundation Slice 1 <span class="tag partial">로컬 구현</span></h3>
+<ul>
+  <li>계획을 승인받았습니다(ADR-58). IRB Watch 방향(ADR-59)과 계정 이식성 제약(ADR-60)을 기록했습니다.</li>
+  <li>Slice 1(<code>c6d22d4</code>) 구현 범위: Cloudflare Access 로그인과 초대, 조직별 SQLite, 역할·사이트·배정, 불변 문서 레지스트리, 비공개 대화, 역할별 실행 정책, 개인 파생 초안과 감사된 내보내기, 사용량·감사, <code>/app</code> 페이지</li>
+  <li>안전한 업데이트 요건(ADR-61, 소유자 수용)을 정했고, 수용 전 수정(<code>f4d29b8</code>)을 반영했습니다. 로컬 테스트: <code>test:product</code> 24/24, <code>shim</code> 72/72, <code>think-rt</code> 85/85</li>
+</ul>
+
+<h3>비용</h3>
+<table>
+<tr><th>항목</th><th class="num">원장 추정</th></tr>
+<tr><td>S3 SIM-HERON (Think, memo, letter)</td><td class="num">$0.487984</td></tr>
+<tr><td>Knowledge Stage 1</td><td class="num">$0.834812</td></tr>
+<tr><td>Unified Billing 스모크</td><td class="num">$0.102859</td></tr>
+<tr><td>S4</td><td class="num">$2.381666</td></tr>
+<tr><th>합계</th><th class="num">$3.807321</th></tr>
+</table>
+</div>
+
+<!-- ===================== 12-05 ===================== -->
+<div class="day">
+<h2>6. 12월 5일 (토) — Slice 1 종결, Slice 2, SIM-WREN 준비</h2>
+
+<h3>Slice 1 종결 <span class="tag">독립 검증 PASS</span></h3>
+<ul>
+  <li>단순화 우선 수정(ADR-65)과 PF-03 결과 경계 수정(ADR-66, ADR-67)을 반영했습니다. <code>1406664</code> 최종 검증에서 PASS를 받았고, finding 19건을 모두 종결했습니다.</li>
+  <li><code>main</code>은 <code>e950981</code>입니다. 회사 <code>product-echo</code> 배포를 준비했습니다(배포는 하지 않음).</li>
+</ul>
+
+<h3>Slice 2 <span class="tag">증분 1·2 완료</span></h3>
+<ul>
+  <li><b>증분 1:</b> Company Knowledge 라이브러리와 로컬 브라우저 미리보기(ADR-68). 오래된 버전 선택은 거부하고, 존재하지 않는 날짜는 차단합니다.</li>
+  <li><b>증분 2:</b> 공식 검토 요청·큐와 사람의 공식 승인(ADR-69). 독립 검증에서 PASS를 받았습니다(<code>73be49c</code>).</li>
+  <li><b>에이전트 기반 지식 탐색 + Product Think 지침(ADR-70)</b> <span class="tag partial">부분 검증</span>: Think가 Project·Company Knowledge를 탐색하고 읽으며, 소스를 버전 출처와 함께 엽니다. 독립 리뷰에서 CONDITIONAL PASS를 받았고, P1·P2를 종결했습니다. 실제 모델로는 아직 실행하지 않았습니다.</li>
+  <li>Product 대화당 Think 요청 한도를 10회로 정했습니다(금액 상한은 그대로).</li>
+</ul>
+
+<h3>기타</h3>
+<ul>
+  <li><b>기능 문서(<code>docs/features/</code>) 도입:</b> 모든 역량의 상태, CRA 워크플로, 프론트엔드 연동, 코드를 정리했습니다.</li>
+  <li><b>독립 제품·아키텍처 평가(Grok, 자문):</b> 현 아키텍처를 유지하고 실용적인 에이전트 지능을 우선하라는 권고였습니다. 이에 따라 순서를 탐색 → Think 지침 → Follow-up Letter 비교 → Judge → 수정 → 출시로 조정했습니다.</li>
+  <li><b>SIM-WREN 평가 준비:</b> 절차, 합성 자료, 독립 자료 검토와 그에 따른 수정을 마쳤습니다. 소유자가 수용해 자료를 동결했습니다. 정답 키는 소유자가 관리하며 에이전트는 접근할 수 없습니다.</li>
+</ul>
+<p><b>비용:</b> 없음(유료 호출·배포 없음)</p>
+</div>
+
+<!-- ===================== 12-06 ===================== -->
+<div class="day">
+<h2>7. 12월 6일 (일) — UI/UX 트랙: 신규 React 프론트엔드</h2>
+<p>Product 개발 트랙(Track A)은 멈춰 둔 상태로, 별도 <code>ui-ux</code> 브랜치(Track B)에서 신규 프론트엔드를 설계·구현했습니다(<code>/app-next</code>).</p>
+
+<h3>진행 단계</h3>
+<table>
+<tr><th style="width:22%">단계</th><th>내용</th><th style="width:20%">상태</th></tr>
+<tr><td>기존 <code>/app</code> 평가</td><td>기준 스크린샷과 평가 보고서, 로컬 검토 페이지</td><td>완료</td></tr>
+<tr><td>Stage A — 기반</td><td>React 19, TypeScript, Vite, Tailwind v4, shadcn/ui(Base UI), React Router, TanStack Query. 브랜드 독립 테마(ADR-71)</td><td>개발자 검증으로 수용</td></tr>
+<tr><td>Stage B — 설계 결정</td><td>D1~D9, E1: 내비게이션, 대화 워크스페이스, 문서 중심 검토, 실행 지향 홈, 용어, 테마, 이전 순서</td><td>소유자 승인</td></tr>
+<tr><td>Increment 1·2</td><td>테마 토큰, 자체 호스팅 Pretendard, 사이드바 셸, 단계별 문서 생성을 포함한 대화 워크스페이스(브라우저 점검 63개)</td><td>독립 디자인 리뷰에서 디자인 기준선으로 수용</td></tr>
+<tr><td>Increment 3</td><td>문서·검토 워크스페이스, 초안에서 검토로 넘기기</td><td>증분 구현으로 수용</td></tr>
+<tr><td>Increment 4</td><td>My Workspace, 검토 큐</td><td>개발자 검증으로 수용</td></tr>
+</table>
+<p><b>검증(<code>25028b2</code>):</b> <code>app:browser-check</code> 119/119, <code>test:product</code> 62/62, 타입 체크, <code>npm run check</code></p>
+<p><b>남은 제약:</b> 초안이 DOCX를 그대로 렌더링하지 않고 추출 텍스트로 표시됨, 홈에 실행 중·차단 상태 집계 없음, 블라인드 초안 브라우저 검증 미완료, 레거시 화면 잔존, Vite 번들 크기 경고</p>
+<p><b>비용:</b> 없음</p>
+</div>
+
+<!-- ===================== 12-07 ===================== -->
+<div class="day">
+<h2>8. 12월 7일 (월) — 회사 환경 첫 실가동, SIM-WREN Round 1</h2>
+
+<h3>회사 환경 및 Product echo 배포 <span class="tag">완료</span></h3>
+<ul>
+  <li>환경별로 Cloudflare 계정을 고정하고 company-dev를 fail-closed로 설정했습니다. 레지스트리 이미지, R2, secrets, 호스트명, Access도 구성했습니다.</li>
+  <li><code>mira-company-dev</code>에 <code>product-echo</code>를 처음 배포하고 Miraculus 조직을 bootstrap했습니다. 초대 게이트도 재설계해 배포했습니다.</li>
+</ul>
+
+<h3>브랜치 통합 · 프론트엔드 <span class="tag">완료</span></h3>
+<ul>
+  <li><code>ui-ux</code>를 병합해 <code>slice-2</code>를 단일 활성 브랜치로 만들었습니다.</li>
+  <li>Increment 5(프로젝트 문서, Company Knowledge), 6(팀, 사이트, 관리), 7(프로젝트 개요, 환영 게이트)을 완료했습니다.</li>
+  <li><b>Stage D:</b> 첫 리뷰는 NO-GO였습니다. 이후 수정(SD-01~05)과 렌더링 초안 미리보기(OWN-01)를 반영했고, 남은 사항은 소유자가 비례적으로 수용했습니다(ADR-72, ADR-73).</li>
+  <li>React 프론트엔드를 <code>/app</code>의 유일한 프론트엔드로 전환하고 레거시 페이지를 폐기했습니다(<code>7ee0ce9c</code>). 소유자 브라우저 점검을 통과했습니다.</li>
+</ul>
+
+<h3>실가동 런타임 준비 <span class="tag">완료</span></h3>
+<ul>
+  <li>회사 환경 모드 전환(<code>--env company-dev --profile company</code>, fail-closed, <code>--dry-run</code>) 기능을 추가했습니다.</li>
+  <li>Think에 Cloudflare Unified Billing을 적용하고, Think 모델을 GPT-6.2 Sol로 명시하도록 했습니다(ADR-74).</li>
+</ul>
+
+<h3>Sol 스모크 테스트</h3>
+<ul>
+  <li><b>1차 <span class="tag fail">실패</span>:</b> proposal 저장 후 이어지는 요청이 디스패치 전에 거부됐습니다(<code>input too large (about 32743 tokens; limit 32000)</code>). $0.063216에 outcome <code>error</code>로 정산됐고, Writer는 실행되지 않았습니다. Gateway 요청은 모두 HTTP 200이었습니다. 원인은 Mira의 32,000 토큰 입력 승인 제한으로 확인했습니다. 이 과정에서 Writer를 막을 수 있는 case 예산 설정 결함도 함께 발견했습니다.</li>
+  <li><b>조치:</b> Sol 표준 워크스페이스를 호출당 추정 입력 128,000 토큰으로 상향했습니다. 16단계와 120초 제한은 유지했습니다(ADR-75).</li>
+  <li><b>2차 <span class="tag">성공</span>:</b> 실제 Sol 탐색·읽기 → proposal → 명시적 승인 → (시뮬레이션) Writer → 게시 → PDF 미리보기·텍스트 보기·내보내기·사용량·감사까지 엔드투엔드로 동작했고, 소유자가 수용했습니다. Think 비용은 $0.046873입니다.</li>
+  <li><b>한글 DOCX 수정(ADR-76):</b> Word에서 한글이 네모 글리프로 보이던 문제를 East Asian 폰트 고정으로 해결했습니다. 소유자가 Word에서 확인했습니다.</li>
+</ul>
+
+<h3>SIM-WREN Round 1 <span class="tag partial">실행 성공, 공식 채점 미완료</span></h3>
+<ul>
+  <li><code>product-live</code>(<code>e2d878f6</code>)를 활성화하고 Sol Think와 유료 Sonnet 5.5 Writer로 실행했습니다(실험 <code>wren-eval-1</code>). Think 비용은 $0.089793이며, DOCX 초안과 3쪽 PDF를 게시했습니다.</li>
+  <li>두 파일은 SHA-256과 함께 읽기 전용으로 보존했습니다. 이후 company-dev를 <code>product-echo</code>(<code>42cf4aba</code>)로 되돌렸습니다.</li>
+  <li><b>Claude Opus와의 정성 비교(소유자, 예비):</b>
+    <ul>
+      <li>Mira가 나은 점: 자동 소스 탐색, '보고됨'과 '검증·완료됨'의 구분, 시간에 따른 버전과 출처 관리</li>
+      <li>Opus가 나은 점: 방문 요약의 깊이, 실행 가능한 세부사항, 보고 의무 명시, 표 레이아웃</li>
+      <li>Opus는 CRA에게 escalation을 지시하면서 동시에 이미 완료된 것처럼 서술하는 오류가 있었습니다.</li>
+      <li>이 비교만으로는 아키텍처 효과와 Writer 모델 차이를 분리할 수 없습니다.</li>
+    </ul></li>
+</ul>
+
+<h3>확인된 미해결 이슈(기록만 하고 수정하지 않음)</h3>
+<ul>
+  <li><b>Content Assessment:</b> 6개 그룹에서 보이는 내용을 '찾을 수 없음'으로 보고했습니다. 이 중 1건은 축자 일치 위음성으로 확인했습니다.</li>
+  <li><b>Writer 완성도:</b> 이해한 사실이 서한에 충분히 반영되지 않았습니다(방문 요약, 보고 의무, 조치 책임, 실행 지침).</li>
+  <li><b>DOCX 레이아웃:</b> 표 행이 페이지를 넘어가며 잘리고 머리글이 반복되지 않습니다. 식별자와 날짜가 단어 중간에서 줄바꿈되고, DOCX와 LibreOffice 렌더링 결과가 다릅니다.</li>
+</ul>
+
+<h3>비용</h3>
+<table>
+<tr><th>항목</th><th class="num">Think 원장</th></tr>
+<tr><td>1차 스모크(outcome <code>error</code>)</td><td class="num">$0.063216</td></tr>
+<tr><td>2차 스모크(Writer 시뮬레이션, $0)</td><td class="num">$0.046873</td></tr>
+<tr><td>SIM-WREN Round 1 (Writer 비용 미기록)</td><td class="num">$0.089793</td></tr>
+<tr><th>합계</th><th class="num">$0.199882</th></tr>
+</table>
+</div>
+
+<h2>9. 현재 상태 및 다음 단계</h2>
+<h3>현재 상태 (12-07 종료 시점)</h3>
+<ul>
+  <li><b>저장소:</b> <code>slice-2</code>가 단일 활성 브랜치입니다(로컬, 미푸시). <code>main</code>은 그대로입니다.</li>
+  <li><b>company-dev:</b> <code>product-echo</code>(<code>42cf4aba</code>) 100%로 운영 중이며, Think·유료 실행·reader·proposal 도구는 꺼져 있습니다. 활성·미정산·비용 미확인 실행은 없습니다.</li>
+  <li><b>mira-dev:</b> echo <code>0e3ae6b9</code></li>
+  <li><b>정답 키:</b> 소유자가 보관하며, 접근하지 않았습니다.</li>
+</ul>
+
+<h3>소유자 대기 사항</h3>
+<ul>
+  <li>SIM-WREN Product 화면 증거(식별자, 소스 추적, 소요 시간, Writer 비용, 개입 내역)</li>
+  <li>proposal, Writer 메모, 자동 평가의 원본 그대로의 내보내기</li>
+  <li>봉인된 루브릭에 따른 공식 채점</li>
+</ul>
+
+<h3>다음 세션 제안 (미승인)</h3>
+<ol>
+  <li>Round 1 결과를 기준으로 기존 Think·Writer 스킬, 프롬프트, 과제 계약 점검</li>
+  <li>스킬을 작은 단계로 개선하고, Content Assessment 근본 원인을 최소 범위로 수정</li>
+  <li>별도 승인을 받아 재평가</li>
+</ol>
+<p style="font-size:9pt;color:#57606a">추가 배포, 유료 실행, 실제 임상 데이터 사용, 운영 사용은 모두 별도의 소유자 승인이 필요합니다.</p>
+
+</body>
+</html>
