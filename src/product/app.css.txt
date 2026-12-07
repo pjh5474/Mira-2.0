@@ -30,3 +30,64 @@ table { width:100%; border-collapse:collapse; font-size:14px; } th, td { text-al
 .err { color:var(--bad); } .muted { color:var(--muted); font-size:13px; }
 .text { white-space:pre-wrap; overflow-wrap:anywhere; }
 .split { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:900px) { .split { grid-template-columns:1fr; } }
+
+/* ---- Welcome / invitation gate (full screen, no sidebar). Palette follows the UI/UX redesign tokens. ---- */
+#shell.gate-shell { display:block; }
+.gate { --g-bg:#f7f8fb; --g-card:#ffffffd9; --g-line:#e3e7ee; --g-fg:#1c2230; --g-muted:#647087; --g-primary:#2f5596; --g-primary-2:#4a76c4; --g-soft:#eef3fb; --g-ok:#1f7a4d;
+  position:relative; min-height:100vh; max-width:none; padding:56px 20px 40px; display:flex; justify-content:center; align-items:flex-start;
+  background:var(--g-bg); color:var(--g-fg); overflow:hidden; }
+@media (prefers-color-scheme: dark) { .gate { --g-bg:#11151c; --g-card:#1a2029e0; --g-line:#2b3341; --g-fg:#e8ecf2; --g-muted:#9aa6b8; --g-primary:#6f9ae6; --g-primary-2:#8fb2f0; --g-soft:#1d2738; --g-ok:#6fd19c; } }
+.gate-glow { position:absolute; inset:-30% -10% auto -10%; height:620px; pointer-events:none;
+  background: radial-gradient(40% 50% at 25% 40%, #4a76c433, transparent 70%), radial-gradient(35% 45% at 78% 30%, #7c5cd52b, transparent 70%), radial-gradient(30% 40% at 55% 75%, #2fa38a22, transparent 70%);
+  filter:blur(8px); }
+.gate-inner { position:relative; width:100%; max-width:520px; animation:gate-in .5s cubic-bezier(.2,.7,.2,1) both; }
+.gate-brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:19px; letter-spacing:-.01em; margin-bottom:40px; }
+.gate-logo { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; color:#fff; font-weight:800; font-size:17px;
+  background:linear-gradient(135deg, var(--g-primary), #7c5cd5); box-shadow:0 6px 18px -6px #2f559699, inset 0 1px 0 #ffffff40; }
+.gate-title { font-size:28px; line-height:1.25; letter-spacing:-.02em; font-weight:750; margin:0 0 10px; }
+.gate-lead { color:var(--g-muted); font-size:15.5px; margin:0 0 26px; }
+.gate-account { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--g-line); border-radius:14px; background:var(--g-card);
+  backdrop-filter:blur(10px); margin-bottom:18px; }
+.gate-avatar, .gate-org-mark { display:grid; place-items:center; flex:none; border-radius:50%; font-weight:700; color:var(--g-primary); background:var(--g-soft); border:1px solid var(--g-line); }
+.gate-avatar { width:38px; height:38px; }
+.gate-label { font-size:12px; color:var(--g-muted); }
+.gate-email { font-weight:600; word-break:break-all; }
+.gate-list { display:grid; gap:14px; }
+.gate-invite { position:relative; padding:20px; border-radius:18px; background:var(--g-card); border:1px solid var(--g-line); backdrop-filter:blur(10px);
+  box-shadow:0 1px 2px #0000000d, 0 18px 40px -24px #1c223040; transition:transform .2s ease, box-shadow .2s ease; animation:gate-in .5s .08s cubic-bezier(.2,.7,.2,1) both; }
+.gate-invite::before { content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none;
+  background:linear-gradient(135deg, #4a76c466, transparent 40%, #7c5cd544); -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+.gate-invite:hover { transform:translateY(-2px); box-shadow:0 1px 2px #0000000d, 0 24px 48px -24px #1c223055; }
+.gate-invite-head { display:flex; align-items:center; gap:14px; }
+.gate-org-mark { width:46px; height:46px; border-radius:13px; font-size:19px; color:#fff; border:0; background:linear-gradient(135deg, var(--g-primary), var(--g-primary-2)); }
+.gate-org { font-size:18px; font-weight:700; letter-spacing:-.01em; }
+.gate-role { display:inline-block; margin-top:3px; font-size:12px; font-weight:600; padding:2px 9px; border-radius:999px; color:var(--g-primary); background:var(--g-soft); border:1px solid var(--g-line); }
+.gate-role.role-owner { color:#7a4bd1; background:#7c5cd51a; border-color:#7c5cd540; }
+@media (prefers-color-scheme: dark) { .gate-role.role-owner { color:#c3b1ff; background:#7c5cd533; border-color:#7c5cd566; } }
+.gate-inner, .gate-invite, .gate-account { min-width:0; }
+.gate-note { color:var(--g-muted); font-size:14px; margin:14px 0 0; }
+.gate-invite-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:18px; padding-top:16px; border-top:1px dashed var(--g-line); }
+.gate-meta { color:var(--g-muted); font-size:12.5px; }
+.gate button { border-radius:10px; padding:9px 16px; font-weight:600; transition:transform .15s ease, box-shadow .15s ease, background .2s ease; }
+.gate .gate-accept { display:inline-flex; align-items:center; gap:6px; color:#fff; background:linear-gradient(135deg, var(--g-primary), var(--g-primary-2)); box-shadow:0 8px 18px -10px #2f5596cc; }
+.gate .gate-accept:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 12px 22px -10px #2f5596dd; }
+.gate .gate-accept.busy { opacity:.8; cursor:progress; }
+.gate .gate-accept.done { opacity:1; background:var(--g-ok); box-shadow:none; }
+.gate button.secondary { color:var(--g-primary); background:var(--g-card); border:1px solid var(--g-line); }
+.gate button.secondary:hover { border-color:var(--g-primary); }
+.gate-msg:not(:empty) { margin-top:12px; }
+.gate-empty-mark { display:grid; place-items:center; width:56px; height:56px; border-radius:16px; color:var(--g-primary); background:var(--g-soft); border:1px solid var(--g-line); margin-bottom:20px; }
+.gate-empty-mark svg { width:26px; height:26px; }
+.gate-steps { display:grid; gap:8px; margin:4px 0 20px; }
+.gate-step { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--g-muted); }
+.gate-step span { display:grid; place-items:center; flex:none; width:24px; height:24px; border-radius:50%; font-size:12px; font-weight:700; color:var(--g-primary); background:var(--g-soft); }
+.gate-actions { display:flex; gap:10px; }
+.gate-error { padding:12px 14px; border-radius:12px; border:1px solid var(--bad); background:var(--g-card); margin:6px 0 18px; }
+.gate-error .err { margin:0; }
+.gate-foot { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:36px; font-size:12.5px; color:var(--g-muted); }
+.gate-foot svg { width:15px; height:15px; color:var(--g-ok); }
+.gate-foot a { color:var(--g-primary); text-decoration:none; font-weight:600; }
+.gate-foot a:hover { text-decoration:underline; }
+@keyframes gate-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .gate-inner, .gate-invite { animation:none; } .gate-invite, .gate button { transition:none; } }
+@media (max-width:560px) { .gate { padding-top:32px; } .gate-title { font-size:23px; } .gate-invite-foot { flex-direction:column; align-items:stretch; } .gate .gate-accept { justify-content:center; } }

@@ -62,7 +62,7 @@ Site limitation (`SITE_LIMITED`: CRA, Contributor, Viewer) applies when the proj
 | Where (route) | User action | API | Visible to |
 |---|---|---|---|
 | Start-up (`boot`) | Load identity, organizations, invitations | `GET /api/app/me` | everyone signed in |
-| Invitations screen (`invitationsView`, shown when the user has no organization) | "수락" accept an invitation | `POST /api/app/invitations/<orgId>/<invitationId>/accept` | invited user |
+| Welcome gate (`invitationsView` via `gate()`, full screen without sidebar; shown when the user has no organization, and for sign-in or workspace errors) | one card per open invitation (organization, role, what the role can do, validity) with "초대 수락" (progress, done, retry on error); an empty state with the signed-in email and "새로 고침"; "다른 계정으로 로그인" (`/cdn-cgi/access/logout`) | `POST /api/app/invitations/<orgId>/<invitationId>/accept` | invited user |
 | Sidebar organization selector | switch organization (stored in `localStorage` `mira.org`) | reloads `/me` and workspace | members of more than one organization |
 | `#/admin/members` (`membersView`) | list members and pending invitations | `GET /orgs/<org>/members` | `org.members` |
 | | "초대" invite (email, role) | `POST /orgs/<org>/members` | `org.members` |

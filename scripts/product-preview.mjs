@@ -82,7 +82,8 @@ env.MiraDirectory = instances(Directory, sqlStorage);
 env.MiraOrganization = instances(OrganizationStore, sqlStorage);
 
 // ---- synthetic seed: one organization, a project with two sites, a few project documents and Company Knowledge ------------------------
-const USERS = { "owner@preview.test": "Owner", "admin@preview.test": "Admin (manages Company Knowledge)", "pm@preview.test": "PM", "cra@preview.test": "CRA (site 01)", "reviewer@preview.test": "Reviewer/QA (decides formal reviews)" };
+const USERS = { "owner@preview.test": "Owner", "admin@preview.test": "Admin (manages Company Knowledge)", "pm@preview.test": "PM", "cra@preview.test": "CRA (site 01)", "reviewer@preview.test": "Reviewer/QA (decides formal reviews)",
+  "invited@preview.test": "Invited, not yet a member (welcome gate with invitations)", "new@preview.test": "No invitation (welcome gate, empty)" };
 const local = async (method, path, { as, body, raw, bearer } = {}) => {
   const headers = { ...(as ? { "cf-access-jwt-assertion": tokenFor(as) } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...(path.startsWith("/api/app/") && method !== "GET" ? { "x-mira-app": "1" } : {}) };
   let payload;
@@ -106,6 +107,9 @@ async function seed() {
     await accept(email);
     ids[email] = (await local("GET", app("me"), { as: email })).user.id;
   }
+  // The welcome gate: invited@ holds two open invitations (owner of a second organization, member of this one); new@ holds none.
+  await local("POST", "/api/admin/product/orgs", { bearer: ADMIN, body: { name: "Second CRO (preview)", ownerEmail: "invited@preview.test" } });
+  await local("POST", org("members"), { as: "owner@preview.test", body: { email: "invited@preview.test", orgRole: "member" } });
   const { projectId } = await local("POST", org("projects"), { as: "owner@preview.test", body: { name: "SYN-101 Phase II (synthetic)", protocol: "SYN-101-02", pmUserId: ids["pm@preview.test"] } });
   for (const [email, role] of [["cra@preview.test", "cra"], ["reviewer@preview.test", "reviewer"]]) await local("POST", org(`projects/${projectId}/members`), { as: "pm@preview.test", body: { userId: ids[email], role } });
   const s1 = await local("POST", org(`projects/${projectId}/sites`), { as: "pm@preview.test", body: { institutionId: inst.institutionId ?? inst.id, siteNumber: "01" } });

@@ -48,17 +48,86 @@
       h("div", { class: "org" }, state.ws && state.ws.org ? state.ws.org.name : "", " · ", state.me && state.me.user ? state.me.user.email : ""),
       orgs.length > 1 ? h("select", { onchange: (ev) => { state.orgId = ev.target.value; localStorage.setItem("mira.org", state.orgId); boot(); } },
         orgs.map((o) => h("option", { value: o.id, selected: o.id === state.orgId }, o.name))) : null, ...groups);
+    shell.className = "";
     shell.replaceChildren(side, h("main", {}, content));
   }
 
   // ---- views --------------------------------------------------------------------------------------------------------------------------
+  // Welcome / invitation gate: shown to a verified identity that is not yet a member of any organization (and on a sign-in error).
+  // Full-screen, no sidebar. CSS classes only (the CSP allows no inline style); icons are DOM-built SVG.
+  const svg = (tag, attrs, ...kids) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+    for (const kid of kids) el.append(kid);
+    return el;
+  };
+  const icon = (paths) => svg("svg", { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+    ...paths.map((d) => svg("path", { d })));
+  const ICON = {
+    mail: ["M4 6h16v12H4z", "m4 7 8 6 8-6"],
+    check: ["m5 12.5 4.5 4.5L19 7.5"],
+    building: ["M4 21V5l8-2v18", "M12 8h8v13", "M7 9h2M7 13h2M7 17h2M15 12h2M15 16h2", "M2 21h20"],
+    shield: ["M12 3 5 6v6c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6z", "m9 12 2 2 4-4"],
+  };
+  const ROLE_NOTE = {
+    owner: "조직 설정과 구성원, 프로젝트를 관리합니다. 프로젝트 문서는 프로젝트 역할이 있어야 열람할 수 있습니다.",
+    admin: "구성원 초대와 프로젝트 생성을 관리합니다. 프로젝트 문서는 프로젝트 역할이 있어야 열람할 수 있습니다.",
+    member: "배정된 프로젝트와 사이트의 업무에 참여합니다.",
+  };
+  const initial = (s) => (String(s || "?").trim()[0] || "?").toUpperCase();
+  function gate(...content) {
+    shell.className = "gate-shell";
+    shell.replaceChildren(h("main", { class: "gate" },
+      h("div", { class: "gate-glow", "aria-hidden": "true" }),
+      h("div", { class: "gate-inner" },
+        h("div", { class: "gate-brand" }, h("span", { class: "gate-logo", "aria-hidden": "true" }, "M"), h("span", {}, "Mira")),
+        ...content,
+        h("p", { class: "gate-foot" }, icon(ICON.shield), "Cloudflare Access로 확인된 계정입니다 · ",
+          h("a", { href: "/cdn-cgi/access/logout" }, "다른 계정으로 로그인")))));
+  }
+  function account() {
+    const email = state.me && state.me.email;
+    return h("div", { class: "gate-account" }, h("span", { class: "gate-avatar", "aria-hidden": "true" }, initial(email)),
+      h("div", {}, h("div", { class: "gate-label" }, "로그인 계정"), h("div", { class: "gate-email" }, email || "이메일 정보 없음")));
+  }
+  function invitationCard(i) {
+    const btn = h("button", { class: "gate-accept" }, "초대 수락");
+    const msg = h("div", { class: "gate-msg", role: "status" });
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; btn.classList.add("busy"); btn.textContent = "수락하는 중…"; msg.replaceChildren();
+      try {
+        await api("invitations/" + i.orgId + "/" + i.invitationId + "/accept", { method: "POST" });
+        btn.classList.remove("busy"); btn.classList.add("done"); btn.replaceChildren(icon(ICON.check), "수락 완료");
+        setTimeout(boot, 650);
+      } catch (e) { btn.disabled = false; btn.classList.remove("busy"); btn.textContent = "다시 시도"; msg.replaceChildren(errBox(e)); }
+    });
+    return h("article", { class: "gate-invite" },
+      h("div", { class: "gate-invite-head" },
+        h("span", { class: "gate-org-mark", "aria-hidden": "true" }, initial(i.orgName)),
+        h("div", { class: "gate-invite-title" }, h("div", { class: "gate-org" }, i.orgName || "조직"),
+          h("span", { class: "gate-role role-" + i.orgRole }, ROLE[i.orgRole] || i.orgRole))),
+      ROLE_NOTE[i.orgRole] ? h("p", { class: "gate-note" }, ROLE_NOTE[i.orgRole]) : null,
+      h("div", { class: "gate-invite-foot" },
+        h("span", { class: "gate-meta" }, i.expiresAt ? new Date(i.expiresAt).toLocaleDateString("ko-KR", { month: "long", day: "numeric" }) + "까지 유효" : ""), btn),
+      msg);
+  }
   function invitationsView() {
-    const invs = state.me.invitations || [];
-    return h("div", {}, h("h1", {}, "Mira"),
-      h("div", { class: "card" }, h("h2", {}, "초대"),
-        invs.length ? h("table", {}, invs.map((i) => h("tr", {}, h("td", {}, i.orgName), h("td", {}, ROLE[i.orgRole] || i.orgRole),
-          h("td", {}, h("button", { onclick: async (ev) => { ev.target.disabled = true; try { await api("invitations/" + i.orgId + "/" + i.invitationId + "/accept", { method: "POST" }); await boot(); } catch (e) { ev.target.after(errBox(e)); } } }, "수락")))))
-          : h("p", { class: "muted" }, "이 계정(" + (state.me.email || "이메일 없음") + ")으로 받은 초대가 없습니다. 조직 관리자에게 초대를 요청하세요.")));
+    const invs = (state.me && state.me.invitations) || [];
+    if (invs.length) {
+      gate(h("h1", { class: "gate-title" }, "초대가 도착했습니다"),
+        h("p", { class: "gate-lead" }, invs.length === 1 ? "아래 조직에 참여하면 바로 업무 공간이 열립니다." : "참여할 조직의 초대를 수락하세요."),
+        account(), h("div", { class: "gate-list" }, invs.map(invitationCard)));
+    } else {
+      gate(h("div", { class: "gate-empty-mark", "aria-hidden": "true" }, icon(ICON.mail)),
+        h("h1", { class: "gate-title" }, "아직 받은 초대가 없습니다"),
+        h("p", { class: "gate-lead" }, "Mira는 초대를 받은 조직에만 참여할 수 있습니다. 조직 관리자에게 아래 이메일로 초대를 요청하세요."),
+        account(),
+        h("div", { class: "gate-steps" },
+          h("div", { class: "gate-step" }, h("span", {}, "1"), "관리자가 이 이메일로 초대를 보냅니다"),
+          h("div", { class: "gate-step" }, h("span", {}, "2"), "이 페이지를 새로 고치면 초대가 표시됩니다"),
+          h("div", { class: "gate-step" }, h("span", {}, "3"), "초대를 수락하면 업무 공간이 열립니다")),
+        h("div", { class: "gate-actions" }, h("button", { class: "secondary", onclick: () => boot() }, "새로 고침")));
+    }
   }
 
   // ---- formal review (slice 2) -------------------------------------------------------------------------------------------------------
@@ -475,11 +544,16 @@
   }
   async function boot() {
     try { state.me = await api("me"); }
-    catch (e) { shell.replaceChildren(h("main", {}, h("h1", {}, "Mira"), errBox(e))); return; }
-    if (!state.me.user || !state.me.organizations.length) { shell.replaceChildren(h("main", {}, invitationsView())); return; }
+    catch (e) { gate(h("h1", { class: "gate-title" }, "로그인 정보를 확인할 수 없습니다"), h("div", { class: "gate-error" }, errBox(e)),
+      h("div", { class: "gate-actions" }, h("button", { class: "secondary", onclick: () => boot() }, "다시 시도"))); return; }
+    if (!state.me.user || !state.me.organizations.length) { invitationsView(); return; }
     const saved = localStorage.getItem("mira.org");
     state.orgId = state.me.organizations.some((o) => o.id === saved) ? saved : state.me.organizations[0].id;
-    try { state.ws = await api(org("workspace")); } catch (e) { shell.replaceChildren(h("main", {}, h("h1", {}, "Mira"), errBox(e), state.me.invitations.length ? invitationsView() : null)); return; }
+    try { state.ws = await api(org("workspace")); } catch (e) {
+      if (state.me.invitations.length) { invitationsView(); return; }
+      gate(h("h1", { class: "gate-title" }, "업무 공간을 열 수 없습니다"), h("div", { class: "gate-error" }, errBox(e)),
+        h("div", { class: "gate-actions" }, h("button", { class: "secondary", onclick: () => boot() }, "다시 시도"))); return;
+    }
     route();
   }
   window.addEventListener("hashchange", route);
