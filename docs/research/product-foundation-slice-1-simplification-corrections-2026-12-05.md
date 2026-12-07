@@ -5,7 +5,7 @@
 - the owner direction "Simplify Before Correcting".
 
 **Status:**
-- implemented locally ([ADR-65](../decisions.md#adr-65-slice-1-simplification-first-corrections-2026-12-05));
+- implemented locally ([ADR-65](../decisions/adr-065-slice-1-simplification-first-corrections-2026-12-05.md));
 - not deployed and not pushed;
 - independent verification pending;
 - **Slice 1 is not accepted, and no finding is declared closed.**

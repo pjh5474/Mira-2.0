@@ -2,7 +2,7 @@
 
 **Status:** F1, F7 and F8 **implemented and locally verified** (2026-12-03) under the owner's approval with clarifications. §9 records what was built, where it departs from §2–4, and the decisions made without explicit guidance; it governs where it differs from §2–4.
 - **Not authorized:** deployment, live Think, paid execution and push. Paid validation (§7) stays a candidate plan ($2.20: Think plus two Writer runs); the optional Judge run is not approved.
-- **Scope:** F1, F7 and F8 of the [Mira 2.0 proposal](mira-2-implementation-proposal.md#3-feature-assessments), under [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts), [ADR-52](../decisions.md#adr-52-s2-closure-dispositions-execution-gate-classification-and-knowledge-access-direction-owner-decisions-2026-12-03) and [ADR-53](../decisions.md#adr-53-product-design-track-alignment-and-target-entity-model).
+- **Scope:** F1, F7 and F8 of the [Mira 2.0 proposal](mira-2-implementation-proposal.md#3-feature-assessments), under [ADR-49](../decisions/adr-049-owner-decisions-on-evidence-access-document-review-and.md), [ADR-52](../decisions/adr-052-s2-closure-dispositions-execution-gate-classification-and.md) and [ADR-53](../decisions/adr-053-product-design-track-alignment-and-target-entity-model.md).
 - **Code references:** `10050b9`, inspected read-only. The limits were re-read from code rather than taken from the earlier proposal.
 - **Independence:** S3 needs no knowledge-integration change, and Company Knowledge Stage 1 needs no S3 change. Either can be approved alone.
 
@@ -395,7 +395,8 @@ The shared rules are one pure module, `src/studio/output-binding.ts`, used by th
 - **Stalled revision `rev-139543c4-f637-49b0-94c6-c777c1795c25`:** no container was ever created; the run ended `not_started` after 30:00 with the misleading staging error "image ... do not match" (observed image and manifest `null`: nothing to inspect). Settled $0. Evidence: `runs/s3-stall/`. It exposed a cancellation defect (fixed in `7118f01`) and two lifecycle defects (staging deadline restarts; the misleading error), see [limitations](../limitations.md#open-lifecycle-issues-from-the-stalled-revision-recorded-2026-12-04).
 - **Successful retry `rev-6f1df4ed…`:** collected, settled $0; all three outputs show the template and digest with basis `inherited` (letter and action log with their templates, `visit-summary.md` with no template).
 
-Qualification: the container provisioning stall is unexplained and was not reproduced. Real Writer behaviour and the Think-coordinated path remain unverified until the paid validation (§7, not authorized).
+Qualification: the container provisioning stall is unexplained and was not reproduced. Real Writer behaviour and the Think-coordinated path remain unverified until the paid validation (§7, not authorized).
+
 
 ### 9.8 Paid capability validation SIM-HERON and closure (2026-12-04)
 

@@ -5,7 +5,7 @@
 - **Review:** independent review of `f4d29b8` relative to `dcb462d` (overall FAIL). The historical [checkpoint](product-foundation-slice-1-checkpoint-2026-12-04.md) (`ce15dd0`) stays valid as written.
 - **Code commit:** `16e88bf` (code and regressions). The documentation commit follows it.
 - **Cumulative implementation diff:** `git diff dcb462d..16e88bf -- src scripts`; corrections only: `git diff a807e4d..16e88bf`.
-- **Architecture:** unchanged ([ADR-62](../decisions.md#adr-62-slice-1-review-corrections-pf-01pf-11-2026-12-04)).
+- **Architecture:** unchanged ([ADR-62](../decisions/adr-062-slice-1-review-corrections-pf-01pf-11-2026-12-04.md)).
 
 ## Verification summary (local, 2026-12-04)
 

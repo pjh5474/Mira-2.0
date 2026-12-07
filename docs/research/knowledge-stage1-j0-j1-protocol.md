@@ -2,7 +2,7 @@
 
 **Status:** experimental direction **approved** by the owner (2026-12-03): two runs per arm, order J0 → J1 → J1 → J0, $4.00 maximum. This approves the protocol and the budget plan. It does **not** authorize execution. The clarifications in §10 are binding.
 - **Not authorized:** fixture authoring in this repository, uploads on the owner's behalf, and paid execution.
-- **Builds on:** [R-CI follow-ups §5](r-ci-decision-followups.md#5-knowledge-evaluation-procedure-fixture-design-budget-and-decision-criteria-decision-4-planning-only), [ADR-52](../decisions.md#adr-52-s2-closure-dispositions-execution-gate-classification-and-knowledge-access-direction-owner-decisions-2026-12-03) §3–4 and the C1–C5 contracts.
+- **Builds on:** [R-CI follow-ups §5](r-ci-decision-followups.md#5-knowledge-evaluation-procedure-fixture-design-budget-and-decision-criteria-decision-4-planning-only), [ADR-52](../decisions/adr-052-s2-closure-dispositions-execution-gate-classification-and.md) §3–4 and the C1–C5 contracts.
 - **Independent of S3:** it uses only the existing S1 uploaded-document review route, with no code change, so it can run before, during or after S3.
 
 ## 1. Question and arms

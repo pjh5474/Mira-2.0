@@ -915,7 +915,7 @@ Because the server writes a selection document for **every** `/revise` request i
 2. a truthful `not_implemented` closure, and detection of inaccurate reviser claims or unauthorized changes (C-Q6);
 3. a paid independent re-review.
 
-**Next:** [ADR-53](../decisions.md#adr-53-product-design-track-alignment-and-target-entity-model). Two proposals, each approved separately: the [S3 plan](../research/s3-direct-evidence-plan.md) and the [Company Knowledge Stage 1 protocol](../research/knowledge-stage1-j0-j1-protocol.md).
+**Next:** [ADR-53](../decisions/adr-053-product-design-track-alignment-and-target-entity-model.md). Two proposals, each approved separately: the [S3 plan](../research/s3-direct-evidence-plan.md) and the [Company Knowledge Stage 1 protocol](../research/knowledge-stage1-j0-j1-protocol.md).
 
 **Owner decision on §19 (2026-12-03):**
 - The S2 closure with qualifications is accepted. S2 is not reopened, and its historical evidence, verdicts and authorization contract are not modified.

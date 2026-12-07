@@ -52,7 +52,7 @@ npm run test:e1-preservation
 node scripts/think-rt/workspace-preview.mjs --skills
 ```
 
-Run `npm run test:think-rt` after an SDK change. Start the next owner walkthrough with the Skills preview and its new synthetic note. Live Luna requires separate authorization. The original SIM-DAL runbook preserves the reader preflight and closure procedure. Revisit the preflight only when a concrete change or failure warrants it. [Skills owner procedure](experiments/agent-authored-skills-owner-test.md) · [Historical originals procedure](experiments/original-document-owner-test.md#before-any-live-owner-test) · [Earlier verification](decisions.md)
+Run `npm run test:think-rt` after an SDK change. Start the next owner walkthrough with the Skills preview and its new synthetic note. Live Luna requires separate authorization. The original SIM-DAL runbook preserves the reader preflight and closure procedure. Revisit the preflight only when a concrete change or failure warrants it. [Skills owner procedure](experiments/agent-authored-skills-owner-test.md) · [Historical originals procedure](experiments/original-document-owner-test.md#before-any-live-owner-test) · [Earlier verification](decisions/README.md)
 
 ## Dev deploy (done 2026-11-27, owner-authorized, echo only)
 `npx wrangler deploy --env dev` -> worker `mira-dev` (https://mira-dev.warwarsn.workers.dev, every route bearer-authed), R2 `mira-files-dev`, secret `MIRA_API_TOKEN` (env dev). No Docker needed: the managed image is built by the platform. Echo-only test routes: `POST /api/echo/<runId>/{state,stop,wake,rerun}` (refused when `MIRA_RUNTIME=claude`). Client: `scripts/cf-echo-test.mjs`. In Git Bash set `MSYS_NO_PATHCONV=1` when passing `/api/...` paths.

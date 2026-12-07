@@ -1,6 +1,6 @@
 # Direct evidence and context augmentation
 
-Investigation and design only. Recorded 2026-12-01 from an owner direction given at the end-of-day closure. **Nothing here is adopted or authorized.** No code, deployment, paid call or Studio operation follows from this note. It refines ADR-47 P0-A (Evidence Accessibility) and P0-B (Post-production Semantic Review). [ADR-48](../decisions.md#adr-48-proposed-direct-evidence-and-context-augmentation-not-authorized) · [ADR-47](../decisions.md#adr-47-task-a-comparative-outcome-and-improvement-priorities)
+Investigation and design only. Recorded 2026-12-01 from an owner direction given at the end-of-day closure. **Nothing here is adopted or authorized.** No code, deployment, paid call or Studio operation follows from this note. It refines ADR-47 P0-A (Evidence Accessibility) and P0-B (Post-production Semantic Review). [ADR-48](../decisions/adr-048-proposed-direct-evidence-and-context-augmentation-not.md) · [ADR-47](../decisions/adr-047-task-a-comparative-outcome-and-improvement-priorities.md)
 
 ## Owner direction
 

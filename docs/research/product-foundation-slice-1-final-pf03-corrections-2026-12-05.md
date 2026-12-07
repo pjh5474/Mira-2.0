@@ -4,7 +4,7 @@
 - the independent verification of `32488bf` and `c38cdee` (FAIL): eight of the nine remaining findings closed, PF-03 partially closed with two open result paths;
 - the owner direction "Final PF-03 Result Boundary Correction".
 
-**Status:** implemented locally ([ADR-66](../decisions.md#adr-66-final-pf-03-result-boundary-corrections-2026-12-05)); not deployed and not pushed; targeted independent verification pending. **Slice 1 is not accepted, and PF-03 is not declared closed.** The eighteen independently closed findings are unchanged.
+**Status:** implemented locally ([ADR-66](../decisions/adr-066-final-pf-03-result-boundary-corrections-2026-12-05.md)); not deployed and not pushed; targeted independent verification pending. **Slice 1 is not accepted, and PF-03 is not declared closed.** The eighteen independently closed findings are unchanged.
 
 No paid model calls, deployment, push, cloud resource change, Slice 2 work or historical evidence change.
 

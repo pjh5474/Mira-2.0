@@ -179,7 +179,7 @@ Sealed scoring material, expected findings and the calibration record stay outsi
 
 ## 14. Final disposition (owner, 2026-12-04)
 
-Recorded from the owner's acceptance of the independent evaluation and two-evaluator adjudication. The developer-shareable summary is outside the repository (`Mira-S4-Independent-Report-2026-12-04/developer-summary.md`). The owner-only report, answer keys and sealed scoring material were not accessed. Decision record: [ADR-57](../decisions.md#adr-57-s4-final-disposition-core-system-readiness-closure-and-product-foundation-transition-owner-decisions-2026-12-04).
+Recorded from the owner's acceptance of the independent evaluation and two-evaluator adjudication. The developer-shareable summary is outside the repository (`Mira-S4-Independent-Report-2026-12-04/developer-summary.md`). The owner-only report, answer keys and sealed scoring material were not accessed. Decision record: [ADR-57](../decisions/adr-057-s4-final-disposition-core-system-readiness-closure-and.md).
 
 - **Company Knowledge: ADOPTED for the tested uploaded-document Judge path.**
   - J1 found 4/4 grounded procedural defects in both runs; J0 found 0/4 in both.

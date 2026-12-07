@@ -18,7 +18,7 @@ The original reader (`src/runtime/read-original.py`) returns a location, clipped
 
 The E3 reader comparison already showed the failure mode a Markdown path has on this corpus. On the synthetic POLAR DOCX, Word placed a footnote reference in row 4 cell 4 that resolves to the East Annex qualifier. The Markdown conversion exposed both strings, placed Controlled dates over Version, and lost the spans. On the EMBER workbook, Markdown kept row layout and omitted formulas and formatted dates. [E3 comparison](../experiments/e3-document-timeline.md)
 
-The Judge is a separate container with the `document-review` Skill. It receives the task, the authorized sources, the template, and the artifact under review. It does not receive the writer's trace. Findings are schema-validated. Historical Gate 2 Judge spend was $0.19–$0.23. [ADR-10](../decisions.md#adr-10-judge-agent-and-document-studio-2026-11-27-all-verification-non-llm-no-paid-execution)
+The Judge is a separate container with the `document-review` Skill. It receives the task, the authorized sources, the template, and the artifact under review. It does not receive the writer's trace. Findings are schema-validated. Historical Gate 2 Judge spend was $0.19–$0.23. [ADR-10](../decisions/adr-010-judge-agent-and-document-studio-2026-11-27-all-verification.md)
 
 Phase 2 deferred RAG until a measured register existed. ADR-37 now uses that register inside the booked case. An account-wide index is a later decision, not a replacement for the register.
 

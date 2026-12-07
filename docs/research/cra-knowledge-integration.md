@@ -1,6 +1,6 @@
 # CRA knowledge integration
 
-SIM-LINDEN and the reader follow-up close the document-production engineering milestone. The initial Think brief, Claude draft, template fidelity and rendering, and owner-directed revision passed. Think review failed and autonomous review and revision missed acceptance. The reader and DOCX Technical Skill fix passed local verification. Improved live review quality remains unverified. [SIM-LINDEN closure](../experiments/document-production-sim-linden-results.md) · [Reader decision](../decisions.md#adr-34-explicit-docx-outline-coverage)
+SIM-LINDEN and the reader follow-up close the document-production engineering milestone. The initial Think brief, Claude draft, template fidelity and rendering, and owner-directed revision passed. Think review failed and autonomous review and revision missed acceptance. The reader and DOCX Technical Skill fix passed local verification. Improved live review quality remains unverified. [SIM-LINDEN closure](../experiments/document-production-sim-linden-results.md) · [Reader decision](../decisions/adr-034-explicit-docx-outline-coverage.md)
 
 ## Research source register
 

@@ -1,11 +1,11 @@
 # Architecture
 
-Mira is a project-aware, Skill-driven CRA Agent Platform built from three composable capabilities ([ADR-50](decisions.md#adr-50-native-capability-first-and-capability-based-architecture)):
-- **Think (Clinical and Project Intelligence, [ADR-51](decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence)).** GPT-6-Luna by default. It discovers and examines original evidence in the booked case, understands SOP and Working File applicability, connects documents and history, advises on issues, deadlines and next actions, and coordinates document tasks. Consultation by document roles is a candidate, not built.
+Mira is a project-aware, Skill-driven CRA Agent Platform built from three composable capabilities ([ADR-50](decisions/adr-050-native-capability-first-and-capability-based-architecture.md)):
+- **Think (Clinical and Project Intelligence, [ADR-51](decisions/adr-051-unified-capability-direction-think-as-clinical-and-project.md)).** GPT-6-Luna by default. It discovers and examines original evidence in the booked case, understands SOP and Working File applicability, connects documents and history, advises on issues, deadlines and next actions, and coordinates document tasks. Consultation by document roles is a candidate, not built.
 - **Judge (independent review).** It reviews any uploaded document against authorized originals and proposes corrections. It never applies them.
 - **Claude Code Harness (execution).** It creates, analyses, reviews and revises documents through the document Skills.
 
-Features are compositions of these with authorized project context, not new runtimes. Use synthetic data only. The [session handoff](handoff.md) records implementation and verification by milestone, and [ADRs](decisions.md) preserve the history.
+Features are compositions of these with authorized project context, not new runtimes. Use synthetic data only. The [session handoff](handoff.md) records implementation and verification by milestone, and [ADRs](decisions/README.md) preserve the history.
 
 ```
 Studio (Studio token) -> /api/studio/* -> CaseLedger DO (case, sources, budgets, lineage)
@@ -64,7 +64,7 @@ E1-L closed as FAIL on lookup correctness. GPT-6-Luna remains preferred, with th
 The optional specialist path recorded a first Writer run at $0.38 (Gate 2, frozen baseline `gate2-baseline`) and an optimized regression at $0.30. Judge cost $0.19–$0.23 at about 2.5 minutes and Revision cost $0.16–$0.19 at about 2.2 minutes. Cold harness initialization took 66–172 seconds. These historical measurements cover one synthetic case and do not measure the prebuilt Think reader.
 
 ## Agent runtime image
-Writer/Revision and Judge containers start from digest-pinned prebuilt images (`src/runtime/agent.Dockerfile`, role Skills baked in, verified per run by `agentImage`). The managed setup remains the fallback when the variable is removed. [ADR-55](decisions.md#adr-55-prebuilt-writer-and-judge-images-owner-acceptance-2026-12-03)
+Writer/Revision and Judge containers start from digest-pinned prebuilt images (`src/runtime/agent.Dockerfile`, role Skills baked in, verified per run by `agentImage`). The managed setup remains the fallback when the variable is removed. [ADR-55](decisions/adr-055-prebuilt-writer-and-judge-images-owner-acceptance-2026-12-03.md)
 
 
 ## Skill layers
@@ -85,7 +85,7 @@ For high-fidelity DOCX work, Think authors an evidence-grounded production brief
 
 Current feature status, verification and frontend integration: [docs/features](features/README.md) (the authoritative status reference). Slice 1 history: [checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md), [review corrections](research/product-foundation-slice-1-review-corrections-2026-12-04.md) (ADR-62 to ADR-67; all nineteen findings independently closed). Not deployed; the points below describe implemented behaviour unless marked as recorded direction.
 
-The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays the developer and evaluation environment with its own tokens. [Plan](research/product-foundation-implementation-plan.md) · [ADR-58](decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)
+The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays the developer and evaluation environment with its own tokens. [Plan](research/product-foundation-implementation-plan.md) · [ADR-58](decisions/adr-058-product-foundation-approval-and-slice-1-design-owner.md)
 
 - **Identity:** Cloudflare Access signed tokens, verified per request and bound to Mira's own stable user IDs in a minimal global directory (users, identity bindings, organization discovery, public institutions). Supabase Auth is not used in Mira (ADR-59).
 - **System of record:** one SQLite-backed Durable Object per organization (memberships, projects, sites, assignments, document registry, conversations' ownership and lifecycle, audit, usage). Authorization of organization content is decided there, deny by default; it is a logical tenant boundary, one of several layers.
@@ -226,23 +226,23 @@ Placement follows the existing roadmap: initial structured citation support is c
 
 ### Slice 2 (in development on branch `slice-2`; not deployed)
 
-- **Company Knowledge** ([ADR-68](decisions.md#adr-68-slice-2-increment-1-company-knowledge-library-2026-12-05)).
+- **Company Knowledge** ([ADR-68](decisions/adr-068-slice-2-increment-1-company-knowledge-library-2026-12-05.md)).
   - Organization-scoped registry documents (SOPs, working files, templates): immutable versions with an effective date and an applicability statement.
   - Owners and admins manage them (`knowledge.manage`); every active member reads them.
   - A conversation pins the current version of a company document selected in the picker, so it reaches Think and the Writer through the ordinary conversation-source path, with a label.
-- **Formal review** ([ADR-69](decisions.md#adr-69-slice-2-increment-2-formal-review-requests-and-queues-and-the-agent-driven-knowledge-direction-2026-12-05)).
+- **Formal review** ([ADR-69](decisions/adr-069-slice-2-increment-2-formal-review-requests-and-queues-and.md)).
   - A holder of `draft.share` requests a review of one shared draft version, pinned by id and digest, with an optional scope. No reference list or file roles are needed.
   - Requests appear in My Workspace and in the project's Reviews queue, filtered by what each viewer may read.
   - A Reviewer/QA (`draft.approve`) who is not the requester or the author decides once: approved, which is approval of that exact version and not release, or changes requested, with a reason.
   - OrganizationStore schema v6 holds both: added columns plus the `review_requests` table.
   - After the independent review (ADR-69 decisions 2a and 2b): queues list open requests first and apply their limit after the read check; a version's status notice follows its own formal review decision; an approved version takes no ordinary new request. Independently verified at `73be49c` (PASS; review workflow closed).
-- **Knowledge discovery** ([ADR-70](decisions.md#adr-70-slice-2-agent-driven-knowledge-discovery-and-product-think-instructions-owner-decisions-2026-12-05)).
+- **Knowledge discovery** ([ADR-70](decisions/adr-070-slice-2-agent-driven-knowledge-discovery-and-product-think.md)).
   - A conversation can start empty; a user selection is starting context, never a mandatory Writer input.
   - Think searches a metadata catalog of the project's documents and Company Knowledge (`OrganizationStore.discoverDocuments`; drafts excluded) and opens what it needs (`attachSource`): the version becomes an append-only conversation source (schema v7: origin, time), so the existing `agentAccess`, revocation lock and Writer admission apply unchanged.
   - Product turns stage nothing up front; opening stages one source under an audited authorization. Writer inputs are the task's subset, pinned at the proposal; a draft derives from every source connected when its brief was saved (the proposal's `context`, ADR-70 P1), so it keeps their site and blinding restrictions.
   - Product turns use their own instructions; Studio is unchanged.
 - **Feature documentation:** the as-built behaviour, frontend integration and status of every feature are in [docs/features](features/README.md).
-- **Product frontend (React, `/app-next`, [ADR-71](decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06), [ADR-72](decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07)).** A React SPA served by the same Worker at `/app-next` (Static Assets binding, only in `env.dev`), beside the unchanged `/app`.
+- **Product frontend (React, `/app-next`, [ADR-71](decisions/adr-071-product-frontend-stack-stage-a-acceptance-and-brand.md), [ADR-72](decisions/adr-072-stage-d-corrections-faithful-document-preview-and.md)).** A React SPA served by the same Worker at `/app-next` (Static Assets binding, only in `env.dev`), beside the unchanged `/app`.
   - It uses the existing `/api/app/*` API and server permissions. Its one addition is the read-only rendered-draft route `versions/<id>/preview`, which serves the Writer run's LibreOffice PDF under the review view's authorization.
   - Since 2026-12-07 it is on `slice-2`, the single active branch, not on `main`.
   - Every Product screen is migrated (Increments 1–7). The Stage D review was NO-GO; its corrections are developer verified and await independent closure.
@@ -264,7 +264,7 @@ Placement follows the existing roadmap: initial structured citation support is c
 
 Sections [10](research/mira-2-implementation-proposal.md#10-s2-proposal-approve-revise-and-re-review-2026-12-03) to [12](research/mira-2-implementation-proposal.md#12-decisions-requiring-owner-approval-2026-12-03) cover the S2 proposal and the owner decisions.
 
-**Roadmap refresh (2026-12-02).** Current work is the S1–S4 sequence of the [Mira 2.0 proposal](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02). S1 (standalone review) is open pending SIM-ALDER and final acceptance. The Clinical Intelligence enhancement and Think Consultation workstreams run alongside it, separately authorized. The [ADR-51 amendment](decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence) records which direction items are adopted, which are candidates and which are deferred. Studio remains a development and validation environment; a user-facing UI and multi-user safety verification come before internal CRA testing.
+**Roadmap refresh (2026-12-02).** Current work is the S1–S4 sequence of the [Mira 2.0 proposal](research/mira-2-implementation-proposal.md#7-owner-review-outcome-and-implementation-sequence-2026-12-02). S1 (standalone review) is open pending SIM-ALDER and final acceptance. The Clinical Intelligence enhancement and Think Consultation workstreams run alongside it, separately authorized. The [ADR-51 amendment](decisions/adr-051-unified-capability-direction-think-as-clinical-and-project.md) records which direction items are adopted, which are candidates and which are deferred. Studio remains a development and validation environment; a user-facing UI and multi-user safety verification come before internal CRA testing.
 
 ## Future product requirement (recorded only, owner 2026-11-27): Communication Intelligence
 Future communication intelligence would work from authorized emails, call transcripts, messages and meeting records. Think would identify decisions, requests and unresolved issues, then propose evidence-linked follow-up based on applicable SOPs, the project management plan, institutional requirements and project context. Outputs could support visit reports, follow-up letters, issue logs and CAPA. Keep reported statements, verified facts, procedural requirements and agent recommendations distinct. External actions require authorization. Communication records require access control, privacy, retention and organizational approval. This capability is planned.
@@ -275,7 +275,7 @@ The original utility catalog describes frequent CRA tasks and their evidence req
 
 ## Model strategy
 
-GPT-6-Luna is the working Think model for the current owner workflows. GPT-OSS-120B is the historical comparison baseline, Sonnet 5.5 serves the optional Claude Code workflow, and Jev remains a specialist candidate. Approved experiment profiles determine the model and route. The Luna Responses boundary has live evidence on bounded synthetic tasks. Independent clinical-task quality and E1-L routing acceptance remain open. [Decision record](decisions.md) · [Verification and evidence](handoff.md#milestones-and-evidence)
+GPT-6-Luna is the working Think model for the current owner workflows. GPT-OSS-120B is the historical comparison baseline, Sonnet 5.5 serves the optional Claude Code workflow, and Jev remains a specialist candidate. Approved experiment profiles determine the model and route. The Luna Responses boundary has live evidence on bounded synthetic tasks. Independent clinical-task quality and E1-L routing acceptance remain open. [Decision record](decisions/README.md) · [Verification and evidence](handoff.md#milestones-and-evidence)
 
 The owner wants the strongest suitable model selected by role. Candidates are GPT-6-Luna for the primary agent, GPT-6.2-Sol or another stronger suitable model for complex reasoning or an independent clinical Judge, Claude Sonnet for default professional document production, and Claude Opus for complex production or visual refinement when justified. Prefer configurable role profiles through the existing Gateway and Harness. Preserve per-execution model identity, usage and cost attribution. Recommend escalation when task evidence indicates a meaningful quality advantage. This direction records candidates for later authorization and evaluation.
 

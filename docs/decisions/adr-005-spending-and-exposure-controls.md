@@ -1,0 +1,3 @@
+# ADR-5 Spending and exposure controls
+
+Enforceable: `MIRA_RUNTIME` defaults to `echo`; the `claude` runtime and the Project Agent refuse unless `MIRA_PAID_EXECUTION=true` (checked in the Worker and again in each agent); no `ANTHROPIC_API_KEY` is set by default; bearer auth on every route (no token configured = all refused); `routeAgentRequest` is not used so agents are unreachable except through authed routes; `onContainerLost:"fail"` (no silent re-run); `maxTurns` passed to the CLI; Anthropic-side spend limit / credit balance is the only hard dollar cap. Advisory only: token/cost figures, the smoke-test budget.

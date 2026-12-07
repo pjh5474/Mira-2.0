@@ -5,7 +5,7 @@
 - **Document quality (Experiment 1):** both independent assessments are received and preserved. **Clinical acceptance is unresolved pending adjudication:** Grok says Met for both arms and GPT says Not met for both, and they disagree on A2 and S1-03. See [Experiment 1 assessments](#experiment-1-independent-assessments-2026-12-02).
 - **Review capability (Experiment 2):** PASS. Both independent evaluators accepted 4 of 4 core findings, including the mandatory J-01, as reported by the owner. The overall exploratory experiment is a **qualified acceptance**. See [Experiment 2 assessments](#experiment-2-independent-assessments-2026-12-02).
 
-This record makes no quality or capability claim. Background: [proposal, section 10](../research/taska-targeted-improvement-proposal.md#10-execution-decisions-and-phase-0-2026-12-02) · [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts) · [Owner procedure](taska-direct-evidence-review-owner-procedure.md)
+This record makes no quality or capability claim. Background: [proposal, section 10](../research/taska-targeted-improvement-proposal.md#10-execution-decisions-and-phase-0-2026-12-02) · [ADR-49](../decisions/adr-049-owner-decisions-on-evidence-access-document-review-and.md) · [Owner procedure](taska-direct-evidence-review-owner-procedure.md)
 
 ## Execution (Phase 1)
 

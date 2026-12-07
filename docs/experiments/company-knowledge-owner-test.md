@@ -1,6 +1,6 @@
 # Controlled company knowledge: preparation and owner decisions
 
-Status: **prepared locally, awaiting owner decisions.** Nothing has been deployed, uploaded or sent to a model. SIM-ORCHARD remains closed as an overall FAIL. Its catalog-path and proposal-visibility improvements are locally verified and not yet live-verified. [SIM-ORCHARD closure](cra-monitoring-sim-orchard-results.md) · [ADR-37](../decisions.md#adr-37-controlled-company-knowledge-through-registered-sources)
+Status: **prepared locally, awaiting owner decisions.** Nothing has been deployed, uploaded or sent to a model. SIM-ORCHARD remains closed as an overall FAIL. Its catalog-path and proposal-visibility improvements are locally verified and not yet live-verified. [SIM-ORCHARD closure](cra-monitoring-sim-orchard-results.md) · [ADR-37](../decisions/adr-037-controlled-company-knowledge-through-registered-sources.md)
 
 ## Knowledge layers in existing mechanisms
 

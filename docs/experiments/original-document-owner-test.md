@@ -31,7 +31,7 @@ The preview uses a fake provider and scripted reader. Fixture identity is checke
 6. Correct execution status and elapsed time.
 7. Persistence after browser reload.
 
-The standalone feature is locally exercised. The separate local engineering replay also retrieved the workbook, matched the published SHA-256 and inspected the date and its evidence. The later image diagnostic verified real parser and container execution, and both live test records contain settled Luna usage. [Reader decision](../decisions.md#adr-29-prebuilt-document-reader-on-the-existing-container-binding)
+The standalone feature is locally exercised. The separate local engineering replay also retrieved the workbook, matched the published SHA-256 and inspected the date and its evidence. The later image diagnostic verified real parser and container execution, and both live test records contain settled Luna usage. [Reader decision](../decisions/adr-029-prebuilt-document-reader-on-the-existing-container-binding.md)
 
 ## Owner preview discrepancy
 

@@ -1,6 +1,6 @@
 # UI/UX Stage B: design discussion proposals (2026-12-06)
 
-Status: **Stage B approved (owner, 2026-12-06).** D1, D2, D4 and D5 approved with requirements ([decisions](#owner-decisions-2026-12-06)); E1, the D4 document representation, D3 and D6–D9 resolved in the [final decisions](#final-decisions-and-stage-c-authorization-2026-12-06). Stage C increments 1–2 [implemented](#stage-c-increments-1-2-as-implemented-2026-12-06), independently reviewed and accepted as the design baseline; Increment 3 [implemented](#corrections-and-increment-3-as-implemented-2026-12-06) and accepted as incremental implementation; Increment 4 [implemented](#increment-4-as-implemented-2026-12-06) and accepted ([checkpoint](#end-of-session-checkpoint-owner-2026-12-06)); paused before Increment 5. Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
+Status: **Stage B approved (owner, 2026-12-06).** D1, D2, D4 and D5 approved with requirements ([decisions](#owner-decisions-2026-12-06)); E1, the D4 document representation, D3 and D6–D9 resolved in the [final decisions](#final-decisions-and-stage-c-authorization-2026-12-06). Stage C increments 1–2 [implemented](#stage-c-increments-1-2-as-implemented-2026-12-06), independently reviewed and accepted as the design baseline; Increment 3 [implemented](#corrections-and-increment-3-as-implemented-2026-12-06) and accepted as incremental implementation; Increment 4 [implemented](#increment-4-as-implemented-2026-12-06) and accepted ([checkpoint](#end-of-session-checkpoint-owner-2026-12-06)); paused before Increment 5. Basis: the [assessment](ui-ux-assessment-2026-12-06.md), the [current-interface review page](ui-ux-design-discussion-2026-12-06/index.html) (open locally; screenshot numbers below refer to it) and the owner's decisions in [ADR-71](../decisions/adr-071-product-frontend-stack-stage-a-acceptance-and-brand.md). Every proposal keeps the existing API, authorization, approval separation and agent behaviour; it changes presentation and navigation only. Where a proposal would need data the API does not give, it says so.
 
 Owner direction applied throughout: agent-first and project-aware; Conversation not subordinate to Monitoring; document-first review; progressive disclosure that never hides approval conditions or evidence; a minimal, professional productivity application with an approachable AI conversation; no card mosaics, decorative dashboards, gradients or heavy enterprise patterns; brand-independent theming.
 
@@ -438,7 +438,7 @@ Local, branch `slice-2`, developer verified only; not deployed. Screenshots H01�
 - [Stage D independent frontend acceptance review](../reviews/2026-12-07-stage-d-independent-frontend-acceptance-review.md) (Codex, `c0b013b`): NO-GO.
 - [Product strategy review](../reviews/2026-12-07-independent-product-strategy-review.md) (Grok, advisory).
 
-**Owner decision:** [ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07). It authorizes a focused correction pass (SD-01 to SD-05, SD-V01, the OWN-01 investigation), defers SD-06, and adopts the evaluation-first roadmap.
+**Owner decision:** [ADR-72](../decisions/adr-072-stage-d-corrections-faithful-document-preview-and.md). It authorizes a focused correction pass (SD-01 to SD-05, SD-V01, the OWN-01 investigation), defers SD-06, and adopts the evaluation-first roadmap.
 
 ### Correction pass as implemented (developer verified; independent closure verification pending)
 
@@ -538,7 +538,7 @@ These steps are listed in [checklist §C.5](../deployment-checklist.md#c5-before
 
 ## Stage D closure decisions (owner, 2026-12-07)
 
-The [closure verification](../reviews/2026-12-07-stage-d-closure-verification.md) of `fe3084c` (Codex, kept unchanged) returned NO-GO with residuals. The owner's dispositions are [ADR-73](../decisions.md#adr-73-stage-d-closure-proportionate-acceptance-accepted-residuals-and-the-synthetic-pilot-pdf-copy-exception-owner-decisions-2026-12-07): proportionate acceptance, not a claim that every finding is fixed.
+The [closure verification](../reviews/2026-12-07-stage-d-closure-verification.md) of `fe3084c` (Codex, kept unchanged) returned NO-GO with residuals. The owner's dispositions are [ADR-73](../decisions/adr-073-stage-d-closure-proportionate-acceptance-accepted-residuals.md): proportionate acceptance, not a claim that every finding is fixed.
 
 | Item | Review | Disposition | Change |
 |---|---|---|---|

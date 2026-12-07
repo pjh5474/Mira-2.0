@@ -1,0 +1,3 @@
+# ADR-6 File boundary
+
+R2 (`MIRA_FILES`, Worker-side only) holds originals (`inputs/`) and retrieved artifacts (`runs/<id>/artifacts|intermediate/`). The DO copies inputs into `/workspace/runs/<id>/input` (read-only), the agent works in `work/`, writes deliverables to `output/`. After the operation settles the DO **lists the real filesystem** (`find`), copies each file out, stores it in R2, re-reads it, and compares size and SHA-256; DOCX/XLSX/PDF get a magic-bytes check. Success = at least one verified deliverable; the agent's text is never consulted. Collection happens right after the run (container kept up 30 min) because edits after the last snapshot can be lost. Credentials never enter the container (model key only via `ContainerEgress`).

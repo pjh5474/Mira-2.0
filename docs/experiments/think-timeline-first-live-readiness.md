@@ -29,4 +29,4 @@ Captured Luna compatibility evidence supports the tested Responses route, but th
 - Per-call BYOK credential-source evidence remains unavailable in Gateway records; retain the owner-attested provider-only setting and request-level enforcement.
 - The official E1-L result remains FAIL. This Timeline demonstration is a separate full-task workflow and does not change that result.
 
-See [architecture](../architecture.md), [decisions](../decisions.md), and [limitations](../limitations.md) for the project-level records.
+See [architecture](../architecture.md), [decisions](../decisions/README.md), and [limitations](../limitations.md) for the project-level records.

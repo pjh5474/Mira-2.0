@@ -2,13 +2,13 @@
 
 **Status (2026-12-03):** S1 is in qualified closure. [Section 9](#9-evidence-based-roadmap-refresh-2026-12-03) refreshes the roadmap, and sections [10](#10-s2-proposal-approve-revise-and-re-review-2026-12-03) and [11](#11-s2-acceptance-criteria-and-evaluation-plan-proposed) propose S2. Both are for owner review and **not authorized**.
 
-**Original status:** proposed for owner review on 2026-12-02. **Not adopted, not authorized.** Revised the same day under [ADR-50](../decisions.md#adr-50-native-capability-first-and-capability-based-architecture), Native Capability First. Every feature now has a capability assessment that separates what existing functionality delivers from the remaining gaps. **Second revision, same day:** it applies the owner's decisions D1–D10 and the required adjustments. See [section 7](#7-owner-review-outcome-and-implementation-sequence-2026-12-02).
+**Original status:** proposed for owner review on 2026-12-02. **Not adopted, not authorized.** Revised the same day under [ADR-50](../decisions/adr-050-native-capability-first-and-capability-based-architecture.md), Native Capability First. Every feature now has a capability assessment that separates what existing functionality delivers from the remaining gaps. **Second revision, same day:** it applies the owner's decisions D1–D10 and the required adjustments. See [section 7](#7-owner-review-outcome-and-implementation-sequence-2026-12-02).
 
 **What follows from this document:** no code change, deployment, paid call or Studio operation. Every phase below needs its own owner authorization.
 
 **Basis:**
 - [Experiment results](../experiments/taska-direct-evidence-review-01-results.md)
-- [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts)
+- [ADR-49](../decisions/adr-049-owner-decisions-on-evidence-access-document-review-and.md)
 - [Design note on direct evidence and context augmentation](direct-evidence-and-context-augmentation.md)
 - [Targeted improvement proposal](taska-targeted-improvement-proposal.md)
 
@@ -40,7 +40,7 @@
 
 ## 2. Existing capabilities (inspected 2026-12-02)
 
-This review was done under [ADR-50](../decisions.md#adr-50-native-capability-first-and-capability-based-architecture), Native Capability First. Installed versions: `@cloudflare/think` 0.24.0, `agents` 0.34.1 and `@cloudflare/computer` 0.10.0.
+This review was done under [ADR-50](../decisions/adr-050-native-capability-first-and-capability-based-architecture.md), Native Capability First. Installed versions: `@cloudflare/think` 0.24.0, `agents` 0.34.1 and `@cloudflare/computer` 0.10.0.
 
 | Capability | What exists | Where | Status |
 | --- | --- | --- | --- |
@@ -376,7 +376,7 @@ S2 follows on the same case.
 
 ## 8. Direction refresh and S1 preparation (2026-12-02)
 
-**Direction:** [ADR-51](../decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence) records Think as the Clinical and Project Intelligence centre, Think Consultation as a candidate, and Clinical Intelligence enhancement as a workstream alongside S1–S4. **F9 is closed by S0** ([results](../experiments/s0-think-baseline-results.md)). The S1–S4 sequence is unchanged.
+**Direction:** [ADR-51](../decisions/adr-051-unified-capability-direction-think-as-clinical-and-project.md) records Think as the Clinical and Project Intelligence centre, Think Consultation as a candidate, and Clinical Intelligence enhancement as a workstream alongside S1–S4. **F9 is closed by S0** ([results](../experiments/s0-think-baseline-results.md)). The S1–S4 sequence is unchanged.
 
 ### Complementary workstreams (separately authorized; investigate first)
 

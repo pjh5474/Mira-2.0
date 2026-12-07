@@ -11,7 +11,7 @@ No environment runs Product code today: `mira-dev` runs the pre-Product echo ver
 **Update (2026-12-07; the paragraph above and the table below are the 2026-12-05 state).**
 - The company environment now exists: `mira-company-dev`, Product echo (Think and paid execution off), deployed from `slice-2` `5b3d756`, organization "Miraculus", with its owner invitation still pending ([checklist §C](../deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)).
 - `5b3d756` already contains the ADR-70 discovery path. The evaluation build must contain that path; it does not need the React frontend (`/app-next`) or Stage D.
-- Live execution needs [§C.5](../deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized) and the separate `product-live` authorization ([ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07), step 6).
+- Live execution needs [§C.5](../deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized) and the separate `product-live` authorization ([ADR-72](../decisions/adr-072-stage-d-corrections-faithful-document-preview-and.md), step 6).
 - `mira-dev` stays a temporary option only.
 
 | | A. `mira-dev` (temporary option; needs an explicit owner decision) | **B. Company environment (preferred, owner 2026-12-05)** |
@@ -103,7 +103,7 @@ Record the sheet, the exported letters and the Mira run identifiers in `docs/exp
 
 ## 7. Procedural clarifications (owner, 2026-12-07)
 
-From [ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07) decision 5, following the [2026-12-07 strategy review](../reviews/2026-12-07-independent-product-strategy-review.md#7-sim-wren이-보여-줄-수-있는-것과-없는-것).
+From [ADR-72](../decisions/adr-072-stage-d-corrections-faithful-document-preview-and.md) decision 5, following the [2026-12-07 strategy review](../reviews/2026-12-07-independent-product-strategy-review.md#7-sim-wren이-보여-줄-수-있는-것과-없는-것).
 
 These clarifications are procedural only. The scenario, the source materials, the gold and critical criteria (A–G, K1–K5), the comparison sheet and the owner-held answer key are unchanged; nobody reads, reproduces or edits the key.
 

@@ -23,7 +23,7 @@ Mira의 제품 요구는 타당하다. CRA가 진행 중인 시험 과제를 이
 유지하기 어려운 가설은 **Writer·Judge·Revision이 전문 지식이 필요할 때마다 Think에게 상담한다**는 기본 경로다. 이미 기록된 실패는 그 가설을 지지하지 않는다.
 
 - S0에서 증거 접근 실패는 없었다. 빠진 것은 이미 읽은 절차를 의무·기한·별도 이슈로 빠짐없이 펼치는 일이었다. S0 기록은 일반 질문에 멀티에이전트, 검색 파이프라인, 규칙 엔진을 둘 근거가 없다고 적는다. [S0 결과](../experiments/s0-think-baseline-results.md)
-- Task A의 큰 품질 차이는 Think가 Writer에게 최대 8개 파일만 넘긴 증거 접근이었다. Direct Evidence는 그 결함을 줄였고, 권한·일부 내용 쟁점은 남았다. [ADR-47](../decisions.md#adr-47-task-a-comparative-outcome-and-improvement-priorities), [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts)
+- Task A의 큰 품질 차이는 Think가 Writer에게 최대 8개 파일만 넘긴 증거 접근이었다. Direct Evidence는 그 결함을 줄였고, 권한·일부 내용 쟁점은 남았다. [ADR-47](../decisions/adr-047-task-a-comparative-outcome-and-improvement-priorities.md), [ADR-49](../decisions/adr-049-owner-decisions-on-evidence-access-document-review-and.md)
 - Judge의 관찰된 한계 중 절차 없는 절차적 권고, 확인해야 할 기록의 누락, 연락 담당과 운영 책임의 혼동은 **적용 문서를 실행 역할이 직접 열면** 움직일 후보이다. 근거 없는 단정을 확정 결함으로 분류하는 일, 독립 이슈를 한 건으로 묶는 일, 심각도, Skill 미호출은 **지식 저장소나 상담 에이전트가 고친다고 볼 근거가 없다.** 인식론적 규율과 실행 준수다.
 
 권고하는 최소 구조:
@@ -64,7 +64,7 @@ flowchart LR
 
 확립된 근거. 품질의 1차 원인은 “임상 지능 모듈의 부재”보다 증거 전달이었다. Task A에서 각 Writer는 최대 8개 파일을 보았고, 보지 못한 기록을 미제공으로 보고했다. Direct Evidence 이후 GPT 평가의 증거 접근 오류는 줄었다. 권한(A3)과 A2·S1-03 쟁점은 한 번의 실행으로 설계를 바꿀 근거가 되지 않는다고 ADR-49가 적는다.
 
-확립된 근거. 통제 문서는 프롬프트나 Skill 사본이 아니라 케이스에 등록된 원본이다. 등록부는 식별, 개정, 인쇄된 유효일, 통제 상태, 범위, 열 절, Working File의 상위 절차를 담는다. [ADR-37](../decisions.md#adr-37-controlled-company-knowledge-through-registered-sources).
+확립된 근거. 통제 문서는 프롬프트나 Skill 사본이 아니라 케이스에 등록된 원본이다. 등록부는 식별, 개정, 인쇄된 유효일, 통제 상태, 범위, 열 절, Working File의 상위 절차를 담는다. [ADR-37](../decisions/adr-037-controlled-company-knowledge-through-registered-sources.md).
 
 ### 2.2 도전할 부분
 
@@ -509,7 +509,7 @@ MCP
 
 이 저장소
 
-- [ADR-37](../decisions.md#adr-37-controlled-company-knowledge-through-registered-sources), [ADR-47](../decisions.md#adr-47-task-a-comparative-outcome-and-improvement-priorities)–[ADR-51](../decisions.md#adr-51-unified-capability-direction-think-as-clinical-and-project-intelligence)
+- [ADR-37](../decisions/adr-037-controlled-company-knowledge-through-registered-sources.md), [ADR-47](../decisions/adr-047-task-a-comparative-outcome-and-improvement-priorities.md)–[ADR-51](../decisions/adr-051-unified-capability-direction-think-as-clinical-and-project.md)
 - [아키텍처](../architecture.md), [한계](../limitations.md), [핸드오프](../handoff.md)
 - [Mira 2.0 구현 제안](mira-2-implementation-proposal.md)
 - [S0 결과](../experiments/s0-think-baseline-results.md)

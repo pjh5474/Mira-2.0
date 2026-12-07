@@ -5,7 +5,7 @@ This is the living reference for what Mira does: each feature's CRA workflow, as
 - a future UI/UX redesign (with a design specialist) keeps every capability, interaction and API contract, while being free to change layout and visual design;
 - development sessions keep one current picture of the product instead of reconstructing it from ADRs and handoff notes.
 
-It does **not** replace the authoritative records. Decisions live in [decisions.md](../decisions.md) (ADRs), the system design in [architecture.md](../architecture.md), the product plan in the [Product Foundation implementation plan](../research/product-foundation-implementation-plan.md), current status and next steps in the [handoff](../handoff.md), and known gaps in [limitations.md](../limitations.md). Feature pages link to them rather than repeat them. When a feature page and an ADR disagree, the ADR governs and the feature page is corrected.
+It does **not** replace the authoritative records. Decisions live in [decisions.md](../decisions/README.md) (ADRs), the system design in [architecture.md](../architecture.md), the product plan in the [Product Foundation implementation plan](../research/product-foundation-implementation-plan.md), current status and next steps in the [handoff](../handoff.md), and known gaps in [limitations.md](../limitations.md). Feature pages link to them rather than repeat them. When a feature page and an ADR disagree, the ADR governs and the feature page is corrected.
 
 Last reviewed against the code: 2026-12-07, branch `slice-2` after the Stage D correction pass on `c0b013b`. This covers the React frontend Increments 1–7, the Stage D corrections, the rendered draft preview (OWN-01) and the company echo deployment of `5b3d756`. Before that: the 2026-12-05 checkpoint `e1e5bf5` (ADR-70, request limits, SIM-WREN materials). Scripted-model tests verify mechanics only; no feature on this page has been exercised by a real model in the Product, and none says anything yet about agent judgment or clinical document quality.
 
@@ -31,7 +31,7 @@ Last reviewed against the code: 2026-12-07, branch `slice-2` after the Stage D c
 | **Owner accepted** | The owner accepted the behaviour (as a reviewer of the design, in the browser, or as a CRA user; the page says which). |
 | **Deployed** | Running in a Cloudflare environment. Nothing in the Product Foundation is deployed yet. |
 
-Real clinical data and production use are not authorized for any feature ([ADR-57](../decisions.md#adr-57-s4-final-disposition-core-system-readiness-closure-and-product-foundation-transition-owner-decisions-2026-12-04)).
+Real clinical data and production use are not authorized for any feature ([ADR-57](../decisions/adr-057-s4-final-disposition-core-system-readiness-closure-and.md)).
 
 ## Feature inventory
 
@@ -73,7 +73,7 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Product conversation request limits (ten Think requests per conversation and evaluation run; $0.10 reservation and $0.30 ceilings unchanged) | [Conversations and Think](conversations-and-think.md#knowledge-discovery-as-built-adr-70) | Product (branch `slice-2`) | Developer verified; owner accepted (2026-12-05) |
 | Draft confidentiality: drafts keep the site and blinding restrictions of every source connected when the brief was saved | [Document production](document-production.md#functional-specification-as-built) | Product (branch `slice-2`, ADR-70 P1) | Independently verified (P1 closed); conservative over-restriction owner accepted |
 | Local synthetic preview | [Local preview](#local-synthetic-preview) | Development aid | Developer verified (HTTP); not yet clicked through by the owner |
-| Product frontend (React, `/app/`; the one Product frontend since 2026-12-07, `/app-next` redirects): shell, navigation, theme, Conversation Workspace, Document & Review Workspace, My Workspace and review queues, Project Documents and Company Knowledge, Team, Sites and Administration, Project Overview and the welcome gate | [Product frontend](product-frontend.md) | Pilot (synthetic data). Deployed to company-dev at `/app-next` as `deb3742c`; the `/app` consolidation is on `slice-2`, not deployed | Accepted by the owner for the synthetic-data pilot under [ADR-73](../decisions.md#adr-73-stage-d-closure-proportionate-acceptance-accepted-residuals-and-the-synthetic-pilot-pdf-copy-exception-owner-decisions-2026-12-07) after the company browser checks (2026-12-07) |
+| Product frontend (React, `/app/`; the one Product frontend since 2026-12-07, `/app-next` redirects): shell, navigation, theme, Conversation Workspace, Document & Review Workspace, My Workspace and review queues, Project Documents and Company Knowledge, Team, Sites and Administration, Project Overview and the welcome gate | [Product frontend](product-frontend.md) | Pilot (synthetic data). Deployed to company-dev at `/app-next` as `deb3742c`; the `/app` consolidation is on `slice-2`, not deployed | Accepted by the owner for the synthetic-data pilot under [ADR-73](../decisions/adr-073-stage-d-closure-proportionate-acceptance-accepted-residuals.md) after the company browser checks (2026-12-07) |
 
 **Monitoring Companion** (owner decision 2026-12-05) is a planned workflow-oriented feature group, not a separate agent or subsystem: monitoring preparation, visit support, MVR and Follow-up Letter production, findings and issue management, follow-up action tracking and next-visit preparation, reusing Knowledge, Conversation, Document Production, Review, Contact Log and Task/Issue capabilities. Scope to be set through CRA workflow simulations; see [Operational records](operational-records.md#monitoring-companion-planned-feature-group).
 
@@ -88,7 +88,7 @@ After the [independent product and architecture assessment](../reviews/2026-12-0
 5. Finding-level decisions, authorized revision and re-review.
 6. Release.
 
-**Superseded for steps 4–6 (owner, 2026-12-07, [ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07)).** The owner accepted the central conclusion of the [2026-12-07 strategy review](../reviews/2026-12-07-independent-product-strategy-review.md): engineering maturity is not evidence of product usefulness. The immediate sequence is:
+**Superseded for steps 4–6 (owner, 2026-12-07, [ADR-72](../decisions/adr-072-stage-d-corrections-faithful-document-preview-and.md)).** The owner accepted the central conclusion of the [2026-12-07 strategy review](../reviews/2026-12-07-independent-product-strategy-review.md): engineering maturity is not evidence of product usefulness. The immediate sequence is:
 1. Stage D corrections.
 2. Independent closure verification.
 3. Owner acceptance.
@@ -101,7 +101,7 @@ Steps 4–6 above (Judge-assisted review, finding decisions and revision, releas
 
 ## Product direction that applies to every feature
 
-These are owner decisions; each feature page applies them. Sources: [AGENTS.md principles](../../AGENTS.md#principles), [ADR-50](../decisions.md#adr-50-native-capability-first-and-capability-based-architecture), [ADR-53](../decisions.md#adr-53-product-design-track-alignment-and-target-entity-model), [ADR-54](../decisions.md#adr-54-product-feature-development-and-acceptance-model-owner-decision-2026-12-03), [ADR-65](../decisions.md#adr-65-slice-1-simplification-first-corrections-2026-12-05), [ADR-69](../decisions.md#adr-69-slice-2-increment-2-formal-review-requests-and-queues-and-the-agent-driven-knowledge-direction-2026-12-05).
+These are owner decisions; each feature page applies them. Sources: [AGENTS.md principles](../../AGENTS.md#principles), [ADR-50](../decisions/adr-050-native-capability-first-and-capability-based-architecture.md), [ADR-53](../decisions/adr-053-product-design-track-alignment-and-target-entity-model.md), [ADR-54](../decisions/adr-054-product-feature-development-and-acceptance-model-owner.md), [ADR-65](../decisions/adr-065-slice-1-simplification-first-corrections-2026-12-05.md), [ADR-69](../decisions/adr-069-slice-2-increment-2-formal-review-requests-and-queues-and.md).
 - **Practical CRA and PM workflows first.** Features are designed from realistic clinical workflow simulations (visit follow-up, review before issue, open items), and accepted by the owner as a CRA user, not by test counts.
 - **Compose three capabilities.** Think (project intelligence), Judge (independent review) and the Claude Harness (document execution) with authorized project context. No feature-specific agent, runtime or workflow engine.
 - **Agents reason; software controls.** Agents interpret documents, applicability and evidence. Deterministic code handles authorization, scope, version pinning, approvals, lifecycle, audit and budgets. No deterministic clinical-interpretation engines.

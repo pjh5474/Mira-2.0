@@ -122,7 +122,7 @@ A procedural finding should ideally connect the applicable requirement, the obse
 
 ### 8.5 Owner decision after the report (2026-12-04)
 
-Recorded as [ADR-56](../decisions.md#adr-56-company-knowledge-follow-up-after-stage-1-c3-and-element-level-verification-s4-carry-over-product-foundation-parallelism-owner-decision-2026-12-04). The Stage 1 non-adoption disposition is preserved. The remaining acceptance comparison is carried into S4 as a three-arm design (A no knowledge, B knowledge with current labelling, C knowledge with C3 roles; element verification in all) described in the [design note](../research/c3-roles-and-element-verification-design.md). The evaluator's causal classification of the existing false confirmed defects was subsequently provided and is recorded in §8.6. §8.4 item 2 is superseded by this decision and its amendment.
+Recorded as [ADR-56](../decisions/adr-056-company-knowledge-follow-up-after-stage-1-c3-and-element.md). The Stage 1 non-adoption disposition is preserved. The remaining acceptance comparison is carried into S4 as a three-arm design (A no knowledge, B knowledge with current labelling, C knowledge with C3 roles; element verification in all) described in the [design note](../research/c3-roles-and-element-verification-design.md). The evaluator's causal classification of the existing false confirmed defects was subsequently provided and is recorded in §8.6. §8.4 item 2 is superseded by this decision and its amendment.
 
 ### 8.6 Independent causal classification of the four false confirmed defects (2026-12-04)
 
@@ -135,4 +135,4 @@ Provided by the independent evaluator; classification only, no answer key was sh
 
 - **No observed evidence** that SOP version selection, applicability or the current source-role labelling contributed to any of the four.
 - **Limits:** requirement decomposition and semantic matching are plausible failure mechanisms, not proven internal model causes. Four items from four runs on one fixture support no frequency or generality claim. This agrees with, and does not extend, the §8.2 demonstration (complete extraction; satisfied and missing elements not distinguished).
-- **Consequence:** the labelling prerequisite in the protocol's last §8 row is not triggered by Stage 1 evidence. See [ADR-56 amendment](../decisions.md#adr-56-company-knowledge-follow-up-after-stage-1-c3-and-element-level-verification-s4-carry-over-product-foundation-parallelism-owner-decision-2026-12-04) and the revised [design note](../research/c3-roles-and-element-verification-design.md).
+- **Consequence:** the labelling prerequisite in the protocol's last §8 row is not triggered by Stage 1 evidence. See [ADR-56 amendment](../decisions/adr-056-company-knowledge-follow-up-after-stage-1-c3-and-element.md) and the revised [design note](../research/c3-roles-and-element-verification-design.md).

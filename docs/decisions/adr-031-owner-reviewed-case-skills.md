@@ -1,0 +1,5 @@
+# ADR-31 Owner-reviewed case Skills
+
+Use a booked workspace turn with an explicit drafting option that supplies the owner's current feedback and native Skill tools. Store one instruction-only proposal per run in the existing case ledger without materializing a draft in an active root. Studio review records the exact digest and a case-local decision. Approval of a replacement requires its captured parent to still be current. Project approved revisions through the read-only filesystem interface of the pinned native Workspace Skill source. Preserve bundled Skill precedence, regular workspace permissions, existing accounting and the two execution slots. Keep authoring and application quality separate in evaluation. [Owner procedure](../experiments/agent-authored-skills-owner-test.md)
+
+Implemented at `6fb8768`. Case scope is the current boundary. Company-wide, project-wide and personal knowledge management are future design work. The owner confirmed live Luna drafting and autonomous Skill selection on the synthetic decision-note task. Comparative improvement remains open. [Live result](../experiments/agent-authored-skills-live-results.md)

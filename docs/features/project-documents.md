@@ -2,7 +2,7 @@
 
 **Status.** Product (Slice 1). Independently verified (`1406664`). Not deployed.
 
-**Decisions.** [ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04) §2 and §4 (registry, scope integrity), [ADR-60](../decisions.md#adr-60-shared-product-foundation-and-cloudflare-account-portability-owner-constraints-2026-12-04) §1 (one registry identity reused by later domains), [ADR-62](../decisions.md#adr-62-slice-1-review-corrections-pf-01pf-11-2026-12-04) PF-04 (draft bytes only through export). Plan [§6](../research/product-foundation-implementation-plan.md#6-tenant-isolation-and-data-ownership), [§7](../research/product-foundation-implementation-plan.md#7-knowledge-domains-and-shared-context).
+**Decisions.** [ADR-58](../decisions/adr-058-product-foundation-approval-and-slice-1-design-owner.md) §2 and §4 (registry, scope integrity), [ADR-60](../decisions/adr-060-shared-product-foundation-and-cloudflare-account.md) §1 (one registry identity reused by later domains), [ADR-62](../decisions/adr-062-slice-1-review-corrections-pf-01pf-11-2026-12-04.md) PF-04 (draft bytes only through export). Plan [§6](../research/product-foundation-implementation-plan.md#6-tenant-isolation-and-data-ownership), [§7](../research/product-foundation-implementation-plan.md#7-knowledge-domains-and-shared-context).
 
 ## Purpose and CRA workflow
 

@@ -2,7 +2,7 @@
 
 **Status.** Product (Slice 1). Independently verified (`1406664`). Not deployed. Owner browser acceptance pending.
 
-**Decisions.** [ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04); plan [§2.2 Project Workspace](../research/product-foundation-implementation-plan.md#22-project-workspace), [§4 entity model](../research/product-foundation-implementation-plan.md#4-entity-relationship-model-organization-user-project-site), [§16](../research/product-foundation-implementation-plan.md#16-slice-1-as-implemented-2026-12-04).
+**Decisions.** [ADR-58](../decisions/adr-058-product-foundation-approval-and-slice-1-design-owner.md); plan [§2.2 Project Workspace](../research/product-foundation-implementation-plan.md#22-project-workspace), [§4 entity model](../research/product-foundation-implementation-plan.md#4-entity-relationship-model-organization-user-project-site), [§16](../research/product-foundation-implementation-plan.md#16-slice-1-as-implemented-2026-12-04).
 
 ## Purpose and CRA workflow
 

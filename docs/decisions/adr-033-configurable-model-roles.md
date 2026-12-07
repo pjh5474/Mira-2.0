@@ -1,0 +1,5 @@
+# ADR-33 Configurable model roles
+
+Owner direction. Keep GPT-6-Luna as the primary agent and prefer configurable role-based selection using the existing Gateway and Harness. Consider GPT-6.2-Sol or another stronger suitable model for complex reasoning and independent clinical judging. Use Claude Sonnet as the default professional document-production candidate and consider Claude Opus when complex production or visual refinement warrants it. Record the actual model, usage and cost of each execution and recommend higher-capability models when the evidence supports a meaningful quality advantage. This decision records direction only. Model activation and comparative trials need separate authorization.
+
+**Update (2026-12-01, ADR-46).** The primary agent model is now configurable within an explicit allow-list: `openai/gpt-6-luna` (default) and `openai/gpt-6.2-sol`. Both use the same Responses, AI Gateway, BYOK and paired-ledger path, and the same extended profile. Sonnet stays the common Writer (`MIRA_MODEL`). Activation, the Sol smoke and comparative runs still need separate authorization.

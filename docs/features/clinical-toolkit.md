@@ -5,7 +5,7 @@
 - Other utilities: Planned (catalog and backlog; none built).
 - Skills: Core (used by Think, the Writer and the Judge in Studio and in product conversations). Agent-authored Skills: Studio only; live owner PASS.
 
-**Decisions and records.** [utility catalog](../utilities.md), [ADR-17](../decisions.md#adr-17-phase-2-approval-and-first-increment-2026-11-27-non-llm-one-echo-only-deploy-no-paid-call) (utility echo route), [ADR-31](../decisions.md#adr-31-owner-reviewed-case-skills) (owner-reviewed case Skills), [ADR-35](../decisions.md#adr-35-general-cra-workflow-skills-for-synthetic-evaluation), [ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04) §1 (backlog), [architecture: Clinical Utilities](../architecture.md#clinical-utilities), [Skill layers](../architecture.md#skill-layers).
+**Decisions and records.** [utility catalog](../utilities.md), [ADR-17](../decisions/adr-017-phase-2-approval-and-first-increment-2026-11-27-non-llm-one.md) (utility echo route), [ADR-31](../decisions/adr-031-owner-reviewed-case-skills.md) (owner-reviewed case Skills), [ADR-35](../decisions/adr-035-general-cra-workflow-skills-for-synthetic-evaluation.md), [ADR-58](../decisions/adr-058-product-foundation-approval-and-slice-1-design-owner.md) §1 (backlog), [architecture: Clinical Utilities](../architecture.md#clinical-utilities), [Skill layers](../architecture.md#skill-layers).
 
 ## Purpose and CRA workflow
 

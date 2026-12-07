@@ -1,0 +1,3 @@
+# ADR-25 E1-L closure and targeted routing follow-up
+
+E1-L officially failed at 16/18 lookup correctness against the 90% gate. GPT-6-Luna remains the preferred Project Agent model. Improve family and site guidance, named human referrals, and attachment selection through Skills and model-facing descriptions. Make inventory reads conditional on the request's evidence needs. Keep the runtime profile and shared validators unchanged. Use newly authored public development cases and require a fresh independent confirmation before claiming routing acceptance. E2 conversion preparation proceeds separately under its own authorization. [E1-L closure](../experiments/e1l-results.md), [E2 plan](../experiments/e2-conversion-investigation.md).

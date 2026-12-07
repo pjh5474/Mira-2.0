@@ -1,6 +1,6 @@
 # Product Foundation implementation plan (approved 2026-12-04; slice 1 implemented, independent review and acceptance pending)
 
-**Status:** approved by the owner on 2026-12-04 with clarifications ([ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)). Later decisions on the same day: IRB Watch as a future Institution Data Service ([ADR-59](../decisions.md#adr-59-irb-watch-integration-direction-and-authentication-provider-owner-decision-2026-12-04)), and shared-foundation and account-portability constraints ([ADR-60](../decisions.md#adr-60-shared-product-foundation-and-cloudflare-account-portability-owner-constraints-2026-12-04)). The clarifications are folded into the sections below; [§16](#16-slice-1-as-implemented-2026-12-04) records what slice 1 implements. Where an earlier sentence and §16 differ, §16 and ADR-58 govern.
+**Status:** approved by the owner on 2026-12-04 with clarifications ([ADR-58](../decisions/adr-058-product-foundation-approval-and-slice-1-design-owner.md)). Later decisions on the same day: IRB Watch as a future Institution Data Service ([ADR-59](../decisions/adr-059-irb-watch-integration-direction-and-authentication-provider.md)), and shared-foundation and account-portability constraints ([ADR-60](../decisions/adr-060-shared-product-foundation-and-cloudflare-account.md)). The clarifications are folded into the sections below; [§16](#16-slice-1-as-implemented-2026-12-04) records what slice 1 implements. Where an earlier sentence and §16 differ, §16 and ADR-58 govern.
 
 This plan reconciles:
 - ADR-50 to ADR-57;
@@ -545,7 +545,7 @@ Other Company Knowledge uses beyond the Judge path need their own evidence. Ther
 
 ## 16. Slice 1 as implemented (2026-12-04)
 
-Implemented locally under the approval ([ADR-58](../decisions.md#adr-58-product-foundation-approval-and-slice-1-design-owner-decisions-2026-12-04)); not deployed. Code: `src/product/` (directory, organization store, permissions, Access verification, product API, page) and focused changes to the case engine. Tests: `npm run test:product`.
+Implemented locally under the approval ([ADR-58](../decisions/adr-058-product-foundation-approval-and-slice-1-design-owner.md)); not deployed. Code: `src/product/` (directory, organization store, permissions, Access verification, product API, page) and focused changes to the case engine. Tests: `npm run test:product`.
 
 **User-facing workflow (synthetic data only).**
 1. A platform operator creates an organization and its owner's invitation (admin token; grants no content access).

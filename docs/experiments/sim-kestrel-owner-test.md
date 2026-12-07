@@ -1,6 +1,6 @@
 # SIM-KESTREL company-knowledge owner demonstration
 
-Status: **prepared locally. Live execution awaits approval of the allocation below.** All material is fictional and synthetic. Halden Clinical Research, Kestrel Therapeutics, Marlow University Hospital, KST-204 and every person are invented. The real-company register in `runs/company-knowledge/` stays UNCONFIRMED and is not used. [Knowledge integration decision](../decisions.md#adr-37-controlled-company-knowledge-through-registered-sources) · [Preparation](company-knowledge-owner-test.md)
+Status: **prepared locally. Live execution awaits approval of the allocation below.** All material is fictional and synthetic. Halden Clinical Research, Kestrel Therapeutics, Marlow University Hospital, KST-204 and every person are invented. The real-company register in `runs/company-knowledge/` stays UNCONFIRMED and is not used. [Knowledge integration decision](../decisions/adr-037-controlled-company-knowledge-through-registered-sources.md) · [Preparation](company-knowledge-owner-test.md)
 
 The task is a realistic internal Monitoring Visit Report for a visit with two potential protocol deviations and an open prior action. Think must find the applicable company procedure through a fictional controlled-document register, read the actual SOP pages, select the current Working File and keep internal, Sponsor and institutional timelines apart. The expected findings and scoring notes are in a separate [review key](sim-kestrel-review-key.md). Keep that key out of the Studio case.
 

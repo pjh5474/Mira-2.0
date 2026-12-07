@@ -4,7 +4,7 @@
 - the independent verification of `3b4603c`/`a2b1eaa` (FAIL): two gaps remain;
 - the owner direction "Complete the PF-03 Simplification".
 
-**Status:** implemented locally ([ADR-67](../decisions.md#adr-67-complete-the-pf-03-simplification-2026-12-05)); not deployed and not pushed; targeted independent verification pending. **PF-03 is not declared closed, and Slice 1 is not accepted.** The eighteen prior closures and the corrections verified in `3b4603c` are unchanged.
+**Status:** implemented locally ([ADR-67](../decisions/adr-067-complete-the-pf-03-simplification-2026-12-05.md)); not deployed and not pushed; targeted independent verification pending. **PF-03 is not declared closed, and Slice 1 is not accepted.** The eighteen prior closures and the corrections verified in `3b4603c` are unchanged.
 
 No paid model calls, deployment, push, Slice 2 work or historical evidence change.
 

@@ -1,0 +1,5 @@
+# ADR-23 Luna compatibility closure and E1-L preparation (2026-11-28)
+
+The owner accepted the [compatibility smoke](../experiments/luna-compat-results.md) as a CONDITIONAL PASS. The tested Responses route is **Cloudflare runtime verified** and **paid model verified**. Three synthetic requests produced thirteen completed calls, two Korean replies, one valid parked proposal, observable prompt-cache reuse and paired settlement with zero unresolved spend. Exact-version echo restoration was verified twice. The owner's observed Gateway cost for one call matched the four-rate calculation exactly. Provider invoice reconciliation and per-call credential source or alias remain unverified. No repeat smoke is required for the metadata access limitation.
+
+GPT-6-Luna remains the preferred production candidate pending E1-L acceptance. Keep the tested runtime profile. GPT-OSS-120B remains an optional comparator. E1-L requires the independently held evaluation materials, a completed freeze and separate run authorization.

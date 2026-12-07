@@ -3,7 +3,7 @@
 **Source:** the independent targeted residual closure verification of `369f37d` (FAIL), and the owner instruction "Product Foundation Residual Contract Corrections".
 
 **Status:**
-- implemented locally ([ADR-64](../decisions.md#adr-64-slice-1-residual-contract-corrections-2026-12-04));
+- implemented locally ([ADR-64](../decisions/adr-064-slice-1-residual-contract-corrections-2026-12-04.md));
 - not deployed and not pushed;
 - independent verification pending;
 - **Slice 1 is not accepted, and no finding is declared closed.**

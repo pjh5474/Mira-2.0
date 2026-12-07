@@ -1,0 +1,3 @@
+# ADR-34 Explicit DOCX outline coverage
+
+The SIM-LINDEN review inferred missing text and visible clipping from a 100-character paragraph preview without selecting the block. Treat all DOCX outlines as incomplete and surface the preview limit in the existing response fields. Apply the clarification at the shared Think reading boundary so original and produced DOCX use the same behavior with the existing digest-pinned image. The Technical Skill calls for a direct block or table read for wording and rendered evidence for visual findings. [Review discrepancy](../experiments/document-production-review-hold.md)

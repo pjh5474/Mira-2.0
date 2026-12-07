@@ -11,7 +11,7 @@ Scope:
 - **GPT evaluation:** `Documents/Codex/2026-12-01/mira-task-a-blind-comparative-evaluation/outputs/NLX-441-202-Task-A-v1.0-Blind-Evaluation.md`, SHA-256 `de4a0af9…dd16`, re-verified 2026-12-02.
 - **Grok evaluation:** supplied as text by the owner. The owner preserves it outside the workspace (Decision 6). It is not copied here.
 - **Preserved run evidence:** `runs/taska-luna-02/` and `runs/taska-sol-02/`, in particular `think-model-requests.json` (`documentReads`), `think-proposals.json`, and the Writer `notes.md` files.
-- **Summaries:** [Comparison 2](../experiments/taska-comparison-2-results.md) · [Blind evaluation](../experiments/taska-blind-evaluation-results.md) · [ADR-47](../decisions.md#adr-47-task-a-comparative-outcome-and-improvement-priorities) · [ADR-48](../decisions.md#adr-48-proposed-direct-evidence-and-context-augmentation-not-authorized)
+- **Summaries:** [Comparison 2](../experiments/taska-comparison-2-results.md) · [Blind evaluation](../experiments/taska-blind-evaluation-results.md) · [ADR-47](../decisions/adr-047-task-a-comparative-outcome-and-improvement-priorities.md) · [ADR-48](../decisions/adr-048-proposed-direct-evidence-and-context-augmentation-not.md)
 
 Arms: A independent Claude, B independent GPT, C Mira Luna, D Mira Sol.
 
@@ -72,7 +72,7 @@ The packet has 24 files: 22 references and 2 templates. All 24 total about 0.45 
 
 ## 4. Owner decisions (2026-12-02)
 
-The owner accepted the evidence-loss investigation as the basis for the next design iteration and decided the following. [ADR-49](../decisions.md#adr-49-owner-decisions-on-evidence-access-document-review-and-output-contracts)
+The owner accepted the evidence-loss investigation as the basis for the next design iteration and decided the following. [ADR-49](../decisions/adr-049-owner-decisions-on-evidence-access-document-review-and.md)
 
 1. **Option 1b is included.** Files the user uploaded, and project documents the user explicitly selected for the task, go to the Writer as originals by default, within the authorized task scope. Raising the file-count limit alone is not enough. Think supplements this evidence with project context, organizational guidance, SOPs and retrieved knowledge; it is not a mandatory selection bottleneck. The same principle applies to Review. Authorization, input integrity, version pinning, approval digests, privacy and resource boundaries are preserved.
 2. **Direct Evidence runs before any implementation change.** Prepare only; the owner authorizes paid execution and performs the Studio operations.

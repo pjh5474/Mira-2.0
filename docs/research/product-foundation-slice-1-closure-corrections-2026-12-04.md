@@ -22,7 +22,7 @@
 - Code and regressions: `369f37d`. Diff: `git diff fcbf03a 369f37d -- src scripts`.
 - Documentation: `fa41487`.
 
-**Decisions.** Recorded in [ADR-63](../decisions.md#adr-63-slice-1-closure-corrections-contract-level-2026-12-04).
+**Decisions.** Recorded in [ADR-63](../decisions/adr-063-slice-1-closure-corrections-contract-level-2026-12-04.md).
 
 ## Approach
 

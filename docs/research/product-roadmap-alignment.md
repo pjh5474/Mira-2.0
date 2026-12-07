@@ -1,6 +1,6 @@
 # Product discovery and engineering roadmap alignment (read-only assessment, 2026-12-03)
 
-**Status:** accepted by the owner (2026-12-03). ADR-53 was adopted in principle with refinements; see [ADR-53](../decisions.md#adr-53-product-design-track-alignment-and-target-entity-model). The draft wording at the end of this document is superseded by the ADR.
+**Status:** accepted by the owner (2026-12-03). ADR-53 was adopted in principle with refinements; see [ADR-53](../decisions/adr-053-product-design-track-alignment-and-target-entity-model.md). The draft wording at the end of this document is superseded by the ADR.
 - This is an assessment, not an authorization. Nothing here changes ADR-52, the S2 closure record (pending acceptance) or the implementation sequence.
 - It authorizes no UI, agent, connector, shared library, storage or Skill.
 - The product capability groups are the owner's Product Design Track proposal. The code references were inspected on 2026-12-03 at `10050b9`. Where something was not inspected, the text says **not verified**.
