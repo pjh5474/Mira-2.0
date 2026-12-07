@@ -1,6 +1,6 @@
 // Project Documents (Stage B D1 project section 문서; D9 step 5): the project's documents as the server lists them for the caller
 // (permission-filtered; the latest version of each), with registration for members who hold doc.register. A draft opens in the Document &
-// Review Workspace at its exact version; a registered document downloads through the audited content route. Nothing here infers version
+// Review Workspace at its exact version; a registered document downloads through the content route (integrity-verified; audited only when the document is blinded, as blinded.read). Nothing here infers version
 // relationships, classifications, effective dates or applicability: the list shows what the API records.
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";

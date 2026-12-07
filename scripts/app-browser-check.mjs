@@ -279,7 +279,7 @@ try {
   await shot("F01-project-documents");
   const listed = await apiGet(`projects/${P1}/documents`);
   const plan = listed.body.documents.find((d) => d.title === "Monitoring Plan v1.0"), letter = listed.body.documents.find((d) => d.title === "Follow-up letter, site 01 visit 2");
-  check("documents: a registered document downloads through the audited content route, integrity-verified", await js_(`(() => { const a = document.querySelector('[data-document="${plan.id}"] a[download]');
+  check("documents: a registered document downloads through the content route, integrity-verified", await js_(`(() => { const a = document.querySelector('[data-document="${plan.id}"] a[download]');
     return !!a && a.getAttribute("href").endsWith("/versions/${plan.version.id}/content"); })()`) &&
     (await apiGet(`versions/${plan.version.id}/content`).catch(() => ({}))).sha === plan.version.sha256);
   await clickText("button", "초안");

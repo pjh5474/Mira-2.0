@@ -103,7 +103,7 @@ After step 2, CS-MON-007 shows v2 as **현행** and v1 as **이전 버전**.
 | Can be accepted now (`product-echo`) | Needs Think (`product-think`: billed Think, simulated Writer) | Needs the live Writer (`product-live`) |
 |---|---|---|
 | Sign-in, invitations, project, sites, team, site restriction (3c) | Discovery (found, opened, read), the answer text, the production proposal | Real draft content and quality |
-| Document and knowledge registration, versions, downloads (audited) | Approval and execution conditions; a simulated Writer run and its draft (`시뮬레이션`) | Real Writer cost and timing |
+| Document and knowledge registration (audited), versions, downloads (not audited unless the document is blinded; see below) | Approval and execution conditions; a simulated Writer run and its draft (`시뮬레이션`) | Real Writer cost and timing |
 | Conversation creation and the refusal wording | Exact-version draft page, the rendered PDF (the container renders even simulated drafts), DOCX export, review controls | The scored SIM-WREN letter |
 | Audit log (관리 › 감사 기록) and usage (사용량) | The run in 사용량 and its audit records | |
 
@@ -112,7 +112,7 @@ After step 2, CS-MON-007 shows v2 as **현행** and v1 as **이전 버전**.
 Use a **separate smoke project**, not WRN-204, so the evaluation environment stays clean.
 1. As A: **프로젝트 만들기** `ECHO-SMOKE`, PM A, no blinding, no site restriction.
 2. Register one small synthetic **project** document of your own (not a SIM-WREN file, and never in Company Knowledge).
-3. Download it from 문서. Check that **감사 기록** shows the registration and the download.
+3. Download it from 문서. Check that **감사 기록** shows the registration (`document.register`). The download itself is **not** an audit event: ordinary reads of registered, non-blinded documents are not audited; only blinded reads (`blinded.read`), draft review views, PDF deliveries and exports are (correction 2026-12-07).
 4. In ECHO-SMOKE, **Mira와 새 대화**: send any request. The refusal "지금은 Mira를 사용할 수 없습니다" is expected, and the conversation stays.
 5. Run the 3c checks as B in WRN-204. Do **not** start any conversation as B in WRN-204.
 
