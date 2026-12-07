@@ -3,6 +3,7 @@
 # Edits a COPY with python-docx, renders it to PDF with LibreOffice, renders page 1 to PNG with Poppler.
 import hashlib, json, os, shutil, subprocess, sys, time
 from docx import Document
+from docx.oxml.ns import qn
 
 src, work, out = sys.argv[1:4]
 t = {}
@@ -14,15 +15,20 @@ def step(name, fn):
 copy = os.path.join(work, "edited.docx")
 step("copy", lambda: shutil.copyfile(src, copy))
 
+def add_korean_marker(paragraph, text):
+    run = paragraph.add_run(text)
+    # Set only the East Asian slot on the generated Echo text. The template still supplies the Latin face and layout.
+    fonts = run._element.get_or_add_rPr().get_or_add_rFonts()
+    fonts.set(qn("w:eastAsia"), "Malgun Gothic")
+
 def edit():
     d = Document(copy)
     before = [p.text for p in d.paragraphs][:3]
-    d.paragraphs[0].add_run(" [수정됨 / edited by echo test]")
+    add_korean_marker(d.paragraphs[0], " [수정됨 / edited by echo test]")
     if d.tables:
-        tb = d.tables[0]
-        row = tb.add_row()
-        for i, c in enumerate(row.cells):
-            c.text = ["추가된 항목", "추가된 값 (한글 렌더링 확인)"][i] if i < 2 else ""
+        row = d.tables[0].add_row()
+        for cell, text in zip(row.cells, ("추가된 항목", "추가된 값 (한글 렌더링 확인)")):
+            add_korean_marker(cell.paragraphs[0], text)
     d.save(copy)
     return before
 before = step("python_docx_edit", edit)

@@ -83,6 +83,8 @@ For high-fidelity DOCX work, Think authors an evidence-grounded production brief
 
 The proposal is durable before Think collects its final answer. Product presents a saved proposal whose Think turn is ineligible as unavailable for execution and keeps the brief readable. The `product-think` preset can set the shared case ceiling explicitly for the simulated Writer. Think retains its separate admission and accounting controls. [Company smoke follow-up](decisions/adr-074-company-unified-billing-and-explicit-think-model.md#company-smoke-follow-up-2026-12-07)
 
+The simulated Writer sets an explicit East Asian face on its generated Korean markers. The live Claude Writer receives font guidance through its Worker-supplied system prompt. Both use the installed image fonts for LibreOffice previews. The DOCX keeps its editable text and template styles. [Korean DOCX font correction](decisions/adr-076-korean-fonts-in-editable-docx.md)
+
 ### Product Foundation (approved 2026-12-04; Slice 1 independently verified at `1406664`, not deployed; Slice 2 on branch `slice-2`)
 
 Current feature status, verification and frontend integration: [docs/features](features/README.md) (the authoritative status reference). Slice 1 history: [checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md), [review corrections](research/product-foundation-slice-1-review-corrections-2026-12-04.md) (ADR-62 to ADR-67; all nineteen findings independently closed). Not deployed; the points below describe implemented behaviour unless marked as recorded direction.

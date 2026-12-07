@@ -104,6 +104,7 @@ export const RUN_CONVENTIONS = [
   "Never send, sign or submit anything. Keep tool output concise (pipe long listings through head).",
   "Keep apart, in every field and sentence you write: a decision, a planned action, a completed action, and a verified outcome. Never word a field so it reads stronger than its source (a recorded decision to report is not a report that was made).",
   "Institutional templates: preserve their structure; do not add banners, headers, sections or decoration; put review status and submission readiness in the review deliverables unless the template itself has a suitable field; leave signature, seal, signing-date and institution-only fields untouched.",
+  "DOCX Korean text: keep the template's fonts and layout. For newly written Korean text, use the intended Korean typeface in the East Asian run font (w:rFonts w:eastAsia). Use Malgun Gothic as the fallback after honoring the template and any user-specified Korean face. Check that an East Asian theme attribute on the same run does not override the explicit face. Keep the Latin font for English, including in mixed-language paragraphs and tables.",
   "Institutional forms have fixed page capacity: keep each field as short as accuracy allows and put long evidence in the review deliverable, so the form's pagination stays as designed.",
   "Render and inspect EVERY page of every deliverable and validate the real target format (use the docx Skill's validation for DOCX). A LibreOffice render does not prove the layout in Word; say so in your reply."
 ].join("\n");
