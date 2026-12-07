@@ -123,10 +123,9 @@ Already present: the Worker `mira-dev`, R2 `mira-files-dev`, Durable Object migr
 
 This section turns §B into the exact first deployment for the code baseline `1406664`. It uses only `wrangler` and the existing configuration; there is no new tooling. `product-echo` serves the Product UI and API with every model execution disabled (Think off; Writer starts refused). That is enough for the owner to open Mira in the browser, bootstrap an organization, invite synthetic users, upload synthetic documents and create projects, sites and conversations. **Nothing here is authorized yet.**
 
-**Status (2026-12-07, deploy candidate `slice-2`).** Done: C.1 #4 (names approved), C.2 (configuration committed in `3e9ad3e`) and the account and authentication selection (C.2a). Remaining before C.4:
+**Status (2026-12-07, deploy candidate `slice-2`).** Done: C.1 #4 (names approved), C.2 (configuration committed in `3e9ad3e`), the account and authentication selection (C.2a) and the company images (C.3, pinned in the block). Remaining before C.4:
 - the hostname (deferred; `workers_dev` and `preview_urls` are off until it is decided);
 - Zero Trust and Access (C.1 #3), then `MIRA_ACCESS_TEAM_DOMAIN` and `MIRA_ACCESS_AUD` in the block;
-- Docker Desktop and the company images (C.3);
 - the R2 bucket and the two secrets (C.4 steps 2–3).
 
 Each step is still separately authorized.
@@ -149,7 +148,7 @@ Container images (C.3) need a Linux x86-64 Docker builder. The owner can build t
 **Committed in `3e9ad3e` (2026-12-07).** As committed, the block differs from the list below in four ways:
 - the top level and `env.dev` also pin `account_id` to the personal account;
 - the block sets `workers_dev: false` and `preview_urls: false` until the hostname is decided;
-- it leaves out the images, `MIRA_AGENT_IMAGES` and `MIRA_AGENT_IMAGE_SKILLS` until C.3;
+- it left out the images, `MIRA_AGENT_IMAGES` and `MIRA_AGENT_IMAGE_SKILLS` until C.3 (now added, see C.3);
 - it leaves out the Access variables until C.1 #3.
 
 Add `env.company-dev` to `wrangler.jsonc` as a copy of `env.dev` with these changes:
@@ -195,8 +194,26 @@ A local dry run of such a block bundles cleanly (checked 2026-12-05 with placeho
 
 Push the three images to the company registry (the registry is per account), then record their digests:
 - **Writer/Revision and Judge:** the existing flow, [development.md, prebuilt agent images](development.md#prebuilt-agent-images-owner-decision-2026-12-03-default-off). Run `npm run image:prepare`, `docker build` the targets `writer` and `judge` from `src/runtime/agent.Dockerfile`, then `npx wrangler containers push --profile company`.
-- **Reader:** `docker build --platform linux/amd64 --file src/runtime/reader.Dockerfile --tag mira-original-reader:<rev> .` followed by `npx wrangler containers push mira-original-reader:<rev> --profile company` ([runbook](experiments/original-document-owner-test.md)).
+- **Reader:** `docker build --platform linux/amd64 --file src/runtime/reader.Dockerfile --tag mira-original-reader:<rev> <context>` followed by `npx wrangler containers push mira-original-reader:<rev> --profile company` ([runbook](experiments/original-document-owner-test.md)).
+  - `<context>` is a staged folder holding only the four files the Dockerfile copies (`src/runtime/reader-system.txt`, `reader-requirements.txt`, `reader-launch.py`, `read-original.py`, at the same paths).
+  - Do not use the repository root: there is no `.dockerignore`, so the root would send `.dev.vars*` and `runs/` tokens to the Docker engine.
 - **Pinning:** read each digest with `docker image inspect --format '{{join .RepoDigests "\n"}}' …` and pin `@sha256:` references only.
+- Push with `--env company-dev --profile company`, so the account comes from the block.
+
+**Done 2026-12-07 (from `0b59f2a`, linux/amd64).** The three images are in the company registry and pinned in `env.company-dev`.
+
+| Image | Digest | Local size |
+|---|---|---|
+| `mira-original-reader` | `sha256:0596fb35…eaee` | 233 MB |
+| `mira-agent-writer` | `sha256:63ebfba7…da90` | 1.99 GB |
+| `mira-agent-judge` | `sha256:b9d1a187…557d4b` | 1.99 GB |
+
+- **Same digests as `env.dev`:** the images are content-identical to the personal images verified on 2026-12-04.
+- **Skills:** `MIRA_AGENT_IMAGE_SKILLS` is the `npm run image:prepare` output for `0b59f2a`. It equals the code's `skillsDigest`, and `checkAgentImage` accepts both roles.
+- **Inside the images:**
+  - the baked `/opt/mira-image.json` manifests match;
+  - the Judge image holds no Writer task Skill;
+  - no credential file is in any image.
 
 `product-echo` runs no container. The images are still required now:
 - the configuration must be complete and digest-pinned from the first deploy;

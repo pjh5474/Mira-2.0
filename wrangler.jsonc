@@ -124,8 +124,7 @@
     // Company-owned environment (ADR-60 fresh deployment; deployment checklist §C). Fail-closed product-echo: every model execution is disabled
     // in the file itself, because the first deploy is a direct `wrangler deploy --env company-dev` (scripts/mode.mjs is fixed to env.dev).
     // Not yet set, each before the first deploy and separately authorized: the hostname (no workers.dev or preview URL is published until
-    // then), MIRA_ACCESS_TEAM_DOMAIN and MIRA_ACCESS_AUD (without them /api/app/* answers 503), and the company registry images
-    // (containers[0].images, MIRA_AGENT_IMAGES, MIRA_AGENT_IMAGE_SKILLS; never the personal account's references).
+    // then) and MIRA_ACCESS_TEAM_DOMAIN and MIRA_ACCESS_AUD (without them /api/app/* answers 503).
     "company-dev": {
       "account_id": "3f56ec3309aa3e1dc475e4d21acd334a",
       "name": "mira-company-dev",
@@ -142,7 +141,17 @@
       },
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }, { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] },
         { "tag": "v3", "new_sqlite_classes": ["Directory", "OrganizationStore"] }],
-      "containers": [{ "class_name": "DocumentAgent", "scheduling_policy": "durable_object" }],
+      "containers": [{
+        "class_name": "DocumentAgent",
+        "scheduling_policy": "durable_object",
+        // Company registry only (pushed 2026-12-07 from 0b59f2a, linux/amd64). The digests equal env.dev's: the same image content, built
+        // from the same Dockerfiles, package lists and task Skills, so the 2026-12-04 image verification applies.
+        "images": {
+          "reader": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee" },
+          "writer": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90" },
+          "judge": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b" }
+        }
+      }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-company-dev" }],
       "ai": { "binding": "AI" },
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
@@ -167,7 +176,10 @@
         "MIRA_BUDGET_RUN_USD": "1.00",
         "MIRA_BUDGET_TASK_USD": "2.00",
         "MIRA_BUDGET_MIN_START_USD": "0.25",
-        "MIRA_RUN_DEADLINE_MIN": "30"
+        "MIRA_RUN_DEADLINE_MIN": "30",
+        // Prebuilt Writer/Judge images; the Skills digests are the npm run image:prepare output for 0b59f2a (src/runtime/agent-image.ts).
+        "MIRA_AGENT_IMAGES": "prebuilt",
+        "MIRA_AGENT_IMAGE_SKILLS": "{\"writer\":\"7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806\",\"judge\":\"81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f\"}"
       },
       "secrets": { "required": ["MIRA_API_TOKEN", "MIRA_STUDIO_TOKEN"] },
       "observability": { "enabled": true, "traces": { "enabled": true } }
