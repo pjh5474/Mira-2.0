@@ -599,11 +599,16 @@ await test("organization removal ends all access; conversation deletion removes 
   assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.notesB.versionId}/content`), { as: U.craB })).status, 404);
 });
 
-await test("the product page is served with a strict policy and no secret", async () => {
-  const r = await call("GET", "/app");
-  assert.equal(r.status, 200); assert.match(r.headers.get("content-security-policy"), /default-src 'none'/);
-  const js = new TextDecoder().decode((await call("GET", "/app/app.js")).data);
-  assert.ok(!/innerHTML/.test(js) && !/token/i.test(js.replace(/x-mira-app/g, "")));
+await test("/app-next redirects to the same place under /app; the retired legacy page is not served", async () => {
+  // The React frontend itself (served from the Static Assets binding, absent here) is checked by app:browser-check under the real headers.
+  for (const [from, to] of [["/app-next", "/app/"], ["/app-next/", "/app/"], ["/app-next/p/P1/d/v1?c=c1", "/app/p/P1/d/v1?c=c1"], ["/app-next//x", "/app//x"]]) {
+    const r = await call("GET", from);
+    assert.equal(r.status, 301, from); assert.equal(r.headers.get("location"), to, from);
+    assert.match(r.headers.get("content-security-policy"), /default-src 'none'/);
+  }
+  assert.notEqual((await call("POST", "/app-next/")).status, 301, "only GET and HEAD are redirected");
+  // Without the ASSETS binding nothing is served at /app: the legacy single-file page and its script are gone.
+  for (const p of ["/app", "/app/app.js", "/app/app.css"]) assert.notEqual((await call("GET", p)).status, 200, p);
 });
 
 

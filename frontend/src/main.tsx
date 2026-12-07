@@ -13,7 +13,7 @@ import { Welcome } from "@/app/welcome";
 const conversations = () => import("@/features/conversations/workspace");
 const reviews = () => import("@/features/reviews/review-queue");
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => () => load().then((m) => ({ Component: m[name] }));
-// Pretendard (self-hosted, OFL-1.1; CSP font-src 'self' on /app-next only), then the theme.
+// Pretendard (self-hosted, OFL-1.1; CSP font-src 'self' on /app only), then the theme.
 import "@/assets/fonts/pretendard/pretendard-variable-dynamic-subset.css";
 import "@/styles/globals.css";
 

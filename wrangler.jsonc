@@ -51,11 +51,11 @@
 
   // Product frontend (React, built by Vite into frontend/dist; UI/UX branch). Static Assets is used only as a file store: run_worker_first
   // sends EVERY request to the Worker first, so no asset is ever served around the Worker's routing, CSP and headers; the Worker reads files
-  // through the ASSETS binding for /app-next/* only (src/product/static.ts). html_handling "none": no implicit redirects or index rewriting.
+  // through the ASSETS binding for /app and /app/* only (src/product/static.ts; /app-next redirects there). html_handling "none": no implicit redirects or index rewriting.
   // The build runs before wrangler dev / deploy / --dry-run. Not a new Cloudflare resource.
-  // "assets" is set per environment, never here: Wrangler environments INHERIT a top-level "assets", which would publish /app-next in every
+  // "assets" is set per environment, never here: Wrangler environments INHERIT a top-level "assets", which would publish the Product frontend in every
   // environment, including ones whose Access application does not cover it (integration 2026-12-07). Without an ASSETS binding the Worker
-  // does not serve /app-next at all (serveProductNext returns nothing).
+  // does not serve the Product frontend (/app) at all (serveProduct returns nothing; /app-next still redirects).
   "build": { "command": "npm run app:build" },
 
   "vars": {
@@ -135,7 +135,7 @@
     // in the file itself, because the first deploy is a direct `wrangler deploy --env company-dev` (scripts/mode.mjs is fixed to env.dev).
     // Hostname: mira-company-dev.miraculuscs.workers.dev only (no route, no custom domain, no preview URLs). The Access application
     // "Mira Company Dev" covers /app, /app/*, /app-next, /app-next/*, /api/app and /api/app/*; Studio and admin routes keep their bearer tokens.
-    // "assets" (React /app-next) added 2026-12-07 (owner authorization after Stage D acceptance, ADR-73), only after the owner added /app-next
+    // "assets" (the React Product frontend, at /app since the legacy page's retirement on 2026-12-07) added 2026-12-07 (owner authorization after Stage D acceptance, ADR-73), only after the owner added /app-next
     // and /app-next/* to that Access application and unauthenticated requests were verified to redirect to its login with the same AUD.
     "company-dev": {
       "account_id": "3f56ec3309aa3e1dc475e4d21acd334a",

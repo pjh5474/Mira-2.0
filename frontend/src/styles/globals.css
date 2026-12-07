@@ -5,7 +5,7 @@
    edits this file only. Brand colors (primary, ring, sidebar selection) are independent of status colors (status-*), which carry clinical and
    workflow meaning and must not change with the brand; every status is also shown with a text label.
    Current values: a temporary baseline (neutral surfaces, muted-blue PLACEHOLDER brand), not Mira's final identity. Light mode only:
-   dark mode is deferred (no dark values are maintained). Font: Pretendard, self-hosted (main.tsx; CSP font-src 'self' on /app-next only). */
+   dark mode is deferred (no dark values are maintained). Font: Pretendard, self-hosted (main.tsx; CSP font-src 'self' on /app only). */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./shadcn.css";

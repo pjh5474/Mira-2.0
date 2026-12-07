@@ -98,7 +98,7 @@ const env = {
     writerImage: async () => null, withdrawDispatch: async () => ({ state: "withdrawn" }), startStudio: async () => ({ status: "refused", error: "no Writer in the local preview" }) }) }
 };
 // The Static Assets binding, as the Worker sees it: the Vite build in frontend/dist (npm run app:build), exact paths only (html_handling
-// "none"). The Worker's own serveProductNext decides routing and headers, exactly as deployed. No build: /app-next answers 404.
+// "none"). The Worker's own serveProduct decides routing and headers, exactly as deployed. No build: /app is not served.
 const DIST = new URL("../frontend/dist", import.meta.url);
 env.ASSETS = { fetch: async (req) => {
   const p = decodeURIComponent(new URL(req.url).pathname);
@@ -399,7 +399,7 @@ const picker = () => new Response(`<!doctype html><meta charset="utf-8"><title>M
 ${FIXTURES ? `<p><b>Fixtures on:</b> conversations and a project titled “[시뮬레이션]” show SIMULATED states (Writer stand-in, no model, no cost); the paid-consent screen is display only.</p>` : ""}
 ${Object.entries(USERS).map(([e, l]) => `<a href="/preview/as/${encodeURIComponent(e)}">${l} — ${e}</a>`).join("")}
 <p>Organization ${seeded.orgId}</p>
-<p>After choosing a user: the existing page is <a href="/app" style="display:inline">/app</a>; the React foundation (UI/UX Stage A, needs <code>npm run app:build</code>) is <a href="/app-next/" style="display:inline">/app-next/</a>.</p>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+<p>After choosing a user: the Product is <a href="/app/" style="display:inline">/app/</a> (needs <code>npm run app:build</code>).</p>`, { headers: { "content-type": "text/html; charset=utf-8" } });
 
 createServer(async (req, res) => {
   try {
@@ -409,7 +409,7 @@ createServer(async (req, res) => {
     if (as) {
       const email = decodeURIComponent(as[1]);
       if (!USERS[email]) return send(res, new Response("unknown preview user", { status: 404 }));
-      return send(res, new Response(null, { status: 302, headers: { location: "/app", "set-cookie": `mira-preview=${encodeURIComponent(email)}; Path=/; HttpOnly; SameSite=Strict` } }));
+      return send(res, new Response(null, { status: 302, headers: { location: "/app/", "set-cookie": `mira-preview=${encodeURIComponent(email)}; Path=/; HttpOnly; SameSite=Strict` } }));
     }
     const email = decodeURIComponent(/(?:^|;\s*)mira-preview=([^;]+)/.exec(req.headers.cookie ?? "")?.[1] ?? "");
     const headers = new Headers();

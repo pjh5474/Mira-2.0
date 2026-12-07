@@ -1,6 +1,6 @@
 // Bindings that wrangler.jsonc cannot type: optional secrets and the R2 binding used before `npm run types` is regenerated.
 interface Env {
-  /** Static Assets (wrangler.jsonc "assets"): the built React Product frontend, read only by serveProductNext. Absent under the Node shim tests. */
+  /** Static Assets (wrangler.jsonc "assets"): the built React Product frontend (/app), read only by serveProduct. Absent under the Node shim tests. */
   ASSETS?: Fetcher;
   /** Optional. Set only for an authorized paid run: `wrangler secret put ANTHROPIC_API_KEY`. */
   ANTHROPIC_API_KEY?: string;

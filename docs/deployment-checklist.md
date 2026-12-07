@@ -304,6 +304,11 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
      - **Access after:** the same `/app-next` variants and `/app`, `/app/`, `/api/app/me` redirect to the login with the AUD; `/app-next%2F`, `/app-next%2Fassets` and `/api/app%2Fme` return 401, also with garbage and `alg:none` assertions.
      - **Tokens after:** `/` (public Studio page) 200; Studio status without a token or with the admin token 401; admin inventory without a token or with the Studio token 401.
      - **Not verified (needs the owner's browser behind Access):** the React page loading, its headers and CSP on the deployed entry, deep links and assets after sign-in, `/api/app/me` 200, the authenticated Echo workflow. The headers and CSP are the Worker code verified locally (`app:browser-check`), not yet observed on the deployment.
+   - **Owner acceptance and `/app` consolidation (2026-12-07; prepared on `slice-2`, NOT deployed):**
+     - the owner's browser checks of `deb3742c` passed; the React Product is accepted for the synthetic pilot (ADR-73);
+     - the React frontend moves to `/app`; the legacy page is retired; `/app-next/…` answers 301 to `/app/…` (path and query kept);
+     - Access already covers `/app`, `/app/*`, `/app-next` and `/app-next/*` with the same AUD (verified again without credentials; no policy change);
+     - deploy when authorized with `npx wrangler deploy --env company-dev --profile company --containers-rollout=none`, then repeat these step 6 checks plus: `/app/` and a deep link load after sign-in, `/app-next/…` lands on `/app/…`, the `/app` CSP is the base policy plus `font-src 'self'` and `frame-src blob:`.
    - **Not yet verified:**
      - the one-time PIN login and the "Mira Test Users" allowlist (they need the owner's browser sign-in);
      - `/api/app/me` returning 200 through Access;

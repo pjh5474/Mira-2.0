@@ -9,7 +9,21 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
-### Company React deployment (2026-12-07, latest; paused before the authenticated Echo acceptance)
+### One Product frontend at `/app` (2026-12-07, latest; paused before deployment)
+
+- **Owner acceptance:** the company browser checks of `deb3742c` passed. The React Product is accepted for the synthetic-data pilot under [ADR-73](decisions.md#adr-73-stage-d-closure-proportionate-acceptance-accepted-residuals-and-the-synthetic-pilot-pdf-copy-exception-owner-decisions-2026-12-07).
+- **Owner decision:** one Product frontend. The React frontend moves to `/app`, and the legacy single-file page is retired (Git history keeps it).
+- **Implemented on `slice-2` (not deployed):**
+  - `serveProduct` (`src/product/static.ts`) serves the React build at `/app` and `/app/*` with the same headers and CSP;
+  - `/app-next` and everything under it answer 301 to the same path and query under `/app` (GET/HEAD only, no loop);
+  - Vite base `/app/`, output `frontend/dist/app/`;
+  - removed `src/product/app.html`, `app.js.txt`, `app.css.txt` and their legacy-page test;
+  - Studio, `/api/app/*`, the admin API, `wrangler.jsonc` settings (comments only changed), account pins, images, R2, secrets, Echo and paid-off are unchanged.
+- **Access (verified live, read-only):** `/app`, `/app/`, deep links, assets, uppercase and `/app/%2Fx` and `/app-next/…` all redirect to the "Mira Company Dev" login with the existing AUD; `/app%2F` reaches the Worker and gets 401. No policy change needed.
+- **Verification:** `app:browser-check` 297/297 (on `/app`, plus the redirects, the bare `/app`, the retired files' absence and an `/app-next` bookmark in the browser); `test:product` 63/63 (the legacy-page test replaced by a redirect test); `test:shim` 94/94; `test:unit` 51/51; `test:studio-client` 13/13; `test:dev-loop`; type checks; `app:build`; dry runs (top level, `dev`, `company-dev`; company profile dry run: no legacy page in the bundle).
+- **Next:** a separately authorized Worker and asset update of company-dev ([checklist C.4 step 6](deployment-checklist.md#c4-exact-first-deployment-when-authorized)), then the authenticated Echo workflow and SIM-WREN setup.
+
+### Company React deployment (2026-12-07; accepted by the owner's browser checks)
 
 - **Accepted:** the final Stage D closure verification of `2ddefd3` (owner). SD-02, SD-05 and the OWN-01 audit are closed; the ADR-73 limitations stay accepted.
 - **Access:** the owner added `/app-next` and `/app-next/*` to "Mira Company Dev". Before enabling assets, unauthenticated requests were verified to redirect to the team login with the same AUD.
