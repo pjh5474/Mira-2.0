@@ -9,7 +9,21 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
-### One Product frontend at `/app` (2026-12-07, latest; paused before deployment)
+### Final frontend deployment (2026-12-07, latest; paused after deployment)
+
+- **Accepted (owner):** the route consolidation `90ad1c3` and the ADR split `7c0f140`/`254e53e`.
+- **Deployed:** `254e53e` to company-dev as version **`7ee0ce9c-e68a-41d5-b165-69dedb3c34c5`** (deployment `f8772dff-bbfb-4ba1-8d64-b04dd2dca948`, 100%), Worker and static assets only, `--containers-rollout=none`.
+- **React Product URL:** https://mira-company-dev.miraculuscs.workers.dev/app/ (old `/app-next/…` links redirect there).
+- **Verified on the deployment (without signing in):**
+  - version `7ee0ce9c` at 100%; status echo, paid off, Think off, `legacy`, no seeding, isolation 2, no model credentials;
+  - inventory unchanged (complete, 1 organization, 0 cases, 0 active, schema 7); both secrets `secret_text`; container application last modified at the first deploy, 0 instances (no rollout, no model call);
+  - Access: `/app`, `/app/`, deep links, assets, `/APP/`, `/app/%2Fx`, `/app-next`, `/app-next/…` (with query) and `/api/app/*` all redirect to the "Mira Company Dev" login with the existing AUD; `/app%2F`, `/app-next%2F` and `/api/app%2Fme` reach the Worker and get 401, also with garbage and `alg:none` assertions;
+  - tokens: `/` (Studio page) 200; Studio status only with the Studio token; admin inventory only with the admin token.
+  - Not observable without sign-in (Access answers first): the Worker's `/app-next` → `/app` 301 and the `/app` response headers; both are covered by the local checks (`app:browser-check` 297/297) and are owner browser checks below.
+- **Owner checks (browser, behind Access):** `/app/` and a deep link load after sign-in and survive a reload; an old `/app-next/…` bookmark lands on the same `/app/…` page; the `/app` CSP in DevTools is the base policy plus `font-src 'self'` and `frame-src blob:`; Studio at `/` still works. After that confirmation the React migration and legacy retirement are complete.
+- **Next (owner priority):** SIM-WREN project and document setup; synthetic Echo workflow acceptance; separately authorized live-model configuration and execution; the practical document-quality comparison; then the evidence-based choice of the next capability. Judge, revision, release and project continuity stay conditional on the evaluation.
+
+### One Product frontend at `/app` (2026-12-07; deployed, see above)
 
 - **Owner acceptance:** the company browser checks of `deb3742c` passed. The React Product is accepted for the synthetic-data pilot under [ADR-73](decisions/adr-073-stage-d-closure-proportionate-acceptance-accepted-residuals.md).
 - **Owner decision:** one Product frontend. The React frontend moves to `/app`, and the legacy single-file page is retired (Git history keeps it).

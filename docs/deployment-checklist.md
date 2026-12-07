@@ -304,7 +304,14 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
      - **Access after:** the same `/app-next` variants and `/app`, `/app/`, `/api/app/me` redirect to the login with the AUD; `/app-next%2F`, `/app-next%2Fassets` and `/api/app%2Fme` return 401, also with garbage and `alg:none` assertions.
      - **Tokens after:** `/` (public Studio page) 200; Studio status without a token or with the admin token 401; admin inventory without a token or with the Studio token 401.
      - **Not verified (needs the owner's browser behind Access):** the React page loading, its headers and CSP on the deployed entry, deep links and assets after sign-in, `/api/app/me` 200, the authenticated Echo workflow. The headers and CSP are the Worker code verified locally (`app:browser-check`), not yet observed on the deployment.
-   - **Owner acceptance and `/app` consolidation (2026-12-07; prepared on `slice-2`, NOT deployed):**
+   - **`/app` consolidation deployed 2026-12-07** (`254e53e`: route consolidation `90ad1c3`, ADR split `7c0f140`/`254e53e`; owner-authorized Worker and static-asset update):
+     - before: version `deb3742c` at 100%; inventory complete, idle (0 active, 0 cases), 1 organization, schema 7; echo, paid off, Think off, `legacy`, isolation 2;
+     - command: `npx wrangler deploy --env company-dev --profile company --containers-rollout=none`;
+     - result: version `7ee0ce9c-e68a-41d5-b165-69dedb3c34c5`, deployment `f8772dff-bbfb-4ba1-8d64-b04dd2dca948` (100%);
+     - after: version at 100%; echo, paid off, Think off, `legacy`, isolation 2, no model credentials; inventory unchanged (1 organization, 0 cases, schema 7); both secrets `secret_text`; container application unchanged, 0 instances;
+     - Access: `/app`, `/app/*` (deep links, assets, case and `%2F`-segment variants), `/app-next` and `/app-next/*` (with query) and `/api/app/*` redirect to the login with the existing AUD; `/app%2F`, `/app-next%2F`, `/api/app%2Fme` get 401 from the Worker (also with forged assertions); Studio and admin token boundaries as before;
+     - owner browser checks pending: `/app/` and a deep link after sign-in and reload, an `/app-next/…` bookmark landing on `/app/…`, the `/app` CSP, Studio at `/`.
+   - **Owner acceptance and `/app` consolidation (2026-12-07; the preparation record):**
      - the owner's browser checks of `deb3742c` passed; the React Product is accepted for the synthetic pilot (ADR-73);
      - the React frontend moves to `/app`; the legacy page is retired; `/app-next/…` answers 301 to `/app/…` (path and query kept);
      - Access already covers `/app`, `/app/*`, `/app-next` and `/app-next/*` with the same AUD (verified again without credentials; no policy change);
