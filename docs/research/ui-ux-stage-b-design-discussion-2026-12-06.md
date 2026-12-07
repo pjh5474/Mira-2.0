@@ -299,3 +299,37 @@ Local, branch `ui-ux`, developer verified only; not deployed. Details: [Product 
 
 - **Increment 4 accepted** on the reported developer verification. Accepted implementation decisions: an approved draft leaves the home action list when the applicable latest formal review request was approved, its required-content flags stay visible on the document page, and formal approval does not establish that every assessment concern was resolved; PM review coordination is shown apart from formal decision authority, from server permissions; site labels come from authorized project document and site records, never guessed; the exact-version project-context validation; the shared document-list cache correction; the audited document view without duplicate events from ordinary re-rendering. No further correction or stabilization cycle.
 - **Paused.** Next UI/UX task: Increment 5 (project documents and Company Knowledge), then Increments 6–7, Stage D acceptance and separately authorized legacy retirement and deployment. Track A (deployment and the SIM-WREN evaluation on `slice-2`) is independent of this migration. Resume points: [handoff](../handoff.md#start-here-checkpoint-2026-12-06-two-tracks-development-paused).
+
+## Increment 5 as implemented (2026-12-07)
+
+Authorized by the owner on 2026-12-07 together with the acceptance of the integrated baseline `a1b92aa`. Local, branch `slice-2`, developer verified only; not deployed. As built: [Product frontend](../features/product-frontend.md), [Project documents](../features/project-documents.md#frontend-integration), [Company Knowledge](../features/company-knowledge.md#frontend-integration). Screenshots F01–F08 on the [review page](ui-ux-design-discussion-2026-12-06/index.html#stage-c-5).
+
+**Scope.** A frontend migration of the existing project-document and Company Knowledge interactions: no Worker, API, store, schema or configuration change; no new document-management capability.
+
+**Functional parity with `/app`:**
+
+| Legacy interaction | `/app-next` |
+|---|---|
+| Project document list (title, kind, scope, version name, `v<seq>`, digest prefix, 비눈가림 전용) | Same fields, plus size and registration date; kind and scope filters, search |
+| Draft title / version → draft page | Opens the Document & Review Workspace at that exact version |
+| Non-draft version → download | 내려받기 (same audited `content` route) |
+| 문서 등록 (file, title, kind, scope, 비눈가림 자료) | Same fields in a dialog; file checked before upload; server refusal shown in the dialog |
+| Company Knowledge grouped by kind, version table, 현행 | Table with kind and status filters and search; side panel with the version history (현행 / 이전 버전) |
+| Version download | Per version |
+| 새 버전 등록 (file, effective date, note) | Same, plus the applicability change the existing route already accepts (sent only when edited) |
+| 폐기 / 다시 사용 | Same; retirement confirmed with a not-deletion explanation; new versions only after restoration (server rule) |
+| 회사 지식 등록 (file, title, kind, applicability, effective date) | Same in a dialog |
+
+**Decisions taken in implementation (for owner review):**
+- **Current version.** Shown as the latest registered version, which is the API's only definition; there is no "set current" action because the API has none. Registering a version is presented as making it current.
+- **Retired documents.** Hidden by the default 사용 중 filter, with their count in the status filter and in the empty state; 폐기됨 and 전체 show them, labelled.
+- **Project document scope filter.** Built from the scopes present in the list; no empty choices.
+- **Applicability on a new version.** Exposed because the existing version route accepts it (the legacy page did not); prefilled with the current text and sent only when changed.
+- **Navigation.** 회사 지식 and the project 문서 entries are now migrated screens; My Workspace (문서, 회사 지식 관리), the project review queue and the Document & Review Workspace breadcrumb link to them.
+- **Shared components.** The file chooser with the server's file rules and the confirmation dialog are shared; nothing more general.
+
+**Deviations and unsupported interactions:** none of the legacy interactions is missing. Project documents have no version history, classification, effective date or applicability in the API, so none is shown. Registered documents are downloaded, not viewed (as in `/app`).
+
+**Verification (developer, 2026-12-07).** `app:browser-check` 150/150: 31 new checks run before the Increment 3 checks (which share the CRA's private draft). They cover the authorized list and scope labels, download route and digest, filters and empty results, exact-version draft navigation and the breadcrumb back, registration validation without upload, a real site registration, reviewer visibility (no private draft of another user, no registration), blinded-PM visibility and the server's refusal shown in the dialog, unblinded CRA visibility, the owner without membership refused, the member library without management, manager registration, a new version becoming current with the previous one kept, a conversation still pinned to v1, retirement with confirmation, retired filtering and server state, restoration, and 390 px layouts. The 119 earlier checks are unchanged and pass. `test:product` 62/62, `test:shim` 94/94, Worker and frontend type checks, `npm run check`, and dry runs for the top level, `dev` (`ASSETS`) and `company-dev` (no `ASSETS`).
+
+**Paused** before Increment 6 (Team, Sites and Administration), which needs the owner's go-ahead.

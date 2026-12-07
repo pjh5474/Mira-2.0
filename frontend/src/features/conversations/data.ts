@@ -3,7 +3,8 @@
 import { useRef } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, idempotencyKey, orgPath } from "@/lib/api";
-import type { ConversationSummary, ConversationView, KnowledgeDocument, ProjectDocument } from "@/lib/contracts";
+import type { ConversationSummary, ConversationView, KnowledgeLibrary, ProjectDocument } from "@/lib/contracts";
+import { knowledgeQuery } from "@/features/knowledge/data";
 import { productionPending, titleFromRequest, turnPending } from "@/lib/presentation";
 import { orgKey } from "@/app/query-client";
 import { useOrg } from "@/app/org";
@@ -130,10 +131,9 @@ export function useStartingDocuments(projectId: string | undefined, enabled: boo
     queryFn: () => api<{ documents: ProjectDocument[] }>(orgPath(orgId, `projects/${enc(projectId!)}/documents`)).then((r) => r.documents),
     select: (documents: ProjectDocument[]) => documents.filter((d) => d.kind !== "draft")
   });
-  const knowledge = useQuery({
-    queryKey: orgKey(orgId, "knowledge"), enabled,
-    queryFn: () => api<{ documents: KnowledgeDocument[] }>(orgPath(orgId, "knowledge")).then((r) => r.documents.filter((d) => !d.retired && d.versions.length))
-  });
+  // The library's one cache entry (knowledge/data.ts); only current, non-retired documents are offered for new work.
+  const knowledge = useQuery({ ...knowledgeQuery(orgId), enabled,
+    select: (r: KnowledgeLibrary) => r.documents.filter((d) => !d.retired && d.versions.length) });
   return { docs, knowledge };
 }
 

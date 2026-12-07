@@ -39,5 +39,12 @@ export async function api<T>(path: string, o: Options = {}): Promise<T> {
 /** Organization-scoped path: every content route lives under /api/app/orgs/<orgId>/. */
 export const orgPath = (orgId: string, path: string) => `orgs/${encodeURIComponent(orgId)}/${path}`;
 
+/** A file upload to a registry route: the bytes as the PUT body, the metadata as query parameters (name is the file name). */
+export const uploadFile = <T>(path: string, file: File, params: Record<string, string>) =>
+  api<T>(`${path}?${new URLSearchParams({ name: file.name, ...params })}`, { method: "PUT", body: file });
+
+/** Same-origin download of a registered (non-draft) version's bytes; the server checks access and records the read. */
+export const contentHref = (orgId: string, versionId: string) => "/api/app/" + orgPath(orgId, `versions/${encodeURIComponent(versionId)}/content`);
+
 /** Idempotency key for one user submission (the ask route deduplicates on it); create it once per submission, reuse it on retry. */
 export const idempotencyKey = () => crypto.randomUUID();

@@ -47,16 +47,26 @@ Company commands use `--env company-dev --profile company` ([§C.2a](deployment-
   - it is served with the `/app` headers and CSP plus `font-src 'self'`.
 - **Not done:** independent review of the integration; owner acceptance; any deployment.
 
+### Increment 5: Project Documents and Company Knowledge (2026-12-07; developer verified, paused before Increment 6)
+
+- **What:** `/app-next/p/<project>/documents` and `/app-next/knowledge` replace the legacy 문서 and 회사 지식 screens in the new frontend. It is a frontend migration only: no Worker, API, store, schema or `wrangler.jsonc` change. Legacy `/app` is unchanged.
+- **Parity:** every legacy interaction is present. Project documents show one version each because the API has no project-document versioning. Parity table and implementation decisions: [Increment 5 as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#increment-5-as-implemented-2026-12-07). Screenshots F01–F08: [review page](research/ui-ux-design-discussion-2026-12-06/index.html#stage-c-5).
+- **Verification:**
+  - `app:browser-check` 150/150 (31 new checks);
+  - `test:product` 62/62; `test:shim` 94/94; type checks, `check` and the three dry runs pass;
+  - `company-dev` still has no `ASSETS`.
+- **Not done:** independent review; owner review of the implementation decisions; any deployment.
+
 ### Remaining work (in order)
 
-1. Done 2026-12-07: baseline accepted, `slice-2` fast-forwarded, temporary branch deleted.
-2. **Track B:**
-   - Increment 5: Project Documents and Company Knowledge (not started; needs the owner's go-ahead);
-   - Increment 6: Team, Sites and Administration;
+1. Done 2026-12-07: baseline accepted, `slice-2` fast-forwarded, temporary branch deleted; Increment 5 implemented (above).
+2. **Frontend:**
+   - owner review of Increment 5;
+   - Increment 6: Team, Sites and Administration (needs the owner's go-ahead);
    - Increment 7: invitation acceptance and the remaining supported screens;
    - Stage D: comprehensive frontend acceptance;
    - then separately authorized: `/app-next` Access coverage and company deployment, and later legacy `/app` retirement.
-3. **Track A:**
+3. **Product and evaluation:**
    - owner acceptance of the Miraculus invitation;
    - project, members, sites and synthetic documents through the Product workflow;
    - SIM-WREN preparation and the separately authorized live execution.

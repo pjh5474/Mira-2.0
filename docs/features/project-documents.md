@@ -41,6 +41,12 @@ Mira's catalog (ADR-70) lists the project documents a user can read (metadata, d
 
 The upload form states that only synthetic data may be used. Empty state: "볼 수 있는 문서가 없습니다." Errors appear under the form.
 
+**React frontend (`/app-next/p/<projectId>/documents`, Stage C increment 5, 2026-12-07; developer verified, not deployed).** `frontend/src/features/documents/project-documents.tsx`. The same routes and permissions; the legacy tab above is unchanged and still served.
+- **List.** The server's permission-filtered list, newest first: title (drafts link to the Document & Review Workspace at that exact version), 비눈가림 전용 label, kind (자료 / 양식 / 초안), sharing scope with the site's number and institution (private drafts: 비공개 초안 · 나만 볼 수 있음), file name, `v<seq>`, size and digest prefix, registration date; action 검토 화면 (drafts) or 내려받기 (registered documents, the audited `content` route). Kind filter with counts, a scope filter built from the scopes present, search by title or file name. Below 768 px the columns fold into one line under the title.
+- **Registration** (`doc.register` only; a dialog): file, optional title (file name otherwise), kind, scope (project or one of its sites), 비눈가림 자료 (blinded projects only). The form says that a scope the registrant cannot read (unassigned site, unblinded material without unblinded access) is refused; the server decides and its refusal is shown in the dialog. The file is checked before upload against the server's rules.
+- **Not shown, because the API does not provide it:** version history (registration creates version 1; there is no route for a new version of a project document), classifications, effective dates or applicability.
+- The Document & Review Workspace breadcrumb 문서 and the links in My Workspace and the project review queue now open this page.
+
 ## Usage
 
 Local preview: as **PM**, open SYN-101 › Documents to see the Monitoring Plan and register a file; as **CRA (site 01)**, see the site 01 visit notes; the shared draft letter appears as a draft row.

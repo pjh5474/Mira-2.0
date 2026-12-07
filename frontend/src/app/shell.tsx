@@ -106,7 +106,7 @@ function ProjectGroup({ project, active }: { project: NavProject; active: boolea
       <CollapsibleContent className="ml-4 space-y-0.5 border-l border-sidebar-border pl-2">
         <Item to={`/p/${project.id}/overview`} legacy icon={Info} label="개요" collapsed={false} />
         {canAssist ? <Item to={`${base}/conversations`} icon={MessageSquare} label="대화" collapsed={false} /> : null}
-        <Item to={`/p/${project.id}/documents`} legacy icon={FileText} label="문서" collapsed={false} />
+        <Item to={`${base}/documents`} end icon={FileText} label="문서" collapsed={false} />
         <Item to={`${base}/reviews`} end icon={ClipboardCheck} label="검토" collapsed={false} />
         <Item to={`/p/${project.id}/team`} legacy icon={Users} label="팀·기관" collapsed={false} />
       </CollapsibleContent>
@@ -158,7 +158,7 @@ function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onT
           <Item to="/conversations" end icon={MessagesSquare} label="내 대화" collapsed={collapsed} />
           <Item to="/reviews" end icon={ClipboardCheck} label="검토 요청" collapsed={collapsed}
             badge={decideCount ? <span className="rounded-sm bg-primary px-1.5 text-xs font-medium text-primary-foreground" aria-label={`결정 필요 ${decideCount}건`}>{decideCount}</span> : undefined} />
-          <Item to="/knowledge" legacy icon={BookOpen} label="회사 지식" collapsed={collapsed} />
+          <Item to="/knowledge" end icon={BookOpen} label="회사 지식" collapsed={collapsed} />
           <Item to="/projects" end icon={FolderKanban} label="전체 프로젝트" collapsed={collapsed} />
         </div>
         {projects.length ? (

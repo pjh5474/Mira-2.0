@@ -1,4 +1,5 @@
-// Browser check of the React Product frontend (branch ui-ux; Stage C increments 1-2: shell, navigation, theme, Conversation Workspace) under
+// Browser check of the React Product frontend (Stage C increments 1-5: shell, navigation, theme, Conversation Workspace, Document & Review
+// Workspace, My Workspace and queues, Project Documents and Company Knowledge) under
 // the Worker's REAL headers and CSP. It starts the local synthetic preview with fixtures (scripts/product-preview.mjs --fixtures: the real
 // Worker under the Node shim, synthetic data in memory, no model, no network) and drives a locally installed Chrome over the DevTools
 // protocol (no added dependency). Local only; nothing leaves the machine.
@@ -96,7 +97,7 @@ try {
   check("a locked conversation is labelled with text, not color alone", (await text()).includes("잠긴 대화"));
   check("sidebar shows the active entry, the global 새 대화 action and project groups",
     await js_(`!!document.querySelector('nav[aria-label="주 탐색"] a[aria-current="page"]') && [...document.querySelectorAll("a")].some((a) => a.textContent.trim() === "새 대화")`));
-  check("screens not yet migrated open in the existing /app, marked", await js_(`[...document.querySelectorAll('nav a[href^="/app#/"]')].length >= 2 && !!document.querySelector('[aria-label="기존 화면에서 열림"]')`));
+  check("screens not yet migrated open in the existing /app, marked", await js_(`[...document.querySelectorAll('nav a[href^="/app#/"]')].length >= 1 && !!document.querySelector('[aria-label="기존 화면에서 열림"]')`));
   check("Pretendard is loaded from the same origin", await until(`document.fonts.check('14px "Pretendard Variable"') && [...document.fonts].some((f) => f.family.includes("Pretendard") && f.status === "loaded")`)
     && requests.some((r) => /\/app-next\/assets\/.*\.woff2$/.test(r.url)));
   await shot("B01-my-conversations"); await collect();
@@ -236,10 +237,172 @@ try {
   check("expanded again, the project hierarchy is back", await until(`!!document.querySelector('nav[aria-label="주 탐색"] a[href*="/p/"]') && document.querySelector('nav[aria-label="주 탐색"]').innerText.includes("팀·기관")`));
   await collect();
 
-  // Document & Review Workspace (increment 3): conversation → exact draft version → review, with every role's permissions from the server.
+  // ---- Increment 5: Project Documents and Company Knowledge ------------------------------------------------------------------------
+  // (Runs before increment 3, which shares the CRA's private draft; the steps here do not change what increments 3-4 check.)
   const as = (email) => go(BASE + "/preview/as/" + encodeURIComponent(email), 1000);
-  const docUrl = (vid) => `${BASE}/app-next/p/${syn101}/d/${vid}`;
   const dialogButton = (t) => js_(`[...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === ${JSON.stringify(t)}).click()`);
+  const apiGet = (path) => js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); const o = me.organizations[0].id;
+    const r = await fetch("/api/app/orgs/" + o + "/" + ${JSON.stringify(path)}); return { status: r.status, body: await r.json().catch(() => null), sha: r.headers.get("x-mira-sha256") }; })()`);
+  const pickFile = (sel, name, body) => js_(`(() => { const i = document.querySelector(${JSON.stringify(sel)}); const dt = new DataTransfer();
+    dt.items.add(new File([${JSON.stringify(body)}], ${JSON.stringify(name)}, { type: "text/plain" })); i.files = dt.files; i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  const typeInput = (sel, value) => js_(`(() => { const t = document.querySelector(${JSON.stringify(sel)}); const proto = t instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(proto.prototype, "value").set.call(t, ${JSON.stringify(value)}); t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  const chooseOption = async (triggerSel, label) => { await js_(`document.querySelector(${JSON.stringify(triggerSel)}).click()`); await until(`document.querySelectorAll('[role="option"]').length > 0`);
+    await js_(`[...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.includes(${JSON.stringify(label)})).click()`); await sleep(300); };
+  const projectIds = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); const o = me.organizations[0].id;
+    const w = await (await fetch("/api/app/orgs/" + o + "/workspace")).json(); return w.projects.map((p) => [p.id, p.name]); })()`);
+  const P1 = projectIds.find((p) => p[1].includes("SYN-101"))[0], P2 = projectIds.find((p) => p[1].includes("SYN-202"))[0];
+
+  // Project Documents as the CRA (author of a private draft, assigned to site 01).
+  await go(`${BASE}/app-next/p/${P1}/documents`);
+  check("documents: the project's authorized documents are listed with kind, scope and exact version",
+    await until(`${has("Monitoring Plan v1.0")} && ${has("Visit 2 notes (site 01)")} && ${has("기관 공유 · 01")} && ${has("프로젝트 공유")} && ${has("monitoring-plan.md")}`));
+  check("documents: the private draft is marked as visible to its author only", await until(has("비공개 초안 · 나만 볼 수 있음")));
+  check("documents: the 문서 navigation entry is a migrated screen (no /app link) and is active", await js_(`(() => { const a = [...document.querySelectorAll('nav[aria-label="주 탐색"] a')].find((x) => x.textContent.includes("문서") && x.getAttribute("aria-current") === "page"); return !!a && !a.href.includes("/app#"); })()`));
+  await shot("F01-project-documents");
+  const listed = await apiGet(`projects/${P1}/documents`);
+  const plan = listed.body.documents.find((d) => d.title === "Monitoring Plan v1.0"), letter = listed.body.documents.find((d) => d.title === "Follow-up letter, site 01 visit 2");
+  check("documents: a registered document downloads through the audited content route, integrity-verified", await js_(`(() => { const a = document.querySelector('[data-document="${plan.id}"] a[download]');
+    return !!a && a.getAttribute("href").endsWith("/versions/${plan.version.id}/content"); })()`) &&
+    (await apiGet(`versions/${plan.version.id}/content`).catch(() => ({}))).sha === plan.version.sha256);
+  await clickText("button", "초안");
+  check("documents: the kind filter shows drafts only", await until(`${has("Follow-up letter, site 01 visit 2")} && !${has("Monitoring Plan v1.0")}`));
+  await typeInput('input[aria-label="문서 검색"]', "no such document");
+  check("documents: a filter with no match explains itself", await until(has("조건에 맞는 문서가 없습니다.")));
+  await typeInput('input[aria-label="문서 검색"]', "");
+  await clickText("button", "전체");
+  await js_(`[...document.querySelector('[data-document="${letter.id}"]').querySelectorAll("a")].find((a) => a.textContent.includes("검토 화면")).click()`);
+  check("documents: a draft opens its exact version in the Document & Review Workspace", await until(`location.pathname === "/app-next/p/${P1}/d/${letter.version.id}" && ${has("공식 검토")}`));
+  check("documents: the workspace breadcrumb returns to the project documents", await js_(`[...document.querySelectorAll('nav[aria-label="현재 위치"] a')].some((a) => a.getAttribute("href") === "/app-next/p/${P1}/documents")`));
+
+  // Registration: validation before upload, then a real registration for site 01.
+  await go(`${BASE}/app-next/p/${P1}/documents`);
+  await until(has("Monitoring Plan v1.0"));
+  await clickText("button", "문서 등록");
+  await until(`!!document.querySelector('#doc-file')`);
+  const putsBefore = requests.filter((r) => r.method === "PUT").length;
+  await dialogButton("등록");
+  check("registration: no file → message, nothing uploaded", await until(`document.querySelector('#doc-file-help')?.textContent.includes("파일을 고르세요")`) && requests.filter((r) => r.method === "PUT").length === putsBefore);
+  await pickFile("#doc-file", "malware.exe", "x");
+  await dialogButton("등록");
+  check("registration: an unsupported file type is refused before upload", await until(`document.querySelector('#doc-file-help')?.textContent.includes("지원하지 않는 파일")`) && requests.filter((r) => r.method === "PUT").length === putsBefore);
+  await pickFile("#doc-file", "site-01-visit-3-notes.md", "Site 01, visit 3 (synthetic). SDV visit 4 for 01-001.");
+  await typeInput("#doc-title", "Visit 3 notes (site 01)");
+  await chooseOption('[aria-labelledby="doc-scope"]', "01 ");
+  await dialogButton("등록");
+  check("registration: a site document is registered as version 1 and listed with its scope", await until(`${has("문서를 등록했습니다.")} && ${has("Visit 3 notes (site 01)")}`) &&
+    requests.some((r) => r.method === "PUT" && /\/documents\?/.test(r.url) && r.url.includes("scope=site") && r.url.includes("kind=source")));
+  await shot("F02-document-registered");
+
+  // Permission-dependent access: the reviewer sees no private draft and has no registration; the blinded PM sees no unblinded document
+  // and is refused (by the server) when placing unblinded material; the organization owner, not a project member, is refused the list.
+  await as("reviewer@preview.test");
+  await go(`${BASE}/app-next/p/${P1}/documents`);
+  check("permissions: a reviewer sees shared documents but not another user's private draft, and no 문서 등록",
+    await until(has("Monitoring Plan v1.0")) && !(await js_(has("Draft: follow-up-letter-attention.docx"))) && !(await js_(`[...document.querySelectorAll("button")].some((b) => b.textContent.includes("문서 등록"))`)));
+  await as("pm@preview.test");
+  await go(`${BASE}/app-next/p/${P2}/documents`);
+  check("permissions: a blinded PM does not see the unblinded-only document", await until(has("Protocol synopsis (synthetic)")) && !(await js_(has("IP allocation log"))));
+  await clickText("button", "문서 등록");
+  await until(`!!document.querySelector('#doc-file')`);
+  await pickFile("#doc-file", "unblinded-note.md", "SYNTHETIC unblinded note.");
+  await tickByText("비눈가림 자료");
+  await dialogButton("등록");
+  check("permissions: the server refuses unblinded material from a blinded PM; the dialog says so", await until(`document.querySelector('[role="dialog"]')?.innerText.includes("이 작업을 할 권한이 없습니다.")`));
+  await shot("F07-registration-refused-by-server");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await as("cra@preview.test");
+  await go(`${BASE}/app-next/p/${P2}/documents`);
+  check("permissions: an unblinded CRA sees the unblinded-only document, labelled", await until(`${has("IP allocation log")} && ${has("비눈가림 전용")}`));
+  await as("owner@preview.test");
+  await go(`${BASE}/app-next/p/${P1}/documents`);
+  check("permissions: organization ownership without project membership does not open project documents", await until(has("찾을 수 없거나 볼 권한이 없습니다.")));
+  await collect();
+
+  // Company Knowledge as a member: read and download, no management.
+  await as("cra@preview.test");
+  await go(`${BASE}/app-next/knowledge`);
+  check("knowledge: members see the library with kind, current version, effective date and applicability",
+    await until(`${has("SOP-MON-01 Monitoring follow-up")} && ${has("Action item checklist")} && ${has("2026-12-01")} && ${has("all on-site and remote monitoring visits")}`));
+  check("knowledge: a member has no registration or management controls", !(await js_(`[...document.querySelectorAll("button")].some((b) => /회사 지식 등록|새 버전 등록|폐기/.test(b.textContent))`)));
+  await clickText("button", "SOP-MON-01");
+  check("knowledge: the detail shows the version history with the current version marked and a download", await until(`${has("버전 기록")} && document.querySelector('[role="dialog"] [data-version]')?.innerText.includes("현행") && !!document.querySelector('[role="dialog"] [data-version] a[download][href*="/content"]')`)
+    && !(await js_(`!![...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes("새 버전 등록"))`)));
+  await shot("F08-knowledge-member-detail");
+  await collect();
+
+  // Company Knowledge as a manager (admin): register, version, retire and restore.
+  await as("admin@preview.test");
+  await go(`${BASE}/app-next/knowledge`);
+  await until(has("SOP-MON-01"));
+  await clickText("button", "회사 지식 등록");
+  await until(`!!document.querySelector('#kn-file')`);
+  await pickFile("#kn-file", "tpl-follow-up-letter.md", "Company template (synthetic): follow-up letter.");
+  await typeInput("#kn-title", "Follow-up letter template");
+  await chooseOption('[aria-labelledby="kn-kind"]', "회사 양식");
+  await typeInput("#kn-app", "site follow-up letters");
+  await dialogButton("등록");
+  check("knowledge: a manager registers a company template; it opens at version 1 (current)", await until(`location.search.startsWith("?doc=") && document.querySelector('[role="dialog"]')?.innerText.includes("Follow-up letter template") && document.querySelector('[role="dialog"]')?.innerText.includes("v1")`));
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await until(`!document.querySelector('[role="dialog"]')`);
+  const lib0 = await apiGet("knowledge");
+  const sop = lib0.body.documents.find((d) => d.title.startsWith("SOP-MON-01"));
+  await clickText("button", "SOP-MON-01");
+  await until(has("새 버전 등록"));
+  await pickFile(`#kv-file-${sop.id}`, "sop-mon-01-follow-up-v2.md", "SOP-MON-01 v2 (synthetic). Send the follow-up letter within 5 working days.");
+  await js_(`(() => { const i = document.querySelector("#kv-eff-${sop.id}"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, "2027-01-01"); i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await typeInput(`#kv-note-${sop.id}`, "Deadline 7 → 5 working days");
+  await js_(`[...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === "새 버전 등록").click()`);
+  check("knowledge: a new version becomes current; the previous one stays as 이전 버전 with its own download",
+    await until(`${has("새 버전(v2)을 등록했습니다")} && document.querySelectorAll('[role="dialog"] [data-version]').length === 2 && document.querySelectorAll('[role="dialog"] [data-version]')[0].innerText.includes("현행") && document.querySelectorAll('[role="dialog"] [data-version]')[1].innerText.includes("이전 버전") && document.querySelectorAll('[role="dialog"] [data-version]')[1].querySelector("a[download]") && ${has("Deadline 7 → 5 working days")} && ${has("2027-01-01")}`));
+  await shot("F03-knowledge-versions");
+  const lib1 = await apiGet("knowledge");
+  const sop1 = lib1.body.documents.find((d) => d.id === sop.id);
+  check("knowledge: the server records v2 as the latest version, with the same document identity", sop1.versions[0].seq === 2 && sop1.versions[1].id === sop.versions[0].id);
+  // A conversation that pinned v1 keeps v1 (registration does not touch pinned sources).
+  const pinned = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); return me.organizations[0].id; })()`);
+  await as("cra@preview.test");
+  const keeps = await js_(`(async () => { const o = ${JSON.stringify(pinned)}; const w = await (await fetch("/api/app/orgs/" + o + "/workspace")).json();
+    for (const c of w.conversations) { const v = await (await fetch("/api/app/orgs/" + o + "/conversations/" + c.id)).json();
+      const s = (v.sources || []).find((x) => x.domain === "company" && x.title?.startsWith("SOP-MON-01")); if (s) return [s.version, s.versionId]; } return null; })()`);
+  check("knowledge: a conversation that pinned the SOP still has exactly v1 after v2 is registered", keeps?.[0] === 1 && keeps?.[1] === sop.versions[0].id, JSON.stringify(keeps));
+  await as("admin@preview.test");
+  await go(`${BASE}/app-next/knowledge?doc=${sop.id}`);
+  await until(has("버전 기록"));
+  await clickText('[role="dialog"] button', "폐기");
+  check("knowledge: retirement asks for confirmation and says it is not deletion", await until(`[...document.querySelectorAll('[role="dialog"]')].some((d) => d.innerText.includes("폐기는 삭제가 아닙니다"))`));
+  await js_(`[...document.querySelectorAll('[role="dialog"] button')].filter((b) => b.textContent.trim() === "폐기").pop().click()`);
+  check("knowledge: a retired document keeps its versions and offers 다시 사용 instead of new versions",
+    await until(`${has("폐기된 문서입니다 (삭제되지 않음).")} && [...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent.trim() === "다시 사용") && document.querySelectorAll('[data-version]').length === 2 && !document.querySelector("#kv-file-${sop.id}")`));
+  await shot("F04-knowledge-retired");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await until(`!document.querySelector('[role="dialog"]')`);
+  check("knowledge: the 사용 중 view hides the retired document and points to the 폐기됨 filter", await until(`!${has("SOP-MON-01")}`));
+  await chooseOption('[aria-label="상태"]', "폐기됨");
+  check("knowledge: the 폐기됨 filter shows it, labelled", await until(`${has("SOP-MON-01")} && ${has("폐기됨")}`));
+  const offered = await js_(`(async () => { const o = ${JSON.stringify(pinned)}; const r = await (await fetch("/api/app/orgs/" + o + "/knowledge")).json(); return r.documents.find((d) => d.id === "${sop.id}").retired; })()`);
+  check("knowledge: the server records the retirement (not offered for new conversations)", offered === true);
+  await clickText("button", "SOP-MON-01");
+  await until(has("다시 사용"));
+  await clickText('[role="dialog"] button', "다시 사용");
+  check("knowledge: 다시 사용 restores it with its current version", await until(`${has("새 버전 등록")} && !${has("폐기된 문서입니다")}`));
+  await collect();
+
+  // Responsive: the lists fold to compact rows and the detail is full width on a phone.
+  await viewport(390, 844, true);
+  await as("cra@preview.test");
+  await go(`${BASE}/app-next/p/${P1}/documents`);
+  check("mobile: the document list has no horizontal overflow and keeps its actions", await until(has("Monitoring Plan v1.0")) &&
+    (await js_(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("a")].some((a) => a.textContent.includes("내려받기") && a.getBoundingClientRect().right <= innerWidth)`)));
+  await shot("F05-mobile-documents");
+  await go(`${BASE}/app-next/knowledge?doc=${sop.id}`);
+  check("mobile: the knowledge detail opens full width", await until(`(() => { const d = document.querySelector('[role="dialog"]'); return !!d && d.getBoundingClientRect().width >= innerWidth - 1; })()`));
+  await shot("F06-mobile-knowledge");
+  await viewport(1280, 860);
+  await collect();
+
+  // Document & Review Workspace (increment 3): conversation → exact draft version → review, with every role's permissions from the server.
+  const docUrl = (vid) => `${BASE}/app-next/p/${syn101}/d/${vid}`;
   const panel = () => js_(`document.querySelector('aside[aria-label="검토 패널"]')?.innerText ?? ""`);
   await go(conv("초안 완료"));
   await until(has("초안 열고 점검 결과 확인"));

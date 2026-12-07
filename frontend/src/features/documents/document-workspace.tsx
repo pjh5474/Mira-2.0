@@ -11,7 +11,7 @@ import { TERMS, documentScope, draftNotice, partLabel, reviewStatus } from "@/li
 import { WIDE, useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/app/org";
-import { PageHeader, legacyHref, type Crumb } from "@/components/page";
+import { PageHeader, type Crumb } from "@/components/page";
 import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge, TechnicalDetail } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -89,7 +89,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
   const title = doc?.title ?? v?.name ?? "문서";
   const crumbs: Crumb[] = [
     { label: project?.name ?? "프로젝트", to: project && actions.includes("assistant.use") ? `/p/${projectId}/conversations` : undefined },
-    fromConversation && project ? { label: "대화", to: `/p/${projectId}/conversations/${fromConversation}` } : { label: "문서" },
+    fromConversation && project ? { label: "대화", to: `/p/${projectId}/conversations/${fromConversation}` } : { label: "문서", to: project ? `/p/${projectId}/documents` : undefined },
     { label: doc?.version.seq ? `v${doc.version.seq}` : "버전" }
   ];
 
@@ -119,8 +119,8 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
     <div className="flex h-full flex-col">
       <PageHeader crumbs={crumbs} title={title} />
       <div className="mx-auto w-full max-w-(--document-max-width) space-y-3 p-6">
-        <Notice tone="info">이 화면은 초안 검토용입니다. 등록된 문서는 기존 화면의 프로젝트 문서에서 엽니다.</Notice>
-        <a className="text-primary hover:underline" href={legacyHref(`/p/${projectId}/documents`)}>프로젝트 문서 (기존 화면)</a>
+        <Notice tone="info">이 화면은 초안 검토용입니다. 등록된 문서는 프로젝트 문서에서 내려받습니다.</Notice>
+        <Link className="text-primary hover:underline" to={`/p/${projectId}/documents`}>프로젝트 문서</Link>
       </div>
     </div>
   );

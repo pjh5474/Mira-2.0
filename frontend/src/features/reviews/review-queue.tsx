@@ -3,7 +3,7 @@
 import { Link, useParams } from "react-router";
 import type { ReviewRequest } from "@/lib/contracts";
 import { useOrg } from "@/app/org";
-import { legacyHref, PageHeader } from "@/components/page";
+import { PageHeader } from "@/components/page";
 import { ErrorMessage, Loading, Notice } from "@/components/status";
 import { latestPerVersion, toDecide, useMyReviews, useProjectReviews } from "./data";
 import { ReviewSection } from "./review-list";
@@ -66,7 +66,7 @@ export function ProjectReviewQueue() {
                 ? <ReviewSection id="requested" title="내가 요청한 검토" requests={mine} latest={latest} empty="이 프로젝트에서 내가 요청한 공식 검토가 없습니다." /> : null}
               <ReviewSection id="project" title="프로젝트의 다른 검토" requests={others} latest={latest}
                 description="내가 볼 수 있는 초안의 요청만 표시됩니다." empty="다른 공식 검토 요청이 없습니다." />
-              <p className="text-xs text-muted-foreground">초안 목록과 등록 문서는 <a className="text-primary hover:underline" href={legacyHref(`/p/${projectId}/documents`)}>프로젝트 문서 (기존 화면)</a>에 있습니다. <Link className="text-primary hover:underline" to="/reviews">내 검토 요청 전체</Link></p>
+              <p className="text-xs text-muted-foreground">초안 목록과 등록 문서는 <Link className="text-primary hover:underline" to={`/p/${projectId}/documents`}>프로젝트 문서</Link>에 있습니다. <Link className="text-primary hover:underline" to="/reviews">내 검토 요청 전체</Link></p>
             </>
           )}
         </div>

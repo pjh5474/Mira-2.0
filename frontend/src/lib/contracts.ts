@@ -117,4 +117,10 @@ export interface ReviewText {
   name: string; sha256: string; notice: string | null; note: string;
   parts: { part: string; name: string; text: string }[] | null; skipped: { name: string; reason: string }[] | null;
 }
-export interface KnowledgeDocument { id: string; title: string; kind: string; retired?: boolean | number | null; versions: { id: string; seq: number; effectiveFrom?: string | null }[] }
+/** GET knowledge (OrganizationStore.listKnowledge): every company document with its versions, newest first. The current version is the
+ * latest registered one (versions[0]); there is no other designation. `manage` is the caller's knowledge.manage permission. */
+export interface KnowledgeVersion { id: string; seq: number; name?: string; size?: number; sha256?: string; effectiveFrom?: string | null; note?: string; createdAt?: number }
+export interface KnowledgeDocument {
+  id: string; title: string; kind: string; applicability?: string; retired?: boolean | number | null; createdAt?: number; versions: KnowledgeVersion[]
+}
+export interface KnowledgeLibrary { manage: boolean; documents: KnowledgeDocument[] }

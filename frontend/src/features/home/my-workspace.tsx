@@ -164,7 +164,7 @@ function MyProjects({ ws }: { ws: Workspace }) {
             <div className="flex flex-wrap gap-x-3 text-xs">
               {p.actions?.includes("assistant.use") ? <Link className="text-primary hover:underline" to={`/p/${p.id}/conversations`}>대화</Link> : null}
               <Link className="text-primary hover:underline" to={`/p/${p.id}/reviews`}>검토</Link>
-              <a className="text-primary hover:underline" href={legacyHref(`/p/${p.id}/documents`)}>문서 (기존 화면)</a>
+              <Link className="text-primary hover:underline" to={`/p/${p.id}/documents`}>문서</Link>
             </div>
           </li>
         );
@@ -179,15 +179,15 @@ function Administration() {
     orgCan("org.members") && { to: "/admin/members", icon: Settings, label: orgCan("project.create") ? "구성원 · 프로젝트 만들기" : "구성원" },
     orgCan("org.usage") && { to: "/admin/usage", icon: Wallet, label: "사용량" },
     orgCan("org.audit") && { to: "/admin/audit", icon: ScrollText, label: "감사 기록" },
-    orgCan("knowledge.manage") && { to: "/knowledge", icon: BookOpen, label: "회사 지식 관리" }
-  ].filter(Boolean) as { to: string; icon: typeof Settings; label: string }[];
+    orgCan("knowledge.manage") && { to: "/knowledge", icon: BookOpen, label: "회사 지식 관리", next: true }
+  ].filter(Boolean) as { to: string; icon: typeof Settings; label: string; next?: boolean }[];
   if (!links.length) return null;
   return (
     <Section id="home-admin" title="관리">
       <div className="flex flex-wrap gap-2">
-        {links.map((l) => <Button key={l.to} variant="outline" size="sm" nativeButton={false} render={<a href={legacyHref(l.to)} />}><l.icon />{l.label}</Button>)}
+        {links.map((l) => <Button key={l.to} variant="outline" size="sm" nativeButton={false} render={l.next ? <Link to={l.to} /> : <a href={legacyHref(l.to)} />}><l.icon />{l.label}</Button>)}
       </div>
-      <p className="text-xs text-muted-foreground">관리 화면은 기존 화면에서 열립니다. 조직 관리 권한은 임상 프로젝트 자료를 볼 수 있는 권한이 아닙니다.</p>
+      <p className="text-xs text-muted-foreground">구성원, 사용량, 감사 기록은 기존 화면에서 열립니다. 조직 관리 권한은 임상 프로젝트 자료를 볼 수 있는 권한이 아닙니다.</p>
     </Section>
   );
 }

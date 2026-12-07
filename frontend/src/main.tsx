@@ -19,7 +19,8 @@ import "@/styles/globals.css";
 
 const router = createBrowserRouter([
   { path: "/", element: <Shell />, errorElement: <p className="p-6">화면을 표시할 수 없습니다. 새로 고친 뒤 다시 시도하세요.</p>, children: [
-    // Stage C: shell, Conversation Workspace (1-2), Document & Review Workspace (3), My Workspace and review queues (4).
+    // Stage C: shell, Conversation Workspace (1-2), Document & Review Workspace (3), My Workspace and review queues (4), Project Documents
+    // and Company Knowledge (5).
     { index: true, lazy: page(() => import("@/features/home/my-workspace"), "MyWorkspace") },
     { path: "reviews", lazy: page(reviews, "ReviewQueue") },
     { path: "conversations", lazy: page(conversations, "MyConversations") },
@@ -30,6 +31,8 @@ const router = createBrowserRouter([
       { path: ":conversationId", lazy: page(conversations, "ConversationRoute") }
     ] },
     { path: "p/:projectId/reviews", lazy: page(reviews, "ProjectReviewQueue") },
+    { path: "p/:projectId/documents", lazy: page(() => import("@/features/documents/project-documents"), "ProjectDocumentsPage") },
+    { path: "knowledge", lazy: page(() => import("@/features/knowledge/knowledge-page"), "KnowledgePage") },
     { path: "c/:conversationId", lazy: page(conversations, "ConversationRedirect") },
     { path: "p/:projectId/d/:versionId", lazy: page(() => import("@/features/documents/document-workspace"), "DocumentRoute") },
     { path: "foundation", lazy: page(() => import("@/features/foundation/component-check"), "ComponentCheck") },

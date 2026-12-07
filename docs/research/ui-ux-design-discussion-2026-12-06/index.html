@@ -242,6 +242,25 @@
   </ul>
 </section>
 
+<section class="screen" id="stage-c-5">
+  <h2>Stage C increment 5: Project Documents and Company Knowledge <span class="tag">/app-next/p/…/documents, /knowledge</span></h2>
+  <p class="meta">Same preview with fixtures, captured by <code>npm run app:browser-check -- --shots</code> (2026-12-07). Developer verified only; not deployed. Decisions and deviations: <a class="full" href="../ui-ux-stage-b-design-discussion-2026-12-06.md#increment-5-as-implemented-2026-12-07">Stage B document</a>.</p>
+  <div class="grid">
+    <figure><a href="F01-project-documents.png"><img src="F01-project-documents.png" alt="F01-project-documents"></a><figcaption><b>F01</b> CRA: the project's documents as the server lists them; kind, scope (site name), file, exact version and digest; drafts open in the review workspace, registered documents download</figcaption></figure>
+    <figure><a href="F02-document-registered.png"><img src="F02-document-registered.png" alt="F02-document-registered"></a><figcaption><b>F02</b> After a site document was registered (version 1): confirmation and the new row with its scope</figcaption></figure>
+    <figure><a href="F07-registration-refused-by-server.png"><img src="F07-registration-refused-by-server.png" alt="F07-registration-refused-by-server"></a><figcaption><b>F07</b> A blinded PM marking material unblinded-only: the server refuses, and the dialog says so; the unblinded-only document is not listed for them</figcaption></figure>
+    <figure><a href="F03-knowledge-versions.png"><img src="F03-knowledge-versions.png" alt="F03-knowledge-versions"></a><figcaption><b>F03</b> Admin: a new SOP version is current; the previous version stays, labelled 이전 버전, with its own download</figcaption></figure>
+    <figure><a href="F04-knowledge-retired.png"><img src="F04-knowledge-retired.png" alt="F04-knowledge-retired"></a><figcaption><b>F04</b> Retired (not deleted): versions kept, 다시 사용 instead of new versions; the 사용 중 list no longer shows it</figcaption></figure>
+    <figure><a href="F08-knowledge-member-detail.png"><img src="F08-knowledge-member-detail.png" alt="F08-knowledge-member-detail"></a><figcaption><b>F08</b> Member (CRA): the same library and history, downloads only; no management controls</figcaption></figure>
+    <figure><a href="F05-mobile-documents.png"><img src="F05-mobile-documents.png" alt="F05-mobile-documents"></a><figcaption><b>F05</b> 390 px: compact rows with kind, scope, version and date under the title; actions stay visible</figcaption></figure>
+    <figure><a href="F06-mobile-knowledge.png"><img src="F06-mobile-knowledge.png" alt="F06-mobile-knowledge"></a><figcaption><b>F06</b> 390 px: the document detail opens full width</figcaption></figure>
+  </div>
+  <ul class="notes">
+    <li>The current Company Knowledge version is the latest registered one; registering a version is how it becomes current. A conversation that pinned v1 still has v1 after v2 is registered (browser check).</li>
+    <li>Project documents have one version each in the existing API (registration creates version 1); no version relationships, classifications or effective dates are shown for them.</li>
+  </ul>
+</section>
+
 <section class="screen" id="not">
   <h2>Not shown</h2>
   <ul class="notes">

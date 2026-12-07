@@ -116,6 +116,14 @@ const ERRORS: [RegExp, string][] = [
   [/say what needs to change/i, "수정 요청에는 수정할 내용을 적어야 합니다."],
   [/version changed after the review was requested/i, "검토 요청 뒤 버전이 바뀌었습니다. 새 버전에 대해 다시 요청하세요."],
   [/span more than one site or include personal material/i, "자료가 여러 기관에 걸치거나 개인 자료를 포함해 초안을 공유할 수 없습니다. 비공개로 남습니다."],
+  [/a file name with a supported extension is required/i, "지원하는 형식(DOCX, XLSX, PDF, MD, TXT, CSV, PPTX)의 파일을 고르세요."],
+  [/at most 50 MiB/i, "파일은 50 MB 이하여야 합니다."],
+  [/upload incomplete/i, "파일이 끝까지 올라가지 않았습니다. 다시 시도하세요."],
+  [/effectiveFrom must be a date/i, "시행일이 올바른 날짜가 아닙니다."],
+  [/the document is retired; restore it/i, "폐기된 문서입니다. 다시 사용으로 바꾼 뒤 새 버전을 등록하세요."],
+  [/a title and a kind/i, "제목과 종류를 입력하세요."],
+  [/kind must be sop, working_file or template/i, "회사 지식의 종류를 고르세요."],
+  [/unknown site/i, "선택한 기관이 이 프로젝트에 없습니다."],
   [/failed its integrity check|content unavailable/i, "문서 내용을 확인할 수 없습니다 (저장된 파일이 등록된 버전과 일치하지 않거나 없음)."]
 ];
 export function presentError(e: unknown): Presented {
@@ -155,6 +163,13 @@ export const titleFromRequest = (text: string) => {
 export const ROLE: Record<string, string> = { pm: "PM", lead_cra: "Lead CRA", cra: "CRA", reviewer: "Reviewer/QA", contributor: "Contributor", viewer: "Viewer" };
 
 export const KNOWLEDGE_KIND: Record<string, string> = { sop: "SOP", working_file: "작업 파일", template: "회사 양식" };
+/** Company Knowledge state: retirement keeps the document and its versions (not deletion); it only stops new selection. */
+export const knowledgeStatus = (retired: unknown): Presented => retired
+  ? { label: "폐기됨", tone: "neutral", detail: "retired: kept and readable where already used; not offered for new work" }
+  : { label: "사용 중", tone: "success" };
+export const fileSize = (n?: number) => typeof n !== "number" ? "" : n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+/** A registered effective date, shown exactly as recorded (YYYY-MM-DD; no time-zone conversion). */
+export const effectiveDate = (d?: string | null) => d ?? "";
 export const documentKind = (k: string) => (k === "template" ? "양식" : k === "draft" ? "초안" : "자료");
 
 // ---- documents and review (Stage C increment 3) ---------------------------------------------------------------------------------------

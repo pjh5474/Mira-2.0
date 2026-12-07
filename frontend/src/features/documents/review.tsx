@@ -8,26 +8,9 @@ import { TERMS, dateTime, reviewStatus } from "@/lib/presentation";
 import { ErrorMessage, Notice, StatusBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Confirm } from "@/components/confirm";
 import { AssessmentSummary } from "./assessment";
 import { useContentReview, useDecideReview, useRequestReview, useShareDraft, useWithdrawReview } from "./data";
-
-function Confirm({ trigger, title, description, confirm, onConfirm, disabled, destructive }: {
-  trigger: string; title: string; description: string; confirm: string; onConfirm: () => void; disabled?: boolean; destructive?: boolean
-}) {
-  return (
-    <Dialog>
-      <DialogTrigger render={<Button size="sm" variant={destructive ? "outline" : "default"} disabled={disabled} />}>{trigger}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>취소</DialogClose>
-          <DialogClose render={<Button variant={destructive ? "destructive" : "default"} onClick={onConfirm} />}>{confirm}</DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 function Decision({ q, versionId, projectId, assessment, onShowAssessment }: {
   q: ReviewRequest; versionId: string; projectId: string; assessment?: Assessment | null; onShowAssessment: () => void
