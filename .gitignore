@@ -5,3 +5,7 @@ samples/
 
 # SIM-WREN local build output (the owner-only answer key is kept outside the repository)
 runs/sim-wren/
+
+# Local variable files hold credentials (.dev.vars, .dev.vars.<env>, owner files such as .dev.company-dev); only the example is tracked.
+.dev.*
+!.dev.vars.example

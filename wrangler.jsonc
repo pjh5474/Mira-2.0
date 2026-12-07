@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "mira",
+  // Account isolation (2026-12-07): every environment names its account, so the logged-in account never chooses the target. The top level and
+  // env.dev are the personal development account; env.company-dev is the company account.
+  "account_id": "ad95030aaf195c40a1c92eb93783824a",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-06",
   "compatibility_flags": ["nodejs_compat"],
@@ -71,6 +74,7 @@
   // its own R2 bucket and Durable Object namespaces. Always echo, never paid. Deploy with --env dev.
   "env": {
     "dev": {
+      "account_id": "ad95030aaf195c40a1c92eb93783824a",
       "name": "mira-dev",
       "durable_objects": {
         "bindings": [
@@ -112,6 +116,58 @@
         // Remove MIRA_AGENT_IMAGES to return Writer/Judge to the managed setup. The Skills JSON is a string (parsed by checkAgentImage).
         "MIRA_AGENT_IMAGES": "prebuilt",
         "MIRA_AGENT_IMAGE_SKILLS": "{\"writer\":\"7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806\",\"judge\":\"81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f\"}"
+      },
+      "secrets": { "required": ["MIRA_API_TOKEN", "MIRA_STUDIO_TOKEN"] },
+      "observability": { "enabled": true, "traces": { "enabled": true } }
+    },
+
+    // Company-owned environment (ADR-60 fresh deployment; deployment checklist §C). Fail-closed product-echo: every model execution is disabled
+    // in the file itself, because the first deploy is a direct `wrangler deploy --env company-dev` (scripts/mode.mjs is fixed to env.dev).
+    // Not yet set, each before the first deploy and separately authorized: the hostname (no workers.dev or preview URL is published until
+    // then), MIRA_ACCESS_TEAM_DOMAIN and MIRA_ACCESS_AUD (without them /api/app/* answers 503), and the company registry images
+    // (containers[0].images, MIRA_AGENT_IMAGES, MIRA_AGENT_IMAGE_SKILLS; never the personal account's references).
+    "company-dev": {
+      "account_id": "3f56ec3309aa3e1dc475e4d21acd334a",
+      "name": "mira-company-dev",
+      "workers_dev": false,
+      "preview_urls": false,
+      "durable_objects": {
+        "bindings": [
+          { "name": "ProjectAgent", "class_name": "ProjectAgent" },
+          { "name": "DocumentAgent", "class_name": "DocumentAgent" },
+          { "name": "CaseLedger", "class_name": "CaseLedger" },
+          { "name": "MiraDirectory", "class_name": "Directory" },
+          { "name": "MiraOrganization", "class_name": "OrganizationStore" }
+        ]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ProjectAgent", "DocumentAgent"] }, { "tag": "v2", "new_sqlite_classes": ["CaseLedger"] },
+        { "tag": "v3", "new_sqlite_classes": ["Directory", "OrganizationStore"] }],
+      "containers": [{ "class_name": "DocumentAgent", "scheduling_policy": "durable_object" }],
+      "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-company-dev" }],
+      "ai": { "binding": "AI" },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],
+      "vars": {
+        // product-echo (node scripts/mode.mjs product-config product-echo)
+        "MIRA_RUNTIME": "echo",
+        "MIRA_PAID_EXECUTION": "false",
+        "MIRA_THINK_ENABLED": "false",
+        "MIRA_THINK_TIMELINE_ENABLED": "false",
+        "MIRA_THINK_WORKSPACE_ENABLED": "false",
+        "MIRA_THINK_ORIGINALS_ENABLED": "false",
+        "MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED": "false",
+        "MIRA_THINK_WORKSPACE_PROFILE": "standard",
+        "MIRA_EXECUTION_POLICY": "legacy",
+        "MIRA_SEED_SETUP": "false",
+        // Model and budget defaults, as env.dev.
+        "MIRA_MODEL": "claude-sonnet-5-5",
+        "MIRA_MAX_TURNS": "60",
+        "MIRA_JUDGE_MODEL": "claude-sonnet-5-5",
+        "MIRA_JUDGE_ENABLED": "true",
+        "MIRA_BUDGET_RUN_USD": "1.00",
+        "MIRA_BUDGET_TASK_USD": "2.00",
+        "MIRA_BUDGET_MIN_START_USD": "0.25",
+        "MIRA_RUN_DEADLINE_MIN": "30"
       },
       "secrets": { "required": ["MIRA_API_TOKEN", "MIRA_STUDIO_TOKEN"] },
       "observability": { "enabled": true, "traces": { "enabled": true } }
