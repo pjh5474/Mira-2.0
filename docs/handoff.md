@@ -4,6 +4,13 @@
 
 This section is the starting point for the next session. Everything below it is earlier history and evidence, kept unchanged; read it only when a reference points there.
 
+**Update 2026-12-07 (Track A resumed): company `product-echo` deployed.** The record is the [deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05).
+- **Deployment:** `mira-company-dev` at `https://mira-company-dev.miraculuscs.workers.dev`, in the company account, version `a6911ea5-6ad7-4eb9-be8a-9c7e80442620` (deployment `dfd7e8a9…`), from `slice-2` `67a0742`.
+- **Execution:** echo, paid off, Think off, policy `legacy`, Product isolation 2.
+- **Access:** team `mira-team-domain.cloudflareaccess.com`, application "Mira Company Dev". It covers `/app`, `/app/*`, `/api/app` and `/api/app/*`, with one-time PIN sign-in and the policy "Mira Test Users".
+- **Accounts:** every environment pins its own account in `wrangler.jsonc`; company commands use `--env company-dev --profile company`.
+- **Not done yet:** owner browser sign-in, organization bootstrap (Action F, not authorized) and any live, Judge or SIM-WREN step.
+
 ### Repository and runtime
 
 | Item | State |

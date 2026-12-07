@@ -123,9 +123,7 @@ Already present: the Worker `mira-dev`, R2 `mira-files-dev`, Durable Object migr
 
 This section turns §B into the exact first deployment for the code baseline `1406664`. It uses only `wrangler` and the existing configuration; there is no new tooling. `product-echo` serves the Product UI and API with every model execution disabled (Think off; Writer starts refused). That is enough for the owner to open Mira in the browser, bootstrap an organization, invite synthetic users, upload synthetic documents and create projects, sites and conversations. **Nothing here is authorized yet.**
 
-**Status (2026-12-07, deploy candidate `slice-2`).** Done: C.1 #4 (names approved), C.2 (configuration committed in `3e9ad3e`), the account and authentication selection (C.2a), the company images (C.3, pinned in the block), the R2 bucket (C.4 step 2) and the secret values (C.4 step 3, registered with the deploy). Remaining before C.4:
-- the hostname (deferred; `workers_dev` and `preview_urls` are off until it is decided);
-- Zero Trust and Access (C.1 #3), then `MIRA_ACCESS_TEAM_DOMAIN` and `MIRA_ACCESS_AUD` in the block.
+**Status (2026-12-07, deploy candidate `slice-2`).** Done: C.1 #4 (names approved), C.2 (configuration committed in `3e9ad3e`), the account and authentication selection (C.2a), the company images (C.3, pinned in the block), the R2 bucket (C.4 step 2), the secret values (C.4 step 3), the hostname and Access (C.1 #3, `67a0742`) and **the first deploy (C.4 steps 4–6, see "Deployed" below step 6)**. Remaining: the organization bootstrap and owner browser acceptance (C.4 steps 7–8, Action F, separately authorized).
 
 Each step is still separately authorized.
 
@@ -260,6 +258,35 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
    - `GET https://<host>/api/studio/status` with the company Studio token reports runtime `echo`, paid execution `false`, Think off, execution policy `legacy`, `snapshotSeeding: false`, Product isolation level ≥ 2, and the Worker version from step 5.
    - `GET https://<host>/api/app/me` without Access returns **401** (a **503** means the Access variables are missing from the block).
    - `https://<host>/app` answers through the Access login.
+
+   **Deployed 2026-12-07** from `67a0742`.
+   - **Identity:** `mira-company-dev` at `https://mira-company-dev.miraculuscs.workers.dev`, version `a6911ea5-6ad7-4eb9-be8a-9c7e80442620`, deployment `dfd7e8a9-f1f0-426f-b404-95883e7661e5` (100%). The deploy took about 260 s, mostly the container image registration.
+   - **Infrastructure:**
+     - the five Durable Object bindings, migration tag `v3`;
+     - `MIRA_FILES` → `mira-files-company-dev`;
+     - the three company-registry images;
+     - container application `mira-company-dev-documentagent-company-dev`, `ready`, 0 instances;
+     - `MIRA_API_TOKEN` and `MIRA_STUDIO_TOKEN` are `secret_text`;
+     - no Gateway or model secrets (`modelCredentialsConfigured: false`).
+   - **Status (Studio token):**
+     - runtime `echo`, `paidExecution: false`, Think and all Think features off;
+     - `executionPolicy: legacy`, `snapshotSeeding: false`, `productIsolation: 2`;
+     - the version above.
+   - **Inventory (admin token, metadata only):** complete, 0 organizations, 0 cases, no persisted schema.
+   - **Access, without credentials:**
+     - `/app`, `/app/`, `/app/x/y`, `/APP`, `/app?x=1`, `/api/app`, `/api/app/me`, `/api/app/orgs`, `/api//app/me` and `/api/app/../app/me` all redirect (302) to the team login with `kid` = the application AUD.
+     - Encoded-slash variants (`/app%2F`, `/api/app%2Fme`, `/api%2Fapp/me`) are not matched by Access but reach the Worker, which returns 401. Missing, forged RS256, `alg:none` and garbage `Cf-Access-Jwt-Assertion` values all get 401. The Worker's own signature, issuer and audience check is the boundary there.
+     - The version preview URL does not resolve (1042).
+   - **Tokens:**
+     - Studio status: none, a wrong value or the admin token → 401; the Studio token → 200.
+     - Admin inventory: none, a wrong value or the Studio token → 401; the admin token → 200.
+     - Admin bootstrap without a token → 401.
+     - `/` serves the public Studio page; everything behind it needs a token.
+   - **Not yet verified:**
+     - the one-time PIN login and the "Mira Test Users" allowlist (they need the owner's browser sign-in);
+     - `/api/app/me` returning 200 through Access;
+     - any container start, Reader, Writer, Judge or echo run;
+     - the deployed selftest.
 7. **Organization bootstrap** (company admin token; grants no content access):
    - `POST /api/admin/product/institutions {"name","country"}` for each synthetic institution;
    - `POST /api/admin/product/orgs {"name","ownerEmail"}` with the owner's Access email.
