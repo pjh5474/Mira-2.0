@@ -282,6 +282,14 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
      - Admin inventory: none, a wrong value or the Studio token → 401; the admin token → 200.
      - Admin bootstrap without a token → 401.
      - `/` serves the public Studio page; everything behind it needs a token.
+   - **Worker-only update 2026-12-07** (`5b3d756`: the redesigned welcome/invitation gate; no API, storage or permission change):
+     - command: `npx wrangler deploy --env company-dev --profile company --containers-rollout=none`;
+     - result: version `b7717622-ec1f-4623-bebb-15498ad34da4`, deployment `658549ff-6f42-4737-959d-9eed4a3f6fc9` (100%);
+     - before it: inventory complete and idle (0 active), 1 organization, schema 7;
+     - the dry-run bundle contains no preview users or preview-script text;
+     - after it: status echo, paid off, Think off, `legacy`, isolation 2; inventory unchanged (1 organization, schema 7);
+     - Access, token isolation and the encoded-slash 401 are as before; both secrets are still `secret_text`; the bucket is still private and empty;
+     - the container application timestamp is unchanged (no rollout) and there are 0 instances.
    - **Not yet verified:**
      - the one-time PIN login and the "Mira Test Users" allowlist (they need the owner's browser sign-in);
      - `/api/app/me` returning 200 through Access;
