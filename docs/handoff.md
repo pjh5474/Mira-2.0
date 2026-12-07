@@ -1,8 +1,10 @@
 # Session handoff
 
-## Start here: integrated baseline 2026-12-07 (`integration/product-ui`; awaiting owner acceptance)
+<a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-This section is the starting point for the next session. On 2026-12-07 the owner decided to consolidate the two tracks. Track A (Product and company deployment, `slice-2`) and Track B (React frontend, `ui-ux`) are merged into one local development baseline on `integration/product-ui`. Below this section:
+## Start here: consolidated baseline on `slice-2` (2026-12-07)
+
+This section is the starting point for the next session. On 2026-12-07 the owner consolidated the two tracks. `slice-2` is now the **single active development branch**, covering Product, the deployment configuration and the React frontend. The integrated baseline `a1b92aa` (Track A `slice-2` merged with Track B `ui-ux`) was accepted on developer verification, and the merge's conflict resolutions were accepted too. The Track A/B split no longer applies to branches. Frontend increments, deployments (including `/app-next` behind Access) and live-model evaluation stay separately authorized. Below this section:
 - the 2026-12-06 two-track checkpoint (kept unchanged as history; its Track B detail is still current);
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
@@ -11,14 +13,14 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 
 | Item | State |
 |---|---|
-| Integrated baseline | `integration/product-ui`: created from `slice-2` `77ac845`, then `ui-ux` `60800b5` merged with `--no-ff` (merge base `9dbb2f5`). Local only. Not yet accepted |
-| Preserved, unchanged | `main` `e950981`, `slice-2` `77ac845`, `ui-ux` `60800b5`. Nothing pushed, nothing rewritten |
+| Active branch | `slice-2`, fast-forwarded to the accepted integration merge `a1b92aa` (`77ac845` and `ui-ux` `60800b5` merged, base `9dbb2f5`). The temporary `integration/product-ui` was deleted after confirming `slice-2` pointed to the same commit. Local only |
+| Preserved | `ui-ux` `60800b5` (read-only historical reference) and `main` `e950981` (until a separate release decision). Nothing pushed, nothing rewritten |
 | Conflicts | `.gitignore` only: both additions kept (`.dev.*` credential files and `frontend/dist/`). `wrangler.jsonc`, `docs/handoff.md` and `scripts/product-preview.mjs` merged automatically and were reviewed |
 | Reconciliation change | `wrangler.jsonc`: `assets` moved from the top level to per-environment. Wrangler environments inherit a top-level `assets`, which after the merge would have given `env.company-dev` an `ASSETS` binding and so published `/app-next` outside its Access application. `env.dev` keeps its `assets`. The top level and `env.company-dev` have none, so the company block is identical to the deployed one apart from comments |
 
 ### Company deployment (unchanged by the integration)
 
-- **Live:** `mira-company-dev` version `b7717622…` (from `slice-2` `5b3d756`: the legacy invitation gate), echo, paid off, Think off, isolation 2, schema 7. The full record is in the [deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05).
+- **Live:** `mira-company-dev` version `b7717622…` (from `slice-2` `5b3d756`: the legacy invitation gate; owner accepted, do not roll back), echo, paid off, Think off, isolation 2, schema 7. The full record is in the [deployment checklist §C](deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05).
 - **Organization:** "Miraculus", with its owner invitation still pending. The synthetic institutions are Hanbit University Hospital and Gaon Medical Center. The rollback floor applies.
 - **`/app-next`:** not deployed anywhere. Prerequisites: [checklist §C.5](deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized).
 
@@ -47,10 +49,7 @@ Company commands use `--env company-dev --profile company` ([§C.2a](deployment-
 
 ### Remaining work (in order)
 
-1. Owner acceptance of the integrated baseline, then the branch consolidation decision. Recommended:
-   - fast-forward `slice-2` to the accepted integration commit and continue there;
-   - keep `ui-ux` as a historical reference until it is retired;
-   - merge into `main` only at a release decision.
+1. Done 2026-12-07: baseline accepted, `slice-2` fast-forwarded, temporary branch deleted.
 2. **Track B:**
    - Increment 5: Project Documents and Company Knowledge (not started; needs the owner's go-ahead);
    - Increment 6: Team, Sites and Administration;
