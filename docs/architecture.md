@@ -242,7 +242,12 @@ Placement follows the existing roadmap: initial structured citation support is c
   - Product turns stage nothing up front; opening stages one source under an audited authorization. Writer inputs are the task's subset, pinned at the proposal; a draft derives from every source connected when its brief was saved (the proposal's `context`, ADR-70 P1), so it keeps their site and blinding restrictions.
   - Product turns use their own instructions; Studio is unchanged.
 - **Feature documentation:** the as-built behaviour, frontend integration and status of every feature are in [docs/features](features/README.md).
-- **Product frontend redesign (branch `ui-ux`, local only, [ADR-71](decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06)).** A React SPA served by the same Worker at `/app-next` beside the unchanged `/app`, using only the existing `/api/app/*` API and server permissions; screens are migrated in increments and unmigrated ones open in `/app`. Not on `slice-2` or `main`; not deployed. [Product frontend](features/product-frontend.md).
+- **Product frontend (React, `/app-next`, [ADR-71](decisions.md#adr-71-product-frontend-stack-stage-a-acceptance-and-brand-independent-theming-owner-decisions-2026-12-06), [ADR-72](decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07)).** A React SPA served by the same Worker at `/app-next` (Static Assets binding, only in `env.dev`), beside the unchanged `/app`.
+  - It uses the existing `/api/app/*` API and server permissions. Its one addition is the read-only rendered-draft route `versions/<id>/preview`, which serves the Writer run's LibreOffice PDF under the review view's authorization.
+  - Since 2026-12-07 it is on `slice-2`, the single active branch, not on `main`.
+  - Every Product screen is migrated (Increments 1–7). The Stage D review was NO-GO; its corrections are developer verified and await independent closure.
+  - Not deployed; `/app` remains the deployed Product interface.
+  - [Product frontend](features/product-frontend.md).
 - **Direction (owner, 2026-12-05).**
   - Manual document selection and explicit task-role assignment are interim mechanisms (selection is optional since ADR-70).
   - The intended workflow is conversational: Think discovers the accessible Company, Project and Institution Knowledge and Operational Records, inspects them with the existing registry, Reader and retrieval capabilities, and decides each document's role for the task at hand.

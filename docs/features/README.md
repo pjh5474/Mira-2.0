@@ -7,7 +7,7 @@ This is the living reference for what Mira does: each feature's CRA workflow, as
 
 It does **not** replace the authoritative records. Decisions live in [decisions.md](../decisions.md) (ADRs), the system design in [architecture.md](../architecture.md), the product plan in the [Product Foundation implementation plan](../research/product-foundation-implementation-plan.md), current status and next steps in the [handoff](../handoff.md), and known gaps in [limitations.md](../limitations.md). Feature pages link to them rather than repeat them. When a feature page and an ADR disagree, the ADR governs and the feature page is corrected.
 
-Last reviewed against the code: 2026-12-05 end-of-session checkpoint, branch `slice-2` at `e1e5bf5` (knowledge discovery ADR-70 with its corrections, Product request limits, SIM-WREN evaluation materials). Scripted-model tests verify mechanics only; no feature on this page has been exercised by a real model in the Product, and none says anything yet about agent judgment or clinical document quality.
+Last reviewed against the code: 2026-12-07, branch `slice-2` after the Stage D correction pass on `c0b013b`. This covers the React frontend Increments 1–7, the Stage D corrections, the rendered draft preview (OWN-01) and the company echo deployment of `5b3d756`. Before that: the 2026-12-05 checkpoint `e1e5bf5` (ADR-70, request limits, SIM-WREN materials). Scripted-model tests verify mechanics only; no feature on this page has been exercised by a real model in the Product, and none says anything yet about agent judgment or clinical document quality.
 
 ## How to read the status columns
 
@@ -73,7 +73,7 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Product conversation request limits (ten Think requests per conversation and evaluation run; $0.10 reservation and $0.30 ceilings unchanged) | [Conversations and Think](conversations-and-think.md#knowledge-discovery-as-built-adr-70) | Product (branch `slice-2`) | Developer verified; owner accepted (2026-12-05) |
 | Draft confidentiality: drafts keep the site and blinding restrictions of every source connected when the brief was saved | [Document production](document-production.md#functional-specification-as-built) | Product (branch `slice-2`, ADR-70 P1) | Independently verified (P1 closed); conservative over-restriction owner accepted |
 | Local synthetic preview | [Local preview](#local-synthetic-preview) | Development aid | Developer verified (HTTP); not yet clicked through by the owner |
-| Product frontend (React; `/app-next/`, local only): shell, navigation, theme, Conversation Workspace, Document & Review Workspace, My Workspace and review queues, Project Documents and Company Knowledge, Team, Sites and Administration, Project Overview and the welcome gate (Stage C increments 1–7; migration complete) | [Product frontend](product-frontend.md) | Development aid (branch `slice-2`; not deployed; `/app` still served and the deployed Product interface) | Increments 1–6 accepted (incremental, not final frontend acceptance); Increment 7 developer verified, awaiting owner review; paused before Stage D |
+| Product frontend (React; `/app-next/`, local only): shell, navigation, theme, Conversation Workspace, Document & Review Workspace, My Workspace and review queues, Project Documents and Company Knowledge, Team, Sites and Administration, Project Overview and the welcome gate (Stage C increments 1–7; migration complete) | [Product frontend](product-frontend.md) | Development aid (branch `slice-2`; not deployed; `/app` still served and the deployed Product interface) | Increments 1–6 accepted (incremental, not final frontend acceptance). The [Stage D independent review](../reviews/2026-12-07-stage-d-independent-frontend-acceptance-review.md) of `c0b013b` was NO-GO. Its corrections and the rendered draft preview are developer verified; independent closure verification is pending ([ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07)) |
 
 **Monitoring Companion** (owner decision 2026-12-05) is a planned workflow-oriented feature group, not a separate agent or subsystem: monitoring preparation, visit support, MVR and Follow-up Letter production, findings and issue management, follow-up action tracking and next-visit preparation, reusing Knowledge, Conversation, Document Production, Review, Contact Log and Task/Issue capabilities. Scope to be set through CRA workflow simulations; see [Operational records](operational-records.md#monitoring-companion-planned-feature-group).
 
@@ -87,6 +87,17 @@ After the [independent product and architecture assessment](../reviews/2026-12-0
 4. Judge-assisted review.
 5. Finding-level decisions, authorized revision and re-review.
 6. Release.
+
+**Superseded for steps 4–6 (owner, 2026-12-07, [ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07)).** The owner accepted the central conclusion of the [2026-12-07 strategy review](../reviews/2026-12-07-independent-product-strategy-review.md): engineering maturity is not evidence of product usefulness. The immediate sequence is:
+1. Stage D corrections.
+2. Independent closure verification.
+3. Owner acceptance.
+4. Company React deployment.
+5. Synthetic Echo runtime acceptance.
+6. SIM-WREN live-model evaluation.
+7. A development decision from its evidence.
+
+Steps 4–6 above (Judge-assisted review, finding decisions and revision, release) are candidates, not an approved sequence. The next priority follows the evaluation's observed failure or value; ADR-72 decision 4 has the table, including the project-continuity candidate (confirmed follow-up items retrievable in the next conversation).
 
 ## Product direction that applies to every feature
 

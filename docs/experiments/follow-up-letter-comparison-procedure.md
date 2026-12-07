@@ -8,6 +8,12 @@
 
 No environment runs Product code today: `mira-dev` runs the pre-Product echo version `0e3ae6b9`, and the company environment ([checklist §C](../deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)) is not provisioned. The local preview cannot run Think or a paid Writer.
 
+**Update (2026-12-07; the paragraph above and the table below are the 2026-12-05 state).**
+- The company environment now exists: `mira-company-dev`, Product echo (Think and paid execution off), deployed from `slice-2` `5b3d756`, organization "Miraculus", with its owner invitation still pending ([checklist §C](../deployment-checklist.md#c-initial-product-echo-in-the-company-environment-prepared-2026-12-05)).
+- `5b3d756` already contains the ADR-70 discovery path. The evaluation build must contain that path; it does not need the React frontend (`/app-next`) or Stage D.
+- Live execution needs [§C.5](../deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized) and the separate `product-live` authorization ([ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07), step 6).
+- `mira-dev` stays a temporary option only.
+
 | | A. `mira-dev` (temporary option; needs an explicit owner decision) | **B. Company environment (preferred, owner 2026-12-05)** |
 |---|---|---|
 | Ready today | AI Gateway with BYOK and the standing owner attestation; Reader, Writer images; `scripts/mode.mjs product-live` targets it | Nothing: §C (account, Access, bucket, images, first deploy) and §C.5 (gateway, attestation, `mode.mjs` parameterization) first |
@@ -66,7 +72,7 @@ Follow-up turns are allowed if a CRA would need them; each counts as an interven
 
 ## 4. General-purpose assistant workflow
 
-All eleven common files (not the Site 02 notes) and the same objective sentence, in the assistant's normal workflow (the owner chooses the assistant and records its name and plan). All eleven are uploaded (no subset). The user then does what that assistant requires (explain the task, iterate until a reviewable letter exists); all of that is recorded as effort.
+All eleven common files (not the Site 02 notes) and the same objective sentence, in the assistant's normal workflow (the owner chooses the assistant and records its name and plan). Both systems are asked to complete the supplied letter template (see [§7](#7-procedural-clarifications-owner-2026-12-07)). All eleven are uploaded (no subset). The user then does what that assistant requires (explain the task, iterate until a reviewable letter exists); all of that is recorded as effort.
 
 ## 5. Comparison sheet (owner-scored, one row per system)
 
@@ -94,3 +100,22 @@ Record the sheet, the exported letters and the Mira run identifiers in `docs/exp
 4. Authorize the paid run: experiment id, `--cap-usd 0.30`, Writer $1.00 per run and $2.00 per case.
 5. Perform steps 1–7 and the assistant run; fill in the sheet.
 6. Authorize the return to echo mode.
+
+## 7. Procedural clarifications (owner, 2026-12-07)
+
+From [ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07) decision 5, following the [2026-12-07 strategy review](../reviews/2026-12-07-independent-product-strategy-review.md#7-sim-wren이-보여-줄-수-있는-것과-없는-것).
+
+These clarifications are procedural only. The scenario, the source materials, the gold and critical criteria (A–G, K1–K5), the comparison sheet and the owner-held answer key are unchanged; nobody reads, reproduces or edits the key.
+
+1. **Same template.** Both systems complete the same supplied DOCX letter template (`TPL-MON-007-02`) and deliver a DOCX. If the assistant does not do so from the objective sentence, the request to fill the template is given and counted as an intervention. Template fidelity (F1–F3) is read only from letters produced this way.
+2. **Configuration.** In the sheet's first row, record for each system the actual model (and version where shown), the product and plan, and the configuration. For Mira, also record the commit, the `mode.mjs` preset and its parameters, and the Think and Writer models.
+3. **Blind scoring where practical.** Remove system-identifying labels from both letters (file names, `DRAFT -` prefixes, simulation or product marks) before scoring. Score the quality checks first; only then open Mira's discovery logs and the isolation evidence.
+4. **Effort.** Keep one-time setup (registration, upload, identities) separate from per-task effort. Record every user intervention and the actual minutes of correction to a sendable letter.
+5. **Kept apart:**
+   - discovery evidence (Mira's found, opened and read logs): workflow evidence, not quality points;
+   - the Site 02 isolation check (K1): Mira only, pass or fail;
+   - document quality (the 44-point checks and K2–K5).
+6. **Attribution.** A difference between model families is not attributed wholly to Mira's architecture; the results file says which differences could come from the models.
+7. **Scope of conclusions.** One synthetic scenario does not establish general product superiority. The results file states what this comparison can and cannot show, per the strategy review's §7.
+
+What follows the evaluation is chosen from its evidence (ADR-72 decision 4), not from a predetermined sequence.

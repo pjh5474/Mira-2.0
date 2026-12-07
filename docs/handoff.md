@@ -9,6 +9,29 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
+### Stage D correction pass and evaluation-first roadmap (2026-12-07, latest; paused for independent verification)
+
+- **Reviews (kept unchanged):**
+  - the [Stage D frontend acceptance review](reviews/2026-12-07-stage-d-independent-frontend-acceptance-review.md) (Codex) of `c0b013b`: NO-GO;
+  - the [product strategy review](reviews/2026-12-07-independent-product-strategy-review.md) (Grok, advisory).
+- **Owner decision:** [ADR-72](decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07). It accepts the NO-GO, authorizes a focused correction pass, defers SD-06 and records the faithful-preview requirement OWN-01. It also adopts the evaluation-first sequence. Judge, finding decisions, revision, re-review and release are candidates, not an approved sequence.
+- **Corrections (developer verified, independent closure pending):** SD-01 to SD-05 and the SD-V01 generated blinded-draft scenario. Closure table and evidence: [Stage D correction pass](research/ui-ux-stage-b-design-discussion-2026-12-06.md#stage-d-correction-pass-2026-12-07).
+- **OWN-01, implemented as a bounded reuse.** Generated drafts open on the LibreOffice PDF that the Writer container already makes at the end of every run. A new read-only Product route serves it: `versions/<id>/preview`, with the review view's authorization and audit, bound to the version's SHA-256, never export. `/app-next` adds `frame-src blob:`. There is no image, schema, permission, persistence or `wrangler.jsonc` change.
+  - Open owner decision: the PDF viewer can save or print the rendering for `draft.review` holders.
+- **Verification:**
+  - `app:browser-check` 291/291; `test:product` 63/63; `test:shim` 94/94; `test:unit` 51/51; `test:studio-client` 13/13;
+  - type checks, `app:build` and the three dry runs pass;
+  - `company-dev` has no `ASSETS`.
+  - Developer verification only; the earlier 232/232 was never independently reproduced.
+- **Next (ADR-72 decision 3):**
+  1. Codex closure verification.
+  2. Owner acceptance.
+  3. Company React deployment, separately authorized, with the `/app-next` Access coverage first.
+  4. Synthetic Echo runtime acceptance.
+  5. The SIM-WREN live evaluation, separately authorized, under the [procedural clarifications](experiments/follow-up-letter-comparison-procedure.md#7-procedural-clarifications-owner-2026-12-07).
+  6. A development decision from that evidence ([ADR-72 decision 4](decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07)).
+- **Possible later step:** splitting `decisions.md` into one file per ADR with an index, raised by the owner. It is not done, and would be a separate change after closure.
+
 ### Repository (2026-12-07)
 
 | Item | State |
@@ -67,7 +90,7 @@ Company commands use `--env company-dev --profile company` ([§C.2a](deployment-
   - `company-dev` still has no `ASSETS`.
 - **Owner acceptance (2026-12-07):** `d192ec5` accepted with its decisions and limitations; no stabilization cycle.
 
-### Increment 7: Project Overview and welcome gate (2026-12-07; developer verified, paused before Stage D)
+### Increment 7: Project Overview and welcome gate (2026-12-07; developer verified; Stage D review NO-GO, corrected above)
 
 - **What:** `/app-next/p/<project>/overview` and the full-page welcome gate (invitations, acceptance, no-invitation state) replace the last legacy dependencies; no React navigation leads to `/app` any more. Frontend only: no Worker, API, store, schema, permission, invitation or `wrangler.jsonc` change; `/app` (with its gate) and Studio unchanged and still served.
 - **Parity and decisions:** [Increment 7 as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#increment-7-as-implemented-2026-12-07); screenshots H01–H08: [review page](research/ui-ux-design-discussion-2026-12-06/index.html#stage-c-7).
@@ -78,17 +101,24 @@ Company commands use `--env company-dev --profile company` ([§C.2a](deployment-
   - `company-dev` still has no `ASSETS`.
 - **Not done:** independent review; owner review; Stage D; any deployment.
 
-### Remaining work (in order)
+### Remaining work (in order; ADR-72)
 
-1. Done 2026-12-07: baseline accepted, `slice-2` fast-forwarded, temporary branch deleted; Increments 5 and 6 implemented and accepted; Increment 7 implemented (above): the planned React migration is complete.
+1. Done 2026-12-07:
+   - the baseline accepted, `slice-2` fast-forwarded and the temporary branch deleted;
+   - Increments 5 and 6 implemented and accepted, and Increment 7 implemented: the planned React migration is complete;
+   - the Stage D review (NO-GO) and the correction pass, with OWN-01 (above).
 2. **Frontend:**
-   - owner review of Increment 7;
-   - Stage D: comprehensive frontend acceptance, including the independent review of increments 3–7 and blinded-draft browser verification (needs the owner's authorization);
-   - then separately authorized: `/app-next` Access coverage and company deployment, and later legacy `/app` retirement.
+   - Codex closure verification of SD-01 to SD-05 and SD-V01, plus a review of OWN-01;
+   - owner acceptance;
+   - then, separately authorized: `/app-next` Access coverage, company React deployment and the synthetic Echo runtime acceptance;
+   - later, legacy `/app` retirement.
 3. **Product and evaluation:**
    - owner acceptance of the Miraculus invitation;
    - project, members, sites and synthetic documents through the Product workflow;
-   - SIM-WREN preparation and the separately authorized live execution.
+   - SIM-WREN owner preparation (hash confirmation, Word inspection) and the separately authorized live execution, under the 2026-12-07 procedural clarifications;
+   - then the development decision from its evidence. Judge, revision, re-review and release are not automatic next steps.
+
+The 2026-12-07 strategy review's central conclusion was accepted by the owner (ADR-72); the advisory note recorded here earlier is superseded by that decision.
 
 `/app` stays the production entry point until the React migration is completed and accepted.
 

@@ -4,6 +4,13 @@
 
 Status: **implemented; independent review FAIL (PF-01–PF-11); corrections implemented in `16e88bf`, independent closure verification and acceptance pending** ([checkpoint](research/product-foundation-slice-1-checkpoint-2026-12-04.md), [corrections](research/product-foundation-slice-1-review-corrections-2026-12-04.md), ADR-62). Original review target `f4d29b8`.
 
+**Update (2026-12-07; the status line above is the 2026-12-04 state).**
+- Slice 1 implementation is **closed**: the final verification of `1406664` passed, and all nineteen findings are independently closed ([ADR-64](decisions.md)).
+- The Product runs in echo in the company environment (`mira-company-dev`, Access-protected), from `slice-2` `5b3d756`.
+- The `product-think` preset and paid Writer checks remain unrun and separately authorized.
+
+The "Not owner-testable yet" item below describes 2026-12-04.
+
 Local implementation of [plan §16](research/product-foundation-implementation-plan.md#16-slice-1-as-implemented-2026-12-04) (ADR-58); not deployed; synthetic data only. Accepted gaps:
 - **Not owner-testable yet:** needs a Cloudflare Access application (team domain and AUD) and a deployment with migration `v3` under the `product-think` preset (Think with the proposal tool, `MIRA_EXECUTION_POLICY=per-role`); both need separate authorization ([deployment checklist](deployment-checklist.md)). Paid Writer checks per document type (§11 acceptance) are not run.
 - **Conversation storage purge (mandatory prerequisite before genuine multi-user use):** deletion hides the conversation from every product view and API, but the Think session content, the product case and run artifacts are retained until a purge path exists.
@@ -40,12 +47,27 @@ Stage A accepted on developer verification only ([ADR-71](decisions.md#adr-71-pr
   - The role-change "only PM" warning counts PMs on the team page; the server's rule counts active organization members and decides.
   - Organization removal of the Owner's own account is not offered (the server refuses self-changes); there is no transfer of ownership.
   - A refused removal lists the blocking projects by name only where the administrator is a member of them.
+- **Rendered document preview (OWN-01, Stage D correction pass, 2026-12-07; developer verified):**
+  - A generated draft opens on its rendered view: the PDF that LibreOffice made of those exact bytes in the Writer's container at the end of its run.
+  - It is a LibreOffice rendering, not Word. Pagination, fonts and spacing can differ (see [S1 rendering](#standalone-document-review-s1-implemented-2026-12-02-deployed-acceptance-pending) and the SIM-ALDER and S01 observations). The DOCX stays the original.
+  - Only drafts produced by a Writer run whose rendering succeeded have one. Seeded drafts, failed or timed-out renders (120 s), files over 20 MB and other formats show the extracted text with the reason.
+  - Rendering is skipped when the container file's SHA-256 no longer matches the collected artifact.
+  - The rendering is not regenerated for older runs, and none is made outside the Writer.
+  - It is shown with the browser's built-in PDF viewer in a frame (page navigation and zoom are the viewer's). Mobile browsers often do not display PDFs in a frame; the page offers 새 탭에서 열기, which was not verified on a mobile browser.
+  - Viewing it is an audited review view, like the text; the editable DOCX stays behind `draft.export`. The browser's viewer can save or print the rendered PDF, as any displayed text can be copied.
+  - The run's rendering is kept with the run's artifacts (`runs/<run>/previews/`), not with the Product version. If the run's records are purged, the draft shows "no rendering" and the text.
+  - Local verification used a local LibreOffice (Windows) through the preview fixture, not the container. The container path has existed since Studio but has not been exercised through Product with a real draft.
+- **Access re-check on entry (SD-01, 2026-12-07):** documents, conversations, Project Documents, Project Overview, My Workspace and the review queues show nothing protected from an earlier visit until the server has answered again since the page opened.
+  - Each entry shows a short loading state.
+  - The draft text and rendering are not re-read for this: they are shown from this session's memory after the lightweight checks pass, and discarded on any denial.
+  - A change made elsewhere while a page stays open is seen on the next entry, refocus or poll, not pushed.
+- **Multi-organization invitations (SD-06, deferred; single-organization pilot):** after a user joins one organization, the remaining invitations to other organizations are reported by `/me` but cannot be opened from the signed-in workspace, in `/app` as in `/app-next`. This is a future usability item unless the owner authorizes multi-organization onboarding.
 - **Project Overview and welcome gate (Increment 7, 2026-12-07):**
   - Drafts needing attention are those in the project's document list whose recorded assessment says so; drafts without a recorded assessment are not listed, and an empty list is not a pass.
   - Open formal reviews show at most five (mine to decide first); the rest are in the project review queue. Counts are of the lists the caller can read (unblinded-only and other-site material is excluded, as the page says for blinded projects).
   - The welcome gate reports a refused acceptance by the server's status (404 covers expired, revoked, already used and another email alike; the server does not distinguish them); it does not show invitations to users who already have a workspace, as in `/app`.
   - After acceptance the page reloads into the accepted organization (as `/app`); a user with several organizations switches with the sidebar selector.
-- **Verification scope (checkpoint 2026-12-07):** developer verification only for Increments 3–7 (no independent review); no final frontend acceptance; `/app-next` has never been deployed; the frontend has only ever been exercised against the local preview with stubbed Think and Writer, so no live Product model output has been seen through it.
+- **Verification scope (checkpoint 2026-12-07):** developer verification only for Increments 3–7 (no independent review). The [Stage D independent review](reviews/2026-12-07-stage-d-independent-frontend-acceptance-review.md) of `c0b013b` was NO-GO. Its findings were corrected in the correction pass (developer verified; independent closure verification pending). The reviewer could not complete the full browser suite (browser transport), so earlier full-suite counts remain developer-reported. No final frontend acceptance; `/app-next` has never been deployed; the frontend has only ever been exercised against the local preview with stubbed Think and Writer, so no live Product model output has been seen through it.
 - **Turn polling in `/app` (legacy defect, not fixed):** `/app` polls a conversation while a turn is `running`, `submitted` or `queued`, states a turn never has (the API uses `in_progress`); the new frontend polls on `in_progress` and pending production. Recorded only; `/app` is unchanged.
 - **Cancelled versus failed Writer run (API limitation):** the conversation view reports any settled run whose ledger outcome is not collected or succeeded as draft `unavailable` with its run id only (`classifyProduction`, `src/studio/document-production.ts`); an owner abort (`aborted`) and a failure look the same, and the abort is not a Product audit event. The frontend must not invent a distinction; showing one needs an API change, which is not authorized.
 - **Raw wording:** required-content bases appear as codes (`to_resolve_from_sources`) on the draft page and in the execution conditions row; the lock reason, the draft notice and Writer limitations are English server text; Writer drafts are titled `Draft: <file name>`. In the new Conversation Workspace the bases and the lock reason are in user wording (the server text stays available as detail); the `/app` draft page still shows the codes; in the new Document & Review Workspace bases, Writer status and document checks are in user wording, while Writer limitations remain English server text, still to be handled in the presentation layer (`frontend/src/lib/presentation.ts`) during migration, keeping the server text as detail.

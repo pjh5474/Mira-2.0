@@ -65,6 +65,7 @@ Not built: in-product editing, revision of a draft from findings (see [Review an
 | | "검토" card: previous content reviews; note; "내용 검토 기록" | `POST /orgs/<org>/versions/<v>/review` `{note}` | `draft.review` |
 | | "검토용 초안 내보내기 (권한 필요 · 기록됨)" | `GET /orgs/<org>/versions/<v>/export` | `draft.export` |
 | | "본문 보기 (읽기 전용)" | `GET /orgs/<org>/versions/<v>/review-text` | `draft.review` or `draft.export` |
+| `/app-next` Document & Review Workspace only (OWN-01, 2026-12-07) | "문서 보기": the Writer run's LibreOffice PDF of these exact bytes (primary view; 추출된 텍스트 second) | `GET /orgs/<org>/versions/<v>/preview` (PDF, `x-mira-sha256`; 404 `not_rendered` / `not_generated`, 410 when the stored rendering does not declare this version's digest; audited as `draft.review_view`) | `draft.review` or `draft.export` |
 | | "프로젝트에 공유" (own drafts) | `POST /orgs/<org>/documents/<docId>/share` | `draft.share` |
 | My Workspace, Project Documents, Overview | links to drafts; "확인이 필요한 초안" lists drafts whose assessment needs attention | workspace, documents | |
 

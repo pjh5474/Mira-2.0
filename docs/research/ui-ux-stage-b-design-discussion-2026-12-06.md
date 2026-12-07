@@ -431,3 +431,107 @@ Local, branch `slice-2`, developer verified only; not deployed. Screenshots H01�
 **Company deployment prerequisites (each separately authorized):** owner acceptance of Stage D; [deployment checklist §C.5](../deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized): add `/app-next` and `/app-next/*` to the "Mira Company Dev" Access application (same AUD) and verify unauthenticated redirects including case, slash, query and encoded-slash variants; only then add `assets` to `env.company-dev`; confirm headers and CSP on `/app-next/`; deploy as a Worker-only update and repeat the C.4 step 6 checks; later, a decision on the default entry and `/app` retirement.
 
 **Paused** before Stage D, which needs the owner's authorization.
+
+## Stage D correction pass (2026-12-07)
+
+**Reviews (kept unchanged):**
+- [Stage D independent frontend acceptance review](../reviews/2026-12-07-stage-d-independent-frontend-acceptance-review.md) (Codex, `c0b013b`): NO-GO.
+- [Product strategy review](../reviews/2026-12-07-independent-product-strategy-review.md) (Grok, advisory).
+
+**Owner decision:** [ADR-72](../decisions.md#adr-72-stage-d-corrections-faithful-document-preview-and-evaluation-first-roadmap-owner-decisions-2026-12-07). It authorizes a focused correction pass (SD-01 to SD-05, SD-V01, the OWN-01 investigation), defers SD-06, and adopts the evaluation-first roadmap.
+
+### Correction pass as implemented (developer verified; independent closure verification pending)
+
+| ID | Original condition (review) | Correction | Implementation | Regression (`app:browser-check`) |
+|---|---|---|---|---|
+| SD-01 | A CRA's project membership was removed elsewhere. Back rendered the cached draft body while the delayed denial was pending | Nothing protected renders on entry until the version metadata, project overview and document list have answered since mount. Cached text or rendering is shown only after that, and only for this version's SHA-256. On denial both are removed from the cache. The same gate applies to the conversation, Project Documents, Overview, My Workspace and the queues. A back/forward-cache restore is hidden and reloaded | `useCurrentData` in `app/query-client.ts`; `useCurrentWorkspace` in `app/org.tsx`; `document-workspace.tsx` (`authorized`, eviction effect); `main.tsx` (`pagehide` / `pageshow`); `globals.css` | A warm reviewer browser with access revoked outside it, by unblinding withdrawal and by membership removal. Back with the metadata check delayed 2.5 s; a DOM observer confirms no body, rendering, title, export or decision at any point; focus is outside protected content; Back again makes no new content read; direct load is refused. The bfcache hide and reload are also checked |
+| SD-02 | A refreshed GET changed the contract digest and reservation while both boxes were checked; the start stayed enabled | Both confirmations are bound to the proposal id and digest, the contract digest and the retry target. They are invalid in the same render when any changes. Submission checks the identity; a refused start clears both | `production-card.tsx` (`consentIdentity`, `submit`) | The contract is changed through the page's own refresh with both boxes checked. An observer records zero renders with a confirmation or an enabled start for the new contract. A new confirmation sends exactly the new digest, the server refuses it with 409, and no confirmation remains |
+| SD-03 | A SYN-101 conversation opened under a SYN-202 route rendered with the SYN-202 breadcrumb | The conversation's own `projectId` decides. Under another project nothing is rendered, and the canonical address replaces it, as `/c/:id` does | `conversations/workspace.tsx` (`Navigate`) | In-app and direct navigation; an observer records zero renders of the thread or proposal under SYN-202 |
+| SD-04 | A CRA changed to Reviewer/QA could enable 작성 실행; the server returned 403 | Start and cancel need the current role's `execution.approve`, the server's check for both routes (`production` and `runs/<id>/abort`). The proposal stays readable. Checking or unknown is not permitted | `production-card.tsx` (`useProjectOverview`, `permission`) | The PM changes the CRA to Reviewer/QA: the proposal and conditions are readable with the reason, with no checkbox, start or cancel. With the role restored, cancel returns |
+| SD-05 | One eligible project and a delayed workspace left Send disabled with a project prompt | The selection is derived on every render: a valid explicit choice is kept, the sole eligible project is used, and an ineligible choice is dropped | `conversations/workspace.tsx` (`useProjectChoice`) | `cra2@` (one eligible project) with the workspace response delayed 1.5 s: Send is enabled in that project with no prompt |
+| SD-06 | Remaining invitations unreachable after joining one organization | Not implemented (owner) | [limitations](../limitations.md#product-frontend-react-foundation-ui-ux-branch-2026-12-06-on-slice-2-since-2026-12-07) | — |
+
+**SD-V01 (generated blinded draft).** The preview fixture (8) produces a draft through the real Product path:
+- an unblinded-only site 01 source registered by the CRA;
+- a conversation with that source and a saved proposal;
+- a start through the Product route, the stand-in Writer result, and publication in the conversation view.
+
+The draft inherits blinding and site 01 and is private. The browser check covers:
+- **Author (`cra@`):** exact-version link, breadcrumb, rendering and text, and export of the exact digest. The author then shares the draft through the page (it stays at site 01, unblinded only) and requests one formal review.
+- **Eligible reviewer (`qa@`, Reviewer/QA, unblinded, new fixture user):** the queue entry, the Overview entry, rendering, text and decision controls, but no export (403).
+- **Blinded PM and `cra2@` (CRA, site 02 only, unblinded, new fixture user):** no title, count contribution, attention item or review entry in Project Documents, Overview, My Workspace or either queue. Direct navigation shows nothing. Metadata, text, rendering and export requests are all refused (404).
+- While the draft was private, the PM, `cra2@` and `qa@` were refused all four.
+- The warm-cache transition is the SD-01 row above.
+
+**Check correction.** The audit-redaction check now first establishes from the server's audit answer that `document.register` events exist with withheld targets, then that the page shows exactly those, each as withheld. The unknown-spend check remains presentation evidence only (substituted response), not billing evidence.
+
+### OWN-01: rendered document preview (reported separately from the review findings)
+
+**Investigation.** The owner's recollection is correct in substance. Findings:
+- **Where it runs.** Since Studio step 4 (`e79f482`), `DocumentAgent #postprocess` (`src/agents/document-agent.ts`) renders every DOCX, XLSX or PPTX deliverable of 20 MB or less at the end of a Writer run, inside the Writer container. The command is `soffice --headless --convert-to pdf` with a 120 s timeout. The image carries `libreoffice-writer` and `libreoffice-calc`, Korean fonts and Poppler (`runs/agent-image/context/apt.txt`). Echo runs perform the same render.
+- **What it produces.** DOCX becomes PDF, not page images. It renders only if the file in the container still has the collected SHA-256.
+- **Storage.** The PDF is stored at `runs/<run>/previews/<name>.pdf` with `customMetadata.sourceSha256`, and recorded on the run's artifact as `previewKey` / `previewOfSha256`. A child run reuses its parent's rendering of identical bytes.
+- **How Studio serves it.** The token-authenticated `GET /api/studio/cases/<c>/runs/<r>/previews/<name>`. Studio shows it as a blob in a frame (`frame-src blob:`).
+- **Cost.** No model cost; container seconds inside the run (`timings.previewMs`).
+- **Status at `c0b013b`.** Operational, but unused by Product: Product drafts are published from the same runs, yet no Product route reached the rendering.
+- **Known limit.** LibreOffice layout is not Word's (S01: 2 pages in LibreOffice and 3 in Word; SIM-ALDER rendered as 4 pages).
+
+**Bounded integration (implemented; no new infrastructure, image, persistence contract, schema or cost):**
+- **Server.** `GET /api/app/orgs/<org>/versions/<v>/preview` (`src/product/api.ts`), read-only:
+  - `readVersion(…, "review")`: the review view's authorization (draft.review or draft.export, site, blinding, personal scope, every derivation source);
+  - the run is found through the version's `run_id`, which `readVersion` now returns to the Worker only;
+  - it serves only an artifact with this version's name and SHA-256, whose `previewOfSha256` and stored `sourceSha256` equal it, and whose bytes start with `%PDF`;
+  - `issue(…, "review")` is the linearization and audit point (`draft.review_view`);
+  - the response is `application/pdf`, `inline`, `no-store`, with `x-mira-sha256`;
+  - otherwise it answers 404 `not_rendered` or `not_generated`, or 410 on a mismatch.
+  - It is not export, and not reachable with Studio credentials; Studio's route is unchanged.
+- **Policy.** `/app-next` adds `frame-src blob:` (Studio's existing directive). `/app` is unchanged.
+- **Frontend.**
+  - 문서 보기 (primary) and 추출된 텍스트 (second view) in the Document & Review Workspace. The blob is held in memory only, under the SD-01 gate and eviction, and checked against the version's SHA-256.
+  - The page uses the browser's PDF viewer (pages, zoom) and offers 새 탭에서 열기. The label says it is a LibreOffice rendering that can differ from Word and that the DOCX is the original.
+  - Missing, failed and mismatched states each say so and show the text; nothing is presented as a successful render or as an assessment.
+  - Assessment, sources, formal review and export are unchanged.
+- **Fixture.** The SD-V01 draft is rendered by a local LibreOffice with the container's command when one is installed. The seeded and attention drafts deliberately have no rendering (fallback path).
+
+**Evidence.** Screenshot [D-OWN01](ui-ux-design-discussion-2026-12-06/D-OWN01-rendered-preview.png): the rendered page with its table and signature line, in Chrome's PDF viewer inside the workspace.
+- `test:product` adds one test:
+  - not rendered; not generated or not a draft;
+  - served with the digest header, `inline` and `no-store`, and audited;
+  - another site refused;
+  - stored digest mismatch gives 410; another bytes' artifact is refused;
+  - Reviewer/QA views but is refused export;
+  - refused after removal.
+
+**Not verified:**
+- the container path through Product with a real run (Cloudflare runtime);
+- mobile browsers;
+- cross-browser PDF framing.
+
+**Owner decision point.** The browser's PDF viewer can save or print the rendering. This makes the rendered view, like the extracted text, a readable copy for anyone with `draft.review`. It is never the editable DOCX. If that is not acceptable for roles without `draft.export`, the preview could be limited to `draft.export` holders, at the cost of Reviewer/QA losing the visual view.
+
+**Relationship to deployment.** The preview ships with the React frontend: it needs no separate infrastructure and is part of the corrections under independent verification. It is not a prerequisite for SIM-WREN (ADR-72 decision 3).
+
+### Verification (developer, 2026-12-07)
+
+| Command | Result |
+|---|---|
+| `app:browser-check` | **291/291** (232 earlier, with two adjusted as noted below, plus 59 new: SD-01 to SD-05, SD-V01, OWN-01, the audit precondition) |
+| `test:product` | 63/63 (one new: OWN-01) |
+| `test:shim` / `test:unit` / `test:studio-client` | 94/94 / 51/51 / 13/13 |
+| `typecheck`, `app:typecheck`, `app:build` | pass |
+| `check` (top level, `dev`, `company-dev`) | pass; `ASSETS` only in `dev` |
+
+Adjusted earlier checks:
+- the `/app-next` policy check now expects `frame-src blob:`;
+- the CRA home action check excludes the new fixture draft, which is the CRA's own and legitimately flagged.
+
+Browser transport: the developer run (Chrome, headless) completed. The independent reviewer's earlier Edge run of the full suite stalled; its 232/232 was never independently reproduced, and this 291/291 is developer verification too. Screenshots: `D-SD01…`, `D-SD02…`, `D-SD04…`, `D-SD05…`, `D-SDV01…` in [the screenshot folder](ui-ux-design-discussion-2026-12-06/).
+
+**Remaining before company React deployment:**
+1. Codex closure verification.
+2. Owner acceptance.
+3. Access coverage of `/app-next` and `/app-next/*` under the intended audience, verified before `assets` is added to `company-dev`.
+4. A Worker-only deploy.
+5. The synthetic Echo smoke: signed-out denial, invited and project-scoped access, headers, legacy `/app`, Studio.
+
+These steps are listed in [checklist §C.5](../deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized).
