@@ -7,7 +7,7 @@
 //   node scripts/mode.mjs shutdown --confirm   emergency intake shutdown with separately verified runtime state
 // Product Foundation presets (PF-11; each a separate owner authorization, see docs/deployment-checklist.md):
 //   node scripts/mode.mjs product-echo                     product UI/API, every model execution disabled
-//   node scripts/mode.mjs product-think --confirm --experiment <id> --cap-usd <n> [--model ... --byok-alias <name>]
+//   node scripts/mode.mjs product-think --confirm --experiment <id> --cap-usd <n> [--model ...] (--byok-alias <name> | --unified-billing)
 //                                                          Think + Reader + proposal tool, simulated Writer (per-role)
 //   node scripts/mode.mjs product-live --confirm --experiment <id> --cap-usd <n> --writer-run-usd <n> --writer-case-usd <n> [...]
 //                                                          as product-think with a PAID Claude Writer and its own budget (per-role)
@@ -25,7 +25,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { accountingRuns, classifyTarget, emergencyEcho, localTarget, loginProblems, missingSecrets, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
+import { accountingRuns, classifyTarget, emergencyEcho, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
 const [cmd, ...flags] = process.argv.slice(2);
 const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
@@ -196,7 +196,7 @@ else if (cmd === "live") {
   const originals = flags.includes("--originals");
   const documentProduction = flags.includes("--document-production");
   const extendedProfile = flags.includes("--extended-profile");
-  try { vars = modeVars("think", { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), timeline, workspace, originals, documentProduction, extendedProfile }); } catch (e) { console.error(e.message); process.exit(1); }
+  try { vars = modeVars("think", { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), unifiedBilling: flags.includes("--unified-billing"), timeline, workspace, originals, documentProduction, extendedProfile }); } catch (e) { console.error(e.message); process.exit(1); }
   const state = await preflight();
   if (timeline || workspace) {
     const current = await get("/api/studio/status");
@@ -205,7 +205,7 @@ else if (cmd === "live") {
     if ((await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh document experiment id");
   } else if (productActive(state).active.length) throw new Error("open Product accounting blocks the mode change");
   const version = deploy(vars);
-  await verify("think", { version, experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, timeline, workspace, originals, documentProduction, extendedProfile });
+  await verify("think", { version, experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING, timeline, workspace, originals, documentProduction, extendedProfile });
   console.log("\nTHINK mode is on (runtime echo). Restore the safe configuration when the experiment ends: npm run mode:echo");
 } else if (cmd === "echo") {
   if (flags.includes("--force")) throw new Error("Use the explicitly authorized 'shutdown --confirm' command for emergency runtime shutdown.");
@@ -218,15 +218,17 @@ else if (cmd === "live") {
 } else if (cmd === "product-config") {
   const mode = flags[0];
   const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] : undefined; };
-  const vars = modeVars(mode, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") });
+  const vars = modeVars(mode, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), unifiedBilling: flags.includes("--unified-billing"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") });
   const issues = productConfigIssues(mode, vars);
   console.log(JSON.stringify({ mode, vars, issues }, null, 2));
   process.exit(issues.length ? 1 : 0);
 } else if (PRODUCT_MODES.includes(cmd)) {
   if (cmd !== "product-echo" && !flags.includes("--confirm") && !DRY) { console.log(`This enables ${cmd === "product-live" ? "Think (billed) AND the PAID Claude Writer" : "Think (billed) with a simulated Writer"} for product conversations. Each needs separate owner authorization. Re-run with --confirm. Restore with: node scripts/mode.mjs product-echo`); process.exit(1); }
   const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] : undefined; };
+  const unnamed = modelProblems(T, cmd, flags); // before the preset is built, so no preset default is even considered
+  if (unnamed.length) { console.error(unnamed.join("; ")); process.exit(1); }
   let vars;
-  try { vars = modeVars(cmd, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") }); } catch (e) { console.error(e.message); process.exit(1); }
+  try { vars = modeVars(cmd, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), unifiedBilling: flags.includes("--unified-billing"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") }); } catch (e) { console.error(e.message); process.exit(1); }
   const issues = productConfigIssues(cmd, vars);
   if (issues.length) { console.error("configuration contract failed:\n  " + issues.join("\n  ")); process.exit(1); }
   const state = await preflight();
@@ -238,7 +240,7 @@ else if (cmd === "live") {
   if (cmd !== "product-echo" && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
   if (cmd !== "product-echo") secretCheck(cmd);
   const version = deploy(vars, cmd !== "product-live");
-  await verify(cmd, { version, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL }),
+  await verify(cmd, { version, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
     ...(cmd === "product-live" ? { writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD } : {}) });
 } else if (cmd === "shutdown") {
   if (!flags.includes("--confirm")) throw new Error("Emergency shutdown requires explicit authorization and --confirm.");

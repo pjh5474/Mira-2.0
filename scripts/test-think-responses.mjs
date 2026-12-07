@@ -182,6 +182,30 @@ test("outbound check: every deviation from the profile is refused BEFORE anythin
   assert.equal(checkResponsesRequest("@cf/openai/gpt-oss-120b", responsesUrl("gw-1"), { method: "POST", headers: goodHeaders(), body: JSON.stringify(goodBody()) }, CFG).ok, false, "a Workers AI model has no Responses route");
 });
 
+test("Unified Billing (explicit): no alias and no no-wholesale header; every other guard is unchanged; BYOK is unchanged", () => {
+  const UB = { gatewayId: "gw-1", byokAlias: "", billing: "unified" };
+  const ubHeaders = () => { const h = goodHeaders(); delete h["cf-aig-byok-alias"]; delete h["cf-aig-no-wholesale"]; return h; };
+  assert.equal(chk({}, { headers: ubHeaders(), cfg: UB }).ok, true, "the Unified Billing request shape passes");
+  const refused = {
+    "alias sent": chk({}, { headers: { ...ubHeaders(), "cf-aig-byok-alias": "default" }, cfg: UB }),
+    "no-wholesale sent": chk({}, { headers: { ...ubHeaders(), "cf-aig-no-wholesale": "true" }, cfg: UB }),
+    "no-wholesale false sent": chk({}, { headers: { ...ubHeaders(), "cf-aig-no-wholesale": "false" }, cfg: UB }),
+    "alias configured too": chk({}, { headers: ubHeaders(), cfg: { ...UB, byokAlias: "default" } }),
+    "no gateway": chk({}, { headers: ubHeaders(), cfg: { ...UB, gatewayId: "" } }),
+    "provider key": chk({}, { headers: { ...ubHeaders(), authorization: "Bearer sk-x" }, cfg: UB }),
+    "cache allowed": chk({}, { headers: { ...ubHeaders(), "cf-aig-skip-cache": "false" }, cfg: UB }),
+    "payload logging": chk({}, { headers: { ...ubHeaders(), "cf-aig-collect-log-payload": "true" }, cfg: UB }),
+    "retries": chk({}, { headers: { ...ubHeaders(), "cf-aig-max-attempts": "3" }, cfg: UB }),
+    "stored": chk({ store: true }, { headers: ubHeaders(), cfg: UB })
+  };
+  for (const [name, r] of Object.entries(refused)) assert.equal(r.ok, false, name);
+  // BYOK (explicit or default) still requires the alias and no-wholesale; the Unified Billing shape is refused there.
+  for (const cfg of [CFG, { ...CFG, billing: "byok" }]) {
+    assert.equal(chk({}, { cfg }).ok, true);
+    assert.equal(chk({}, { headers: ubHeaders(), cfg }).ok, false, "BYOK refuses a request without alias and no-wholesale");
+  }
+});
+
 test("admission and settlement with Responses calls: cached input counts once; unknown or unpriceable usage is never zero", () => {
   const call = (state, o = {}) => ({ n: 1, state, inTok: 1000, outTok: 300, cachedTok: 600, writeTok: null, ...o });
   const f = finalCost(L, [call("usage")]);

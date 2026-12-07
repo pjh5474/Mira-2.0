@@ -20,6 +20,23 @@ const ask = async (steps, key = "k1") => { const id = await h.newCase(); await h
 const rec = async (id) => h.agent(id, "requestRecord", (await h.agent(id, "requests"))[0]);
 const near = (a, b) => Math.abs(a - b) < 2e-8;
 
+test("Unified Billing (MIRA_THINK_BILLING=unified): the real provider sends no alias, no no-wholesale and no provider key; the rest is unchanged", async () => {
+  await h.stop(); await boot({ MIRA_THINK_MODEL: "openai/gpt-6-luna", AI_GATEWAY_ID: "mira-gateway", MIRA_THINK_BILLING: "unified" });
+  const { id } = await ask([text("ok")]);
+  await h.until(async () => settledAll(id));
+  const calls = await h.calls();
+  assert.equal(calls.length, 1, "the guarded request was sent");
+  const q = calls[0].inputs;
+  assert.equal(q.url, "https://workers-binding.ai/ai-gateway/gateways/mira-gateway/openai/v1/responses");
+  for (const k of ["authorization", "x-api-key", "cf-aig-authorization", "cf-aig-byok-alias", "cf-aig-no-wholesale"]) assert.equal(q.headers[k], undefined, k);
+  assert.equal(q.headers["cf-aig-skip-cache"], "true"); assert.equal(q.headers["cf-aig-max-attempts"], "1"); assert.equal(q.headers["cf-aig-collect-log-payload"], "false");
+  assert.equal(q.body.model, "gpt-6-luna"); assert.equal(q.body.store, false);
+  // Ambiguous configuration (Unified Billing plus an alias) never reaches the provider.
+  await h.stop(); await boot({ MIRA_THINK_MODEL: "openai/gpt-6-luna", AI_GATEWAY_ID: "mira-gateway", MIRA_THINK_BILLING: "unified", MIRA_THINK_BYOK_ALIAS: "default" });
+  await ask([text("ok")], "k2");
+  assert.equal((await h.calls()).length, 0, "refused before any provider call");
+});
+
 test("the effective outbound request is exactly the declared Luna profile (URL, headers and body as sent)", async () => {
   const { id } = await ask([text("ok")]);
   await h.until(async () => settledAll(id));

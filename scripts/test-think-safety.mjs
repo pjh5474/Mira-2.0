@@ -119,6 +119,34 @@ test("post-deploy verification catches any configuration that violates the mode"
     runtimeFlags: { runtime: "echo", paid: "false", think: "false" } }), []);
 });
 
+test("Unified Billing is an explicit choice: gate, mode variables and post-deploy check; BYOK unchanged", async () => {
+  const { thinkUnavailableReason: gate, thinkBilling } = await imp("src/runtime/think-gate.ts");
+  const L = "openai/gpt-6-luna", C = "case-11111111-2222-3333-4444-555555555555";
+  const base = { MIRA_THINK_ENABLED: "true", MIRA_PAID_EXECUTION: "false", MIRA_RUNTIME: "echo", MIRA_THINK_EXPERIMENT_ID: "e1", MIRA_THINK_EXPERIMENT_CAP_USD: "0.30", AI: {}, AI_GATEWAY_ID: "mira-gateway" };
+  assert.equal(thinkBilling({}), "byok"); assert.equal(thinkBilling({ MIRA_THINK_BILLING: "byok" }), "byok");
+  assert.equal(thinkBilling({ MIRA_THINK_BILLING: "unified" }), "unified"); assert.equal(thinkBilling({ MIRA_THINK_BILLING: "wholesale" }), null);
+  assert.match(gate(base, L, C), /BYOK alias/, "the default stays BYOK: no alias, no call");
+  assert.equal(gate({ ...base, MIRA_THINK_BYOK_ALIAS: "default" }, L, C), null);
+  assert.equal(gate({ ...base, MIRA_THINK_BILLING: "unified" }, L, C), null);
+  assert.match(gate({ ...base, MIRA_THINK_BILLING: "unified", MIRA_THINK_BYOK_ALIAS: "default" }, L, C), /ambiguous/);
+  assert.match(gate({ ...base, MIRA_THINK_BILLING: "credits" }, L, C), /byok or unified/);
+  assert.match(gate({ ...base, MIRA_THINK_BILLING: "unified", AI_GATEWAY_ID: undefined }, L, C), /AI_GATEWAY_ID/);
+  // Mode variables: one of the two, never both; BYOK sets the alias as before.
+  const ub = modeVars("product-think", { experimentId: "echo-smoke-1", capUsd: 0.30, unifiedBilling: true });
+  assert.equal(ub.MIRA_THINK_BILLING, "unified"); assert.equal(ub.MIRA_THINK_BYOK_ALIAS, undefined); assert.equal(ub.MIRA_THINK_MODEL, L);
+  const by = modeVars("product-think", { experimentId: "echo-smoke-1", capUsd: 0.30, byokAlias: "default" });
+  assert.equal(by.MIRA_THINK_BILLING, "byok"); assert.equal(by.MIRA_THINK_BYOK_ALIAS, "default");
+  assert.throws(() => modeVars("product-think", { experimentId: "x", capUsd: 0.30, unifiedBilling: true, byokAlias: "default" }), /choose one/);
+  assert.throws(() => modeVars("product-think", { experimentId: "x", capUsd: 0.30 }), /--unified-billing or --byok-alias/);
+  assert.throws(() => modeVars("think", { experimentId: "x", capUsd: 0.3, unifiedBilling: true }), /only to OpenAI Responses/);
+  const live = modeVars("product-live", { experimentId: "wren-eval-1", capUsd: 0.30, unifiedBilling: true, writerRunUsd: 1, writerCaseUsd: 2 });
+  assert.equal(live.MIRA_THINK_BILLING, "unified"); assert.equal(live.MIRA_PAID_EXECUTION, "true");
+  assert.ok(!JSON.stringify(ub).match(/sk-|KEY|TOKEN/) && !JSON.stringify(live).match(/sk-|KEY|TOKEN/), "no credential variable is ever set by a mode");
+  // The post-deploy check compares the reported billing.
+  const s = { thinkBilling: "byok" };
+  assert.ok(violations("think", s, { billing: "unified" }).some((x) => /Think billing is byok, expected unified/.test(x)));
+});
+
 // ---------------------------------------------------------------------------------------------- gate invariants
 const CASE = "case-11111111-2222-3333-4444-555555555555";
 const GOOD = { MIRA_THINK_ENABLED: "true", MIRA_PAID_EXECUTION: "false", MIRA_RUNTIME: "echo", MIRA_THINK_EXPERIMENT_ID: "e1", MIRA_THINK_EXPERIMENT_CAP_USD: "0.40", AI: {} };

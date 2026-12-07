@@ -2038,6 +2038,19 @@ await test("Company-aware mode switching: explicit target, account pin, profile,
   assert.equal(th.MIRA_THINK_MODEL, "openai/gpt-6-luna"); assert.equal(th.MIRA_THINK_EXPERIMENT_CAP_USD, "0.3"); assert.equal(th.MIRA_THINK_REQUEST_USD, "0.10");
   assert.throws(() => modeVars("product-think", { experimentId: "echo-smoke-1", capUsd: "0.10", byokAlias: "default" }), /experiment cap/);
   assert.throws(() => modeVars("product-think", { experimentId: "echo-smoke-1", capUsd: "0.30" }), /--byok-alias/);
+  // Company: the Think model is always named (no preset default); dev keeps its default.
+  const { modelProblems } = await import("./lib/mode-vars.mjs");
+  assert.match(modelProblems(co, "product-think", ["--unified-billing"])[0], /model named explicitly/);
+  assert.match(modelProblems(co, "product-live", [])[0], /model named explicitly/);
+  assert.deepEqual(modelProblems(co, "product-think", ["--model", "openai/gpt-6.2-sol"]), []);
+  assert.deepEqual(modelProblems(co, "product-echo", []), []); assert.deepEqual(modelProblems(dev, "product-think", []), []);
+  // Sol (ADR-46 reservations, unchanged): $2.00 per request, $4.00 Think case and experiment caps; Unified Billing; a case budget that keeps
+  // the Writer's $2.00 after Sol's protected Think allocation (2 x $2.00) is $6.00.
+  const sol = modeVars("product-live", { experimentId: "wren-eval-1", capUsd: "4.00", model: "openai/gpt-6.2-sol", unifiedBilling: true, writerRunUsd: "1.00", writerCaseUsd: "6.00" });
+  assert.equal(sol.MIRA_THINK_MODEL, "openai/gpt-6.2-sol"); assert.equal(sol.MIRA_THINK_REQUEST_USD, "2.00"); assert.equal(sol.MIRA_BUDGET_THINK_USD, "4.00");
+  assert.equal(sol.MIRA_THINK_EXPERIMENT_CAP_USD, "4"); assert.equal(sol.MIRA_THINK_BILLING, "unified"); assert.equal(sol.MIRA_BUDGET_TASK_USD, "6");
+  assert.throws(() => modeVars("product-think", { experimentId: "x", capUsd: "0.30", model: "openai/gpt-6.2-sol", unifiedBilling: true }), /experiment cap/);
+  // (The Writer's share of a Sol case, $6.00 less $4.00 protected = $2.00, is asserted in test-think-safety "productionBudgetRemaining".)
   // parseJsonc: comments outside strings only; trailing commas.
   assert.deepEqual(parseJsonc('{ "a": "https://x//y", // c\n /* b */ "b": [1,2,], }'), { a: "https://x//y", b: [1, 2] });
 });

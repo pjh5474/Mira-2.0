@@ -9,7 +9,7 @@ import { parseBudget } from "../runtime/budget-config";
 import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
-import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
+import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { limitsOf } from "../studio/limits";
 import { round } from "../studio/ledger-core";
 import { UTILITIES, unavailableReason as utilityUnavailable } from "../utilities/contracts";
@@ -144,12 +144,15 @@ export class ProjectAgent extends Think<Env> {
     const id = this.#modelId();
     const vendor = thinkVendorModel(id);
     if (thinkRoute(id) !== "openai-responses" || !vendor) return id;
+    // BYOK sends the configured alias and forbids Unified Billing fallback; Unified Billing sends neither (checkResponsesRequest enforces both shapes).
+    const unified = thinkBilling(this.env as ThinkGateEnv) === "unified";
     const ai = createAI({
-      binding: this.getAIBinding(), id: this.env.AI_GATEWAY_ID || "unconfigured", skipCache: true, byokAlias: this.env.MIRA_THINK_BYOK_ALIAS || "unconfigured",
+      binding: this.getAIBinding(), id: this.env.AI_GATEWAY_ID || "unconfigured", skipCache: true, ...(unified ? {} : { byokAlias: this.env.MIRA_THINK_BYOK_ALIAS || "unconfigured" }),
       retries: { maxAttempts: 1 }, metadata: { agent_role: "think", env: this.env.MIRA_ENV || "dev" }
     });
-    // apiKey is a placeholder the gateway path strips; payload logging is disabled with the documented -payload header (createAI's collectLog maps to a different header).
-    return ai(createOpenAI({ apiKey: "unused", headers: { "cf-aig-collect-log-payload": "false", "cf-aig-no-wholesale": "true" } }).responses(vendor));
+    // apiKey is a placeholder the gateway path strips (createAI removes the vendor credential header); payload logging is disabled with the
+    // documented -payload header (createAI's collectLog maps to a different header).
+    return ai(createOpenAI({ apiKey: "unused", headers: { "cf-aig-collect-log-payload": "false", ...(unified ? {} : { "cf-aig-no-wholesale": "true" }) } }).responses(vendor));
   }
 
   getSystemPrompt() { return INSTRUCTIONS; }
@@ -1000,7 +1003,7 @@ export class ProjectAgent extends Think<Env> {
     const row = this.#bound();
     if (thinkRoute(row.model) !== "openai-responses") throw new Error("inference refused: this model has no Responses route");
     if (typeof real.fetch !== "function") throw new Error("inference refused: the AI binding has no fetch");
-    const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "",
+    const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "", billing: thinkBilling(this.env as ThinkGateEnv) ?? undefined,
       timeline: taskOf(row) === "timeline", workspace: taskOf(row) === "workspace", originals: this.#originals(row),
       skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row), product: this.#product(row),
       workspaceProfile: taskOf(row) === "workspace" ? workspaceProfile(this.env) : undefined });

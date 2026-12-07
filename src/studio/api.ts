@@ -4,7 +4,7 @@
 import { gatewayConfigured } from "../runtime/gateway";
 import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools } from "../runtime/think-accounting";
 import { thinkRoute } from "../runtime/pricing";
-import { thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
+import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { checkGate } from "../runtime/gate";
 import { executionPolicy, productionStartRefusal, PRODUCT_ISOLATION_LEVEL } from "../runtime/execution-policy";
 import { safeName } from "../runtime/workspace";
@@ -66,8 +66,9 @@ export const studioConfig = (env: Env) => ({
   thinkExperiment: env.MIRA_THINK_EXPERIMENT_ID ? { id: env.MIRA_THINK_EXPERIMENT_ID, capUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0) } : null,
   thinkModel: env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b",
   thinkRoute: thinkRoute(env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b"),
-  // Booleans only: whether the OpenAI route has its gateway id and BYOK alias configured (the key itself lives in the gateway and is never visible here).
-  thinkOpenAiRouteConfigured: !!env.AI_GATEWAY_ID && !!env.MIRA_THINK_BYOK_ALIAS,
+  // Booleans only: whether the OpenAI route has its gateway id and its billing configured: a BYOK alias, or Unified Billing without one (no key is visible here).
+  thinkOpenAiRouteConfigured: !!env.AI_GATEWAY_ID && (thinkBilling(env as ThinkGateEnv) === "unified" ? !env.MIRA_THINK_BYOK_ALIAS : thinkBilling(env as ThinkGateEnv) === "byok" && !!env.MIRA_THINK_BYOK_ALIAS),
+  thinkBilling: thinkBilling(env as ThinkGateEnv) ?? "invalid",
   thinkBudgetUsd: parseBudget(env.MIRA_BUDGET_THINK_USD, 0.1),
   thinkRequestUsd: thinkRequestUsd(env.MIRA_THINK_REQUEST_USD),
   budget: limitsOf(env),

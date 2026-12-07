@@ -149,12 +149,14 @@ function validInput(item: unknown, tools: readonly string[]): boolean {
  * The outbound request must be EXACTLY the declared Luna profile; anything else is refused before it can reach the provider. Checked on what is actually
  * about to be sent (URL, method, headers and body as the SDK built them), not on configuration values.
  */
-export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; timeline?: boolean; workspace?: boolean; originals?: boolean; skillDraft?: boolean; documentProduction?: boolean; product?: boolean; workspaceProfile?: WorkspaceProfile }): RequestCheck {
+export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; billing?: "byok" | "unified"; timeline?: boolean; workspace?: boolean; originals?: boolean; skillDraft?: boolean; documentProduction?: boolean; product?: boolean; workspaceProfile?: WorkspaceProfile }): RequestCheck {
   const allowedTools: readonly string[] = cfg.workspace ? workspaceTools(!!cfg.originals, cfg.skillDraft, cfg.documentProduction, cfg.product) : cfg.timeline ? TIMELINE_TOOLS : ACTIVE_TOOLS;
   const profile = cfg.workspace ? cfg.workspaceProfile ?? WORKSPACE_PROFILE : cfg.timeline ? TIMELINE_PROFILE : THINK_PROFILE;
   const vendor = thinkVendorModel(model);
   if (!vendor) return { ok: false, reason: "this model has no Responses route" };
-  if (!cfg.gatewayId || !cfg.byokAlias) return { ok: false, reason: "the gateway id and BYOK alias must be configured" };
+  const unified = cfg.billing === "unified";
+  if (!cfg.gatewayId || (!unified && !cfg.byokAlias)) return { ok: false, reason: "the gateway id and BYOK alias must be configured" };
+  if (unified && cfg.byokAlias) return { ok: false, reason: "Unified Billing must not be combined with a BYOK alias" };
   if (url !== responsesUrl(cfg.gatewayId)) return { ok: false, reason: "only the configured gateway's OpenAI Responses endpoint is allowed" };
   if ((init?.method ?? "GET").toUpperCase() !== "POST") return { ok: false, reason: "only POST" };
   if (typeof init?.body !== "string") return { ok: false, reason: "the request body must be a JSON string" };
@@ -163,8 +165,14 @@ export function checkResponsesRequest(model: string, url: string, init: { method
   if (!b || typeof b !== "object" || Array.isArray(b)) return { ok: false, reason: "the request body is not an object" };
   const h = new Headers(init.headers as HeadersInit | undefined);
   for (const bad of ["authorization", "x-api-key", "cf-aig-authorization"]) if (h.has(bad)) return { ok: false, reason: `the Worker must not send ${bad} (the gateway holds the provider key)` };
-  if (h.get("cf-aig-byok-alias") !== cfg.byokAlias) return { ok: false, reason: "cf-aig-byok-alias must be the configured OpenAI alias" };
-  if (h.get("cf-aig-no-wholesale") !== "true") return { ok: false, reason: "cf-aig-no-wholesale must be true" };
+  if (unified) {
+    // Unified Billing: no alias (a named alias without a stored key fails) and no no-wholesale (it forbids exactly this billing).
+    if (h.has("cf-aig-byok-alias")) return { ok: false, reason: "cf-aig-byok-alias must be absent with Unified Billing" };
+    if (h.has("cf-aig-no-wholesale")) return { ok: false, reason: "cf-aig-no-wholesale must be absent with Unified Billing" };
+  } else {
+    if (h.get("cf-aig-byok-alias") !== cfg.byokAlias) return { ok: false, reason: "cf-aig-byok-alias must be the configured OpenAI alias" };
+    if (h.get("cf-aig-no-wholesale") !== "true") return { ok: false, reason: "cf-aig-no-wholesale must be true" };
+  }
   if (h.get("cf-aig-skip-cache") !== "true") return { ok: false, reason: "cf-aig-skip-cache must be true" };
   if (h.get("cf-aig-max-attempts") !== "1") return { ok: false, reason: "cf-aig-max-attempts must be 1" };
   if (h.get("cf-aig-collect-log-payload") !== "false") return { ok: false, reason: "gateway payload logging must be disabled (cf-aig-collect-log-payload: false)" };

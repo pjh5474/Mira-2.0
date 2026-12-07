@@ -46,11 +46,13 @@ export function modeVars(mode, opts = {}) {
     if (opts.workspace && (opts.timeline || !primary || Number(capUsd) !== primary.experimentUsd)) {
       throw new Error(`--workspace requires a primary model (${Object.keys(PRIMARY_MODELS).join(", ")}), its experiment cap (${Object.entries(PRIMARY_MODELS).map(([m, r]) => `${m}: ${r.experimentUsd.toFixed(2)}`).join("; ")}) and Timeline disabled`);
     }
-    if (responses && !/^[A-Za-z0-9._-]{1,64}$/.test(opts.byokAlias ?? "")) throw new Error(`the ${model} model needs --byok-alias <name of the OpenAI key alias stored in the AI Gateway> (a name, never a key)`);
+    if (opts.unifiedBilling && !responses) throw new Error("--unified-billing applies only to OpenAI Responses models");
+    if (opts.unifiedBilling && opts.byokAlias) throw new Error("choose one: --byok-alias <name> (BYOK) or --unified-billing (Cloudflare credits)");
+    if (responses && !opts.unifiedBilling && !/^[A-Za-z0-9._-]{1,64}$/.test(opts.byokAlias ?? "")) throw new Error(`the ${model} model needs --unified-billing or --byok-alias <name of the OpenAI key alias stored in the AI Gateway> (a name, never a key)`);
     if (!responses && opts.byokAlias) throw new Error("--byok-alias applies only to OpenAI Responses models");
     if (!EXPERIMENT_ID.test(experimentId ?? "")) throw new Error("think mode needs --experiment <id> (a-z, 0-9, '-', up to 30 characters)");
     if (!(Number(capUsd) > 0) || Number(capUsd) > 5) throw new Error("think mode needs --cap-usd greater than 0 and at most 5 (the experiment-wide cap)");
-    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_TIMELINE_ENABLED: String(!!opts.timeline), MIRA_THINK_WORKSPACE_ENABLED: String(!!opts.workspace), MIRA_THINK_ORIGINALS_ENABLED: String(!!opts.originals), MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: String(!!opts.documentProduction), MIRA_THINK_WORKSPACE_PROFILE: opts.extendedProfile ? "extended" : "standard", MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, MIRA_THINK_REQUEST_USD: opts.workspace ? primary.requestUsd.toFixed(2) : opts.timeline ? "0.10" : "0.03", MIRA_BUDGET_THINK_USD: opts.workspace ? primary.caseUsd.toFixed(2) : "0.10", ...(responses ? { MIRA_THINK_BYOK_ALIAS: opts.byokAlias } : {}) };
+    return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_TIMELINE_ENABLED: String(!!opts.timeline), MIRA_THINK_WORKSPACE_ENABLED: String(!!opts.workspace), MIRA_THINK_ORIGINALS_ENABLED: String(!!opts.originals), MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: String(!!opts.documentProduction), MIRA_THINK_WORKSPACE_PROFILE: opts.extendedProfile ? "extended" : "standard", MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, MIRA_THINK_REQUEST_USD: opts.workspace ? primary.requestUsd.toFixed(2) : opts.timeline ? "0.10" : "0.03", MIRA_BUDGET_THINK_USD: opts.workspace ? primary.caseUsd.toFixed(2) : "0.10", ...(responses ? (opts.unifiedBilling ? { MIRA_THINK_BILLING: "unified" } : { MIRA_THINK_BILLING: "byok", MIRA_THINK_BYOK_ALIAS: opts.byokAlias }) : {}) };
   }
   throw new Error(`unknown mode ${mode}`);
 }
@@ -158,7 +160,8 @@ export function violations(mode, s, expect = {}) {
     const primary = PRIMARY_MODELS[wantModel];
     const wantRequest = expect.workspace ? primary?.requestUsd : expect.timeline ? 0.10 : 0.03, wantBudget = expect.workspace ? primary?.caseUsd : 0.10;
     if (s.thinkRequestUsd !== wantRequest || s.thinkBudgetUsd !== wantBudget) out.push("Think request or case budget differs from the requested profile");
-    if (ROUTE[wantModel] === "openai-responses" && s.thinkOpenAiRouteConfigured !== true) out.push("the OpenAI route is not configured on the deployment (AI Gateway id and BYOK alias)");
+    if (ROUTE[wantModel] === "openai-responses" && s.thinkOpenAiRouteConfigured !== true) out.push("the OpenAI route is not configured on the deployment (AI Gateway id and its billing: BYOK alias or Unified Billing)");
+    if (expect.billing !== undefined && s.thinkBilling !== expect.billing) out.push(`Think billing is ${s.thinkBilling ?? "unreported"}, expected ${expect.billing}`);
     const p = s.thinkProfile;
     if (!p) out.push("status does not report the Think profile (old version?)");
     else {
@@ -267,8 +270,11 @@ export const TARGETS = Object.freeze({
   dev: Object.freeze({ env: "dev", worker: "mira-dev", account: "ad95030aaf195c40a1c92eb93783824a", profile: null,
     base: "https://mira-dev.warwarsn.workers.dev", baseOverride: true, tokenDir: null }),
   "company-dev": Object.freeze({ env: "company-dev", worker: "mira-company-dev", account: "3f56ec3309aa3e1dc475e4d21acd334a", profile: "company",
-    base: "https://mira-company-dev.miraculuscs.workers.dev", baseOverride: false, tokenDir: ".mira/company-dev" })
+    base: "https://mira-company-dev.miraculuscs.workers.dev", baseOverride: false, tokenDir: ".mira/company-dev", explicitModel: true })
 });
+/** A target with explicitModel accepts product-think/product-live only with --model named (no preset default is ever used there). */
+export const modelProblems = (t, cmd, argv) => t.explicitModel && (cmd === "product-think" || cmd === "product-live") && !argv.includes("--model")
+  ? [`--env ${t.env} needs the Think model named explicitly: --model openai/gpt-6.2-sol or --model openai/gpt-6-luna`] : [];
 /** Commands a non-default target accepts: the Product presets, status, local config and the emergency shutdown (not the legacy experiment modes). */
 export const TARGET_COMMANDS = Object.freeze({ "company-dev": ["status", "product-config", ...PRODUCT_MODES, "shutdown"] });
 /** Process variables that would override a target's account or login inside Wrangler; refused for every target. */
