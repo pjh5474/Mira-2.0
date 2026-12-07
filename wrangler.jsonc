@@ -171,6 +171,7 @@
       "assets": { "directory": "./frontend/dist", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
       "vars": {
         // product-echo (node scripts/mode.mjs product-config product-echo)
+        "MIRA_ENV": "company-dev",
         "MIRA_RUNTIME": "echo",
         "MIRA_PAID_EXECUTION": "false",
         "MIRA_THINK_ENABLED": "false",

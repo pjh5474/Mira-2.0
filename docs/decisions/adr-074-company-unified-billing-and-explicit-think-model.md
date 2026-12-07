@@ -43,3 +43,13 @@ Unified Billing is used only in the company environment, by its preset flags.
 - **Real pinned SDK in workerd:** the Unified Billing request carries no alias, no `cf-aig-no-wholesale` and no provider key, and the ambiguous configuration never reaches the provider.
 - **Read-only company dry runs** of the Sol presets passed.
 - **Not established:** no paid request has run, so Unified Billing for Sol, Luna and Sonnet is not yet established in practice. The first request of the authorized smoke test establishes it.
+
+## Company smoke follow-up (2026-12-07)
+
+The observed Sol requests used Unified Billing. The full Think turn failed after saving a proposal. The investigation and two local reproductions are recorded in the [handoff](../handoff.md#company-sol-smoke-follow-up-2026-12-07-paused-before-reactivation).
+
+- **Preset.** The owner needs the simulated Writer to have case budget in a future Sol smoke. The existing per-role ledger already protects $4.00 for Think and computes the Writer reservation from the shared case ceiling. The $2.00 default leaves the Writer no room. The preset now accepts an explicit `--writer-case-usd` amount using the existing `MIRA_BUDGET_TASK_USD` variable and checks it against the deployed status when specified. The smoke value is $6.00. The default stays $2.00, the Writer stays in Echo and the Sol request, case and experiment limits retain their values.
+- **Proposal display.** The owner needs to distinguish a saved proposal from authorized production. The conversation API already returns `unavailable` when the proposing turn is ineligible and supplies no execution contract. The frontend now uses that state to keep the proposal readable at the proposal stage. The browser verifies the absence of approval controls and Writer progress. The existing server-side refusal still precedes any Writer reservation.
+- **Gateway metadata.** Use `MIRA_ENV=company-dev` for the existing label. The same Worker supplies the label to Think Gateway requests and Writer egress. Cloudflare supplies `cf.script_name`.
+
+The preset and UI changes reuse existing configuration and API fields. Local verification covers the preset and UI. The company Workers Logs later confirmed a pre-dispatch input estimate of 32,743 against the 32,000 limit. [ADR-75](adr-075-sol-standard-workspace-context.md) records the profile correction. Reactivation remains paused for separate authorization of a synthetic smoke.

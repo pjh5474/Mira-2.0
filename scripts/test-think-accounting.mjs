@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
-const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE, TIMELINE_PROFILE, WORKSPACE_PROFILE } = await imp("src/runtime/think-accounting.ts");
+const { admitInvocation, finalCost, SseUsage, resultUsage, estimateInputTokens, THINK_PROFILE, TIMELINE_PROFILE, WORKSPACE_PROFILE, workspaceProfile, SOL_MODEL } = await imp("src/runtime/think-accounting.ts");
 const { normalizeRequest, normalizeThinkInput, caseFileIds } = await imp("src/utilities/request.ts");
 const { releaseRun, reserveRun } = await imp("src/studio/ledger-core.ts");
 
@@ -103,6 +103,28 @@ test("sixteen worst-case workspace Luna calls fit the unchanged reservation", ()
   assert.equal(admitInvocation({ ...args, calls }).limit, "invocations");
   assert.equal(admitInvocation({ ...args, calls: calls.slice(0, -1), requestUsd: 0.088575 }).limit, "reservation");
   assert.ok(Math.abs(finalCost(model, calls).costUsd - 0.088576) < 1e-12);
+});
+
+test("standard Sol admits 128,000 estimated input tokens only while the request reservation has room", () => {
+  const { maxSteps, maxInputTokensPerCall, maxOutputTokens, requestUsd, caseUsd, experimentUsd } = workspaceProfile({ MIRA_THINK_MODEL: SOL_MODEL });
+  assert.deepEqual([maxSteps, maxInputTokensPerCall, maxOutputTokens, requestUsd, caseUsd, experimentUsd], [16, 128_000, 3072, 2, 4, 4]);
+  const inputs = (tokens) => "x".repeat(tokens * 2 - 2);
+  const admit = (calls, tokens) => admitInvocation({ model: SOL_MODEL, rowModel: SOL_MODEL, requestUsd, maxCalls: maxSteps,
+    maxInputTokensPerCall, maxOutputTokens, inputs: inputs(tokens), calls });
+  assert.deepEqual(admit([], 32_743), { ok: true, estInput: 32_743 });
+  assert.deepEqual(admit([], 128_000), { ok: true, estInput: 128_000 });
+  assert.equal(admit([], 128_001).limit, "input");
+
+  const calls = Array.from({ length: maxSteps }, (_, n) => ({
+    ...call("usage", maxInputTokensPerCall, maxOutputTokens, n + 1), writeTok: maxInputTokensPerCall
+  }));
+  assert.ok(Math.abs(finalCost(SOL_MODEL, calls).costUsd - 5.61152) < 1e-12);
+  assert.equal(admit(calls.slice(0, 4), 128_000).ok, true);
+  assert.equal(admit(calls.slice(0, 5), 128_000).limit, "reservation");
+  assert.equal(admit(calls.slice(0, 5), 86_272).ok, true);
+  assert.equal(admit(calls.slice(0, 5), 86_273).limit, "reservation");
+  assert.equal(admit(calls, 1000).limit, "invocations");
+  assert.match(admit([call("nousage", 0, 0, 1)], 1000).reason, /usage of an earlier invocation is not established/);
 });
 
 test("final cost: no dispatch = proven zero (release); full usage = measured; anything else = unknown, never 0", () => {

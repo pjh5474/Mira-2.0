@@ -82,5 +82,6 @@ One file per ADR (moved unchanged from the single `docs/decisions.md` on 2026-12
 | 72 | [Stage D corrections, faithful document preview and evaluation-first roadmap (owner decisions, 2026-12-07)](adr-072-stage-d-corrections-faithful-document-preview-and.md) |
 | 73 | [Stage D closure: proportionate acceptance, accepted residuals and the synthetic-pilot PDF-copy exception (owner decisions, 2026-12-07)](adr-073-stage-d-closure-proportionate-acceptance-accepted-residuals.md) |
 | 74 | [Company environment: Unified Billing for Think and Writer, and an explicitly named Think model (owner decisions, 2026-12-07)](adr-074-company-unified-billing-and-explicit-think-model.md) |
+| 75 | [Standard Sol workspace input limit (2026-12-07)](adr-075-sol-standard-workspace-context.md) |
 
 Early evidence logs and gate results (2026-11-26/27, not ADRs): [early-evidence-2026-11-26-27.md](early-evidence-2026-11-26-27.md).

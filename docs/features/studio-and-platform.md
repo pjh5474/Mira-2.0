@@ -18,6 +18,7 @@ What every product feature that runs an agent relies on:
 - **Runtime gates:** `MIRA_RUNTIME=echo` and `MIRA_PAID_EXECUTION=false` by default (`src/runtime/gate.ts`); Think has its own gate (`src/runtime/think-gate.ts`); `MIRA_EXECUTION_POLICY=per-role` gates Think and the Writer independently (`src/runtime/execution-policy.ts`).
 - **Metered model boundary:** every Think model call goes through `ProjectAgent.getAIBinding()` with admission, a durable dispatch row and terminal usage; missing usage is unknown spend, never $0. No fallback models or automatic retries.
 - **Budgets:** case ledger reservations and idempotent settlement (`CaseLedger`, `src/studio/ledger-core.ts`); per-run and per-case limits are estimates, shown in the execution contract.
+- **Sol Think-only smoke preset.** `product-think --writer-case-usd 6.00` sets the shared case ceiling for the simulated Writer. The mode script checks the requested amount against deployed status. Sol keeps its $2.00 request and $4.00 Think case and experiment caps. The configuration has been verified locally. [ADR-74 follow-up](../decisions/adr-074-company-unified-billing-and-explicit-think-model.md#company-smoke-follow-up-2026-12-07)
 - **Provenance:** runs record the admitting Worker version and configuration (ADR-61).
 - **Operator recovery:** product activity and scoped recovery routes, metadata only (`/api/admin/product/activity`, `/api/admin/product/recovery`).
 

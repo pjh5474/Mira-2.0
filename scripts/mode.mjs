@@ -7,7 +7,7 @@
 //   node scripts/mode.mjs shutdown --confirm   emergency intake shutdown with separately verified runtime state
 // Product Foundation presets (PF-11; each a separate owner authorization, see docs/deployment-checklist.md):
 //   node scripts/mode.mjs product-echo                     product UI/API, every model execution disabled
-//   node scripts/mode.mjs product-think --confirm --experiment <id> --cap-usd <n> [--model ...] (--byok-alias <name> | --unified-billing)
+//   node scripts/mode.mjs product-think --confirm --experiment <id> --cap-usd <n> [--model ...] (--byok-alias <name> | --unified-billing) [--writer-case-usd <n>]
 //                                                          Think + Reader + proposal tool, simulated Writer (per-role)
 //   node scripts/mode.mjs product-live --confirm --experiment <id> --cap-usd <n> --writer-run-usd <n> --writer-case-usd <n> [...]
 //                                                          as product-think with a PAID Claude Writer and its own budget (per-role)
@@ -217,14 +217,14 @@ else if (cmd === "live") {
   await verify("echo", { version });
 } else if (cmd === "product-config") {
   const mode = flags[0];
-  const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] : undefined; };
+  const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] ?? "" : undefined; };
   const vars = modeVars(mode, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), unifiedBilling: flags.includes("--unified-billing"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") });
   const issues = productConfigIssues(mode, vars);
   console.log(JSON.stringify({ mode, vars, issues }, null, 2));
   process.exit(issues.length ? 1 : 0);
 } else if (PRODUCT_MODES.includes(cmd)) {
   if (cmd !== "product-echo" && !flags.includes("--confirm") && !DRY) { console.log(`This enables ${cmd === "product-live" ? "Think (billed) AND the PAID Claude Writer" : "Think (billed) with a simulated Writer"} for product conversations. Each needs separate owner authorization. Re-run with --confirm. Restore with: node scripts/mode.mjs product-echo`); process.exit(1); }
-  const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] : undefined; };
+  const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] ?? "" : undefined; };
   const unnamed = modelProblems(T, cmd, flags); // before the preset is built, so no preset default is even considered
   if (unnamed.length) { console.error(unnamed.join("; ")); process.exit(1); }
   let vars;
@@ -241,7 +241,7 @@ else if (cmd === "live") {
   if (cmd !== "product-echo") secretCheck(cmd);
   const version = deploy(vars, cmd !== "product-live");
   await verify(cmd, { version, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
-    ...(cmd === "product-live" ? { writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD } : {}) });
+    writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD });
 } else if (cmd === "shutdown") {
   if (!flags.includes("--confirm")) throw new Error("Emergency shutdown requires explicit authorization and --confirm.");
   await preflight(); // the target compatibility decision applies to the emergency path too (quiescence does not)

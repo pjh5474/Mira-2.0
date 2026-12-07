@@ -158,6 +158,17 @@ try {
   await collect();
 
   // Document production states (fixtures).
+  await go(conv("실행할 수 없는 작성 제안"));
+  const unavailableCard = `document.querySelector('article[aria-label^="문서 작성 제안"]')`;
+  check("a saved but unavailable proposal shows no approval or Writer progress",
+    await until(`(${unavailableCard}?.innerText ?? "").includes("제안 실행 불가")`) && await js_(`(() => {
+      const card = ${unavailableCard};
+      return card.querySelector('[aria-current="step"]')?.textContent.includes("제안") &&
+        !card.querySelector('[aria-label="작성 단계"]').textContent.includes("완료") &&
+        !card.querySelector('button, [role="checkbox"]');
+    })()`));
+  await clickText("summary", "제안 내용");
+  check("the unavailable proposal remains readable", await until(has("후속 조치 서한을 작성합니다")));
   await go(conv("실행 승인 대기"));
   check("proposal shows the staged progression", await until(`!!document.querySelector('[aria-label="작성 단계"]') && document.querySelector('[aria-current="step"]').textContent.includes("실행 조건")`));
   check("all decision-relevant conditions are visible before approval",

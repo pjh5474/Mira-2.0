@@ -1173,6 +1173,77 @@ async function productionCase(t, title, variables = {}) {
   return { ...s, id, path, tpl, route, start, digestOf, writers };
 }
 
+for (const scenario of [
+  { name: "accepts the previously oversized continuation", repetitions: 3200, finish: "completed" },
+  { name: "refuses a continuation above 128,000 before dispatch", repetitions: 13000, error: /input too large \(about \d+ tokens; limit 128000\)/ },
+  { name: "preserves known spend after a failed HTTP 200 stream", repetitions: 0, finish: "failed", error: /failed/ }
+]) test(`standard Sol ${scenario.name}`, async (t) => {
+  const vars = modeVars("product-think", { experimentId: "rt", capUsd: "4.00", model: "openai/gpt-6.2-sol", unifiedBilling: true, writerCaseUsd: "6.00" });
+  const { h, id, json, submit, finish, path, tpl, route, writers } = await productionCase(t, "Synthetic Sol continuation", {
+    ...vars, MIRA_THINK_BYOK_ALIAS: ""
+  });
+  const commentary = "Synthetic commentary. ".repeat(scenario.repetitions);
+  await h.script([
+    use("proposeDocument", { instructions: "Draft the follow-up letter from the synthetic visit evidence.", files: [tpl, "visit-evidence.txt"],
+      output: "synthetic-follow-up.docx", previousProposal: null }, { commentary }),
+    ...(scenario.finish ? [{ kind: "text", text: "The proposal is ready.", terminal: scenario.finish, usage: { p: 14650, c: 678 } }] : [])
+  ]);
+  const run = await submit(path, "Prepare a synthetic follow-up letter.");
+  const turn = await finish(path, run);
+  assert.equal(turn.state, scenario.error ? "failed" : "answered");
+  const record = await h.agent(id, "requestRecord", run.thinkRunId);
+  const outcome = scenario.error ? "error" : "answered";
+  assert.equal(record.outcome, outcome);
+  assert.equal(record.cost_known, 1);
+  assert.deepEqual(record.calls.map(({ state, finishReason }) => [state, finishReason]),
+    scenario.finish ? [["usage", "completed"], ["usage", scenario.finish]] : [["usage", "completed"]]);
+  for (const ledgerId of [id, "experiment-rt"]) {
+    const settled = await h.until(async () => (await h.ledger(ledgerId)).runs.find((row) => row.runId === run.thinkRunId && row.settled));
+    assert.ok(settled.outcome === outcome && settled.spentUsd > 0 && !settled.uncertain);
+  }
+  const calls = await h.calls();
+  assert.equal(calls.length, scenario.finish ? 2 : 1);
+  const [proposal] = (await json(route)).proposals;
+  if (scenario.finish) {
+    const results = calls[1].inputs.body.input.filter((item) => item.type === "function_call_output");
+    assert.equal(results.length, 1);
+    const [result] = results;
+    assert.equal(JSON.parse(result.output).proposalId, proposal.proposalId ?? proposal.runId);
+  }
+  assert.equal(proposal.productionRunId, null);
+  assert.deepEqual(await writers(), []);
+  const approval = `${route}/${proposal.proposalId ?? proposal.runId}`;
+  if (scenario.error) {
+    const submission = await h.until(async () => {
+      const inspection = await h.agent(id, "inspectSubmission", turn.submissionId);
+      return inspection?.status === "error" ? inspection : null;
+    });
+    assert.match(submission.error, scenario.error);
+    assert.equal(proposal.state, "unavailable");
+    await json(approval, "POST", { sha256: proposal.sha256, reviewed: true, confirmPaid: false }, 409);
+    assert.deepEqual(await writers(), []);
+  } else {
+    const body = calls[1].inputs.body;
+    const estimate = Math.ceil(JSON.stringify(body).length / 2);
+    assert.ok(estimate > 32_743 && estimate <= 128_000, `estimated input: ${estimate}`);
+    assert.equal(record.calls[1].estInput, estimate);
+    assert.ok(body.tools.some((tool) => tool.name === "proposeDocument" && tool.parameters));
+    const status = await json("/status");
+    const expected = { experimentId: "rt", capUsd: 4, model: vars.MIRA_THINK_MODEL, billing: "unified", writerCaseUsd: 6 };
+    assert.deepEqual(violations("product-think", status, expected), []);
+    const oldStatus = { ...status, thinkWorkspaceProfile: { ...status.thinkWorkspaceProfile, maxInputTokensPerCall: 32_000 } };
+    assert.match(violations("product-think", oldStatus, expected).join(), /Workspace profile/);
+    assert.equal(proposal.state, "pending");
+    await json(approval, "POST", { sha256: proposal.sha256, reviewed: false, confirmPaid: false }, 409);
+    assert.deepEqual(await writers(), []);
+    await h.post("/t/production-fixture", { docx: (await readFile(new URL(`../../evals/document-production/${tpl}`, import.meta.url))).toString("base64") });
+    const admitted = await json(approval, "POST", { sha256: proposal.sha256, reviewed: true, confirmPaid: false }, 202);
+    const writer = await h.until(async () => (await writers()).find((row) => row.runId === admitted.runId && row.settled));
+    assert.equal(writer.spentUsd, 0, "the approved Writer is simulated");
+    assert.equal((await json(route)).proposals[0].state, "completed");
+  }
+});
+
 test("one Think turn saves up to three independent proposals, each bound to its own output, files and digest", async (t) => {
   const { h, json, submit, finish, request, path, tpl, route, start, digestOf, writers } = await productionCase(t, "Synthetic multiple proposals");
   const letter = { instructions: "Draft the site-facing follow-up letter from the visit evidence.", files: [tpl, "visit-evidence.txt"], output: "site-letter.docx", previousProposal: null };

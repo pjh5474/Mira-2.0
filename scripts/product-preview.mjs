@@ -216,14 +216,14 @@ async function seedFixtures({ org, ids, store, projectId, notes, inst1, inst2 })
     return { cid: conversationId, caseId };
   };
   // A proposal saved in the case ledger exactly as a Think turn saves one (reserve, propose, settle at $0: no model ran).
-  const propose = async (caseId, output, requiredContent) => {
+  const propose = async (caseId, output, requiredContent, outcome = "answered") => {
     const L = env.CaseLedger.getByName(caseId), run = `think-${crypto.randomUUID()}`;
     if (!(await L.reserve({ runId: run, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok) throw new Error("fixture reserve");
     const snapshot = (await L.view()).files.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
     const r = await L.proposeDocument(run, { instructions: "2차 방문(2026-11-02) 후속 조치 서한을 작성합니다. 방문 기록의 조치 항목마다 담당자와 기한을 표로 정리합니다.",
       output, files: snapshot.map((f) => f.name), previousProposal: null, template: null, requiredContent }, snapshot);
     if (r.error) throw new Error("fixture proposal: " + r.error);
-    await L.settle(run, { costUsd: 0, started: true, outcome: "answered" });
+    await L.settle(run, { costUsd: 0, started: true, outcome });
   };
   const view = async (cid, as = cra) => local("GET", org(`conversations/${cid}`), { as });
   // Start through the Product start route with the contract digest the page shows (what the user's approval sends).
@@ -247,6 +247,8 @@ async function seedFixtures({ org, ids, store, projectId, notes, inst1, inst2 })
   // 1. A proposal awaiting execution approval (simulated Writer: no cost).
   const a = await conversation("작성 제안: 실행 승인 대기", [notes], "Mira가 서한 작성을 제안했고, 실행 조건을 검토한 뒤 승인하는 단계입니다.");
   await propose(a.caseId, "follow-up-letter-v2.docx", RC);
+  const unavailable = await conversation("실행할 수 없는 작성 제안", [notes], "Mira가 제안을 저장했지만 요청 처리가 실패했습니다.");
+  await propose(unavailable.caseId, "follow-up-letter-unavailable.docx", RC, "error");
   // 2. The same step for a PAID run: display only. A paid contract exists only with MIRA_RUNTIME=claude, which the preview never uses; the HTTP
   //    server rewrites this one conversation's contract for display, and the server still refuses any start from it (digest mismatch).
   const b = await conversation("유료 실행 동의 화면 (표시 전용)", [notes], "유료 실행 조건과 별도의 비용 동의를 보여 주는 표시 전용 장면입니다. 이 미리보기에서는 유료 실행이 불가능하며, 실행을 누르면 서버가 거부합니다.");

@@ -22,7 +22,13 @@ export function modeVars(mode, opts = {}) {
   if (mode === "product-think" || mode === "product-live") {
     // The Think preset of the product workflow: workspace with the original reader and the proposal tool, always together.
     const think = modeVars("think", { ...opts, workspace: true, originals: true, documentProduction: true, timeline: false });
-    if (mode === "product-think") return { ...think, MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false" };
+    if (mode === "product-think") {
+      const vars = { ...think, MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false" };
+      if (opts.writerCaseUsd === undefined) return vars;
+      const caseUsd = Number(opts.writerCaseUsd);
+      if (!(caseUsd > 0 && caseUsd <= 20)) throw new Error("product-think needs --writer-case-usd > 0 and at most 20 when specified");
+      return { ...vars, MIRA_BUDGET_TASK_USD: String(caseUsd) };
+    }
     const runUsd = Number(opts.writerRunUsd), caseUsd = Number(opts.writerCaseUsd);
     if (!(runUsd > 0) || !(caseUsd >= runUsd) || caseUsd > 20) throw new Error("product-live needs --writer-run-usd > 0 and --writer-case-usd >= it (at most 20): the Writer's own budget, separate from the Think experiment cap");
     return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean",
@@ -120,7 +126,8 @@ export function violations(mode, s, expect = {}) {
     // Paid Writer readiness without credentials: the status reports only whether credentials are configured (a boolean, never a value).
     if (mode === "product-live" && s.modelCredentialsConfigured !== true) out.push("the paid Writer's model credentials are not configured");
     if (mode === "product-live" && (s.runtime !== "claude" || s.paidExecution !== true || s.runtimeFlags?.runtime !== "claude" || s.runtimeFlags?.paid !== "true")) out.push("the paid Writer is not enabled");
-    if (mode === "product-live" && expect.writerRunUsd !== undefined && (s.budget?.perRunUsd !== Number(expect.writerRunUsd) || s.budget?.perCaseUsd !== Number(expect.writerCaseUsd))) out.push("Writer budgets differ from the requested ones");
+    if ((expect.writerRunUsd !== undefined && s.budget?.perRunUsd !== Number(expect.writerRunUsd)) ||
+        (expect.writerCaseUsd !== undefined && s.budget?.perCaseUsd !== Number(expect.writerCaseUsd))) out.push("Writer budgets differ from the requested ones");
     return out;
   }
   const want = { echo: { runtime: "echo", paid: false, think: false }, think: { runtime: "echo", paid: false, think: true }, live: { runtime: "claude", paid: true, think: false } }[mode];
@@ -140,6 +147,7 @@ export function violations(mode, s, expect = {}) {
     if (expect.originals) tools.push("readDocument");
     if (expect.documentProduction) tools.push("proposeDocument", "getDocumentProduction");
     if (expect.workspace) Object.assign(profile, { maxSteps: 16, maxOriginalReads: 12, maxRequests: 2, maxBookings: 6,
+      maxInputTokensPerCall: expect.model === SOL_MODEL ? 128_000 : 32_000,
       ...(PRIMARY_MODELS[expect.model ?? LUNA_MODEL] ?? { requestUsd: NaN }), approvalExecution: false, name: "standard" });
     if (expect.workspace && expect.extendedProfile) Object.assign(profile, { name: "extended", maxSteps: 24, maxOriginalReads: 16,
       maxOutputTokens: 4096, maxInputTokensPerCall: 80000, durationMs: 240000 });

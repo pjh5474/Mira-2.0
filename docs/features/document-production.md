@@ -20,6 +20,7 @@ Responsibilities:
 
 **Proposal and execution.**
 - A Think turn may produce up to three production proposals. Each shows the output, instructions, files and required content. In Product conversations the files are the task-specific subset Think chose from the connected sources; nothing is designated automatically (ADR-70).
+- A saved proposal becomes eligible for approval after its Think turn is answered, settled and reconciled. A proposal the API marks `unavailable` with no Writer attempt shows “제안 실행 불가”. The card keeps the proposal readable at the first stage and offers no execution controls. The synthetic local browser check covers this state. [Company smoke follow-up](../handoff.md#company-sol-smoke-follow-up-2026-12-07-paused-before-reactivation)
 - Before approval the user sees the **execution contract**: simulated or paid (model), per-run and per-case limits, template, inputs, required content (or the stated reason there is none), instruction version and digest, policy and runtime, retry marker. Approval applies only to that contract digest; if it changes, the start is refused (409) and must be re-confirmed.
 - Start requires the "reviewed and approve" confirmation; paid execution also requires the paid-cost confirmation. Admission re-checks access and the execution policy; Think never supplies the approval.
 - While the Writer executes, the user can cancel it (only while the run is executing). A failed attempt that is retryable shows "다시 실행".

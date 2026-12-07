@@ -228,6 +228,7 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
       <div className="space-y-3 px-4 py-3">
         {s.awaitingApproval ? <>{proposalBody}<Approval p={p} exec={p.execution} conversationId={conversationId} s={s} sources={sources} controlsId={controlsId} canExecute={canExecute} permission={permission} /></> : (
           <>
+            {p.state === "unavailable" && s.stage === 0 ? <Notice tone="warning">저장된 제안은 볼 수 있지만 현재 문서 작성에 사용할 수 없습니다.</Notice> : null}
             {s.stage === 3 && s.tone === "info" ? (
               <div className="flex flex-wrap items-center gap-3">
                 <p>승인된 조건으로 문서를 작성하고 있습니다. 끝나면 이곳에 결과가 표시됩니다.</p>
@@ -254,6 +255,7 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
                 <p>이 실행은 초안을 만들지 못했습니다. 취소되었는지 실패했는지는 이 화면에서 구분되지 않습니다.</p>
               </Notice>
             ) : null}
+            {s.outcome === "missing_output" ? <Notice tone="warning">작성 결과 파일을 확인할 수 없어 초안을 표시할 수 없습니다.</Notice> : null}
             {abort.isError ? <ErrorMessage error={abort.error} /> : null}
             <details className="group">
               <summary className="cursor-pointer text-xs text-muted-foreground select-none hover:text-foreground">{finished ? "제안 내용 보기" : "제안 내용"}</summary>

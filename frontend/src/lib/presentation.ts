@@ -57,11 +57,10 @@ export const turnPending = (s: string) => s === "in_progress";
 export const STAGES = ["제안", "실행 조건", "승인", "작성", "결과"] as const;
 export type Stage = 0 | 1 | 2 | 3 | 4;
 
-export interface ProductionPresented extends Presented { stage: Stage; awaitingApproval: boolean; retry: boolean; outcome?: "draft" | "blocked" | "none" }
+export interface ProductionPresented extends Presented { stage: Stage; awaitingApproval: boolean; retry: boolean; outcome?: "draft" | "blocked" | "none" | "missing_output" }
 /**
  * Proposal state (ledger) and draft state (conversation view) → one presented state. "pending" and a retryable "not_started" await the
- * user's approval of the shown execution conditions; "unavailable" is any run that ended without a usable result (the API does not say
- * whether it was cancelled or failed).
+ * user's approval of the shown execution conditions. An unavailable proposal differs from an unavailable result of a Writer run.
  */
 export function productionState(p: { state: string; retryable?: boolean; draft: { state: string } | null }): ProductionPresented {
   const d = p.draft?.state;
@@ -69,12 +68,14 @@ export function productionState(p: { state: string; retryable?: boolean; draft: 
   if (d === "draft") return { label: "초안 작성됨", tone: "success", stage: 4, awaitingApproval: false, retry: false, outcome: "draft", detail };
   if (d === "blocked") return { label: TERMS.blocked, tone: "danger", stage: 4, awaitingApproval: false, retry: false, outcome: "blocked", detail };
   if (d === "unavailable") return { label: "작성 결과 없음 — 취소 또는 실패", tone: "warning", stage: 4, awaitingApproval: false, retry: false, outcome: "none", detail };
+  if (d === "missing_output") return { label: "작성 결과를 확인할 수 없음", tone: "warning", stage: 4, awaitingApproval: false, retry: false, outcome: "missing_output", detail };
+  if (p.state === "unavailable") return { label: "제안 실행 불가", tone: "warning", stage: 0, awaitingApproval: false, retry: false, detail };
   if (p.state === "pending") return { label: "실행 조건 확인 후 승인 필요", tone: "info", stage: 1, awaitingApproval: true, retry: false, detail };
   if (p.state === "not_started" && p.retryable) return { label: "실행되지 않음 — 다시 승인할 수 있음", tone: "warning", stage: 1, awaitingApproval: true, retry: true, detail };
-  if (p.state === "not_started") return { label: "실행되지 않음", tone: "warning", stage: 4, awaitingApproval: false, retry: false, outcome: "none", detail };
+  if (p.state === "not_started") return { label: "실행되지 않음", tone: "warning", stage: 0, awaitingApproval: false, retry: false, detail };
   if (p.state === "running" || p.state === "queued" || d === "running") return { label: "작성 중", tone: "info", stage: 3, awaitingApproval: false, retry: false, detail };
   if (p.state === "uncertain" || d === "uncertain") return { label: "상태 확인 필요", tone: "warning", stage: 3, awaitingApproval: false, retry: false, detail };
-  return { label: "확인 중", tone: "neutral", stage: 3, awaitingApproval: false, retry: false, detail };
+  return { label: "확인 중", tone: "neutral", stage: 0, awaitingApproval: false, retry: false, detail };
 }
 export const productionPending = (p: { state: string; draft: { state: string } | null }) =>
   p.state === "running" || p.state === "queued" || p.draft?.state === "running";

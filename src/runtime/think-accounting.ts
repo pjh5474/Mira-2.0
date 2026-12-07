@@ -29,9 +29,8 @@ export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOrigina
  */
 export const PRODUCT_REQUEST_LIMITS = { maxRequests: 10, maxBookings: 14 } as const;
 /**
- * Opt-in bounded profile for multi-source company-procedure tasks. Same per-request reservation and case/experiment ceilings: admission still
- * refuses any invocation whose measured prior usage plus this call's worst case would exceed the $0.10 reservation, so more steps cannot raise spend
- * above it. Selected only by MIRA_THINK_WORKSPACE_PROFILE=extended; every other value is the standard profile.
+ * Opt-in bounded profile for multi-source company-procedure tasks. Admission still uses the selected model's reservation and measured prior usage.
+ * Selected only by MIRA_THINK_WORKSPACE_PROFILE=extended; every other value is the standard profile.
  */
 export const WORKSPACE_EXTENDED_PROFILE = { ...WORKSPACE_PROFILE, maxSteps: 24, maxOriginalReads: 16, maxOutputTokens: 4096,
   maxInputTokensPerCall: 80_000, durationMs: 240_000 } as const;
@@ -40,7 +39,7 @@ export const workspaceProfileName = (env: Env) =>
   (env as Env & { MIRA_THINK_WORKSPACE_PROFILE?: string }).MIRA_THINK_WORKSPACE_PROFILE === "extended" ? "extended" as const : "standard" as const;
 /**
  * Primary agent models for workspace turns (an explicit allow-list, Luna the default). Each is a priced OpenAI Responses model with its own
- * reservations: per request, per case (Think role) and per experiment. The limits of the profile itself are the same for every model.
+ * reservations: per request, per case (Think role) and per experiment.
  */
 export const LUNA_MODEL = "openai/gpt-6-luna";
 export const SOL_MODEL = "openai/gpt-6.2-sol";
@@ -52,7 +51,11 @@ export const isPrimaryModel = (model: string | undefined): model is string => !!
   hasThinkPrice(model) && thinkRoute(model) === "openai-responses";
 export const workspaceProfile = (env: Env): WorkspaceProfile => {
   const base = workspaceProfileName(env) === "extended" ? WORKSPACE_EXTENDED_PROFILE : WORKSPACE_PROFILE;
-  return isPrimaryModel(env.MIRA_THINK_MODEL) ? { ...base, ...PRIMARY_MODELS[env.MIRA_THINK_MODEL] } : base;
+  const model = env.MIRA_THINK_MODEL;
+  if (!isPrimaryModel(model)) return base;
+  // Sol's standard workspace can carry larger requests within its existing call-by-call dollar guard (ADR-75).
+  const maxInputTokensPerCall = base === WORKSPACE_PROFILE && model === SOL_MODEL ? 128_000 : base.maxInputTokensPerCall;
+  return { ...base, ...PRIMARY_MODELS[model], maxInputTokensPerCall };
 };
 export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_ENABLED?: string }).MIRA_THINK_WORKSPACE_ENABLED === "true";
 export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
@@ -64,7 +67,7 @@ export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
 /** Routing ceiling for the estimated input of one invocation. */
 export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
 
-/** Conservative input estimate: 1 token per 2 characters of the serialized request (Korean and JSON tokenize worse than English prose). */
+/** Admission heuristic: one token per two UTF-16 code units of the serialized request, including its JSON structure. */
 export const estimateInputTokens = (inputs: unknown): number => Math.ceil(JSON.stringify(inputs ?? {}).length / 2);
 
 export type CallState = "dispatched" | "usage" | "nousage" | "error";

@@ -9,7 +9,27 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
-### Company Sol smoke test: Think turn failed (2026-12-07, latest; investigation paused, handed to Codex)
+### Company Sol smoke follow-up (2026-12-07, paused before reactivation)
+
+The owner confirmed the historical cause in Workers Logs for submission `6f177520-495d-4390-b769-6bef3a7e0de5`, Worker `mira-company-dev`, version `46c6f8d8-cf15-420d-8d0b-5da6a4818c2b`. Mira refused a continuation before dispatch with `inference refused: input too large (about 32743 tokens; limit 32000)`. Every observed Gateway request returned HTTP 200. The final observed Sol call used streaming Unified Billing, reported no retry, carried 14,650 input and 678 output tokens, and cost $0.0101995 at the Gateway. Mira settled the full Think turn at $0.063216 with `outcome: error`. The proposal was saved and Writer admission did not occur.
+
+- `ProjectAgent.#invokeFetch` checks the request, admits the call and durably records dispatch. Its SSE parser records the first eligible terminal usage event and passes the bytes through to the separate OpenAI SDK decoder. A `response.failed` event can carry valid usage and still produce an SDK stream error. SDK parsing or stream failures can coexist with usage already seen by Mira. Ordinary HTTP failures, wire truncation before valid terminal usage and a plain SSE `error` as the first terminal event ordinarily produce unknown spend under automatic settlement. [Responses streaming events](https://developers.openai.com/api/reference/resources/responses/streaming-events)
+- `proposeDocument` checks the bound turn and recorded usage, verifies and pins the selected inputs and request, and saves the proposal in `CaseLedger` before returning a tool result. The native SDK executes the tool and serializes its result as a `function_call_output` in a later stateless request. Tool validation errors and tool execution errors generally return to the model as tool results. A continuation can fail in request construction, `checkResponsesRequest`, invocation admission, SDK decoding, or assistant-message persistence after the proposal is durable. The approval path requires a settled, answered and reconciled Think run before admitting a Writer reservation.
+- The standard Sol workspace ceiling rises from 32,000 to 128,000 estimated input tokens per call. It keeps 16 steps with a tool-free final step, a 120-second deadline and a 3,072 output-token cap per call. The estimate uses the entire serialized request length. The per-invocation dollar guard uses measured prior usage plus the next call's conservative projection. At the new ceiling five full-cost calls fit the $2.00 reservation and a sixth is refused. Standard Luna and the explicitly selected extended profile keep their prior limits. [ADR-75](decisions/adr-075-sol-standard-workspace-context.md)
+- The SDK accumulates and persists the assistant message and tracks the native submission separately. Mira's ordinary workspace final-answer check looks for nonblank text and checks explicit step exhaustion on a completed submission. A valid `response.incomplete` maps output limits or filtering to finish reasons. It does not by itself force `error`; a nonblank partial response can satisfy the text check. `onChatError`, an error-status response hook or an inspected native error can finalize `error`. `finalCost` calculates spend separately and delivers it to both ledgers.
+- Local `workerd` previously reproduced both a failed HTTP 200 stream with usage and a refusal before dispatch after proposal persistence. The owner recovered the historical classification through existing Workers Logs access. Product and operator routes keep their existing visibility rules. [Reproduction tests](../scripts/think-rt/workspace.test.mjs)
+- Local corrections let `product-think` take and verify `--writer-case-usd 6.00` while the Writer is simulated and Sol keeps its $2.00 request and $4.00 Think case and experiment caps. Product shows an unavailable proposal at the proposal stage with its content readable and no approval or Writer progress. `MIRA_ENV=company-dev` corrects the descriptive Gateway tag. [ADR-74 follow-up](decisions/adr-074-company-unified-billing-and-explicit-think-model.md#company-smoke-follow-up-2026-12-07)
+- The revised `workerd` check accepted the same synthetic continuation previously refused at about 44,379 estimated tokens, and the simulated Writer ran only after explicit approval. A 152,179-token estimate was refused before dispatch and its proposal stayed unavailable. Accounting also accepted 128,000, refused 128,001 and refused a sixth full-cost call within the existing reservation. Focused runtime, accounting, Think safety, Product, typecheck and offline preset checks passed. Earlier frontend verification passed all 299 browser checks.
+
+The original activation and observations are preserved below. This follow-up made local changes only. When separately authorized, use a synthetic document and the new smoke envelope:
+
+```powershell
+node scripts/mode.mjs product-think --confirm --experiment echo-smoke-2 --cap-usd 4.00 --model openai/gpt-6.2-sol --unified-billing --writer-case-usd 6.00 --env company-dev --profile company
+```
+
+Deployment and paid execution remain paused.
+
+### Company Sol smoke test: original failure record (2026-12-07)
 
 **Where things stand.** `41bfec3` (Unified Billing for Think, ADR-74) was accepted by the owner. The owner then authorized the smoke-test activation, run with exactly this command:
 

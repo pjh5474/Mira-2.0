@@ -1986,7 +1986,7 @@ await test("OWN-01: a generated draft's rendering (the Writer run's LibreOffice 
 });
 
 await test("Company-aware mode switching: explicit target, account pin, profile, host and token isolation; dev unchanged by default", async () => {
-  const { resolveTarget, wranglerArgs, loginProblems, missingSecrets, parseJsonc, tokenPaths, TARGETS, modeVars } = await import("./lib/mode-vars.mjs");
+  const { resolveTarget, wranglerArgs, loginProblems, missingSecrets, parseJsonc, tokenPaths, TARGETS, modeVars, violations } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const config = parseJsonc(readFileSync("wrangler.jsonc", "utf8"));
   const home = "C:\\Users\\someone";
@@ -2049,6 +2049,16 @@ await test("Company-aware mode switching: explicit target, account pin, profile,
   const sol = modeVars("product-live", { experimentId: "wren-eval-1", capUsd: "4.00", model: "openai/gpt-6.2-sol", unifiedBilling: true, writerRunUsd: "1.00", writerCaseUsd: "6.00" });
   assert.equal(sol.MIRA_THINK_MODEL, "openai/gpt-6.2-sol"); assert.equal(sol.MIRA_THINK_REQUEST_USD, "2.00"); assert.equal(sol.MIRA_BUDGET_THINK_USD, "4.00");
   assert.equal(sol.MIRA_THINK_EXPERIMENT_CAP_USD, "4"); assert.equal(sol.MIRA_THINK_BILLING, "unified"); assert.equal(sol.MIRA_BUDGET_TASK_USD, "6");
+  const smokeOpts = { experimentId: "echo-smoke-2", capUsd: "4.00", model: "openai/gpt-6.2-sol", unifiedBilling: true };
+  const smoke = modeVars("product-think", { ...smokeOpts, writerCaseUsd: "6.00" });
+  assert.deepEqual(smoke, { ...modeVars("product-think", smokeOpts), MIRA_BUDGET_TASK_USD: "6" });
+  assert.equal(smoke.MIRA_RUNTIME, "echo"); assert.equal(smoke.MIRA_PAID_EXECUTION, "false");
+  assert.equal(Number(smoke.MIRA_THINK_REQUEST_USD), 2); assert.equal(Number(smoke.MIRA_BUDGET_THINK_USD), 4);
+  for (const writerCaseUsd of ["", "0", "Infinity", "21", "--confirm"]) {
+    assert.throws(() => modeVars("product-think", { ...smokeOpts, writerCaseUsd }), /--writer-case-usd/);
+  }
+  assert.ok(violations("product-think", { budget: { perCaseUsd: 2 } }, { writerCaseUsd: "6" }).includes("Writer budgets differ from the requested ones"));
+  assert.ok(!violations("product-think", { budget: { perCaseUsd: 6 } }, { writerCaseUsd: "6" }).includes("Writer budgets differ from the requested ones"));
   assert.throws(() => modeVars("product-think", { experimentId: "x", capUsd: "0.30", model: "openai/gpt-6.2-sol", unifiedBilling: true }), /experiment cap/);
   // (The Writer's share of a Sol case, $6.00 less $4.00 protected = $2.00, is asserted in test-think-safety "productionBudgetRemaining".)
   // parseJsonc: comments outside strings only; trailing commas.
