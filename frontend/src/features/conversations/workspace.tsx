@@ -139,7 +139,7 @@ function ConversationPage({ id }: { id: string }) {
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [v]);
 
-  const crumbs = [{ label: project?.name ?? "프로젝트", to: `/p/${projectId}/conversations` }, { label: "대화", to: `/p/${projectId}/conversations` }];
+  const crumbs = [{ label: project?.name ?? "프로젝트", to: `/p/${projectId}/overview` }, { label: "대화", to: `/p/${projectId}/conversations` }];
   if (q.isError) {
     const locked = q.error instanceof ApiError && q.error.status === 409;
     return (
@@ -277,7 +277,7 @@ export function NewInProject() {
   const project = useProject(projectId);
   return (
     <div className="flex h-full flex-col">
-      <PageHeader crumbs={[{ label: project?.name ?? "프로젝트", to: `/p/${projectId}/conversations` }, { label: "대화" }]} title="새 대화" actions={<ListToggle />} />
+      <PageHeader crumbs={[{ label: project?.name ?? "프로젝트", to: `/p/${projectId}/overview` }, { label: "대화" }]} title="새 대화" actions={<ListToggle />} />
       <div className="min-h-0 flex-1 overflow-y-auto"><Starter projectId={projectId} /></div>
     </div>
   );

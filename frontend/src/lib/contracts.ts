@@ -8,7 +8,8 @@ export interface Me {
   user: { id: string; email: string } | null;
   email?: string;
   organizations: { id: string; name: string; orgRole?: OrgRole }[];
-  invitations: { orgId: string; orgName: string; invitationId: string; orgRole: OrgRole }[];
+  /** Open invitations for the signed-in email (the server checks binding, single use, revocation and expiry on acceptance). */
+  invitations: { orgId: string; orgName: string; invitationId: string; orgRole: OrgRole; createdAt?: number; expiresAt?: number | null }[];
 }
 
 export interface Workspace {
@@ -79,6 +80,8 @@ export interface ConversationView {
 export interface ProjectDocument {
   id: string; title: string; kind: string; scope?: string; site_id?: string | null; blinded?: boolean; created_at?: number; shared_at?: number | null;
   version: { id: string; seq?: number; name?: string; sha256?: string; size?: number };
+  /** The recorded required-content assessment of the latest version (drafts), from the list itself; null when none was recorded. */
+  assessment?: Assessment | null;
 }
 
 /** GET projects/<id>: the project, the caller's membership and permissions, the team and its sites (with assigned user ids). */

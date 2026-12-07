@@ -42,7 +42,7 @@ export function ProjectDocumentsPage() {
   const docs = documents.isError ? undefined : documents.data;
   const actions = o?.me.actions ?? [];
   const crumbs: Crumb[] = [
-    { label: o?.project.name ?? "프로젝트", to: o && actions.includes("assistant.use") ? `/p/${projectId}/conversations` : undefined },
+    { label: o?.project.name ?? "프로젝트", to: o ? `/p/${projectId}/overview` : undefined },
     { label: "문서" }
   ];
   // Scope filter options from the records present (no empty choices).

@@ -157,7 +157,7 @@ function MyProjects({ ws }: { ws: Workspace }) {
         return (
           <li key={p.id} className="space-y-0.5 border-b py-2 last:border-b-0">
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="min-w-0 font-medium break-words">{p.name}</span>
+              <Link to={`/p/${p.id}/overview`} className="min-w-0 font-medium break-words hover:underline">{p.name}</Link>
               <span className="text-xs text-muted-foreground">{ROLE[p.role] ?? p.role}{p.protocol ? ` · ${p.protocol}` : ""}</span>
             </div>
             {sites.length ? <p className="text-xs"><span className="text-muted-foreground">배정 기관 </span>{sites.map((s) => `${s.site_number} ${s.institution_name}`).join(", ")}</p> : null}

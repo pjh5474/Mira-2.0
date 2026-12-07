@@ -57,7 +57,7 @@ Company commands use `--env company-dev --profile company` ([§C.2a](deployment-
   - `company-dev` still has no `ASSETS`.
 - **Owner acceptance (2026-12-07):** `048d9a1` and both implementation decisions accepted; applicability on a new version is now labelled as the document's (one value for all versions, as the API stores it); retired knowledge stays hidden by default; limitations accepted without new backend capabilities.
 
-### Increment 6: Team, Sites and Administration (2026-12-07; developer verified, paused before Increment 7)
+### Increment 6: Team, Sites and Administration (2026-12-07; accepted by the owner)
 
 - **What:** `/app-next/p/<project>/team`, `/app-next/admin/members`, `/admin/usage`, `/admin/audit` and `/institutions` replace the legacy team, members (with project creation), usage, audit and institution screens in the new frontend. Frontend migration only: no Worker, API, store, schema, permission or `wrangler.jsonc` change; legacy `/app` and Studio unchanged. Only the project 개요 still opens `/app`.
 - **Parity:** every legacy interaction is present. Unsafe defaults removed (no preselected project role or PM; invitations start at Member). Unblinding-authority delegation and project-level usage and audit remain API only (not in `/app` either). Parity table and decisions: [Increment 6 as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#increment-6-as-implemented-2026-12-07). Screenshots G01–G11: [review page](research/ui-ux-design-discussion-2026-12-06/index.html#stage-c-6).
@@ -65,15 +65,25 @@ Company commands use `--env company-dev --profile company` ([§C.2a](deployment-
   - `app:browser-check` 208/208 (58 new checks);
   - `test:product` 62/62; `test:shim` 94/94; `test:unit` 51/51; type checks, `check` and the three dry runs pass;
   - `company-dev` still has no `ASSETS`.
-- **Not done:** independent review; owner review; any deployment.
+- **Owner acceptance (2026-12-07):** `d192ec5` accepted with its decisions and limitations; no stabilization cycle.
+
+### Increment 7: Project Overview and welcome gate (2026-12-07; developer verified, paused before Stage D)
+
+- **What:** `/app-next/p/<project>/overview` and the full-page welcome gate (invitations, acceptance, no-invitation state) replace the last legacy dependencies; no React navigation leads to `/app` any more. Frontend only: no Worker, API, store, schema, permission, invitation or `wrangler.jsonc` change; `/app` (with its gate) and Studio unchanged and still served.
+- **Parity and decisions:** [Increment 7 as implemented](research/ui-ux-stage-b-design-discussion-2026-12-06.md#increment-7-as-implemented-2026-12-07); screenshots H01–H08: [review page](research/ui-ux-design-discussion-2026-12-06/index.html#stage-c-7).
+- **Stage D preparation:** [frontend migration completion report](research/ui-ux-stage-b-design-discussion-2026-12-06.md#frontend-migration-completion-report-stage-d-preparation-2026-12-07) (routes, API-only capabilities, future features, Studio, limitations, outstanding independent verification including blinded drafts, company deployment and Access prerequisites).
+- **Verification:**
+  - `app:browser-check` 232/232 (24 new checks);
+  - `test:product` 62/62; `test:shim` 94/94; `test:unit` 51/51; type checks, `check` and the three dry runs pass;
+  - `company-dev` still has no `ASSETS`.
+- **Not done:** independent review; owner review; Stage D; any deployment.
 
 ### Remaining work (in order)
 
-1. Done 2026-12-07: baseline accepted, `slice-2` fast-forwarded, temporary branch deleted; Increment 5 implemented and accepted; Increment 6 implemented (above).
+1. Done 2026-12-07: baseline accepted, `slice-2` fast-forwarded, temporary branch deleted; Increments 5 and 6 implemented and accepted; Increment 7 implemented (above): the planned React migration is complete.
 2. **Frontend:**
-   - owner review of Increment 6;
-   - Increment 7: invitation acceptance and the remaining supported screens, including the project 개요 (needs the owner's go-ahead);
-   - Stage D: comprehensive frontend acceptance;
+   - owner review of Increment 7;
+   - Stage D: comprehensive frontend acceptance, including the independent review of increments 3–7 and blinded-draft browser verification (needs the owner's authorization);
    - then separately authorized: `/app-next` Access coverage and company deployment, and later legacy `/app` retirement.
 3. **Product and evaluation:**
    - owner acceptance of the Miraculus invitation;

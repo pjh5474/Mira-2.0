@@ -16,7 +16,7 @@ export function useOrg(): OrgState {
   return v;
 }
 
-export function OrgProvider({ children, fallback }: { children: ReactNode; fallback: (s: { loading: boolean; error?: unknown; me?: Me }) => ReactNode }) {
+export function OrgProvider({ children, fallback }: { children: ReactNode; fallback: (s: { loading: boolean; error?: unknown; me?: Me; workspaceError?: unknown }) => ReactNode }) {
   const qc = useQueryClient();
   const meQ = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("me") });
   const me = useServerData(meQ);
@@ -31,6 +31,8 @@ export function OrgProvider({ children, fallback }: { children: ReactNode; fallb
   }, [orgId, qc]);
 
   if (!me || !me.user || !orgId) return <>{fallback({ loading: meQ.isPending, error: meQ.error ?? undefined, me })}</>;
+  // As in /app: when the workspace cannot be opened and invitations are waiting, the welcome gate offers them.
+  if (wsQ.isError && me.invitations?.length) return <>{fallback({ loading: false, me, workspaceError: wsQ.error })}</>;
   const workspace = (wsQ.isError ? undefined : wsQ.data);
   const value: OrgState = {
     me, orgId, workspace, workspaceError: wsQ.isError ? wsQ.error : undefined,

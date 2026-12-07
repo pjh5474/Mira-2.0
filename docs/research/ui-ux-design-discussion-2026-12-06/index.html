@@ -283,6 +283,25 @@
   </ul>
 </section>
 
+<section class="screen" id="stage-c-7">
+  <h2>Stage C increment 7: Project Overview and the welcome gate <span class="tag">/app-next/p/…/overview, invitations</span></h2>
+  <p class="meta">Same preview with fixtures, captured by <code>npm run app:browser-check -- --shots</code> (2026-12-07). Developer verified only; not deployed. Decisions, parity and the migration completion report: <a class="full" href="../ui-ux-stage-b-design-discussion-2026-12-06.md#increment-7-as-implemented-2026-12-07">Stage B document</a>.</p>
+  <div class="grid">
+    <figure><a href="H01-overview-cra.png"><img src="H01-overview-cra.png" alt="H01-overview-cra"></a><figcaption><b>H01</b> CRA: project, role and site; destinations with counts; a draft needing attention (recorded assessment) and the open formal review; Mira와 새 대화</figcaption></figure>
+    <figure><a href="H02-overview-pm-blinded.png"><img src="H02-overview-pm-blinded.png" alt="H02-overview-pm-blinded"></a><figcaption><b>H02</b> PM on the blinded project without unblinded access: blinding status and authority; unblinded-only material neither listed nor counted</figcaption></figure>
+    <figure><a href="H05-welcome-invited.png"><img src="H05-welcome-invited.png" alt="H05-welcome-invited"></a><figcaption><b>H05</b> Invited user: full page, signed-in account, one card per invitation with organization, role, what the role does, validity</figcaption></figure>
+    <figure><a href="H07-welcome-refused.png"><img src="H07-welcome-refused.png" alt="H07-welcome-refused"></a><figcaption><b>H07</b> A refused acceptance (revoked after the page loaded): the reason, 다시 시도, no success</figcaption></figure>
+    <figure><a href="H08-after-acceptance.png"><img src="H08-after-acceptance.png" alt="H08-after-acceptance"></a><figcaption><b>H08</b> After accepting the Owner invitation: that organization's workspace, administration only, no clinical project access</figcaption></figure>
+    <figure><a href="H04-welcome-no-invitation.png"><img src="H04-welcome-no-invitation.png" alt="H04-welcome-no-invitation"></a><figcaption><b>H04</b> No invitation: account, next steps, 새로 고침, Access logout</figcaption></figure>
+    <figure><a href="H03-mobile-overview.png"><img src="H03-mobile-overview.png" alt="H03-mobile-overview"></a><figcaption><b>H03</b> 390 px: overview</figcaption></figure>
+    <figure><a href="H06-mobile-welcome.png"><img src="H06-mobile-welcome.png" alt="H06-mobile-welcome"></a><figcaption><b>H06</b> 390 px: welcome gate</figcaption></figure>
+  </div>
+  <ul class="notes">
+    <li>No navigation entry leads to the existing <code>/app</code> any more; <code>/app</code> and its gate are still served unchanged.</li>
+    <li>The overview reads only the lists other screens use (project, documents, review queue, my conversations); no conversation detail, draft text or audited view.</li>
+  </ul>
+</section>
+
 <section class="screen" id="not">
   <h2>Not shown</h2>
   <ul class="notes">

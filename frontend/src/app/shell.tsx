@@ -1,7 +1,7 @@
 // Application shell (Stage B D1): one left sidebar for global and project navigation, collapsible to icons on desktop and a drawer below
 // 768 px. Global: 새 대화, 내 업무 (home), 내 대화, 검토 요청, 회사 지식, 전체 프로젝트; then one collapsible group per project with its sections
 // (개요, 대화, 문서, 검토, 팀·기관); then administration when the server grants it. Visibility follows server permission flags only; the
-// server still decides every action. Screens not yet migrated open in the existing /app (marked); nothing unimplemented is listed.
+// server still decides every action. Every entry is a React screen (Increment 7); nothing unimplemented is listed.
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import {
@@ -12,7 +12,6 @@ import { ROLE } from "@/lib/presentation";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/app/org";
 import { toDecide, useMyReviews } from "@/features/reviews/data";
-import { LegacyMark, legacyHref } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -26,26 +25,23 @@ const itemClass = (active: boolean, collapsed: boolean) => cn(
   collapsed && "justify-center px-0"
 );
 
-function Item({ to, legacy, icon: Icon, label, collapsed, badge, end }: {
-  to: string; legacy?: boolean; icon: typeof Home; label: string; collapsed: boolean; badge?: ReactNode; end?: boolean
+function Item({ to, icon: Icon, label, collapsed, badge, end }: {
+  to: string; icon: typeof Home; label: string; collapsed: boolean; badge?: ReactNode; end?: boolean
 }) {
   const body = (active: boolean) => (
     <>
       <Icon aria-hidden className="size-4 shrink-0" />
       {collapsed ? <span className="sr-only">{label}</span> : <span className="truncate">{label}</span>}
       {!collapsed && badge ? <span className="ml-auto">{badge}</span> : null}
-      {!collapsed && legacy ? <LegacyMark /> : null}
       {active ? <span className="sr-only">(현재 화면)</span> : null}
     </>
   );
-  const link = legacy
-    ? <a href={legacyHref(to)} className={itemClass(false, collapsed)}>{body(false)}</a>
-    : <NavLink to={to} end={end} className={({ isActive }) => itemClass(isActive, collapsed)}>{({ isActive }) => body(isActive)}</NavLink>;
+  const link = <NavLink to={to} end={end} className={({ isActive }) => itemClass(isActive, collapsed)}>{({ isActive }) => body(isActive)}</NavLink>;
   if (!collapsed) return link;
   return (
     <Tooltip>
       <TooltipTrigger render={link} />
-      <TooltipContent side="right">{label}{legacy ? " (기존 화면)" : ""}{badge ? <> · {badge}</> : null}</TooltipContent>
+      <TooltipContent side="right">{label}{badge ? <> · {badge}</> : null}</TooltipContent>
     </Tooltip>
   );
 }
@@ -61,12 +57,12 @@ type NavProject = { id: string; name: string; role: string; actions?: string[] }
 
 /** Collapsed sidebar: one entry that opens a compact list of the user's projects, instead of a row of identical project icons. The active
  * project and section stay identifiable in the page header and breadcrumbs. A project opens its conversations where the user may use
- * Mira, otherwise its overview in the existing /app. */
+ * Mira, otherwise its overview. */
 function ProjectPicker({ projects, activeId }: { projects: NavProject[]; activeId?: string }) {
   const navigate = useNavigate();
   const active = projects.find((p) => p.id === activeId);
   const open = (p: NavProject) => p.actions?.includes("assistant.use")
-    ? navigate(`/p/${p.id}/conversations`) : window.location.assign(legacyHref(`/p/${p.id}/overview`));
+    ? navigate(`/p/${p.id}/conversations`) : navigate(`/p/${p.id}/overview`);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<button type="button" className={cn(itemClass(!!active, true), "w-full")}
@@ -82,7 +78,6 @@ function ProjectPicker({ projects, activeId }: { projects: NavProject[]; activeI
               <span className="min-w-0 flex-1 break-words">{p.name}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{ROLE[p.role] ?? p.role}</span>
               {p.id === activeId ? <span className="sr-only">(현재 프로젝트)</span> : null}
-              {p.actions?.includes("assistant.use") ? null : <LegacyMark />}
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
@@ -104,7 +99,7 @@ function ProjectGroup({ project, active }: { project: NavProject; active: boolea
         <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ROLE[project.role] ?? project.role}</span>
       </CollapsibleTrigger>
       <CollapsibleContent className="ml-4 space-y-0.5 border-l border-sidebar-border pl-2">
-        <Item to={`/p/${project.id}/overview`} legacy icon={Info} label="개요" collapsed={false} />
+        <Item to={`${base}/overview`} end icon={Info} label="개요" collapsed={false} />
         {canAssist ? <Item to={`${base}/conversations`} icon={MessageSquare} label="대화" collapsed={false} /> : null}
         <Item to={`${base}/documents`} end icon={FileText} label="문서" collapsed={false} />
         <Item to={`${base}/reviews`} end icon={ClipboardCheck} label="검토" collapsed={false} />

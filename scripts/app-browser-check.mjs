@@ -44,6 +44,9 @@ try {
   check("built script is served as JavaScript with no-store and nosniff", js?.status === 200 && /javascript/.test(js.headers.get("content-type")) && js.headers.get("x-content-type-options") === "nosniff");
   check("self-hosted font is served from the same origin as font/woff2 with the policy", fontRes?.status === 200 && fontRes.headers.get("content-type") === "font/woff2" && fontRes.headers.get("content-security-policy") === nextCsp, font ?? "no font url");
   check("font license is served beside the font", (await head("/app-next/fonts/pretendard-LICENSE.txt")).status === 200);
+  const studioJs = await head("/studio.js"), studioCss = await head("/studio.css"), studioApi = await fetch(BASE + "/api/studio/runs");
+  check("Mira Studio is preserved: its script and stylesheet keep the Studio policy; its API still requires the Studio token",
+    studioJs.status === 200 && studioCss.status === 200 && (studioJs.headers.get("content-security-policy") ?? "").includes("frame-src blob:") && studioApi.status === 401);
   check("POST to /app-next is not served", (await fetch(BASE + "/app-next/", { method: "POST" })).status !== 200);
 
   // ---- browser ------------------------------------------------------------------------------------------------------------------------
@@ -98,8 +101,8 @@ try {
   check("sidebar shows the active entry, the global 새 대화 action and project groups",
     await js_(`!!document.querySelector('nav[aria-label="주 탐색"] a[aria-current="page"]') && [...document.querySelectorAll("a")].some((a) => a.textContent.trim() === "새 대화")`));
   await go(conv("Visit 2 follow-up letter"));
-  check("screens not yet migrated (the project 개요) open in the existing /app, marked",
-    await until(`[...document.querySelectorAll('nav a[href^="/app#/"]')].some((l) => l.textContent.includes("개요")) && !!document.querySelector('nav [aria-label="기존 화면에서 열림"]')`));
+  check("no navigation entry leads to the existing /app (every Product screen is migrated)",
+    await until(`!!document.querySelector('nav a[href$="/overview"]')`) && (await js_(`![...document.querySelectorAll('a')].some((a) => /^\\/app(#|$)/.test(a.getAttribute("href") ?? ""))`)));
   await go(BASE + "/app-next/conversations");
   await until(has("Visit 2 follow-up letter"));
   check("Pretendard is loaded from the same origin", await until(`document.fonts.check('14px "Pretendard Variable"') && [...document.fonts].some((f) => f.family.includes("Pretendard") && f.status === "loaded")`)
@@ -644,6 +647,50 @@ try {
   await viewport(1280, 860);
   await collect();
 
+  // ---- Increment 7: Project Overview (read-only; before increment 6, which changes memberships) -----------------------------------
+  {
+    const asU = (email) => go(BASE + "/preview/as/" + encodeURIComponent(email), 1000);
+    const ws7 = await js_(`(async () => { const me = await (await fetch("/api/app/me")).json(); const o = me.organizations[0].id;
+      const w = await (await fetch("/api/app/orgs/" + o + "/workspace")).json(); return w.projects.map((p) => [p.id, p.name]); })()`);
+    const Q1 = ws7.find((p) => p[1].includes("SYN-101"))?.[0], Q2 = ws7.find((p) => p[1].includes("SYN-202"))?.[0];
+    await asU("cra@preview.test");
+    const before = requests.length;
+    await go(`${BASE}/app-next/p/${Q1}/overview`);
+    check("overview (CRA): project, protocol, role and assigned site are shown",
+      await until(`${has("SYN-101-02")} && ${has("내 프로젝트 역할 CRA")} && ${has("01 Synthetic University Hospital")}`));
+    check("overview: drafts needing attention come from the recorded assessment, each opening its exact version",
+      await until(`(() => { const r = document.querySelector('[data-attention]'); return !!r && r.querySelector('a').getAttribute("href").includes("/p/${Q1}/d/"); })()`));
+    check("overview: open formal reviews and links to conversations, documents, reviews and team are present",
+      await until(`${has("진행 중인 공식 검토")} && ["/conversations", "/documents", "/reviews", "/team"].every((s) => !!document.querySelector('main a[href="/app-next/p/${Q1}' + s + '"]'))`));
+    check("overview: the sidebar's 개요 is a React screen, marked current", await js_(`!!document.querySelector('nav a[href="/app-next/p/${Q1}/overview"][aria-current="page"]')`));
+    const opened = requests.slice(before).map((r) => r.url);
+    check("overview: no conversation detail, draft text, content or audited view is requested to build it",
+      !opened.some((u) => /\/conversations\/[^/?]+$|review-text|\/content|\/export|review-view/.test(u)), opened.filter((u) => u.includes("/api/")).join(" "));
+    check("overview: no invented progress, deadlines, risk or placeholder features", !(await js_(`/진행률|마감|위험도|KPI|준비 중|곧 제공|Timeline|IRB/.test(document.querySelector("main").innerText)`)));
+    await shot("H01-overview-cra");
+    await clickText("main a", "Mira와 새 대화");
+    check("overview: 'Mira와 새 대화' opens a new conversation in this project", await until(`location.pathname === "/app-next/p/${Q1}/conversations"`));
+    await asU("pm@preview.test");
+    await go(`${BASE}/app-next/p/${Q2}/overview`);
+    check("overview (PM, blinded project, not unblinded): blinding status and authority shown; unblinded-only material neither listed nor counted",
+      await until(`${has("눈가림 프로젝트")} && ${has("없음 · 비눈가림 권한자")} && ${has("목록과 개수에 포함되지 않습니다")}`) && !(await js_(has("IP allocation"))));
+    await shot("H02-overview-pm-blinded");
+    await asU("reviewer@preview.test");
+    await go(`${BASE}/app-next/p/${Q1}/overview`);
+    check("overview (Reviewer/QA): role shown; no conversation entry without Mira use is implied by the server's actions",
+      await until(has("내 프로젝트 역할 Reviewer/QA")) && (await js_(`!!document.querySelector('main a[href="/app-next/p/${Q1}/reviews"]')`)));
+    await asU("owner@preview.test");
+    await go(`${BASE}/app-next/p/${Q1}/overview`);
+    check("overview (Owner without membership): refused, no project content", await until(has("찾을 수 없거나 볼 권한이 없습니다.")) && !(await js_(has("Synthetic University Hospital"))));
+    await viewport(390, 844, true);
+    await asU("cra@preview.test");
+    await go(`${BASE}/app-next/p/${Q1}/overview`);
+    check("mobile: the overview has no horizontal overflow", await until(has("확인이 필요한 초안")) && (await js_(`document.documentElement.scrollWidth <= innerWidth`)));
+    await shot("H03-mobile-overview");
+    await viewport(1280, 860);
+    await collect();
+  }
+
   // ---- Increment 6: Team, Sites and Administration ----------------------------------------------------------------------------------
   // (Runs after increments 3-4: it changes memberships, sites and access, which those sections rely on.)
   const byLabel = (l) => js_(`(() => { const e = document.querySelector(${JSON.stringify(`[aria-label="${l}"]`)}); if (e) e.click(); return !!e; })()`);
@@ -847,6 +894,57 @@ try {
   await shot("G09-mobile-team");
   await viewport(1280, 860);
   await collect();
+
+  // ---- Increment 7: welcome gate (invitations); last, because it consumes and revokes the invited user's invitations ---------------
+  {
+    const asU = (email) => go(BASE + "/preview/as/" + encodeURIComponent(email), 1000);
+    await asU("new@preview.test");
+    await go(`${BASE}/app-next/`);
+    check("welcome (no invitation): full page without the application sidebar, the signed-in account and the next steps",
+      await until(`${has("아직 받은 초대가 없습니다")} && document.querySelector('[data-account]')?.textContent === "new@preview.test" && !document.querySelector('nav[aria-label="주 탐색"]')`));
+    check("welcome: 다른 계정으로 로그인 uses the Access logout", await js_(`[...document.querySelectorAll("a")].some((a) => a.textContent.includes("다른 계정으로 로그인") && a.getAttribute("href") === "/cdn-cgi/access/logout")`));
+    const meBefore = requests.filter((r) => r.url.endsWith("/api/app/me")).length;
+    await clickText("button", "새로 고침");
+    check("welcome: 새로 고침 checks again for invitations", await until(`${has("아직 받은 초대가 없습니다")}`) && requests.filter((r) => r.url.endsWith("/api/app/me")).length > meBefore);
+    await shot("H04-welcome-no-invitation");
+    await go(BASE + "/app");
+    check("the existing /app gate is unchanged", await until(has("아직 받은 초대가 없습니다")) && !!(await js_(`document.querySelector(".gate")`)));
+
+    await asU("invited@preview.test");
+    await go(`${BASE}/app-next/p/x/overview`);
+    check("welcome (invited): one card per open invitation with organization, role, role explanation and validity",
+      await until(`document.querySelectorAll('[data-invitation-card]').length === 2 && ${has("Second CRO (preview)")} && ${has("조직 역할 Owner")} && ${has("조직 역할 Member")} && ${has("까지 유효")}`));
+    check("welcome: organization membership is not presented as project access", await js_(`${has("조직에 참여해도 프로젝트 문서나 대화에 바로 접근하지는 않습니다")} && ${has("프로젝트 문서와 대화는 프로젝트 구성원으로 추가되어야 볼 수 있습니다")}`));
+    await shot("H05-welcome-invited");
+    await viewport(390, 844, true);
+    check("mobile: the welcome gate has no horizontal overflow", await until(`document.querySelectorAll('[data-invitation-card]').length === 2`) && (await js_(`document.documentElement.scrollWidth <= innerWidth`)));
+    await shot("H06-mobile-welcome");
+    await viewport(1280, 860);
+    // A refused acceptance: the Member invitation is revoked by the Owner (real routes) after the page showed it.
+    const revoked = await js_(`(async () => {
+      await fetch("/preview/as/owner%40preview.test", { credentials: "same-origin" });
+      const me = await (await fetch("/api/app/me")).json(); const o = me.organizations[0].id; const H = { "x-mira-app": "1" };
+      const m = await (await fetch("/api/app/orgs/" + o + "/members", { headers: H })).json();
+      const inv = m.invitations.find((i) => i.email === "invited@preview.test");
+      const r = await fetch("/api/app/orgs/" + o + "/members/" + inv.id + "/revoke", { method: "POST", headers: H });
+      await fetch("/preview/as/invited%40preview.test", { credentials: "same-origin" });
+      const back = await (await fetch("/api/app/me")).json();
+      return r.ok && back.email === "invited@preview.test"; })()`);
+    check("(setup) the Owner revoked the Member invitation while the page still showed it", revoked === true);
+    await js_(`document.querySelector('[aria-label="Synthetic CRO (preview) 초대 수락"]').click()`);
+    check("welcome: a refused acceptance says why, offers 다시 시도 and shows no success",
+      await until(`!!document.querySelector('[data-accept-error]') && document.querySelector('[aria-label="Synthetic CRO (preview) 초대 수락"]').textContent.includes("다시 시도")`) &&
+      !(await js_(has("수락 완료"))) && !(await js_(`!!document.querySelector('nav[aria-label="주 탐색"]')`)));
+    await shot("H07-welcome-refused");
+    await js_(`document.querySelector('[aria-label="Second CRO (preview) 초대 수락"]').click()`);
+    check("welcome: acceptance shows its progress and success", await until(has("수락 완료"), 4000));
+    check("welcome: after acceptance the accepted organization's workspace opens at the start page",
+      await until(`location.pathname === "/app-next/" && !!document.querySelector('nav[aria-label="주 탐색"]') && document.body.innerText.includes("Second CRO (preview)")`, 10000));
+    check("welcome: the new Owner gets administration, not clinical project access",
+      await until(has("조직 관리 권한은 임상 프로젝트 자료를 볼 수 있는 권한이 아닙니다.")) && !(await js_(`!!document.querySelector('nav a[href*="/app-next/p/"]')`)));
+    await shot("H08-after-acceptance");
+    await collect();
+  }
 
   // Components under the strict CSP (Stage A page kept as a regression check).
   await go(BASE + "/app-next/foundation");

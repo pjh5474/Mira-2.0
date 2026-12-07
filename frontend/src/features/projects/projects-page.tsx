@@ -2,7 +2,7 @@
 // see none: organization administration does not grant clinical access.
 import { Link } from "react-router";
 import { useOrg } from "@/app/org";
-import { PageHeader, legacyHref } from "@/components/page";
+import { PageHeader } from "@/components/page";
 import { EmptyState, Loading, StatusBadge } from "@/components/status";
 import { ROLE, TERMS } from "@/lib/presentation";
 
@@ -24,7 +24,7 @@ export function ProjectsPage() {
             </tr></thead>
             <tbody>{projects.map((p) => (
               <tr key={p.id} className="border-b hover:bg-accent/60">
-                <td className="h-row py-1.5 pr-3 font-medium"><a className="hover:underline" href={legacyHref(`/p/${p.id}/overview`)}>{p.name}</a></td>
+                <td className="h-row py-1.5 pr-3 font-medium"><Link className="hover:underline" to={`/p/${p.id}/overview`}>{p.name}</Link></td>
                 <td className="h-row py-1.5 pr-3 text-muted-foreground">{p.protocol ?? "—"}</td>
                 <td className="h-row py-1.5 pr-3">{ROLE[p.role] ?? p.role}</td>
                 <td className="h-row py-1.5 pr-3"><span className="flex flex-wrap gap-1">

@@ -54,7 +54,7 @@ export function ProjectReviewQueue() {
   const latest = latestPerVersion(rs);
   return (
     <div className="flex h-full flex-col">
-      <PageHeader crumbs={[{ label: project?.name ?? "프로젝트", to: project?.actions?.includes("assistant.use") ? `/p/${projectId}/conversations` : undefined }, { label: "검토" }]}
+      <PageHeader crumbs={[{ label: project?.name ?? "프로젝트", to: project ? `/p/${projectId}/overview` : undefined }, { label: "검토" }]}
         title="프로젝트 검토" meta={<span>{ABOUT}</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-6 px-6 py-5">

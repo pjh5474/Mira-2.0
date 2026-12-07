@@ -1,7 +1,7 @@
-// Page header with breadcrumbs (D1: project context is always visible), and the link to a screen still served by the existing /app.
+// Page header with breadcrumbs (D1: project context is always visible).
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface Crumb { label: string; to?: string }
@@ -33,13 +33,4 @@ export function PageHeader({ crumbs, title, meta, actions, className }: { crumbs
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </header>
   );
-}
-
-/**
- * Screens not yet migrated (Stage C order) stay in the existing /app; navigation opens them there, marked as such. Same origin and the same
- * Access session; the remembered organization is shared.
- */
-export const legacyHref = (hashPath: string) => "/app#" + hashPath;
-export function LegacyMark() {
-  return <ExternalLink aria-label="기존 화면에서 열림" className="ml-auto size-3.5 shrink-0 opacity-60" />;
 }

@@ -88,7 +88,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
   const site = doc?.site_id ? overview.data?.sites.find((s) => s.id === doc.site_id) : undefined;
   const title = doc?.title ?? v?.name ?? "문서";
   const crumbs: Crumb[] = [
-    { label: project?.name ?? "프로젝트", to: project && actions.includes("assistant.use") ? `/p/${projectId}/conversations` : undefined },
+    { label: project?.name ?? "프로젝트", to: project ? `/p/${projectId}/overview` : undefined },
     fromConversation && project ? { label: "대화", to: `/p/${projectId}/conversations/${fromConversation}` } : { label: "문서", to: project ? `/p/${projectId}/documents` : undefined },
     { label: doc?.version.seq ? `v${doc.version.seq}` : "버전" }
   ];

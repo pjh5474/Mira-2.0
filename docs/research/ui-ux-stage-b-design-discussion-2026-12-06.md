@@ -375,3 +375,59 @@ Local, branch `slice-2`, developer verified only; not deployed. As built: [Produ
 **Verification (developer, 2026-12-07).** `app:browser-check` 208/208: 58 new checks after the Increment 3–4 checks (they change memberships, sites and access): Owner without project membership (members, separation statement, refused project team, workspace without the created project), project creation with no preselected PM, invitation with Member preselected, invalid-email refusal, invitation and revocation, Admin not offered Owner changes, team table distinctions, add, role change (no preselected role) and project removal, the only-PM refusal, site registration, assignment and unassignment, blinding grant and revocation by the authority and not for oneself, CRA without management, a Member refused administration, the institution directory, organization removal refused for the only PM, removal and restoration without project roles (server-verified), usage wording and unknown spend (a substituted response with unknown runs and an incomplete report), audit wording, codes and withheld targets, and 390 px layouts. One earlier check (legacy entries are marked) now looks inside a project, where 개요 is the remaining legacy entry. `test:product` 62/62, `test:shim` 94/94, `test:unit` 51/51, Worker and frontend type checks, `npm run check`, and dry runs: `ASSETS` only for `dev`; `company-dev` none.
 
 **Paused** before Increment 7 (invitation acceptance and remaining screens), which needs the owner's go-ahead.
+
+## Increment 6 acceptance and Increment 7 authorization (owner, 2026-12-07)
+
+The owner accepted Increment 6 (`d192ec5`) on the reported developer verification, with its decisions and limitations: document-level applicability wording; explicit role and PM selection without unsafe defaults; Member as the default invitation role; organization roles, project roles, site assignments and blinding authorities kept separate; API-only administrative capabilities left API-only; unknown cost never shown as zero; project identifiers where names are not authorized; the existing audit and usage coverage limits. No stabilization cycle. Increment 7, the final planned migration increment (project overview, invitation and onboarding, remaining legacy dependencies), was authorized with the same restrictions; `/app` stays until a separate retirement decision.
+
+## Increment 7 as implemented (2026-12-07)
+
+Local, branch `slice-2`, developer verified only; not deployed. Screenshots H01–H08 on the [review page](ui-ux-design-discussion-2026-12-06/index.html#stage-c-7).
+
+**Scope.** Frontend only: no Worker, API, store, schema, permission, invitation-semantics or configuration change.
+
+**Functional parity with `/app`:**
+
+| Legacy interaction | `/app-next` |
+|---|---|
+| Project header (name, role, protocol, blinded, restricted) and tabs | `/p/:projectId/overview` (also `/p/:projectId`): header with protocol, role, blinded and site-restriction labels; 바로 가기 to 대화 (with `assistant.use`), 문서, 검토, 팀·기관 |
+| 요약: document, draft and own-conversation counts; site and team counts | The same counts beside each destination, from the lists those screens use |
+| 내 권한: raw action codes | 할 수 있는 일 in user wording (code as tooltip), with role, assigned sites and, on blinded projects, unblinded access and authority |
+| 확인이 필요한 초안 (from the document list's recorded assessment) | Same source; each opens its exact version; states that drafts without a recorded assessment are not listed and absence is not a pass |
+| — | 진행 중인 공식 검토 (up to five open requests, mine to decide first) from the existing project review queue; **Mira와 새 대화** in the header (`assistant.use`) |
+| Welcome gate (`gate`, `invitationsView`): account, invitation cards with role note and validity, accept with progress / done / retry, no-invitation steps with 새로 고침, sign-in and workspace errors with retry, Access logout | Same, full page without the shell (`app/welcome.tsx`, rendered by `OrgProvider` when there is no organization workspace); role notes rewritten to the actual permissions (legacy Admin note omitted usage, audit and knowledge; Owner note omitted unblinding delegation); a refused acceptance names the server's reasons (expired, revoked, used); after acceptance the accepted organization is remembered and its workspace opens at the start page (a fresh load, as `boot()`) |
+| Workspace failure with invitations waiting → gate | Same rule |
+
+**Decisions taken in implementation (for owner review):**
+- **Overview content is the legacy content plus the existing project review queue.** No new reads beyond lists already used by other screens; no conversation detail, draft text, content download or audited view is requested (browser-checked).
+- **Legacy-link mechanism removed.** No navigation entry leads to `/app` any more (`legacyHref` / `LegacyMark` deleted); project names in breadcrumbs, the projects page, My Workspace's project list and the collapsed project picker (for roles without Mira) open the React overview.
+- **Acceptance navigation.** A full reload to `/app-next/` after the 650 ms success state, mirroring `/app`, so the remembered organization and every query start from the new membership.
+- **Role explanations** state organization permissions and that project documents and conversations need project membership; a closing note on the invitation page says joining does not grant project access.
+
+**Deviations and unsupported interactions:** none of the legacy interactions is missing. The legacy overview showed raw permission codes; the new one shows user wording.
+
+**Verification (developer, 2026-12-07).** `app:browser-check` 232/232: the overview for CRA (role, site, attention draft at its exact version, open review, destinations, no detail or audited reads, no invented metrics or placeholders), the new-conversation action, PM on the blinded project (blinding status and authority, unblinded-only material neither listed nor counted), Reviewer/QA, the Owner refused, 390 px; the welcome gate without invitation (full page, account, Access logout, refresh), the unchanged `/app` gate, two invitations with roles, explanations and validity, 390 px, a real refusal (the Owner revoked the invitation after the page showed it: the reason, 다시 시도, no success, no workspace), acceptance (progress, success, the accepted organization's workspace at the start page) and the new Owner without clinical access; Studio's script, stylesheet and policy, and its token-only API (401); and "no navigation entry leads to `/app`", replacing the earlier "legacy entries are marked" check. The 208 earlier checks pass unchanged. `test:product` 62/62, `test:shim` 94/94, `test:unit` 51/51, type checks, `npm run check`, dry runs (`ASSETS` only for `dev`).
+
+## Frontend migration completion report (Stage D preparation, 2026-12-07)
+
+**Migrated Product screens (all in `/app-next`, React):** 내 업무 `/`; 검토 요청 `/reviews`; 내 대화 `/conversations`; 새 대화 `/conversations/new`; 전체 프로젝트 `/projects`; 회사 지식 `/knowledge`; project 개요 `/p/:p/overview` (and `/p/:p`), 대화 `/p/:p/conversations[/:c]`, 문서 `/p/:p/documents`, Document & Review Workspace `/p/:p/d/:v`, 검토 `/p/:p/reviews`, 팀·기관 `/p/:p/team`; 구성원 `/admin/members`; 사용량 `/admin/usage`; 감사 기록 `/admin/audit`; 기관 목록 `/institutions`; the welcome gate (invitation acceptance, no organization); `/c/:c` redirect; `/foundation` (component and CSP check, not a Product screen).
+
+**Remaining legacy dependencies:** none for supported Product workflows; no React navigation leads to `/app`. `/app` itself remains served unchanged and is still the Product entry wherever `/app-next` is not deployed (every deployed environment today). Its retirement is a separate decision.
+
+**Existing API-only capabilities (no UI in either frontend):** unblinding-authority delegation (Owner); project-level usage and audit (`projects/<p>/usage`, `projects/<p>/audit`); organization export (`GET export`). Platform-operator routes (organization and institution creation with the admin token) are not Product UI.
+
+**Unimplemented future Product features (not shown anywhere):** Judge findings, finding decisions, revision, version comparison, re-review and release; IRB Watch; Monitoring Companion (Contact Log, Tasks and Issues, monitoring preparation, timeline); enterprise connectivity (NAS, email, EDC); dark mode and theme switching.
+
+**Mira Studio (independent, unchanged):** `/` (page), `/studio.js`, `/studio.css`, `/api/studio/*` (Studio token only), admin `/api/*` (admin token only). Not part of the migration.
+
+**Known limitations:** [limitations](../limitations.md#product-frontend-react-foundation-ui-ux-branch-2026-12-06-on-slice-2-since-2026-12-07) (entry bundle 636 kB; light mode only; extracted-text draft view; audit 200 newest; identifiers where names are not authorized; attention lists only from recorded assessments; review and home coverage limits).
+
+**Outstanding independent verification (Stage D):**
+- Independent review of increments 3–7 and of the integration merge `a1b92aa` (only increments 1–2 were independently reviewed).
+- Blinded-draft browser verification (no blinded-draft fixture exists).
+- Accessibility beyond the checks run (no screen-reader or keyboard-only audit), and browsers other than headless Chrome.
+- The full Worker with the `ASSETS` binding under `wrangler dev` or a Cloudflare runtime; the frontend has only run against the local preview with stubbed Think and Writer, so no live Product model output has been seen through it.
+
+**Company deployment prerequisites (each separately authorized):** owner acceptance of Stage D; [deployment checklist §C.5](../deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized): add `/app-next` and `/app-next/*` to the "Mira Company Dev" Access application (same AUD) and verify unauthenticated redirects including case, slash, query and encoded-slash variants; only then add `assets` to `env.company-dev`; confirm headers and CSP on `/app-next/`; deploy as a Worker-only update and repeat the C.4 step 6 checks; later, a decision on the default entry and `/app` retirement.
+
+**Paused** before Stage D, which needs the owner's authorization.

@@ -42,7 +42,7 @@ export function TeamPage() {
   const o = q.isError ? undefined : q.data;
   const actions = o?.me.actions ?? [];
   const can = (a: string) => actions.includes(a);
-  const crumbs: Crumb[] = [{ label: o?.project.name ?? "프로젝트", to: o && can("assistant.use") ? `/p/${projectId}/conversations` : undefined }, { label: "팀·기관" }];
+  const crumbs: Crumb[] = [{ label: o?.project.name ?? "프로젝트", to: o ? `/p/${projectId}/overview` : undefined }, { label: "팀·기관" }];
   const myId = me.user?.id;
   return (
     <div className="flex h-full flex-col">
