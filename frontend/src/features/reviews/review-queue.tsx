@@ -3,6 +3,7 @@
 import { Link, useParams } from "react-router";
 import type { ReviewRequest } from "@/lib/contracts";
 import { useOrg } from "@/app/org";
+import { useCurrentData } from "@/app/query-client";
 import { PageHeader } from "@/components/page";
 import { ErrorMessage, Loading, Notice } from "@/components/status";
 import { latestPerVersion, toDecide, useMyReviews, useProjectReviews } from "./data";
@@ -18,7 +19,8 @@ export function ReviewQueue() {
   const projects = workspace?.projects ?? [];
   const approver = projects.some((p) => p.actions?.includes("draft.approve"));
   const name = (pid?: string) => projects.find((p) => p.id === pid)?.name;
-  const rs = q.data ?? [];
+  const data = useCurrentData(q); // SD-01: confirmed since this page opened
+  const rs = data ?? [];
   const decide = toDecide(rs);
   const mine = order(rs.filter((r) => r.mine));
   return (
@@ -26,7 +28,7 @@ export function ReviewQueue() {
       <PageHeader title="검토 요청" meta={<span>{ABOUT}</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-6 px-6 py-5">
-          {q.isError ? <ErrorMessage error={q.error} /> : !q.data ? <Loading /> : (
+          {q.isError ? <ErrorMessage error={q.error} /> : !data ? <Loading /> : (
             <>
               {approver || decide.length ? <ReviewSection id="decide" title="내 결정 필요" requests={decide} projectName={name}
                 description="내가 결정할 수 있는 열린 요청입니다 (요청자와 초안 작성자는 결정할 수 없습니다)." empty="지금 결정할 공식 검토가 없습니다." /> : null}
@@ -47,7 +49,8 @@ export function ProjectReviewQueue() {
   const { workspace } = useOrg();
   const project = workspace?.projects.find((p) => p.id === projectId);
   const q = useProjectReviews(projectId);
-  const rs = q.data ?? [];
+  const data = useCurrentData(q); // SD-01: confirmed since this page opened
+  const rs = data ?? [];
   const decide = toDecide(rs);
   const mine = order(rs.filter((r) => r.mine));
   const others = order(rs.filter((r) => !r.mine && !(r.status === "open" && r.canDecide)));
@@ -58,7 +61,7 @@ export function ProjectReviewQueue() {
         title="프로젝트 검토" meta={<span>{ABOUT}</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-6 px-6 py-5">
-          {q.isError ? <ErrorMessage error={q.error} /> : !q.data ? <Loading /> : (
+          {q.isError ? <ErrorMessage error={q.error} /> : !data ? <Loading /> : (
             <>
               {project?.actions?.includes("draft.approve") || decide.length
                 ? <ReviewSection id="decide" title="내 결정 필요" requests={decide} empty="지금 결정할 공식 검토가 없습니다." /> : null}

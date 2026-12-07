@@ -24,3 +24,13 @@ export const orgKey = (orgId: string, ...rest: unknown[]) => ["org", orgId, ...r
 export function useServerData<T>(q: UseQueryResult<T>): T | undefined {
   return q.isError ? undefined : q.data;
 }
+
+/**
+ * SD-01: data confirmed by the server since this page opened. A page that shows protected content (a draft, its metadata, a conversation,
+ * draft titles in lists) renders nothing of it on entry (Back, a link, a restored route) until its own request has returned after mount: data
+ * cached from an earlier visit is never shown while current access is unresolved, and none once that request failed. Only for enabled
+ * queries (a disabled query never confirms).
+ */
+export function useCurrentData<T>(q: UseQueryResult<T>): T | undefined {
+  return q.isError || !q.isFetchedAfterMount ? undefined : q.data;
+}

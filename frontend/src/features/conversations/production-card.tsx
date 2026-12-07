@@ -17,6 +17,7 @@ import { ErrorMessage, Notice, StatusBadge, TechnicalDetail } from "@/components
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useProjectOverview } from "@/features/documents/data";
 import { useAbortProduction, useStartProduction } from "./data";
 
 function Steps({ s }: { s: ProductionPresented }) {
@@ -90,17 +91,38 @@ function Conditions({ c, sources }: { c: ExecutionContract; sources: Conversatio
   );
 }
 
-function Approval({ p, exec, conversationId, s, sources, controlsId }: { p: Proposal; exec: Execution | null; conversationId: string; s: ProductionPresented; sources: ConversationSource[]; controlsId: string }) {
-  const [approved, setApproved] = useState(false);
-  const [paid, setPaid] = useState(false);
+/**
+ * SD-02: what a confirmation belongs to. The approval and the separate paid-execution consent are recorded for one exact proposal (id and
+ * digest), execution contract (digest) and retry target; when any of them changes, both confirmations no longer apply (derived during
+ * render, so the start button is unavailable in the same render that shows the new conditions).
+ */
+const consentIdentity = (p: Proposal, contractSha256: string, retryFrom: string | undefined) =>
+  JSON.stringify([p.proposalId ?? p.runId, p.sha256, contractSha256, retryFrom ?? null]);
+
+function Approval({ p, exec, conversationId, s, sources, controlsId, canExecute, permission }: { p: Proposal; exec: Execution | null; conversationId: string;
+  s: ProductionPresented; sources: ConversationSource[]; controlsId: string; canExecute: boolean; permission: "checking" | "denied" | "unknown" | "allowed" }) {
+  const [consent, setConsent] = useState<{ identity: string; approved: boolean; paid: boolean } | null>(null);
   const start = useStartProduction(conversationId);
   if (!exec) return <Notice tone="warning">실행 조건을 아직 받지 못했습니다. 잠시 뒤 다시 확인하세요.</Notice>;
   if ("unavailable" in exec) return <Notice tone="danger" title="실행 조건을 확인할 수 없어 실행할 수 없습니다.">
     <TechnicalDetail summary="서버 응답">{exec.unavailable}</TechnicalDetail></Notice>;
   const c = exec.contract;
   const needsPaid = !c.simulated;
-  const ready = approved && (!needsPaid || paid) && !start.isPending;
+  const retryFrom = s.retry && p.productionRunId ? p.productionRunId : undefined;
+  const identity = consentIdentity(p, exec.sha256, retryFrom);
+  const mine = consent?.identity === identity ? consent : null;
+  const approved = !!mine?.approved;
+  const paid = !!mine?.paid;
+  const set = (k: "approved" | "paid", v: boolean) => setConsent({ identity, approved: k === "approved" ? v : approved, paid: k === "paid" ? v : paid });
+  const ready = canExecute && approved && (!needsPaid || paid) && !start.isPending;
   const stale = start.error instanceof ApiError && start.error.status === 409;
+  const submit = () => {
+    // The digests sent are the ones on screen now, and the confirmations must belong to exactly them.
+    if (!ready || consent?.identity !== identity) return;
+    start.mutate({ proposalId: p.proposalId ?? p.runId, sha256: p.sha256, confirmPaid: needsPaid && paid, contractSha256: exec.sha256, ...(retryFrom ? { retryFrom } : {}) },
+      // A refused start keeps no confirmation: the person confirms again against what is shown after the refusal (a 409 refreshes it).
+      { onError: () => setConsent(null) });
+  };
   return (
     <div className="space-y-3">
       <section aria-label={TERMS.executionContract} className="rounded-md border px-3 py-1">
@@ -116,30 +138,35 @@ function Approval({ p, exec, conversationId, s, sources, controlsId }: { p: Prop
         </dl>
         <pre className="mt-2 max-h-72 overflow-auto rounded-sm bg-muted p-2 font-mono text-[11px] leading-snug whitespace-pre-wrap">{JSON.stringify(c, null, 2)}</pre>
       </TechnicalDetail>
-      <div id={controlsId} className="scroll-mt-4 space-y-2">
+      {!canExecute ? (
+        <div data-execution-not-permitted={permission}><Notice tone={permission === "checking" ? "info" : "warning"}>
+          {permission === "checking" ? "현재 프로젝트 권한을 확인하는 중입니다. 확인되기 전에는 실행을 승인할 수 없습니다."
+            : permission === "unknown" ? "현재 프로젝트 권한을 확인할 수 없어 실행을 승인할 수 없습니다. 새로 고친 뒤 다시 확인하세요."
+            : "현재 프로젝트 역할로는 문서 작성 실행을 승인할 수 없습니다. 제안 내용과 실행 조건은 계속 볼 수 있습니다."}
+        </Notice></div>
+      ) : <div id={controlsId} className="scroll-mt-4 space-y-2">
         <label className="flex items-start gap-2.5">
-          <Checkbox className="mt-0.5" checked={approved} onCheckedChange={(v) => setApproved(!!v)} />
+          <Checkbox className="mt-0.5" checked={approved} onCheckedChange={(v) => set("approved", !!v)} />
           <span>제안 내용, 자료와 위 {TERMS.executionContract}을 검토했고 이 문서 작성 실행을 승인합니다.</span>
         </label>
         {needsPaid ? (
           <div className="rounded-md border border-status-warning-border bg-status-warning-subtle px-3 py-2">
             <label className="flex items-start gap-2.5">
-              <Checkbox className="mt-0.5" checked={paid} onCheckedChange={(v) => setPaid(!!v)} />
+              <Checkbox className="mt-0.5" checked={paid} onCheckedChange={(v) => set("paid", !!v)} />
               <span><b className="font-medium">{TERMS.paidConsent}:</b> 이 실행은 유료 모델을 사용하며 실행당 최대 {usd(c.limits.perRunUsd)}의 비용이 발생할 수 있음에 동의합니다.</span>
             </label>
             <p className="mt-1 pl-6.5 text-xs text-muted-foreground">이번 실행 예약 {usd(c.reservationUsd)} · 실행당 한도 {usd(c.limits.perRunUsd)} · 대화당 한도 {usd(c.limits.perCaseUsd)} · 모델 {c.model ?? "(표시 없음)"}</p>
           </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={!ready} onClick={() => start.mutate({ proposalId: p.proposalId ?? p.runId, sha256: p.sha256, confirmPaid: needsPaid && paid,
-            contractSha256: exec.sha256, ...(s.retry && p.productionRunId ? { retryFrom: p.productionRunId } : {}) })}>
+          <Button disabled={!ready} onClick={submit} data-consent-identity={identity}>
             {s.retry ? "다시 실행" : "작성 실행"}
           </Button>
           {needsPaid ? <StatusBadge value={{ label: `유료 실행 · ${c.model ?? "모델 표시 없음"}`, tone: "warning" }} /> : null}
           <span className="text-xs text-muted-foreground">승인은 위에 표시된 실행 조건에만 적용됩니다. 조건이 바뀌면 다시 승인해야 합니다.</span>
         </div>
         {start.isError ? <><ErrorMessage error={start.error} />{stale ? <p className="text-xs text-muted-foreground">화면의 실행 조건을 새로 불러왔습니다. 바뀐 조건을 확인한 뒤 다시 승인하세요.</p> : null}</> : null}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -149,6 +176,11 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
   const abort = useAbortProduction(conversationId);
   const { projectId = "" } = useParams();
   const { workspace } = useOrg();
+  // SD-04: starting and cancelling a Writer run both need the current project role's execution.approve (the server's check for
+  // conversations/<id>/production and runs/<id>/abort); the proposal stays readable with assistant.use. Unknown or failed is not permitted.
+  const ov = useProjectOverview(projectId);
+  const permission = ov.isError ? "unknown" as const : !ov.data ? "checking" as const : ov.data.me.actions.includes("execution.approve") ? "allowed" as const : "denied" as const;
+  const canExecute = permission === "allowed";
   // 확인 필요 only from a recorded assessment flag (the workspace's recent drafts); unknown is shown as nothing, never as a pass.
   const needsAttention = p.draft?.versionId ? workspace?.drafts.find((d) => d.version_id === p.draft!.versionId)?.needsAttention : undefined;
   const controlsId = useId();
@@ -186,16 +218,16 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
         <StatusBadge value={s} icon={s.stage === 3 && s.tone === "info" ? "spinner" : undefined} />
         {s.outcome === "draft" && needsAttention ? <StatusBadge value={{ label: "확인 필요", tone: "warning" }} /> : null}
         <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1"><Steps s={s} />
-          {s.awaitingApproval && p.execution && !("unavailable" in p.execution)
+          {s.awaitingApproval && canExecute && p.execution && !("unavailable" in p.execution)
             ? <Button variant="link" size="sm" className="ml-auto h-auto px-0" onClick={toControls}><ArrowDown />승인 항목으로 이동</Button> : null}</div>
       </header>
       <div className="space-y-3 px-4 py-3">
-        {s.awaitingApproval ? <>{proposalBody}<Approval p={p} exec={p.execution} conversationId={conversationId} s={s} sources={sources} controlsId={controlsId} /></> : (
+        {s.awaitingApproval ? <>{proposalBody}<Approval p={p} exec={p.execution} conversationId={conversationId} s={s} sources={sources} controlsId={controlsId} canExecute={canExecute} permission={permission} /></> : (
           <>
             {s.stage === 3 && s.tone === "info" ? (
               <div className="flex flex-wrap items-center gap-3">
                 <p>승인된 조건으로 문서를 작성하고 있습니다. 끝나면 이곳에 결과가 표시됩니다.</p>
-                {p.cancellable && p.productionRunId ? <CancelButton busy={abort.isPending} onConfirm={() => abort.mutate(p.productionRunId!)} /> : null}
+                {p.cancellable && p.productionRunId && canExecute ? <CancelButton busy={abort.isPending} onConfirm={() => abort.mutate(p.productionRunId!)} /> : null}
               </div>
             ) : null}
             {s.stage === 3 && s.tone === "warning" ? <Notice tone="warning">실행 상태를 확인할 수 없습니다. 비용 확인이 끝나기 전에는 결과를 표시하지 않습니다.</Notice> : null}

@@ -48,6 +48,11 @@ const router = createBrowserRouter([
   ] }
 ], { basename: import.meta.env.BASE_URL.replace(/\/$/, "") });
 
+// SD-01: a page restored from the browser's back/forward cache would show its last screen without any access check. The page is served
+// with no-store (normally not restorable); if a browser restores it anyway, it is hidden when left and loaded again (fresh checks) on return.
+window.addEventListener("pagehide", (e) => { if (e.persisted) document.documentElement.classList.add("mira-suspended"); });
+window.addEventListener("pageshow", (e) => { if (e.persisted) window.location.reload(); });
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {/* The page CSP (style-src 'self') blocks inline <style> elements; Base UI then relies on globals.css for the one rule it would inject. */}

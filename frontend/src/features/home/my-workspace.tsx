@@ -16,7 +16,8 @@ import { ArrowRight, BookOpen, ScrollText, Settings, Wallet } from "lucide-react
 import type { Presented } from "@/lib/presentation";
 import { ROLE, TERMS, dateTime, reviewStatus, shortDate } from "@/lib/presentation";
 import type { ReviewRequest, Workspace } from "@/lib/contracts";
-import { useOrg } from "@/app/org";
+import { useCurrentWorkspace, useOrg } from "@/app/org";
+import { useCurrentData } from "@/app/query-client";
 import { PageHeader } from "@/components/page";
 import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -82,11 +83,12 @@ const More = ({ to, children }: { to: string; children: ReactNode }) => (
 function Actions({ projectName }: { projectName: (id?: string) => string | undefined }) {
   const { workspace } = useOrg();
   const reviews = useMyReviews();
-  const items = reviews.data && workspace ? actionItems(reviews.data, workspace.drafts) : [];
+  const reviewsData = useCurrentData(reviews);
+  const items = reviewsData && workspace ? actionItems(reviewsData, workspace.drafts) : [];
   const site = useSiteLabels([...new Set(items.map((i) => i.projectId))]);
   return (
     <Section id="home-actions" title="확인할 일" action={<More to="/reviews">검토 요청 전체</More>}>
-      {reviews.isError ? <ErrorMessage error={reviews.error} /> : !reviews.data || !workspace ? <Loading /> : items.length ? (
+      {reviews.isError ? <ErrorMessage error={reviews.error} /> : !reviewsData || !workspace ? <Loading /> : items.length ? (
         <ul>{items.map((i) => {
           const s = site(i.projectId, i.versionId);
           return (
@@ -119,7 +121,7 @@ function ProjectReviewWork({ projects }: { projects: Workspace["projects"] }) {
   const name = (pid?: string) => projects.find((p) => p.id === pid)?.name;
   return (
     <div className="space-y-1.5">
-      {failed ? <ErrorMessage error={failed.error} /> : queues.some((q) => q.isPending) ? <Loading /> : (
+      {failed ? <ErrorMessage error={failed.error} /> : queues.some((q) => q.isPending || !q.isFetchedAfterMount) ? <Loading /> : (
         <ReviewSection id="home-project-reviews" title="내 프로젝트의 진행 중인 공식 검토" requests={open} projectName={projects.length > 1 ? name : undefined}
           description="내가 관리하는 프로젝트의 열린 요청입니다. 결정은 Reviewer/QA가 합니다." empty="진행 중인 공식 검토가 없습니다." />
       )}
@@ -195,6 +197,8 @@ function Administration() {
 /** / : 내 업무. */
 export function MyWorkspace() {
   const { workspace: ws, workspaceError, me } = useOrg();
+  // SD-01: drafts and conversations from an earlier visit are not shown until the workspace has been confirmed again since this page opened.
+  const current = useCurrentWorkspace();
   const { projects: assistantProjects, projectId, picker } = useProjectChoice();
   const projectName = (id?: string) => ws?.projects.find((p) => p.id === id)?.name;
   const coordinated = (ws?.projects ?? []).filter((p) => p.actions?.includes("project.members"));
@@ -203,7 +207,7 @@ export function MyWorkspace() {
       <PageHeader title="내 업무" meta={<span>{ws?.org?.name ? `${ws.org.name} · ` : ""}{me.user?.email}</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-7 px-6 py-5">
-          {workspaceError ? <ErrorMessage error={workspaceError} /> : !ws ? <Loading /> : (
+          {workspaceError ? <ErrorMessage error={workspaceError} /> : !ws || !current ? <Loading /> : (
             <>
               {assistantProjects.length ? (
                 <Section id="home-composer" title="Mira에게 요청">

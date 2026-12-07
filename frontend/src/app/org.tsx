@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, orgPath } from "@/lib/api";
 import type { Me, Workspace } from "@/lib/contracts";
-import { orgKey, useServerData } from "./query-client";
+import { orgKey, useCurrentData, useServerData } from "./query-client";
 
 interface OrgState { me: Me; orgId: string; workspace: Workspace | undefined; workspaceError: unknown; switchOrg: (id: string) => void; orgCan: (action: string) => boolean }
 const Ctx = createContext<OrgState | null>(null);
@@ -14,6 +14,12 @@ export function useOrg(): OrgState {
   const v = useContext(Ctx);
   if (!v) throw new Error("useOrg outside OrgProvider");
   return v;
+}
+
+/** SD-01: the workspace (recent drafts, conversations, sites) as confirmed since the calling page opened; undefined until then. */
+export function useCurrentWorkspace(): Workspace | undefined {
+  const { orgId } = useOrg();
+  return useCurrentData(useQuery({ queryKey: orgKey(orgId, "workspace"), queryFn: () => api<Workspace>(orgPath(orgId, "workspace")) }));
 }
 
 export function OrgProvider({ children, fallback }: { children: ReactNode; fallback: (s: { loading: boolean; error?: unknown; me?: Me; workspaceError?: unknown }) => ReactNode }) {

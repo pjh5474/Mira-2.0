@@ -9,6 +9,7 @@ import type { ProjectDocument, ProjectOverview } from "@/lib/contracts";
 import { contentHref } from "@/lib/api";
 import { ROLE, TERMS, dateTime, documentKind, documentScope, fileSize, shortDate } from "@/lib/presentation";
 import { useOrg } from "@/app/org";
+import { useCurrentData } from "@/app/query-client";
 import { PageHeader, type Crumb } from "@/components/page";
 import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge } from "@/components/status";
 import { FileField, fileProblem } from "@/components/file-field";
@@ -39,7 +40,7 @@ export function ProjectDocumentsPage() {
   const [registered, setRegistered] = useState<string | null>(null);
 
   const o = overview.isError ? undefined : overview.data;
-  const docs = documents.isError ? undefined : documents.data;
+  const docs = useCurrentData(documents); // SD-01: confirmed since this page opened
   const actions = o?.me.actions ?? [];
   const crumbs: Crumb[] = [
     { label: o?.project.name ?? "프로젝트", to: o ? `/p/${projectId}/overview` : undefined },

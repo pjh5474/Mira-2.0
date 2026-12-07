@@ -8,6 +8,7 @@ import { Link, useParams } from "react-router";
 import { ChevronRight, ClipboardCheck, FileText, MessageSquare, Plus, Users } from "lucide-react";
 import { PROJECT_ACTION, ROLE, TERMS, dateTime } from "@/lib/presentation";
 import { useOrg } from "@/app/org";
+import { useCurrentData } from "@/app/query-client";
 import { PageHeader } from "@/components/page";
 import { EmptyState, ErrorMessage, Loading, StatusBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -59,10 +60,11 @@ export function ProjectOverviewPage() {
   );
   if (!o) return <Loading what="프로젝트를 불러오는 중" />;
 
-  const list = docs.isError ? undefined : docs.data;
+  // SD-01: draft titles and review entries only once confirmed since this page opened.
+  const list = useCurrentData(docs);
   const drafts = (list ?? []).filter((d) => d.kind === "draft");
   const attention = drafts.filter((d) => d.assessment?.needsAttention === true);
-  const requests = reviews.isError ? undefined : reviews.data;
+  const requests = useCurrentData(reviews);
   const open = (requests ?? []).filter((q) => q.status === "open");
   const mine = requests ? toDecide(requests) : [];
   const openShown = [...mine, ...open.filter((q) => !q.canDecide)].slice(0, OPEN_SHOWN);

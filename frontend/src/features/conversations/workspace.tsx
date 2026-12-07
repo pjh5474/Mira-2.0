@@ -2,7 +2,7 @@
 // (primary), and a collapsible context panel. Conversations are project-scoped: inside a project the project is inherited; from the global
 // entries the user chooses one. Starting means describing the task; documents are optional.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
+import { Link, NavLink, Navigate, Outlet, useNavigate, useParams } from "react-router";
 import { List, Lock, MoreHorizontal, PanelRight, PanelRightClose, Plus } from "lucide-react";
 import type { ConversationSummary } from "@/lib/contracts";
 import { ApiError } from "@/lib/api";
@@ -10,6 +10,7 @@ import { LOCK_EXPLANATION, TERMS, presentError, productionState, shortDate, date
 import { cn } from "@/lib/utils";
 import { MEDIUM, ROOMY, SMALL, WIDE, useMedia } from "@/lib/use-media";
 import { useOrg } from "@/app/org";
+import { useCurrentData } from "@/app/query-client";
 import { PageHeader } from "@/components/page";
 import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge, TechnicalDetail } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -110,7 +111,8 @@ function ConversationPage({ id }: { id: string }) {
   const { projectId = "" } = useParams();
   const project = useProject(projectId);
   const q = useConversation(id);
-  const v = q.isError ? undefined : q.data;
+  // SD-01: a conversation cached from an earlier visit is not shown until the server has answered for it again since this page opened.
+  const v = useCurrentData(q);
   const wide = useMedia(WIDE);
   const roomyForComposer = useMedia(SMALL);
   // The conversation comes first (D2): the context panel starts open only where it leaves the thread a comfortable width.
@@ -158,6 +160,10 @@ function ConversationPage({ id }: { id: string }) {
     );
   }
   if (!v) return <div className="p-6"><Loading /></div>;
+  // SD-03: the project in the address is only a hint. The conversation's own project (from the server) decides the study context; under any
+  // other project nothing of the conversation is rendered (no thread, sources, proposals, breadcrumb or actions): the canonical address of
+  // the same conversation replaces this one, as /c/:conversationId does.
+  if (v.conversation.projectId !== projectId) return <Navigate replace to={`/p/${encodeURIComponent(v.conversation.projectId)}/conversations/${encodeURIComponent(id)}`} />;
   const pending = isPending(v);
   const showPanel = wide && panel;
   // On a small screen an execution approval needs the room: the composer stays one line until it is used (its text is kept).
@@ -287,7 +293,10 @@ export function NewInProject() {
 /** The projects where the user may use Mira (server permission flags); one chosen project scopes the new conversation. */
 export function useProjectChoice() {
   const projects = useAssistantProjects();
-  const [projectId, setProjectId] = useState<string | undefined>(projects.length === 1 ? projects[0]!.id : undefined);
+  const [chosen, setProjectId] = useState<string | undefined>(undefined);
+  // SD-05: derived on every render from the projects eligible now (the workspace may arrive after the first render, and access can change):
+  // a valid explicit choice is kept; with exactly one eligible project that project is used; a choice that is no longer eligible is dropped.
+  const projectId = chosen && projects.some((p) => p.id === chosen) ? chosen : projects.length === 1 ? projects[0]!.id : undefined;
   const picker = (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-muted-foreground" id="project-label">프로젝트</span>

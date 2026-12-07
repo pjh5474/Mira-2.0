@@ -146,3 +146,6 @@
   body { @apply bg-background text-foreground antialiased; font-size: var(--text-app); }
   html { @apply font-sans; }
 }
+
+/* SD-01: a page left for the back/forward cache is hidden until it is loaded again (main.tsx). */
+html.mira-suspended body { visibility: hidden; }
