@@ -123,10 +123,9 @@ Already present: the Worker `mira-dev`, R2 `mira-files-dev`, Durable Object migr
 
 This section turns §B into the exact first deployment for the code baseline `1406664`. It uses only `wrangler` and the existing configuration; there is no new tooling. `product-echo` serves the Product UI and API with every model execution disabled (Think off; Writer starts refused). That is enough for the owner to open Mira in the browser, bootstrap an organization, invite synthetic users, upload synthetic documents and create projects, sites and conversations. **Nothing here is authorized yet.**
 
-**Status (2026-12-07, deploy candidate `slice-2`).** Done: C.1 #4 (names approved), C.2 (configuration committed in `3e9ad3e`), the account and authentication selection (C.2a) and the company images (C.3, pinned in the block). Remaining before C.4:
+**Status (2026-12-07, deploy candidate `slice-2`).** Done: C.1 #4 (names approved), C.2 (configuration committed in `3e9ad3e`), the account and authentication selection (C.2a), the company images (C.3, pinned in the block), the R2 bucket (C.4 step 2) and the secret values (C.4 step 3, registered with the deploy). Remaining before C.4:
 - the hostname (deferred; `workers_dev` and `preview_urls` are off until it is decided);
-- Zero Trust and Access (C.1 #3), then `MIRA_ACCESS_TEAM_DOMAIN` and `MIRA_ACCESS_AUD` in the block;
-- the R2 bucket and the two secrets (C.4 steps 2–3).
+- Zero Trust and Access (C.1 #3), then `MIRA_ACCESS_TEAM_DOMAIN` and `MIRA_ACCESS_AUD` in the block.
 
 Each step is still separately authorized.
 
@@ -228,14 +227,34 @@ Push the three images to the company registry (the registry is per account), the
 The first deploy is therefore a direct `wrangler deploy` of the fail-closed block from C.2. There is no Product data yet, so no inventory is needed.
 
 1. **Gate (local):** `npm run typecheck`, `npm run test:product`, `npm run test:shim`, `npm run check` are green on the deploy commit. `git status` is clean.
-2. **Bucket:** `npx wrangler r2 bucket create mira-files-company-dev --profile company`. No public access, no custom domain.
-3. **Secrets:**
-   - generate two new random tokens (never the personal values) and store them only in owner-controlled local files that are separate from the personal ones, for example `runs/.company-dev-studio-token` and `runs/.company-dev-admin-token` (`runs/` is git-ignored; never overwrite `runs/.studio-token` or `runs/.admin-token`);
-   - then `npx wrangler secret put MIRA_API_TOKEN --env company-dev --profile company` and `npx wrangler secret put MIRA_STUDIO_TOKEN --env company-dev --profile company` (interactive prompt).
+2. **Bucket:** `npx wrangler r2 bucket create mira-files-company-dev --env company-dev --profile company`. No public access, no custom domain.
 
-   No gateway or model secrets are set for `product-echo`.
-4. **Dry run:** `npx wrangler deploy --dry-run --env company-dev --profile company --outdir .wrangler/dry-run-company`.
-5. **Deploy, with the container rollout** so that the image map is registered (no `--containers-rollout=none` on this first deploy): `npx wrangler deploy --env company-dev --profile company`. Record the `Current Version ID`.
+   **Done 2026-12-07.** The bucket is in the company account:
+   - location APAC (automatic hint), Standard storage class;
+   - 0 objects;
+   - r2.dev public access disabled, no custom domain;
+   - no CORS configuration;
+   - only Cloudflare's default lifecycle rule (abort incomplete multipart uploads after 7 days); none was added.
+
+   The existing binding `MIRA_FILES` → `mira-files-company-dev` already matches; the config was not changed.
+3. **Secrets.** Two bearer tokens, both required by `secrets.required` and by the code (`src/studio/auth.ts`):
+   - `MIRA_API_TOKEN`: the admin/operator token for admin, diagnostic and bootstrap routes. It is needed for the organization bootstrap (step 7).
+   - `MIRA_STUDIO_TOKEN`: the Studio token, for `/api/studio/*` only, including the status check in step 6. It must differ from the admin token, or Studio is disabled.
+
+   Both are needed for any deploy, echo included. Each is a new random 64-hex value, never the personal value. No Gateway or model secrets are set for `product-echo`.
+
+   **Prepared 2026-12-07.** The values are outside the repository, in `%USERPROFILE%\.mira\company-dev\`. Only the owner's Windows account can read the folder.
+   - `deploy-secrets.json` holds both values. It is JSON, so dotenv `$` expansion cannot apply.
+   - `admin-token` and `studio-token` each hold one value.
+   - Not in `runs/`: `runs/` is not git-ignored, and the personal `runs/.admin-token` and `runs/.studio-token` are tracked (§B.11).
+
+   **Registration happens with the first deploy, not before it.** `wrangler secret put` on a Worker that does not exist yet would create the Worker. Wrangler 4.168.0 also refuses a first deploy whose `secrets.required` are missing. So the secrets are uploaded in the same version as the code with `--secrets-file` (step 5).
+
+   Rules for the secrets file:
+   - no `MIRA_*` variable may be set in the deploying shell, because process values override file values;
+   - after the deploy, `wrangler secret list --env company-dev --profile company` must show both names as secrets.
+4. **Dry run:** `npx wrangler deploy --dry-run --env company-dev --profile company --secrets-file "%USERPROFILE%\.mira\company-dev\deploy-secrets.json" --outdir .wrangler/dry-run-company`. It passed on 2026-12-07: the values were shown as `(hidden)` and none was found in the output or in `.wrangler/`.
+5. **Deploy, with the container rollout** so that the image map is registered (no `--containers-rollout=none` on this first deploy): `npx wrangler deploy --env company-dev --profile company --secrets-file "%USERPROFILE%\.mira\company-dev\deploy-secrets.json"`. Record the `Current Version ID`. Later deploys need no secrets file, because existing secrets are kept.
 6. **Verify** (`<host>` = `mira-company-dev.<company subdomain>.workers.dev`):
    - `npx wrangler deployments status --env company-dev --profile company --json` shows one version at 100%, equal to step 5.
    - `GET https://<host>/api/studio/status` with the company Studio token reports runtime `echo`, paid execution `false`, Think off, execution policy `legacy`, `snapshotSeeding: false`, Product isolation level ≥ 2, and the Worker version from step 5.
