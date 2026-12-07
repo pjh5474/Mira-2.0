@@ -9,7 +9,23 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
-### Stage D correction pass and evaluation-first roadmap (2026-12-07, latest; paused for independent verification)
+### Stage D closure decisions (2026-12-07, latest; paused for focused verification)
+
+- **Closure verification** of `fe3084c` (Codex, [kept unchanged](reviews/2026-12-07-stage-d-closure-verification.md)): NO-GO with residuals. SD-03 and SD-04 are closed; SD-01, SD-02, SD-05, SD-V01 and OWN-01 are partially closed.
+- **Owner decisions:** [ADR-73](decisions.md#adr-73-stage-d-closure-proportionate-acceptance-accepted-residuals-and-the-synthetic-pilot-pdf-copy-exception-owner-decisions-2026-12-07). Acceptance is proportionate to real CRA workflows, frequency, impact and security risk.
+  - SD-01 and SD-V01: the in-session reauthorization residual is accepted for the synthetic pilot only.
+  - SD-02 and SD-05: one small correction each.
+  - OWN-01: the rendered PDF is an accepted synthetic-pilot document copy (an exception to ADR-62), audited as `draft.preview_pdf`.
+- **Corrections (developer verified):**
+  - consent is discarded for good on any identity change (A → B → A does not restore it);
+  - starting documents are dropped when the effective project changes;
+  - the PDF delivery has its own audit action, and the text view's detail says "extracted text view".
+- **Next:**
+  1. Focused verification limited to these corrections and the ADR-73 criteria.
+  2. Owner acceptance.
+  3. The ADR-72 sequence: company React deployment (with `/app-next` Access first), synthetic Echo acceptance, SIM-WREN.
+
+### Stage D correction pass and evaluation-first roadmap (2026-12-07; superseded by the closure decisions above)
 
 - **Reviews (kept unchanged):**
   - the [Stage D frontend acceptance review](reviews/2026-12-07-stage-d-independent-frontend-acceptance-review.md) (Codex) of `c0b013b`: NO-GO;

@@ -535,3 +535,20 @@ Browser transport: the developer run (Chrome, headless) completed. The independe
 5. The synthetic Echo smoke: signed-out denial, invited and project-scoped access, headers, legacy `/app`, Studio.
 
 These steps are listed in [checklist §C.5](../deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized).
+
+## Stage D closure decisions (owner, 2026-12-07)
+
+The [closure verification](../reviews/2026-12-07-stage-d-closure-verification.md) of `fe3084c` (Codex, kept unchanged) returned NO-GO with residuals. The owner's dispositions are [ADR-73](../decisions.md#adr-73-stage-d-closure-proportionate-acceptance-accepted-residuals-and-the-synthetic-pilot-pdf-copy-exception-owner-decisions-2026-12-07): proportionate acceptance, not a claim that every finding is fixed.
+
+| Item | Review | Disposition | Change |
+|---|---|---|---|
+| SD-01 | Partially closed: content visible during a focus recheck; cached conversation-list title on Back | Residual accepted for the synthetic pilot | None (documented in limitations) |
+| SD-02 | Partially closed: A → B → A restored consent | Corrected | `production-card.tsx`: a stale confirmation is dropped while rendering, for good |
+| SD-03, SD-04 | Closed | — | — |
+| SD-05 | Partially closed: an old project's attachment sent under a new project | Corrected | `workspace.tsx` `Starter`: starting documents are reset when the effective project changes |
+| SD-06 | Accepted deferral | — | — |
+| SD-V01 | Partially closed (SD-01 residual) | Core accepted; residual deferred with SD-01 | None |
+| OWN-01 | Partially closed: saveable PDF for reviewers without export; audit said "text view" | Synthetic-pilot PDF-copy exception to ADR-62 | `issue(…, "pdf")` audits `draft.preview_pdf` (초안 PDF 사본 제공); the text view's detail says "extracted text view" |
+
+Focused checks added (`app:browser-check` 294/294, `test:product` 63/63): the A → B → A consent sequence; an attachment chosen in SYN-101, dropped on switching to SYN-202, with the conversation created in SYN-202 without it; `test:product` OWN-01 asserts the PDF action and that no text-view event is recorded for it.
+
