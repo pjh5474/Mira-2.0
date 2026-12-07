@@ -21,6 +21,7 @@ This section is the starting point for the next session. On 2026-12-07 the owner
   - tokens: `/` (Studio page) 200; Studio status only with the Studio token; admin inventory only with the admin token.
   - Not observable without sign-in (Access answers first): the Worker's `/app-next` → `/app` 301 and the `/app` response headers; both are covered by the local checks (`app:browser-check` 297/297) and are owner browser checks below.
 - **Owner checks (browser, behind Access):** `/app/` and a deep link load after sign-in and survive a reload; an old `/app-next/…` bookmark lands on the same `/app/…` page; the `/app` CSP in DevTools is the base policy plus `font-src 'self'` and `frame-src blob:`; Studio at `/` still works. After that confirmation the React migration and legacy retirement are complete.
+- **SIM-WREN setup guide (2026-12-07):** [owner steps in the deployed Product](experiments/sim-wren-setup-guide.md) (members, project, sites, the registration matrix, Echo acceptance and live prerequisites). Nothing in it has been performed.
 - **Next (owner priority):** SIM-WREN project and document setup; synthetic Echo workflow acceptance; separately authorized live-model configuration and execution; the practical document-quality comparison; then the evidence-based choice of the next capability. Judge, revision, release and project continuity stay conditional on the evaluation.
 
 ### One Product frontend at `/app` (2026-12-07; deployed, see above)
