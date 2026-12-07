@@ -292,6 +292,20 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
    - `POST /api/admin/product/orgs {"name","ownerEmail"}` with the owner's Access email.
 
    The OrganizationStore SQLite schema (to v7, `SCHEMA_VERSION` in `src/product/organization.ts` on `slice-2`) migrates itself on first use; there is no manual database step.
+
+   **Done 2026-12-07 on version `a6911ea5`** (before it, the owner's Access sign-in showed "no invitation").
+   - **Institutions** (from `evals/sim-wren/README.md` §3; the city comes from the fixture definitions, hence `KR`):
+     - Hanbit University Hospital (`inst-5c953d69-c756-42a6-b0e3-bcea71d0321b`);
+     - Gaon Medical Center (`inst-94d38034-bb06-4bbf-af67-466eceaac139`).
+
+     The route has no duplicate check, so do not post them again.
+   - **Organization:** "Miraculus" (`o-f5ff7605-420b-4f7b-9b44-14dcbbdf0d5d`), with one owner invitation (`i-1e90cede-3c74-412e-8da6-d7381e7bdb83`) for the owner's Access email.
+   - **Inventory afterwards:** complete, 1 organization, 0 cases, persisted OrganizationStore schema **7**.
+   - **Not visible to the admin API:** there is no admin read route for institutions or invitations. The owner's view (`/api/app/me`, the institutions page) is the check.
+   - **Further members:** the owner invites them in the app (`org.members`); the platform route creates only the owner invitation. Each invited email must also be in the Access policy.
+   - **Rollback floor now applies (ADR-62/63):**
+     - never deploy or roll back to code below Product isolation 2 or below OrganizationStore schema 7;
+     - `wrangler rollback` and the dashboard do not check this.
 8. **Owner (browser):**
    - sign in at `/app`, accept the owner invitation, invite synthetic members, and create a project with a PM;
    - the PM creates sites and assignments;

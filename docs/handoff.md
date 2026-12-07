@@ -9,7 +9,14 @@ This section is the starting point for the next session. Everything below it is 
 - **Execution:** echo, paid off, Think off, policy `legacy`, Product isolation 2.
 - **Access:** team `mira-team-domain.cloudflareaccess.com`, application "Mira Company Dev". It covers `/app`, `/app/*`, `/api/app` and `/api/app/*`, with one-time PIN sign-in and the policy "Mira Test Users".
 - **Accounts:** every environment pins its own account in `wrangler.jsonc`; company commands use `--env company-dev --profile company`.
-- **Not done yet:** owner browser sign-in, organization bootstrap (Action F, not authorized) and any live, Judge or SIM-WREN step.
+- **Bootstrap (Action F, 2026-12-07):**
+  - the owner's Access sign-in worked;
+  - created the synthetic institutions Hanbit University Hospital and Gaon Medical Center (KR), and the organization "Miraculus" (`o-f5ff7605…`) with its owner invitation;
+  - persisted schema 7, so the rollback floor now applies (checklist C.4 step 7).
+- **Not done yet:**
+  - owner acceptance of the invitation;
+  - the project, members, sites and synthetic documents (through the Product workflow);
+  - any live, Judge or SIM-WREN step.
 
 ### Repository and runtime
 
