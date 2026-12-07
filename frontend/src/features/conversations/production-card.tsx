@@ -94,7 +94,8 @@ function Conditions({ c, sources }: { c: ExecutionContract; sources: Conversatio
 /**
  * SD-02: what a confirmation belongs to. The approval and the separate paid-execution consent are recorded for one exact proposal (id and
  * digest), execution contract (digest) and retry target; when any of them changes, both confirmations no longer apply (derived during
- * render, so the start button is unavailable in the same render that shows the new conditions).
+ * render, so the start button is unavailable in the same render that shows the new conditions). A confirmation is discarded for good when the
+ * identity changes (closure review: A → B → A must not bring back A's confirmation).
  */
 const consentIdentity = (p: Proposal, contractSha256: string, retryFrom: string | undefined) =>
   JSON.stringify([p.proposalId ?? p.runId, p.sha256, contractSha256, retryFrom ?? null]);
@@ -103,6 +104,9 @@ function Approval({ p, exec, conversationId, s, sources, controlsId, canExecute,
   s: ProductionPresented; sources: ConversationSource[]; controlsId: string; canExecute: boolean; permission: "checking" | "denied" | "unknown" | "allowed" }) {
   const [consent, setConsent] = useState<{ identity: string; approved: boolean; paid: boolean } | null>(null);
   const start = useStartProduction(conversationId);
+  const current = exec && !("unavailable" in exec) ? consentIdentity(p, exec.sha256, s.retry && p.productionRunId ? p.productionRunId : undefined) : null;
+  // Adjusting state while rendering (React's documented pattern): the stale confirmation is dropped before anything is committed.
+  if (consent && consent.identity !== current) setConsent(null);
   if (!exec) return <Notice tone="warning">실행 조건을 아직 받지 못했습니다. 잠시 뒤 다시 확인하세요.</Notice>;
   if ("unavailable" in exec) return <Notice tone="danger" title="실행 조건을 확인할 수 없어 실행할 수 없습니다.">
     <TechnicalDetail summary="서버 응답">{exec.unavailable}</TechnicalDetail></Notice>;

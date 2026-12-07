@@ -527,7 +527,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * Worker verified; it must still be the registered one. This is the linearization point of the response: a revocation committed before it
    * suppresses the response; one committed after it is after issuance (not withdrawn).
    */
-  async issue(actor: string, versionId: string, purpose: VersionPurpose, sha256: string) {
+  async issue(actor: string, versionId: string, purpose: VersionPurpose, sha256: string, form: "text" | "pdf" = "text") {
     const d = this.#versionAccess(actor, versionId, purpose);
     if (!d.ok) {
       const projectId = this.#projectOfVersion(versionId);
@@ -537,7 +537,9 @@ export class OrganizationStore extends DurableObject<Env> {
     const { r, projectId } = d;
     if (r.version.sha256 !== sha256) return fail(409, "the version changed during the request");
     if (purpose === "export") this.#audit(actor, "draft.export", projectId, versionId, { note: "draft export for review issued; not approval, issuance or transmission", sha256 });
-    if (purpose === "review") this.#audit(actor, "draft.review_view", projectId, versionId, { note: "read-only text view; no editable bytes" });
+    // ADR-73: the rendered PDF is a document copy (it can be saved and printed), recorded as its own action, distinct from the text view.
+    if (purpose === "review" && form === "pdf") this.#audit(actor, "draft.preview_pdf", projectId, versionId, { note: "rendered PDF copy of this exact version delivered (can be saved or printed); not the original DOCX", sha256 });
+    else if (purpose === "review") this.#audit(actor, "draft.review_view", projectId, versionId, { note: "extracted text view; no editable bytes" });
     if (r.doc.blinded && purpose !== "meta") this.#audit(actor, "blinded.read", projectId, versionId, { purpose });
     return { ok: true as const };
   }

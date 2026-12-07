@@ -198,7 +198,7 @@ const AUDIT: Record<string, string> = {
   "execution.approve": "문서 작성 실행 승인", "execution.admitted": "문서 작성 시작 허용", "execution.refused": "문서 작성 거부", "execution.abort": "문서 작성 중단",
   "execution.duplicate": "중복 실행 요청", "execution.confirmation_required": "실행 조건 재확인 요구",
   "writer.admit": "Writer 시작 확인", "writer.stage": "Writer 자료 준비", "writer.continue": "Writer 계속",
-  "draft.publish": "초안 생성", "draft.share": "초안 공유", "draft.review": "초안 검토 기록", "draft.content_review": "내용 검토 기록", "draft.review_view": "초안 본문 열람",
+  "draft.publish": "초안 생성", "draft.share": "초안 공유", "draft.review": "초안 검토 기록", "draft.content_review": "내용 검토 기록", "draft.review_view": "초안 본문 열람", "draft.preview_pdf": "초안 PDF 사본 제공",
   "draft.export": "초안 내보내기", "draft.export_attempt": "초안 내보내기 시도", "draft.export_denied": "초안 내보내기 거부", "draft.export_failed": "초안 내보내기 실패", "draft.approve": "초안 승인",
   "review.request": "공식 검토 요청", "review.approved": "공식 검토 승인", "review.changes_requested": "공식 검토 수정 요청", "review.withdrawn": "공식 검토 요청 철회",
   "blinded.read": "비눈가림 자료 열람", "blinded.access_authorized": "비눈가림 자료 접근 허용"

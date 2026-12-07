@@ -1946,15 +1946,18 @@ await test("OWN-01: a generated draft's rendering (the Writer run's LibreOffice 
   R2.set(key, { b: pdf, meta: { sourceSha256: version.sha256 } });
   const rec = writer.records.get(runId);
   rec.artifacts = rec.artifacts.map((a) => ({ ...a, previewKey: key, previewOfSha256: a.sha256 }));
-  const audits = () => raw("SELECT COUNT(*) AS n FROM audit WHERE action = 'draft.review_view' AND target = ?", d.versionId)[0].n;
-  const before = audits();
+  const audits = (action = "draft.preview_pdf") => raw("SELECT COUNT(*) AS n FROM audit WHERE action = ? AND target = ?", action, d.versionId)[0].n;
+  const before = audits(), textBefore = audits("draft.review_view");
   const ok = await preview(U.craA2);
   assert.equal(ok.status, 200, JSON.stringify(ok.data));
   assert.equal(ok.headers.get("content-type"), "application/pdf");
   assert.equal(ok.headers.get("x-mira-sha256"), version.sha256, "bound to this version's digest");
   assert.match(ok.headers.get("content-disposition") ?? "", /^inline;/);
   assert.equal(ok.headers.get("cache-control"), "no-store");
-  assert.equal(audits(), before + 1, "audited as the review view");
+  assert.equal(audits(), before + 1, "audited as a rendered PDF copy (ADR-73)");
+  assert.equal(audits("draft.review_view"), textBefore, "not recorded as an extracted-text view");
+  const rec1 = raw("SELECT detail FROM audit WHERE action = 'draft.preview_pdf' AND target = ? ORDER BY id DESC LIMIT 1", d.versionId)[0];
+  assert.match(String(rec1.detail), /PDF copy/);
   // Another site's CRA: not found (existence not revealed).
   assert.equal((await preview(U.craB)).status, 404);
   // A stored rendering that does not declare these bytes is refused, never shown.

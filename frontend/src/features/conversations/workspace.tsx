@@ -243,6 +243,10 @@ function ConversationMenu({ id, projectId }: { id: string; projectId: string }) 
 export function Starter({ projectId, projectPicker, compact }: { projectId: string | undefined; projectPicker?: ReactNode; compact?: boolean }) {
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<Picked[]>([]);
+  // SD-05 (closure): starting documents belong to the project they were chosen in; when the effective project changes (an explicit choice,
+  // or access removed so Home falls back to another project) they are dropped while rendering, before anything can be sent.
+  const [pickedFor, setPickedFor] = useState(projectId);
+  if (pickedFor !== projectId) { setPickedFor(projectId); setPicked([]); }
   const submission = useSubmission();
   const start = useStartConversation();
   const navigate = useNavigate();

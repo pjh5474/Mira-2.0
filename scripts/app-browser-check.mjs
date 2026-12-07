@@ -940,10 +940,12 @@ try {
     check("SD-02: both confirmations enable the start for the shown contract", await until(`!!document.querySelector('[data-consent-identity]') && !document.querySelector('[data-consent-identity]').disabled`));
     const identity0 = await js_(`document.querySelector('[data-consent-identity]').dataset.consentIdentity`);
     const changed = "e".repeat(64);
-    await js_(`(() => { const real = window.fetch; window.__realFetch = real; window.fetch = async (u, o) => { const r = await real(u, o);
+    const showChanged = () => js_(`(() => { const real = window.__realFetch ?? window.fetch; window.__realFetch = real; window.fetch = async (u, o) => { const r = await real(u, o);
       if (!(!o?.method || o.method === "GET") || !String(u).endsWith("/conversations/${paidId}")) return r;
       const v = await r.json(); for (const p of v.proposals ?? []) if (p.execution?.contract) { p.execution.contract.reservationUsd = 1.75; p.execution.sha256 = "${changed}"; }
       return new Response(JSON.stringify(v), { status: r.status, headers: { "content-type": "application/json" } }); }; return true; })()`);
+    const refresh = () => js_(`(window.dispatchEvent(new Event("visibilitychange")), true)`);
+    await showChanged();
     await watch(`(() => { const b = document.querySelector('[data-consent-identity]'); if (!b || b.dataset.consentIdentity === ${JSON.stringify(identity0)}) return false;
       return !b.disabled || [...document.querySelectorAll('[role="checkbox"]')].some((c) => c.getAttribute("aria-checked") === "true"); })()`);
     await js_(`(window.dispatchEvent(new Event("visibilitychange")), true)`); // the page's own refresh on returning to the tab (TanStack's focus listener)
@@ -952,6 +954,13 @@ try {
     check("SD-02: both confirmations are cleared and the start is unavailable", await js_(`document.querySelector('[data-consent-identity]').disabled &&
       ![...document.querySelectorAll('[role="checkbox"]')].some((c) => c.getAttribute("aria-checked") === "true")`));
     await shot("SD02-consent-cleared-on-change");
+    // Closure (A → B → A): the original contract is shown again; the confirmation given for it earlier does not come back.
+    await undelay(); await refresh();
+    const backToA = await until(`document.querySelector('[data-consent-identity]')?.dataset.consentIdentity === ${JSON.stringify(identity0)}`);
+    check("SD-02: A → B → A: the earlier confirmation for A is not restored; the start stays unavailable", backToA && (await js_(`document.querySelector('[data-consent-identity]').disabled &&
+      ![...document.querySelectorAll('[role="checkbox"]')].some((c) => c.getAttribute("aria-checked") === "true")`)));
+    await showChanged(); await refresh();
+    await until(`document.querySelector('[data-consent-identity]')?.dataset.consentIdentity.includes("${changed}")`);
     await tickByText("이 문서 작성 실행을 승인합니다"); await tickByText("비용 발생 동의");
     await until(`!document.querySelector('[data-consent-identity]').disabled`);
     await clickText("button", "작성 실행");
@@ -1004,6 +1013,26 @@ try {
       await until(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim().startsWith("보내기")); return !!b && !b.disabled; })()`) &&
       !(await js_(has("보내려면 프로젝트를 선택하세요"))) && (await js_(has("프로젝트: [시뮬레이션] SYN-202"))));
     await shot("SD05-home-sole-project");
+    await collect();
+    // SD-05 closure: starting documents chosen in one project are dropped when the effective project changes; they are never sent under another.
+    await asD("cra@preview.test");
+    await go(`${BASE}/app-next/conversations/new`);
+    await until(`!!document.getElementById("composer")`);
+    await chooseOption('[aria-labelledby="project-label"]', "SYN-101");
+    await clickText("button", "자료 연결");
+    await until(`!!document.querySelector('[role="dialog"]') && document.querySelector('[role="dialog"]').innerText.includes("SOP-MON-01")`);
+    await js_(`[...document.querySelectorAll('[role="dialog"] label')].find((l) => l.textContent.includes("SOP-MON-01")).querySelector('[role="checkbox"]').click()`);
+    await clickText('[role="dialog"] button', "1개 연결");
+    const attached = await until(`!document.querySelector('[role="dialog"]') && !!document.querySelector('[aria-label="SOP-MON-01 연결 취소"], [aria-label^="SOP-MON-01"][aria-label$="연결 취소"]')`);
+    await chooseOption('[aria-labelledby="project-label"]', "SYN-202");
+    check("SD-05: a starting document chosen in SYN-101 is dropped when the project becomes SYN-202",
+      attached && await until(`!document.querySelector('[aria-label$="연결 취소"]')`));
+    await type("#composer", "SYN-202 첨부 확인");
+    await clickText("button", "보내기");
+    await until(`/\/p\/[^/]+\/conversations\/c-/.test(location.pathname)`, 8000);
+    const lastCreate = requests.filter((r) => r.method === "POST" && /\/projects\/[^/]+\/conversations$/.test(r.url)).at(-1);
+    check("SD-05: the conversation is created in SYN-202 with no version from SYN-101", !!lastCreate && lastCreate.url.includes(`/projects/${P2}/`) &&
+      (JSON.parse(lastCreate.body ?? "{}").versionIds ?? []).length === 0);
     await collect();
 
     // ---- SD-V01: one GENERATED draft from an unblinded-only site 01 source (fixture 8), private, then shared, then one formal review ----
