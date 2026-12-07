@@ -516,7 +516,9 @@ export class OrganizationStore extends DurableObject<Env> {
       return { versionId: v, name: p?.name ?? null, sha256: p?.sha256 ?? null };
     });
     return { ok: true as const, key: r.version.r2_key as string, name: r.version.name as string, size: r.version.size as number, sha256: r.version.sha256 as string,
-      kind: r.doc.kind as string, projectId, metaJson: this.#metaFor(actor, r.version), derivedFrom };
+      kind: r.doc.kind as string, projectId, metaJson: this.#metaFor(actor, r.version), derivedFrom,
+      // OWN-01: the Writer run that produced a draft, for the Worker only (it finds that run's rendering of these exact bytes); never sent as such.
+      runId: (r.version.run_id as string | null) ?? null };
   }
   /**
    * PF-03/PF-04: the FINAL decision for one content-bearing version response, made after the Worker's I/O (R2 read, digest verification,

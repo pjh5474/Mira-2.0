@@ -3,7 +3,8 @@
 // required-content assessment, formal review, content review and the draft's sources and record. The same page serves authors, CRA users
 // and formal reviewers; what each can do follows the server's permissions and flags. The version in the address is the version shown:
 // nothing here redirects to a newer or different one.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Download, PanelRight, PanelRightClose } from "lucide-react";
 import type { ReviewText } from "@/lib/contracts";
@@ -11,13 +12,15 @@ import { TERMS, documentScope, draftNotice, partLabel, reviewStatus } from "@/li
 import { WIDE, useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/app/org";
+import { orgKey, useCurrentData } from "@/app/query-client";
 import { PageHeader, type Crumb } from "@/components/page";
 import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge, TechnicalDetail } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { AssessmentDetail, AssessmentSummary, flagged } from "./assessment";
 import { ContentReview, FormalReview } from "./review";
-import { exportHref, useProjectDocuments, useProjectOverview, useReviewText, useVersionMeta, useVersionReviews } from "./data";
+import { ApiError } from "@/lib/api";
+import { exportHref, useDraftPreview, useProjectDocuments, useProjectOverview, useReviewText, useVersionMeta, useVersionReviews } from "./data";
 
 export function DocumentRoute() {
   const { versionId = "" } = useParams();
@@ -50,6 +53,23 @@ function DocumentText({ t }: { t: ReviewText }) {
   );
 }
 
+/** An object URL for the rendered preview's bytes while they are shown; revoked when they change or the page closes. None without bytes. */
+function useObjectUrl(blob?: Blob) {
+  const [url, setUrl] = useState<{ blob: Blob; url: string }>();
+  useEffect(() => {
+    if (!blob) return;
+    const u = URL.createObjectURL(blob);
+    setUrl({ blob, url: u });
+    return () => URL.revokeObjectURL(u);
+  }, [blob]);
+  return blob && url?.blob === blob ? url.url : undefined;
+}
+
+const MISSING: Record<string, string> = {
+  not_generated: "이 초안은 문서 작성 실행으로 만들어지지 않아 렌더링된 보기가 없습니다.",
+  not_rendered: "이 초안의 작성 실행에서 렌더링된 보기가 만들어지지 않았습니다 (렌더링 실패, 지원하지 않는 형식이거나 이전 실행)."
+};
+
 const Section = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => (
   <section id={id} aria-label={title} className="scroll-mt-2 space-y-2 border-b px-4 py-3 last:border-b-0">
     <h2 className="text-sm font-semibold">{title}</h2>{children}
@@ -65,18 +85,47 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
   const [panel, setPanel] = useState(true);
   const [drawer, setDrawer] = useState(false);
 
+  const qc = useQueryClient();
   const meta = useVersionMeta(versionId);
   const overview = useProjectOverview(projectId);
   const documents = useProjectDocuments(projectId);
   const reviews = useVersionReviews(versionId);
-  const actions = overview.data?.me.actions ?? [];
+  // SD-01: every entry to this page (a link, Back, a restored route) re-checks current access before anything of the draft is shown. The
+  // checks are the lightweight reads (version meta: the server's per-version access check with no audited view; the project overview: role
+  // and actions; the project's permission-filtered document list); until all three have answered since this page opened, nothing protected
+  // is rendered, cached or not. The extracted text (an audited review view) is not read again for that: it is shown from this session's
+  // cache only after the current checks pass and only if it is the text of this exact version (same SHA-256).
+  const v = useCurrentData(meta);
+  const ov = useCurrentData(overview);
+  const list = useCurrentData(documents);
+  const requestsData = useCurrentData(reviews);
+  const actions = ov?.me.actions ?? [];
   const canRead = actions.includes("draft.review") || actions.includes("draft.export");
-  const v = meta.isError ? undefined : meta.data;
   // The project in the address is only a hint: the page shows project context (name, role, permissions, scope) and reads the text only
   // once the project's own authorized document list contains this exact version. Drafts are always version 1 and the list holds every
   // document the caller may read, so a draft that is not there does not belong to this project (or is not readable).
-  const doc = documents.data?.find((d) => d.version.id === versionId);
-  const text = useReviewText(versionId, !!v && v.kind === "draft" && !!doc && canRead);
+  const doc = list?.find((d) => d.version.id === versionId);
+  const authorized = !!v && !!ov && !!doc && v.kind === "draft" && (!doc.version.sha256 || doc.version.sha256 === v.sha256);
+  // OWN-01: the rendered view (LibreOffice PDF from the Writer's run, these exact bytes) is the primary view; the extracted text is the second
+  // view, and the one shown when no rendering exists. Each is an audited review view, read only when shown.
+  const [mode, setMode] = useState<"preview" | "text">("preview");
+  const preview = useDraftPreview(versionId, authorized && canRead && mode === "preview");
+  const missing = preview.error instanceof ApiError && preview.error.status === 404 && preview.error.reason && MISSING[preview.error.reason] ? preview.error.reason : null;
+  const showText = mode === "text" || !!missing;
+  const text = useReviewText(versionId, authorized && canRead && showText);
+  const mismatch = !!text.data && !!v && text.data.sha256 !== v.sha256;
+  const body = authorized && canRead && !text.isError && !mismatch ? text.data : undefined;
+  const previewMismatch = !!preview.data && !!v && preview.data.sha256 !== v.sha256;
+  const rendered = authorized && canRead && !preview.isError && !previewMismatch ? preview.data : undefined;
+  const previewUrl = useObjectUrl(rendered?.blob);
+  // On a denial (any check failed, the version is not in the project's readable list, or the role no longer reads drafts) the cached text of
+  // this version is discarded, so no later render or late response of an earlier context can show it.
+  const denied = meta.isError || overview.isError || documents.isError || (!!list && !doc) || (!!ov && !canRead) || mismatch || previewMismatch;
+  useEffect(() => {
+    if (!denied) return;
+    qc.removeQueries({ queryKey: orgKey(orgId, "version", versionId, "review-text") });
+    qc.removeQueries({ queryKey: orgKey(orgId, "version", versionId, "preview") });
+  }, [denied, qc, orgId, versionId]);
 
   // Opens the panel (or the drawer) at a section without changing anything.
   const show = (section: string) => {
@@ -84,8 +133,8 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
     setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start", behavior: "smooth" }), wide ? 50 : 350);
   };
 
-  const project = doc ? overview.data?.project : undefined;
-  const site = doc?.site_id ? overview.data?.sites.find((s) => s.id === doc.site_id) : undefined;
+  const project = doc ? ov?.project : undefined;
+  const site = doc?.site_id ? ov?.sites.find((s) => s.id === doc.site_id) : undefined;
   const title = doc?.title ?? v?.name ?? "문서";
   const crumbs: Crumb[] = [
     { label: project?.name ?? "프로젝트", to: project ? `/p/${projectId}/overview` : undefined },
@@ -105,7 +154,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
       <div className="mx-auto w-full max-w-(--document-max-width) p-6"><ErrorMessage error={overview.error ?? documents.error} /></div>
     </div>
   );
-  if (!v || overview.isPending || documents.isPending) return <div className="p-6"><Loading /></div>;
+  if (!v || !ov || !list) return <div className="p-6" data-access-check><Loading what="현재 접근 권한을 확인하는 중" /></div>;
   if (!doc) return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: "문서" }]} title="문서를 찾을 수 없습니다" />
@@ -126,7 +175,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
   );
 
   const a = v.meta?.assessment ?? null;
-  const requests = reviews.data ?? [];
+  const requests = requestsData ?? [];
   const openRequest = requests.find((q) => q.status === "open");
   const status = draftNotice(v.notice);
   const f = flagged(a);
@@ -144,7 +193,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
         <AssessmentDetail a={a} />
       </Section>
       <Section id="panel-formal" title={TERMS.formalReview}>
-        {reviews.isError ? <ErrorMessage error={reviews.error} /> : !reviews.data ? <Loading /> : (
+        {reviews.isError ? <ErrorMessage error={reviews.error} /> : !requestsData ? <Loading /> : (
           <FormalReview requests={requests} versionId={versionId} projectId={projectId} documentId={doc?.id} scope={doc?.scope} actions={actions}
             assessment={a} onShowAssessment={() => document.getElementById("panel-assessment")?.scrollIntoView({ block: "start", behavior: "smooth" })} />
         )}
@@ -216,15 +265,47 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
               <span className="text-muted-foreground">{openRequest ? "검토 대기" : requests.length ? reviewStatus(requests[0]!.status).label : "요청 없음"}</span>
               <Button variant="link" size="sm" className="ml-auto h-auto px-0" onClick={() => show("panel-assessment")}>점검 결과 보기</Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              추출된 텍스트입니다. 원본 문서의 서식·표·위치·이미지·주석은 표시되지 않으며, 표의 칸은 한 줄씩 나뉘어 보입니다. 원본과 같은 모양의 문서가 아닙니다.
-              {actions.includes("draft.export") ? " 원본은 DOCX 내보내기로 확인하세요 (기록됨)." : ""}
-            </p>
+            {canRead ? (
+              <div role="group" aria-label="본문 보기 방식" className="inline-flex rounded-md border p-0.5 text-sm">
+                {([["preview", "문서 보기"], ["text", "추출된 텍스트"]] as const).map(([m, label]) => (
+                  <button key={m} type="button" aria-pressed={(showText ? "text" : "preview") === m} disabled={m === "preview" && !!missing}
+                    onClick={() => setMode(m)} className={cn("rounded-sm px-2.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground disabled:opacity-60",
+                      (showText ? "text" : "preview") === m ? "bg-secondary font-medium" : "hover:bg-accent")}>{label}</button>
+                ))}
+              </div>
+            ) : null}
             {!canRead ? <Notice tone="info">이 역할로는 초안 본문을 볼 수 없습니다. 점검 결과와 검토 기록은 검토 패널에서 볼 수 있습니다.</Notice>
+              : !showText ? (
+                preview.isError ? (
+                  <Notice tone="danger" title="렌더링된 보기를 표시하지 않습니다.">
+                    <p>{preview.error instanceof ApiError && preview.error.status === 410 ? "저장된 렌더링이 이 버전과 일치하는지 확인할 수 없습니다." : "렌더링된 보기를 불러오지 못했습니다."} 추출된 텍스트로 볼 수 있습니다.</p>
+                    <Button variant="outline" size="sm" className="mt-1" onClick={() => setMode("text")}>추출된 텍스트 보기</Button>
+                    <TechnicalDetail summary="서버 응답">{preview.error instanceof ApiError ? preview.error.serverMessage : String(preview.error)}</TechnicalDetail>
+                  </Notice>
+                ) : previewMismatch ? <Notice tone="danger">받은 렌더링이 이 버전과 일치하지 않아 표시하지 않습니다. 새로 고친 뒤 다시 여세요.</Notice>
+                : !previewUrl ? <Loading what="문서 보기 불러오는 중" />
+                : (
+                  <figure className="space-y-2" data-rendered-preview>
+                    <iframe src={previewUrl} title={`${title} (렌더링된 보기)`} className="h-[78vh] min-h-96 w-full rounded-md border bg-white" />
+                    <figcaption className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <span>LibreOffice로 렌더링한 보기입니다. Microsoft Word와 쪽 나눔·글꼴·간격이 다를 수 있으며, 이 보기는 원본이 아닙니다. 원본 문서는 DOCX입니다{actions.includes("draft.export") ? " (DOCX 내보내기, 기록됨)" : ""}.</span>
+                      <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">새 탭에서 열기</a>
+                    </figcaption>
+                  </figure>
+                )
+              ) : <>
+                {missing ? <Notice tone="info">{MISSING[missing]} 추출된 텍스트를 표시합니다.</Notice> : null}
+                <p className="text-xs text-muted-foreground">
+                  추출된 텍스트입니다. 원본 문서의 서식·표·위치·이미지·주석은 표시되지 않으며, 표의 칸은 한 줄씩 나뉘어 보입니다. 원본과 같은 모양의 문서가 아닙니다.
+                  {actions.includes("draft.export") ? " 원본은 DOCX 내보내기로 확인하세요 (기록됨)." : ""}
+                </p>
+              </>}
+            {!canRead || !showText ? null
               : text.isError ? <ErrorMessage error={text.error} />
-              : !text.data ? <Loading what="본문 불러오는 중" />
-              : <article aria-label="초안 본문 (추출된 텍스트)"><DocumentText t={text.data} /></article>}
-            {canRead && text.data && !text.data.parts?.some((p) => p.text.trim()) && text.data.parts ? <EmptyState title="표시할 본문 텍스트가 없습니다." /> : null}
+              : mismatch ? <Notice tone="danger">받은 본문이 이 버전과 일치하지 않아 표시하지 않습니다. 새로 고친 뒤 다시 여세요.</Notice>
+              : !body ? <Loading what="본문 불러오는 중" />
+              : <article aria-label="초안 본문 (추출된 텍스트)"><DocumentText t={body} /></article>}
+            {canRead && showText && body && !body.parts?.some((p) => p.text.trim()) && body.parts ? <EmptyState title="표시할 본문 텍스트가 없습니다." /> : null}
           </div>
         </div>
       </div>

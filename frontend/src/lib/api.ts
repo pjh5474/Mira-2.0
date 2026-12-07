@@ -36,6 +36,13 @@ export async function api<T>(path: string, o: Options = {}): Promise<T> {
   return data as T;
 }
 
+/** A binary response (OWN-01, the rendered draft preview): the bytes and the server's digest header; errors exactly as api(). */
+export async function apiBlob(path: string): Promise<{ blob: Blob; sha256: string | null }> {
+  const res = await fetch("/api/app/" + path, { credentials: "same-origin", cache: "no-store", headers: { "x-mira-app": "1" } });
+  if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))) as Record<string, unknown>);
+  return { blob: await res.blob(), sha256: res.headers.get("x-mira-sha256") };
+}
+
 /** Organization-scoped path: every content route lives under /api/app/orgs/<orgId>/. */
 export const orgPath = (orgId: string, path: string) => `orgs/${encodeURIComponent(orgId)}/${path}`;
 

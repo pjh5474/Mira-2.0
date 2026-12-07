@@ -10,6 +10,10 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash, generateKeyPairSync, createSign, randomBytes } from "node:crypto";
 import { syntheticDocx } from "./lib/synthetic-docx.mjs";
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const port = Number(process.argv[process.argv.indexOf("--port") + 1]) || 8788;
 // --fixtures (UI/UX preparation, opt-in): additionally seeds labelled SIMULATED states the default preview cannot show (proposals with their
@@ -107,7 +111,9 @@ env.MiraOrganization = instances(OrganizationStore, sqlStorage);
 
 // ---- synthetic seed: one organization, a project with two sites, a few project documents and Company Knowledge ------------------------
 const USERS = { "owner@preview.test": "Owner", "admin@preview.test": "Admin (manages Company Knowledge)", "pm@preview.test": "PM", "cra@preview.test": "CRA (site 01)", "reviewer@preview.test": "Reviewer/QA (decides formal reviews)",
-  "invited@preview.test": "Invited, not yet a member (welcome gate with invitations)", "new@preview.test": "No invitation (welcome gate, empty)" };
+  "invited@preview.test": "Invited, not yet a member (welcome gate with invitations)", "new@preview.test": "No invitation (welcome gate, empty)",
+  // --fixtures only (SD-V01, the generated blinded-draft check); without fixtures they are not members and see the welcome gate.
+  "qa@preview.test": "Reviewer/QA, unblinded in SYN-202 (fixtures)", "cra2@preview.test": "CRA, SYN-202 site 02 only (fixtures)" };
 const local = async (method, path, { as, body, raw, bearer } = {}) => {
   const headers = { ...(as ? { "cf-access-jwt-assertion": tokenFor(as) } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...(path.startsWith("/api/app/") && method !== "GET" ? { "x-mira-app": "1" } : {}) };
   let payload;
@@ -166,7 +172,7 @@ async function seed() {
   await local("POST", org(`documents/${documentId}/share`), { as: "cra@preview.test" });
   await local("POST", org(`versions/${versionId}/review-requests`), { as: "cra@preview.test", body: { scope: "Check the letter against SOP-MON-01 and the visit notes." } });
   await discoveryConversation(store, craId, projectId, org);
-  if (FIXTURES) await seedFixtures({ org, ids, store, projectId, notes, inst2: inst2.institutionId ?? inst2.id });
+  if (FIXTURES) await seedFixtures({ org, ids, store, projectId, notes, inst1: inst.institutionId ?? inst.id, inst2: inst2.institutionId ?? inst2.id });
   return { orgId };
 }
 
@@ -178,8 +184,29 @@ async function seed() {
  * "[시뮬레이션]" and each conversation carries a simulated turn saying what is simulated.
  */
 const LABEL = "[시뮬레이션]";
+/**
+ * OWN-01: the rendering a Writer run leaves for a DOCX deliverable (DocumentAgent #postprocess: soffice --headless --convert-to pdf inside the
+ * container, stored at runs/<run>/previews/<name>.pdf with sourceSha256), made here by a LOCAL LibreOffice when one is installed (SOFFICE=...
+ * or a standard location). Without it the artifact has no rendering, as after a failed render, and the page shows that state.
+ */
+const SOFFICE = [process.env.SOFFICE, "C:/Program Files/LibreOffice/program/soffice.exe", "/usr/bin/soffice", "/usr/lib/libreoffice/program/soffice",
+  "/Applications/LibreOffice.app/Contents/MacOS/soffice"].find((p) => p && existsSync(p));
+async function rendered(runId, artifact, bytes) {
+  if (!SOFFICE) return artifact;
+  const dir = mkdtempSync(join(tmpdir(), "mira-preview-render-"));
+  try {
+    const src = join(dir, artifact.name);
+    writeFileSync(src, bytes);
+    execFileSync(SOFFICE, [`-env:UserInstallation=file:///${dir.replaceAll("\\", "/").replace(/^\//, "")}/profile`, "--headless", "--convert-to", "pdf", "--outdir", dir, src], { stdio: "ignore", timeout: 120_000 });
+    const pdf = readFileSync(join(dir, artifact.name.replace(/\.docx$/i, ".pdf")));
+    if (pdf.subarray(0, 4).toString() !== "%PDF") return artifact;
+    const key = `runs/${runId}/previews/${artifact.name}.pdf`;
+    await MIRA_FILES.put(key, pdf, { customMetadata: { sourceSha256: artifact.sha256 } });
+    return { ...artifact, previewKey: key, previewOfSha256: artifact.sha256 };
+  } catch { return artifact; } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 let paidDisplayConversation = null; // the one conversation whose execution conditions are rewritten for display (see the HTTP server)
-async function seedFixtures({ org, ids, store, projectId, notes, inst2 }) {
+async function seedFixtures({ org, ids, store, projectId, notes, inst1, inst2 }) {
   const cra = "cra@preview.test", pm = "pm@preview.test";
   const conversation = async (title, versionIds, note, as = cra) => {
     const { conversationId } = await local("POST", org(`projects/${projectId}/conversations`), { as, body: { title: `${LABEL} ${title}`, versionIds } });
@@ -272,6 +299,39 @@ async function seedFixtures({ org, ids, store, projectId, notes, inst2 }) {
   void conversationId;
   await local("POST", org(`projects/${p2}/unblinded`), { as: pm, body: { userId: ids[cra], on: false } }); // locks the conversation for good
   await local("POST", org(`projects/${p2}/unblinded`), { as: pm, body: { userId: ids[cra], on: true } });  // re-granting does not reopen it
+
+  // 8. SD-V01: a GENERATED draft from an unblinded-only site 01 source, through the real Product path (conversation with that source, saved
+  //    proposal, start through the Product route, stand-in Writer result, publication in the Product conversation view). The draft inherits
+  //    the source's blinding and site; it stays private to its author here (the browser check shares it and requests the review). Readers:
+  //    qa@ (Reviewer/QA, unblinded: eligible), cra2@ (CRA, unblinded but assigned to site 02 only: outside site 01), pm@ (blinded).
+  const qa = "qa@preview.test", cra2 = "cra2@preview.test";
+  for (const email of [qa, cra2]) {
+    await local("POST", org("members"), { as: owner, body: { email, orgRole: "member" } });
+    const inv = (await local("GET", "/api/app/me", { as: email })).invitations.find((i) => i.orgName.startsWith("Synthetic CRO"));
+    await local("POST", `/api/app/invitations/${inv.orgId}/${inv.invitationId}/accept`, { as: email });
+    ids[email] = (await local("GET", "/api/app/me", { as: email })).user.id;
+  }
+  const s02 = await local("POST", org(`projects/${p2}/sites`), { as: pm, body: { institutionId: inst1, siteNumber: "02" } });
+  await local("POST", org(`projects/${p2}/members`), { as: pm, body: { userId: ids[qa], role: "reviewer" } });
+  await local("POST", org(`projects/${p2}/members`), { as: pm, body: { userId: ids[cra2], role: "cra" } });
+  await local("POST", org(`sites/${s02.siteId ?? s02.id}/assignments`), { as: pm, body: { userId: ids[cra2], on: true } });
+  for (const email of [qa, cra2]) await local("POST", org(`projects/${p2}/unblinded`), { as: pm, body: { userId: ids[email], on: true } });
+  await put("site-01-dispensing.md", "[시뮬레이션] Site 01 kit dispensing record (unblinded only)",
+    "SYNTHETIC unblinded dispensing record, site 01: kit 2001 (arm A) dispensed to subject 01-101 on 2026-11-05.", { scope: "site", siteId: s.siteId ?? s.id, blinded: "true" });
+  const source = (await local("GET", org(`projects/${p2}/documents`), { as: cra })).documents.find((x) => x.version.name === "site-01-dispensing.md").version.id;
+  const { conversationId: gcid } = await local("POST", org(`projects/${p2}/conversations`), { as: cra, body: { title: `${LABEL} 비눈가림 기관 자료에서 만든 초안`, versionIds: [source] } });
+  const gcase = (await store.conversationAccess(ids[cra], gcid)).conversation.caseId;
+  simulatedTurns.set(gcase, [{ runId: "preview-fixture", createdAt: Date.now(), state: "answered", request: "(미리보기 고정 장면)",
+    reply: `[로컬 미리보기 시뮬레이션] 비눈가림 전용 기관 01 자료에서 작성된 초안입니다. 모델은 실행되지 않았고 비용도 발생하지 않았습니다.`, activity: [], sources: [] }]);
+  await propose(gcase, "site-01-dispensing-summary.docx", [{ item: "서명", basis: "owner_reserved" }]);
+  const gRun = await start(gcid);
+  const gBytes = syntheticDocx([{ title: "Site 01 dispensing summary (SYNTHETIC)" },
+    "SYNTHETIC DOCUMENT FOR THE LOCAL PREVIEW. Unblinded content: kit 2001 was allocated to arm A (marker UNBLINDED-ARM-A-2001).",
+    { table: [["Kit", "Subject", "Dispensed", "Arm"], ["2001", "01-101", "2026-11-05", "A (unblinded)"]] },
+    "Subject 01-101 received kit 2001 on 2026-11-05 at site 01.", "Prepared by: ____________________   Date: ____________"]);
+  // OWN-01: this draft also carries the run's rendering (local LibreOffice); the seeded and attention drafts deliberately have none.
+  await finish(gcase, gRun, [await rendered(gRun, await art(gRun, "site-01-dispensing-summary.docx", gBytes), gBytes)]);
+  await view(gcid); // publication in the Product conversation view, as after a real run
 }
 
 /**

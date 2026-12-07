@@ -38,7 +38,8 @@ try {
   const fontRes = font ? await head(font) : null;
   const legacyCsp = oldApp.headers.get("content-security-policy") ?? "", nextCsp = next.headers.get("content-security-policy") ?? "";
   check("/app keeps its policy unchanged (no font-src)", legacyCsp === "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", legacyCsp);
-  check("/app-next/ policy = /app policy + font-src 'self' only", nextCsp === legacyCsp.replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self';"), nextCsp);
+  check("/app-next/ policy = /app policy + font-src 'self' + frame-src blob: (OWN-01 rendered preview) only",
+    nextCsp === legacyCsp.replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self'; frame-src blob:;"), nextCsp);
   check("client route deep link falls back to the application page", deep.status === 200 && /text\/html/.test(deep.headers.get("content-type")));
   check("a missing asset is 404, never HTML", missing.status === 404);
   check("built script is served as JavaScript with no-store and nosniff", js?.status === 200 && /javascript/.test(js.headers.get("content-type")) && js.headers.get("x-content-type-options") === "nosniff");
@@ -421,6 +422,8 @@ try {
   check("the handoff opens that exact draft version in the new workspace", await until(`location.pathname.endsWith("/d/${vid}") && ${has("follow-up-letter-attention.docx")}`));
   check("the document body is visible by default, labelled as extracted text", await until(`(document.querySelector('article[aria-label^="초안 본문"]')?.innerText ?? "").includes("Monitoring Visit Follow-up Letter")`)
     && (await text()).includes("추출된 텍스트입니다"));
+  check("OWN-01: a draft whose run left no rendering says so and shows the extracted text (no rendering is invented)",
+    (await text()).includes("렌더링된 보기가 만들어지지 않았습니다") && await js_(`document.querySelector('[aria-label="본문 보기 방식"] button[aria-pressed="true"]').textContent === "추출된 텍스트" && !document.querySelector("[data-rendered-preview]")`));
   check("required-content warnings: flagged items, Writer self-report and platform check kept apart, limitations shown",
     (await text()).includes("확인 필요 · 3개 항목") &&
     await js_(`(() => { const t = document.querySelector('aside[aria-label="검토 패널"]').innerText; return ["자료로 확인되었으나 문서에 빠짐", "자체 보고, 증거 아님", "플랫폼 문서 확인", "점검의 한계"].every((x) => t.includes(x)); })()`));
@@ -559,7 +562,8 @@ try {
   // After the decisions: changes requested becomes an action; the approved version leaves the list though its assessment still flags items.
   await go(BASE + "/app-next/");
   check("CRA home: changes requested shown with the reviewer's reason; the approved attention draft is no longer an action", await until(`(() => {
-    const rows = [...document.querySelectorAll('section[aria-labelledby="home-actions"] li')];
+    // (The SD-V01 fixture's generated SYN-202 draft is also this CRA's and flagged by its own check; this check is about the SYN-101 drafts.)
+    const rows = [...document.querySelectorAll('section[aria-labelledby="home-actions"] li')].filter((r) => !r.innerText.includes("site-01-dispensing-summary.docx"));
     return rows.length === 1 && rows[0].innerText.includes("수정 요청") && rows[0].innerText.includes("조치 항목 2의 기한") && !rows[0].querySelector('a[href$="/d/${vid}"]'); })()`));
   await go(BASE + "/app-next/reviews");
   check("CRA queue: each request keeps its own version-specific status", await until(`(() => { const t = document.querySelector('section[aria-labelledby="requested"]')?.innerText ?? ""; return t.includes("해당 버전 승인") && t.includes("수정 요청"); })()`));
@@ -878,7 +882,14 @@ try {
   await go(`${BASE}/app-next/admin/audit`);
   check("audit: events show wording, the recorded action code, actor and time",
     await until(`!!document.querySelector('[data-audit="project.create"]') && ${has("프로젝트 생성")} && ${has("org.member_status")} && ${has("owner@preview.test")}`));
-  check("audit: targets the Admin may not see are withheld (—), not invented", await js_(`[...document.querySelectorAll('[data-audit="document.register"]')].every((r) => r.innerText.includes("대상 —"))`));
+  // The relevant events must exist first (an empty set would pass every()): the server's own audit answer to this Admin holds document
+  // registrations in a project the Admin is not a member of, each with its target withheld (null); the page shows exactly those, each as —.
+  const auditApi = await apiGet("audit");
+  const registered = (auditApi.body?.events ?? []).filter((e) => e.action === "document.register");
+  check("audit: targets the Admin may not see are withheld (—), not invented (the events exist and are each shown withheld)",
+    registered.length > 0 && registered.every((e) => e.target === null) &&
+    await until(`document.querySelectorAll('[data-audit="document.register"]').length === ${registered.length}`) &&
+    await js_(`[...document.querySelectorAll('[data-audit="document.register"]')].every((r) => r.innerText.includes("대상 —"))`), `${registered.length} registration events`);
   check("audit: no edit or delete action is offered", await js_(`![...document.querySelectorAll("main button")].some((b) => /삭제|수정|편집/.test(b.textContent))`));
   await shot("G07-audit");
   await collect();
@@ -894,6 +905,243 @@ try {
   await shot("G09-mobile-team");
   await viewport(1280, 860);
   await collect();
+
+  // ---- Stage D corrections (SD-01 to SD-05) and the generated blinded-draft verification (SD-V01) -----------------------------------
+  {
+    const asD = (email) => go(BASE + "/preview/as/" + encodeURIComponent(email), 1000);
+    await asD("cra@preview.test");
+    const ORG = await js_(`(async () => (await (await fetch("/api/app/me")).json()).organizations[0].id)()`);
+    // Another person's action, outside this browser (its in-memory cache does not see it): the PM changes access through the Product API.
+    const actAs = async (email, method, path, body) => {
+      const r = await fetch(`${BASE}/api/app/orgs/${ORG}/${path}`, { method, headers: { cookie: "mira-preview=" + encodeURIComponent(email), "x-mira-app": "1",
+        ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      return { status: r.status, body: await r.json().catch(() => null) };
+    };
+    const userId = async (projectId, email) => (await actAs("pm@preview.test", "GET", `projects/${projectId}`)).body.team.find((t) => t.email === email)?.user_id;
+    // Installed before the page's own scripts on the next loads (removed afterwards): delays chosen API responses in the page.
+    const delayOnLoad = async (pattern, ms) => (await send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => { const real = window.fetch;
+      window.fetch = async (u, o) => { const r = await real(u, o); if (${pattern}.test(String(u))) await new Promise((x) => setTimeout(x, ${ms})); return r; }; })();` })).result.identifier;
+    const delayNow = (pattern, ms) => js_(`(() => { const real = window.__realFetch ?? window.fetch; window.__realFetch = real;
+      window.fetch = async (u, o) => { const r = await real(u, o); if (${pattern}.test(String(u))) await new Promise((x) => setTimeout(x, ${ms})); return r; }; return true; })()`);
+    const undelay = () => js_(`(() => { if (window.__realFetch) window.fetch = window.__realFetch; delete window.__realFetch; return true; })()`);
+    // Records, on every DOM change, whether a condition that must never be visible was visible (React commits are seen as they happen).
+    const watch = (cond) => js_(`(() => { window.__seen = 0; const f = () => { if (${cond}) window.__seen++; }; f();
+      window.__watch?.disconnect(); window.__watch = new MutationObserver(f); window.__watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }); return true; })()`);
+    const seen = async () => { const n = await js_(`window.__seen`); await js_(`window.__watch?.disconnect(), true`); return n; };
+    const spaGo = (path) => js_(`(history.pushState({}, "", ${JSON.stringify(path)}), dispatchEvent(new PopStateEvent("popstate")), true)`);
+
+    // SD-02: consent belongs to the exact proposal and contract shown. The displayed contract changes (new digest, new reservation) while
+    // both confirmations are ticked: from the first render that shows it, both are unticked and the start is unavailable.
+    const paid = conv("유료 실행");
+    const paidId = paid.split("/").pop();
+    await go(paid);
+    await until(has("비용 발생 동의"));
+    await tickByText("이 문서 작성 실행을 승인합니다"); await tickByText("비용 발생 동의");
+    check("SD-02: both confirmations enable the start for the shown contract", await until(`!!document.querySelector('[data-consent-identity]') && !document.querySelector('[data-consent-identity]').disabled`));
+    const identity0 = await js_(`document.querySelector('[data-consent-identity]').dataset.consentIdentity`);
+    const changed = "e".repeat(64);
+    await js_(`(() => { const real = window.fetch; window.__realFetch = real; window.fetch = async (u, o) => { const r = await real(u, o);
+      if (!(!o?.method || o.method === "GET") || !String(u).endsWith("/conversations/${paidId}")) return r;
+      const v = await r.json(); for (const p of v.proposals ?? []) if (p.execution?.contract) { p.execution.contract.reservationUsd = 1.75; p.execution.sha256 = "${changed}"; }
+      return new Response(JSON.stringify(v), { status: r.status, headers: { "content-type": "application/json" } }); }; return true; })()`);
+    await watch(`(() => { const b = document.querySelector('[data-consent-identity]'); if (!b || b.dataset.consentIdentity === ${JSON.stringify(identity0)}) return false;
+      return !b.disabled || [...document.querySelectorAll('[role="checkbox"]')].some((c) => c.getAttribute("aria-checked") === "true"); })()`);
+    await js_(`(window.dispatchEvent(new Event("visibilitychange")), true)`); // the page's own refresh on returning to the tab (TanStack's focus listener)
+    const switched = await until(`document.querySelector('[data-consent-identity]')?.dataset.consentIdentity.includes("${changed}") && ${has("$1.75")}`);
+    check("SD-02: after a real change of the displayed contract, no render shows a confirmation or an enabled start for it", switched && (await seen()) === 0);
+    check("SD-02: both confirmations are cleared and the start is unavailable", await js_(`document.querySelector('[data-consent-identity]').disabled &&
+      ![...document.querySelectorAll('[role="checkbox"]')].some((c) => c.getAttribute("aria-checked") === "true")`));
+    await shot("SD02-consent-cleared-on-change");
+    await tickByText("이 문서 작성 실행을 승인합니다"); await tickByText("비용 발생 동의");
+    await until(`!document.querySelector('[data-consent-identity]').disabled`);
+    await clickText("button", "작성 실행");
+    const sent = () => JSON.parse(requests.filter((r) => r.method === "POST" && r.url.includes(`/conversations/${paidId}/production/`)).at(-1)?.body ?? "{}");
+    check("SD-02: a new confirmation sends exactly the digest now shown; the server refuses the changed contract (409)",
+      await until(has("실행 조건이 바뀌었습니다")) && sent().contractSha256 === changed && sent().confirmPaid === true);
+    check("SD-02: a refused start keeps no confirmation", await until(`document.querySelector('[data-consent-identity]').disabled &&
+      ![...document.querySelectorAll('[role="checkbox"]')].some((c) => c.getAttribute("aria-checked") === "true")`) && (await js_(has("바뀐 조건을 확인한 뒤 다시 승인하세요"))));
+    await undelay();
+    await collect();
+
+    // SD-03: a SYN-101 conversation addressed under SYN-202 (the CRA can read both projects): never rendered under SYN-202; the canonical
+    // address of the same conversation replaces it.
+    const v2 = conv("Visit 2 follow-up letter");
+    const v2Id = v2.split("/").pop();
+    await go(`${BASE}/app-next/p/${P2}/conversations`);
+    await until(`!!document.getElementById("composer")`);
+    await watch(`location.pathname.includes(${JSON.stringify(P2)}) && (document.querySelector("main h1")?.textContent.includes("Visit 2 follow-up letter") || !!document.querySelector('[aria-label^="문서 작성 제안"]'))`);
+    await spaGo(`/app-next/p/${P2}/conversations/${v2Id}`);
+    const canonical = await until(`location.pathname === "/app-next/p/${P1}/conversations/${v2Id}" && document.querySelector("main h1")?.textContent.includes("Visit 2 follow-up letter")
+      && document.querySelector('nav[aria-label="현재 위치"]').innerText.includes("SYN-101")`);
+    check("SD-03: a conversation under another project's address is not rendered there; its canonical address opens", canonical && (await seen()) === 0);
+    await go(`${BASE}/app-next/p/${P2}/conversations/${v2Id}`);
+    check("SD-03: the same on a direct load", await until(`location.pathname === "/app-next/p/${P1}/conversations/${v2Id}"`) && !(await js_(`document.querySelector('nav[aria-label="현재 위치"]').innerText.includes("SYN-202")`)));
+    await collect();
+
+    // SD-04: a CRA changed to Reviewer/QA (no execution.approve) keeps reading the proposal but gets no start or cancel control.
+    const craP1 = await userId(P1, "cra@preview.test");
+    check("SD-04: the PM changes the CRA's role to Reviewer/QA", (await actAs("pm@preview.test", "POST", `projects/${P1}/members`, { userId: craP1, role: "reviewer" })).status === 200);
+    await go(paid);
+    check("SD-04: the proposal and its conditions stay readable, with the reason no start is offered",
+      await until(`${has("작성 지시")} && ${has("비용 한도")} && document.querySelector('[data-execution-not-permitted]')?.dataset.executionNotPermitted === "denied"`));
+    check("SD-04: no approval, consent or start control", await js_(`!document.querySelector('[data-consent-identity]') && !document.querySelector('[role="checkbox"]') && ![...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "작성 실행")`));
+    await shot("SD04-reviewer-no-execution");
+    await go(conv("작성 실행 중"));
+    check("SD-04: a running execution offers no cancellation without execution.approve", await until(has("작성 중")) && !(await js_(`[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "실행 취소")`)));
+    check("SD-04: the PM restores the CRA role", (await actAs("pm@preview.test", "POST", `projects/${P1}/members`, { userId: craP1, role: "cra" })).status === 200);
+    await go(conv("작성 실행 중"));
+    check("SD-04: with execution.approve again, the cancel control returns", await until(`[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "실행 취소")`));
+    await collect();
+
+    // SD-05: one eligible project, the workspace answer delayed: Home uses that project once it arrives.
+    await asD("cra2@preview.test");
+    const slow = await delayOnLoad("/\\/workspace$/", 1500);
+    await go(`${BASE}/app-next/`, 300);
+    await until(`!!document.getElementById("composer")`, 8000);
+    await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: slow });
+    await type("#composer", "SYN-202 기관 02 방문 준비");
+    check("SD-05: with one eligible project arriving late, Home sends in that project (no project prompt)",
+      await until(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim().startsWith("보내기")); return !!b && !b.disabled; })()`) &&
+      !(await js_(has("보내려면 프로젝트를 선택하세요"))) && (await js_(has("프로젝트: [시뮬레이션] SYN-202"))));
+    await shot("SD05-home-sole-project");
+    await collect();
+
+    // ---- SD-V01: one GENERATED draft from an unblinded-only site 01 source (fixture 8), private, then shared, then one formal review ----
+    const marker = "UNBLINDED-ARM-A-2001", draftTitle = "site-01-dispensing-summary.docx";
+    await asD("cra@preview.test");
+    const authorList = (await apiGet(`projects/${P2}/documents`)).body.documents;
+    const gd = authorList.find((d) => d.version.name === draftTitle);
+    const gv = gd?.version.id;
+    const gUrl = `${BASE}/app-next/p/${P2}/d/${gv}`;
+    check("SD-V01: the generated draft inherits its source's blinding and site (author's list: private, unblinded only)", gd?.kind === "draft" && gd.blinded === true && gd.scope === "user" && !!gd.site_id);
+    await go(`${BASE}/app-next/p/${P2}/documents`);
+    check("SD-V01 author: the private draft is listed with its exact version link, marked private and unblinded only",
+      await until(`!!document.querySelector('[data-document="${gd.id}"]') && document.querySelector('[data-document="${gd.id}"]').innerText.includes("비눈가림 전용")
+        && !!document.querySelector('[data-document="${gd.id}"] a[href="/app-next/p/${P2}/d/${gv}"]')`));
+    // OWN-01: this draft carries its run's LibreOffice rendering when LibreOffice is installed locally (fixture 8); it is the first view.
+    const renderedRes = await js_(`(async () => { const r = await fetch("/api/app/orgs/${ORG}/versions/${gv}/preview", { headers: { "x-mira-app": "1" } });
+      const b = new Uint8Array(await r.arrayBuffer()); return { status: r.status, type: r.headers.get("content-type"), sha: r.headers.get("x-mira-sha256"), pdf: String.fromCharCode(...b.slice(0, 4)) }; })()`);
+    const hasRendering = renderedRes.status === 200;
+    const showTextView = async () => { await clickText('[aria-label="본문 보기 방식"] button', "추출된 텍스트"); return until(has(marker)); };
+    await go(gUrl);
+    check("SD-V01 author: exact version and project breadcrumb", await until(`location.pathname.endsWith("/d/${gv}") && document.querySelector('nav[aria-label="현재 위치"]')?.innerText.includes("SYN-202") && !document.querySelector("[data-access-check]")`));
+    if (hasRendering) {
+      check("OWN-01: the rendered view of this exact version is the first view (PDF bound to the version's SHA-256)", renderedRes.type === "application/pdf" && renderedRes.pdf === "%PDF" && renderedRes.sha === gd.version.sha256 &&
+        await until(`!!document.querySelector('[data-rendered-preview] iframe[src^="blob:"]') && document.querySelector('[aria-label="본문 보기 방식"] button[aria-pressed="true"]').textContent === "문서 보기"`, 10000));
+      check("OWN-01: it says it is a LibreOffice rendering that may differ from Word, and that the DOCX is the original", await js_(`document.querySelector('[data-rendered-preview] figcaption').innerText.includes("LibreOffice") && document.querySelector('[data-rendered-preview] figcaption').innerText.includes("원본 문서는 DOCX")`));
+      await sleep(1200); await shot("OWN01-rendered-preview");
+    } else console.log("INFO  OWN-01: no local LibreOffice; the generated draft has no rendering and the page shows the extracted text (rendering checks not run)");
+    check("SD-V01 author: the extracted text is the second view", await showTextView());
+    await shot("SDV01-author-text");
+    check("SD-V01 author: export is offered (draft.export) and serves this exact version", await js_(`[...document.querySelectorAll("a")].some((a) => a.textContent.includes("DOCX 내보내기"))`) &&
+      (await apiGet(`versions/${gv}/export`)).sha === gd.version.sha256);
+    // Negative readers while private.
+    for (const email of ["pm@preview.test", "cra2@preview.test", "qa@preview.test"]) {
+      const r = await Promise.all(["meta", "review-text", "preview", "export"].map((b) => actAs(email, "GET", `versions/${gv}/${b}`)));
+      check(`SD-V01 private: ${email} is refused metadata, text, rendering and export`, r.every((x) => x.status === 404 || x.status === 403) && !JSON.stringify(r).includes(marker), r.map((x) => x.status).join("/"));
+    }
+    // Share (within the source's scope: site 01, unblinded only) and request one formal review, through the page.
+    await until(has("프로젝트에 공유"));
+    await clickText("button", "프로젝트에 공유");
+    await until(`!!document.querySelector('[role="dialog"]')`);
+    await dialogButton("공유");
+    check("SD-V01 author: sharing keeps it to site 01 (기관 공유), still unblinded only", await until(`${has("기관 공유")} && ${has("비눈가림 전용")}`));
+    await until(`!!document.getElementById("review-scope")`);
+    await type("#review-scope", "SD-V01 검토 요청 (합성)");
+    await clickText("button", "공식 검토 요청");
+    check("SD-V01 author: one formal review is requested for this version", await until(has("공식 검토 대기")));
+    await shot("SDV01-author-shared-requested");
+    await collect();
+
+    // The eligible reviewer (Reviewer/QA, unblinded, not site-limited).
+    await asD("qa@preview.test");
+    await go(`${BASE}/app-next/reviews`);
+    check("SD-V01 reviewer: the request is in the review queue with its exact version link", await until(`!!document.querySelector('main a[href="/app-next/p/${P2}/d/${gv}"]')`));
+    await go(`${BASE}/app-next/p/${P2}/overview`);
+    check("SD-V01 reviewer: Project Overview lists the open review", await until(`!!document.querySelector('#ov-reviews') && !!document.querySelector('main a[href="/app-next/p/${P2}/d/${gv}"]')`));
+    await go(gUrl);
+    if (hasRendering) check("OWN-01 reviewer: the rendered view is shown to a reader with draft.review (no draft.export)", await until(`!!document.querySelector('[data-rendered-preview] iframe[src^="blob:"]')`, 10000));
+    check("SD-V01 reviewer: exact version, breadcrumb and extracted text; decision controls; no export", await until(has("이 버전 승인")) && await showTextView() &&
+      (await js_(`document.querySelector('nav[aria-label="현재 위치"]').innerText.includes("SYN-202") && ![...document.querySelectorAll("a")].some((a) => a.textContent.includes("DOCX 내보내기"))`)) &&
+      [403, 404].includes((await apiGet(`versions/${gv}/export`)).status));
+    await shot("SDV01-reviewer");
+    if (hasRendering) {
+      // Viewing is not export: the reviewer reads the rendering (audited as the review view) and is still refused the editable DOCX.
+      const exp = await apiGet(`versions/${gv}/export`);
+      check("OWN-01: the rendered view does not grant export (the reviewer is refused the DOCX)", [403, 404].includes(exp.status) && !exp.sha);
+    }
+    await collect();
+
+    // Readers outside the restrictions: the blinded PM and the CRA assigned to site 02 only.
+    for (const email of ["pm@preview.test", "cra2@preview.test"]) {
+      await asD(email);
+      const own = (await apiGet(`projects/${P2}/documents`)).body.documents;
+      const noLeak = async () => !(await js_(`document.body.innerText.includes(${JSON.stringify(draftTitle)}) || document.body.innerText.includes(${JSON.stringify(marker)}) || !!document.querySelector('a[href*="${gv}"]') || !!document.querySelector("[data-rendered-preview]")`));
+      check(`SD-V01 ${email}: not in the server's document list for them`, !own.some((d) => d.version.id === gv));
+      await go(`${BASE}/app-next/p/${P2}/documents`);
+      check(`SD-V01 ${email}: Project Documents shows no title`, await until(has("Protocol synopsis (synthetic)")) && await noLeak());
+      await go(`${BASE}/app-next/p/${P2}/overview`);
+      const drafts = own.filter((d) => d.kind === "draft").length;
+      check(`SD-V01 ${email}: Overview — no title, attention item or review entry; the draft count is their own (${drafts})`,
+        await until(`!!document.querySelector('#ov-reviews') && ${has("초안 " + drafts + "건")}`) && await noLeak());
+      await go(`${BASE}/app-next/`);
+      check(`SD-V01 ${email}: My Workspace shows nothing of it`, await until(`!!document.querySelector("#home-actions") || ${has("참여 중인 임상 프로젝트가 없습니다")}`, 8000) && await noLeak());
+      await go(`${BASE}/app-next/reviews`); await sleep(500);
+      const q1 = await noLeak();
+      await go(`${BASE}/app-next/p/${P2}/reviews`); await sleep(500);
+      check(`SD-V01 ${email}: review queues show no entry`, q1 && await noLeak());
+      await go(gUrl);
+      check(`SD-V01 ${email}: direct navigation shows no title or text`, await until(`${has("찾을 수 없거나 볼 권한이 없습니다")} || ${has("문서를 찾을 수 없습니다")}`) && await noLeak());
+      const r = await Promise.all(["meta", "review-text", "preview", "export"].map((b) => apiGet(`versions/${gv}/${b}`)));
+      check(`SD-V01 ${email}: direct metadata, text, rendering and export requests are refused`, r.every((x) => x.status === 404 || x.status === 403) && !JSON.stringify(r).includes(marker), r.map((x) => x.status).join("/"));
+      await collect();
+    }
+
+    // SD-01 with SD-V01: the reviewer's warm browser; access revoked elsewhere; Back with the access check delayed. Nothing protected appears.
+    const qaId = await userId(P2, "qa@preview.test");
+    const warmRevoke = async (label, revoke, restore) => {
+      await asD("qa@preview.test");
+      await go(gUrl);
+      if (hasRendering) await until(`!!document.querySelector('[data-rendered-preview] iframe[src^="blob:"]')`, 10000);
+      await showTextView(); // both views now cached in this browser
+      const contentReads = () => requests.filter((r) => r.url.includes(`/versions/${gv}/review-text`) || r.url.includes(`/versions/${gv}/preview`)).length;
+      const textReads = contentReads();
+      await js_(`[...document.querySelectorAll('nav[aria-label="현재 위치"] a')].find((a) => a.getAttribute("href").endsWith("/documents")).click()`);
+      await until(`location.pathname.endsWith("/documents") && ${has("Protocol synopsis (synthetic)")}`);
+      check(`SD-01 (${label}): access is revoked outside this browser`, (await revoke()).status === 200);
+      await delayNow("/\\/versions\\/[^/]+\\/meta$/", 2500);
+      await watch(`document.body.innerText.includes(${JSON.stringify(marker)}) || !!document.querySelector('article[aria-label^="초안 본문"]') || !!document.querySelector("[data-rendered-preview]") || document.body.innerText.includes("DOCX 내보내기") || document.body.innerText.includes("이 버전 승인")`);
+      await js_(`(history.back(), true)`);
+      const checking = await until(`location.pathname.endsWith("/d/${gv}") && !!document.querySelector("[data-access-check]")`, 2000);
+      const focusOk = await js_(`!document.activeElement || !document.activeElement.closest('article, aside[aria-label="검토 패널"]')`);
+      const denied = await until(`${has("찾을 수 없거나 볼 권한이 없습니다")} || ${has("문서를 찾을 수 없습니다")}`, 8000);
+      check(`SD-01 (${label}): on Back, only the access check is shown while it is pending (no body, title, export or decision), focus outside protected content`, checking && focusOk);
+      check(`SD-01 (${label}): the denial arrives and nothing protected was rendered at any point`, denied && (await seen()) === 0);
+      await undelay();
+      await js_(`(history.forward(), true)`); await sleep(400); await watch(`document.body.innerText.includes(${JSON.stringify(marker)}) || !!document.querySelector("[data-rendered-preview]")`);
+      await js_(`(history.back(), true)`); await sleep(1500);
+      check(`SD-01 (${label}): the cached text and rendering were discarded (Back again shows nothing; no new content read was made)`, (await seen()) === 0 && contentReads() === textReads);
+      await go(gUrl);
+      check(`SD-01 (${label}): direct navigation is refused`, await until(`${has("찾을 수 없거나 볼 권한이 없습니다")} || ${has("문서를 찾을 수 없습니다")}`) && !(await js_(`${has(marker)} || !!document.querySelector("[data-rendered-preview]")`)));
+      await shot(`SD01-${label}-denied`);
+      if (restore) check(`SD-01 (${label}): access restored for the next scenario`, (await restore()).status === 200);
+      await collect();
+    };
+    await warmRevoke("unblinded access withdrawn", () => actAs("pm@preview.test", "POST", `projects/${P2}/unblinded`, { userId: qaId, on: false }),
+      () => actAs("pm@preview.test", "POST", `projects/${P2}/unblinded`, { userId: qaId, on: true }));
+    // The independent review's original condition: the reader's project membership removed.
+    await warmRevoke("project membership removed", () => actAs("pm@preview.test", "POST", `projects/${P2}/members`, { userId: qaId, role: null }));
+
+    // bfcache: the page is served no-store; if a browser restores it anyway, it is hidden when left and loaded again on return (main.tsx).
+    await go(`${BASE}/app-next/conversations`);
+    check("SD-01: a page left for the back/forward cache is hidden", await js_(`(window.__beforeReload = 1, dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })),
+      document.documentElement.classList.contains("mira-suspended") && getComputedStyle(document.body).visibility === "hidden")`));
+    await js_(`(dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })), true)`);
+    await sleep(1500);
+    check("SD-01: a page restored from the back/forward cache is loaded again (fresh checks), not shown as left",
+      await until(`window.__beforeReload === undefined && !document.documentElement.classList.contains("mira-suspended") && !!document.querySelector("main h1")`));
+    await asD("cra@preview.test");
+  }
 
   // ---- Increment 7: welcome gate (invitations); last, because it consumes and revokes the invited user's invitations ---------------
   {

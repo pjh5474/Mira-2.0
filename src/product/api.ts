@@ -229,6 +229,27 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return json({ name: r.name, sha256: r.sha256, notice, parts: inspection?.parts ?? null, skipped: inspection?.skipped ?? null,
         note: "Read-only text of the draft's supported parts; layout, comments and images are not shown. Export needs draft.export." });
     }
+    if (b === "preview" && p.length === 5 && m === "GET") {
+      // OWN-01: the rendered view of a generated draft: the PDF that LibreOffice made of these exact DOCX bytes inside the Writer's container at
+      // the end of its run (DocumentAgent #postprocess, stored with sourceSha256). Nothing is rendered here. Same authorization and audit as
+      // the review view (purpose "review": draft.review or draft.export, site, blinding, personal scope and every derivation source; audited
+      // as draft.review_view); never the editable DOCX, which stays behind draft.export. Served only when the run's artifact has this
+      // version's name and SHA-256 and the stored PDF declares it renders that SHA-256: never another version's or document's rendering.
+      const r = await org.readVersion(userId, a!, "review");
+      if (!r.ok) return out(r);
+      if (r.kind !== "draft" || !r.runId) return json({ error: "no rendered preview for this version", reason: "not_generated" }, 404);
+      const rec = await env.DocumentAgent.getByName(r.runId).status().catch(() => null);
+      const art = rec?.artifacts.find((x) => x.kind === "deliverable" && x.name === r.name && x.sha256 === r.sha256);
+      if (!art?.previewKey || art.previewOfSha256 !== r.sha256 || art.previewKey === art.r2Key) return json({ error: "no rendered preview for this version", reason: "not_rendered" }, 404);
+      const obj = await env.MIRA_FILES.get(art.previewKey);
+      if (!obj || obj.customMetadata?.sourceSha256 !== r.sha256 || obj.size > 30 * 1024 * 1024) { await obj?.body.cancel(); return json({ error: "rendered preview unavailable or does not match this version", reason: "mismatch" }, 410); }
+      const pdf = new Uint8Array(await obj.arrayBuffer());
+      if (pdf.byteLength < 5 || String.fromCharCode(...pdf.slice(0, 4)) !== "%PDF") return json({ error: "rendered preview unavailable or does not match this version", reason: "mismatch" }, 410);
+      const issued = await org.issue(userId, a!, "review", r.sha256);
+      if (!issued.ok) return out(issued);
+      return new Response(pdf, { headers: { ...H, "content-type": "application/pdf", "content-length": String(pdf.byteLength), "x-mira-sha256": r.sha256,
+        "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(`PREVIEW - ${r.name}.pdf`)}` } });
+    }
     if (b === "meta" && p.length === 5 && m === "GET") {
       const r = await org.readVersion(userId, a!, "meta");
       if (!r.ok) return out(r);

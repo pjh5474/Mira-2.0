@@ -2,7 +2,7 @@
 // export; reviews/<id>/decision and withdraw; documents/<id>/share; projects/<id> and its documents). The server decides every
 // permission and state transition; the page reflects them. One exact version per page: nothing here resolves a newer or different version.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, orgPath, uploadFile } from "@/lib/api";
+import { api, apiBlob, orgPath, uploadFile } from "@/lib/api";
 import type { ProjectDocument, ProjectOverview, ReviewRequest, ReviewText, VersionMeta } from "@/lib/contracts";
 import { orgKey } from "@/app/query-client";
 import { useOrg } from "@/app/org";
@@ -44,6 +44,19 @@ export function useReviewText(versionId: string, allowed: boolean) {
   return useQuery({
     queryKey: orgKey(orgId, "version", versionId, "review-text"),
     queryFn: () => api<ReviewText>(orgPath(orgId, `versions/${enc(versionId)}/review-text`)),
+    enabled: allowed, staleTime: Infinity, refetchOnWindowFocus: false
+  });
+}
+
+/**
+ * OWN-01: the rendered view of a generated draft (the PDF LibreOffice made of these exact bytes at the end of the Writer's run). Each read is
+ * the same audited review view as the text, so it is read once per page session, only for a reader the role allows, and kept in memory only.
+ */
+export function useDraftPreview(versionId: string, allowed: boolean) {
+  const { orgId } = useOrg();
+  return useQuery({
+    queryKey: orgKey(orgId, "version", versionId, "preview"),
+    queryFn: () => apiBlob(orgPath(orgId, `versions/${enc(versionId)}/preview`)),
     enabled: allowed, staleTime: Infinity, refetchOnWindowFocus: false
   });
 }

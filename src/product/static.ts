@@ -25,7 +25,9 @@ export function serveProductStatic(req: Request, path: string): Response | undef
 // headers and CSP as /app plus one directive, font-src 'self', for the self-hosted Pretendard font (owner decision D7, 2026-12-06); no
 // other origin or relaxation. Identity still comes from Cloudflare Access on every /api/app call. The existing /app page is unchanged.
 const NEXT = "/app-next";
-const NEXT_HEADERS = { ...HEADERS, "content-security-policy": HEADERS["content-security-policy"].replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self';") };
+// /app-next adds two directives to the /app policy: self-hosted fonts, and (OWN-01) blob: frames for the rendered draft preview, which the page
+// fetches through the authorized Product route and shows from memory (the same pattern as Mira Studio's preview, whose policy has frame-src blob:).
+const NEXT_HEADERS = { ...HEADERS, "content-security-policy": HEADERS["content-security-policy"].replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self'; frame-src blob:;") };
 const TYPES: Record<string, string> = { js: "application/javascript; charset=utf-8", css: "text/css; charset=utf-8", html: "text/html; charset=utf-8",
   svg: "image/svg+xml", png: "image/png", woff2: "font/woff2", json: "application/json; charset=utf-8", txt: "text/plain; charset=utf-8" };
 export async function serveProductNext(req: Request, env: { ASSETS?: Fetcher }, path: string): Promise<Response | undefined> {

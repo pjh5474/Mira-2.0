@@ -1926,5 +1926,56 @@ await test("ADR-70 P1: a brief without a recorded context (saved before ADR-70) 
   assert.deepEqual(meta.data.derivedFrom.map((x) => x.versionId).sort(), [docs.template.versionId, docs.notesA.versionId].sort());
 });
 
+await test("OWN-01: a generated draft's rendering (the Writer run's LibreOffice PDF of these exact bytes) is served only under the review view's authorization, audited, bound to the version digest, and never as export", async () => {
+  const store = env.MiraOrganization.getByName(orgA), raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
+  const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "rendered", versionIds: [docs.template.versionId, docs.notesA.versionId] } });
+  const cid = r.data.conversationId;
+  const caseId = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as: U.craA2 })).data.conversation.caseId;
+  const { runId, L } = await produceFrom(cid, caseId, { instructions: "Fill the form.", context: false });
+  const d = await finishDraft(cid, caseId, runId, L);
+  const preview = (as, v = d.versionId) => call("GET", app(`orgs/${orgA}/versions/${v}/preview`), { as });
+  const version = raw("SELECT sha256, name FROM versions WHERE id = ?", d.versionId)[0];
+  // No rendering recorded for the run's artifact (a failed or absent render): refused as such, nothing invented.
+  const none = await preview(U.craA2);
+  assert.equal(none.status, 404); assert.equal(none.data.reason, "not_rendered");
+  // A registered (not generated) document has no run rendering (refused by the review view's own rule for non-drafts, or as not generated).
+  assert.ok([403, 404].includes((await preview(U.craA2, docs.notesA.versionId)).status));
+  // The run's rendering, as DocumentAgent #postprocess stores it.
+  const pdf = new TextEncoder().encode("%PDF-1.7\n% synthetic rendering for the test\n%%EOF\n");
+  const key = `runs/${runId}/previews/${version.name}.pdf`;
+  R2.set(key, { b: pdf, meta: { sourceSha256: version.sha256 } });
+  const rec = writer.records.get(runId);
+  rec.artifacts = rec.artifacts.map((a) => ({ ...a, previewKey: key, previewOfSha256: a.sha256 }));
+  const audits = () => raw("SELECT COUNT(*) AS n FROM audit WHERE action = 'draft.review_view' AND target = ?", d.versionId)[0].n;
+  const before = audits();
+  const ok = await preview(U.craA2);
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  assert.equal(ok.headers.get("content-type"), "application/pdf");
+  assert.equal(ok.headers.get("x-mira-sha256"), version.sha256, "bound to this version's digest");
+  assert.match(ok.headers.get("content-disposition") ?? "", /^inline;/);
+  assert.equal(ok.headers.get("cache-control"), "no-store");
+  assert.equal(audits(), before + 1, "audited as the review view");
+  // Another site's CRA: not found (existence not revealed).
+  assert.equal((await preview(U.craB)).status, 404);
+  // A stored rendering that does not declare these bytes is refused, never shown.
+  R2.set(key, { b: pdf, meta: { sourceSha256: "0".repeat(64) } });
+  assert.equal((await preview(U.craA2)).status, 410);
+  R2.set(key, { b: pdf, meta: { sourceSha256: version.sha256 } });
+  // A run artifact with other bytes (another version's rendering) is not this version's rendering.
+  rec.artifacts = rec.artifacts.map((a) => ({ ...a, sha256: "1".repeat(64), previewOfSha256: "1".repeat(64) }));
+  assert.equal((await preview(U.craA2)).data.reason, "not_rendered");
+  rec.artifacts = rec.artifacts.map((a) => ({ ...a, sha256: version.sha256, previewOfSha256: version.sha256 }));
+  // Shared to site 01; a Reviewer/QA (draft.review, no draft.export) views the rendering and is still refused the editable DOCX.
+  const documentId = d.documentId ?? raw("SELECT document_id FROM versions WHERE id = ?", d.versionId)[0].document_id;
+  const sh = await call("POST", app(`orgs/${orgA}/documents/${documentId}/share`), { as: U.craA2 }); assert.equal(sh.status, 200, JSON.stringify(sh.data));
+  const asReviewer = await call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.pm, body: { userId: id.admin, role: "reviewer" } });
+  assert.equal(asReviewer.status, 200, JSON.stringify(asReviewer.data));
+  assert.equal((await preview(U.admin)).status, 200, "the review view's authorization");
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${d.versionId}/export`), { as: U.admin })).status, 403, "viewing the rendering is not export");
+  // Access withdrawn: refused.
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.pm, body: { userId: id.admin, role: null } })).status, 200);
+  assert.equal((await preview(U.admin)).status, 404);
+});
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
