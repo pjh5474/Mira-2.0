@@ -123,12 +123,12 @@
 
     // Company-owned environment (ADR-60 fresh deployment; deployment checklist §C). Fail-closed product-echo: every model execution is disabled
     // in the file itself, because the first deploy is a direct `wrangler deploy --env company-dev` (scripts/mode.mjs is fixed to env.dev).
-    // Not yet set, each before the first deploy and separately authorized: the hostname (no workers.dev or preview URL is published until
-    // then) and MIRA_ACCESS_TEAM_DOMAIN and MIRA_ACCESS_AUD (without them /api/app/* answers 503).
+    // Hostname: mira-company-dev.miraculuscs.workers.dev only (no route, no custom domain, no preview URLs). The Access application
+    // "Mira Company Dev" covers /app, /app/*, /api/app and /api/app/*; Studio and admin routes keep their bearer tokens.
     "company-dev": {
       "account_id": "3f56ec3309aa3e1dc475e4d21acd334a",
       "name": "mira-company-dev",
-      "workers_dev": false,
+      "workers_dev": true,
       "preview_urls": false,
       "durable_objects": {
         "bindings": [
@@ -168,6 +168,9 @@
         "MIRA_THINK_WORKSPACE_PROFILE": "standard",
         "MIRA_EXECUTION_POLICY": "legacy",
         "MIRA_SEED_SETUP": "false",
+        // Cloudflare Access (configuration, not secrets): the team domain and the application audience the product API verifies.
+        "MIRA_ACCESS_TEAM_DOMAIN": "mira-team-domain.cloudflareaccess.com",
+        "MIRA_ACCESS_AUD": "5db5006229bd907aa7b20fa4bc96ca3d027e01235a236d86d90b2bdcfd7bc670",
         // Model and budget defaults, as env.dev.
         "MIRA_MODEL": "claude-sonnet-5-5",
         "MIRA_MAX_TURNS": "60",
