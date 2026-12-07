@@ -1985,5 +1985,62 @@ await test("OWN-01: a generated draft's rendering (the Writer run's LibreOffice 
   assert.equal((await preview(U.admin)).status, 404);
 });
 
+await test("Company-aware mode switching: explicit target, account pin, profile, host and token isolation; dev unchanged by default", async () => {
+  const { resolveTarget, wranglerArgs, loginProblems, missingSecrets, parseJsonc, tokenPaths, TARGETS, modeVars } = await import("./lib/mode-vars.mjs");
+  const { readFileSync } = await import("node:fs");
+  const config = parseJsonc(readFileSync("wrangler.jsonc", "utf8"));
+  const home = "C:\\Users\\someone";
+  const check = (cmd, argv, environ = {}, cfg = config, h = home) => resolveTarget(cmd, argv, { environ, home: h, config: cfg });
+  const ok = (cmd, argv, environ) => { const r = check(cmd, argv, environ); assert.deepEqual(r.problems, []); return r.target; };
+  const bad = (re, ...a) => { const r = check(...a); assert.ok(r.problems.some((x) => re.test(x)), JSON.stringify(r.problems)); };
+  const CO = ["--env", "company-dev", "--profile", "company"];
+  // Default: the personal dev target exactly as before (env dev, default login, mira-dev host or MIRA_BASE, runs/ tokens).
+  const dev = ok("echo", []);
+  assert.equal(dev.env, "dev"); assert.equal(dev.profile, null); assert.equal(dev.base, "https://mira-dev.warwarsn.workers.dev");
+  assert.deepEqual(dev.tokens, { studio: "runs/.studio-token", admin: "runs/.admin-token" });
+  assert.deepEqual(wranglerArgs(dev, "deploy", "--containers-rollout=none"), ["wrangler", "deploy", "--containers-rollout=none", "--env", "dev"]);
+  assert.equal(ok("status", [], { MIRA_BASE: "http://127.0.0.1:8787" }).base, "http://127.0.0.1:8787", "MIRA_BASE still overrides the dev host");
+  bad(/another target's host/, "status", [], { MIRA_BASE: "https://mira-company-dev.miraculuscs.workers.dev" });
+  bad(/default Wrangler login/, "echo", ["--profile", "company"]);
+  // Company: named in full; its own host, profile, account and external token files.
+  const co = ok("product-think", ["--confirm", ...CO]);
+  assert.equal(co.base, "https://mira-company-dev.miraculuscs.workers.dev"); assert.equal(co.account, config.env["company-dev"].account_id);
+  assert.deepEqual(co.tokens, { studio: "C:\\Users\\someone/.mira/company-dev/studio-token", admin: "C:\\Users\\someone/.mira/company-dev/admin-token" });
+  assert.deepEqual(wranglerArgs(co, "deployments", "status", "--json"), ["wrangler", "deployments", "status", "--json", "--env", "company-dev", "--profile", "company"]);
+  assert.notDeepEqual(tokenPaths(TARGETS.dev, home), tokenPaths(TARGETS["company-dev"], home));
+  bad(/needs --profile company/, "product-echo", ["--env", "company-dev"]);
+  bad(/needs --profile company/, "product-echo", ["--env", "company-dev", "--profile", "default"]);
+  bad(/own host only/, "product-echo", CO, { MIRA_BASE: "https://mira-dev.warwarsn.workers.dev" });
+  bad(/accepts only/, "echo", CO); bad(/accepts only/, "live", CO); bad(/accepts only/, "think", CO);
+  bad(/unknown --env/, "product-echo", ["--env", "prod"]); bad(/unknown --env/, "product-echo", ["--env"]);
+  bad(/home directory/, "product-echo", CO, {}, config, "");
+  for (const k of ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AUTH_PROFILE"]) {
+    bad(new RegExp(k), "product-echo", CO, { [k]: "x" }); bad(new RegExp(k), "echo", [], { [k]: "x" });
+  }
+  // Account pins: wrangler.jsonc must carry each target's pinned account and Worker name.
+  bad(/pinned account/, "product-echo", CO, {}, { env: { ...config.env, "company-dev": { ...config.env["company-dev"], account_id: config.env.dev.account_id } } });
+  bad(/name is not mira-dev/, "echo", [], {}, { env: { dev: { ...config.env.dev, name: "mira-company-dev" } } });
+  // The login must reach the pinned account (a personal login cannot change the company Worker, and the reverse).
+  assert.deepEqual(loginProblems(co, { loggedIn: true, accounts: [{ id: co.account }] }), []);
+  assert.match(loginProblems(co, { loggedIn: true, accounts: [{ id: TARGETS.dev.account }] })[0], /does not reach the pinned account/);
+  assert.match(loginProblems(dev, { loggedIn: true, accounts: [{ id: co.account }] })[0], /\(default\) does not reach/);
+  assert.match(loginProblems(co, { loggedIn: false })[0], /not authenticated/); assert.match(loginProblems(co, null)[0], /not authenticated/);
+  // Secret names per preset (values are never listed).
+  const names = (...n) => n.map((name) => ({ name, type: "secret_text" }));
+  assert.deepEqual(missingSecrets("product-echo", names()), []);
+  assert.deepEqual(missingSecrets("product-think", names("MIRA_API_TOKEN")), ["Worker secret AI_GATEWAY_ID is not set"]);
+  assert.deepEqual(missingSecrets("product-think", names("AI_GATEWAY_ID")), []);
+  assert.deepEqual(missingSecrets("product-live", names("AI_GATEWAY_ID")), ["Worker secret CLOUDFLARE_ACCOUNT_ID is not set", "Worker secret AI_GATEWAY_TOKEN is not set"]);
+  assert.deepEqual(missingSecrets("product-live", names("AI_GATEWAY_ID", "CLOUDFLARE_ACCOUNT_ID", "AI_GATEWAY_TOKEN")), []);
+  assert.deepEqual(missingSecrets("product-think", null), ["the Worker secret names could not be read"]);
+  // The presets are target-independent (gates and budgets unchanged): Luna, its fixed $0.30 experiment cap, a named BYOK alias.
+  const th = modeVars("product-think", { experimentId: "echo-smoke-1", capUsd: "0.30", byokAlias: "default" });
+  assert.equal(th.MIRA_THINK_MODEL, "openai/gpt-6-luna"); assert.equal(th.MIRA_THINK_EXPERIMENT_CAP_USD, "0.3"); assert.equal(th.MIRA_THINK_REQUEST_USD, "0.10");
+  assert.throws(() => modeVars("product-think", { experimentId: "echo-smoke-1", capUsd: "0.10", byokAlias: "default" }), /experiment cap/);
+  assert.throws(() => modeVars("product-think", { experimentId: "echo-smoke-1", capUsd: "0.30" }), /--byok-alias/);
+  // parseJsonc: comments outside strings only; trailing commas.
+  assert.deepEqual(parseJsonc('{ "a": "https://x//y", // c\n /* b */ "b": [1,2,], }'), { a: "https://x//y", b: [1, 2] });
+});
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

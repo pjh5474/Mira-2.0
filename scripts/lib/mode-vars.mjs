@@ -258,3 +258,90 @@ export function openRuns(ledgerView, label) {
   const tag = (r) => `${label} / ${r.role} ${String(r.runId).slice(-8)}`;
   return { active: runs.filter((r) => !r.settled).map(tag), unreconciled: runs.filter((r) => r.settled && (r.uncertain || r.unreconciled)).map(tag) };
 }
+
+// ---- Deployment targets (company-aware mode switching, 2026-12-07) ----------------------------------------------------------------------
+// Each target names its Wrangler environment, Worker, account pin (must equal wrangler.jsonc), Wrangler auth profile, host and the files that
+// hold its Studio and admin bearer tokens (outside the repository for company-dev). `dev` is the default, so every existing command keeps its
+// meaning; any other target must be named with --env AND its own --profile. Pure; unit-tested.
+export const TARGETS = Object.freeze({
+  dev: Object.freeze({ env: "dev", worker: "mira-dev", account: "ad95030aaf195c40a1c92eb93783824a", profile: null,
+    base: "https://mira-dev.warwarsn.workers.dev", baseOverride: true, tokenDir: null }),
+  "company-dev": Object.freeze({ env: "company-dev", worker: "mira-company-dev", account: "3f56ec3309aa3e1dc475e4d21acd334a", profile: "company",
+    base: "https://mira-company-dev.miraculuscs.workers.dev", baseOverride: false, tokenDir: ".mira/company-dev" })
+});
+/** Commands a non-default target accepts: the Product presets, status, local config and the emergency shutdown (not the legacy experiment modes). */
+export const TARGET_COMMANDS = Object.freeze({ "company-dev": ["status", "product-config", ...PRODUCT_MODES, "shutdown"] });
+/** Process variables that would override a target's account or login inside Wrangler; refused for every target. */
+export const CREDENTIAL_ENV = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_KEY", "CLOUDFLARE_EMAIL", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AUTH_PROFILE", "CF_API_TOKEN", "CF_API_KEY", "CF_ACCOUNT_ID", "CF_EMAIL"];
+/** Worker secrets (names only) each preset needs before it is deployed: Think's gateway route; the paid Writer's complete gateway connection. */
+export const REQUIRED_SECRETS = Object.freeze({
+  "product-think": ["AI_GATEWAY_ID"],
+  "product-live": ["AI_GATEWAY_ID", "CLOUDFLARE_ACCOUNT_ID", "AI_GATEWAY_TOKEN"]
+});
+
+/** wrangler.jsonc text to JSON: drops // and block comments outside strings and trailing commas. */
+export function parseJsonc(text) {
+  let out = "", str = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (str) { out += c; if (c === "\\") out += text[++i] ?? ""; else if (c === '"') str = false; continue; }
+    if (c === '"') { str = true; out += c; continue; }
+    if (c === "/" && text[i + 1] === "/") { while (i < text.length && text[i] !== "\n") i++; out += "\n"; continue; }
+    if (c === "/" && text[i + 1] === "*") { i = text.indexOf("*/", i + 2); if (i < 0) throw new Error("unterminated comment"); i++; continue; }
+    out += c;
+  }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
+}
+
+const hostOf = (u) => { try { return new URL(u).host; } catch { return null; } };
+/**
+ * Resolves and checks the target of one mode.mjs invocation. `argv` is the argument list after the command; `environ` the process
+ * environment; `home` the user's home directory; `config` the parsed wrangler.jsonc. Returns { target, problems }; any problem refuses the
+ * command before a token is read or Wrangler runs (fail closed).
+ */
+export function resolveTarget(cmd, argv, { environ = {}, home = "", config } = {}) {
+  const opt = (n) => { const k = argv.indexOf(n); return k >= 0 ? argv[k + 1] : undefined; };
+  const name = argv.includes("--env") ? opt("--env") : "dev";
+  const t = Object.hasOwn(TARGETS, name ?? "") ? TARGETS[name] : null;
+  if (!t) return { target: null, problems: [`unknown --env ${name ?? "(missing)"}; one of: ${Object.keys(TARGETS).join(", ")}`] };
+  const problems = [];
+  const profile = argv.includes("--profile") ? opt("--profile") ?? "" : null;
+  if (t.profile && profile !== t.profile) problems.push(`--env ${t.env} needs --profile ${t.profile} (its own Wrangler login), named explicitly`);
+  if (!t.profile && profile !== null) problems.push(`--env ${t.env} uses the default Wrangler login; do not pass --profile`);
+  if (TARGET_COMMANDS[t.env] && cmd && !TARGET_COMMANDS[t.env].includes(cmd)) problems.push(`--env ${t.env} accepts only: ${TARGET_COMMANDS[t.env].join(", ")}`);
+  for (const k of CREDENTIAL_ENV) if (environ[k]) problems.push(`${k} is set in the environment; it would override the target's account or login (unset it)`);
+  let base = t.base;
+  if (environ.MIRA_BASE) {
+    if (!t.baseOverride) problems.push(`MIRA_BASE is set; --env ${t.env} uses its own host only (unset it)`);
+    else if (Object.values(TARGETS).some((o) => o !== t && hostOf(o.base) === hostOf(environ.MIRA_BASE))) problems.push(`MIRA_BASE names another target's host; use --env for it`);
+    else base = environ.MIRA_BASE;
+  }
+  const block = config?.env?.[t.env];
+  if (!block) problems.push(`wrangler.jsonc has no env.${t.env}`);
+  else {
+    if (block.account_id !== t.account) problems.push(`wrangler.jsonc env.${t.env}.account_id is not the pinned account ${t.account}`);
+    if (block.name !== t.worker) problems.push(`wrangler.jsonc env.${t.env}.name is not ${t.worker}`);
+  }
+  if (t.tokenDir && !home) problems.push("the home directory is unknown; the target's token files cannot be located");
+  return { target: { ...t, base, tokens: tokenPaths(t, home) }, problems };
+}
+/** Where a target's Studio and admin bearer tokens are read from (paths only). */
+export function tokenPaths(t, home = "") {
+  if (!t.tokenDir) return { studio: "runs/.studio-token", admin: "runs/.admin-token" };
+  const dir = `${home.replace(/[\\/]+$/, "")}/${t.tokenDir}`;
+  return { studio: `${dir}/studio-token`, admin: `${dir}/admin-token` };
+}
+/** The Wrangler argument list for a target: the environment and, where it has one, its profile, always named. */
+export const wranglerArgs = (t, ...args) => ["wrangler", ...args, "--env", t.env, ...(t.profile ? ["--profile", t.profile] : [])];
+/** `wrangler whoami --json` of the target's login must be authenticated and reach the pinned account. */
+export function loginProblems(t, who) {
+  if (!who || who.loggedIn !== true) return [`the Wrangler login${t.profile ? ` of profile ${t.profile}` : ""} is not authenticated`];
+  const ids = Array.isArray(who.accounts) ? who.accounts.map((a) => a?.id) : [];
+  return ids.includes(t.account) ? [] : [`the Wrangler login${t.profile ? ` of profile ${t.profile}` : " (default)"} does not reach the pinned account ${t.account} of --env ${t.env}`];
+}
+/** Missing Worker secret names for a preset, from `wrangler secret list --format json` (names only; values are never listed). */
+export function missingSecrets(mode, list) {
+  const names = new Set(Array.isArray(list) ? list.map((s) => s?.name) : []);
+  if (!Array.isArray(list)) return ["the Worker secret names could not be read"];
+  return (REQUIRED_SECRETS[mode] ?? []).filter((n) => !names.has(n)).map((n) => `Worker secret ${n} is not set`);
+}

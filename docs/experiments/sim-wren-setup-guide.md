@@ -118,7 +118,7 @@ Use a **separate smoke project**, not WRN-204, so the evaluation environment sta
 
 ### 4b. Later, with Think (separately authorized; small cost)
 
-This is the smallest run that reaches a draft: `product-think` with its own experiment id (for example `echo-smoke-1`) and a small cap (`--cap-usd 0.10`), in **ECHO-SMOKE as A** only.
+This is the smallest run that reaches a draft: `product-think` with its own experiment id (for example `echo-smoke-1`), in **ECHO-SMOKE as A** only. **Correction (2026-12-07):** a $0.10 cap is refused (the workspace profile requires Luna's fixed $0.30 experiment cap). Exact commands: [company live runtime preparation §4](company-live-runtime-preparation.md#4-commands-each-separately-authorized-none-run).
 1. Ask for a short note based on the smoke document.
 2. Review the proposal, tick 작성 실행 승인, then 작성 실행. The simulated Writer costs nothing; Think is billed.
 3. Open the draft: exact version, rendered 문서 보기 (LibreOffice), 추출된 텍스트, then **DOCX 내보내기**.
@@ -138,7 +138,7 @@ Then return to `product-echo`. The scored run uses a **different** experiment id
 | Item | What is needed | State |
 |---|---|---|
 | Model credentials | An AI Gateway **in the company account** with BYOK keys (Think's model provider; Anthropic for the Writer). Worker secrets `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN`, and the BYOK alias. A new owner gateway attestation; the `mira-dev` one does not carry over ([checklist §C.5](../deployment-checklist.md#c5-before-the-next-step-product-think-separately-authorized)) | not set (`modelCredentialsConfigured: false`) |
-| Mode switching for company-dev | `scripts/mode.mjs` is fixed to `env.dev` and the personal token files. It must name its target environment and token files (§C.5; a code change, separately authorized), or each preset is applied as a reviewed manual deploy with the same variables | not done |
+| Mode switching for company-dev | `node scripts/mode.mjs <preset> … --env company-dev --profile company` ([preparation §1](company-live-runtime-preparation.md#1-company-aware-mode-switching-scriptsmodemjs)) | done 2026-12-07 (local) |
 | Execution policy and runtime | `product-live`: `MIRA_EXECUTION_POLICY=per-role`, Think with the proposal tool, paid Writer (`MIRA_PAID_EXECUTION=true`, `MIRA_RUNTIME` live). Today: `legacy`, echo, paid off | Echo |
 | Think and discovery | Think enabled with document production, the standard workspace profile (16 steps, 12 original reads per turn, 60 connected versions), ADR-70 discovery (already in the deployed code). Model: the procedure names GPT-6-Luna through the gateway. The deployed default reports `@cf/openai/gpt-oss-120b`; **record whichever the preset actually sets** (procedure §7.2) | off |
 | Writer | Claude Sonnet 5.5 (`MIRA_MODEL=claude-sonnet-5-5`), the pinned company Writer image (no rollout needed), LibreOffice rendering in the container | configured, not enabled |

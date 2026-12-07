@@ -1,4 +1,4 @@
-// Owner-operated runtime mode control for the private dev deployment (mira-dev). The Studio itself can NEVER change the mode.
+// Owner-operated runtime mode control for the private dev deployment (mira-dev) and, named explicitly, the company environment (company-dev). The Studio itself can NEVER change the mode.
 //   npm run mode:status            show what is deployed (no secrets)
 //   npm run mode:live -- --confirm enable the real model runtime (paid) for a controlled experiment
 //   npm run mode:think -- --confirm --experiment <id> --cap-usd <n> [--model openai/gpt-6-luna|openai/gpt-6.2-sol --byok-alias <name>] [--workspace [--originals] [--document-production] [--extended-profile]]
@@ -14,15 +14,42 @@
 //   node scripts/mode.mjs product-config <mode> [...]      prints the variable set and its local contract check; deploys nothing
 // Every deploy first binds the inspected host to the target's single deployed version (wrangler deployments status --env dev). A target whose
 // code reports no Product isolation level is refused unless the owner adds --no-product-data (an explicit assertion, never inferred).
-// The deployment is `wrangler deploy --env dev` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
+// The deployment is `wrangler deploy --env <env>` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
+// Targets (2026-12-07): without --env every command targets the personal `dev` environment exactly as before (default Wrangler login,
+// MIRA_BASE or mira-dev, runs/.studio-token and runs/.admin-token). The company environment must be named in full:
+//   node scripts/mode.mjs <status|product-config|product-echo|product-think|product-live|shutdown> ... --env company-dev --profile company
+// It uses its own host only, the Wrangler profile `company`, and the tokens in %USERPROFILE%\.mira\company-dev\ (studio-token, admin-token).
+// Before any deploy the target's login must reach its pinned account, CLOUDFLARE_* credentials in the shell are refused, the token files must
+// differ from every other target's, and product-think/product-live need their gateway secret NAMES on the Worker (values are never read).
+// --dry-run runs every check and then `wrangler deploy --dry-run` with the same variables: nothing is uploaded and no --confirm is needed.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { accountingRuns, classifyTarget, emergencyEcho, localTarget, modeVars, openRuns, productConfigIssues, PRODUCT_MODES, targetCompatibility, verifyMode } from "./lib/mode-vars.mjs";
+import { homedir } from "node:os";
+import { accountingRuns, classifyTarget, emergencyEcho, localTarget, loginProblems, missingSecrets, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
-const BASE = process.env.MIRA_BASE || "https://mira-dev.warwarsn.workers.dev";
 const [cmd, ...flags] = process.argv.slice(2);
-const studio = () => { try { return readFileSync("runs/.studio-token", "utf8").trim(); } catch { throw new Error("runs/.studio-token not found"); } };
-const admin = () => { try { return readFileSync("runs/.admin-token", "utf8").trim(); } catch { throw new Error("runs/.admin-token not found"); } };
+const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
+if (resolved.problems.length) { console.error("target refused; nothing read or deployed:\n  " + resolved.problems.join("\n  ")); process.exit(1); }
+const T = resolved.target;
+const BASE = T.base;
+const DRY = flags.includes("--dry-run");
+console.error(`target: --env ${T.env} (${T.worker}, account ${T.account.slice(0, 8)}…, ${T.profile ? `profile ${T.profile}` : "default login"}, ${BASE})`);
+// The child processes inherit no auth-profile selection from the shell (refused above); the profile is always passed explicitly.
+const childEnv = { ...process.env };
+const token = (path) => { try { return readFileSync(path, "utf8").trim(); } catch { throw new Error(`${path} not found`); } };
+/** A target's token must not be another target's token (no personal credential is ever sent to a company host, or the reverse). */
+const ownToken = (kind) => {
+  const v = token(T.tokens[kind]);
+  if (!v) throw new Error(`${T.tokens[kind]} is empty`);
+  for (const o of Object.values(TARGETS)) {
+    if (o.env === T.env) continue;
+    let w = null; try { w = readFileSync(tokenPaths(o, homedir())[kind], "utf8").trim(); } catch { /* absent: nothing to confuse */ }
+    if (w && w === v) throw new Error(`the ${kind} token of --env ${T.env} equals the one of --env ${o.env}; refusing to use it`);
+  }
+  return v;
+};
+const studio = () => ownToken("studio");
+const admin = () => ownToken("admin");
 const ledger = async (id, allowAbsent = false) => {
   const r = await fetch(BASE + `/api/admin/ledger/${id}`, { signal: AbortSignal.timeout(15_000), headers: { authorization: `Bearer ${admin()}` } });
   return { runs: accountingRuns(r.status, await r.json(), id, allowAbsent) };
@@ -59,9 +86,9 @@ async function verify(mode, expect) {
  * admin token there with 404); its activity inventory is then required (metadata only), including from older Product implementations that
  * report no isolation level: a missing inventory is never read as inactivity.
  */
-/** The target's current deployment, from wrangler for the SAME environment `deploy()` changes (`--env dev`); null when unreadable. */
+/** The target's current deployment, from wrangler for the SAME environment and profile `deploy()` changes; null when unreadable. */
 function targetDeployment() {
-  const r = spawnSync("npx", ["wrangler", "deployments", "status", "--env", "dev", "--json"], { encoding: "utf8", shell: true });
+  const r = spawnSync("npx", wranglerArgs(T, "deployments", "status", "--json"), { encoding: "utf8", shell: true, env: childEnv });
   if (r.status !== 0) return null;
   try { return JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))); } catch { return null; }
 }
@@ -81,7 +108,23 @@ async function productState() {
   return { productCapable: true, inventory, inventoryStatus: r?.status ?? null, problems: [] };
 }
 /** PF-11: the pre-deployment compatibility decision for this checkout against the environment; refuses (exit 1) before any deploy. */
+/** The target's Wrangler login must be authenticated and reach the target's pinned account (whoami takes the profile from the environment). */
+function loginCheck() {
+  const env = { ...childEnv, ...(T.profile ? { CLOUDFLARE_AUTH_PROFILE: T.profile } : {}) };
+  const r = spawnSync("npx", ["wrangler", "whoami", "--json"], { encoding: "utf8", shell: true, env });
+  let who = null; try { who = JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))); } catch { /* unreadable: refused below */ }
+  const issues = loginProblems(T, who); // only booleans and account ids are inspected; nothing from whoami is printed
+  if (issues.length) { console.error("login check failed; nothing deployed:\n  " + issues.join("\n  ")); process.exit(1); }
+}
+/** product-think/product-live: the gateway secret NAMES the preset needs must exist on the target Worker before it is changed. */
+function secretCheck(mode) {
+  const r = spawnSync("npx", wranglerArgs(T, "secret", "list", "--format", "json"), { encoding: "utf8", shell: true, env: childEnv });
+  let list = null; try { list = JSON.parse(r.stdout.slice(r.stdout.indexOf("["))); } catch { /* unreadable: refused below */ }
+  const issues = r.status === 0 ? missingSecrets(mode, list) : ["the Worker secret names could not be read"];
+  if (issues.length) { console.error("required Worker secrets are missing; nothing deployed:\n  " + issues.join("\n  ")); process.exit(1); }
+}
 async function preflight() {
+  loginCheck();
   const state = await productState();
   const issues = targetCompatibility(localTarget((p) => readFileSync(p, "utf8")), state);
   if (issues.length) { console.error("target compatibility could not be established; nothing deployed:\n  " + issues.join("\n  ")); process.exit(1); }
@@ -90,8 +133,16 @@ async function preflight() {
 
 /** Deploys and returns the version id wrangler reports ("Current Version ID"). Output is shown as it is; secrets are never passed on the command line. */
 function deploy(vars, skipContainers = true) {
-  const args = ["wrangler", "deploy", "--env", "dev", ...(skipContainers ? ["--containers-rollout=none"] : []), ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])];
-  const r = spawnSync("npx", args, { encoding: "utf8", shell: true });
+  const varArgs = Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`]);
+  if (DRY) {
+    // --dry-run: the same variable set, compiled and checked by wrangler; nothing is uploaded, so nothing is verified afterwards.
+    const r = spawnSync("npx", wranglerArgs(T, "deploy", "--dry-run", "--outdir", `.wrangler/dry-run-mode-${T.env}`, ...varArgs), { encoding: "utf8", shell: true, env: childEnv });
+    process.stdout.write(r.stdout ?? ""); process.stderr.write(r.stderr ?? "");
+    console.log(r.status === 0 ? `\nDRY RUN passed for --env ${T.env}: every check above ran; nothing was deployed.` : "\nDRY RUN failed; nothing was deployed.");
+    process.exit(r.status === 0 ? 0 : 1);
+  }
+  const args = wranglerArgs(T, "deploy", ...(skipContainers ? ["--containers-rollout=none"] : []), ...varArgs);
+  const r = spawnSync("npx", args, { encoding: "utf8", shell: true, env: childEnv });
   process.stdout.write(r.stdout ?? ""); process.stderr.write(r.stderr ?? "");
   if (r.status !== 0) { console.error("deploy failed; runtime state is unverified"); process.exit(1); }
   const m = /Current Version ID:\s*([0-9a-f-]{8,})/i.exec((r.stdout ?? "") + (r.stderr ?? ""));
@@ -172,7 +223,7 @@ else if (cmd === "live") {
   console.log(JSON.stringify({ mode, vars, issues }, null, 2));
   process.exit(issues.length ? 1 : 0);
 } else if (PRODUCT_MODES.includes(cmd)) {
-  if (cmd !== "product-echo" && !flags.includes("--confirm")) { console.log(`This enables ${cmd === "product-live" ? "Think (billed) AND the PAID Claude Writer" : "Think (billed) with a simulated Writer"} for product conversations. Each needs separate owner authorization. Re-run with --confirm. Restore with: node scripts/mode.mjs product-echo`); process.exit(1); }
+  if (cmd !== "product-echo" && !flags.includes("--confirm") && !DRY) { console.log(`This enables ${cmd === "product-live" ? "Think (billed) AND the PAID Claude Writer" : "Think (billed) with a simulated Writer"} for product conversations. Each needs separate owner authorization. Re-run with --confirm. Restore with: node scripts/mode.mjs product-echo`); process.exit(1); }
   const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] : undefined; };
   let vars;
   try { vars = modeVars(cmd, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd") }); } catch (e) { console.error(e.message); process.exit(1); }
@@ -185,6 +236,7 @@ else if (cmd === "live") {
   const open = await activeRuns(current, state);
   if (open.active.length) { console.error(`open accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
   if (cmd !== "product-echo" && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
+  if (cmd !== "product-echo") secretCheck(cmd);
   const version = deploy(vars, cmd !== "product-live");
   await verify(cmd, { version, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL }),
     ...(cmd === "product-live" ? { writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD } : {}) });
@@ -194,6 +246,7 @@ else if (cmd === "live") {
   await emergencyEcho(deploy, verify);
   console.log("Emergency runtime shutdown verified. Financial closure remains unverified; retain and reconcile the original experiment ledger separately.");
 } else {
-  console.log("usage: npm run mode:status | npm run mode:live -- --confirm | npm run mode:think -- --confirm --experiment <id> --cap-usd <n> | npm run mode:echo | node scripts/mode.mjs shutdown --confirm");
+  console.log("usage: npm run mode:status | npm run mode:live -- --confirm | npm run mode:think -- --confirm --experiment <id> --cap-usd <n> | npm run mode:echo | node scripts/mode.mjs shutdown --confirm\n"
+    + "       node scripts/mode.mjs <status|product-config|product-echo|product-think|product-live|shutdown> [...] --env company-dev --profile company [--dry-run]");
   process.exit(1);
 }
