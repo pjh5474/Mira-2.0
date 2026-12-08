@@ -1,6 +1,6 @@
 # ADR-77 Production and test separation, and the continuous pilot envelope (owner approval, 2026-12-08)
 
-**Status.** Implemented locally on `develop` and verified with local tests and dry runs. No cloud resource has been created and nothing has been deployed. The plan is [deployment checklist §D](../deployment-checklist.md#d-stable-company-product-and-a-separate-company-test-environment-proposed-2026-12-08-planning-only).
+**Status.** Implemented on `develop`, verified locally, and accepted on `company-test` (2026-12-08): provisioned and deployed in Echo, then a live `product-pilot` acceptance with one Think request and one approved Writer run, envelope reuse across a redeploy, and return to Echo ([record](../deployment-checklist.md#d11-implementation-record-local-develop-2026-12-08)). Production (`company-dev`) is unchanged and not yet activated. The plan is [deployment checklist §D](../deployment-checklist.md#d-stable-company-product-and-a-separate-company-test-environment-proposed-2026-12-08-planning-only).
 
 ## Context
 
