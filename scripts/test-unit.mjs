@@ -372,14 +372,15 @@ test("F6: verification levels distinguish failed, limited, structural-only succe
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 const cell = (inner) => `<w:tc><w:p>${inner}</w:p></w:tc>`;
 const txt = (s) => `<w:r><w:t>${s}</w:t></w:r>`;
-const sdt = (s) => `<w:sdt><w:sdtPr/><w:sdtContent>${s ? txt(s) : ""}</w:sdtContent></w:sdt>`;
+const sdt = (s, locked = false) => `<w:sdt><w:sdtPr>${locked ? '<w:lock w:val="contentLocked"/>' : ""}</w:sdtPr><w:sdtContent>${s ? txt(s) : ""}</w:sdtContent></w:sdt>`;
 const doc = (rows, banner = "") => `<?xml version="1.0"?><w:document ${W}><w:body><w:p>${txt("Title")}</w:p>${banner ? `<w:p>${txt(banner)}</w:p>` : ""}<w:tbl>${rows}</w:tbl></w:body></w:document>`;
 const row = (...cells) => `<w:tr>${cells.join("")}</w:tr>`;
-function writeDocx(dir, name, documentXml, header = "<w:hdr/>") {
-  const py = `import zipfile,sys\nz=zipfile.ZipFile(sys.argv[1],"w")\nz.writestr("[Content_Types].xml","<Types/>")\nz.writestr("word/document.xml",open(sys.argv[2],encoding="utf8").read())\nz.writestr("word/header1.xml",sys.argv[3])\nz.close()\n`;
+function writeDocx(dir, name, documentXml, header = "<w:hdr/>", formsOnly = false) {
+  const py = `import zipfile,sys\nz=zipfile.ZipFile(sys.argv[1],"w")\nz.writestr("[Content_Types].xml","<Types/>")\nz.writestr("word/document.xml",open(sys.argv[2],encoding="utf8").read())\nz.writestr("word/header1.xml",sys.argv[3])\nif sys.argv[4]: z.writestr("word/settings.xml",sys.argv[4])\nz.close()\n`;
   writeFileSync(join(dir, name + ".xml"), documentXml, "utf8");
   writeFileSync(join(dir, "mk.py"), py, "utf8");
-  const r = runPython([join(dir, "mk.py"), join(dir, name), join(dir, name + ".xml"), header], { encoding: "utf8" });
+  const settings = formsOnly ? `<w:settings ${W}><w:documentProtection w:edit="forms" w:enforcement="1"/></w:settings>` : "";
+  const r = runPython([join(dir, "mk.py"), join(dir, name), join(dir, name + ".xml"), header, settings], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   return join(dir, name);
 }
@@ -393,19 +394,39 @@ const hardFails = (c) => c.filter((k) => k.hard && !k.pass && !k.na).map((k) => 
 test("F6: verify-docx.py with content controls: a filled signature cell, a changed header or an added paragraph is a HARD failure", () => {
   const dir = mkdtempSync(join(tmpdir(), "vd-"));
   const form = (sig = "", fill = "") => doc(row(cell(txt("Study ID")), cell(sdt(fill))) + row(cell(txt("Signature")), cell(sig ? txt(sig) : "")));
-  const tpl = writeDocx(dir, "tpl.docx", form());
-  const good = verify(dir, tpl, writeDocx(dir, "good.docx", form("", "SYNTH-1")));
+  const controlled = (name, xml, header) => writeDocx(dir, name, xml, header, true);
+  const tpl = controlled("tpl.docx", form());
+  const good = verify(dir, tpl, controlled("good.docx", form("", "SYNTH-1")));
   assert.deepEqual(hardFails(good), [], JSON.stringify(good.filter((k) => !k.pass)));
   assert.equal(summarizeVerification({ checks: good.map((k) => ({ artifact: "good.docx", ...k })) }, ["good.docx"]).level, "structural_ok");
-  const signed = verify(dir, tpl, writeDocx(dir, "signed.docx", form("PI Name", "SYNTH-1")));
-  assert.ok(hardFails(signed).some((n) => /signature|institution-only/.test(n)), JSON.stringify(hardFails(signed)));
-  const hdr = verify(dir, tpl, writeDocx(dir, "hdr.docx", form("", "SYNTH-1"), "<w:hdr>CHANGED</w:hdr>"));
+  const signed = verify(dir, tpl, controlled("signed.docx", form("PI Name", "SYNTH-1")));
+  assert.ok(hardFails(signed).some((n) => /text outside content controls/.test(n)), JSON.stringify(hardFails(signed)));
+  const hdr = verify(dir, tpl, controlled("hdr.docx", form("", "SYNTH-1"), "<w:hdr>CHANGED</w:hdr>"));
   assert.ok(hardFails(hdr).some((n) => /headers and footers/.test(n)), JSON.stringify(hardFails(hdr)));
-  const banner = verify(dir, tpl, writeDocx(dir, "banner.docx", doc(row(cell(txt("Study ID")), cell(sdt("S"))) + row(cell(txt("Signature")), cell(""))  , "REVIEW DRAFT")));
+  const banner = verify(dir, tpl, controlled("banner.docx", doc(row(cell(txt("Study ID")), cell(sdt("S"))) + row(cell(txt("Signature")), cell(""))  , "REVIEW DRAFT")));
   assert.ok(hardFails(banner).some((n) => /text outside content controls/.test(n)), "an added banner is caught");
   // the SAME count of empty cells but a different cell filled: the old count-based check would have passed this
-  const swapped = verify(dir, tpl, writeDocx(dir, "swapped.docx", doc(row(cell(txt("Study ID")), cell(sdt("S"))) + row(cell(txt("Signature")), cell(txt("X"))))));
+  const swapped = verify(dir, tpl, controlled("swapped.docx", doc(row(cell(txt("Study ID")), cell(sdt("S"))) + row(cell(txt("Signature")), cell(txt("X"))))));
   assert.ok(hardFails(swapped).length > 0);
+});
+test("DOCX mixed fields: ordinary fills pass with limited coverage, while locks, lost controls and deleted spare rows are detected", () => {
+  const dir = mkdtempSync(join(tmpdir(), "vd-"));
+  const form = ({ plain = "", protectedText = "Institution only", locked = true, control = sdt(""), spare = true, expanded = false } = {}) => doc(
+    row(cell(sdt(protectedText, locked)), cell(plain ? txt(plain) : ""), cell(control)) +
+    (spare ? row(cell(""), cell("")) : "") +
+    (expanded ? row(cell(txt("Additional visit")), cell(sdt("2"))) : ""));
+  const tpl = writeDocx(dir, "template.docx", form());
+  const check = (name, fields) => verify(dir, tpl, writeDocx(dir, name + ".docx", form(fields)));
+  const filled = check("filled", { plain: "Visit 1", control: sdt("1") });
+  assert.deepEqual(hardFails(filled), []);
+  assert.equal(summarizeVerification({ checks: filled.map((k) => ({ ...k, artifact: "filled.docx" })) }, ["filled.docx"]).level, "limited");
+  assert.ok(hardFails(check("locked", { protectedText: "Changed" })).some((n) => /locked content/.test(n)));
+  assert.ok(hardFails(check("removed-lock", { locked: false })).some((n) => /locked control properties/.test(n)));
+  assert.ok(hardFails(check("missing-control", { control: txt("flattened") })).some((n) => /content control count/.test(n)));
+  assert.ok(hardFails(check("deleted-spare", { spare: false })).some((n) => /table grid/.test(n)));
+  const expanded = check("expanded", { expanded: true });
+  assert.deepEqual(hardFails(expanded), []);
+  assert.ok(expanded.some((k) => k.na && /row expansion/.test(k.name)));
 });
 test("F6: verify-docx.py without content controls reports protected-field verification as NOT APPLICABLE (limited), never as passed", () => {
   const dir = mkdtempSync(join(tmpdir(), "vd-"));

@@ -4,6 +4,7 @@
 # Usage: python3 verify-docx.py <template.docx> <generated.docx> <validate.py>
 import json, os, re, subprocess, sys, zipfile
 import xml.etree.ElementTree as ET
+from collections import Counter
 
 template, generated, validate = sys.argv[1:4]
 checks = []
@@ -33,57 +34,102 @@ add("parts changed besides word/document.xml (styles, numbering, settings)", set
 furniture = [n for n in changed if re.match(r"word/(header|footer)[0-9]*\.xml$", n)]
 add("headers and footers unchanged (page furniture of the institutional form)", not furniture, True, furniture[:8])
 
-dt = zt.read("word/document.xml").decode("utf8", "replace")
-dg = zg.read("word/document.xml").decode("utf8", "replace")
-tx = lambda x: re.findall(r"<w:t[^>]*>([^<]*)</w:t>", x)
-sdt = re.compile(r"<w:sdt>.*?</w:sdt>", re.S)
-
-# 3. content controls and text outside them (protected wording, headers, signature/institution-only cells that are plain table cells)
-st, sg = len(sdt.findall(dt)), len(sdt.findall(dg))
-add("same number of content controls as the template", st == sg, True, f"template {st}, generated {sg}")
-if st:
-    add("text outside content controls identical to the template (nothing added or removed around the form fields)", tx(sdt.sub("", dt)) == tx(sdt.sub("", dg)), True)
-    skel = lambda x: re.sub(r"<w:t[^>]*>[^<]*</w:t>", "<w:t/>", sdt.sub("", x))
-    add("XML skeleton outside content controls identical", skel(dt) == skel(dg), False)
-else:
-    skel = lambda x: re.sub(r"<w:t[^>]*>[^<]*</w:t>", "<w:t/>", x)
-    add("template has no content controls: structure skeleton compared instead", skel(dt) == skel(dg), False, "text may legitimately change; added paragraphs/rows change the skeleton")
-    add("table and paragraph counts equal the template", dt.count("<w:tbl>") == dg.count("<w:tbl>") and dt.count("<w:p>") + dt.count("<w:p ") == dg.count("<w:p>") + dg.count("<w:p "), False)
-    add("text outside content controls compared with the template", True, False, "the template has no content controls: no text region can be treated as protected automatically", na=True)
-
-# 4. cells that are not content controls and were empty in the template (signature, seal, institution-only areas) stay empty, compared
-# CELL BY CELL (table, row, column). This only identifies protected areas when the template marks its fillable fields as content
-# controls; in a plain-table form a fillable cell and a signature cell look the same, so the check cannot be hard there (reported na).
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-def _anc(parent, n):
-    while n in parent:
-        n = parent[n]
-        yield n
-def grid(x):
-    root = ET.fromstring(x)
-    parent = {c: p for p in root.iter() for c in p}
-    in_cell = lambda n: any(a.tag == W + "tc" for a in _anc(parent, n))
-    nested = any(in_cell(t) for t in root.iter(W + "tbl"))
-    out = {}
-    for ti, tbl in enumerate([t for t in root.iter(W + "tbl") if not in_cell(t)]):
-        for ri, tr in enumerate(tbl.findall(W + "tr")):
-            for ci, tc in enumerate(tr.findall(W + "tc")):
-                out[(ti, ri, ci)] = (tc.find(".//" + W + "sdt") is not None, "".join(e.text or "" for e in tc.iter(W + "t")).strip())
-    return out, nested
+
+def canonical(element):
+    if element is not None:
+        return ET.canonicalize(ET.tostring(element, encoding="unicode"))
+
+def children(node, tag):
+    # A row or cell can itself be the content of a control.
+    for child in node:
+        if child.tag == W + tag:
+            yield child
+        elif child.tag == W + "sdt":
+            contents = child.find(W + "sdtContent")
+            if contents is not None:
+                yield from children(contents, tag)
+
+def tables(root):
+    for table in root.iter(W + "tbl"):
+        widths = tuple(col.get(W + "w") for col in table.findall(W + "tblGrid/" + W + "gridCol"))
+        rows = [
+            (tuple(canonical(row.find(W + "trPr/" + W + key)) for key in ("gridBefore", "gridAfter")),
+             tuple(tuple(canonical(cell.find(W + "tcPr/" + W + key)) for key in ("gridSpan", "vMerge", "hMerge"))
+                   for cell in children(row, "tc")))
+            for row in children(table, "tr")
+        ]
+        yield widths, rows
+
+def preserves_order(before, after):
+    remaining = iter(after)
+    return all(any(candidate == row for candidate in remaining) for row in before)
+
+def content_controls(root):
+    controls = list(root.iter(W + "sdt"))
+    ids, locks, protected = Counter(), Counter(), Counter()
+    for control in controls:
+        identity = control.find(W + "sdtPr/" + W + "id")
+        identifier = identity.get(W + "val") if identity is not None else None
+        if identifier is not None:
+            ids[identifier] += 1
+        for lock in control.findall(W + "sdtPr/" + W + "lock"):
+            state = lock.get(W + "val")
+            if state in ("sdtLocked", "contentLocked", "sdtContentLocked"):
+                locks[identifier, state] += 1
+            if state in ("contentLocked", "sdtContentLocked"):
+                protected[canonical(control)] += 1
+    return len(controls), ids, locks, protected
+
+def text_outside_controls(element):
+    if element.tag == W + "sdt":
+        return
+    if element.tag == W + "t":
+        yield element.text or ""
+    for child in element:
+        yield from text_outside_controls(child)
+
+def protection(package):
+    if "word/settings.xml" in package.namelist():
+        return ET.fromstring(package.read("word/settings.xml")).find(W + "documentProtection")
+
 try:
-    gt, nest_t = grid(dt)
-    gg, nest_g = grid(dg)
-    if nest_t or nest_g:
-        add("protected cells compared cell by cell", True, False, "nested tables: cell identity comparison was not performed", na=True)
+    dt = ET.fromstring(zt.read("word/document.xml"))
+    dg = ET.fromstring(zg.read("word/document.xml"))
+    gt, gg = list(tables(dt)), list(tables(dg))
+    grid_ok = len(gt) == len(gg) and all(
+        tw == gw and preserves_order(tr, gr) for (tw, tr), (gw, gr) in zip(gt, gg))
+    expanded = grid_ok and any(len(tr) < len(gr) for (_, tr), (_, gr) in zip(gt, gg))
+    add("table grid and original rows preserved", grid_ok, True,
+        f"Rows by table: template {[len(rows) for _, rows in gt]}, generated {[len(rows) for _, rows in gg]}")
+    if expanded:
+        add("row expansion authorization requires review", False, False,
+            "Original row geometry remains, but the template or approved instructions must authorize the extra entries.", na=True)
+
+    st, it, pt_locks, lt = content_controls(dt)
+    sg, ig, pg_locks, lg = content_controls(dg)
+    add("content control count and original IDs preserved", (st == sg or expanded and st < sg) and not (it - ig), True,
+        f"Template {st}, generated {sg}, missing original IDs {sum((it - ig).values())}.")
+    add("locked control properties unchanged", not (pt_locks - pg_locks), True)
+    add("locked content controls unchanged", not (lt - lg), True, f"{sum(lt.values())} template controls lock content.")
+    pt, pg = protection(zt), protection(zg)
+    add("document protection setting unchanged", canonical(pt) == canonical(pg), True)
+    add("section properties unchanged", [canonical(s) for s in dt.iter(W + "sectPr")] ==
+        [canonical(s) for s in dg.iter(W + "sectPr")], True)
+    add("top-level body layout unchanged", [block.tag for block in dt.find(W + "body")] ==
+        [block.tag for block in dg.find(W + "body")], False)
+
+    # A checkbox or editable SDT does not identify the role of neighboring cells.
+    # Only compare all outside text when the template enforces a supported forms-only region.
+    forms_only = pt is not None and pt.get(W + "edit") == "forms" and pt.get(W + "enforcement") in ("1", "true", "on")
+    exceptions = any(any(dt.iter(W + key)) for key in ("permStart", "ffData", "formProt"))
+    if forms_only and st and not exceptions:
+        before, after = list(text_outside_controls(dt)), list(text_outside_controls(dg))
+        add("protected text outside content controls unchanged",
+            preserves_order(before, after) if expanded else before == after, True)
     else:
-        same_shape = sorted(gt) == sorted(gg)
-        add("table grid (tables, rows, cells) identical to the template", same_shape, bool(st), f"template {len(gt)} cells, generated {len(gg)}")
-        protected = [k for k, (has_sdt, text) in gt.items() if not has_sdt and not text]
-        touched = [k for k in protected if k in gg and gg[k][1]]
-        if st:
-            add("template-empty non-control cells (signature / institution-only areas) still empty, cell by cell", same_shape and not touched, True, f"{len(protected)} protected cells; filled: {touched[:5]}")
-        else:
-            add("protected fields cannot be identified: the template has no content controls (fillable and protected cells look alike)", not touched, False, f"{len(protected)} empty cells; filled: {touched[:5]}; human check required for signature and institution-only fields", na=True)
+        add("protection of text outside explicit controls cannot be identified", False, False,
+            "Review fixed labels, spare rows and signature or institution-only fields against the controlled template.", na=True)
 except Exception as e:
-    add("protected cells compared cell by cell", False, bool(st), f"{type(e).__name__}: {e}", na=not st)
+    add("template structure readable", False, True, f"{type(e).__name__}: {e}")
 print(json.dumps(checks, ensure_ascii=False))

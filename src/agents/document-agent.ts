@@ -1320,9 +1320,10 @@ export class DocumentAgent extends DurableObject<Env> {
       for (const step of plan.steps) {
         if (!step.template) continue;
         const raw = await readText(c, ["python3", "-I", "/tmp/mira-verify/verify.py", `${d.input}/${step.template}`, `${d.output}/${step.artifact}`, "/home/agent/.claude/skills/docx/scripts/office/validate.py"], "agent");
-        for (const k of JSON.parse(raw) as { name: string; pass: boolean; hard: boolean; detail?: string }[]) checks.push({ artifact: step.artifact, name: k.name, pass: k.pass, hard: k.hard, ...(k.detail ? { detail: k.detail } : {}) });
+        for (const k of JSON.parse(raw) as Omit<(typeof checks)[number], "artifact">[]) checks.push({ artifact: step.artifact, name: k.name, pass: k.pass, hard: k.hard,
+          ...(k.na === true ? { na: true } : {}), ...(k.detail ? { detail: k.detail } : {}) });
       }
-      if (checks.length) verification = { ok: checks.filter((k) => k.hard).every((k) => k.pass), at: Date.now(), scope: plan.scope, checks };
+      if (checks.length) verification = { ok: checks.filter((k) => k.hard && !k.na).every((k) => k.pass), at: Date.now(), scope: plan.scope, checks };
     } catch { /* verification unavailable: reported as absent, never as passed */ }
     return { artifacts: out, previewMs, verifyMs: Date.now() - t1, ...(verification ? { verification } : {}) };
   }
