@@ -11,21 +11,25 @@
 //                                                          Think + Reader + proposal tool, simulated Writer (per-role)
 //   node scripts/mode.mjs product-live --confirm --experiment <id> --cap-usd <n> --writer-run-usd <n> --writer-case-usd <n> [...]
 //                                                          as product-think with a PAID Claude Writer and its own budget (per-role)
+//   node scripts/mode.mjs product-pilot --confirm --experiment pilot-YYYY-MM --cap-usd <monthly> --model ... --unified-billing --writer-run-usd <n> --writer-case-usd <n>
+//                                                          continuous Product use: product-live with the month's pilot envelope, reusable across
+//                                                          release deploys (deployment checklist §D)
 //   node scripts/mode.mjs product-config <mode> [...]      prints the variable set and its local contract check; deploys nothing
 // Every deploy first binds the inspected host to the target's single deployed version (wrangler deployments status --env dev). A target whose
 // code reports no Product isolation level is refused unless the owner adds --no-product-data (an explicit assertion, never inferred).
 // The deployment is `wrangler deploy --env <env>` with vars overridden on the command line; wrangler.jsonc keeps echo/false as defaults.
 // Targets (2026-12-07): without --env every command targets the personal `dev` environment exactly as before (default Wrangler login,
 // MIRA_BASE or mira-dev, runs/.studio-token and runs/.admin-token). The company environment must be named in full:
-//   node scripts/mode.mjs <status|product-config|product-echo|product-think|product-live|shutdown> ... --env company-dev --profile company
-// It uses its own host only, the Wrangler profile `company`, and the tokens in %USERPROFILE%\.mira\company-dev\ (studio-token, admin-token).
+//   node scripts/mode.mjs <status|product-config|product-echo|product-think|product-live|product-pilot|shutdown> ... --env company-dev|company-test --profile company
+// Each uses its own host only, the Wrangler profile `company`, and the tokens in %USERPROFILE%\.mira\<env>\ (studio-token, admin-token).
+// Deploy commands refuse a company block that is not separated from every other target or lacks its own Access audience (targetConfigProblems).
 // Before any deploy the target's login must reach its pinned account, CLOUDFLARE_* credentials in the shell are refused, the token files must
 // differ from every other target's, and product-think/product-live need their gateway secret NAMES on the Worker (values are never read).
 // --dry-run runs every check and then `wrangler deploy --dry-run` with the same variables: nothing is uploaded and no --confirm is needed.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { accountingRuns, classifyTarget, emergencyEcho, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
+import { accountingRuns, classifyTarget, emergencyEcho, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
 const [cmd, ...flags] = process.argv.slice(2);
 const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
@@ -223,7 +227,7 @@ else if (cmd === "live") {
   console.log(JSON.stringify({ mode, vars, issues }, null, 2));
   process.exit(issues.length ? 1 : 0);
 } else if (PRODUCT_MODES.includes(cmd)) {
-  if (cmd !== "product-echo" && !flags.includes("--confirm") && !DRY) { console.log(`This enables ${cmd === "product-live" ? "Think (billed) AND the PAID Claude Writer" : "Think (billed) with a simulated Writer"} for product conversations. Each needs separate owner authorization. Re-run with --confirm. Restore with: node scripts/mode.mjs product-echo`); process.exit(1); }
+  if (cmd !== "product-echo" && !flags.includes("--confirm") && !DRY) { console.log(`This enables ${cmd === "product-pilot" ? "continuous Think (billed, monthly pilot envelope) AND the PAID Claude Writer" : cmd === "product-live" ? "Think (billed) AND the PAID Claude Writer" : "Think (billed) with a simulated Writer"} for product conversations. Each needs separate owner authorization. Re-run with --confirm. Restore with: node scripts/mode.mjs product-echo`); process.exit(1); }
   const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] ?? "" : undefined; };
   const unnamed = modelProblems(T, cmd, flags); // before the preset is built, so no preset default is even considered
   if (unnamed.length) { console.error(unnamed.join("; ")); process.exit(1); }
@@ -234,12 +238,18 @@ else if (cmd === "live") {
   const state = await preflight();
   const current = await get("/api/studio/status");
   // Paid Writer readiness before the deploy (secrets survive a deploy): a boolean only, never a value.
-  if (cmd === "product-live" && current.modelCredentialsConfigured !== true) { console.error("the paid Writer's model credentials are not configured; nothing deployed"); process.exit(1); }
+  if (LIVE_MODES.has(cmd) && current.modelCredentialsConfigured !== true) { console.error("the paid Writer's model credentials are not configured; nothing deployed"); process.exit(1); }
   const open = await activeRuns(current, state);
   if (open.active.length) { console.error(`open accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
-  if (cmd !== "product-echo" && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
+  if (freshEnvelopeRequired(cmd) && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
+  if (cmd === "product-pilot") {
+    // The month's pilot envelope may already hold runs (release redeploys): none may be open, and none may carry unknown spend, because an
+    // unreconciled row in the shared envelope refuses every new Think reservation until an operator reconciles it.
+    const env = openRuns(await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true), `envelope ${vars.MIRA_THINK_EXPERIMENT_ID}`);
+    if (env.active.length || env.unreconciled.length) { console.error(`the pilot envelope is not quiescent:\n  ${[...env.active, ...env.unreconciled].join("\n  ")}`); process.exit(1); }
+  }
   if (cmd !== "product-echo") secretCheck(cmd);
-  const version = deploy(vars, cmd !== "product-live");
+  const version = deploy(vars, !LIVE_MODES.has(cmd));
   await verify(cmd, { version, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
     writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD });
 } else if (cmd === "shutdown") {

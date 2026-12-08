@@ -11,6 +11,7 @@ import { productionResult, proposalIdOf } from "../studio/document-production";
 import { assessRequiredContent } from "../studio/required-content";
 import { provenNotExecuted, type CaseRun } from "../studio/ledger-core";
 import { sha256Hex } from "../runtime/workspace";
+import { environmentIndicator } from "../runtime/environment";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
 
@@ -71,7 +72,7 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
         if (!linked.has(orgId) && await env.MiraOrganization.getByName(orgId).isActiveMember(userId).catch(() => false)) await dir.linkUser(userId, orgId).catch(() => undefined);
       }
     }
-    return json({ user, email: who.email, organizations: userId ? await dir.organizationsOf(userId) : [], invitations });
+    return json({ user, email: who.email, organizations: userId ? await dir.organizationsOf(userId) : [], invitations, environment: environmentIndicator(env) });
   }
   if (p[0] === "invitations" && ID.org.test(p[1] ?? "") && ID.invitation.test(p[2] ?? "") && p[3] === "accept" && p.length === 4 && m === "POST") {
     if (!who.email) return json({ error: "the sign-in carries no verified email" }, 403);

@@ -397,6 +397,7 @@ async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiL
   if (step.kind === "hang") await new Promise(() => undefined);
   if (step.kind === "http") return new Response(JSON.stringify({ error: { message: "provider error", type: "server_error" } }), { status: step.status, headers: { "content-type": "application/json" } });
   const s = (step.kind === "preview" ? resolvePreviewStep(step.action, body.input) : step) as Extract<Step, { kind: "text" | "tool" | "tools" }>;
+  if (s.kind === "text" && s.delayMs) await new Promise((r) => setTimeout(r, s.delayMs)); // as the Workers AI fake: keeps a reservation open
   const p = s.usage === null ? null : (s.usage?.p ?? 100), c = s.usage === null ? 0 : (s.usage?.c ?? 10);
   const reasoning = "reasoning" in s ? s.reasoning : undefined;
   const usage = p === null ? undefined : (s as { usageRaw?: unknown }).usageRaw ?? { input_tokens: p, input_tokens_details: { cached_tokens: s.cached ?? 0 }, output_tokens: c, ...(reasoning !== undefined ? { output_tokens_details: { reasoning_tokens: reasoning } } : {}), total_tokens: (s as { total?: number }).total ?? p + c };

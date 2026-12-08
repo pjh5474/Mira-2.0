@@ -9,16 +9,36 @@
 //                  inside the Think experiment envelope; the Writer has no model and no cost
 //   product-live   Think ON as product-think + PAID Claude Writer, per-role policy: two separately authorized executions with separate budgets
 //                  (the Think experiment cap and the Writer per-run/per-case limits, which must be given explicitly)
+//   product-pilot  product-live for continuous Product use (2026-12-08, deployment checklist §D): the Think envelope is a monthly pilot envelope
+//                  `pilot-YYYY-MM` with the owner's explicit cap (at least the model's experiment reservation, at most PILOT_CAP_MAX_USD). It
+//                  may be reused across release deploys (no fresh-id rule) and does not apply the per-conversation request counts to the
+//                  envelope; every per-request, per-conversation and per-run limit is unchanged.
 
 export const EXPERIMENT_ID = /^[a-z0-9-]{1,30}$/;
 /** PF-11: the lowest Product isolation level (src/runtime/execution-policy.ts PRODUCT_ISOLATION_LEVEL) any deployment may run once Product data exists. */
 export const PRODUCT_ROLLBACK_FLOOR = 2;
-export const PRODUCT_MODES = ["product-echo", "product-think", "product-live"];
+export const PRODUCT_MODES = ["product-echo", "product-think", "product-live", "product-pilot"];
+/** Presets with the paid Claude Writer. */
+export const LIVE_MODES = new Set(["product-live", "product-pilot"]);
+/** Mirrors PILOT_ENVELOPE / PILOT_CAP_MAX_USD in src/runtime/think-accounting.ts (test:product asserts they are equal). */
+export const PILOT_ENVELOPE = /^pilot-\d{4}-(0[1-9]|1[0-2])$/;
+export const PILOT_CAP_MAX_USD = 200;
+/** Experiment presets need an envelope id that has never been used; a pilot envelope is deliberately reused across release deploys. */
+export const freshEnvelopeRequired = (mode) => mode !== "product-echo" && mode !== "product-pilot";
 
 export function modeVars(mode, opts = {}) {
   // The legacy modes leave MIRA_EXECUTION_POLICY unset (legacy) exactly as before; the product presets always name it.
   // PF-11: every product preset disables template (snapshot) seeding explicitly; the deployed status is checked for it after the deploy.
   if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false" };
+  if (mode === "product-pilot") {
+    if (!PILOT_ENVELOPE.test(opts.experimentId ?? "")) throw new Error("product-pilot needs --experiment pilot-YYYY-MM (the month's pilot envelope)");
+    const primary = PRIMARY_MODELS[opts.model ?? LUNA_MODEL];
+    if (!primary) throw new Error(`product-pilot needs a primary Think model (${Object.keys(PRIMARY_MODELS).join(", ")})`);
+    const cap = Number(opts.capUsd);
+    if (!(cap >= primary.experimentUsd && cap <= PILOT_CAP_MAX_USD)) throw new Error(`product-pilot needs --cap-usd from ${primary.experimentUsd.toFixed(2)} (the model's experiment reservation) to ${PILOT_CAP_MAX_USD} (the monthly Think envelope)`);
+    const live = modeVars("product-live", { ...opts, capUsd: primary.experimentUsd, pilot: true });
+    return { ...live, MIRA_THINK_EXPERIMENT_CAP_USD: String(cap) };
+  }
   if (mode === "product-think" || mode === "product-live") {
     // The Think preset of the product workflow: workspace with the original reader and the proposal tool, always together.
     const think = modeVars("think", { ...opts, workspace: true, originals: true, documentProduction: true, timeline: false });
@@ -57,6 +77,7 @@ export function modeVars(mode, opts = {}) {
     if (responses && !opts.unifiedBilling && !/^[A-Za-z0-9._-]{1,64}$/.test(opts.byokAlias ?? "")) throw new Error(`the ${model} model needs --unified-billing or --byok-alias <name of the OpenAI key alias stored in the AI Gateway> (a name, never a key)`);
     if (!responses && opts.byokAlias) throw new Error("--byok-alias applies only to OpenAI Responses models");
     if (!EXPERIMENT_ID.test(experimentId ?? "")) throw new Error("think mode needs --experiment <id> (a-z, 0-9, '-', up to 30 characters)");
+    if (PILOT_ENVELOPE.test(experimentId) && !opts.pilot) throw new Error("pilot-YYYY-MM is reserved for the product-pilot preset; name the experiment differently");
     if (!(Number(capUsd) > 0) || Number(capUsd) > 5) throw new Error("think mode needs --cap-usd greater than 0 and at most 5 (the experiment-wide cap)");
     return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_THINK_TIMELINE_ENABLED: String(!!opts.timeline), MIRA_THINK_WORKSPACE_ENABLED: String(!!opts.workspace), MIRA_THINK_ORIGINALS_ENABLED: String(!!opts.originals), MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: String(!!opts.documentProduction), MIRA_THINK_WORKSPACE_PROFILE: opts.extendedProfile ? "extended" : "standard", MIRA_THINK_EXPERIMENT_ID: experimentId, MIRA_THINK_EXPERIMENT_CAP_USD: String(Number(capUsd)), MIRA_THINK_MODEL: model, MIRA_THINK_REQUEST_USD: opts.workspace ? primary.requestUsd.toFixed(2) : opts.timeline ? "0.10" : "0.03", MIRA_BUDGET_THINK_USD: opts.workspace ? primary.caseUsd.toFixed(2) : "0.10", ...(responses ? (opts.unifiedBilling ? { MIRA_THINK_BILLING: "unified" } : { MIRA_THINK_BILLING: "byok", MIRA_THINK_BYOK_ALIAS: opts.byokAlias }) : {}) };
   }
@@ -95,14 +116,17 @@ export function productConfigIssues(mode, v) {
   // product Reader needs originals (originalsEnabled && workspaceProfileReady). Timeline is exclusive with the workspace.
   is("MIRA_THINK_WORKSPACE_ENABLED", "true"); is("MIRA_THINK_ORIGINALS_ENABLED", "true"); is("MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED", "true"); is("MIRA_THINK_TIMELINE_ENABLED", "false");
   if (!EXPERIMENT_ID.test(v.MIRA_THINK_EXPERIMENT_ID ?? "")) out.push("a Think experiment id is required");
+  const pilot = mode === "product-pilot";
+  if (pilot !== PILOT_ENVELOPE.test(v.MIRA_THINK_EXPERIMENT_ID ?? "")) out.push(pilot ? "product-pilot needs a pilot-YYYY-MM envelope" : "pilot-YYYY-MM envelopes belong to product-pilot only");
   const primary = PRIMARY_MODELS[v.MIRA_THINK_MODEL];
   if (!primary) out.push("the workspace needs a primary Think model");
   else {
-    if (Number(v.MIRA_THINK_EXPERIMENT_CAP_USD) !== primary.experimentUsd) out.push("Think experiment cap differs from the primary model's");
+    const cap = Number(v.MIRA_THINK_EXPERIMENT_CAP_USD);
+    if (pilot ? !(cap >= primary.experimentUsd && cap <= PILOT_CAP_MAX_USD) : cap !== primary.experimentUsd) out.push(pilot ? "the pilot envelope cap is outside its bounds" : "Think experiment cap differs from the primary model's");
     if (Number(v.MIRA_THINK_REQUEST_USD) !== primary.requestUsd || Number(v.MIRA_BUDGET_THINK_USD) !== primary.caseUsd) out.push("Think request or case budget differs from the primary model's");
   }
   if (mode === "product-think") { is("MIRA_RUNTIME", "echo"); is("MIRA_PAID_EXECUTION", "false"); }
-  if (mode === "product-live") {
+  if (LIVE_MODES.has(mode)) {
     is("MIRA_RUNTIME", "claude"); is("MIRA_PAID_EXECUTION", "true");
     if (!(Number(v.MIRA_BUDGET_RUN_USD) > 0) || !(Number(v.MIRA_BUDGET_TASK_USD) >= Number(v.MIRA_BUDGET_RUN_USD))) out.push("the paid Writer needs explicit per-run and per-case budgets");
   }
@@ -119,13 +143,15 @@ export function violations(mode, s, expect = {}) {
   if (PRODUCT_MODES.includes(mode)) {
     // Product presets: the underlying mode's checks, plus the policy, the proposal tool and the isolation floor.
     const base = mode === "product-echo" ? "echo" : "think";
-    const out = violations(base, mode === "product-live" ? { ...s, runtime: "echo", paidExecution: false, runtimeFlags: { ...s.runtimeFlags, runtime: "echo", paid: "false" } } : s,
+    const out = violations(base, LIVE_MODES.has(mode) ? { ...s, runtime: "echo", paidExecution: false, runtimeFlags: { ...s.runtimeFlags, runtime: "echo", paid: "false" } } : s,
       { ...expect, productFloor: true, ...(mode === "product-echo" ? {} : { workspace: true, originals: true, documentProduction: true, perRole: true }) });
     if (s.executionPolicy !== (mode === "product-echo" ? "legacy" : "per-role")) out.push(`execution policy is ${s.executionPolicy ?? "unreported"}, expected ${mode === "product-echo" ? "legacy" : "per-role"}`);
     if (s.snapshotSeeding !== false) out.push(`snapshot seeding is ${s.snapshotSeeding ?? "unreported"}, expected disabled`);
     // Paid Writer readiness without credentials: the status reports only whether credentials are configured (a boolean, never a value).
-    if (mode === "product-live" && s.modelCredentialsConfigured !== true) out.push("the paid Writer's model credentials are not configured");
-    if (mode === "product-live" && (s.runtime !== "claude" || s.paidExecution !== true || s.runtimeFlags?.runtime !== "claude" || s.runtimeFlags?.paid !== "true")) out.push("the paid Writer is not enabled");
+    if (LIVE_MODES.has(mode) && s.modelCredentialsConfigured !== true) out.push("the paid Writer's model credentials are not configured");
+    if (mode !== "product-echo" && s.thinkExperiment && s.thinkExperiment.kind !== undefined && s.thinkExperiment.kind !== (mode === "product-pilot" ? "pilot" : "experiment")) out.push(`the Think envelope is a ${s.thinkExperiment.kind}, expected ${mode === "product-pilot" ? "a pilot" : "an experiment"}`);
+    if (mode === "product-pilot" && s.thinkExperiment?.kind !== "pilot") out.push("the deployment does not report a pilot envelope (code before 2026-12-08?)");
+    if (LIVE_MODES.has(mode) && (s.runtime !== "claude" || s.paidExecution !== true || s.runtimeFlags?.runtime !== "claude" || s.runtimeFlags?.paid !== "true")) out.push("the paid Writer is not enabled");
     if ((expect.writerRunUsd !== undefined && s.budget?.perRunUsd !== Number(expect.writerRunUsd)) ||
         (expect.writerCaseUsd !== undefined && s.budget?.perCaseUsd !== Number(expect.writerCaseUsd))) out.push("Writer budgets differ from the requested ones");
     return out;
@@ -278,20 +304,60 @@ export const TARGETS = Object.freeze({
   dev: Object.freeze({ env: "dev", worker: "mira-dev", account: "ad95030aaf195c40a1c92eb93783824a", profile: null,
     base: "https://mira-dev.warwarsn.workers.dev", baseOverride: true, tokenDir: null }),
   "company-dev": Object.freeze({ env: "company-dev", worker: "mira-company-dev", account: "3f56ec3309aa3e1dc475e4d21acd334a", profile: "company",
-    base: "https://mira-company-dev.miraculuscs.workers.dev", baseOverride: false, tokenDir: ".mira/company-dev", explicitModel: true })
+    base: "https://mira-company-dev.miraculuscs.workers.dev", baseOverride: false, tokenDir: ".mira/company-dev", explicitModel: true }),
+  // Company TEST environment (2026-12-08, deployment checklist §D): same company account and login, its own Worker, host, bucket, Access
+  // audience, gateway, secrets and token directory.
+  "company-test": Object.freeze({ env: "company-test", worker: "mira-company-test", account: "3f56ec3309aa3e1dc475e4d21acd334a", profile: "company",
+    base: "https://mira-company-test.miraculuscs.workers.dev", baseOverride: false, tokenDir: ".mira/company-test", explicitModel: true })
 });
 /** A target with explicitModel accepts product-think/product-live only with --model named (no preset default is ever used there). */
-export const modelProblems = (t, cmd, argv) => t.explicitModel && (cmd === "product-think" || cmd === "product-live") && !argv.includes("--model")
+export const modelProblems = (t, cmd, argv) => t.explicitModel && (cmd === "product-think" || LIVE_MODES.has(cmd)) && !argv.includes("--model")
   ? [`--env ${t.env} needs the Think model named explicitly: --model openai/gpt-6.2-sol or --model openai/gpt-6-luna`] : [];
 /** Commands a non-default target accepts: the Product presets, status, local config and the emergency shutdown (not the legacy experiment modes). */
-export const TARGET_COMMANDS = Object.freeze({ "company-dev": ["status", "product-config", ...PRODUCT_MODES, "shutdown"] });
+export const TARGET_COMMANDS = Object.freeze({ "company-dev": ["status", "product-config", ...PRODUCT_MODES, "shutdown"],
+  "company-test": ["status", "product-config", ...PRODUCT_MODES, "shutdown"] });
+/** Commands that deploy (they need a complete, separated environment block). */
+export const DEPLOY_COMMANDS = new Set(["live", "think", "echo", "shutdown", ...PRODUCT_MODES]);
 /** Process variables that would override a target's account or login inside Wrangler; refused for every target. */
 export const CREDENTIAL_ENV = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_KEY", "CLOUDFLARE_EMAIL", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AUTH_PROFILE", "CF_API_TOKEN", "CF_API_KEY", "CF_ACCOUNT_ID", "CF_EMAIL"];
 /** Worker secrets (names only) each preset needs before it is deployed: Think's gateway route; the paid Writer's complete gateway connection. */
 export const REQUIRED_SECRETS = Object.freeze({
   "product-think": ["AI_GATEWAY_ID"],
-  "product-live": ["AI_GATEWAY_ID", "CLOUDFLARE_ACCOUNT_ID", "AI_GATEWAY_TOKEN"]
+  "product-live": ["AI_GATEWAY_ID", "CLOUDFLARE_ACCOUNT_ID", "AI_GATEWAY_TOKEN"],
+  "product-pilot": ["AI_GATEWAY_ID", "CLOUDFLARE_ACCOUNT_ID", "AI_GATEWAY_TOKEN"]
 });
+
+/**
+ * Environment separation (2026-12-08, deployment checklist §D): problems that make a target's wrangler.jsonc block unsafe to deploy. Every
+ * target must have its own Worker name, host, R2 bucket and token directory; a company environment must carry a valid Access team domain
+ * and audience of its own (never another environment's); only the test environment shows the TEST indicator. Pure; unit-tested.
+ */
+export function targetConfigProblems(t, config) {
+  const out = [];
+  const block = config?.env?.[t.env];
+  if (!block) return [`wrangler.jsonc has no env.${t.env}`];
+  const bucket = (b) => b?.r2_buckets?.find((r) => r?.binding === "MIRA_FILES")?.bucket_name ?? null;
+  for (const o of Object.values(TARGETS)) {
+    if (o === t) continue;
+    if (o.worker === t.worker) out.push(`--env ${t.env} and --env ${o.env} name the same Worker`);
+    if (hostOf(o.base) === hostOf(t.base)) out.push(`--env ${t.env} and --env ${o.env} use the same host`);
+    if (t.tokenDir && o.tokenDir === t.tokenDir) out.push(`--env ${t.env} and --env ${o.env} share a token directory`);
+    if (bucket(block) && bucket(block) === bucket(config.env?.[o.env])) out.push(`env.${t.env} and env.${o.env} share the R2 bucket ${bucket(block)}`);
+  }
+  if (!bucket(block)) out.push(`env.${t.env} has no MIRA_FILES bucket`);
+  if (t.env.startsWith("company-")) {
+    const vars = block.vars ?? {};
+    if (!/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(vars.MIRA_ACCESS_TEAM_DOMAIN ?? "")) out.push(`env.${t.env}.vars.MIRA_ACCESS_TEAM_DOMAIN is missing or invalid (owner-supplied)`);
+    if (!/^[0-9a-f]{32,128}$/.test(vars.MIRA_ACCESS_AUD ?? "")) out.push(`env.${t.env}.vars.MIRA_ACCESS_AUD is missing or invalid: set the AUD of this environment's own Access application (owner-supplied)`);
+    for (const [name, other] of Object.entries(config.env ?? {})) {
+      if (name !== t.env && vars.MIRA_ACCESS_AUD && other?.vars?.MIRA_ACCESS_AUD === vars.MIRA_ACCESS_AUD) out.push(`env.${t.env} and env.${name} share an Access audience`);
+    }
+    if (vars.MIRA_ENV !== t.env) out.push(`env.${t.env}.vars.MIRA_ENV must be ${t.env} (gateway metadata label)`);
+    if ((vars.MIRA_ENV_INDICATOR === "TEST") !== t.env.endsWith("-test")) out.push(t.env.endsWith("-test") ? `env.${t.env} must show the TEST indicator (MIRA_ENV_INDICATOR=TEST)` : `env.${t.env} must not show the TEST indicator`);
+    if (vars.MIRA_RUNTIME !== "echo" || vars.MIRA_PAID_EXECUTION !== "false" || vars.MIRA_THINK_ENABLED !== "false" || vars.MIRA_EXECUTION_POLICY !== "legacy") out.push(`env.${t.env} must be fail-closed product-echo in the file`);
+  }
+  return out;
+}
 
 /** wrangler.jsonc text to JSON: drops // and block comments outside strings and trailing commas. */
 export function parseJsonc(text) {
@@ -337,6 +403,7 @@ export function resolveTarget(cmd, argv, { environ = {}, home = "", config } = {
     if (block.name !== t.worker) problems.push(`wrangler.jsonc env.${t.env}.name is not ${t.worker}`);
   }
   if (t.tokenDir && !home) problems.push("the home directory is unknown; the target's token files cannot be located");
+  if (block && DEPLOY_COMMANDS.has(cmd)) problems.push(...targetConfigProblems(t, config));
   return { target: { ...t, base, tokens: tokenPaths(t, home) }, problems };
 }
 /** Where a target's Studio and admin bearer tokens are read from (paths only). */

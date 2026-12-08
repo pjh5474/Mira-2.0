@@ -58,12 +58,27 @@ export const workspaceProfile = (env: Env): WorkspaceProfile => {
   return { ...base, ...PRIMARY_MODELS[model], maxInputTokensPerCall };
 };
 export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_ENABLED?: string }).MIRA_THINK_WORKSPACE_ENABLED === "true";
+/**
+ * Continuous pilot (2026-12-08, deployment checklist §D): an envelope id `pilot-YYYY-MM` is an environment-level Think budget envelope for
+ * one calendar month of the single-organization pilot, not per-organization billing. It reuses the experiment envelope ledger
+ * (`experiment-<id>`) and differs from an experiment in two ways only: its cap is the owner's explicit monthly amount (at least the model's
+ * experiment reservation, at most PILOT_CAP_MAX_USD) instead of exactly that reservation, and the per-conversation request counts are not
+ * applied to it (they still apply to every conversation's own ledger). Rotation is a deliberate redeploy with the next month's id.
+ */
+export const PILOT_ENVELOPE = /^pilot-\d{4}-(0[1-9]|1[0-2])$/;
+export const PILOT_CAP_MAX_USD = 200;
+export const pilotEnvelope = (env: { MIRA_THINK_EXPERIMENT_ID?: string }) => PILOT_ENVELOPE.test(env.MIRA_THINK_EXPERIMENT_ID ?? "");
+/** The envelope cap a workspace deployment needs: an experiment's equals the model's experiment reservation; a pilot's is within its bounds. */
+export const envelopeCapReady = (env: Env) => {
+  const cap = Number(env.MIRA_THINK_EXPERIMENT_CAP_USD), minimum = workspaceProfile(env).experimentUsd;
+  return pilotEnvelope(env) ? Number.isFinite(cap) && cap >= minimum && cap <= PILOT_CAP_MAX_USD : cap === minimum;
+};
 export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
   && (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED !== "true"
   && isPrimaryModel(env.MIRA_THINK_MODEL)
   && Number(env.MIRA_THINK_REQUEST_USD) === workspaceProfile(env).requestUsd
   && Number(env.MIRA_BUDGET_THINK_USD) === workspaceProfile(env).caseUsd
-  && Number(env.MIRA_THINK_EXPERIMENT_CAP_USD) === workspaceProfile(env).experimentUsd;
+  && envelopeCapReady(env);
 /** Routing ceiling for the estimated input of one invocation. */
 export const MAX_INPUT_TOKENS_PER_CALL = 16_000;
 

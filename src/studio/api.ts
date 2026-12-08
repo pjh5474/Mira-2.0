@@ -2,7 +2,8 @@
 // a file only through a case's records (never by an arbitrary storage key). Nothing here can change the runtime configuration,
 // the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
-import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope } from "../runtime/think-accounting";
+import { environmentIndicator } from "../runtime/environment";
 import { thinkRoute } from "../runtime/pricing";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
 import { checkGate } from "../runtime/gate";
@@ -63,7 +64,9 @@ export const studioConfig = (env: Env) => ({
   thinkWorkspaceProfile: { ...workspaceProfile(env), name: workspaceProfileName(env), activeTools: workspaceTools(originalsEnabled(env), false, documentProductionEnabled(env)), approvalExecution: false },
   // Exact deployed version (Workers version metadata): lets the mode scripts prove WHICH deployment answers, not just that some deployment matches the mode.
   version: (env as { CF_VERSION_METADATA?: { id?: string } }).CF_VERSION_METADATA?.id ?? null,
-  thinkExperiment: env.MIRA_THINK_EXPERIMENT_ID ? { id: env.MIRA_THINK_EXPERIMENT_ID, capUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0) } : null,
+  // kind: "pilot" for a monthly pilot envelope (pilot-YYYY-MM, think-accounting.ts), otherwise "experiment".
+  thinkExperiment: env.MIRA_THINK_EXPERIMENT_ID ? { id: env.MIRA_THINK_EXPERIMENT_ID, capUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0), kind: pilotEnvelope(env) ? "pilot" : "experiment" } : null,
+  environmentIndicator: environmentIndicator(env),
   thinkModel: env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b",
   thinkRoute: thinkRoute(env.MIRA_THINK_MODEL || "@cf/openai/gpt-oss-120b"),
   // Booleans only: whether the OpenAI route has its gateway id and its billing configured: a BYOK alias, or Unified Billing without one (no key is visible here).

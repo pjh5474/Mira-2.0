@@ -5,6 +5,7 @@
 // ---- UI strings (Korean). Kept together so a future localization has one place to change. ------------------------------------
 const STR = {
   title: "Mira Document Studio",
+  testEnv: "TEST · 테스트 환경",
   banner: "현재 개발 테스트 환경입니다. 가상(Synthetic) 임상시험 자료만 사용할 수 있으며, 실제 임상시험 문서 및 개인정보가 포함된 자료의 업로드를 금지합니다.",
   ackText: "업로드하는 모든 파일이 실제 임상시험 정보 및 개인정보를 포함하지 않는 가상 테스트 자료임을 확인합니다.",
   loginTitle: "접속", loginHint: "Studio 토큰을 입력하세요. 토큰은 이 탭의 세션에만 보관되며 서버 코드에는 포함되지 않습니다.",
@@ -178,7 +179,9 @@ function renderShell() {
   stopTimer(); clear(app);
   ALERT = h("div", { class: "err card", style: "display:none", role: "alert" });
   MAIN = h("div", { id: "main" });
-  app.append(h("header", { class: "top" }, h("h1", null, STR.title), h("div", { class: "row" },
+  // TEST indicator from the deployment's trusted configuration (status.environmentIndicator); the stable company Studio reports none.
+  const envTag = STATUS.environmentIndicator === "TEST" ? h("span", { class: "pill envtest", role: "note" }, STR.testEnv) : null;
+  app.append(h("header", { class: "top" }, h("h1", null, STR.title, envTag ? " " : null, envTag), h("div", { class: "row" },
     h("button", { class: "secondary", onclick: async () => { const r = await apiJson("GET", "/status"); if (r.ok) { STATUS = r.data; renderShell(); } else logout(); } }, STR.reload),
     h("button", { class: "secondary", onclick: logout }, STR.logout))), banner(), envCard(STATUS), ALERT, MAIN);
   let selected;

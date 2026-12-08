@@ -84,5 +84,6 @@ One file per ADR (moved unchanged from the single `docs/decisions.md` on 2026-12
 | 74 | [Company environment: Unified Billing for Think and Writer, and an explicitly named Think model (owner decisions, 2026-12-07)](adr-074-company-unified-billing-and-explicit-think-model.md) |
 | 75 | [Standard Sol workspace input limit (2026-12-07)](adr-075-sol-standard-workspace-context.md) |
 | 76 | [Korean glyph selection in editable DOCX (2026-12-07)](adr-076-korean-fonts-in-editable-docx.md) |
+| 77 | [Production/test separation and the continuous pilot envelope (owner approval, 2026-12-08)](adr-077-production-test-separation-and-continuous-pilot.md) |
 
 Early evidence logs and gate results (2026-11-26/27, not ADRs): [early-evidence-2026-11-26-27.md](early-evidence-2026-11-26-27.md).

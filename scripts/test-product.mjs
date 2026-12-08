@@ -2065,5 +2065,127 @@ await test("Company-aware mode switching: explicit target, account pin, profile,
   assert.deepEqual(parseJsonc('{ "a": "https://x//y", // c\n /* b */ "b": [1,2,], }'), { a: "https://x//y", b: [1, 2] });
 });
 
+await test("Company test environment: its own Worker, host, bucket, Access audience and tokens; company-dev and personal targets unchanged", async () => {
+  const { resolveTarget, targetConfigProblems, parseJsonc, tokenPaths, TARGETS, wranglerArgs } = await import("./lib/mode-vars.mjs");
+  const { readFileSync } = await import("node:fs");
+  const config = parseJsonc(readFileSync("wrangler.jsonc", "utf8"));
+  const home = "C:\\Users\\someone";
+  const TE = ["--env", "company-test", "--profile", "company"];
+  const test_ = config.env["company-test"], dev_ = config.env["company-dev"];
+  // Preservation: the pinned values of the existing targets, exactly as deployed.
+  assert.equal(dev_.name, "mira-company-dev"); assert.equal(dev_.account_id, "3f56ec3309aa3e1dc475e4d21acd334a");
+  assert.equal(dev_.r2_buckets[0].bucket_name, "mira-files-company-dev"); assert.equal(dev_.vars.MIRA_ACCESS_AUD, "5db5006229bd907aa7b20fa4bc96ca3d027e01235a236d86d90b2bdcfd7bc670");
+  assert.equal(dev_.vars.MIRA_ENV, "company-dev"); assert.equal(dev_.vars.MIRA_ENV_INDICATOR, undefined);
+  assert.equal(config.env.dev.name, "mira-dev"); assert.equal(config.env.dev.account_id, "ad95030aaf195c40a1c92eb93783824a"); assert.equal(config.env.dev.r2_buckets[0].bucket_name, "mira-files-dev");
+  assert.equal(config.name, "mira"); assert.equal(config.account_id, "ad95030aaf195c40a1c92eb93783824a"); assert.equal(config.assets, undefined);
+  for (const e of ["dev", "company-dev"]) assert.deepEqual(targetConfigProblems(TARGETS[e], config), [], e);
+  // The test block: same account and code shape, its own names; the company images by digest; fail-closed product-echo; the TEST indicator.
+  assert.equal(test_.name, "mira-company-test"); assert.equal(test_.account_id, dev_.account_id); assert.equal(test_.r2_buckets[0].bucket_name, "mira-files-company-test");
+  assert.deepEqual(test_.containers, dev_.containers); assert.deepEqual(test_.migrations, dev_.migrations); assert.deepEqual(test_.durable_objects, dev_.durable_objects);
+  assert.deepEqual(test_.assets, dev_.assets); assert.deepEqual(test_.secrets, dev_.secrets);
+  assert.ok(Object.values(test_.containers[0].images).every((i) => /^registry\.cloudflare\.com\/3f56ec3309aa3e1dc475e4d21acd334a\/[a-z-]+@sha256:[0-9a-f]{64}$/.test(i.image)));
+  const { MIRA_ENV, MIRA_ENV_INDICATOR, MIRA_ACCESS_AUD, ...rest } = test_.vars;
+  const { MIRA_ENV: _e, MIRA_ACCESS_AUD: _a, ...devRest } = dev_.vars;
+  assert.deepEqual(rest, devRest, "every other variable equals company-dev (product-echo, budgets, images)");
+  assert.equal(MIRA_ENV, "company-test"); assert.equal(MIRA_ENV_INDICATOR, "TEST");
+  // Target: own host, profile and token directory; never another target's.
+  const r = resolveTarget("status", TE, { home, config });
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.target.base, "https://mira-company-test.miraculuscs.workers.dev");
+  assert.deepEqual(r.target.tokens, { studio: "C:\\Users\\someone/.mira/company-test/studio-token", admin: "C:\\Users\\someone/.mira/company-test/admin-token" });
+  assert.notDeepEqual(tokenPaths(TARGETS["company-test"], home), tokenPaths(TARGETS["company-dev"], home));
+  assert.deepEqual(wranglerArgs(r.target, "deploy"), ["wrangler", "deploy", "--env", "company-test", "--profile", "company"]);
+  assert.ok(resolveTarget("product-echo", ["--env", "company-test"], { home, config }).problems.some((x) => /needs --profile company/.test(x)));
+  assert.ok(resolveTarget("echo", TE, { home, config }).problems.some((x) => /accepts only/.test(x)));
+  // Missing owner-supplied Access audience: status works, every deploy command is refused with the exact missing value.
+  if (!MIRA_ACCESS_AUD) for (const cmd of ["product-echo", "product-pilot", "shutdown"]) {
+    assert.ok(resolveTarget(cmd, TE, { home, config }).problems.some((x) => /MIRA_ACCESS_AUD is missing or invalid/.test(x)), cmd);
+  }
+  // Separation rules, on synthetic variants of the real configuration.
+  const withTest = (patch) => ({ ...config, env: { ...config.env, "company-test": { ...test_, ...patch, vars: { ...test_.vars, MIRA_ACCESS_AUD: "a".repeat(64), ...(patch.vars ?? {}) } } } });
+  const issues = (patch) => targetConfigProblems(TARGETS["company-test"], withTest(patch));
+  assert.deepEqual(issues({}), [], "a distinct, valid audience makes the block deployable");
+  assert.deepEqual(resolveTarget("product-echo", TE, { home, config: withTest({}) }).problems, []);
+  assert.ok(issues({ vars: { MIRA_ACCESS_AUD: dev_.vars.MIRA_ACCESS_AUD } }).some((x) => /share an Access audience/.test(x)));
+  assert.ok(issues({ vars: { MIRA_ACCESS_AUD: "not-hex" } }).some((x) => /MIRA_ACCESS_AUD is missing or invalid/.test(x)));
+  assert.ok(issues({ r2_buckets: dev_.r2_buckets }).some((x) => /share the R2 bucket mira-files-company-dev/.test(x)));
+  assert.ok(issues({ vars: { MIRA_ENV: "company-dev" } }).some((x) => /MIRA_ENV must be company-test/.test(x)));
+  assert.ok(issues({ vars: { MIRA_ENV_INDICATOR: "" } }).some((x) => /must show the TEST indicator/.test(x)));
+  assert.ok(issues({ vars: { MIRA_RUNTIME: "claude" } }).some((x) => /fail-closed/.test(x)));
+  assert.ok(issues({ vars: { MIRA_THINK_ENABLED: "true" } }).some((x) => /fail-closed/.test(x)));
+  const devWithTag = { ...config, env: { ...config.env, "company-dev": { ...dev_, vars: { ...dev_.vars, MIRA_ENV_INDICATOR: "TEST" } } } };
+  assert.ok(targetConfigProblems(TARGETS["company-dev"], devWithTag).some((x) => /must not show the TEST indicator/.test(x)));
+  // Distinct identities across every target.
+  const all = Object.values(TARGETS);
+  for (const k of ["worker", "base", "env"]) assert.equal(new Set(all.map((t) => t[k])).size, all.length, k);
+  assert.equal(new Set(all.filter((t) => t.tokenDir).map((t) => t.tokenDir)).size, all.filter((t) => t.tokenDir).length);
+});
+
+await test("Continuous pilot preset: monthly envelope, owner cap, reuse across releases; experiment presets unchanged", async () => {
+  const { modeVars, productConfigIssues, violations, freshEnvelopeRequired, missingSecrets, modelProblems, TARGETS, PILOT_ENVELOPE, PILOT_CAP_MAX_USD, LIVE_MODES } = await import("./lib/mode-vars.mjs");
+  const acc = await import("../src/runtime/think-accounting.ts");
+  assert.equal(String(PILOT_ENVELOPE), String(acc.PILOT_ENVELOPE)); assert.equal(PILOT_CAP_MAX_USD, acc.PILOT_CAP_MAX_USD);
+  const opts = { experimentId: "pilot-2026-12", capUsd: "60", model: "openai/gpt-6.2-sol", unifiedBilling: true, writerRunUsd: "1.00", writerCaseUsd: "6.00" };
+  const v = modeVars("product-pilot", opts);
+  const live = modeVars("product-live", { ...opts, experimentId: "wren-eval-2", capUsd: "4.00" });
+  // Identical to product-live except the envelope: Sol, Unified Billing, $2.00 request, $4.00 Think per conversation, $1.00 Writer run, $6.00 shared ceiling.
+  assert.deepEqual({ ...v, MIRA_THINK_EXPERIMENT_ID: "x", MIRA_THINK_EXPERIMENT_CAP_USD: "x" }, { ...live, MIRA_THINK_EXPERIMENT_ID: "x", MIRA_THINK_EXPERIMENT_CAP_USD: "x" });
+  assert.equal(v.MIRA_THINK_EXPERIMENT_CAP_USD, "60"); assert.equal(v.MIRA_THINK_REQUEST_USD, "2.00"); assert.equal(v.MIRA_BUDGET_THINK_USD, "4.00");
+  assert.equal(v.MIRA_BUDGET_RUN_USD, "1"); assert.equal(v.MIRA_BUDGET_TASK_USD, "6"); assert.equal(v.MIRA_THINK_BILLING, "unified"); assert.equal(v.MIRA_RUNTIME, "claude");
+  assert.deepEqual(productConfigIssues("product-pilot", v), []);
+  // Bounds and envelope form.
+  for (const capUsd of ["3.99", "200.01", "", "Infinity"]) assert.throws(() => modeVars("product-pilot", { ...opts, capUsd }), /--cap-usd/, capUsd);
+  assert.ok(modeVars("product-pilot", { ...opts, capUsd: "4" })); assert.ok(modeVars("product-pilot", { ...opts, capUsd: "200" }));
+  for (const experimentId of ["pilot-2026-13", "pilot-26-12", "wren-eval-2", "pilot-2026-12-x", undefined]) assert.throws(() => modeVars("product-pilot", { ...opts, experimentId }), /pilot-YYYY-MM/, String(experimentId));
+  assert.throws(() => modeVars("product-pilot", { ...opts, writerRunUsd: undefined }), /writer-run-usd/);
+  // The pilot id is reserved: experiment presets cannot take it, and the contract check refuses either mix.
+  assert.throws(() => modeVars("product-live", { ...opts, capUsd: "4.00" }), /reserved for the product-pilot/);
+  assert.throws(() => modeVars("product-think", { ...opts, capUsd: "4.00" }), /reserved for the product-pilot/);
+  assert.ok(productConfigIssues("product-live", { ...v, MIRA_THINK_EXPERIMENT_CAP_USD: "4" }).some((x) => /belong to product-pilot/.test(x)));
+  assert.ok(productConfigIssues("product-pilot", { ...v, MIRA_THINK_EXPERIMENT_ID: "wren-eval-2" }).some((x) => /needs a pilot-YYYY-MM/.test(x)));
+  assert.ok(productConfigIssues("product-pilot", { ...v, MIRA_THINK_EXPERIMENT_CAP_USD: "500" }).some((x) => /outside its bounds/.test(x)));
+  // Experiment presets keep the exact cap (unchanged).
+  assert.throws(() => modeVars("product-live", { ...opts, experimentId: "wren-eval-2", capUsd: "10" }), /experiment cap/);
+  // Reuse across release deploys: only the pilot preset skips the fresh-id rule.
+  assert.equal(freshEnvelopeRequired("product-pilot"), false); assert.equal(freshEnvelopeRequired("product-echo"), false);
+  assert.equal(freshEnvelopeRequired("product-live"), true); assert.equal(freshEnvelopeRequired("product-think"), true);
+  // Secrets, model naming and the paid Writer apply as for product-live.
+  assert.deepEqual(missingSecrets("product-pilot", [{ name: "AI_GATEWAY_ID" }]), ["Worker secret CLOUDFLARE_ACCOUNT_ID is not set", "Worker secret AI_GATEWAY_TOKEN is not set"]);
+  assert.match(modelProblems(TARGETS["company-dev"], "product-pilot", [])[0], /model named explicitly/);
+  assert.ok(LIVE_MODES.has("product-pilot") && LIVE_MODES.has("product-live") && !LIVE_MODES.has("product-think"));
+  // Post-deploy verification: the deployment must report a pilot envelope with the requested id and cap.
+  const status = (kind) => ({ thinkExperiment: { id: "pilot-2026-12", capUsd: 60, kind }, runtime: "claude", paidExecution: true, modelCredentialsConfigured: true, runtimeFlags: { runtime: "claude", paid: "true", think: "true" } });
+  assert.ok(violations("product-pilot", status("experiment"), {}).some((x) => /expected a pilot/.test(x)));
+  assert.ok(violations("product-pilot", { ...status(undefined), thinkExperiment: { id: "pilot-2026-12", capUsd: 60 } }, {}).some((x) => /does not report a pilot envelope/.test(x)));
+  assert.ok(!violations("product-pilot", status("pilot"), {}).some((x) => /envelope/.test(x)));
+  assert.ok(violations("product-live", status("pilot"), {}).some((x) => /expected an experiment/.test(x)));
+  // Worker readiness: a pilot envelope accepts the owner's cap within bounds; an experiment keeps the exact cap.
+  const solEnv = (id, cap) => ({ MIRA_THINK_WORKSPACE_ENABLED: "true", MIRA_THINK_MODEL: "openai/gpt-6.2-sol", MIRA_THINK_REQUEST_USD: "2.00", MIRA_BUDGET_THINK_USD: "4.00", MIRA_THINK_EXPERIMENT_ID: id, MIRA_THINK_EXPERIMENT_CAP_USD: cap });
+  assert.equal(acc.workspaceProfileReady(solEnv("pilot-2026-12", "60")), true);
+  assert.equal(acc.workspaceProfileReady(solEnv("pilot-2026-12", "4")), true);
+  assert.equal(acc.workspaceProfileReady(solEnv("pilot-2026-12", "3.99")), false);
+  assert.equal(acc.workspaceProfileReady(solEnv("pilot-2026-12", "201")), false);
+  assert.equal(acc.workspaceProfileReady(solEnv("wren-eval-2", "4.00")), true);
+  assert.equal(acc.workspaceProfileReady(solEnv("wren-eval-2", "60")), false, "an experiment keeps the exact cap");
+  assert.equal(acc.pilotEnvelope({ MIRA_THINK_EXPERIMENT_ID: "pilot-2026-12" }), true); assert.equal(acc.pilotEnvelope({ MIRA_THINK_EXPERIMENT_ID: "pilot-2026-00" }), false);
+});
+
+await test("TEST indicator: only from trusted configuration, in Product /me and Studio status; absent in the stable environment", async () => {
+  const { environmentIndicator } = await import("../src/runtime/environment.ts");
+  assert.equal(environmentIndicator({ MIRA_ENV_INDICATOR: "TEST" }), "TEST");
+  for (const x of [undefined, "", "test", "PROD", "TEST "]) assert.equal(environmentIndicator({ MIRA_ENV_INDICATOR: x }), null, String(x));
+  const before = env.MIRA_ENV_INDICATOR;
+  try {
+    delete env.MIRA_ENV_INDICATOR;
+    assert.equal((await call("GET", app("me"), { as: U.owner })).data.environment, null);
+    assert.equal((await call("GET", "/api/studio/status", { bearer: "studio-token" })).data.environmentIndicator, null);
+    env.MIRA_ENV_INDICATOR = "TEST";
+    const me = await call("GET", app("me"), { as: U.owner, headers: { "x-mira-env": "PROD" } });
+    assert.equal(me.status, 200); assert.equal(me.data.environment, "TEST", "a request header cannot change it");
+    assert.equal((await call("GET", "/api/studio/status", { bearer: "studio-token" })).data.environmentIndicator, "TEST");
+    assert.equal((await call("GET", app("me"))).status, 401, "the indicator is not reachable without sign-in");
+  } finally { if (before === undefined) delete env.MIRA_ENV_INDICATOR; else env.MIRA_ENV_INDICATOR = before; }
+});
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

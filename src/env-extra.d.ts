@@ -16,6 +16,8 @@ interface Env {
   MIRA_TOOL_PROFILE?: string;
   /** Free-form environment label recorded in gateway request metadata. */
   MIRA_ENV?: string;
+  /** Trusted environment indicator shown in Product and Studio (src/runtime/environment.ts). Only "TEST" is recognized; set in env.company-test. */
+  MIRA_ENV_INDICATOR?: string;
   /** Optional. Think model for the Project Agent ("@cf/..." = Workers AI, "<provider>/<model>" = AI Gateway). */
   MIRA_PROJECT_MODEL?: string;
   // MIRA_THINK_ENABLED is declared by wrangler.jsonc (default "false"): Think runs only when exactly "true", inside a declared experiment envelope, with Claude paid execution OFF and the AI binding present.

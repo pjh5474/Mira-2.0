@@ -369,7 +369,12 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
 
 ## D. Stable company Product and a separate company test environment (proposed 2026-12-08; planning only)
 
-**Status.** Proposal only. Nothing was created, deployed, pushed or changed in any account; no secret, model call or data was touched. Each step in D.10 needs separate owner approval. Owner direction (2026-12-08): move Mira from experiment-oriented deployment to a continuously available internal Product pilot, with development and testing separated from the stable company service.
+**Status (updated 2026-12-08).** The owner accepted this plan with the clarifications recorded in [ADR-77](decisions/adr-077-production-test-separation-and-continuous-pilot.md).
+- **Done:** the branch transition (D.2), and the local implementation on `develop` (D.11).
+- **Not done:** no cloud resource has been created and no Worker deployed. Secrets, gateway limits and paid execution are unchanged, and no model was called.
+- **Still pending:** each remaining step in D.10 needs separate owner approval. The text below D.11 is the original plan; where implementation changed or corrected it, D.11 and ADR-77 take precedence.
+
+**Original status.** Proposal only. Nothing was created, deployed, pushed or changed in any account; no secret, model call or data was touched. Each step in D.10 needs separate owner approval. Owner direction (2026-12-08): move Mira from experiment-oriented deployment to a continuously available internal Product pilot, with development and testing separated from the stable company service.
 
 ### D.1 Current inventory (inspected 2026-12-08)
 
@@ -441,7 +446,7 @@ The personal `dev` and top-level environments, their account pins and the `defau
 
 **Already per conversation (keep unchanged):** every Product conversation is its own `CaseLedger` (`case-<uuid>`, `src/product/api.ts`). It already enforces the $2.00 Sol request reservation, the $4.00 Think role cap, 10 Think requests / 14 bookings, the shared $6.00 case ceiling with $4.00 protected for Think, the Writer's $1.00 run reservation, unknown spend never treated as $0, `unreconciled_usage` blocking and zero retries. Explicit approval of the exact proposal digest, the document, permission and audit boundaries, and the Reader stay unchanged.
 
-**Smallest change (proposed, not implemented): a declared monthly pilot envelope.**
+**Smallest change: a declared monthly pilot envelope** (implemented locally 2026-12-08; see D.11 for the actual behavior).
 1. An envelope ID of the form `pilot-YYYY-MM` (still in `MIRA_THINK_EXPERIMENT_ID`, so the ledger, status, operator ledger routes and the Reader/production checks keep working unchanged) marks a pilot envelope.
 2. For a pilot envelope only, the envelope cap is the owner's explicit monthly organization cap (bounded, e.g. ≤ $200), checked as `cap >= model experimentUsd` instead of equality. Experiment envelopes keep the exact equality.
 3. For a pilot envelope only, the per-conversation request counts are not applied to the envelope ledger (they still apply to each conversation's case ledger).
@@ -454,7 +459,7 @@ Rotation is a deliberate monthly `product-pilot` deploy with the next `pilot-YYY
 
 **Organization-level spending controls: not sufficient today.** Mira's only organization-wide limit is the Think experiment envelope (too small, experiment-coupled), and the Writer has none. Until the pilot envelope exists, the organization-wide ceilings are outside Mira: the prepaid Unified Billing balance (a hard stop only if auto top-up is off) and AI Gateway spend limits (documented: per gateway, scoped by provider, model or metadata, fixed or sliding windows, `429` when exceeded, **eventually consistent**, so concurrent requests can briefly overshoot). Proposal: activation of continuous Live requires (a) the pilot envelope for Think, (b) a gateway-wide monthly spend limit on `mira-gateway` and a rule for the Writer (`provider = anthropic`, or metadata `agent_role = writer`), (c) auto top-up off. A Mira-side organization Writer ceiling (booking Writer reservations in the pilot envelope) is possible but adds dual-ledger Writer settlement; defer it unless the pilot shows the need.
 
-**Emergency return to Echo** (existing, unchanged): `node scripts/mode.mjs shutdown --confirm --env company-dev --profile company` (immediate echo deploy, verified, no quiescence wait), or `product-echo` when nothing is open. Without a deploy: set the gateway spend limit to its minimum or revoke the Worker's gateway token (both Think and Writer stop at the gateway). Because `wrangler.jsonc` keeps `company-dev` fail-closed (`product-echo` in the file) and Live is applied only by `mode.mjs --var` overrides, **any plain `wrangler deploy --env company-dev` or Git-triggered deploy reverts production to Echo** (safe, but Live becomes unavailable until `product-pilot` is reapplied).
+**Emergency return to Echo** (existing, unchanged): `node scripts/mode.mjs shutdown --confirm --env company-dev --profile company` (immediate echo deploy, verified, no quiescence wait), or `product-echo` when nothing is open. **Corrected 2026-12-08:** do not rely on revoking the gateway token to stop Think. `AI_GATEWAY_TOKEN` authenticates the Writer's egress, but Think reaches the gateway through the Workers AI binding. A gateway spend limit stops only the traffic its rules cover, and only eventually: limits are eventually consistent, not strict hard caps. The deploy-based shutdown is the reliable path. Because `wrangler.jsonc` keeps `company-dev` fail-closed (`product-echo` in the file) and Live is applied only by `mode.mjs --var` overrides, **any plain `wrangler deploy --env company-dev` or Git-triggered deploy reverts production to Echo** (safe, but Live becomes unavailable until `product-pilot` is reapplied).
 
 **Clinical data.** Continuous Live in this plan is for the synthetic internal pilot. Real clinical data remains unauthorized and is a separate owner decision (data processing terms, Unified Billing Zero Data Retention routing, retention and export, IRB/sponsor obligations, §B.11 items).
 
@@ -474,7 +479,7 @@ Rotation is a deliberate monthly `product-pilot` deploy with the next `pilot-YYY
 |---|---|
 | Local gate | `npm run typecheck && npm run test:product && npm run test:shim && npm run app:build && npm run check` |
 | Dry run (any env) | `npx wrangler deploy --dry-run --env company-test --outdir .wrangler/dry-run-company-test` |
-| First `company-test` deploy (fresh Worker; `mode.mjs` cannot bind a host that has no deployment) | `npx wrangler deploy --env company-test --profile company` (fail-closed `product-echo` in the file) |
+| First `company-test` deploy (fresh Worker; `mode.mjs` cannot bind a host that has no deployment) | see D.11 "Proposed first test deployment" (with the required-secret bootstrap, `--secrets-file`) |
 | `develop` → test, code update | `node scripts/mode.mjs product-echo --env company-test --profile company` (or the preset under test; `--dry-run` first) |
 | Test Live release check | `node scripts/mode.mjs product-pilot --confirm --experiment pilot-YYYY-MM --cap-usd <small test cap> --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-test --profile company` |
 | `main` → production (after release approval) | from a clean checkout of the tagged `main`: `node scripts/mode.mjs product-pilot --confirm --experiment pilot-YYYY-MM --cap-usd <monthly> --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-dev --profile company` |
@@ -531,3 +536,104 @@ Rotation is a deliberate monthly `product-pilot` deploy with the next `pilot-YYY
 5. `product-pilot` on `company-test` with a small cap; synthetic end-to-end run with approval; verify accounting and refusals at the envelope cap.
 6. Release: fast-forward `main`, tag `v2.0.0-pilot.1`, gateway spend limits confirmed, `product-pilot` on `company-dev`, status and synthetic check.
 7. Optional: Workers Builds for `company-test`.
+
+### D.11 Implementation record (local, `develop`, 2026-12-08)
+
+**Branches and tag (pushed with owner authorization).**
+- `v2.0.0-pilot.0` is an annotated tag on `f4b7598`.
+- `main` and `develop` are at `361f8f4`; `origin/main` was fast-forwarded from `a807e4d`.
+- `slice-2` also points at `361f8f4` locally, because the plan commit was made on it. It is one commit ahead of `origin/slice-2` and was not pushed.
+- `ui-ux`, `cursor/*` and `gate2-baseline` are unchanged.
+
+**What was built.**
+- **`env.company-test`** (`wrangler.jsonc`) is identical to `env.company-dev` except:
+  - the name `mira-company-test` and the bucket `mira-files-company-test`;
+  - `MIRA_ENV=company-test` and `MIRA_ENV_INDICATOR=TEST`;
+  - `MIRA_ACCESS_AUD` is absent until the owner supplies it.
+- **`scripts/lib/mode-vars.mjs` and `scripts/mode.mjs`:**
+  - the `company-test` target: profile `company`, host `https://mira-company-test.miraculuscs.workers.dev`, tokens in `%USERPROFILE%\.mira\company-test\`;
+  - `targetConfigProblems`, which every deploy command runs;
+  - the `product-pilot` preset;
+  - envelope reuse with a quiescence check.
+- **Worker:**
+  - the pilot envelope (`PILOT_ENVELOPE`, `envelopeCapReady`; the envelope booking without request counts);
+  - `thinkExperiment.kind` in status;
+  - `environmentIndicator` in `/api/app/me` and `/api/studio/status`.
+- **Frontend:** the fixed TEST badge (`frontend/src/components/environment-indicator.tsx`). Studio shows a TEST pill after sign-in.
+
+**Actual pilot behavior.**
+- **The envelope:** `pilot-YYYY-MM` is an environment-level Think envelope; for the current pilot that means one organization.
+  - Its cap is the owner's monthly amount, from $4.00 to $200 for Sol.
+  - It counts reserved plus settled spend across all conversations.
+  - It applies no request counts. A request that a conversation's own limit refuses still books a zero-cost row in the envelope and releases it.
+  - When less than one request reservation ($2.00 for Sol) remains, new Think requests are refused before dispatch with `pilot budget: budget_exhausted`.
+- **One unreconciled row blocks all Think.** An unknown-spend row in the envelope blocks every new Think reservation in the environment until an operator reconciles it, as with experiments. `product-pilot` refuses to deploy while the envelope has open or unreconciled runs.
+- **Rotation is manual.** On a new month, redeploy `product-pilot` with the next ID. If you don't, the old envelope continues until its cap is spent.
+- **Releases:** a release redeploy reuses the month's envelope and keeps its history.
+- **Writer:** it is not booked in the envelope. Its limits are the $1.00 run limit and the $6.00 shared conversation ceiling, plus the gateway Writer sub-limit.
+
+**Budget planning values (owner, configurable; not applied).**
+
+| Environment | Gateway-wide monthly limit | Writer sub-limit | Think pilot envelope |
+|---|---|---|---|
+| Production (`mira-gateway`, `company-dev`) | $60 | $40 | $60 (`--cap-usd 60`) |
+| Test (`mira-gateway-test`, `company-test`) | $15 | — | proposed $15 (`--cap-usd 15`; the minimum for Sol is $4.00) |
+
+Gateway spend limits are eventually consistent, not strict hard caps: concurrent requests can briefly exceed them. They complement Mira's per-request, per-conversation and per-run reservations and the pilot envelope; they do not replace them.
+
+**Verification (local).**
+- `test:product` 67 of 67, `test:think-rt` 113 of 113 (including the new `pilot.test.mjs`), `app:browser-check` 300 of 300 with and without the indicator.
+- `typecheck` and `app:typecheck` pass.
+- `test:unit`, `test:shim` (94 scenarios), `test:selftest-shim`, `test:think-safety`, `test:accounting`, `test:think-responses`, `test:luna-compat`, `test:e1r` and `test:studio-client` pass.
+- Dry runs passed for the top level, `dev`, `company-dev` and `company-test`. The test dry run lists `mira-files-company-test`, `ASSETS`, `MIRA_ENV=company-test` and `MIRA_ENV_INDICATOR=TEST`.
+- `mode.mjs product-config product-pilot` reports no issues. A `company-test` deploy command is refused with the missing-AUD message.
+- `test:e1-preservation` and `verify:e1-evidence` fail **on this Windows working copy only**, as before this work. `core.autocrlf=true` converted the E1 files on checkout. All 40 committed blobs match their committed manifests, and the files were not touched.
+
+**Owner-supplied values still missing for `company-test`.**
+- `MIRA_ACCESS_AUD`: the AUD tag of the new "Mira Company Test" Access application. Add it to `env.company-test.vars`.
+- Confirm that the test application uses the existing team domain `mira-team-domain.cloudflareaccess.com`. The block assumes the same Zero Trust organization.
+- Confirm the workers.dev host `mira-company-test.miraculuscs.workers.dev`. It is derived from the company subdomain.
+- Secret values, entered by the owner and never printed:
+  - before the first deploy: `MIRA_API_TOKEN` and `MIRA_STUDIO_TOKEN`, new 64-hex values that must differ from each other and from `company-dev`;
+  - for Live testing: `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID=mira-gateway-test` and `AI_GATEWAY_TOKEN`, a Run-permission token for `mira-gateway-test`.
+
+**Exact owner dashboard steps.**
+1. **Zero Trust → Access → Applications → Add a self-hosted application** "Mira Company Test":
+   - domain `mira-company-test.miraculuscs.workers.dev`;
+   - paths `/app`, `/app/*`, `/app-next`, `/app-next/*`, `/api/app`, `/api/app/*`;
+   - a policy allowing only the named synthetic-test users or group;
+   - copy the **Application Audience (AUD) tag**.
+2. **R2 → Create bucket** `mira-files-company-test`: no public r2.dev access, no custom domain. Alternatively approve `npx wrangler r2 bucket create mira-files-company-test --env company-test --profile company`.
+3. **AI → AI Gateway → Create gateway** `mira-gateway-test`:
+   - payload logging off, caching off, retries off;
+   - *Require provider credentials* off, for Unified Billing.
+   - Then create an API token with **AI Gateway Run** permission for it.
+4. **AI Gateway spend limits** (when you choose to apply them):
+   - `mira-gateway`: $60/month gateway-wide, plus a $40/month rule for the Writer (provider Anthropic, or metadata `agent_role = writer`);
+   - `mira-gateway-test`: $15/month.
+   - Confirm that Unified Billing **auto top-up is off** and check the credit balance.
+5. **Local files** (owner's Windows account only): create `%USERPROFILE%\.mira\company-test\` with `deploy-secrets.json` (`{"MIRA_API_TOKEN": "...", "MIRA_STUDIO_TOKEN": "..."}`), `admin-token` and `studio-token`.
+6. Optional: **Billing → Spend limits/alerts** for Workers and Durable Objects.
+
+**Proposed first test deployment (after steps 1–2 and 5, and after the AUD is committed to `env.company-test`).** This reuses the C.4 required-secret bootstrap. Keep the shell free of `CLOUDFLARE_*` and `MIRA_*` variables, and run `CLOUDFLARE_AUTH_PROFILE=company npx wrangler whoami` first.
+
+```powershell
+npm run typecheck; npm run test:product; npm run app:build
+npx wrangler deploy --dry-run --env company-test --profile company --secrets-file "$env:USERPROFILE\.mira\company-test\deploy-secrets.json" --outdir .wrangler/dry-run-company-test
+npx wrangler deploy --env company-test --profile company --secrets-file "$env:USERPROFILE\.mira\company-test\deploy-secrets.json"
+```
+
+The first deploy includes the container rollout, which registers the image map; there is no `--containers-rollout=none`. Then verify as in C.4 step 6:
+- one version at 100%;
+- Studio status shows echo, legacy, isolation 2 and `environmentIndicator: "TEST"`;
+- `/api/app/me` returns 401 without Access;
+- `/app` goes through the test Access login.
+
+Then bootstrap a synthetic organization with the test admin token, as in C.4 step 7. Later test deploys use `node scripts/mode.mjs product-echo --env company-test --profile company`.
+
+**Production activation (later, separately approved; not before the test release check).**
+
+```powershell
+node scripts/mode.mjs product-pilot --dry-run --experiment pilot-2026-12 --cap-usd 60 --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-dev --profile company
+node scripts/mode.mjs product-pilot --confirm --experiment pilot-2026-12 --cap-usd 60 --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-dev --profile company
+```

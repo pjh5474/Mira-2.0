@@ -6,7 +6,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -1158,8 +1158,10 @@ export class ProjectAgent extends Think<Env> {
     try {
       const X = this.env.CaseLedger.getByName(expName);
       await X.create(expName, `Think experiment ${this.env.MIRA_THINK_EXPERIMENT_ID}`, { ifMissing: true });
-      const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...booking }, { perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
-      if (!xr.ok) return await refuse(`experiment budget: ${xr.reason}`, false);
+      // A monthly pilot envelope bounds spend only; the per-conversation request counts apply to each conversation's own ledger below.
+      const pilot = pilotEnvelope(this.env);
+      const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...(pilot ? {} : booking) }, { perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
+      if (!xr.ok) return await refuse(`${pilot ? "pilot" : "experiment"} budget: ${xr.reason}`, false);
       const ledger = this.env.CaseLedger.getByName(this.name);
       caseBookingSent = true;
       const res = await ledger.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, roleCapUsd: capUsd,

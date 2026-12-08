@@ -9,6 +9,7 @@ import { queryClient } from "@/app/query-client";
 import { OrgProvider } from "@/app/org";
 import { Shell } from "@/app/shell";
 import { Welcome } from "@/app/welcome";
+import { EnvironmentIndicator } from "@/components/environment-indicator";
 // Route-level code splitting (D9): each feature loads when first opened; the shell, providers and shared components are in the entry.
 const conversations = () => import("@/features/conversations/workspace");
 const reviews = () => import("@/features/reviews/review-queue");
@@ -59,6 +60,7 @@ createRoot(document.getElementById("root")!).render(
     <CSPProvider disableStyleElements>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
+          <EnvironmentIndicator />
           <OrgProvider fallback={(s) => <Welcome {...s} />}>
             <RouterProvider router={router} />
           </OrgProvider>

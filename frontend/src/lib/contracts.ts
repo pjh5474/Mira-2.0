@@ -10,6 +10,8 @@ export interface Me {
   organizations: { id: string; name: string; orgRole?: OrgRole }[];
   /** Open invitations for the signed-in email (the server checks binding, single use, revocation and expiry on acceptance). */
   invitations: { orgId: string; orgName: string; invitationId: string; orgRole: OrgRole; createdAt?: number; expiresAt?: number | null }[];
+  /** Trusted deployment configuration (MIRA_ENV_INDICATOR): "TEST" in the company test environment, null or absent elsewhere. */
+  environment?: "TEST" | null;
 }
 
 export interface Workspace {

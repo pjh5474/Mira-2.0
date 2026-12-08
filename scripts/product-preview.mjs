@@ -90,6 +90,8 @@ const env = {
   MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_EXECUTION_POLICY: FIXTURES ? "per-role" : "legacy", MIRA_SEED_SETUP: "false",
   MIRA_MODEL: "claude-sonnet-5-5", MIRA_JUDGE_ENABLED: "true", MIRA_BUDGET_RUN_USD: "1.00", MIRA_BUDGET_TASK_USD: "2.00", MIRA_BUDGET_MIN_START_USD: "0.25",
   MIRA_API_TOKEN: ADMIN, MIRA_STUDIO_TOKEN: randomBytes(16).toString("hex"), MIRA_ACCESS_TEAM_DOMAIN: TEAM, MIRA_ACCESS_AUD: AUD, MIRA_FILES,
+  // --test-indicator: the company-test configuration's TEST indicator (MIRA_ENV_INDICATOR), for the browser check; off by default.
+  ...(process.argv.includes("--test-indicator") ? { MIRA_ENV_INDICATOR: "TEST" } : {}),
   ProjectAgent: { getByName: (name) => ({
     ask: async () => ({ accepted: false, reason: "The assistant is not available in the local preview (product-echo)." }),
     workspaceHistory: async () => simulatedTurns.get(name) ?? [], workspaceRequest: async () => null, approvals: async () => [], requests: async () => [],

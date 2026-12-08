@@ -21,7 +21,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, info = "") => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${info ? "  — " + info : ""}`); };
 
-const preview = spawn(process.execPath, ["--import", "./scripts/shim/register.mjs", "scripts/product-preview.mjs", "--port", String(PORT), "--fixtures"], { stdio: "ignore" });
+// --test-indicator: run against the company-test configuration's TEST indicator (otherwise its absence is checked).
+const TEST_INDICATOR = process.argv.includes("--test-indicator");
+const preview = spawn(process.execPath, ["--import", "./scripts/shim/register.mjs", "scripts/product-preview.mjs", "--port", String(PORT), "--fixtures", ...(TEST_INDICATOR ? ["--test-indicator"] : [])], { stdio: "ignore" });
 const profile = mkdtempSync(join(tmpdir(), "mira-app-check-"));
 let chrome;
 try {
@@ -105,6 +107,12 @@ try {
   // Shell, navigation, theme.
   await go(BASE + "/app/");
   check("the start page is 내 업무 (My Workspace)", await until(`location.pathname === "/app/" && document.querySelector("main h1")?.textContent === "내 업무"`));
+  if (TEST_INDICATOR) {
+    check("the TEST indicator is shown from the server's configuration, above the layout and not intercepting input",
+      await until(`(() => { const e = document.querySelector('[data-environment="TEST"]'); if (!e) return false; const s = getComputedStyle(e);
+        return e.innerText.includes("TEST") && s.position === "fixed" && s.pointerEvents === "none" && e.getAttribute("role") === "note"; })()`));
+    await shot("A00-test-indicator");
+  } else check("no environment indicator in the stable configuration", await until(`!!document.querySelector("main h1")`) && !(await js_(`!!document.querySelector('[data-environment]')`)));
   await go(BASE + "/app/conversations");
   check("내 대화 lists conversations of every member project", await until(`${has("SYN-202")} && ${has("SYN-101 Phase II")} && ${has("Visit 2 follow-up letter")}`));
   check("a locked conversation is labelled with text, not color alone", (await text()).includes("잠긴 대화"));
