@@ -23,7 +23,8 @@ This section is the starting point for the next session. On 2026-12-07 the owner
   - effort is recorded in the trace and was `medium` for both models;
   - `monitoring-follow-up` is a Think-only Skill, so it is not offered to any Writer.
 - **Evaluation package:** the blind set is `runs/sim-wren/writer-cmp-1/blind/` (Document X and Y). The mapping is kept separately in `…/mapping/`, and the labelled Round 1 reference is in `…/reference-round1/`.
-- **Next:** the owner scores blind. The sealed key is not accessed by agents. No further run is authorized. [Results and execution-behaviour report](experiments/writer-cmp-1-results.md)
+- **Preliminary evaluation recorded** ([record](experiments/writer-cmp-1-preliminary-evaluation.md)): blind and qualitative; neither document is ready to issue. The formal 44-point score and critical verdicts are pending, and the mapping stays sealed until they are final.
+- **Next:** formal scoring, then unblinding, then a decision on the next focused quality improvement (DOCX repair and re-render completion criteria versus model replacement). No model, Skill, prompt, font, image or architecture change until then. The sealed key is not accessed by agents. No further run is authorized. [Results and execution-behaviour report](experiments/writer-cmp-1-results.md)
 
 **Next session starts here.** The owner accepted `v2.0.0-pilot.1` and the separation milestone. `b903c45` is pushed (`origin/develop`); `main` and tag `v2.0.0-pilot.1` are unchanged. Production stays in `product-pilot`; `company-test` stays in Echo. The remaining operational limitations are in [limitations](limitations.md#continuous-pilot-and-test-environment-adr-77-released-as-v200-pilot1-2026-12-08); no further stabilization cycle.
 

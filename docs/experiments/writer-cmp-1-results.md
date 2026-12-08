@@ -2,6 +2,8 @@
 
 > **Owner, before reading on:** score the blind documents first. Sections 3–5 describe each arm's behaviour and could let you work out which model wrote which document. The blind copies are byte-identical to the per-arm artifacts, so comparing them with the per-arm evidence or with [`writer-cmp-1-evidence.sha256`](writer-cmp-1-evidence.sha256) would also unblind them.
 
+**Owner preliminary evaluation (2026-12-08):** recorded separately in [writer-cmp-1-preliminary-evaluation.md](writer-cmp-1-preliminary-evaluation.md). It is blind and qualitative; the formal 44-point score is pending and the mapping stays sealed.
+
 **Status.**
 - **Execution:** both arms ran once, completed normally, and were collected. company-test is back in Echo with its original configuration, and Production was not touched. Formal scoring is the owner's: the sealed answer key was not accessed and no rubric score is assigned here.
 - **Authorization:** owner message of 2026-12-08, "Sonnet vs Opus Writer Comparison Execution Approval".
