@@ -13,6 +13,18 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 
 ### Writer comparison prepared; infrastructure milestone closed (2026-12-08)
 
+**Update (2026-12-08, executed; awaiting owner blind evaluation).**
+- **Runs:** both arms ran once on company-test and completed with `end_turn`. Neither triggered a guard.
+  - Arm A, Sonnet: 10 messages, $0.348.
+  - Arm B, Opus: 18 messages, $1.015.
+  - Total: $1.364 estimated.
+- **Restore:** company-test is back in Echo with its original configuration (version `335b5679`). Production is unchanged (`b2d6e17e`).
+- **Corrections to the preparation record:**
+  - effort is recorded in the trace and was `medium` for both models;
+  - `monitoring-follow-up` is a Think-only Skill, so it is not offered to any Writer.
+- **Evaluation package:** the blind set is `runs/sim-wren/writer-cmp-1/blind/` (Document X and Y). The mapping is kept separately in `…/mapping/`, and the labelled Round 1 reference is in `…/reference-round1/`.
+- **Next:** the owner scores blind. The sealed key is not accessed by agents. No further run is authorized. [Results and execution-behaviour report](experiments/writer-cmp-1-results.md)
+
 **Next session starts here.** The owner accepted `v2.0.0-pilot.1` and the separation milestone. `b903c45` is pushed (`origin/develop`); `main` and tag `v2.0.0-pilot.1` are unchanged. Production stays in `product-pilot`; `company-test` stays in Echo. The remaining operational limitations are in [limitations](limitations.md#continuous-pilot-and-test-environment-adr-77-released-as-v200-pilot1-2026-12-08); no further stabilization cycle.
 
 The Claude Sonnet 5.5 versus Claude Opus 5.5 Writer-only comparison is **prepared, not run**. [Preparation record](experiments/writer-model-comparison-preparation.md)

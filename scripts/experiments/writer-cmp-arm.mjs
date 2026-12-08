@@ -51,15 +51,22 @@ if (args.includes("--confirm-paid") && (cfg.runtime !== "claude" || cfg.paidExec
 
 const out = join("runs/sim-wren/writer-cmp-1", `arm-${arm}`);
 mkdirSync(out, { recursive: true });
-const created = await call("POST", "/api/studio/cases", { title: `writer-cmp-1 arm ${arm} (synthetic SIM-WREN)` });
-const caseId = created.data?.id;
-if (!caseId) fail(`case not created: ${created.status}`);
-const ack = (await call("POST", `/api/studio/cases/${caseId}/ack`)).data;
-for (const u of plan.uploads) {
-  const bytes = readFileSync(u.file);
-  const r = await call("PUT", `/api/studio/cases/${caseId}/files?name=${encodeURIComponent(u.name)}&ack=${ack.ackId}&role=${u.role}`, bytes, true, { "content-length": String(bytes.length) });
-  if (r.status !== 201) fail(`upload ${u.name}: ${r.status} ${JSON.stringify(r.data)}`);
+// --case <id>: reuse the case this script prepared earlier (its files are re-verified below); otherwise create and upload.
+let caseId = opt("--case");
+if (!caseId) {
+  const created = await call("POST", "/api/studio/cases", { title: `writer-cmp-1 arm ${arm} (synthetic SIM-WREN)` });
+  caseId = created.data?.id;
+  if (!caseId) fail(`case not created: ${created.status}`);
+  const ack = (await call("POST", `/api/studio/cases/${caseId}/ack`)).data;
+  for (const u of plan.uploads) {
+    const bytes = readFileSync(u.file);
+    const r = await call("PUT", `/api/studio/cases/${caseId}/files?name=${encodeURIComponent(u.name)}&ack=${ack.ackId}&role=${u.role}`, bytes, true, { "content-length": String(bytes.length) });
+    if (r.status !== 201) fail(`upload ${u.name}: ${r.status} ${JSON.stringify(r.data)}`);
+  }
 }
+const prior = (await call("GET", `/api/studio/cases/${caseId}`)).data;
+if (!prior?.files) fail(`case ${caseId} is not readable`);
+if ((prior.runs ?? []).length) fail(`case ${caseId} already has runs: no retry`);
 const view = (await call("GET", `/api/studio/cases/${caseId}`)).data;
 for (const u of plan.uploads) {
   const f = view.files.find((x) => x.name === u.name);

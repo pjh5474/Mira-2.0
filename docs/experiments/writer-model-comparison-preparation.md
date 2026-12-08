@@ -1,6 +1,8 @@
 # Writer-only comparison, Claude Sonnet 5.5 versus Claude Opus 5.5: preparation (2026-12-08)
 
-**Status: prepared, not run.** No arm has run, no paid call has been made, and nothing has been deployed or changed in either environment. Skills, prompts, rendering tools and completion criteria are unchanged. The sealed answer key was not accessed. Each owner action in §6 is a separate authorization.
+**Update (2026-12-08): executed.** Both arms ran once and completed; see [writer-cmp-1 results](writer-cmp-1-results.md). Two statements below are corrected there: `monitoring-follow-up` is **not** in the Writer image (it is Think-only), and effort **is** recorded in the trace (`medium` for both models). The original text is kept.
+
+**Status (as prepared): prepared, not run.** No arm has run, no paid call has been made, and nothing has been deployed or changed in either environment. Skills, prompts, rendering tools and completion criteria are unchanged. The sealed answer key was not accessed. Each owner action in §6 is a separate authorization.
 
 **Update (owner, 2026-12-08): preparation accepted; offline reconstruction authorized; awaiting the owner's export.** The decisions, the recovery procedure and the tooling are in [§8](#8-input-recovery-and-final-preparation-owner-decisions-2026-12-08). They supersede §3, §4 and §6 where they differ.
 
@@ -277,7 +279,7 @@ The final readiness report follows the reconstruction run.
 | | Value |
 | --- | --- |
 | Run ID | `55b71459-55fa-453b-a3f7-8a705c9186ce`. This confirms the deterministic publication rule: the Writer run shares the Think run's UUID |
-| Model | `claude-sonnet-5-5` (every message). Effort is **not observed**: no effort is recorded in the trace, so it is the model default (API documentation: `high`) |
+| Model | `claude-sonnet-5-5` (every message). Effort: stated here as not observed; **corrected**: the trace records `"effort":"medium"` on every message ([results §3](writer-cmp-1-results.md#3-effort)) |
 | Turns | **11 model messages**; the cap was 30 |
 | Duration | 103.7 s session (`cost-state.totalDuration`): 97.6 s API time, 5.1 s tool time. Trace span 10:01:02.8 to 10:02:45.8 UTC |
 | Settled cost | **$0.370294** (case ledger; Mira's estimate at the 1-hour cache-write rate). Claude Code's own estimate is $0.3252681. Provider billing is not visible here |
