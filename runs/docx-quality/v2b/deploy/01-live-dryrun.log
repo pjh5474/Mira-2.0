@@ -1,0 +1,213 @@
+node scripts/mode.mjs product-live --env company-test --profile company --experiment docx-v2b --cap-usd 0.30 --model openai/gpt-6-luna --unified-billing --writer-run-usd 4.00 --writer-case-usd 4.00 --writer-max-turns 60 --dry-run
+target: --env company-test (mira-company-test, account 3f56ec33…, profile company, https://mira-company-test.miraculuscs.workers.dev)
+(node:22412) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+ ⛅️ wrangler 4.168.0 (update available 4.171.1)
+───────────────────────────────────────────────
+Active profile: company
+[custom build] Running: npm run app:build
+[custom build] npm notice run app:build
+[custom build] 
+[custom build] npm notice run tsc -p frontend/tsconfig.json && vite build --config frontend/vite.config.ts
+[custom build] 
+[custom build] [36mvite v8.4.1 [32mbuilding client environment for production...[36m[39m
+[custom build] 
+[custom build] transforming...
+[custom build] 
+[custom build] ✓ 2844 modules transformed.
+[custom build] 
+[custom build] rendering chunks...
+[custom build] 
+[custom build] computing gzip size...
+[custom build] 
+[custom build] frontend/dist/app/index.html                                            0.40 kB │ gzip:   0.27 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.66-C3HqaDeY.woff2    8.25 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.64-CTbrgYF9.woff2    8.26 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.65-B66rjuyf.woff2   11.10 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.68-DS9B48d0.woff2   16.34 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.73-DMrK970F.woff2   18.33 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.72-pYYGrEQR.woff2   19.50 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.75-CxKdrRNf.woff2   19.99 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.90-BF7RiZjm.woff2   20.85 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.67-BmuXdlDy.woff2   21.84 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.89-DOzqWPpX.woff2   21.86 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.74-D4tQnymK.woff2   22.39 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.84-Brb8EsYQ.woff2   24.49 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.87-Lzui2vbK.woff2   24.66 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.76-DhPm2b_q.woff2   24.92 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.85-Byo_x2hf.woff2   25.10 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.88-CqX6JSgh.woff2   25.64 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.86-XG7lTN_6.woff2   25.71 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.77-DwaxqOC8.woff2   26.04 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.79-XpoyPP38.woff2   26.22 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.81-BZzF9Hb3.woff2   26.30 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.82-BgAHe30u.woff2   26.50 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.78-DhqRbBzT.woff2   26.54 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.83-DF-zBLLe.woff2   26.96 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.70-BUXiAGMT.woff2   27.54 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.37-BD6FyOtY.woff2   27.91 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.71-DuPZj8us.woff2   28.32 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.80-DsV9Qp_h.woff2   28.79 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.63-B35xsm4O.woff2   28.81 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.40-BDaOfdUe.woff2   29.84 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.43-DHdpry7N.woff2   30.38 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.7-E2HaA55t.woff2    31.91 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.1-C-__qv6_.woff2    32.04 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.44-qHopVhdd.woff2   32.13 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.24-CmkE8Q8D.woff2   32.30 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.10-DzSWztS8.woff2   33.03 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.41-BUACvzZC.woff2   33.18 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.50-C8IyFH7L.woff2   33.22 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.54-Dt2-cQkx.woff2   33.34 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.5-K_MNGNCe.woff2    33.62 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.6-Bxhohlcm.woff2    33.96 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.9-Btb3bmS6.woff2    34.01 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.55-jFgflYjX.woff2   34.18 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.39-B_7wfth9.woff2   34.25 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.52-CNgqKOOJ.woff2   34.35 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.0-BHUkWNFR.woff2    34.56 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.53-BSRnyb-u.woff2   34.57 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.42-Dp-5mnyL.woff2   34.60 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.45-BniyRFfm.woff2   34.66 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.36-Dn5IBRQB.woff2   34.68 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.34-CaCS33Md.woff2   34.72 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.69-YT16ymcp.woff2   34.78 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.38-D4hu443z.woff2   34.80 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.62-DGSAWCfb.woff2   34.87 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.33--0OT__YQ.woff2   34.91 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.17-BfZSA-Xc.woff2   34.94 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.4-Bvh2YGoc.woff2    35.15 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.56-BwZdvJZQ.woff2   35.18 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.35-DWFYRGLp.woff2   35.35 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.27-CT6nuW9L.woff2   35.42 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.61-PUuTnod4.woff2   35.64 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.15-D04iXIE3.woff2   35.66 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.13-C42mj_j2.woff2   35.70 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.47-B-cWO2pw.woff2   35.72 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.57-BwFDg-Fs.woff2   35.96 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.51-Bxd0gTAs.woff2   36.02 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.49-BblQVys9.woff2   36.05 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.20-Ig1-z3n5.woff2   36.12 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.14-Bl512uUX.woff2   36.51 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.46-BMRq7xC-.woff2   36.54 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.8-CRbJhhyA.woff2    36.69 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.21-yKPEdLXC.woff2   37.26 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.11-CqVmlKJn.woff2   37.40 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.48-Ct-fWrPO.woff2   37.77 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.60-CeHezjjf.woff2   37.77 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.16-BQUnS2GX.woff2   37.91 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.12-BHuZSgT0.woff2   37.94 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.91-Csm0YNoH.woff2   37.99 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.30-CWDM1c0J.woff2   38.44 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.28-CpO0Y96p.woff2   38.46 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.22-CSqxKoOs.woff2   38.68 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.59-CMkWjhdo.woff2   38.97 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.29-D6hjrUWm.woff2   39.28 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.32-CGnFWD2i.woff2   40.21 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.23-DK80wi0t.woff2   40.28 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.26-Sozl8dw8.woff2   40.32 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.3-Dqw33sf4.woff2    40.64 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.58-DlucQts_.woff2   41.56 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.18-CwAxMC3C.woff2   41.60 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.31-CdmyZ5mm.woff2   41.89 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.25-CsoWBIZB.woff2   42.03 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.19-CJu4Zcdo.woff2   42.32 kB
+[custom build] frontend/dist/app/assets/PretendardVariable.subset.2-dCZkyKLw.woff2    43.92 kB
+[custom build] frontend/dist/app/assets/index-CcSKdWjz.css                           111.16 kB │ gzip:  26.71 kB
+[custom build] frontend/dist/app/assets/search-CEhzEIIS.js                             0.20 kB │ gzip:   0.18 kB
+[custom build] frontend/dist/app/assets/download-D03ZU6ur.js                           0.26 kB │ gzip:   0.21 kB
+[custom build] frontend/dist/app/assets/user-plus-zj5WYIIr.js                          0.34 kB │ gzip:   0.25 kB
+[custom build] frontend/dist/app/assets/textarea-BFytLbxX.js                           0.72 kB │ gzip:   0.40 kB
+[custom build] frontend/dist/app/assets/use-media-wvk916LJ.js                          0.77 kB │ gzip:   0.41 kB
+[custom build] frontend/dist/app/assets/data-7FkGw4n7.js                               0.88 kB │ gzip:   0.46 kB
+[custom build] frontend/dist/app/assets/data-AJKZTlB2.js                               1.13 kB │ gzip:   0.51 kB
+[custom build] frontend/dist/app/assets/confirm-DMRMVdrP.js                            1.15 kB │ gzip:   0.56 kB
+[custom build] frontend/dist/app/assets/page-xktpZice.js                               1.28 kB │ gzip:   0.59 kB
+[custom build] frontend/dist/app/assets/file-field-DXN-1Xs2.js                         1.45 kB │ gzip:   0.93 kB
+[custom build] frontend/dist/app/assets/common--lwnelvj.js                             1.47 kB │ gzip:   0.91 kB
+[custom build] frontend/dist/app/assets/review-list-BWDMU94h.js                        2.02 kB │ gzip:   0.90 kB
+[custom build] frontend/dist/app/assets/institutions-page-Bbd-Vtua.js                  2.15 kB │ gzip:   1.08 kB
+[custom build] frontend/dist/app/assets/useMutation-tU1nnNO2.js                        2.30 kB │ gzip:   0.95 kB
+[custom build] frontend/dist/app/assets/data-DzpiO_d-.js                               2.43 kB │ gzip:   0.82 kB
+[custom build] frontend/dist/app/assets/input-C7je60yl.js                              2.56 kB │ gzip:   1.27 kB
+[custom build] frontend/dist/app/assets/projects-page-DWLjtuZL.js                      2.56 kB │ gzip:   1.04 kB
+[custom build] frontend/dist/app/assets/data-Bpa7rt2i.js                               3.05 kB │ gzip:   1.08 kB
+[custom build] frontend/dist/app/assets/dialog-SaZ_N4jy.js                             3.11 kB │ gzip:   1.32 kB
+[custom build] frontend/dist/app/assets/review-queue-CgQnlZmT.js                       3.47 kB │ gzip:   1.46 kB
+[custom build] frontend/dist/app/assets/audit-page-Dz0oCif7.js                         4.59 kB │ gzip:   1.83 kB
+[custom build] frontend/dist/app/assets/checkbox-bKEzvxOZ.js                           6.11 kB │ gzip:   2.84 kB
+[custom build] frontend/dist/app/assets/usage-page-Hm7e3Jsc.js                         6.21 kB │ gzip:   2.29 kB
+[custom build] frontend/dist/app/assets/project-overview-dzqd1gJq.js                   7.23 kB │ gzip:   2.72 kB
+[custom build] frontend/dist/app/assets/my-workspace-C_fDJ84U.js                       9.62 kB │ gzip:   3.53 kB
+[custom build] frontend/dist/app/assets/project-documents-zwgaDJAZ.js                 11.55 kB │ gzip:   4.06 kB
+[custom build] frontend/dist/app/assets/component-check-CpuFkzf9.js                   12.76 kB │ gzip:   4.99 kB
+[custom build] frontend/dist/app/assets/members-page-Cnk5ISTJ.js                      15.43 kB │ gzip:   4.69 kB
+[custom build] frontend/dist/app/assets/knowledge-page-CyuQNjM0.js                    16.92 kB │ gzip:   5.40 kB
+[custom build] frontend/dist/app/assets/team-page-EoXz1h8f.js                         22.14 kB │ gzip:   5.95 kB
+[custom build] frontend/dist/app/assets/document-workspace-Do_VZWex.js                27.47 kB │ gzip:   8.25 kB
+[custom build] frontend/dist/app/assets/workspace-C-FundwR.js                         41.56 kB │ gzip:  12.04 kB
+[custom build] frontend/dist/app/assets/index-Bz_u_IiQ.js                            638.12 kB │ gzip: 207.10 kB
+[custom build] 
+[custom build] 
+[custom build] [33m[plugin builtin:vite-reporter] 
+[custom build] (!) Some chunks are larger than 500 kB after minification. Consider:
+[custom build] - Using dynamic import() to code-split the application
+[custom build] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[custom build] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[custom build] 
+[custom build] [32m✓ built in 1.09s[39m
+[custom build] 
+✨ Read 131 files from the assets directory C:\Users\warwa\Documents\Mira\frontend\dist
+Total Upload: 10198.66 KiB / gzip: 2137.30 KiB
+Your Worker has access to the following bindings:
+Binding                                                                                      Resource                     
+env.ProjectAgent (ProjectAgent)                                                              Durable Object               
+env.DocumentAgent (DocumentAgent)                                                            Durable Object               
+env.CaseLedger (CaseLedger)                                                                  Durable Object               
+env.MiraDirectory (Directory)                                                                Durable Object               
+env.MiraOrganization (OrganizationStore)                                                     Durable Object               
+env.MIRA_FILES (mira-files-company-test)                                                     R2 Bucket                    
+env.AI                                                                                       AI                           
+env.ASSETS                                                                                   Assets                       
+env.CF_VERSION_METADATA                                                                      Worker Version Metadata      
+env.MIRA_ENV ("company-test")                                                                Environment Variable         
+env.MIRA_ENV_INDICATOR ("TEST")                                                              Environment Variable         
+env.MIRA_RUNTIME ("(hidden)")                                                                Environment Variable         
+env.MIRA_PAID_EXECUTION ("(hidden)")                                                         Environment Variable         
+env.MIRA_THINK_ENABLED ("(hidden)")                                                          Environment Variable         
+env.MIRA_THINK_TIMELINE_ENABLED ("(hidden)")                                                 Environment Variable         
+env.MIRA_THINK_WORKSPACE_ENABLED ("(hidden)")                                                Environment Variable         
+env.MIRA_THINK_ORIGINALS_ENABLED ("(hidden)")                                                Environment Variable         
+env.MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED ("(hidden)")                                      Environment Variable         
+env.MIRA_THINK_WORKSPACE_PROFILE ("(hidden)")                                                Environment Variable         
+env.MIRA_EXECUTION_POLICY ("(hidden)")                                                       Environment Variable         
+env.MIRA_SEED_SETUP ("(hidden)")                                                             Environment Variable         
+env.MIRA_ACCESS_TEAM_DOMAIN ("mira-team-domain.cloudflareaccess.com")                        Environment Variable         
+env.MIRA_ACCESS_AUD ("4692c370033530da3ebc273f2504f841a2083...")                             Environment Variable         
+env.MIRA_MODEL ("claude-sonnet-5-5")                                                         Environment Variable         
+env.MIRA_MAX_TURNS ("(hidden)")                                                              Environment Variable         
+env.MIRA_JUDGE_MODEL ("claude-sonnet-5-5")                                                   Environment Variable         
+env.MIRA_JUDGE_ENABLED ("true")                                                              Environment Variable         
+env.MIRA_BUDGET_RUN_USD ("(hidden)")                                                         Environment Variable         
+env.MIRA_BUDGET_TASK_USD ("(hidden)")                                                        Environment Variable         
+env.MIRA_BUDGET_MIN_START_USD ("0.25")                                                       Environment Variable         
+env.MIRA_RUN_DEADLINE_MIN ("30")                                                             Environment Variable         
+env.MIRA_AGENT_IMAGES ("prebuilt")                                                           Environment Variable         
+env.MIRA_AGENT_IMAGE_SKILLS ("{"writer":"7b9f1cfc926830a751f69bae6c...")                     Environment Variable         
+env.MIRA_THINK_EXPERIMENT_ID ("(hidden)")                                                    Environment Variable         
+env.MIRA_THINK_EXPERIMENT_CAP_USD ("(hidden)")                                               Environment Variable         
+env.MIRA_THINK_MODEL ("(hidden)")                                                            Environment Variable         
+env.MIRA_THINK_REQUEST_USD ("(hidden)")                                                      Environment Variable         
+env.MIRA_BUDGET_THINK_USD ("(hidden)")                                                       Environment Variable         
+env.MIRA_THINK_BILLING ("(hidden)")                                                          Environment Variable         
+env.MIRA_TOOL_PROFILE ("(hidden)")                                                           Environment Variable         
+
+The following containers are available:
+- DocumentAgent (durable_object)
+
+--dry-run: exiting now.
+npm notice run npx
+npm notice run wrangler deploy --dry-run --outdir .wrangler/dry-run-mode-company-test --var MIRA_RUNTIME:claude --var MIRA_PAID_EXECUTION:true --var MIRA_THINK_ENABLED:true --var MIRA_THINK_TIMELINE_ENABLED:false --var MIRA_THINK_WORKSPACE_ENABLED:true --var MIRA_THINK_ORIGINALS_ENABLED:true --var MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED:true --var MIRA_THINK_WORKSPACE_PROFILE:standard --var MIRA_THINK_EXPERIMENT_ID:docx-v2b --var MIRA_THINK_EXPERIMENT_CAP_USD:0.3 --var MIRA_THINK_MODEL:openai/gpt-6-luna --var MIRA_THINK_REQUEST_USD:0.10 --var MIRA_BUDGET_THINK_USD:0.30 --var MIRA_THINK_BILLING:unified --var MIRA_EXECUTION_POLICY:per-role --var MIRA_SEED_SETUP:false --var MIRA_MAX_TURNS:60 --var MIRA_TOOL_PROFILE:lean --var MIRA_BUDGET_RUN_USD:4 --var MIRA_BUDGET_TASK_USD:4 --env company-test --profile company
+
+DRY RUN passed for --env company-test: every check above ran; nothing was deployed.

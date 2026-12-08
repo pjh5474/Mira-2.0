@@ -1,0 +1,171 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 9,
+   "<w:cantSplit/>": 48,
+   "<w:keepNext/>": 0,
+   "<w:keepLines/>": 0
+  },
+  "langEnUS": 0
+ },
+ "measure": {
+  "pdf": "/out/deployed/kestrel-mvr/layout/kestrel-mvr.pdf",
+  "docx": "/out/deployed/kestrel-mvr/layout/kestrel-mvr.docx",
+  "pages": 4,
+  "fonts": [
+   "DejaVuSans",
+   "NanumBarunGothic",
+   "NanumGothic",
+   "NanumGothicBold",
+   "NanumMyeongjo",
+   "NanumMyeongjoBold"
+  ],
+  "pageFill": [
+   0.98,
+   0.05,
+   0.87,
+   0.17
+  ],
+  "breaks": {
+   "total": 2,
+   "identifier_or_date": 0,
+   "ordinary_word": 0,
+   "other": 2,
+   "inside_token": 2,
+   "at_hyphen": 0,
+   "list": [
+    {
+     "page": 3,
+     "split": "확인되었다.|[작성",
+     "class": "other",
+     "at_hyphen": false
+    },
+    {
+     "page": 3,
+     "split": "Log)|이",
+     "class": "other",
+     "at_hyphen": false
+    }
+   ]
+  },
+  "rowsSplitAcrossPages": [],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 4,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 1,
+    "rows": 3,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 2,
+    "rows": 4,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 3,
+    "rows": 2,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 4,
+    "rows": 3,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 5,
+    "rows": 4,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 6,
+    "rows": 3,
+    "pages": [
+     1,
+     2
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": false
+   },
+   {
+    "table": 7,
+    "rows": 11,
+    "pages": [
+     3
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 8,
+    "rows": 4,
+    "pages": [
+     3
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 9,
+    "rows": 5,
+    "pages": [
+     3
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 10,
+    "rows": 1,
+    "pages": [],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 11,
+    "rows": 4,
+    "pages": [
+     4
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": null,
+  "contentCoverage": 0.986
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

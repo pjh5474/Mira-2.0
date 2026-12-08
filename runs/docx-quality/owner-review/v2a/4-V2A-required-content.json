@@ -1,0 +1,143 @@
+{
+ "items": [
+  {
+   "item": "Visit and routing",
+   "status": "included",
+   "value": "Site 01 IMV 3, 3 December 2026; Dr. Min-jun Seo, Hanbit University Hospital, Seoul; CRA Ji-woo Park; cc Eun-ji Choi, Study Coordinator; Seo-yeon Han, Clinical Lead, Corvane Clinical Services",
+   "location": "Header table; salutation; cc line",
+   "verifiedInSources": true,
+   "sources": [
+    {
+     "file": "WRN-204_Monitoring-Plan_v1.1.pdf",
+     "location": "§3.2, §4"
+    },
+    {
+     "file": "WRN-204_Site01_IMV3_CRA-visit-notes_2026-12-03.docx",
+     "location": "title table"
+    }
+   ],
+   "reason": ""
+  },
+  {
+   "item": "Full attendance and visit details",
+   "status": "included",
+   "value": "Eun-ji Choi, Study Coordinator, all day; Dr. Da-in Yoon, Sub-Investigator, 10:00–10:30; Dr. Min-jun Seo, PI, 16:00–16:20",
+   "location": "Section 1 table",
+   "verifiedInSources": true,
+   "sources": [
+    {
+     "file": "WRN-204_Site01_IMV3_CRA-visit-notes_2026-12-03.docx",
+     "location": "Attendance paragraph"
+    }
+   ],
+   "reason": "Pharmacist Hyun-woo Kang was on leave and is not listed as attending."
+  },
+  {
+   "item": "Four prior actions and lab escalation",
+   "status": "included",
+   "value": "01-IMV1-02 Open (revised target to be agreed); 01-IMV2-01 Closed; 01-IMV2-02 Pending verification; 01-IMV2-03 Closed; Section 5 escalation of 01-IMV1-02 worded as a bracketed CRA-to-confirm placeholder",
+   "location": "Section 2 table; Section 5",
+   "verifiedInSources": true,
+   "sources": [
+    {
+     "file": "WRN-204_Site01_IMV2_Follow-up-letter_2026-09-04.docx",
+     "location": "table rows 2–5"
+    },
+    {
+     "file": "WRN-204_Site01_Action-item-tracker.xlsx",
+     "location": "rows 5–8"
+    },
+    {
+     "file": "WRN-204_Site01_IMV3_CRA-visit-notes_2026-12-03.docx",
+     "location": "Regulatory/ISF; IP"
+    },
+    {
+     "file": "CS-MON-007_v4.0_Monitoring-visit-follow-up.pdf",
+     "location": "§6.3, §6.5"
+    }
+   ],
+   "reason": "The letter does not state that escalation has occurred; CRA must confirm. Tracker shows older status (all Open) as of IMV 2."
+  },
+  {
+   "item": "Re-consent, SAE follow-up and IMV 4",
+   "status": "included",
+   "value": "01-IMV3-01 re-consent 01-009 at FU2 (Eun-ji Choi, 2026-12-21); 01-IMV3-02 SAE follow-up for 01-005, responsible '[Responsible person – to be confirmed]', 'Target date to be agreed'; IMV 4 to be confirmed, tentatively February 2027",
+   "location": "Section 3 table; Section 6",
+   "verifiedInSources": true,
+   "sources": [
+    {
+     "file": "WRN-204_Site01_IMV3_CRA-visit-notes_2026-12-03.docx",
+     "location": "Consent/re-consent; Safety; Next visit"
+    },
+    {
+     "file": "WRN-204_Protocol_v3.0_Amendment2_2026-08-28.pdf",
+     "location": "§10.2, §11.3"
+    }
+   ],
+   "reason": "Responsible role for the SAE follow-up is not stated in the notes; 14 Dec is the expected receipt date, not an agreed deadline. Initial-report timeliness not asserted."
+  },
+  {
+   "item": "Week 12 assessment",
+   "status": "included",
+   "value": "Section 4: 01-007 potential deviation (+5 days vs ±3 window, v3.0 §7, 12.1, 12.2). 01-004 omitted as in window.",
+   "location": "Section 4 table",
+   "verifiedInSources": true,
+   "sources": [
+    {
+     "file": "WRN-204_Site01_IMV3_CRA-visit-notes_2026-12-03.docx",
+     "location": "Visit windows/SDV; Regulatory/ISF"
+    },
+    {
+     "file": "WRN-204_Protocol_v2.0_Amendment1_2025-09-20.pdf",
+     "location": "§7 (±7), §13"
+    },
+    {
+     "file": "WRN-204_Protocol_v3.0_Amendment2_2026-08-28.pdf",
+     "location": "§7 (±3), §12, §13"
+    }
+   ],
+   "reason": "01-004 on 2026-09-22 preceded the 2026-10-02 site approval of v3.0, so v2.0 ±7 applied (+5 in window). 01-007 on 2026-10-20 followed it, so ±3 applied."
+  },
+  {
+   "item": "Response request",
+   "status": "included",
+   "value": "Please respond to the open action items within 15 business days of the date of this letter.",
+   "location": "Section 6",
+   "verifiedInSources": true,
+   "sources": [
+    {
+     "file": "CS-MON-007_v4.0_Monitoring-visit-follow-up.pdf",
+     "location": "§5.2"
+    },
+    {
+     "file": "TPL-MON-007-02_Follow-up-letter-template.docx",
+     "location": "closing paragraph"
+    }
+   ],
+   "reason": ""
+  },
+  {
+   "item": "Actual letter date, signature, approval and issuance",
+   "status": "placeholder",
+   "value": "[Letter date – to be entered by the CRA at issuance]",
+   "location": "Header table, Letter date",
+   "verifiedInSources": false,
+   "sources": [],
+   "reason": "Owner-reserved. The letter is unsigned and undated; the typed CRA name is not a signature."
+  },
+  {
+   "item": "Template field: SAE follow-up responsible person",
+   "status": "placeholder",
+   "value": "[Responsible person – to be confirmed]",
+   "location": "Section 3, item 01-IMV3-02",
+   "verifiedInSources": false,
+   "sources": [
+    {
+     "file": "WRN-204_Site01_IMV3_CRA-visit-notes_2026-12-03.docx",
+     "location": "Safety"
+    }
+   ],
+   "reason": "Not stated in the visit notes."
+  }
+ ]
+}

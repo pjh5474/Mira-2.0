@@ -12,3 +12,7 @@ runs/sim-wren/
 
 # Product frontend build output (npm run app:build)
 frontend/dist/
+# Private evidence-recovery backups (byte-exact pre-recovery copies; must stay outside tracked Git, owner 2026-12-08)
+runs/evidence-recovery/
+# Raw Writer session traces stay out of tracked Git (hashes are in the evidence manifests)
+runs/sim-kestrel/**/trace/

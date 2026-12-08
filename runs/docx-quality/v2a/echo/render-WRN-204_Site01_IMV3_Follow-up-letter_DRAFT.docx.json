@@ -1,0 +1,87 @@
+{
+ "declared_fonts": {
+  "Calibri": 3,
+  "Malgun Gothic": 1,
+  "ko-KR": 1
+ },
+ "fc_match": {
+  "Malgun Gothic": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+  "맑은 고딕": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+  "Batang": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+  "Calibri": "Carlito-Regular.ttf: \"Carlito\" \"Regular\"",
+  "Arial": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+  "Times New Roman": "DejaVuSerif.ttf: \"DejaVu Serif\" \"Book\""
+ },
+ "default": {
+  "soffice_rc": 0,
+  "pages": 2,
+  "fonts": [
+   "BAAAAA+Carlito-Regular",
+   "CAAAAA+Carlito-Regular",
+   "DAAAAA+Carlito-Bold",
+   "EAAAAA+Carlito-Bold",
+   "FAAAAA+Carlito-Bold",
+   "GAAAAA+Carlito-Italic"
+  ],
+  "page_summary": [
+   {
+    "page": 1,
+    "n_lines": 55,
+    "first": [
+     "Corvane Clinical Services · TPL-MON-007-02",
+     "Corvane Clinical Services"
+    ],
+    "last": [
+     "Template · SIM-WREN fictional                                                                                             Page 1 of 2"
+    ]
+   },
+   {
+    "page": 2,
+    "n_lines": 58,
+    "first": [
+     "Corvane Clinical Services · TPL-MON-007-02",
+     "available for verification."
+    ],
+    "last": [
+     "Template · SIM-WREN fictional                                                                                               Page 2 of 2"
+    ]
+   }
+  ]
+ },
+ "alias_noto_kr": {
+  "soffice_rc": 0,
+  "pages": 2,
+  "fonts": [
+   "BAAAAA+Carlito-Regular",
+   "CAAAAA+Carlito-Regular",
+   "DAAAAA+Carlito-Bold",
+   "EAAAAA+Carlito-Bold",
+   "FAAAAA+Carlito-Bold",
+   "GAAAAA+Carlito-Italic"
+  ],
+  "page_summary": [
+   {
+    "page": 1,
+    "n_lines": 55,
+    "first": [
+     "Corvane Clinical Services · TPL-MON-007-02",
+     "Corvane Clinical Services"
+    ],
+    "last": [
+     "Template · SIM-WREN fictional                                                                                             Page 1 of 2"
+    ]
+   },
+   {
+    "page": 2,
+    "n_lines": 58,
+    "first": [
+     "Corvane Clinical Services · TPL-MON-007-02",
+     "available for verification."
+    ],
+    "last": [
+     "Template · SIM-WREN fictional                                                                                               Page 2 of 2"
+    ]
+   }
+  ]
+ }
+}

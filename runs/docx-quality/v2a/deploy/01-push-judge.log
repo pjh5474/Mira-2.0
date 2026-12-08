@@ -1,0 +1,38 @@
+npm notice run npx
+npm notice run wrangler containers push mira-agent-judge:5dbaa8f --env company-test --profile company
+
+ ⛅️ wrangler 4.168.0 (update available 4.171.1)
+───────────────────────────────────────────────
+Active profile: company
+Login Succeeded
+The push refers to repository [registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge]
+55ebcf9b52d4: Preparing
+50c21b7b3b20: Preparing
+1a0c798d1248: Preparing
+50f810c9fc2d: Preparing
+98b114053959: Preparing
+b1a1292a510b: Preparing
+0ee318e3d971: Preparing
+04a6fd5b1815: Preparing
+ef93c5eb2464: Preparing
+ef1e06ef40b0: Preparing
+54ae9782e24f: Preparing
+b1a1292a510b: Waiting
+0ee318e3d971: Waiting
+04a6fd5b1815: Waiting
+ef93c5eb2464: Waiting
+ef1e06ef40b0: Waiting
+54ae9782e24f: Waiting
+98b114053959: Layer already exists
+50f810c9fc2d: Layer already exists
+0ee318e3d971: Layer already exists
+b1a1292a510b: Layer already exists
+ef93c5eb2464: Layer already exists
+04a6fd5b1815: Layer already exists
+ef1e06ef40b0: Layer already exists
+54ae9782e24f: Layer already exists
+50c21b7b3b20: Pushed
+55ebcf9b52d4: Pushed
+1a0c798d1248: Pushed
+5dbaa8f: digest: sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6 size: 2621
+Pushed image: registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge:5dbaa8f

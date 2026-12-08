@@ -1,0 +1,34 @@
+{
+ "env": "candidate-writer",
+ "soffice": "LibreOffice 26.8.3.1 680(Build:1)",
+ "fcMatch": {
+  "Calibri": "Carlito-Regular.ttf: \"Carlito\" \"Regular\"",
+  "Calibri:lang=ko": "Carlito-Regular.ttf: \"Carlito\" \"Regular\"",
+  "Calibri:lang=en": "Carlito-Regular.ttf: \"Carlito\" \"Regular\"",
+  "Malgun Gothic": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+  "Malgun Gothic:lang=ko": "NanumGothic.ttf: \"NanumGothic\" \"Regular\""
+ },
+ "packages": [
+  "fontconfig 2.15.0-2.3",
+  "fonts-croscore ",
+  "fonts-crosextra-caladea ",
+  "fonts-crosextra-carlito 20230309-2",
+  "fonts-dejavu-core 2.37-8",
+  "fonts-dejavu-extra ",
+  "fonts-dejavu-mono 2.37-8",
+  "fonts-freefont-otf ",
+  "fonts-freefont-ttf ",
+  "fonts-liberation ",
+  "fonts-nanum 20200506-1",
+  "fonts-nanum-coding ",
+  "fonts-noto-cjk 1:20240730+repack1-1",
+  "fonts-noto-cjk-extra ",
+  "fonts-noto-core ",
+  "fonts-opensymbol 4:102.12+LibO26.8.3.1-0+deb13u1",
+  "fonts-texgyre ",
+  "fonts-urw-base35 ",
+  "libreoffice-core 4:26.8.3.1-0+deb13u1",
+  "libreoffice-writer 4:26.8.3.1-0+deb13u1"
+ ],
+ "validatePy": "/home/agent/.claude/skills/docx/scripts/office/validate.py"
+}

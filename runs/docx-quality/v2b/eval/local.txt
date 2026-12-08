@@ -1,0 +1,227 @@
+Halden Clinical Research · Regular Monitoring Visit Report
+
+
+                                           Halden Clinical Research (가상 회사 · 교육용 합성 서식)
+
+
+
+                                            정기 모니터링 방문 보고서
+                                                Regular Monitoring Visit Report
+                                                                                                          A Phase 2, randomized, double-
+ 임상시험 번호 Protocol               KST-204                                                                   blind study of KT-81 in adults
+                                                                           과제명 Study Title
+ No.
+                                                                                                          with uncontrolled hypertension
+
+                                Kestrel Therapeutics                       시험약 Investigational            KT-81
+ 의뢰자 Sponsor
+                                                                           Product
+
+ 기관 번호/명 Site No. /             KS-07 / Marlow University                  시험책임자 Principal                Dr. Seo-yeon Park
+ Name                           Hospital                                   Investigator
+
+ 방문일 Visit Date                 2037-03-09                                 방문 차수 Visit No.                RMV-04
+
+
+1. 방문 정보 (Visit Information)
+ 방문 유형 Visit Type               ☐ SIV ☒ RMV ☐ COV
+ 모니터 Monitor (CRA)              Dae-hyun Oh                                방문 시간 Time on site             10:00-16:30
+
+ PMP 판본 PMP /                   PMP v2.0 (Sponsor approved                 적용 Protocol 판본                 Protocol v3.0 (implemented
+ Monitoring Plan version        2036-11-30)                                Protocol version at site       2037-01-20)
+
+기관 참석자 (Site attendees)
+ 성명 Name                                                       역할 Role                                     참석 Present
+ Dr. Seo-yeon Park                                             PI (wrap-up only, 15:30-16:00)              ☒ Yes ☐ No
+ Ha-eun Jo                                                     CRC                                         ☒ Yes ☐ No
+ Dr. Min-ji Han                                                Sub-Investigator (14:00-16:00)              ☒ Yes ☐ No
+ Ji-woo Yoon                                                   Pharmacist (IP check, 11:00-11:30) ☒ Yes ☐ No
+
+
+2. 대상자 현황 (Subject Status, 방문일 기준)
+ Screened                  Screen failed           Randomized              Withdrawn                  Completed          Ongoing
+ 18                        4                       14                      1                          0                  13
+
+ 대상자 번호 Subject                              탈락일 Date                            사유 Reason
+ KS07-009                                    2037-02-10                          Consent withdrawn (subject decision); no AE
+
+
+3. 동의서 (Informed Consent)
+ 점검 항목 Check                                                                                              결과 Result
+
+ 모든 대상자가 서명 시점에 승인·시행 중인 ICF 판본으로 서명했다.                                                                   ☒ Yes ☐ No ☐ N/A
+
+ ICF 판본 변경에 따른 재동의가 필요한 대상자의 재동의가 완료되었다.                                                                  ☐ Yes ☒ No ☐ N/A
+
+ 서명된 ICF 원본이 기관에 보관되어 있다.                                                                                 ☐ Yes ☐ No ☐ N/A
+
+ 대상자 Subject                   ICF 판본 Version            의견 Comment                                                     해결 Resolved
+ KS07-015                      v3.0 (pending)            Pending; next visit 2037-03-16                                 No
+
+
+
+T_CR_003_03_01 · V2.1 · Internal – not for site distribution                                                                       Page 1 of 4
+Halden Clinical Research · Regular Monitoring Visit Report
+
+
+
+4. 방문 점검 (Visit Checks)
+ 항목 Item                                                       결과 Result          의견 Comment
+                                                                                  A1 (Delegation Log/CV): not
+                                                                                  resolved - PI authorization
+                                                                                  blank, CV unsigned and
+ 4.1 지난 방문 미결 사항이 증빙으로 해결되었다.                                  ☐ Yes ☒ No ☐ N/A   undated (see 4.6, 4.10). A2
+                                                                                  (IRB letter v3.0): resolved -
+                                                                                  letter seen filed in ISF on
+                                                                                  2037-03-09.
+                                                                                  Protocol v3.0 at site;
+                                                                                  implementation date 2037-
+                                                                                  01-20 per worksheet and
+ 4.2 기관에서 시행 중인 Protocol 판본과 시행일을
+                                                               ☒ Yes ☐ No ☐ N/A   protocol excerpt
+ 확인했다.                                                                            (implementation memo in
+                                                                                  ISF recorded in excerpt; CRA
+                                                                                  to confirm sighted).
+                                                                                  Eligibility check is not
+                                                                                  recorded in the visit
+ 4.3 등록 대상자의 적격성을 확인했다.                                        ☐ Yes ☐ No ☐ N/A
+                                                                                  worksheet; result not
+                                                                                  entered. CRA to confirm.
+                                                                                  Primary endpoint visits
+                                                                                  KS07-010 and KS07-012 and
+                                                                                  KS07-014 Week 8 compared
+ 4.4 원자료와 eCRF를 대조했다 (5. SDV 상세).                              ☒ Yes ☐ No ☐ N/A
+                                                                                  with eCRF; see section 5.
+                                                                                  Scope of other-data SDV
+                                                                                  (30%) not recorded.
+                                                                                  Potential deviations,
+                                                                                  unclassified (classification
+                                                                                  pending Sponsor Medical
+                                                                                  Monitor with PI input): (1)
+                                                                                  KS07-012 Week 12 on Day
+                                                                                  92 (2037-02-24), v3.0
+                                                                                  window Day 82-88 (02-14 to
+ 4.5 Protocol Deviation이 확인되었다.                                ☒ Yes ☐ No
+                                                                                  02-20); (2) BP by Dr. Han on
+                                                                                  2037-02-24 with PI
+                                                                                  authorization blank on
+                                                                                  2037-03-09. Log entry
+                                                                                  (T_CR_003_03_02) not
+                                                                                  evidenced in sources; not
+                                                                                  attached.
+                                                                                  Dr. Han entry dated 2037-
+                                                                                  02-18 has her signature, but
+                                                                                  PI authorization
+ 4.6 시험 절차를 수행한 연구진의 위임(Delegation Log)이                                          signature/date is blank as of
+                                                               ☐ Yes ☒ No ☐ N/A
+ PI 서명으로 완료되었다.                                                                   2037-03-09 (reported by
+                                                                                  CRC on 2037-02-19 as
+                                                                                  updated; not verified as PI-
+                                                                                  authorized).
+
+
+
+
+T_CR_003_03_01 · V2.1 · Internal – not for site distribution                                           Page 2 of 4
+Halden Clinical Research · Regular Monitoring Visit Report
+
+
+
+ 항목 Item                                                               결과 Result                   의견 Comment
+                                                                                                   Q-0381 (KS07-014
+                                                                                                   amlodipine end date)
+ 4.7 미해결 EDC Query를 확인했다.                                              ☒ Yes ☐ No ☐ N/A            opened 2037-03-09, open;
+                                                                                                   CRC to answer by 2037-03-
+                                                                                                   16.
+                                                                                                   IP accountability reconciled
+                                                                                                   for all dispensed kits;
+ 4.8 시험약 수불 및 보관을 확인했다.                                                ☒ Yes ☐ No ☐ N/A
+                                                                                                   temperature log complete,
+                                                                                                   no excursions.
+                                                                                                   N/A: no new SAE since
+                                                                                                   RMV-03. One non-serious
+ 4.9 SAE/SUSAR 보고 증빙을 확인했다.                                            ☐ Yes ☐ No ☒ N/A            AE (headache, KS07-014)
+                                                                                                   consistent in source and
+                                                                                                   eCRF.
+                                                                                                   Not current: Dr. Han
+                                                                                                   delegation lacks PI
+                                                                                                   authorization; CV
+                                                                                                   unsigned/undated. GCP
+ 4.10 ISF 필수문서가 최신이다.                                                  ☐ Yes ☒ No ☐ N/A
+                                                                                                   certificate (valid to 2038-05-
+                                                                                                   31) and IRB letter v3.0
+                                                                                                   (2037-01-14) filed. Other ISF
+                                                                                                   documents not recorded.
+
+
+5. SDV 상세 (Source Data Verification)
+                        검토 방문 Visits                                                              해결
+ 대상자 Subject                                          발견사항 Findings                                               Follow-up
+                        reviewed                                                                  Resolved
+                        Week 12 (2037-02-             No findings (target 2037-02-09, within
+ KS07-010                                                                                         N/A             No
+                        10)                           window).
+                                                      eCRF matches source (triplicate seated BP
+                                                      signed by Dr. Han 02-24). Visit Day 92 vs
+                        Week 12 (2037-02-
+ KS07-012                                             target Day 85 (2037-02-17): outside v3.0    No              Yes
+                        24)
+                                                      window +/-3 days. Delegation not PI-
+                                                      authorized at the time.
+                                                      Amlodipine end date missing in eCRF con
+ KS07-014               Week 8 (2037-02-23)                                                       No              Yes
+                                                      med page; EDC query Q-0381 open.
+
+
+6. Follow-up Action List
+ No.        조치 사항 Action                                                  담당 Responsible       완료 예정일 Due         상태 Status
+            PI to authorize Dr. Han on the Delegation Log; site
+ 1                                                                        PI / CRC             2037-03-20         Open
+            to file signed, dated CV (RMV-03 A1)
+            PI to assess KS07-012 Week 12 timing and Dr.                                       No date agreed
+ 2          Han's assessment before PI authorization, incl. any           PI                   (as soon as        Open
+            IRB report under hospital policy                                                   possible)
+ 3          Answer EDC query Q-0381 (KS07-014)                            CRC                  2037-03-16         Open
+            Re-consent KS07-015 on ICF v3.0 before any
+ 4                                                                        Sub-I / CRC          2037-03-16         Open
+            procedure at the 2037-03-16 visit
+
+
+T_CR_003_03_01 · V2.1 · Internal – not for site distribution                                                             Page 3 of 4
+Halden Clinical Research · Regular Monitoring Visit Report
+
+
+
+7. 기타 의견 (Other Comments)
+ Verified at visit (CRA): 12 of 13 ongoing subjects re-consented on ICF v3.0 between 2037-01-26 and 2037-02-27
+ (signatures, dates, originals filed); initial consents of randomized subjects on the correct approved version. KS07-015
+ not yet re-consented; no study procedure since 2037-01-20 (last visit 2037-01-13). Screen failures not recorded as
+ checked.
+ Verified at visit (CRA): KS07-012 Week 12 on Day 92 under protocol v3.0 (in force since 2037-01-20); Dr. Han
+ performed BP on 2037-02-24; PI authorization on the Delegation Log blank on 2037-03-09. Under v2.0 (+/-7 days)
+ the visit would have been in window; v3.0 applies by visit date.
+ Reported (not verified): CRC wrote on 2037-03-03 that the PI was told on 2037-02-26 of the visit; CRC reported the
+ Delegation Log updated on 2037-02-19.
+ Unresolved: classification of both potential deviations (Sponsor Medical Monitor with PI input); Sponsor notification
+ (PM decision, none recorded); IRB reportability (PI decision under hospital policy; policy not reviewed; CRA told PI
+ on 2037-03-09 the hospital clock may run from 2037-02-26); Issue Log entry and level (PM decision).
+ Planned (not done): CRA to record the potential deviations in the Protocol Deviation Log and confirm PI decision/IRB
+ submission evidence; RMV-03 A1 stays open until completion evidence is seen.
+
+
+8. 서명 (Signatures)
+                                          성명 Name                     서명 Signature            일자 Date
+ 작성 CRA Prepared by
+
+ 검토·승인 PM Reviewed and
+ approved by
+
+ Sponsor 검토 Sponsor review (if
+                                          ☐ Required ☐ Not required
+ required)
+
+
+
+
+T_CR_003_03_01 · V2.1 · Internal – not for site distribution                                                   Page 4 of 4
+

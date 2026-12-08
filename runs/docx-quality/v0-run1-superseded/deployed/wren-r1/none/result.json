@@ -1,0 +1,234 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 0,
+   "<w:cantSplit/>": 0,
+   "<w:keepNext/>": 0,
+   "<w:keepLines/>": 0
+  },
+  "langEnUS": 0
+ },
+ "measure": {
+  "pdf": "/out/deployed/wren-r1/none/wren-r1.pdf",
+  "docx": "/out/deployed/wren-r1/none/wren-r1.docx",
+  "pages": 3,
+  "fonts": [
+   "NanumMyeongjo",
+   "NanumMyeongjoBold"
+  ],
+  "pageFill": [
+   1.0,
+   0.95,
+   0.39
+  ],
+  "breaks": {
+   "total": 21,
+   "identifier_or_date": 9,
+   "ordinary_word": 10,
+   "other": 2,
+   "inside_token": 18,
+   "at_hyphen": 3,
+   "list": [
+    {
+     "page": 1,
+     "split": "01-IMV1-0|2",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "(2026-09-3|0)",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "01-IMV2-0|1",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "data-|logger",
+     "class": "other",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "b|e",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "01-IMV2-0|3",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "t|he",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "n|ote",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "01-IMV3-0|1",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "v|4.0",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "o|n",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "S|tudy",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "01-IMV3-0|2",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "t|o",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "r|equested",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "b|een",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "f|ollow-up",
+     "class": "other",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "t|he",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "2026-|10-02)",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "t|he",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "2026-12-|10",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    }
+   ]
+  },
+  "rowsSplitAcrossPages": [
+   {
+    "table": 2,
+    "row": 3,
+    "pages": [
+     1,
+     2
+    ],
+    "chars": 420
+   }
+  ],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 8,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 1,
+    "rows": 5,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 2,
+    "rows": 5,
+    "pages": [
+     1,
+     2
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": false
+   },
+   {
+    "table": 3,
+    "rows": 3,
+    "pages": [
+     2
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 4,
+    "rows": 2,
+    "pages": [
+     2
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": {
+   "paragraphs": 4,
+   "startsOnPage": 3,
+   "lastBodyParagraphEndsOnPage": 3,
+   "isolated": false
+  },
+  "contentCoverage": 0.992
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

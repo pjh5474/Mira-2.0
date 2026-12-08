@@ -1,0 +1,28 @@
+{
+ "arm": "A",
+ "expectedModel": "claude-sonnet-5-5",
+ "deployed": {
+  "version": "72254a04-cd76-4254-8402-32bf65e9a4dd",
+  "writerModel": "claude-sonnet-5-5",
+  "runtime": "claude",
+  "paidExecution": true,
+  "maxTurns": 30,
+  "toolProfile": "lean",
+  "budget": {
+   "perRunUsd": 4,
+   "perCaseUsd": 4,
+   "minStartUsd": 0.25
+  },
+  "environmentIndicator": "TEST"
+ }
+}
+{
+ "status": 202,
+ "data": {
+  "runId": "68ea7910-b495-4ac6-882e-d689ec528213",
+  "role": "writer",
+  "status": "staging",
+  "limitUsd": 4
+ }
+}
+Arm A started: run 68ea7910-b495-4ac6-882e-d689ec528213. Do not retry. Collect evidence when it is finished.

@@ -1,0 +1,175 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 0,
+   "<w:cantSplit/>": 0,
+   "<w:keepNext/>": 0,
+   "<w:keepLines/>": 0
+  },
+  "langEnUS": 92
+ },
+ "measure": {
+  "pdf": "/out/deployed/wren-opus/lang/wren-opus.pdf",
+  "docx": "/out/deployed/wren-opus/lang/wren-opus.docx",
+  "pages": 2,
+  "fonts": [
+   "DejaVuSerif",
+   "DejaVuSerif-Bold",
+   "NanumMyeongjo"
+  ],
+  "pageFill": [
+   0.96,
+   0.85
+  ],
+  "breaks": {
+   "total": 13,
+   "identifier_or_date": 12,
+   "ordinary_word": 0,
+   "other": 1,
+   "inside_token": 0,
+   "at_hyphen": 13,
+   "list": [
+    {
+     "page": 1,
+     "split": "01-IMV1-|02",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 1,
+     "split": "01-IMV2-|01",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 1,
+     "split": "2026-09-|15",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 1,
+     "split": "01-IMV2-|02",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 1,
+     "split": "2026-10-|10;",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 1,
+     "split": "01-IMV2-|03",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "01-IMV3-|01",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "follow-|up)",
+     "class": "other",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "2026-10-|02);",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "01-|009",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "01-IMV3-|02",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "2026-11-|17",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "01-IMV3-|03",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    }
+   ]
+  },
+  "rowsSplitAcrossPages": [],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 8,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 1,
+    "rows": 5,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 2,
+    "rows": 5,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 3,
+    "rows": 4,
+    "pages": [
+     2
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 4,
+    "rows": 2,
+    "pages": [
+     2
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": {
+   "paragraphs": 4,
+   "startsOnPage": 2,
+   "lastBodyParagraphEndsOnPage": 2,
+   "isolated": false
+  },
+  "contentCoverage": 0.999
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

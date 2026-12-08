@@ -1,0 +1,101 @@
+=== 82b091fa94e6
+LibreOffice 26.8.3.1 680(Build:1)
+
+DejaVuSans.ttf: "DejaVu Sans" "Book"
+NanumGothic.ttf: "NanumGothic" "Regular"
+NanumGothic.ttf: "NanumGothic" "Regular"
+DejaVuSerif.ttf: "DejaVu Serif" "Book"
+fontconfig 2.15.0-2.3
+fonts-crosextra-carlito 
+fonts-dejavu-core 2.37-8
+fonts-nanum 20200506-1
+fonts-noto-cjk 1:20240730+repack1-1
+libreoffice-core 4:26.8.3.1-0+deb13u1
+libreoffice-writer 4:26.8.3.1-0+deb13u1
+pandoc 3.1.11.1+ds-2
+poppler-utils 25.03.0-5+deb13u4
+python3 3.13.5-1
+qpdf 12.2.0-1
+v24.22.1
+2.1.289 (Claude Code)
+/usr/local/lib/python3.13/dist-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+py-ok 2.2 13.0.0
+`-- docx@9.16.1
+{"schema":"mira.agent-image/1","role":"writer","skillsSha256":"7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806","skills":["custom-document-task","document-edit-smoke","document-review","document-revision","protocol-deviation-report"],"claudeCode":"2.1.289","daemonVersion":"d45c6a8182ef9070","documentSkillsCommit":"e4bb5d960d87126ff3b3a8af1a104b7db67560ba"}
+prebuilt-writer
+custom-document-task
+document-edit-smoke
+document-review
+document-revision
+docx
+pdf
+protocol-deviation-report
+xlsx
+51
+=== mira-agent-writer:5dbaa8f
+LibreOffice 26.8.3.1 680(Build:1)
+
+Carlito-Regular.ttf: "Carlito" "Regular"
+Carlito-Regular.ttf: "Carlito" "Regular"
+NanumGothic.ttf: "NanumGothic" "Regular"
+DejaVuSerif.ttf: "DejaVu Serif" "Book"
+fontconfig 2.15.0-2.3
+fonts-crosextra-carlito 20230309-2
+fonts-dejavu-core 2.37-8
+fonts-nanum 20200506-1
+fonts-noto-cjk 1:20240730+repack1-1
+libreoffice-core 4:26.8.3.1-0+deb13u1
+libreoffice-writer 4:26.8.3.1-0+deb13u1
+pandoc 3.1.11.1+ds-2
+poppler-utils 25.03.0-5+deb13u4
+python3 3.13.5-1
+qpdf 12.2.0-1
+v24.22.1
+2.1.289 (Claude Code)
+/usr/local/lib/python3.13/dist-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+py-ok 2.2 13.0.0
+`-- docx@9.16.1
+{"schema":"mira.agent-image/1","role":"writer","skillsSha256":"7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806","skills":["custom-document-task","document-edit-smoke","document-review","document-revision","protocol-deviation-report"],"claudeCode":"2.1.289","daemonVersion":"d45c6a8182ef9070","documentSkillsCommit":"e4bb5d960d87126ff3b3a8af1a104b7db67560ba"}
+prebuilt-writer
+custom-document-task
+document-edit-smoke
+document-review
+document-revision
+docx
+pdf
+protocol-deviation-report
+xlsx
+55
+=== mira-agent-judge:5dbaa8f
+LibreOffice 26.8.3.1 680(Build:1)
+
+Carlito-Regular.ttf: "Carlito" "Regular"
+Carlito-Regular.ttf: "Carlito" "Regular"
+NanumGothic.ttf: "NanumGothic" "Regular"
+DejaVuSerif.ttf: "DejaVu Serif" "Book"
+fontconfig 2.15.0-2.3
+fonts-crosextra-carlito 20230309-2
+fonts-dejavu-core 2.37-8
+fonts-nanum 20200506-1
+fonts-noto-cjk 1:20240730+repack1-1
+libreoffice-core 4:26.8.3.1-0+deb13u1
+libreoffice-writer 4:26.8.3.1-0+deb13u1
+pandoc 3.1.11.1+ds-2
+poppler-utils 25.03.0-5+deb13u4
+python3 3.13.5-1
+qpdf 12.2.0-1
+v24.22.1
+2.1.289 (Claude Code)
+/usr/local/lib/python3.13/dist-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+py-ok 2.2 13.0.0
+`-- docx@9.16.1
+{"schema":"mira.agent-image/1","role":"judge","skillsSha256":"81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f","skills":["document-review"],"claudeCode":"2.1.289","daemonVersion":"d45c6a8182ef9070","documentSkillsCommit":"e4bb5d960d87126ff3b3a8af1a104b7db67560ba"}
+prebuilt-judge
+document-review
+docx
+pdf
+xlsx
+55

@@ -1,0 +1,53 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 1,
+   "<w:cantSplit/>": 2,
+   "<w:keepNext/>": 0,
+   "<w:keepLines/>": 0
+  },
+  "langEnUS": 0
+ },
+ "measure": {
+  "pdf": "/out/deployed/ctrl-orchard/layout/ctrl-orchard.pdf",
+  "docx": "/out/deployed/ctrl-orchard/layout/ctrl-orchard.docx",
+  "pages": 1,
+  "fonts": [
+   "DejaVuSerif",
+   "DejaVuSerif-Bold"
+  ],
+  "pageFill": [
+   0.62
+  ],
+  "breaks": {
+   "total": 0,
+   "identifier_or_date": 0,
+   "ordinary_word": 0,
+   "other": 0,
+   "inside_token": 0,
+   "at_hyphen": 0,
+   "list": []
+  },
+  "rowsSplitAcrossPages": [],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 2,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": null,
+  "contentCoverage": 1.0
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

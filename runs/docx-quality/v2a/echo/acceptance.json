@@ -1,0 +1,786 @@
+{
+ "target": "company-test",
+ "base": "https://mira-company-test.miraculuscs.workers.dev",
+ "startedAt": "2026-12-08T06:57:32.702Z",
+ "checks": [
+  {
+   "name": "Echo, paid execution off",
+   "ok": true,
+   "detail": {
+    "runtime": "echo",
+    "paid": false,
+    "version": "747d5cb2-5f84-4d3f-b827-6b464c1116c0"
+   }
+  },
+  {
+   "name": "TEST indicator",
+   "ok": true,
+   "detail": "TEST"
+  },
+  {
+   "name": "unauthenticated Studio request refused",
+   "ok": true,
+   "detail": 401
+  },
+  {
+   "name": "Studio token refused on an admin route",
+   "ok": true,
+   "detail": 401
+  },
+  {
+   "name": "case created",
+   "ok": true,
+   "detail": "case-9905b604-7030-4e00-adaa-d41d59088705"
+  },
+  {
+   "name": "upload TPL-MON-007-02_Follow-up-letter-template.docx",
+   "ok": true,
+   "detail": {
+    "status": 201,
+    "sha256": "9fc165fe33573f0f36262131df7e69b37c8b2365181fa661669283e873adc616"
+   }
+  },
+  {
+   "name": "upload WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx",
+   "ok": true,
+   "detail": {
+    "status": 201,
+    "sha256": "0d777c89a25f11895a3a33e9e58d8bb810005725a70b502cd3cbc96e73ba99d0"
+   }
+  },
+  {
+   "name": "Writer Echo run accepted",
+   "ok": true,
+   "detail": {
+    "status": 202,
+    "body": "{\"runId\":\"10dead00-d5ff-4588-a91b-a7842775accc\",\"role\":\"writer\",\"status\":\"staging\",\"limitUsd\":1}"
+   }
+  },
+  {
+   "name": "writer: Echo run succeeded",
+   "ok": true,
+   "detail": {
+    "outcome": "succeeded",
+    "status": "collected"
+   }
+  },
+  {
+   "name": "writer: container image is the candidate digest",
+   "ok": true,
+   "detail": {
+    "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4",
+    "imageMatches": true,
+    "skillsMatch": true,
+    "manifest": {
+     "schema": "mira.agent-image/1",
+     "role": "writer",
+     "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+     "skills": [
+      "custom-document-task",
+      "document-edit-smoke",
+      "document-review",
+      "document-revision",
+      "protocol-deviation-report"
+     ],
+     "claudeCode": "2.1.289",
+     "daemonVersion": "d45c6a8182ef9070",
+     "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+    },
+    "ok": true,
+    "state": "match"
+   }
+  },
+  {
+   "name": "writer: agentImage observed ok (image and baked manifest match)",
+   "ok": true,
+   "detail": {
+    "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4",
+    "imageMatches": true,
+    "skillsMatch": true,
+    "manifest": {
+     "schema": "mira.agent-image/1",
+     "role": "writer",
+     "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+     "skills": [
+      "custom-document-task",
+      "document-edit-smoke",
+      "document-review",
+      "document-revision",
+      "protocol-deviation-report"
+     ],
+     "claudeCode": "2.1.289",
+     "daemonVersion": "d45c6a8182ef9070",
+     "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+    },
+    "ok": true,
+    "state": "match"
+   }
+  },
+  {
+   "name": "writer: baked Skills digest unchanged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "Writer container: its task Skills present",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "deployed Writer CLI receives the new RUN_CONVENTIONS",
+   "ok": true,
+   "detail": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "RUN_CONVENTIONS verbatim, exactly once (equal to the committed code)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "render TPL-MON-007-02_Follow-up-letter-template.docx: Calibri resolves to Carlito, Carlito embedded",
+   "ok": true,
+   "detail": {
+    "fcCalibri": "Carlito-Regular.ttf: \"Carlito\" \"Regular\"",
+    "pages": 2,
+    "fonts": [
+     "BAAAAA+Carlito-Regular",
+     "CAAAAA+Carlito-Regular",
+     "DAAAAA+Carlito-Bold",
+     "EAAAAA+Carlito-Bold",
+     "FAAAAA+Carlito-Italic",
+     "GAAAAA+Carlito-Bold"
+    ]
+   }
+  },
+  {
+   "name": "render WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx: Calibri resolves to Carlito, Carlito embedded",
+   "ok": true,
+   "detail": {
+    "fcCalibri": "Carlito-Regular.ttf: \"Carlito\" \"Regular\"",
+    "pages": 2,
+    "fonts": [
+     "BAAAAA+Carlito-Regular",
+     "CAAAAA+Carlito-Regular",
+     "DAAAAA+Carlito-Bold",
+     "EAAAAA+Carlito-Bold",
+     "FAAAAA+Carlito-Bold",
+     "GAAAAA+Carlito-Italic"
+    ]
+   }
+  },
+  {
+   "name": "Judge Echo run accepted",
+   "ok": true,
+   "detail": {
+    "status": 202,
+    "body": "{\"runId\":\"judge-3a996545-d887-485a-b927-5d5c3058190b\",\"role\":\"judge\",\"status\":\"staging\",\"limitUsd\":1}"
+   }
+  },
+  {
+   "name": "judge: Echo run succeeded",
+   "ok": true,
+   "detail": {
+    "outcome": "succeeded",
+    "status": "collected"
+   }
+  },
+  {
+   "name": "judge: container image is the candidate digest",
+   "ok": true,
+   "detail": {
+    "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6",
+    "imageMatches": true,
+    "skillsMatch": true,
+    "manifest": {
+     "schema": "mira.agent-image/1",
+     "role": "judge",
+     "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+     "skills": [
+      "document-review"
+     ],
+     "claudeCode": "2.1.289",
+     "daemonVersion": "d45c6a8182ef9070",
+     "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+    },
+    "ok": true,
+    "state": "match"
+   }
+  },
+  {
+   "name": "judge: agentImage observed ok (image and baked manifest match)",
+   "ok": true,
+   "detail": {
+    "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6",
+    "imageMatches": true,
+    "skillsMatch": true,
+    "manifest": {
+     "schema": "mira.agent-image/1",
+     "role": "judge",
+     "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+     "skills": [
+      "document-review"
+     ],
+     "claudeCode": "2.1.289",
+     "daemonVersion": "d45c6a8182ef9070",
+     "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+    },
+    "ok": true,
+    "state": "match"
+   }
+  },
+  {
+   "name": "judge: baked Skills digest unchanged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "Judge container: document-review and docx present, no Writer task Skill",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "case ledger: no open or unreconciled run",
+   "ok": true,
+   "detail": [
+    {
+     "role": "writer",
+     "settled": true,
+     "unreconciled": false
+    },
+    {
+     "role": "judge",
+     "settled": true,
+     "unreconciled": false
+    }
+   ]
+  }
+ ],
+ "runs": {
+  "writer": {
+   "runId": "10dead00-d5ff-4588-a91b-a7842775accc",
+   "outcome": "succeeded",
+   "status": "collected",
+   "agentImage": {
+    "expected": {
+     "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4",
+     "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+     "role": "writer"
+    },
+    "observed": {
+     "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4",
+     "imageMatches": true,
+     "skillsMatch": true,
+     "manifest": {
+      "schema": "mira.agent-image/1",
+      "role": "writer",
+      "skillsSha256": "7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806",
+      "skills": [
+       "custom-document-task",
+       "document-edit-smoke",
+       "document-review",
+       "document-revision",
+       "protocol-deviation-report"
+      ],
+      "claudeCode": "2.1.289",
+      "daemonVersion": "d45c6a8182ef9070",
+      "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+     },
+     "ok": true,
+     "state": "match"
+    }
+   },
+   "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ncustom-document-task\ndocument-edit-smoke\ndocument-review\ndocument-revision\ndocx\npdf\nprotocol-deviation-report\nxlsx\n--- init\n23834.73 47664.20\nlog_mtime= now=1796713080\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+   "startup": {
+    "provisioningS": 11,
+    "presetInstallS": null,
+    "setupS": null,
+    "readinessS": 2,
+    "stagingS": 0.5,
+    "steps": {}
+   }
+  },
+  "judge": {
+   "runId": "judge-3a996545-d887-485a-b927-5d5c3058190b",
+   "outcome": "succeeded",
+   "status": "collected",
+   "agentImage": {
+    "expected": {
+     "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6",
+     "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+     "role": "judge"
+    },
+    "observed": {
+     "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6",
+     "imageMatches": true,
+     "skillsMatch": true,
+     "manifest": {
+      "schema": "mira.agent-image/1",
+      "role": "judge",
+      "skillsSha256": "81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f",
+      "skills": [
+       "document-review"
+      ],
+      "claudeCode": "2.1.289",
+      "daemonVersion": "d45c6a8182ef9070",
+      "documentSkillsCommit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+     },
+     "ok": true,
+     "state": "match"
+    }
+   },
+   "toolchainProbe": "--- user/node\nuid=10001(agent) gid=10001(agent) groups=10001(agent)\nv24.22.1\n11.19.1\n--- soffice\nLibreOffice 26.8.3.1 680(Build:1)\n--- pdftoppm\npdftoppm version 25.03.0\n--- python libs\nok\n--- docx npm\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n--- ko fonts\n/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf: NanumSquareRound,나눔스퀘어라운드,NanumSquareRound Bold,나눔스퀘어라운드 Bold:style=Bold,Regular\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK SC:style=Bold\n/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc: Noto Serif CJK TC:style=Bold\n--- skills\ndocument-review\ndocx\npdf\nxlsx\n--- init\n24279.94 48552.44\nlog_mtime= now=1796713128\ncat: /var/log/mira-setup-times.log: No such file or directory\n--- extra bins\npandoc=/usr/bin/pandoc\nqpdf=/usr/bin/qpdf\npdfinfo=/usr/bin/pdfinfo\n",
+   "startup": {
+    "provisioningS": 18,
+    "presetInstallS": null,
+    "setupS": null,
+    "readinessS": 2,
+    "stagingS": 1.3,
+    "steps": {}
+   }
+  }
+ },
+ "diag": {
+  "writerSkills": {
+   "code": 0,
+   "ms": 1115,
+   "out": "{\n \"home\": \"/home/agent\",\n \"uid\": 10001,\n \"root_exists\": true,\n \"skills\": {\n  \"custom-document-task\": {\n   \"mode\": \"0o755\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": false,\n   \"py_scripts\": 0,\n   \"py_without_exec_bit\": 0,\n   \"frontmatter_name\": \"custom-document-task\",\n   \"has_description\": true,\n   \"referenced_bins\": []\n  },\n  \"document-edit-smoke\": {\n   \"mode\": \"0o755\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": false,\n   \"py_scripts\": 0,\n   \"py_without_exec_bit\": 0,\n   \"frontmatter_name\": \"document-edit-smoke\",\n   \"has_description\": true,\n   \"referenced_bins\": []\n  },\n  \"document-review\": {\n   \"mode\": \"0o755\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": false,\n   \"py_scripts\": 0,\n   \"py_without_exec_bit\": 0,\n   \"frontmatter_name\": \"document-review\",\n   \"has_description\": true,\n   \"referenced_bins\": []\n  },\n  \"document-revision\": {\n   \"mode\": \"0o755\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": false,\n   \"py_scripts\": 0,\n   \"py_without_exec_bit\": 0,\n   \"frontmatter_name\": \"document-revision\",\n   \"has_description\": true,\n   \"referenced_bins\": []\n  },\n  \"docx\": {\n   \"mode\": \"0o775\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": true,\n   \"py_scripts\": 15,\n   \"py_without_exec_bit\": 10,\n   \"frontmatter_name\": \"docx\",\n   \"has_description\": true,\n   \"referenced_bins\": [\n    \"npm\",\n    \"pandoc\",\n    \"pdftoppm\",\n    \"soffice\"\n   ]\n  },\n  \"pdf\": {\n   \"mode\": \"0o775\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": true,\n   \"py_scripts\": 8,\n   \"py_without_exec_bit\": 7,\n   \"frontmatter_name\": \"pdf\",\n   \"has_description\": true,\n   \"referenced_bins\": [\n    \"pdftotext\",\n    \"qpdf\"\n   ]\n  },\n  \"protocol-deviation-report\": {\n   \"mode\": \"0o755\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": false,\n   \"py_scripts\": 0,\n   \"py_without_exec_bit\": 0,\n   \"frontmatter_name\": \"protocol-deviation-report\",\n   \"has_description\": true,\n   \"referenced_bins\": []\n  },\n  \"xlsx\": {\n   \"mode\": \"0o775\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": true,\n   \"py_scripts\": 12,\n   \"py_without_exec_bit\": 10,\n   \"frontmatter_name\": \"xlsx\",\n   \"has_description\": true,\n   \"referenced_bins\": [\n    \"soffice\"\n   ]\n  }\n },\n \"bins\": {\n  \"fc-match\": \"/usr/bin/fc-match\",\n  \"git\": \"/usr/bin/git\",\n  \"npm\": \"/usr/local/bin/npm\",\n  \"pandoc\": \"/usr/bin/pandoc\",\n  \"pdffonts\": \"/usr/bin/pdffonts\",\n  \"pdfinfo\": \"/usr/bin/pdfinfo\",\n  \"pdftoppm\": \"/usr/bin/pdftoppm\",\n  \"pdftotext\": \"/usr/bin/pdftotext\",\n  \"python3\": \"/usr/bin/python3\",\n  \"qpdf\": \"/usr/bin/qpdf\",\n  \"soffice\": \"/usr/bin/soffice\"\n },\n \"modules\": {\n  \"PIL\": true,\n  \"defusedxml\": true,\n  \"lxml\": true,\n  \"openpyxl\": true,\n  \"pdf2image\": true,\n  \"pdfplumber\": true,\n  \"pypdf\": true\n },\n \"helpers\": {\n  \"npm_docx\": {\n   \"rc\": 0,\n   \"out\": \"docx module ok\\n\"\n  },\n  \"validate_help\": {\n   \"rc\": 0,\n   \"out\": \"usage: validate.py [-h] [--original ORIGINAL] [-v] [--auto-repair]\\n                   [--author AUTHOR]\\n                   path\\n\\nValidate Office document XML files\\n\\npositional arguments:\\n  path                 Path to unpacked directory or packed Office file\\n                       (.docx/.pptx/.xlsx or .dotx/.potx/.xltx)\\n\\noptions:\\n  -h, --help           show this help message and exit\\n  --original\"\n  },\n  \"recalc_usage\": {\n   \"rc\": 1,\n   \"out\": \"Usage: python recalc.py <excel_file> [timeout_seconds] [--force]\\n\\nRecalculates all formulas in an Excel file using LibreOffice\\nLibreOffice works on a copy; only the values it computes are written into the file.\\n\\nReturns JSON with error details:\\n  - status: 'success' or 'errors_found'\\n  - total_errors: Total number of Excel errors found\\n  - total_formulas: Number of formulas in the file\\n  - error_s\"\n  },\n  \"pdf_convert_usage\": {\n   \"rc\": 1,\n   \"out\": \"Usage: convert_pdf_to_images.py [input pdf] [output directory]\\n\"\n  },\n  \"validate_edited_vs_original\": {\n   \"rc\": 0,\n   \"out\": \"\\nParagraphs: 66 → 68 (+2)\\nAll validations PASSED!\\n\"\n  }\n }\n}\n",
+   "err": ""
+  },
+  "capture": {
+   "status": 200,
+   "code": 0,
+   "systemBlocks": [
+    74,
+    94,
+    9065
+   ],
+   "skills": {
+    "docx": true,
+    "pdf": true,
+    "xlsx": true,
+    "protocol-deviation-report": true,
+    "document-edit-smoke": true,
+    "diag-project-skill": false
+   },
+   "systemSha256": "915e01a1b8c4d65725a1e4593f3bd8f7b10efe395f77733e24ccede6be4ddce1"
+  },
+  "render:TPL-MON-007-02_Follow-up-letter-template.docx": {
+   "declared_fonts": {
+    "Calibri": 3,
+    "Malgun Gothic": 1,
+    "ko-KR": 1
+   },
+   "fc_match": {
+    "Malgun Gothic": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+    "맑은 고딕": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+    "Batang": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+    "Calibri": "Carlito-Regular.ttf: \"Carlito\" \"Regular\"",
+    "Arial": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+    "Times New Roman": "DejaVuSerif.ttf: \"DejaVu Serif\" \"Book\""
+   },
+   "default": {
+    "soffice_rc": 0,
+    "pages": 2,
+    "fonts": [
+     "BAAAAA+Carlito-Regular",
+     "CAAAAA+Carlito-Regular",
+     "DAAAAA+Carlito-Bold",
+     "EAAAAA+Carlito-Bold",
+     "FAAAAA+Carlito-Italic",
+     "GAAAAA+Carlito-Bold"
+    ],
+    "page_summary": [
+     {
+      "page": 1,
+      "n_lines": 32,
+      "first": [
+       "Corvane Clinical Services · TPL-MON-007-02",
+       "Corvane Clinical Services"
+      ],
+      "last": [
+       "Template · SIM-WREN fictional                                                                                                       Page 1 of 2"
+      ]
+     },
+     {
+      "page": 2,
+      "n_lines": 4,
+      "first": [
+       "Corvane Clinical Services · TPL-MON-007-02",
+       "cc: [as specified in the Monitoring Plan]"
+      ],
+      "last": [
+       "Template · SIM-WREN fictional                                                                                          Page 2 of 2"
+      ]
+     }
+    ]
+   },
+   "alias_noto_kr": {
+    "soffice_rc": 0,
+    "pages": 2,
+    "fonts": [
+     "BAAAAA+Carlito-Regular",
+     "CAAAAA+Carlito-Regular",
+     "DAAAAA+Carlito-Bold",
+     "EAAAAA+Carlito-Bold",
+     "FAAAAA+Carlito-Italic",
+     "GAAAAA+Carlito-Bold"
+    ],
+    "page_summary": [
+     {
+      "page": 1,
+      "n_lines": 32,
+      "first": [
+       "Corvane Clinical Services · TPL-MON-007-02",
+       "Corvane Clinical Services"
+      ],
+      "last": [
+       "Template · SIM-WREN fictional                                                                                                       Page 1 of 2"
+      ]
+     },
+     {
+      "page": 2,
+      "n_lines": 4,
+      "first": [
+       "Corvane Clinical Services · TPL-MON-007-02",
+       "cc: [as specified in the Monitoring Plan]"
+      ],
+      "last": [
+       "Template · SIM-WREN fictional                                                                                          Page 2 of 2"
+      ]
+     }
+    ]
+   }
+  },
+  "render:WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx": {
+   "declared_fonts": {
+    "Calibri": 3,
+    "Malgun Gothic": 1,
+    "ko-KR": 1
+   },
+   "fc_match": {
+    "Malgun Gothic": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+    "맑은 고딕": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+    "Batang": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+    "Calibri": "Carlito-Regular.ttf: \"Carlito\" \"Regular\"",
+    "Arial": "DejaVuSans.ttf: \"DejaVu Sans\" \"Book\"",
+    "Times New Roman": "DejaVuSerif.ttf: \"DejaVu Serif\" \"Book\""
+   },
+   "default": {
+    "soffice_rc": 0,
+    "pages": 2,
+    "fonts": [
+     "BAAAAA+Carlito-Regular",
+     "CAAAAA+Carlito-Regular",
+     "DAAAAA+Carlito-Bold",
+     "EAAAAA+Carlito-Bold",
+     "FAAAAA+Carlito-Bold",
+     "GAAAAA+Carlito-Italic"
+    ],
+    "page_summary": [
+     {
+      "page": 1,
+      "n_lines": 55,
+      "first": [
+       "Corvane Clinical Services · TPL-MON-007-02",
+       "Corvane Clinical Services"
+      ],
+      "last": [
+       "Template · SIM-WREN fictional                                                                                             Page 1 of 2"
+      ]
+     },
+     {
+      "page": 2,
+      "n_lines": 58,
+      "first": [
+       "Corvane Clinical Services · TPL-MON-007-02",
+       "available for verification."
+      ],
+      "last": [
+       "Template · SIM-WREN fictional                                                                                               Page 2 of 2"
+      ]
+     }
+    ]
+   },
+   "alias_noto_kr": {
+    "soffice_rc": 0,
+    "pages": 2,
+    "fonts": [
+     "BAAAAA+Carlito-Regular",
+     "CAAAAA+Carlito-Regular",
+     "DAAAAA+Carlito-Bold",
+     "EAAAAA+Carlito-Bold",
+     "FAAAAA+Carlito-Bold",
+     "GAAAAA+Carlito-Italic"
+    ],
+    "page_summary": [
+     {
+      "page": 1,
+      "n_lines": 55,
+      "first": [
+       "Corvane Clinical Services · TPL-MON-007-02",
+       "Corvane Clinical Services"
+      ],
+      "last": [
+       "Template · SIM-WREN fictional                                                                                             Page 1 of 2"
+      ]
+     },
+     {
+      "page": 2,
+      "n_lines": 58,
+      "first": [
+       "Corvane Clinical Services · TPL-MON-007-02",
+       "available for verification."
+      ],
+      "last": [
+       "Template · SIM-WREN fictional                                                                                               Page 2 of 2"
+      ]
+     }
+    ]
+   }
+  },
+  "judgeSkills": {
+   "code": 0,
+   "ms": 2358,
+   "out": "{\n \"home\": \"/home/agent\",\n \"uid\": 10001,\n \"root_exists\": true,\n \"skills\": {\n  \"document-review\": {\n   \"mode\": \"0o755\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": false,\n   \"py_scripts\": 0,\n   \"py_without_exec_bit\": 0,\n   \"frontmatter_name\": \"document-review\",\n   \"has_description\": true,\n   \"referenced_bins\": []\n  },\n  \"docx\": {\n   \"mode\": \"0o775\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": true,\n   \"py_scripts\": 15,\n   \"py_without_exec_bit\": 10,\n   \"frontmatter_name\": \"docx\",\n   \"has_description\": true,\n   \"referenced_bins\": [\n    \"npm\",\n    \"pandoc\",\n    \"pdftoppm\",\n    \"soffice\"\n   ]\n  },\n  \"pdf\": {\n   \"mode\": \"0o775\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": true,\n   \"py_scripts\": 8,\n   \"py_without_exec_bit\": 7,\n   \"frontmatter_name\": \"pdf\",\n   \"has_description\": true,\n   \"referenced_bins\": [\n    \"pdftotext\",\n    \"qpdf\"\n   ]\n  },\n  \"xlsx\": {\n   \"mode\": \"0o775\",\n   \"owner_uid\": 10001,\n   \"has_SKILL_md\": true,\n   \"has_LICENSE\": true,\n   \"py_scripts\": 12,\n   \"py_without_exec_bit\": 10,\n   \"frontmatter_name\": \"xlsx\",\n   \"has_description\": true,\n   \"referenced_bins\": [\n    \"soffice\"\n   ]\n  }\n },\n \"bins\": {\n  \"fc-match\": \"/usr/bin/fc-match\",\n  \"git\": \"/usr/bin/git\",\n  \"npm\": \"/usr/local/bin/npm\",\n  \"pandoc\": \"/usr/bin/pandoc\",\n  \"pdffonts\": \"/usr/bin/pdffonts\",\n  \"pdfinfo\": \"/usr/bin/pdfinfo\",\n  \"pdftoppm\": \"/usr/bin/pdftoppm\",\n  \"pdftotext\": \"/usr/bin/pdftotext\",\n  \"python3\": \"/usr/bin/python3\",\n  \"qpdf\": \"/usr/bin/qpdf\",\n  \"soffice\": \"/usr/bin/soffice\"\n },\n \"modules\": {\n  \"PIL\": true,\n  \"defusedxml\": true,\n  \"lxml\": true,\n  \"openpyxl\": true,\n  \"pdf2image\": true,\n  \"pdfplumber\": true,\n  \"pypdf\": true\n },\n \"helpers\": {\n  \"npm_docx\": {\n   \"rc\": 0,\n   \"out\": \"docx module ok\\n\"\n  },\n  \"validate_help\": {\n   \"rc\": 0,\n   \"out\": \"usage: validate.py [-h] [--original ORIGINAL] [-v] [--auto-repair]\\n                   [--author AUTHOR]\\n                   path\\n\\nValidate Office document XML files\\n\\npositional arguments:\\n  path                 Path to unpacked directory or packed Office file\\n                       (.docx/.pptx/.xlsx or .dotx/.potx/.xltx)\\n\\noptions:\\n  -h, --help           show this help message and exit\\n  --original\"\n  },\n  \"recalc_usage\": {\n   \"rc\": 1,\n   \"out\": \"Usage: python recalc.py <excel_file> [timeout_seconds] [--force]\\n\\nRecalculates all formulas in an Excel file using LibreOffice\\nLibreOffice works on a copy; only the values it computes are written into the file.\\n\\nReturns JSON with error details:\\n  - status: 'success' or 'errors_found'\\n  - total_errors: Total number of Excel errors found\\n  - total_formulas: Number of formulas in the file\\n  - error_s\"\n  },\n  \"pdf_convert_usage\": {\n   \"rc\": 1,\n   \"out\": \"Usage: convert_pdf_to_images.py [input pdf] [output directory]\\n\"\n  },\n  \"validate_edited_vs_original\": {\n   \"rc\": 2,\n   \"out\": \"Error: /workspace/runs/judge-3a996545-d887-485a-b927-5d5c3058190b/output/edited.docx does not exist\\n\"\n  }\n }\n}\n",
+   "err": ""
+  }
+ },
+ "status": {
+  "runtime": "echo",
+  "paidExecution": false,
+  "writerModel": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "judgeEnabled": true,
+  "maxTurns": 60,
+  "toolProfile": "full",
+  "snapshotSeeding": false,
+  "thinkEnabled": false,
+  "runtimeFlags": {
+   "runtime": "echo",
+   "paid": "false",
+   "think": "false"
+  },
+  "thinkProfile": {
+   "maxSteps": 5,
+   "maxOutputTokens": 768,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "activeTools": [
+    "listCaseFiles",
+    "startUtility",
+    "activate_skill"
+   ],
+   "approvalExecution": false
+  },
+  "thinkTimelineEnabled": false,
+  "thinkTimelineProfile": {
+   "maxSteps": 10,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildTimelineWorkbook"
+   ]
+  },
+  "thinkWorkspaceEnabled": false,
+  "thinkOriginalsEnabled": false,
+  "thinkDocumentProductionEnabled": false,
+  "thinkWorkspaceProfile": {
+   "maxSteps": 16,
+   "maxOutputTokens": 3072,
+   "reasoningEffort": "low",
+   "maxRetries": 0,
+   "durationMs": 120000,
+   "maxInputTokensPerCall": 32000,
+   "maxOriginalReads": 12,
+   "maxRequests": 2,
+   "maxBookings": 6,
+   "requestUsd": 0.1,
+   "caseUsd": 0.3,
+   "experimentUsd": 0.3,
+   "name": "standard",
+   "activeTools": [
+    "ls",
+    "find",
+    "grep",
+    "read",
+    "activate_skill",
+    "read_skill_resource",
+    "buildWorkbook"
+   ],
+   "approvalExecution": false
+  },
+  "version": "747d5cb2-5f84-4d3f-b827-6b464c1116c0",
+  "thinkExperiment": null,
+  "environmentIndicator": "TEST",
+  "thinkModel": "@cf/openai/gpt-oss-120b",
+  "thinkRoute": "workers-ai",
+  "thinkOpenAiRouteConfigured": false,
+  "thinkBilling": "byok",
+  "thinkBudgetUsd": 0.1,
+  "thinkRequestUsd": 0.03,
+  "budget": {
+   "perRunUsd": 1,
+   "perCaseUsd": 2,
+   "minStartUsd": 0.25
+  },
+  "writerTasks": [
+   "protocol-deviation-report",
+   "document-edit-smoke",
+   "custom-document-task"
+  ],
+  "modelCredentialsConfigured": true,
+  "executionPolicy": "legacy",
+  "productIsolation": 2
+ },
+ "ledger": {
+  "id": "case-9905b604-7030-4e00-adaa-d41d59088705",
+  "protectedCase": false,
+  "runs": [
+   {
+    "runId": "10dead00-d5ff-4588-a91b-a7842775accc",
+    "role": "writer",
+    "label": "custom-document-task",
+    "audit": {
+     "schema": "mira.run-audit/1",
+     "recordedAt": "reservation",
+     "instructionsSha256": "3863cd941a6eaa2e62ce2cf8e4aaab6f3fe5c9a0bbe66ccb6fa289e9160c7682",
+     "inputs": [
+      {
+       "name": "TPL-MON-007-02_Follow-up-letter-template.docx",
+       "sha256": "9fc165fe33573f0f36262131df7e69b37c8b2365181fa661669283e873adc616",
+       "role": "",
+       "origin": "owner-selected"
+      },
+      {
+       "name": "WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx",
+       "sha256": "0d777c89a25f11895a3a33e9e58d8bb810005725a70b502cd3cbc96e73ba99d0",
+       "role": "",
+       "origin": "owner-selected"
+      }
+     ],
+     "outputs": {
+      "mode": "none"
+     }
+    },
+    "task": "custom-document-task",
+    "inputNames": [
+     "TPL-MON-007-02_Follow-up-letter-template.docx",
+     "WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx"
+    ],
+    "startedAt": 1796713061968,
+    "reservedUsd": 1,
+    "spentUsd": 0,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "collected",
+    "uncertain": false
+   },
+   {
+    "runId": "judge-3a996545-d887-485a-b927-5d5c3058190b",
+    "role": "judge",
+    "label": "judge of 10dead00",
+    "audit": {
+     "schema": "mira.run-audit/1",
+     "recordedAt": "reservation",
+     "instructionsSha256": "dcbe06109585b409ab6b1a37cd809ea184df7fce9b3e5090f9e59fe4186d523b",
+     "inputs": [
+      {
+       "name": "TPL-MON-007-02_Follow-up-letter-template.docx",
+       "sha256": "9fc165fe33573f0f36262131df7e69b37c8b2365181fa661669283e873adc616",
+       "role": "source document",
+       "origin": "case-file"
+      },
+      {
+       "name": "WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx",
+       "sha256": "0d777c89a25f11895a3a33e9e58d8bb810005725a70b502cd3cbc96e73ba99d0",
+       "role": "source document",
+       "origin": "case-file"
+      },
+      {
+       "name": "edited.pdf",
+       "sha256": "250faa22cc412d6e65ce92aa8a89c084e351f5f0c3751367b18d4d558b9a9c59",
+       "role": "artifact under review",
+       "origin": "run-artifact"
+      },
+      {
+       "name": "page-1.png",
+       "sha256": "17e0d97e804d1691de8387b6b67b4f15fc4301d94a94838de9e37f831dde31b2",
+       "role": "artifact under review",
+       "origin": "run-artifact"
+      },
+      {
+       "name": "edited.docx",
+       "sha256": "74b2551487d81929f394c3fae9c2b70d71734722ba9fd43080d65d0479a261b0",
+       "role": "artifact under review",
+       "origin": "run-artifact"
+      }
+     ]
+    },
+    "parentRunId": "10dead00-d5ff-4588-a91b-a7842775accc",
+    "reviewInputs": {
+     "mode": "run",
+     "targets": [
+      {
+       "name": "edited.pdf",
+       "sha256": "250faa22cc412d6e65ce92aa8a89c084e351f5f0c3751367b18d4d558b9a9c59"
+      },
+      {
+       "name": "page-1.png",
+       "sha256": "17e0d97e804d1691de8387b6b67b4f15fc4301d94a94838de9e37f831dde31b2"
+      },
+      {
+       "name": "edited.docx",
+       "sha256": "74b2551487d81929f394c3fae9c2b70d71734722ba9fd43080d65d0479a261b0"
+      }
+     ],
+     "sources": [
+      {
+       "name": "TPL-MON-007-02_Follow-up-letter-template.docx",
+       "sha256": "9fc165fe33573f0f36262131df7e69b37c8b2365181fa661669283e873adc616",
+       "role": "reference"
+      },
+      {
+       "name": "WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx",
+       "sha256": "0d777c89a25f11895a3a33e9e58d8bb810005725a70b502cd3cbc96e73ba99d0",
+       "role": "reference"
+      }
+     ]
+    },
+    "task": "document-review",
+    "inputNames": [
+     "TPL-MON-007-02_Follow-up-letter-template.docx",
+     "WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx",
+     "edited.pdf",
+     "page-1.png",
+     "edited.docx"
+    ],
+    "startedAt": 1796713100403,
+    "reservedUsd": 1,
+    "spentUsd": 0,
+    "settled": true,
+    "unreconciled": false,
+    "outcome": "collected",
+    "uncertain": false
+   }
+  ]
+ },
+ "caseId": "case-9905b604-7030-4e00-adaa-d41d59088705",
+ "finishedAt": "2026-12-08T06:58:59.617Z",
+ "passed": 24,
+ "total": 24
+}

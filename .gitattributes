@@ -57,3 +57,6 @@ runs/taska-pull.mjs               -text
 runs/taska-status.mjs             -text
 runs/taska-writer-run.mjs         -text
 runs/gate2-baseline.sha256        -text
+# DOCX production-quality evidence (V0-V2B renders, deployment logs, evaluations, owner review packages): byte-exact for its manifests.
+runs/docx-quality/**              -text
+runs/sim-kestrel/**               -text

@@ -1,0 +1,183 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 4,
+   "<w:cantSplit/>": 23,
+   "<w:keepNext/>": 4,
+   "<w:keepLines/>": 4
+  },
+  "langEnUS": 0
+ },
+ "measure": {
+  "pdf": "/out/carlito/wren-r1/layout/wren-r1.pdf",
+  "docx": "/out/carlito/wren-r1/layout/wren-r1.docx",
+  "pages": 3,
+  "fonts": [
+   "Carlito-Bold",
+   "Carlito-Italic",
+   "Carlito-Regular"
+  ],
+  "pageFill": [
+   0.94,
+   0.87,
+   0.13
+  ],
+  "breaks": {
+   "total": 14,
+   "identifier_or_date": 4,
+   "ordinary_word": 10,
+   "other": 0,
+   "inside_token": 14,
+   "at_hyphen": 0,
+   "list": [
+    {
+     "page": 1,
+     "split": "e|xpired",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "c|urrent",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "w|as",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "t|he",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "o|f",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "n|ote",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 1,
+     "split": "2026-1|0-10.",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "d|elegation",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "s|een.",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "2026-10-0|2).",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "2026-09-2|8)",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "r|eceipt",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "2026-12-1|4.",
+     "class": "identifier_or_date",
+     "at_hyphen": false
+    },
+    {
+     "page": 2,
+     "split": "b|e",
+     "class": "ordinary_word",
+     "at_hyphen": false
+    }
+   ]
+  },
+  "rowsSplitAcrossPages": [],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 8,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 1,
+    "rows": 5,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 2,
+    "rows": 5,
+    "pages": [
+     1,
+     2
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": true
+   },
+   {
+    "table": 3,
+    "rows": 3,
+    "pages": [
+     2
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 4,
+    "rows": 2,
+    "pages": [
+     2
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": {
+   "paragraphs": 4,
+   "startsOnPage": 3,
+   "lastBodyParagraphEndsOnPage": 3,
+   "isolated": false
+  },
+  "contentCoverage": 0.999
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

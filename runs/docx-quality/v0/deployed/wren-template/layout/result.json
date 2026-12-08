@@ -1,0 +1,102 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 4,
+   "<w:cantSplit/>": 16,
+   "<w:keepNext/>": 4,
+   "<w:keepLines/>": 4
+  },
+  "langEnUS": 0
+ },
+ "measure": {
+  "pdf": "/out/deployed/wren-template/layout/wren-template.pdf",
+  "docx": "/out/deployed/wren-template/layout/wren-template.docx",
+  "pages": 2,
+  "fonts": [
+   "NanumMyeongjo",
+   "NanumMyeongjoBold"
+  ],
+  "pageFill": [
+   0.96,
+   0.15
+  ],
+  "breaks": {
+   "total": 1,
+   "identifier_or_date": 0,
+   "ordinary_word": 0,
+   "other": 1,
+   "inside_token": 1,
+   "at_hyphen": 0,
+   "list": [
+    {
+     "page": 2,
+     "split": "name]|Clinical",
+     "class": "other",
+     "at_hyphen": false
+    }
+   ]
+  },
+  "rowsSplitAcrossPages": [],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 8,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 1,
+    "rows": 2,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 2,
+    "rows": 2,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 3,
+    "rows": 2,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 4,
+    "rows": 2,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": {
+   "paragraphs": 4,
+   "startsOnPage": 2,
+   "lastBodyParagraphEndsOnPage": 2,
+   "isolated": false
+  },
+  "contentCoverage": 0.997
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

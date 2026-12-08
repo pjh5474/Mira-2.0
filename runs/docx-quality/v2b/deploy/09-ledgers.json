@@ -1,0 +1,33 @@
+{
+ "case-6ef963f6-0281-45d5-b1ca-f36b1c749ae4": {
+  "status": 200,
+  "runs": [
+   {
+    "role": "writer",
+    "run": "866a72d4",
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reservedUsd": 4,
+    "spentUsd": 0.590283
+   }
+  ]
+ },
+ "experiment-docx-v2b": {
+  "status": 404,
+  "runs": []
+ },
+ "activity": {
+  "status": 200,
+  "body": {
+   "complete": true,
+   "cases": 1,
+   "active": [],
+   "problems": [],
+   "organizations": 1,
+   "persistedSchema": {
+    "organizationStore": 7
+   }
+  }
+ }
+}

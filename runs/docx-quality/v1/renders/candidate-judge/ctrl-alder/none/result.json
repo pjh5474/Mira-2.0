@@ -1,0 +1,84 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 0,
+   "<w:cantSplit/>": 0,
+   "<w:keepNext/>": 0,
+   "<w:keepLines/>": 0
+  },
+  "langEnUS": 0
+ },
+ "measure": {
+  "pdf": "/out/candidate-judge/ctrl-alder/none/ctrl-alder.pdf",
+  "docx": "/out/candidate-judge/ctrl-alder/none/ctrl-alder.docx",
+  "pages": 4,
+  "fonts": [
+   "Carlito-Bold",
+   "DejaVuSerif",
+   "OpenSymbol"
+  ],
+  "pageFill": [
+   0.28,
+   0.39,
+   0.11,
+   0.2
+  ],
+  "breaks": {
+   "total": 0,
+   "identifier_or_date": 0,
+   "ordinary_word": 0,
+   "other": 0,
+   "inside_token": 0,
+   "at_hyphen": 0,
+   "list": []
+  },
+  "rowsSplitAcrossPages": [],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 6,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 1,
+    "rows": 4,
+    "pages": [
+     2
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 2,
+    "rows": 3,
+    "pages": [
+     2
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 3,
+    "rows": 4,
+    "pages": [
+     4
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": null,
+  "contentCoverage": 0.912
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

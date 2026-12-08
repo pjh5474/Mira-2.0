@@ -1,0 +1,36 @@
+{
+ "arm": "A",
+ "model": "claude-sonnet-5-5",
+ "caseId": "case-6ef963f6-0281-45d5-b1ca-f36b1c749ae4",
+ "runId": "4188366c-2b54-4f5b-89ce-3c90866a72d4",
+ "collectedAt": "2026-12-08T07:45:59.052Z",
+ "outcome": "succeeded",
+ "status": "collected",
+ "artifacts": [
+  {
+   "name": "kst204-ks07-rmv04-mvr.docx",
+   "size": 10362,
+   "sha256": "067d3729b53a44bc4f3a6ddce801ab2d7ccf922544ccfaed55017ba5fb8003d8",
+   "matchesRunRecord": true,
+   "preview": {
+    "size": 244066,
+    "sha256": "a318a9e8a76a8ef64c0e38698087e8f667cfec1d47d7643e7fd1bdb12d285b48"
+   }
+  },
+  {
+   "name": "notes.md",
+   "size": 4097,
+   "sha256": "01914b105ceab5657300e84727d3ccbc56c344854e2f0b6e3b0e41f2695b479f",
+   "matchesRunRecord": true
+  }
+ ],
+ "traces": [
+  {
+   "file": "trace/session-0.jsonl",
+   "size": 2843639,
+   "sha256": "1810fec70fa676036bdd7fd5ed7dd38c2fc8fab27d6949558ae20225399be567"
+  }
+ ]
+}
+(node:22740) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)

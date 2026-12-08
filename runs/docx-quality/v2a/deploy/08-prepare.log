@@ -1,0 +1,19 @@
+{
+ "arm": "A",
+ "expectedModel": "claude-sonnet-5-5",
+ "deployed": {
+  "version": "72254a04-cd76-4254-8402-32bf65e9a4dd",
+  "writerModel": "claude-sonnet-5-5",
+  "runtime": "claude",
+  "paidExecution": true,
+  "maxTurns": 30,
+  "toolProfile": "lean",
+  "budget": {
+   "perRunUsd": 4,
+   "perCaseUsd": 4,
+   "minStartUsd": 0.25
+  },
+  "environmentIndicator": "TEST"
+ }
+}
+Prepared case case-241c0209-40a4-408a-b184-981340b69597; stopped before the run (no --confirm-paid).

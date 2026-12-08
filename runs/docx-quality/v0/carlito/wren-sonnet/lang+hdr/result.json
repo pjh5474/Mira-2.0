@@ -1,0 +1,120 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 4,
+   "<w:cantSplit/>": 0,
+   "<w:keepNext/>": 0,
+   "<w:keepLines/>": 0
+  },
+  "langEnUS": 92
+ },
+ "measure": {
+  "pdf": "/out/carlito/wren-sonnet/lang+hdr/wren-sonnet.pdf",
+  "docx": "/out/carlito/wren-sonnet/lang+hdr/wren-sonnet.docx",
+  "pages": 2,
+  "fonts": [
+   "Carlito-Bold",
+   "Carlito-Italic",
+   "Carlito-Regular"
+  ],
+  "pageFill": [
+   0.99,
+   0.98
+  ],
+  "breaks": {
+   "total": 2,
+   "identifier_or_date": 2,
+   "ordinary_word": 0,
+   "other": 0,
+   "inside_token": 0,
+   "at_hyphen": 2,
+   "list": [
+    {
+     "page": 1,
+     "split": "(09:30–|16:30)",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    },
+    {
+     "page": 2,
+     "split": "2026-10-|02).",
+     "class": "identifier_or_date",
+     "at_hyphen": true
+    }
+   ]
+  },
+  "rowsSplitAcrossPages": [
+   {
+    "table": 2,
+    "row": 3,
+    "pages": [
+     1,
+     2
+    ],
+    "chars": 396
+   }
+  ],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 8,
+    "pages": [
+     1
+    ],
+    "headerMarked": false,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 1,
+    "rows": 6,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 2,
+    "rows": 5,
+    "pages": [
+     1,
+     2
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": true
+   },
+   {
+    "table": 3,
+    "rows": 3,
+    "pages": [
+     2
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   },
+   {
+    "table": 4,
+    "rows": 2,
+    "pages": [
+     2
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": {
+   "paragraphs": 4,
+   "startsOnPage": 2,
+   "lastBodyParagraphEndsOnPage": 2,
+   "isolated": false
+  },
+  "contentCoverage": 0.999
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

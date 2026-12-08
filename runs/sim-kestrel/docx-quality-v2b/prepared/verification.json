@@ -1,0 +1,155 @@
+{
+  "ready": true,
+  "checks": [
+    {
+      "name": "every fixture in the folder is listed in the authoritative manifest",
+      "ok": true,
+      "detail": "16 files"
+    },
+    {
+      "name": "fixture controlled-document-register.txt matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture HCR_SOP_001_SOS_V3.0_20360115.pdf matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture HCR_SOP_002_PMG_V3.0_20360115.pdf matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture HCR_SOP_002_SMG_03_V2.1_20360115.pdf matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture HCR_SOP_007_GN_06_V2.1_20360115.pdf matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture ks07-correspondence.txt matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture ks07-rmv04-visit-worksheet.txt matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture KST-204_Project_Management_Plan_v2.0.pdf matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture kst204-protocol-v3.0-excerpt.txt matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture Marlow_IRB_Policy_PD-04_v4.pdf matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture T_007_06_02_CAPA_V2.1.docx matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fixture T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx matches the manifest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "selected + excluded = all fixtures, no overlap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "exactly one template, the current V2.1 MVR",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "superseded template and MD SOP excluded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no review key, answer or earlier output among the inputs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the brief names no Skill and no review material",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "copied T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx byte-for-byte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "copied ks07-rmv04-visit-worksheet.txt byte-for-byte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "copied ks07-correspondence.txt byte-for-byte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "copied kst204-protocol-v3.0-excerpt.txt byte-for-byte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "copied KST-204_Project_Management_Plan_v2.0.pdf byte-for-byte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "copied HCR_SOP_002_SMG_03_V2.1_20360115.pdf byte-for-byte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "copied HCR_SOP_002_PMG_V3.0_20360115.pdf byte-for-byte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "copied controlled-document-register.txt byte-for-byte",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

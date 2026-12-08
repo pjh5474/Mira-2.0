@@ -1,0 +1,46 @@
+KST-204 | Site KS-07 Marlow University Hospital (fictional) | RMV-04 visit worksheet (CRA working notes, synthetic)
+Visit: routine monitoring visit RMV-04, Monday 2037-03-09, on site 10:00-16:30. CRA: Dae-hyun Oh.
+Protocol at site: v3.0 (implemented 2037-01-20). PMP: v2.0. Previous visit: RMV-03 on 2037-01-27.
+
+[A. ATTENDEES]
+Dr. Seo-yeon Park, PI - wrap-up only, 15:30-16:00
+Ha-eun Jo, CRC - all day
+Dr. Min-ji Han, Sub-Investigator - 14:00-16:00
+Ji-woo Yoon, pharmacist - IP check, 11:00-11:30
+
+[B. SUBJECT STATUS AS OF 2037-03-09]
+Screened 18 | screen failed 4 | randomized 14 | withdrawn 1 | completed 0 | ongoing 13
+Withdrawn: KS07-009, consent withdrawn on 2037-02-10 (subject decision; no AE).
+
+[C. INFORMED CONSENT]
+ICF v3.0 (IRB approved 2037-01-14) in use since 2037-01-20. 13 ongoing subjects required re-consent.
+12 re-consented between 2037-01-26 and 2037-02-27 on v3.0 (checked signatures, dates, originals filed).
+KS07-015 not yet re-consented; next visit 2037-03-16; no study procedure performed since 2037-01-20 (last visit 2037-01-13).
+All initial consents checked for randomized subjects: correct approved version at signature.
+
+[D. SDV - 100% for primary endpoint visits]
+KS07-010 Week 12 on 2037-02-10 (target 2037-02-09): no findings.
+KS07-012 randomized 2036-11-25; Week 12 target Day 85 = 2037-02-17; performed 2037-02-24 (Day 92).
+   Source BP worksheet: triplicate seated BP measured and signed by Dr. Min-ji Han on 2037-02-24. eCRF matches source.
+KS07-014 Week 8 on 2037-02-23: amlodipine end date missing in eCRF con med page; EDC query Q-0381 opened 2037-03-09, open.
+
+[E. ISF AND DELEGATION]
+Delegation Log page 3: Dr. Min-ji Han entry dated 2037-02-18, tasks "BP assessment, AE review", Dr. Han signature present.
+   PI authorization signature and date: BLANK as of 2037-03-09.
+Dr. Han GCP certificate filed (valid to 2038-05-31). Dr. Han CV filed but unsigned and undated.
+IRB approval letter for protocol v3.0 / ICF v3.0 dated 2037-01-14 filed in ISF.
+
+[F. IP AND SAFETY]
+IP accountability reconciled for all dispensed kits; temperature log complete, no excursions.
+No new SAE since RMV-03. One non-serious AE (headache, KS07-014) recorded consistently in source and eCRF.
+
+[G. PRIOR ACTIONS FROM RMV-03]
+A1 Update Delegation Log for Dr. Han and file signed CV and GCP certificate - due 2037-02-20 - see E: PI authorization blank, CV unsigned.
+A2 File IRB approval letter for v3.0 in ISF - due 2037-02-06 - letter seen filed on 2037-03-09.
+
+[H. WRAP-UP AGREEMENTS (PI and CRC present)]
+1. PI to authorize Dr. Han on the Delegation Log and site to file a signed, dated CV - PI / CRC - by 2037-03-20.
+2. PI to assess the KS07-012 Week 12 visit timing and the assessment by Dr. Han before PI authorization, including any IRB
+   report under the hospital policy - PI - as soon as possible. CRA told the PI the hospital clock may run from 26 Feb.
+3. Answer EDC query Q-0381 - CRC - by 2037-03-16.
+4. Re-consent KS07-015 on ICF v3.0 before any procedure at the 2037-03-16 visit - Sub-I / CRC.

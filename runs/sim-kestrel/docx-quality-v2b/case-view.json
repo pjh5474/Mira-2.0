@@ -1,0 +1,323 @@
+{
+  "id": "case-6ef963f6-0281-45d5-b1ca-f36b1c749ae4",
+  "title": "docx-quality-v2b SIM-KESTREL MVR (synthetic)",
+  "createdAt": 1796715718941,
+  "files": [
+    {
+      "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+      "size": 8533,
+      "sha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+      "role": "template",
+      "at": 1796715721899,
+      "ackId": "da518733-4640-4892-9c7c-88746bdc0b1c",
+      "access": "original"
+    },
+    {
+      "name": "ks07-rmv04-visit-worksheet.txt",
+      "size": 3023,
+      "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+      "role": "evidence",
+      "at": 1796715724046,
+      "ackId": "da518733-4640-4892-9c7c-88746bdc0b1c",
+      "access": "direct"
+    },
+    {
+      "name": "ks07-correspondence.txt",
+      "size": 1309,
+      "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+      "role": "evidence",
+      "at": 1796715726192,
+      "ackId": "da518733-4640-4892-9c7c-88746bdc0b1c",
+      "access": "direct"
+    },
+    {
+      "name": "kst204-protocol-v3.0-excerpt.txt",
+      "size": 1659,
+      "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+      "role": "reference",
+      "at": 1796715728179,
+      "ackId": "da518733-4640-4892-9c7c-88746bdc0b1c",
+      "access": "direct"
+    },
+    {
+      "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+      "size": 46522,
+      "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+      "role": "reference",
+      "at": 1796715730148,
+      "ackId": "da518733-4640-4892-9c7c-88746bdc0b1c",
+      "access": "original"
+    },
+    {
+      "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+      "size": 137591,
+      "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+      "role": "reference",
+      "at": 1796715732205,
+      "ackId": "da518733-4640-4892-9c7c-88746bdc0b1c",
+      "access": "original"
+    },
+    {
+      "name": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+      "size": 116106,
+      "sha256": "e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0",
+      "role": "reference",
+      "at": 1796715734122,
+      "ackId": "da518733-4640-4892-9c7c-88746bdc0b1c",
+      "access": "original"
+    },
+    {
+      "name": "controlled-document-register.txt",
+      "size": 2684,
+      "sha256": "636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda",
+      "role": "reference",
+      "at": 1796715736180,
+      "ackId": "da518733-4640-4892-9c7c-88746bdc0b1c",
+      "access": "direct"
+    }
+  ],
+  "acks": [
+    {
+      "at": 1796715720210,
+      "expiresAt": 1796717520210,
+      "remaining": 12
+    }
+  ],
+  "budget": {
+    "perCaseUsd": 4,
+    "spentUsd": 0.590283,
+    "reservedUsd": 0,
+    "remainingUsd": 3.409717,
+    "unreconciled": false,
+    "estimate": true
+  },
+  "runs": [
+    {
+      "runId": "4188366c-2b54-4f5b-89ce-3c90866a72d4",
+      "role": "writer",
+      "task": "custom-document-task",
+      "parentRunId": null,
+      "simulated": false,
+      "status": "collected",
+      "execution": {
+        "status": "done"
+      },
+      "restoration": "not-seeded",
+      "stageError": null,
+      "collectError": null,
+      "elapsedMs": 188411,
+      "finished": true,
+      "outcome": "succeeded",
+      "artifactsUsable": true,
+      "partial": false,
+      "timings": {
+        "startup": {
+          "provisioningS": 15,
+          "presetInstallS": null,
+          "setupS": null,
+          "readinessS": 4,
+          "stagingS": 1.8,
+          "steps": {}
+        },
+        "initMs": 18820,
+        "agentMs": 159857,
+        "collectMs": 3357,
+        "previewMs": 1731
+      },
+      "usage": {
+        "cliCostUsd": 0.5784111000000001,
+        "estimatedCostUsd": 0.5902828,
+        "tokens": {
+          "inputTokens": 44,
+          "outputTokens": 21232,
+          "cacheReadTokens": 944228,
+          "cacheCreationTokens": 70863,
+          "messages": 21
+        },
+        "note": "estimate, not provider billing"
+      },
+      "guard": {
+        "limitUsd": 4,
+        "lastCostUsd": 0.5428695,
+        "abortReason": null
+      },
+      "ledger": {
+        "reservedUsd": 4,
+        "spentUsd": 0.590283,
+        "settled": true,
+        "unreconciled": false,
+        "uncertain": false,
+        "reconciled": false,
+        "outcome": "collected"
+      },
+      "artifacts": [
+        {
+          "name": "kst204-ks07-rmv04-mvr.docx",
+          "size": 10362,
+          "sha256": "067d3729b53a44bc4f3a6ddce801ab2d7ccf922544ccfaed55017ba5fb8003d8",
+          "previewable": true,
+          "kind": "office"
+        },
+        {
+          "name": "notes.md",
+          "size": 4097,
+          "sha256": "01914b105ceab5657300e84727d3ccbc56c344854e2f0b6e3b0e41f2695b479f",
+          "previewable": false,
+          "kind": "text"
+        }
+      ],
+      "audit": {
+        "schema": "mira.run-audit/1",
+        "recordedAt": "reservation",
+        "instructionsSha256": "992ec4cb336bcc2a971f804f3a5060e055637ead225a55b0c03a1e83f3b1dfa8",
+        "inputs": [
+          {
+            "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+            "sha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+            "role": "template to complete (blank institutional form)",
+            "origin": "owner-selected"
+          },
+          {
+            "name": "ks07-rmv04-visit-worksheet.txt",
+            "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+            "role": "",
+            "origin": "owner-selected"
+          },
+          {
+            "name": "ks07-correspondence.txt",
+            "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+            "role": "",
+            "origin": "owner-selected"
+          },
+          {
+            "name": "kst204-protocol-v3.0-excerpt.txt",
+            "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+            "role": "",
+            "origin": "owner-selected"
+          },
+          {
+            "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+            "role": "",
+            "origin": "owner-selected"
+          },
+          {
+            "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+            "role": "",
+            "origin": "owner-selected"
+          },
+          {
+            "name": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+            "sha256": "e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0",
+            "role": "",
+            "origin": "owner-selected"
+          },
+          {
+            "name": "controlled-document-register.txt",
+            "sha256": "636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda",
+            "role": "",
+            "origin": "owner-selected"
+          }
+        ],
+        "outputs": {
+          "mode": "inferred",
+          "template": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+          "templateSha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+          "basis": "single-template"
+        },
+        "staging": {
+          "state": "matches",
+          "inputs": 8
+        }
+      },
+      "verification": {
+        "ok": false,
+        "at": 1796715939338,
+        "checks": [
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "zip package opens",
+            "pass": true,
+            "hard": true
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "docx Skill validation (validate.py)",
+            "pass": true,
+            "hard": true,
+            "detail": "All validations PASSED!"
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "same package parts as the template",
+            "pass": true,
+            "hard": true,
+            "detail": "only in template: []; only in generated: []"
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "parts changed besides word/document.xml (styles, numbering, settings)",
+            "pass": true,
+            "hard": false,
+            "detail": "['word/document.xml']"
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "headers and footers unchanged (page furniture of the institutional form)",
+            "pass": true,
+            "hard": true,
+            "detail": "[]"
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "same number of content controls as the template",
+            "pass": false,
+            "hard": true,
+            "detail": "template 49, generated 51"
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "text outside content controls identical to the template (nothing added or removed around the form fields)",
+            "pass": false,
+            "hard": true
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "XML skeleton outside content controls identical",
+            "pass": false,
+            "hard": false
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "table grid (tables, rows, cells) identical to the template",
+            "pass": false,
+            "hard": true,
+            "detail": "template 172 cells, generated 168"
+          },
+          {
+            "artifact": "kst204-ks07-rmv04-mvr.docx",
+            "name": "template-empty non-control cells (signature / institution-only areas) still empty, cell by cell",
+            "pass": false,
+            "hard": true,
+            "detail": "68 protected cells; filled: [(0, 0, 1), (0, 0, 3), (0, 1, 1), (0, 1, 3), (0, 2, 1)]"
+          }
+        ],
+        "level": "failed",
+        "failed": [
+          "kst204-ks07-rmv04-mvr.docx: same number of content controls as the template",
+          "kst204-ks07-rmv04-mvr.docx: text outside content controls identical to the template (nothing added or removed around the form fields)",
+          "kst204-ks07-rmv04-mvr.docx: table grid (tables, rows, cells) identical to the template",
+          "kst204-ks07-rmv04-mvr.docx: template-empty non-control cells (signature / institution-only areas) still empty, cell by cell"
+        ],
+        "limitedBecause": [
+          "kst204-ks07-rmv04-mvr.docx: XML skeleton outside content controls identical (soft check failed)"
+        ],
+        "notPerformedFor": [
+          "notes.md"
+        ],
+        "scope": "DOCX deliverables vs template T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx (2f120630dbca), INFERRED (single-template; output names were not declared before execution, not an exact binding); structural and validator checks only, not semantic correctness"
+      }
+    }
+  ]
+}

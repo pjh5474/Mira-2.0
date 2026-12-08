@@ -1,0 +1,48 @@
+npm notice run npx
+npm notice run wrangler containers push mira-agent-writer:5dbaa8f --env company-test --profile company
+
+ ⛅️ wrangler 4.168.0 (update available 4.171.1)
+───────────────────────────────────────────────
+Active profile: company
+Login Succeeded
+The push refers to repository [registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer]
+7333cf6971b4: Preparing
+6a2ab2e525c1: Preparing
+0ab0091aa5c1: Preparing
+50f810c9fc2d: Preparing
+98b114053959: Preparing
+b1a1292a510b: Preparing
+0ee318e3d971: Preparing
+04a6fd5b1815: Preparing
+ef93c5eb2464: Preparing
+ef1e06ef40b0: Preparing
+54ae9782e24f: Preparing
+04a6fd5b1815: Waiting
+ef1e06ef40b0: Waiting
+ef93c5eb2464: Waiting
+b1a1292a510b: Waiting
+0ee318e3d971: Waiting
+54ae9782e24f: Waiting
+0ab0091aa5c1: Pushed
+98b114053959: Pushed
+7333cf6971b4: Pushed
+6a2ab2e525c1: Pushed
+50f810c9fc2d: Pushed
+ef1e06ef40b0: Pushed
+54ae9782e24f: Layer already exists
+04a6fd5b1815: Pushed
+b1a1292a510b: Retrying in 5 seconds
+b1a1292a510b: Retrying in 4 seconds
+0ee318e3d971: Retrying in 5 seconds
+b1a1292a510b: Retrying in 3 seconds
+0ee318e3d971: Retrying in 4 seconds
+b1a1292a510b: Retrying in 2 seconds
+0ee318e3d971: Retrying in 3 seconds
+b1a1292a510b: Retrying in 1 second
+0ee318e3d971: Retrying in 2 seconds
+0ee318e3d971: Retrying in 1 second
+b1a1292a510b: Pushed
+ef93c5eb2464: Pushed
+0ee318e3d971: Pushed
+5dbaa8f: digest: sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4 size: 2621
+Pushed image: registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer:5dbaa8f

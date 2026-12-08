@@ -1,0 +1,11 @@
+target: --env company-test (mira-company-test, account 3f56ec33…, profile company, https://mira-company-test.miraculuscs.workers.dev)
+runtime:        echo (simulated, no cost)
+paid execution: disabled
+writer model:   claude-sonnet-5-5   judge model: claude-sonnet-5-5   judge enabled: true
+turn cap: 60   tools: full   snapshot seeding (experimental): false
+budget (estimates, not hard caps): per run $1, per case $2, min start $0.25
+model credentials configured: true
+think agent: disabled   model: @cf/openai/gpt-oss-120b (workers-ai)   reservation per request: $0.03   budget per case: $0.1   experiment: none
+Timeline profile: disabled   version: 81b56b5a-fd94-4a5f-b585-7a8fecf8fac1
+Workspace profile: disabled   original reader: disabled   proposal tool: disabled
+execution policy: legacy   Product isolation level: 2

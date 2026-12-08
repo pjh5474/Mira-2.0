@@ -1,0 +1,25 @@
+PASS  Echo, paid execution off  {"runtime":"echo","paid":false,"version":"747d5cb2-5f84-4d3f-b827-6b464c1116c0"}
+PASS  TEST indicator  "TEST"
+PASS  unauthenticated Studio request refused  401
+PASS  Studio token refused on an admin route  401
+PASS  case created  "case-9905b604-7030-4e00-adaa-d41d59088705"
+PASS  upload TPL-MON-007-02_Follow-up-letter-template.docx  {"status":201,"sha256":"9fc165fe33573f0f36262131df7e69b37c8b2365181fa661669283e873adc616"}
+PASS  upload WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx  {"status":201,"sha256":"0d777c89a25f11895a3a33e9e58d8bb810005725a70b502cd3cbc96e73ba99d0"}
+PASS  Writer Echo run accepted  {"status":202,"body":"{\"runId\":\"10dead00-d5ff-4588-a91b-a7842775accc\",\"role\":\"writer\",\"status\":\"staging\",\"limitUsd\":1}"}
+PASS  writer: Echo run succeeded  {"outcome":"succeeded","status":"collected"}
+PASS  writer: container image is the candidate digest  {"image":"registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4","imageMatches":true,"skillsMatch":true,"manifest":{"schema":"mira.agent-image/1","role":"writer","skillsSha256":"7b9f1cfc926830a751f69bae6c49b
+PASS  writer: agentImage observed ok (image and baked manifest match)  {"image":"registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4","imageMatches":true,"skillsMatch":true,"manifest":{"schema":"mira.agent-image/1","role":"writer","skillsSha256":"7b9f1cfc926830a751f69bae6c49b
+PASS  writer: baked Skills digest unchanged  null
+PASS  Writer container: its task Skills present  200
+PASS  deployed Writer CLI receives the new RUN_CONVENTIONS  [1,1,1,1,1]
+PASS  RUN_CONVENTIONS verbatim, exactly once (equal to the committed code)  null
+PASS  render TPL-MON-007-02_Follow-up-letter-template.docx: Calibri resolves to Carlito, Carlito embedded  {"fcCalibri":"Carlito-Regular.ttf: \"Carlito\" \"Regular\"","pages":2,"fonts":["BAAAAA+Carlito-Regular","CAAAAA+Carlito-Regular","DAAAAA+Carlito-Bold","EAAAAA+Carlito-Bold","FAAAAA+Carlito-Italic","GAAAAA+Carlito-Bold"]}
+PASS  render WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx: Calibri resolves to Carlito, Carlito embedded  {"fcCalibri":"Carlito-Regular.ttf: \"Carlito\" \"Regular\"","pages":2,"fonts":["BAAAAA+Carlito-Regular","CAAAAA+Carlito-Regular","DAAAAA+Carlito-Bold","EAAAAA+Carlito-Bold","FAAAAA+Carlito-Bold","GAAAAA+Carlito-Italic"]}
+PASS  Judge Echo run accepted  {"status":202,"body":"{\"runId\":\"judge-3a996545-d887-485a-b927-5d5c3058190b\",\"role\":\"judge\",\"status\":\"staging\",\"limitUsd\":1}"}
+PASS  judge: Echo run succeeded  {"outcome":"succeeded","status":"collected"}
+PASS  judge: container image is the candidate digest  {"image":"registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6","imageMatches":true,"skillsMatch":true,"manifest":{"schema":"mira.agent-image/1","role":"judge","skillsSha256":"81a22b517b41e51b46a434cbb1ae90d
+PASS  judge: agentImage observed ok (image and baked manifest match)  {"image":"registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6","imageMatches":true,"skillsMatch":true,"manifest":{"schema":"mira.agent-image/1","role":"judge","skillsSha256":"81a22b517b41e51b46a434cbb1ae90d
+PASS  judge: baked Skills digest unchanged  null
+PASS  Judge container: document-review and docx present, no Writer task Skill  200
+PASS  case ledger: no open or unreconciled run  [{"role":"writer","settled":true,"unreconciled":false},{"role":"judge","settled":true,"unreconciled":false}]
+24/24 checks passed; case case-9905b604-7030-4e00-adaa-d41d59088705

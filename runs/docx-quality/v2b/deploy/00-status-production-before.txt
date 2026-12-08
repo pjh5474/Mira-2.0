@@ -1,0 +1,11 @@
+target: --env company-dev (mira-company-dev, account 3f56ec33…, profile company, https://mira-company-dev.miraculuscs.workers.dev)
+runtime:        LIVE AI (paid)
+paid execution: ENABLED
+writer model:   claude-sonnet-5-5   judge model: claude-sonnet-5-5   judge enabled: true
+turn cap: 30   tools: lean   snapshot seeding (experimental): false
+budget (estimates, not hard caps): per run $1, per case $6, min start $0.25
+model credentials configured: true
+think agent: ENABLED (billed)   model: openai/gpt-6.2-sol (openai-responses)   reservation per request: $2   budget per case: $4   experiment: pilot-2026-12 cap $60
+Timeline profile: disabled   version: b2d6e17e-de37-4b52-a666-cfb6ce1cbbf0
+Workspace profile: enabled   original reader: enabled   proposal tool: enabled
+execution policy: per-role   Product isolation level: 2

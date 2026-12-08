@@ -1,0 +1,203 @@
+{
+ "pdf": "runs/sim-kestrel/docx-quality-v2b/artifacts/kst204-ks07-rmv04-mvr.docx.preview.pdf",
+ "docx": "runs/sim-kestrel/docx-quality-v2b/artifacts/kst204-ks07-rmv04-mvr.docx",
+ "pages": 4,
+ "fonts": [
+  "Carlito-Bold",
+  "Carlito-Regular",
+  "DejaVuSans",
+  "NanumBarunGothic",
+  "NanumGothic",
+  "NanumGothicBold"
+ ],
+ "pageFill": [
+  0.97,
+  0.94,
+  0.98,
+  0.5
+ ],
+ "breaks": {
+  "total": 10,
+  "identifier_or_date": 6,
+  "ordinary_word": 0,
+  "other": 4,
+  "inside_token": 1,
+  "at_hyphen": 9,
+  "list": [
+   {
+    "page": 1,
+    "split": "double-|blind",
+    "class": "other",
+    "at_hyphen": true
+   },
+   {
+    "page": 2,
+    "split": "2037-|01-20",
+    "class": "identifier_or_date",
+    "at_hyphen": true
+   },
+   {
+    "page": 2,
+    "split": "2037-|02-18",
+    "class": "identifier_or_date",
+    "at_hyphen": true
+   },
+   {
+    "page": 2,
+    "split": "PI-|authorized).",
+    "class": "other",
+    "at_hyphen": true
+   },
+   {
+    "page": 3,
+    "split": "2037-03-|16.",
+    "class": "identifier_or_date",
+    "at_hyphen": true
+   },
+   {
+    "page": 3,
+    "split": "2038-05-|31)",
+    "class": "identifier_or_date",
+    "at_hyphen": true
+   },
+   {
+    "page": 3,
+    "split": "(2037-02-|10)",
+    "class": "identifier_or_date",
+    "at_hyphen": true
+   },
+   {
+    "page": 3,
+    "split": "(2037-02-|24)",
+    "class": "identifier_or_date",
+    "at_hyphen": true
+   },
+   {
+    "page": 3,
+    "split": "PI-|authorized",
+    "class": "other",
+    "at_hyphen": true
+   },
+   {
+    "page": 4,
+    "split": "checked.|Verified",
+    "class": "other",
+    "at_hyphen": false
+   }
+  ]
+ },
+ "rowsSplitAcrossPages": [],
+ "tables": [
+  {
+   "table": 0,
+   "rows": 4,
+   "pages": [
+    1
+   ],
+   "headerMarked": true,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 1,
+   "rows": 3,
+   "pages": [
+    1
+   ],
+   "headerMarked": false,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 2,
+   "rows": 5,
+   "pages": [
+    1
+   ],
+   "headerMarked": true,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 3,
+   "rows": 2,
+   "pages": [
+    1
+   ],
+   "headerMarked": false,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 4,
+   "rows": 2,
+   "pages": [
+    1
+   ],
+   "headerMarked": false,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 5,
+   "rows": 4,
+   "pages": [
+    1
+   ],
+   "headerMarked": false,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 6,
+   "rows": 2,
+   "pages": [
+    1
+   ],
+   "headerMarked": false,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 7,
+   "rows": 11,
+   "pages": [
+    2,
+    3
+   ],
+   "headerMarked": true,
+   "headerOnContinuationPages": true
+  },
+  {
+   "table": 8,
+   "rows": 4,
+   "pages": [
+    3
+   ],
+   "headerMarked": true,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 9,
+   "rows": 5,
+   "pages": [
+    3
+   ],
+   "headerMarked": true,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 10,
+   "rows": 1,
+   "pages": [
+    4
+   ],
+   "headerMarked": false,
+   "headerOnContinuationPages": null
+  },
+  {
+   "table": 11,
+   "rows": 4,
+   "pages": [
+    4
+   ],
+   "headerMarked": false,
+   "headerOnContinuationPages": null
+  }
+ ],
+ "closing": null,
+ "contentCoverage": 0.992
+}

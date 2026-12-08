@@ -1,0 +1,75 @@
+{
+ "image": {
+  "id": "sha256:82b091fa94e61b2a5799183e996d425f8a20a31862917da9f1064fce50b52892",
+  "repoDigests": [
+   "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90",
+   "registry.cloudflare.com/ad95030aaf195c40a1c92eb93783824a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90"
+  ],
+  "created": "2026-12-04T04:18:03.953485564Z"
+ },
+ "inputs": [
+  {
+   "label": "wren-r1",
+   "source": "runs/sim-wren/eval-1/artifacts/DRAFT - WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx",
+   "role": "sim-wren output (Round 1, Sonnet)",
+   "sha256": "2cabc1331c1e8d73accfad435801e66893aae202ad6404d56bbddc26014adc07",
+   "size": 7222
+  },
+  {
+   "label": "wren-sonnet",
+   "source": "runs/sim-wren/writer-cmp-1/arm-A/artifacts/WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx",
+   "role": "sim-wren output (writer-cmp-1 Arm A)",
+   "sha256": "0d777c89a25f11895a3a33e9e58d8bb810005725a70b502cd3cbc96e73ba99d0",
+   "size": 7237
+  },
+  {
+   "label": "wren-opus",
+   "source": "runs/sim-wren/writer-cmp-1/arm-B/artifacts/WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx",
+   "role": "sim-wren output (writer-cmp-1 Arm B)",
+   "sha256": "add8ac7ede3ab51c668d9b09d6d9e508775585cd2db024d7b2f990b54444cedf",
+   "size": 7033
+  },
+  {
+   "label": "wren-template",
+   "source": "evals/sim-wren/sources/TPL-MON-007-02_Follow-up-letter-template.docx",
+   "role": "sim-wren blank template",
+   "sha256": "9fc165fe33573f0f36262131df7e69b37c8b2365181fa661669283e873adc616",
+   "size": 5864
+  },
+  {
+   "label": "kestrel-mvr",
+   "source": "evals/company-knowledge/sim-kestrel/T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+   "role": "held-out blank template (Calibri, ko-KR)",
+   "sha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+   "size": 8533
+  },
+  {
+   "label": "kestrel-letter",
+   "source": "evals/company-knowledge/sim-kestrel/T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+   "role": "held-out blank template (Calibri, ko-KR)",
+   "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+   "size": 5212
+  },
+  {
+   "label": "ctrl-orchard",
+   "source": "evals/cra-monitoring/sim-orchard/site-follow-up-letter-template.docx",
+   "role": "control (theme fonts, en-US)",
+   "sha256": "edf41392e4bf883b7908e343944791b87dbeb5cff4dea6acc3eccc3cec2c8b84",
+   "size": 38599
+  },
+  {
+   "label": "ctrl-docprod",
+   "source": "evals/document-production/site-visit-follow-up-template.docx",
+   "role": "control (theme fonts, en-US)",
+   "sha256": "392d928d6fc180a1dcfb0db2b1c8e14b050a06e9abd14bda1bc3652cfb1e2a27",
+   "size": 38510
+  },
+  {
+   "label": "ctrl-alder",
+   "source": "evals/document-review/sim-alder/ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "role": "control, filled (theme fonts, en-US)",
+   "sha256": "3f78b23c967f5650c4d093c27407ae5875b1a5765cad2ba818fe99b56465edba",
+   "size": 38721
+  }
+ ]
+}

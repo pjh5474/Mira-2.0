@@ -1,0 +1,40 @@
+{
+ "case-241c0209-40a4-408a-b184-981340b69597": {
+  "status": 200,
+  "runs": [
+   {
+    "role": "writer",
+    "run": "ec528213",
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reservedUsd": 4
+   }
+  ]
+ },
+ "case-9905b604-7030-4e00-adaa-d41d59088705": {
+  "status": 200,
+  "runs": [
+   {
+    "role": "writer",
+    "run": "2775accc",
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reservedUsd": 1
+   },
+   {
+    "role": "judge",
+    "run": "3058190b",
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reservedUsd": 1
+   }
+  ]
+ },
+ "experiment-docx-v2a": {
+  "status": 404,
+  "runs": []
+ }
+}

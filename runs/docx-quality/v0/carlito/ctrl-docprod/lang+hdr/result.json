@@ -1,0 +1,53 @@
+{
+ "structure": {
+  "sameParts": true,
+  "otherPartsChanged": [],
+  "textIdentical": true,
+  "xmlIdenticalExceptAllowedProperties": true,
+  "added": {
+   "<w:tblHeader/>": 0,
+   "<w:cantSplit/>": 0,
+   "<w:keepNext/>": 0,
+   "<w:keepLines/>": 0
+  },
+  "langEnUS": 23
+ },
+ "measure": {
+  "pdf": "/out/carlito/ctrl-docprod/lang+hdr/ctrl-docprod.pdf",
+  "docx": "/out/carlito/ctrl-docprod/lang+hdr/ctrl-docprod.docx",
+  "pages": 1,
+  "fonts": [
+   "Carlito-Bold",
+   "Carlito-Regular"
+  ],
+  "pageFill": [
+   0.48
+  ],
+  "breaks": {
+   "total": 0,
+   "identifier_or_date": 0,
+   "ordinary_word": 0,
+   "other": 0,
+   "inside_token": 0,
+   "at_hyphen": 0,
+   "list": []
+  },
+  "rowsSplitAcrossPages": [],
+  "tables": [
+   {
+    "table": 0,
+    "rows": 2,
+    "pages": [
+     1
+    ],
+    "headerMarked": true,
+    "headerOnContinuationPages": null
+   }
+  ],
+  "closing": null,
+  "contentCoverage": 1.0
+ },
+ "verifyDocx": {
+  "hardFailures": []
+ }
+}

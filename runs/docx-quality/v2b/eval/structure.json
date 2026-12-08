@@ -1,0 +1,283 @@
+{
+ "partsAdded": [],
+ "partsRemoved": [],
+ "partsChanged": [
+  "word/document.xml"
+ ],
+ "tableCount": [
+  12,
+  12
+ ],
+ "nestedTables": [
+  0,
+  0
+ ],
+ "gridsIdentical": true,
+ "tablePathsIdentical": true,
+ "rowDiffs": [
+  {
+   "path": "T2",
+   "rows": [
+    4,
+    5
+   ],
+   "cells": [
+    [
+     3,
+     3,
+     3,
+     3
+    ],
+    [
+     3,
+     3,
+     3,
+     3,
+     3
+    ]
+   ]
+  },
+  {
+   "path": "T4",
+   "rows": [
+    3,
+    2
+   ],
+   "cells": [
+    [
+     3,
+     3,
+     3
+    ],
+    [
+     3,
+     3
+    ]
+   ]
+  },
+  {
+   "path": "T6",
+   "rows": [
+    3,
+    2
+   ],
+   "cells": [
+    [
+     4,
+     4,
+     4
+    ],
+    [
+     4,
+     4
+    ]
+   ]
+  }
+ ],
+ "tblHeaderRows": [
+  0,
+  5
+ ],
+ "tblHeaderByTable": [
+  [
+   "T0",
+   1
+  ],
+  [
+   "T2",
+   1
+  ],
+  [
+   "T7",
+   1
+  ],
+  [
+   "T8",
+   1
+  ],
+  [
+   "T9",
+   1
+  ]
+ ],
+ "cantSplitRows": [
+  0,
+  1
+ ],
+ "contentControls": [
+  49,
+  51
+ ],
+ "checkboxes": [
+  49,
+  51
+ ],
+ "checkboxesChecked": [
+  6,
+  16
+ ],
+ "checkboxGlyphMismatch": [
+  0,
+  0
+ ],
+ "checkboxStates": [
+  [
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0
+  ]
+ ],
+ "stylesIdentical": false,
+ "styles": [
+  [
+   "",
+   "Guidance",
+   "Heading1",
+   "Heading2",
+   "Title"
+  ],
+  [
+   "",
+   "Heading1",
+   "Heading2",
+   "Title"
+  ]
+ ],
+ "sectionsIdentical": true,
+ "sectionCount": [
+  1,
+  1
+ ],
+ "keepNext": [
+  0,
+  0
+ ],
+ "keepLines": [
+  0,
+  0
+ ],
+ "pageBreakBefore": [
+  0,
+  0
+ ],
+ "explicitPageBreaks": [
+  1,
+  1
+ ],
+ "latinRuns": [
+  122,
+  181
+ ],
+ "latinRunsEnUS": [
+  0,
+  67
+ ],
+ "hangulRuns": [
+  74,
+  65
+ ],
+ "hangulRunsTaggedEnUS": [
+  0,
+  0
+ ],
+ "outputSha256": "067d3729b53a44bc4f3a6ddce801ab2d7ccf922544ccfaed55017ba5fb8003d8"
+}
