@@ -110,7 +110,7 @@ No other byte differences exist.
 | Class L | 357 | Working tree overwritten with the exact `HEAD` object bytes (`git cat-file blob`, no filters) | Working tree matches the manifest |
 | Class C | 56 | Working tree kept; staged after the `-text` rule with `git add --renormalize`, so the stored object is the CRLF bytes | Index object matches the manifest |
 | Unmanifested, CR-only difference | 64 | Working tree overwritten with the `HEAD` object bytes. The commit is their only record, and a CRLF working copy from an `autocrlf` clone is no evidence of the original form. The previous bytes are in the backup. | Equal to the committed object |
-| Unresolved | 1 | **Not recovered** (below) | Unchanged |
+| Unresolved | 1 | **Hash-verified reconstruction** in the closure commit, authorized by the owner (below) | Working tree, index and commit match the manifest |
 | The `runs/gate2-baseline.sha256` manifest itself (CRLF in the working tree, LF object) | 1 | Working tree overwritten with the committed manifest bytes; previous copy kept as `gate2-baseline.sha256.worktree-before` | Equal to the committed object; its hash lines are unchanged |
 
 - **Class C files changed in the commit:**
@@ -131,7 +131,13 @@ No other byte differences exist.
 - **What the repository holds:** the working tree and the Git object are identical LF bytes. `*.py text eol=lf` forces LF on checkout, so `autocrlf` never touched it.
 - **What the manifest holds:** a hash of different bytes.
 - **The likely original:** converting the object's LF line endings to CRLF reproduces the manifest hash exactly. The original was most likely written with CRLF and stripped when committed in `80d225c`.
-- **Not restored:** that form is derived, not an existing copy. Following the approval ("stop recovery for any unresolved file rather than guessing"), I did not restore it. It needs an owner decision.
+- **First pass:** that form is derived, not an existing copy, so following the approval ("stop recovery for any unresolved file rather than guessing") I did not restore it.
+- **Closure (owner authorization "Historical Evidence Recovery Final Closure"):** the file was reconstructed as the committed LF bytes with every LF replaced by CRLF.
+  - The object held no CR beforehand.
+  - The reconstruction was written only after its SHA-256 equalled the manifest's `c60925f9…` exactly.
+  - `git diff --ignore-cr-at-eol` shows no other change, so the script's content is unchanged.
+  - The pre-recovery LF copy remains in the backup.
+  - **This is a hash-verified reconstruction, not the recovery of an existing original copy.** The match to the authoritative hash is what establishes that the bytes are the original ones.
 
 ## 4. Prevention (`.gitattributes`)
 
@@ -162,24 +168,39 @@ No other byte differences exist.
 
 | Check | Before | After |
 | --- | --- | --- |
-| Tracked manifest entries, working tree = manifest | 928 of 1,397 (468 L entries differed) | **1,396 / 1,397** |
-| Index objects = manifest (staged) | 1,333 of 1,397 (63 C entries differed) | **1,396 / 1,397** |
-| Committed objects (recovery commit) = manifest | 1,333 of 1,397 | **1,396 / 1,397** |
+| Tracked manifest entries, working tree = manifest | 928 of 1,397 (468 L entries differed) | **1,397 / 1,397** (1,396 after the first commit, plus the reconstruction) |
+| Index objects = manifest (staged) | 1,333 of 1,397 (63 C entries differed) | **1,397 / 1,397** |
+| Committed objects = manifest | 1,333 of 1,397 | **1,397 / 1,397** (closure commit) |
 | `npm run test:e1-preservation` | fail (`raw/T01.json`) | **pass** (24/40 historical, 21/40 independent, 0/6 date lookups, 13 false `EXECUTED`) |
 | `npm run verify:e1-evidence` | 43 `CHANGED` | **pass**: 44 files byte-identical |
-| Fresh clone, `core.autocrlf=true` (temporary directory) | — | **1,396 / 1,397**; both E1 commands pass |
-| Fresh clone, `core.autocrlf=false` | — | **1,396 / 1,397**; both E1 commands pass |
+| Fresh clone, `core.autocrlf=true` (temporary directory) | — | **1,397 / 1,397** at the closure commit; both E1 commands pass |
+| Fresh clone, `core.autocrlf=false` | — | **1,397 / 1,397** at the closure commit; both E1 commands pass |
 | Commit content beyond line endings | — | `git diff --ignore-cr-at-eol` on `runs/` is empty; no `*.sha256` file changed |
 | DOCX V0, V1, V2-A and writer-cmp-1 manifests | match | match (untracked evidence, untouched) |
 | `test:unit`, `test:product`, `check`, `typecheck`, `test:e1r`, `test:s3-contracts`, `test-e3-development.mjs` | — | pass |
 
-- **The one remaining entry** is the unresolved file (§3).
+- **Final state:** after the closure commit, every tracked manifest entry matches; there is no unresolved file.
 - **Fresh clones:** made with `--no-hardlinks` in a temporary directory and deleted afterwards. The primary working tree was not used.
 - **Unchanged records:** no score, classification or evaluation record changed. The recovered bytes are the committed objects or the CRLF originals, which differ from what was there only in CR characters, and no results document was edited.
 
-## 7. Remaining uncertainties
+## 7. Status
 
-- **`runs/taska-review-01/mechanical-verify.py`** is unresolved (§3) and needs an owner decision. Its derived CRLF form matches the manifest, but restoring it was not authorized.
+**Resolved (E1 evidence-integrity issue closed 2026-12-08):**
+- All 1,397 tracked manifest entries match their authoritative hashes, in the working tree, the index, the commit and fresh clones on both `autocrlf` settings.
+- Both E1 commands pass, and the historical scores reproduce.
+- One file, `mechanical-verify.py`, is a hash-verified reconstruction (§3).
+
+**Remaining uncertainties:**
 - **64 unmanifested files** were set to their committed bytes. If any had a CRLF original before `80d225c`, that form is not recoverable from the repository; the pre-recovery copies are in the backup.
 - **Other clones:** I did not inspect the clone that created `80d225c`, nor any other clone. A clone that pulled `80d225c` with `autocrlf=true` has the same damage locally until it checks out a commit with these attributes and refreshes those paths. A path that Git considers unchanged keeps its CRLF copy, so a re-clone is the simplest fix.
 - **Outside this task's scope:** 16 tracked `eol=lf` source files whose working copies are still CRLF (noted by the investigation). Their hashes are not part of any evidence manifest.
+
+## 8. Separate repository-hygiene issue (not part of this recovery)
+
+`80d225c` also started tracking:
+- `runs/.admin-token` and `runs/.studio-token`, the personal `mira-dev` target's bearer tokens, which are on every remote branch;
+- a browser profile under `runs/company-knowledge/build/edge-profile/`.
+
+`docs/development.md` describes the token file as git-ignored.
+
+This is recorded as a separate issue in `docs/limitations.md`. This task did not rotate credentials, rewrite history or audit security, as instructed. Before pushing, I checked that the recovery commits add no token, credential, browser-profile or backup file: they touch only evidence that was already tracked, `.gitattributes`, docs and one test comment. The backup in `runs/evidence-recovery/` is untracked.
