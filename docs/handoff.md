@@ -18,14 +18,20 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - **Next milestone, document production quality:** [proposal](research/document-production-quality-proposal.md), awaiting approval.
 - **Root causes found:**
   - every render used NanumMyeongjo for Calibri text (no metric-compatible font in the image), which splits identifiers and dates;
-  - probable Korean line breaking of English text, because the template's default language is `ko-KR` (to be confirmed by V0);
+  - Korean line breaking of English text, because the template's default language is `ko-KR` (confirmed by V0);
   - no repeating headers, unsplittable rows or kept-together closing;
   - the render, repair and re-render loop is not required.
 - **Proposed changes:**
   - C1: add `fonts-crosextra-carlito` (image rebuild; Skills digest unchanged);
   - C2: a bounded repair loop and layout technique in `RUN_CONVENTIONS` (code only);
   - C3: conditional English language tagging.
-- **Next:** owner approval, then V0 (free renders) before any implementation, deployment or paid run.
+- **V0 executed (2026-12-08, local Docker, no model): [results](experiments/docx-quality-v0-results.md).**
+  - G0 passed exactly: the deployed-image render reproduces the platform PDFs line for line.
+  - C1 (Carlito): 3→2 pages on all three filled outputs; identifier/date breaks 9–12 → 2–4.
+  - C3 (`en-US` run language): confirmed as the cause of the ordinary-word breaks and removes all of them; adopt only together with C1.
+  - Layout: adopt repeating headers and closing keep; reject blanket `cantSplit` (it pushes the closing onto a near-empty page).
+  - Date splits after a hyphen remain, so the repair loop is still needed.
+- **Next:** owner decision on the recommended scope (§5 of the results). No implementation, image rebuild, deployment or V2 run is authorized.
 - **Future work item recorded (Think Intelligence milestone, not implemented):** [interactive clarification and pre-production readiness](research/interactive-clarification-pre-production-readiness.md). It extends `requiredContent`, the proposal digest and the execution contract rather than adding an interview framework. It lists seven constraints in today's flow, notably:
   - Product Think sees only the last answered exchange;
   - a `specified` value requires a source citation, so a user-provided value has no provenance class;

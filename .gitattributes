@@ -16,6 +16,7 @@ evals/**/*.pdf          binary
 evals/**/*.docx         binary
 evals/**/*.xlsx         binary
 docs/experiments/**    text eol=lf
+docs/experiments/**/*.png  binary
 docs/reviews/**        text eol=lf
 *.sh                   text eol=lf
 *.py                   text eol=lf
