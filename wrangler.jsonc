@@ -204,11 +204,10 @@
 
     // Company TEST environment (owner approval 2026-12-08, deployment checklist §D). Same company account, everything else its own: Worker
     // "mira-company-test" (hence its own Durable Object namespaces and container application), bucket "mira-files-company-test", Access
-    // application "Mira Company Test" with its own audience, gateway "mira-gateway-test", its own secrets and operator tokens
+    // application "Mira Company Test" with its own audience, gateway "mira-test-gateway", its own secrets and operator tokens
     // (%USERPROFILE%\.mira\company-test\). It reuses the company-registry image digests of env.company-dev (same account, same content).
     // Fail-closed product-echo in the file, exactly like company-dev: Live presets are applied only by scripts/mode.mjs. Synthetic data only.
-    // MIRA_ACCESS_AUD is deliberately absent until the owner creates the Access application and supplies its AUD: without it the Product API
-    // answers 503 (sign-in not configured) and scripts/mode.mjs refuses every deploy command for this environment (mode-vars.mjs targetConfigProblems).
+    // MIRA_ACCESS_AUD: the owner-supplied AUD of "Mira Company Test" (2026-12-08); scripts/mode.mjs refuses deploys if it is missing, invalid or shared.
     "company-test": {
       "account_id": "3f56ec3309aa3e1dc475e4d21acd334a",
       "name": "mira-company-test",
@@ -256,6 +255,7 @@
         "MIRA_SEED_SETUP": "false",
         // Cloudflare Access: the company team (same Zero Trust organization as company-dev). MIRA_ACCESS_AUD: see the block comment above.
         "MIRA_ACCESS_TEAM_DOMAIN": "mira-team-domain.cloudflareaccess.com",
+        "MIRA_ACCESS_AUD": "4692c370033530da3ebc273f2504f841a208380e6f4420683786c805cd8f4fa9",
         "MIRA_MODEL": "claude-sonnet-5-5",
         "MIRA_MAX_TURNS": "60",
         "MIRA_JUDGE_MODEL": "claude-sonnet-5-5",

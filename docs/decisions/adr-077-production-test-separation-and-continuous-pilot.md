@@ -23,7 +23,7 @@ The owner is turning Mira from experiment-oriented deployment into a continuousl
   - Worker `mira-company-test`, so its Durable Object namespaces and container application are its own;
   - private R2 bucket `mira-files-company-test`;
   - Access application and audience;
-  - gateway `mira-gateway-test`;
+  - gateway `mira-test-gateway`;
   - secrets, and the operator token directory `%USERPROFILE%\.mira\company-test\`.
 - **Images:** it reuses the company-registry image digests.
 - **Configuration:** fail-closed `product-echo` in `wrangler.jsonc`, with `MIRA_ENV=company-test` and `MIRA_ENV_INDICATOR=TEST`.

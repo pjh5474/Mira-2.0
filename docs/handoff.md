@@ -15,33 +15,23 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 
 **Next session starts here.** The owner accepted the separation plan and authorized two things: the branch transition, and the local implementation. Both are done. Nothing has been deployed, no cloud resource has been created, and secrets, gateway limits and paid execution are unchanged. `mira-company-dev` still serves `product-echo` (`42cf4aba`). [ADR-77](decisions/adr-077-production-test-separation-and-continuous-pilot.md) · [checklist §D.11](deployment-checklist.md#d11-implementation-record-local-develop-2026-12-08)
 
-- **Branches.**
-  - `develop` is the active branch. `main` is the stable release branch.
-  - Both are at `361f8f4` and pushed. Annotated tag `v2.0.0-pilot.0` is on `f4b7598` (the deployed code) and pushed.
-  - `slice-2` is one local commit ahead of `origin/slice-2` (the plan commit) and was not pushed. `ui-ux`, `cursor/*` and `gate2-baseline` are unchanged.
-- **Implemented on `develop`** (committed locally, not pushed):
-  - the `env.company-test` block and the `company-test` target, with separation checks that refuse unsafe deploys;
-  - the `product-pilot` preset and the monthly `pilot-YYYY-MM` Think envelope (owner cap, reusable across releases, no request counts on the envelope);
-  - the TEST indicator in Product and Studio.
-- **Verified locally.**
-  - Product 67 of 67, workerd 113 of 113, browser 300 of 300 in both configurations.
-  - Typecheck and the focused suites pass. Dry runs passed for all four configurations.
-  - `test:e1-preservation` and `verify:e1-evidence` fail only on this Windows working copy: `core.autocrlf=true` converted the files at checkout. All 40 committed blobs match their committed manifests, and nothing was modified.
-- **Blocked on the owner.**
-  - The test Access application's AUD is missing; every `company-test` deploy command refuses until it is set.
-  - Owner dashboard steps remain: the R2 bucket, the gateway `mira-gateway-test` and its token, the secrets files, and the spend limits when chosen.
-  - Exact steps and commands are in [§D.11](deployment-checklist.md#d11-implementation-record-local-develop-2026-12-08).
-- **Budget planning values (configurable, not applied).**
-  - Production: gateway $60/month, Writer sub-limit $40, Think envelope $60.
-  - Test: gateway $15.
-  - Gateway spend limits are eventually consistent, not hard caps.
-- **Next.**
-  1. The owner supplies the AUD and completes the dashboard steps.
-  2. An authorized first `company-test` deploy with the secret bootstrap, then a synthetic bootstrap.
-  3. A test `product-pilot` release check.
-  4. Release approval, then Production activation.
+- **Branches (pushed with owner authorization, 2026-12-08).**
+  - `develop` is the active branch; all later work goes there. `origin/develop` = `b78ced5` (the accepted implementation); later local commits on `develop` are not pushed.
+  - `main` = `361f8f4` is the stable release branch. `b78ced5` is **not** promoted to `main` until `company-test` verification is complete.
+  - Tag `v2.0.0-pilot.0` = `f4b7598` (the deployed code). `origin/slice-2` = `361f8f4` (the plan commit, pushed). `ui-ux`, `cursor/*` and `gate2-baseline` are unchanged.
+- **Implemented on `develop`:** the `env.company-test` block and target with separation checks; the `product-pilot` preset and the monthly `pilot-YYYY-MM` Think envelope; the TEST indicator in Product and Studio.
+- **Owner values received.** The test Access AUD is committed in `env.company-test`. The owner created the gateway as `mira-test-gateway` (not `mira-gateway-test`); it is a secret value, not configuration. The owner's gateway values are in `.dev.vars`, which a deploy never uploads; they are registered as secrets at provisioning step 7.
+- **Verified locally.** Product 67 of 67, workerd 113 of 113, browser 300 of 300 in both configurations, typecheck and the focused suites, dry runs for all four configurations. **Not passing on this checkout:** `test:e1-preservation` and `verify:e1-evidence`, because `core.autocrlf=true` rewrote the E1 files at checkout. The committed bytes match their committed manifests (40 of 40); evidence and hashes are unchanged and will not be regenerated.
+- **Budgets (owner decision, not applied).** Production: gateway $60/month, Writer sub-limit $40, Think envelope $60. Test: gateway $15/month, Think envelope $15. Auto top-up off. Existing per-request, per-conversation and Writer limits unchanged. Gateway spend limits are eventually consistent, not hard caps.
+- **Next: provisioning sequence** ([§D.11](deployment-checklist.md#d11-implementation-record-local-develop-2026-12-08), each cloud step separately authorized): 1 Access (done) · 2 private R2 bucket · 3 independent tokens · 4 first Echo deploy with `--secrets-file` · 5 synthetic bootstrap · 6 owner browser acceptance · 7 test gateway and its secrets · 8 `product-pilot` verification · then promotion to `main`, tag and Production activation. `company-dev` stays unchanged until then.
+- **Research priorities after the separation (owner, 2026-12-08).**
+  1. Prepare the controlled **Claude Sonnet 5.5 versus Claude Opus 5.5 Writer-only comparison** (separately authorized; the test budget may be raised for it).
+  2. Preserve the original SIM-WREN approved inputs unchanged.
+  3. Audit the existing skills and prompts **without modifying them** before the comparison.
+  4. Investigate the deterministic Content Assessment false negatives as a separate item.
+  5. Defer specialist sub-agents until a measured analysis gap justifies them ([research note](research/specialist-consultation-and-context-enrichment.md)).
 
-  The SIM-WREN skill audit (below) remains the proposed product-quality track. Sub-agent investigation is a separate read-only task. [Future research note](research/specialist-consultation-and-context-enrichment.md)
+  Production keeps the Claude Sonnet 5.5 Writer for now.
 
 ### Production and test environment separation: plan accepted (2026-12-08, superseded by the section above)
 

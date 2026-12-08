@@ -426,7 +426,7 @@ No merge is needed and nothing is rewritten: `main` only moves forward.
 | Containers | `DocumentAgent` application of `mira-company-dev` | separate `DocumentAgent` application and instances of `mira-company-test`; **same company-registry digests** (no rebuild or push) |
 | Static assets | `frontend/dist` (`/app`) | same, per-environment `assets` block |
 | Access | "Mira Company Dev", AUD `5db5…` | **new** application "Mira Company Test" for the test host, same paths (`/app*`, `/app-next*`, `/api/app*`), own policy and AUD; same team domain |
-| AI Gateway | `mira-gateway` | **new** `mira-gateway-test` (own token, own spend limits and logs; payload logging, cache and retries off; *Require provider credentials* off for Unified Billing) |
+| AI Gateway | `mira-gateway` | **new** `mira-test-gateway` (own token, own spend limits and logs; payload logging, cache and retries off; *Require provider credentials* off for Unified Billing) |
 | Secrets | existing values, untouched | new values: `MIRA_API_TOKEN`, `MIRA_STUDIO_TOKEN` (never reused), `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN` |
 | Operator tokens (local) | `%USERPROFILE%\.mira\company-dev\` | `%USERPROFILE%\.mira\company-test\` (must differ; `mode.mjs` already refuses a token equal to another target's) |
 | Gateway label | `MIRA_ENV=company-dev` | `MIRA_ENV=company-test` |
@@ -479,7 +479,7 @@ Rotation is a deliberate monthly `product-pilot` deploy with the next `pilot-YYY
 |---|---|
 | Local gate | `npm run typecheck && npm run test:product && npm run test:shim && npm run app:build && npm run check` |
 | Dry run (any env) | `npx wrangler deploy --dry-run --env company-test --outdir .wrangler/dry-run-company-test` |
-| First `company-test` deploy (fresh Worker; `mode.mjs` cannot bind a host that has no deployment) | see D.11 "Proposed first test deployment" (with the required-secret bootstrap, `--secrets-file`) |
+| First `company-test` deploy (fresh Worker; `mode.mjs` cannot bind a host that has no deployment) | see D.11 "Provisioning sequence", step 4 (with the required-secret bootstrap, `--secrets-file`) |
 | `develop` → test, code update | `node scripts/mode.mjs product-echo --env company-test --profile company` (or the preset under test; `--dry-run` first) |
 | Test Live release check | `node scripts/mode.mjs product-pilot --confirm --experiment pilot-YYYY-MM --cap-usd <small test cap> --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-test --profile company` |
 | `main` → production (after release approval) | from a clean checkout of the tagged `main`: `node scripts/mode.mjs product-pilot --confirm --experiment pilot-YYYY-MM --cap-usd <monthly> --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-dev --profile company` |
@@ -497,7 +497,7 @@ Rotation is a deliberate monthly `product-pilot` deploy with the next `pilot-YYY
 1. Approve the branch transition and the pushes (D.2).
 2. Zero Trust: create the "Mira Company Test" self-hosted application for `mira-company-test.miraculuscs.workers.dev` (paths as company-dev), with a policy listing only named test users; send the AUD.
 3. Approve creation of the R2 bucket `mira-files-company-test` (private, no r2.dev, no custom domain).
-4. AI Gateway: create `mira-gateway-test` (payload logging off, cache off, retries off, *Require provider credentials* off); create a gateway token with Run permission; set spend limits on both gateways (gateway-wide monthly, plus a Writer rule); confirm Unified Billing auto top-up is off and the credit balance.
+4. AI Gateway: create `mira-test-gateway` (payload logging off, cache off, retries off, *Require provider credentials* off); create a gateway token with Run permission; set spend limits on both gateways (gateway-wide monthly, plus a Writer rule); confirm Unified Billing auto top-up is off and the credit balance.
 5. Provide or approve the five `company-test` secret values (`wrangler secret put … --env company-test --profile company`; values never pass through the agent).
 6. Approve the first `company-test` deploy, then bootstrap a synthetic test organization (admin token in `%USERPROFILE%\.mira\company-test\`).
 7. Optional: Billing → Spend limits / alerts for Workers and Durable Objects (account-wide).
@@ -577,7 +577,7 @@ Rotation is a deliberate monthly `product-pilot` deploy with the next `pilot-YYY
 | Environment | Gateway-wide monthly limit | Writer sub-limit | Think pilot envelope |
 |---|---|---|---|
 | Production (`mira-gateway`, `company-dev`) | $60 | $40 | $60 (`--cap-usd 60`) |
-| Test (`mira-gateway-test`, `company-test`) | $15 | — | proposed $15 (`--cap-usd 15`; the minimum for Sol is $4.00) |
+| Test (`mira-test-gateway`, `company-test`) | $15 | — | $15 (`--cap-usd 15`; the minimum for Sol is $4.00) |
 
 Gateway spend limits are eventually consistent, not strict hard caps: concurrent requests can briefly exceed them. They complement Mira's per-request, per-conversation and per-run reservations and the pilot envelope; they do not replace them.
 
@@ -586,50 +586,50 @@ Gateway spend limits are eventually consistent, not strict hard caps: concurrent
 - `typecheck` and `app:typecheck` pass.
 - `test:unit`, `test:shim` (94 scenarios), `test:selftest-shim`, `test:think-safety`, `test:accounting`, `test:think-responses`, `test:luna-compat`, `test:e1r` and `test:studio-client` pass.
 - Dry runs passed for the top level, `dev`, `company-dev` and `company-test`. The test dry run lists `mira-files-company-test`, `ASSETS`, `MIRA_ENV=company-test` and `MIRA_ENV_INDICATOR=TEST`.
-- `mode.mjs product-config product-pilot` reports no issues. A `company-test` deploy command is refused with the missing-AUD message.
+- `mode.mjs product-config product-pilot` reports no issues. A `company-test` deploy command was refused with the missing-AUD message until the owner supplied the AUD.
 - `test:e1-preservation` and `verify:e1-evidence` fail **on this Windows working copy only**, as before this work. `core.autocrlf=true` converted the E1 files on checkout. All 40 committed blobs match their committed manifests, and the files were not touched.
 
-**Owner-supplied values still missing for `company-test`.**
-- `MIRA_ACCESS_AUD`: the AUD tag of the new "Mira Company Test" Access application. Add it to `env.company-test.vars`.
-- Confirm that the test application uses the existing team domain `mira-team-domain.cloudflareaccess.com`. The block assumes the same Zero Trust organization.
-- Confirm the workers.dev host `mira-company-test.miraculuscs.workers.dev`. It is derived from the company subdomain.
-- Secret values, entered by the owner and never printed:
-  - before the first deploy: `MIRA_API_TOKEN` and `MIRA_STUDIO_TOKEN`, new 64-hex values that must differ from each other and from `company-dev`;
-  - for Live testing: `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID=mira-gateway-test` and `AI_GATEWAY_TOKEN`, a Run-permission token for `mira-gateway-test`.
+**E1 evidence checks on this checkout (recorded 2026-12-08, owner brief).** `test:e1-preservation` and `verify:e1-evidence` **fail on this Windows working copy**, so the full local test suite does not pass here. Cause: `core.autocrlf=true` rewrote the line endings of `runs/think-feasibility/` at checkout, so the files on disk no longer hash to their manifests. The committed historical bytes are intact: every entry of the committed `*.sha256` manifests was checked against `git show HEAD:<path> | sha256sum` (40 of 40 match). The evidence, its manifests and the checks were not modified; no normalization or re-hashing is planned. A clean checkout with `core.autocrlf=false` would be expected to pass both checks; that has not been run.
 
-**Exact owner dashboard steps.**
-1. **Zero Trust → Access → Applications → Add a self-hosted application** "Mira Company Test":
-   - domain `mira-company-test.miraculuscs.workers.dev`;
-   - paths `/app`, `/app/*`, `/app-next`, `/app-next/*`, `/api/app`, `/api/app/*`;
-   - a policy allowing only the named synthetic-test users or group;
-   - copy the **Application Audience (AUD) tag**.
-2. **R2 → Create bucket** `mira-files-company-test`: no public r2.dev access, no custom domain. Alternatively approve `npx wrangler r2 bucket create mira-files-company-test --env company-test --profile company`.
-3. **AI → AI Gateway → Create gateway** `mira-gateway-test`:
-   - payload logging off, caching off, retries off;
-   - *Require provider credentials* off, for Unified Billing.
-   - Then create an API token with **AI Gateway Run** permission for it.
-4. **AI Gateway spend limits** (when you choose to apply them):
-   - `mira-gateway`: $60/month gateway-wide, plus a $40/month rule for the Writer (provider Anthropic, or metadata `agent_role = writer`);
-   - `mira-gateway-test`: $15/month.
-   - Confirm that Unified Billing **auto top-up is off** and check the credit balance.
-5. **Local files** (owner's Windows account only): create `%USERPROFILE%\.mira\company-test\` with `deploy-secrets.json` (`{"MIRA_API_TOKEN": "...", "MIRA_STUDIO_TOKEN": "..."}`), `admin-token` and `studio-token`.
-6. Optional: **Billing → Spend limits/alerts** for Workers and Durable Objects.
+**Owner-supplied values (2026-12-08).**
+- `MIRA_ACCESS_AUD` of "Mira Company Test": supplied by the owner and committed in `env.company-test.vars`. `targetConfigProblems` now reports no problem for `company-test`.
+- Team domain `mira-team-domain.cloudflareaccess.com` and host `mira-company-test.miraculuscs.workers.dev`: as configured; confirm in the Access application.
+- **Gateway name:** the owner created the gateway as **`mira-test-gateway`** (the plan said `mira-gateway-test`). The ID is not in `wrangler.jsonc`; it is set as the secret `AI_GATEWAY_ID` at step 7, so either name works. The docs use the created name.
+- The owner put `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN` and `ADMIN_USER_IDS` in the repository's `.dev.vars` (git-ignored; names checked, values not read). `.dev.vars` is read only by local `wrangler dev`; **a deploy never uploads it**. For `company-test` these values must be registered as Worker secrets at step 7.
 
-**Proposed first test deployment (after steps 1–2 and 5, and after the AUD is committed to `env.company-test`).** This reuses the C.4 required-secret bootstrap. Keep the shell free of `CLOUDFLARE_*` and `MIRA_*` variables, and run `CLOUDFLARE_AUTH_PROFILE=company npx wrangler whoami` first.
+**Budget decisions (owner, 2026-12-08).** Production: gateway $60/month, Writer sub-limit $40, Think pilot envelope $60. Test: gateway $15/month, Think pilot envelope $15. Unified Billing auto top-up off. All per-request, per-conversation and Writer admission limits unchanged. The test budget may be changed later for the separately authorized Sonnet 5.5 versus Opus 5.5 comparison. None of these is applied yet; applying them is an owner dashboard action.
 
-```powershell
-npm run typecheck; npm run test:product; npm run app:build
-npx wrangler deploy --dry-run --env company-test --profile company --secrets-file "$env:USERPROFILE\.mira\company-test\deploy-secrets.json" --outdir .wrangler/dry-run-company-test
-npx wrangler deploy --env company-test --profile company --secrets-file "$env:USERPROFILE\.mira\company-test\deploy-secrets.json"
-```
+**Provisioning sequence for `company-test`** (manual; each cloud step separately authorized; synthetic data only; nothing copied from `company-dev`; the company image digests are reused as committed).
 
-The first deploy includes the container rollout, which registers the image map; there is no `--containers-rollout=none`. Then verify as in C.4 step 6:
-- one version at 100%;
-- Studio status shows echo, legacy, isolation 2 and `environmentIndicator: "TEST"`;
-- `/api/app/me` returns 401 without Access;
-- `/app` goes through the test Access login.
-
-Then bootstrap a synthetic organization with the test admin token, as in C.4 step 7. Later test deploys use `node scripts/mode.mjs product-echo --env company-test --profile company`.
+1. **Access application** (owner, done 2026-12-08). Zero Trust → Access → Applications → self-hosted "Mira Company Test", domain `mira-company-test.miraculuscs.workers.dev`, paths `/app`, `/app/*`, `/app-next`, `/app-next/*` and `/api/app/*` (the same set as "Mira Company Dev"), a policy listing only the named synthetic-test users. Studio (`/`, `/api/studio/*`) and admin routes are token-protected by the Worker and are not behind Access, as in `company-dev`.
+2. **Private R2 bucket** (authorized step pending). `npx wrangler r2 bucket create mira-files-company-test --env company-test --profile company`. No public r2.dev access, no custom domain. Checked 2026-12-08: the company account (`3f56ec33…`) has `mira-assets` and `mira-files-company-dev` only.
+3. **Independent admin and Studio tokens** (owner, local only). In PowerShell, without printing them:
+   ```powershell
+   $d = "$env:USERPROFILE\.mira\company-test"; New-Item -ItemType Directory -Force $d | Out-Null
+   function New-Hex { $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | ForEach-Object { $_.ToString('x2') }) }
+   $a = New-Hex; $s = New-Hex
+   Set-Content -NoNewline -Encoding ascii "$d\admin-token" $a; Set-Content -NoNewline -Encoding ascii "$d\studio-token" $s
+   @{ MIRA_API_TOKEN = $a; MIRA_STUDIO_TOKEN = $s } | ConvertTo-Json | Set-Content -Encoding ascii "$d\deploy-secrets.json"
+   Remove-Variable a, s
+   ```
+   These must differ from each other and from every `company-dev` token. `scripts/mode.mjs` reads `admin-token` and `studio-token` from this directory.
+4. **First Echo deployment with the required secrets** (separately authorized). Gateway credentials are not needed. In a shell with no `CLOUDFLARE_*` or `MIRA_*` variables:
+   ```powershell
+   $env:CLOUDFLARE_AUTH_PROFILE = "company"; npx wrangler whoami; Remove-Item Env:CLOUDFLARE_AUTH_PROFILE   # account 3f56ec33…
+   npm ci; npm run typecheck; npm run test:product; npm run app:build
+   npx wrangler deploy --dry-run --env company-test --profile company --secrets-file "$env:USERPROFILE\.mira\company-test\deploy-secrets.json" --outdir .wrangler/dry-run-company-test
+   npx wrangler deploy --env company-test --profile company --secrets-file "$env:USERPROFILE\.mira\company-test\deploy-secrets.json"
+   ```
+   The deploy creates the Worker, its Durable Objects and its container application, with the committed company image digests. Then check: one version at 100%; Studio status (test Studio token) shows `echo`, `legacy`, `environmentIndicator: "TEST"`; `/api/app/me` answers 401 without Access; `/app` redirects to the team login with the **test** AUD; the admin route refuses without the test admin token.
+5. **Synthetic organization bootstrap** (separately authorized, test admin token): `POST /api/admin/product/institutions {"name","country"}` for each synthetic institution and `POST /api/admin/product/orgs {"name","ownerEmail"}` with the owner's Access email, as in C.4 step 7. No document, project or user is copied from `company-dev`.
+6. **Owner browser acceptance.** Sign in at `https://mira-company-test.miraculuscs.workers.dev/app`, confirm the TEST badge on every screen, accept the invitation, and exercise the Product with synthetic material only. Later Echo deploys use `node scripts/mode.mjs product-echo --env company-test --profile company`.
+7. **Test gateway configuration** (owner dashboard, then separately authorized secret registration). On `mira-test-gateway`: payload logging, caching and retries off; *Require provider credentials* off; spend limit $15/month gateway-wide; an AI Gateway Run token for it; auto top-up off. Register `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID` (`mira-test-gateway`) and `AI_GATEWAY_TOKEN` as secrets of `mira-company-test` (`npx wrangler secret put <NAME> --env company-test --profile company`, values typed by the owner, never printed).
+8. **Continuous `product-pilot` verification** (separately authorized; paid):
+   ```powershell
+   node scripts/mode.mjs product-pilot --dry-run --experiment pilot-2026-12 --cap-usd 15 --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-test --profile company
+   node scripts/mode.mjs product-pilot --confirm --experiment pilot-2026-12 --cap-usd 15 --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-test --profile company
+   ```
+   Then confirm status shows `thinkExperiment.kind = "pilot"` with cap 15, run one synthetic Think request and one approved Writer run, redeploy the same preset (the envelope must be reused with its history), and return to Echo with `mode.mjs product-echo`. Only after this check: promote the tested `develop` commit to `main` (`--ff-only`), tag `v2.0.0-pilot.1`, and activate Production with owner approval.
 
 **Production activation (later, separately approved; not before the test release check).**
 
