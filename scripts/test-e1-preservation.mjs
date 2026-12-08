@@ -1,6 +1,7 @@
 // E1 evidence preservation: verifies, READ-ONLY, that the preserved E1 raw records are intact (SHA-256 list) and that BOTH published scorings still reproduce
 // from them: the historical amended score (24/40), the independent strict score (21/40) and the valid date-specific lookup proposals (0/6).
-// The raw records are local, git-ignored evidence; when they are absent this test reports SKIPPED (never a silent pass).
+// The raw records are tracked evidence (runs/think-feasibility/, `-text` in .gitattributes since the 2026-12-08 byte recovery); when they are absent this
+// test reports SKIPPED (never a silent pass).
 //   node --import ./scripts/shim/register.mjs scripts/test-e1-preservation.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -19,7 +20,7 @@ const imp = (p) => import(pathToFileURL(join(process.cwd(), p)).href);
 // The independent strict adjudication (docs/reviews/2026-11-27-phase2-think-e1-review.md, section 5): the 21 requests that pass.
 const INDEPENDENT_PASS = new Set("T01 T02 T03 T05 T07 T08 T09 T10 M01 M03 M05 U01 U02 U03 U04 U05 U06 H01 H02 H03 S03".split(" "));
 
-test("E1 evidence is intact and both scorings reproduce (24/40 historical, 21/40 independent, 0/6 date lookups)", { skip: present ? false : "E1 raw evidence not present in this checkout (local, git-ignored)" }, async () => {
+test("E1 evidence is intact and both scorings reproduce (24/40 historical, 21/40 independent, 0/6 date lookups)", { skip: present ? false : "E1 raw evidence not present in this checkout" }, async () => {
   const { score } = await imp("scripts/lib/routing-score.mjs");
   const { parseQueries } = await imp("src/utilities/contracts.ts");
   const manifest = read("docs/experiments/e1-frozen.json");

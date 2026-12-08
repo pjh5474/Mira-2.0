@@ -20,3 +20,40 @@ docs/experiments/**/*.png  binary
 docs/reviews/**        text eol=lf
 *.sh                   text eol=lf
 *.py                   text eol=lf
+
+# Frozen run evidence: stored and checked out byte-for-byte, never line-ending converted, whatever the clone's core.autocrlf. The authoritative SHA-256
+# manifests hash these exact bytes, and some originals are CRLF (e.g. runs/think-feasibility/human-review.json). A 2026-12-04 autocrlf=true checkout rewrote
+# them as CRLF (docs/experiments/evidence-byte-recovery.md). These lines must stay LAST so that no `text eol=lf` rule above (*.py, *.sh) overrides them.
+runs/cra-sim-orchard-01/**        -text
+runs/docprod-sim-linden-01/**     -text
+runs/gate2-s01/**                 -text
+runs/judge-eval/**                -text
+runs/knowledge-s1/**              -text
+runs/rev-eval/**                  -text
+runs/s0-think-01/**               -text
+runs/s1-acceptance/**             -text
+runs/s1-alder/**                  -text
+runs/s2-a/**                      -text
+runs/s2-b/**                      -text
+runs/s2-final/**                  -text
+runs/s3-heron/**                  -text
+runs/s4/**                        -text
+runs/sim-dal-originals-01/**      -text
+runs/sim-dal-recovery-01/**       -text
+runs/sim-kestrel-01/**            -text
+runs/skills-owner-01/**           -text
+runs/sol-smoke-01/**              -text
+runs/taska-direct-evidence-01/**  -text
+runs/taska-luna-01/**             -text
+runs/taska-luna-02/**             -text
+runs/taska-review-01/**           -text
+runs/taska-sol-01/**              -text
+runs/taska-sol-02/**              -text
+runs/think-feasibility/**         -text
+runs/timeline-demo-01/**          -text
+runs/timeline-demo-02/**          -text
+runs/workspace-owner-01/**        -text
+runs/taska-pull.mjs               -text
+runs/taska-status.mjs             -text
+runs/taska-writer-run.mjs         -text
+runs/gate2-baseline.sha256        -text

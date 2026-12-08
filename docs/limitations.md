@@ -82,7 +82,7 @@ Stage A accepted on developer verification only ([ADR-71](decisions/adr-071-prod
 - The pilot envelope is environment-wide, not per organization; it is correct only while one organization uses the environment. Rotation is manual; an unrotated envelope runs until its cap is spent.
 - One unreconciled Think row in the envelope blocks Think for the whole environment until an operator reconciles it.
 - The Writer has no Mira-side organization-wide ceiling; the gateway spend limit (eventually consistent, not a hard cap) and the prepaid balance with auto top-up off are the organization-level bounds.
-- On this Windows working copy `test:e1-preservation` and `verify:e1-evidence` report hash changes caused by `core.autocrlf=true` at checkout; the committed blobs match their manifests.
+- Resolved 2026-12-08: the `core.autocrlf=true` checkout damage to tracked evidence was recovered byte-for-byte and the frozen evidence directories are now `-text` ([recovery record](experiments/evidence-byte-recovery.md)); both E1 commands pass.
 
 ## Open observations (end of day 2026-12-02)
 
@@ -119,8 +119,8 @@ The findings validator is all-or-nothing: one malformed finding, including a mal
 
 Both J1 reviews reported a real procedural defect but also stated that content present in the target report (issue ID, timestamps, event references) was missing, while their own `verifiedOk` confirmed those chronology times. The report had been fully extracted; the failure is in requirement decomposition and verification before asserting a collective absence, and in classification as `confirmed_defect`. Frequency and cause of the model behaviour are unknown (two runs, one item; reasoning redacted). No correction yet: see [Stage 1 record section 8.2](experiments/knowledge-stage1-record.md#82-f2-repeated-false-omission-diagnostic-conclusions) and the planned Evidence Intelligence capability. The coverage `pagesTotal: 0` rejection (F1) is corrected in code and awaits the next deployment.
 
-## Existing evidence-integrity issue (recorded 2026-12-04, not investigated)
-`npm run test:e1-preservation` fails on this machine: `raw/T01.json` does not match its recorded SHA-256 (actual `dba64aaa…`, expected `e7d0db2c…`). It fails identically with the 2026-12-04 changes stashed, so it predates them. The historical E1 evidence was not modified and the cause (local copy, transfer or line endings) is unknown. Follow the transfer and verification procedure in the [handoff](handoff.md#milestones-and-evidence) before relying on this suite.
+## Existing evidence-integrity issue (recorded 2026-12-04; cause found and recovered 2026-12-08)
+Resolved: a `git pull` on 2026-12-04 09:07 with `core.autocrlf=true` rewrote the newly tracked evidence with CRLF line endings. The original bytes were recovered from the Git objects and the CRLF originals, and `.gitattributes` now protects them ([recovery record](experiments/evidence-byte-recovery.md)). Original entry: `npm run test:e1-preservation` fails on this machine: `raw/T01.json` does not match its recorded SHA-256 (actual `dba64aaa…`, expected `e7d0db2c…`). It fails identically with the 2026-12-04 changes stashed, so it predates them. The historical E1 evidence was not modified and the cause (local copy, transfer or line endings) is unknown. Follow the transfer and verification procedure in the [handoff](handoff.md#milestones-and-evidence) before relying on this suite.
 
 
 ## Open lifecycle issues from the stalled revision (recorded 2026-12-04)
@@ -257,7 +257,7 @@ The tested Responses path is Cloudflare runtime verified and paid model verified
 - **List-price estimates, not billing:** prices come from OpenAI's model page read 2026-11-28 (Standard processing, input up to 272K tokens). Input above that is unknown spend; Batch/Flex/Fast are never requested and the boundary refuses a service tier. The owner-inspected Gateway record confirmed cache-read and cache-write pricing for one call. Provider invoice reconciliation remains unverified.
 - **`strict` function schemas are off** (an optional field in `startUtility` cannot be expressed in strict mode); Mira's closed zod validation and `authorizeAction` are the gate.
 - **The boundary depends on SDK internals:** `createAI` calling `binding.fetch("https://workers-binding.ai/ai-gateway/gateways/<id>/openai/v1/responses")` and Think calling `getAIBinding()` for string models. Re-run `npm run test:think-rt` and `npm run test:luna-compat` after any `agents`, `@cloudflare/think`, `ai` or `@ai-sdk/openai` change.
-- **Windows development:** a real Python 3 is required (`python3` may be the Store stub); LF-pinned paths are enforced by `.gitattributes`, a pre-existing Windows checkout needs its tracked files refreshed once (see `docs/development.md`). `runs/` evidence is git-ignored and must be copied; `npm run verify:e1-evidence` proves the copy.
+- **Windows development:** a real Python 3 is required (`python3` may be the Store stub); LF-pinned paths are enforced by `.gitattributes`, a pre-existing Windows checkout needs its tracked files refreshed once (see `docs/development.md`). historical `runs/` evidence is tracked (except `runs/sim-wren/`) and byte-protected with `-text`; untracked evidence must be copied byte-for-byte, and `npm run verify:e1-evidence` proves the E1 copy.
 
 ## Open Phase 2 items
 - **Approval execution is disabled** (P2-05 open): approvals are not yet bound to immutable source versions, actor, expiry and execution identity. Required before any execution-capable Think test.
