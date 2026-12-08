@@ -115,3 +115,13 @@ The [DOCX proposal](document-production-quality-proposal.md) changes only render
 - It doesn't touch the proposal, `requiredContent`, the approval contract or Think.
 - Its rule "never drop facts or qualifiers to make text fit; report what remains" keeps the Writer's no-invention boundary, so placeholders and unresolved items stay visible for a future readiness step.
 - No scope is added to it.
+
+## 10. Future architectural considerations (owner decision, 2026-12-08)
+
+The owner accepted this note. Four of the constraints in §6 matter beyond Interactive Clarification, so they are kept as **foundations for the Think Context and Intelligence work**. That work establishes them before Interactive Clarification and specialist integration.
+1. **Multi-turn context retention (K1, K6).** What a Think turn carries forward from earlier turns, and with what standing.
+2. **Provenance of user-provided information and evidence (K3, K6).** How a user's statement, a human-confirmed decision and documentary evidence stay distinct from proposal to Writer to review.
+3. **Proposal supersession and approval lifecycle (K4, K7).** Which proposal is current, and how an earlier one stops being approvable.
+4. **Access to a prior draft for revision (K5).** How a Product revision builds on an authorized earlier document version.
+
+**Not part of the Document Production Quality milestone.** During that work, the existing proposal, approval and execution-contract mechanisms stay unchanged.

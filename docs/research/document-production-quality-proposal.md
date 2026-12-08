@@ -141,28 +141,65 @@ Proposed text (general, no case content):
 
 ## 6. Validation plan
 
-**V0, before implementing; no model, no cost.** Confirms F1 and F2 on the real renderer.
+**V0, before implementing: renderer only, no model, no cost** (detailed 2026-12-08).
+- **What it tests:** the rendering hypotheses, and the ceiling of what the C2 layout technique can achieve when applied deterministically. **It cannot test Writer behaviour**; only a model run (V2) can.
+- **Changes needed:** no Skill change, no product code change, no image rebuild, no deployment.
 
-Run `diag-render.py`-equivalent renders of copies of the preserved Sonnet DOCX in the current Writer image (local Docker with the locally built `mira-agent-writer:3ef18f2` image if it is still present, otherwise rebuilt from the pinned context; or the existing Echo-only `render` diagnostic on company-test), in four variants:
-1. As is.
-2. With `fonts-crosextra-carlito` present.
-3. With English runs tagged `en-US`.
-4. With both 2 and 3.
+**Option A (recommended): local Docker.**
+- **Renderer:** the locally built `mira-agent-writer:3ef18f2` image, or one rebuilt from the pinned context. Its digest and `soffice --version` are compared with the deployed `63ebfba7…` before use.
+- **Carlito variants:** installed in a **throwaway container** derived from that image. The image itself is unchanged.
+- **Tooling:** two experiment scripts under `scripts/experiments/`. These are measurement tools, not product code:
+  - `render-breaks.py` counts mid-token breaks, classified as identifier/date or ordinary word, from the rendered PDF against the DOCX;
+  - `render-variants.py` makes copies, sets English run language, applies the C2 layout properties, then renders and measures each copy.
+- **Requirement:** Docker Desktop running.
 
-Record `fc-match Calibri`, the embedded fonts, the page count, and mid-token line breaks.
+**Option B (fallback): the existing Echo-only `render` diagnostic on company-test.**
+- No model and no deployment, but it writes test data on company-test.
+- It can't test Carlito, because the deployed image doesn't have it. It can only confirm the baseline (`fc-match Calibri`, fonts) and the language variant on staged copies.
 
-Mid-token breaks are measured with a small deterministic checker: rendered PDF lines compared with DOCX tokens. It's in scratch now, and is proposed as `scripts/experiments/render-breaks.py`.
+**Factorial design.** Each variant is applied to copies, never to evidence, and one factor changes at a time:
 
-Expected results:
-- Carlito removes the identifier and date breaks.
-- `en-US` tagging removes the ordinary-word breaks, if F2 holds.
+| Variant | Carlito | English run language | C2 layout properties (`tblHeader`, `cantSplit`, keep-together closing) | Isolates |
+| --- | --- | --- | --- | --- |
+| a | — | — | — | Fidelity baseline: must reproduce the preserved PDFs |
+| b | ✓ | — | — | C1 alone |
+| c | — | ✓ | — | C3 alone (F2) |
+| d | ✓ | ✓ | — | C1 + C3 |
+| e | best of b/d | best of b/d | ✓ | C2 technique ceiling on page boundaries |
 
-V0 decides whether C3 is included.
+**Inputs** (copies; hashes recorded):
+1. The preserved Round 1, Sonnet (Arm A) and Opus (Arm B) DOCX outputs.
+2. The blank SIM-WREN template.
+3. Held-out blank templates: sim-kestrel Monitoring Visit Report V2.1 (12 tables) and Follow-up Letter V2.1 (Calibri, `ko-KR`).
+4. `en-US` regression controls: the sim-orchard template, `evals/document-production/site-visit-follow-up-template.docx`, and the filled sim-alder `ALD-310_Site22_RMV-03_Report_DRAFT.docx`.
+
+**Measures:**
+- `fc-match Calibri` and the embedded fonts;
+- page count;
+- mid-token breaks by class;
+- rows split across pages;
+- header row repeated on continuation pages;
+- final-page contents (closing isolated or not);
+- `verify-docx.py` hard checks on variant e.
+
+**Decision gates:**
+- **G0, fidelity.** Variant a reproduces NanumMyeongjo and the preserved break counts (21/25/23, ±2). If not, the local renderer isn't representative: stop and use option B or a candidate-image build.
+- **G1, C1.** Variant b leaves 0 identifier and date breaks in the three outputs. The `en-US` controls show no layout change beyond Calibri-metric effects, each explained.
+- **G2, C3.** C3 is included only if c or d removes the ordinary-word breaks that b leaves. If b alone removes them, or nothing does, drop C3 and record the remainder as a LibreOffice limitation.
+- **G3, C2 technique.** In variant e:
+  - headers repeat on continuation pages;
+  - no short row splits;
+  - the closing stays with body text;
+  - no `verify-docx` hard failure;
+  - no change to widths, styles or section order (OOXML diff).
+
+**Cost:** $0 in model spend, no company-test use with option A, and local compute only. It needs network access for the font package.
 
 **V1, after implementing; no model.** No paid run until this passes:
 - `npm run test:unit` and the existing Writer and setup tests, plus a test pinning the new `RUN_CONVENTIONS` lines.
 - `npm run image:prepare`: Skills digests unchanged, `apt.txt` contains the new package.
 - Local render of the preserved Round 1, Sonnet and Opus DOCX files with the new image: break counts and page counts against the current 21/25/23 breaks and 3 pages.
+- **C1-only counterfactual:** the Arm A DOCX re-rendered with the candidate image. That is the render improvement with **no** Writer change, so in V2 the Writer's further gain beyond it is attributable to C2 behaviour. This avoids a separate paid "C1 only" run.
 - `verify-docx.py` on a copy given `tblHeader` and `cantSplit`: no new hard failure.
 
 **V2, paid, Sonnet only, company-test.** Two Writer runs, each authorized separately, under the existing temporary `product-live` preset, $4.00 per run, 30 turns, no retries:
@@ -171,6 +208,14 @@ V0 decides whether C3 is included.
 | --- | --- | --- | --- |
 | V2a, SIM-WREN | The verified `writer-cmp-1` prepared inputs and instructions, unchanged | Arm A (Sonnet): $0.348, 10 messages, 25 mid-token breaks, no repair, 38/44 | Breaks and pages (render-breaks); `tblHeader`, `cantSplit` and `keepNext` present (OOXML scan); loop compliance from the trace (`writer-cmp-behaviour.mjs`: views after the last change, rounds ≤ 2); cost, turns, time; `verify-docx` hard checks; owner score on the 44-point rubric, with the four dimensions recorded separately |
 | V2b, held-out | sim-kestrel `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx` (12 tables, Calibri and `ko-KR` default) with its existing sources and an owner-written brief; inputs prepared and hashed as for SIM-WREN | No previous Writer baseline for this template: the comparison is against its own first render in the trace, and its `verify-docx` results | Same, plus no change to fixed widths, styles or section order (OOXML diff against the template) |
+
+**Isolating C2 in V2.** Compare V2a with the C1-only counterfactual (V1), not only with Arm A. From the trace (`writer-cmp-behaviour.mjs`):
+- the repair rounds (≤ 2);
+- pages viewed after the last change;
+- the layout properties present in the output;
+- no content shortened to fit (owner check).
+
+**Expected V2 cost:** about $0.35–0.60 per run. The baseline is $0.348, and re-render rounds add turns. The reservation is $4.00 per run and $8.00 for both runs.
 
 **Regression control, no model:** a local render of the sim-orchard template (theme fonts, `en-US`) before and after C1 should be unchanged, apart from Calibri metrics if its theme resolves to Calibri.
 
