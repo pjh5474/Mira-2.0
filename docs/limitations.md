@@ -75,9 +75,10 @@ Stage A accepted on developer verification only ([ADR-71](decisions/adr-071-prod
 - **Raw wording:** required-content bases appear as codes (`to_resolve_from_sources`) on the draft page and in the execution conditions row; the lock reason, the draft notice and Writer limitations are English server text; Writer drafts are titled `Draft: <file name>`. In the new Conversation Workspace the bases and the lock reason are in user wording (the server text stays available as detail); the retired legacy page showed the codes; in the new Document & Review Workspace bases, Writer status and document checks are in user wording, while Writer limitations remain English server text, still to be handled in the presentation layer (`frontend/src/lib/presentation.ts`) during migration, keeping the server text as detail.
 - **Not verified:** the full Worker under `wrangler dev` or any Cloudflare runtime with the assets binding; Access path coverage of `/app-next/*`.
 
-## Continuous pilot and test environment (ADR-77, implemented locally 2026-12-08)
+## Continuous pilot and test environment (ADR-77; released as `v2.0.0-pilot.1`, 2026-12-08)
 
-- Not deployed. `company-test` cannot be deployed until the owner supplies its Access AUD; its R2 bucket, gateway and secrets do not exist yet.
+- Deployed: Production `company-dev` in continuous `product-pilot` (`b2d6e17e`); `company-test` in Echo (`7f7a2700`). The first bullet of the earlier local-only state no longer applies.
+- The operator API cannot show Product Writer costs; the acceptance Writer cost on `company-test` and the Round 1 Writer cost are visible only to the owner and are not recorded.
 - The pilot envelope is environment-wide, not per organization; it is correct only while one organization uses the environment. Rotation is manual; an unrotated envelope runs until its cap is spent.
 - One unreconciled Think row in the envelope blocks Think for the whole environment until an operator reconciles it.
 - The Writer has no Mira-side organization-wide ceiling; the gateway spend limit (eventually consistent, not a hard cap) and the prepaid balance with auto top-up off are the organization-level bounds.

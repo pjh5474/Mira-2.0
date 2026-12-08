@@ -11,9 +11,18 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
+### Writer comparison prepared; infrastructure milestone closed (2026-12-08)
+
+**Next session starts here.** The owner accepted `v2.0.0-pilot.1` and the separation milestone. `b903c45` is pushed (`origin/develop`); `main` and tag `v2.0.0-pilot.1` are unchanged. Production stays in `product-pilot`; `company-test` stays in Echo. The remaining operational limitations are in [limitations](limitations.md#continuous-pilot-and-test-environment-adr-77-released-as-v200-pilot1-2026-12-08); no further stabilization cycle.
+
+The Claude Sonnet 5.5 versus Claude Opus 5.5 Writer-only comparison is **prepared, not run**. [Preparation record](experiments/writer-model-comparison-preparation.md)
+- **Verdict.** Inputs are reproducible exactly through an owner read-only export of the Round 1 proposal. The Writer path (wrapper, conventions, image, CLI, Skills) is unchanged since `f4b7598`. The run uses the existing Studio `custom-document-task` route on `company-test`, which differs from Round 1 only in the `BRIEF.md` role annotations. Both arms get identical conditions.
+- **Budget proposed.** $4.00 per run and per arm, $8.00 total Writer; test gateway limit $25 for the window.
+- **Next:** owner actions §6 of the record, starting with the Round 1 proposal export. No paid call, deployment or skill change is authorized.
+
 ### Release `v2.0.0-pilot.1`: continuous Product pilot live on `company-dev` (2026-12-08)
 
-**Next session starts here.** The infrastructure separation is complete. [Release record](deployment-checklist.md#d11-implementation-record-local-develop-2026-12-08)
+The infrastructure separation is complete. [Release record](deployment-checklist.md#d11-implementation-record-local-develop-2026-12-08)
 
 - **Production (`mira-company-dev`):** version `b2d6e17e` from `main` = tag `v2.0.0-pilot.1` = `32c1cc5`, in `product-pilot`: Think GPT-6.2 Sol via Unified Billing (envelope `pilot-2026-12`, $60 cap, $2.00 per request, $4.00 per conversation), Claude Sonnet 5.5 Writer ($1.00 per run reservation, $6.00 shared conversation ceiling), explicit approval. Existing data and ledgers preserved (verified). Stays Live; do not return it to Echo without a reason. Owner-reported: gateway limits $60 total and $40 Writer, auto top-up off.
 - **Test (`mira-company-test`):** `7f7a2700` in Echo with the TEST indicator, available for development and evaluation. Its own `pilot-2026-12` envelope holds the acceptance Think row ($0.036641). The acceptance Writer cost was not measured.
