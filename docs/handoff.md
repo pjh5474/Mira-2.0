@@ -11,6 +11,17 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
+### Release `v2.0.0-pilot.1`: continuous Product pilot live on `company-dev` (2026-12-08)
+
+**Next session starts here.** The infrastructure separation is complete. [Release record](deployment-checklist.md#d11-implementation-record-local-develop-2026-12-08)
+
+- **Production (`mira-company-dev`):** version `b2d6e17e` from `main` = tag `v2.0.0-pilot.1` = `32c1cc5`, in `product-pilot`: Think GPT-6.2 Sol via Unified Billing (envelope `pilot-2026-12`, $60 cap, $2.00 per request, $4.00 per conversation), Claude Sonnet 5.5 Writer ($1.00 per run reservation, $6.00 shared conversation ceiling), explicit approval. Existing data and ledgers preserved (verified). Stays Live; do not return it to Echo without a reason. Owner-reported: gateway limits $60 total and $40 Writer, auto top-up off.
+- **Test (`mira-company-test`):** `7f7a2700` in Echo with the TEST indicator, available for development and evaluation. Its own `pilot-2026-12` envelope holds the acceptance Think row ($0.036641). The acceptance Writer cost was not measured.
+- **Branches:** `main` = `develop` = `32c1cc5` (pushed); later documentation commits on `develop` are local until pushed with approval.
+- **Release workflow from now on:** develop and test on `develop` / `company-test` → owner-approved fast-forward of `main` and a `v2.0.0-pilot.N` tag → `mode.mjs product-pilot` on `company-dev`. Rotate the envelope manually at the month change (`pilot-2027-01`).
+- **Limitations:** envelope is environment-wide (one organization); Writer spend has no Mira organization-wide ceiling beyond gateway limits (eventually consistent); the operator API cannot show Product Writer costs; `test:e1-preservation` and `verify:e1-evidence` fail on this Windows checkout (line endings; committed bytes match); real clinical data not approved.
+- **Next task (not yet authorized to execute):** prepare the controlled **Claude Sonnet 5.5 versus Claude Opus 5.5 Writer-only comparison** on the original SIM-WREN production inputs, preserved unchanged. Before it, audit skills and prompts without modifying them. No specialists, no skill changes, no Production Writer switch, no comparison run yet.
+
 ### Production/test separation implemented locally on `develop` (2026-12-08, paused before any cloud change)
 
 **Update (2026-12-08, later): `company-test` live acceptance passed; back in Echo.** `product-pilot` (Sol via Unified Billing, Sonnet 5.5 Writer, `pilot-2026-12` at $15) was activated on `company-test`, the owner ran one synthetic Think request and one approved Writer execution in the browser (draft generated, previewed, downloaded), Think settled at **$0.036641** in the pilot envelope, a release redeploy kept the envelope byte-identical, and `company-test` is back in Echo (`7f7a2700`) with nothing active or unreconciled. The Writer's exact cost is visible only to the owner (Usage screen) and is not yet recorded. `company-dev` untouched; `main` not promoted. Next: owner decision on release (promote `develop` to `main`, tag `v2.0.0-pilot.1`) and Production activation after applying the Production gateway limits. [Live acceptance record](deployment-checklist.md#d11-implementation-record-local-develop-2026-12-08)
