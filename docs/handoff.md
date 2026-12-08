@@ -31,7 +31,13 @@ This section is the starting point for the next session. On 2026-12-07 the owner
   - C3 (`en-US` run language): confirmed as the cause of the ordinary-word breaks and removes all of them; adopt only together with C1.
   - Layout: adopt repeating headers and closing keep; reject blanket `cantSplit` (it pushes the closing onto a near-empty page).
   - Date splits after a hyphen remain, so the repair loop is still needed.
-- **Next:** owner decision on the recommended scope (§5 of the results). No implementation, image rebuild, deployment or V2 run is authorized.
+- **V0 accepted; implementation and V1 done locally (2026-12-08): [V1 results](experiments/docx-quality-v1-results.md).**
+  - Commit `5dbaa8f`: Carlito in `APT` plus a build probe; `RUN_CONVENTIONS` gains English run language, header repeat and closing keep (no blanket `cantSplit`), and a bounded repair loop (at most two rounds, never shorten clinical content).
+  - Candidate images `mira-agent-writer:5dbaa8f` and `mira-agent-judge:5dbaa8f` exist locally only. The Skills digests are unchanged. The only other package drift is OpenSSL 3.5.9 → 3.5.10.
+  - V1 renders reproduce V0's Carlito results line for line. The final combination keeps all three letters at 2 pages with the closing on the body's page. 2–4 date breaks after a hyphen remain.
+  - The conventions reach the CLI verbatim, checked with a local stub capture. The Judge renders identically and stays isolated.
+  - `test:e1-preservation` fails, pre-existing: the local E1 raw files were rewritten with CRLF on 2026-12-04, and their content is intact apart from CR.
+- **Next:** owner approval for V2 (push and bind the candidate images on company-test, Echo checks, one paid Sonnet run; plan in V1 §7). No push, deployment or paid run is authorized.
 - **Future work item recorded (Think Intelligence milestone, not implemented):** [interactive clarification and pre-production readiness](research/interactive-clarification-pre-production-readiness.md). It extends `requiredContent`, the proposal digest and the execution contract rather than adding an interview framework. It lists seven constraints in today's flow, notably:
   - Product Think sees only the last answered exchange;
   - a `specified` value requires a source citation, so a user-provided value has no provenance class;

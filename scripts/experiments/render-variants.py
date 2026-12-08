@@ -14,6 +14,11 @@
 #           1200 characters marked w:cantSplit; the last body paragraph before a closing valediction and the closing paragraphs (except
 #           the last) marked w:keepNext + w:keepLines. Nothing else changes.
 #   lang+layout  both
+#   final   the combination adopted after V0 (C3 + C2 layout): lang + repeating header + closing keep, WITHOUT cantSplit
+#
+# V1:     python render-variants.py --v1 --writer-image <candidate writer> --judge-image <candidate judge> [--out runs/docx-quality/v1/renders]
+#         Renders the same copies in the candidate images as built (no install): writer image variants none, lang, final;
+#         judge image variant none (the Judge's renderer after the shared environment change).
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, zipfile
 
 INPUTS = [  # label, path, role
@@ -134,7 +139,8 @@ def t_parts(hdr, split, keep):
 PARTS = (True, True, True)  # which layout components t_layout applies: header repeat, no-split rows, keep-together closing
 TRANSFORMS = {"none": lambda x: x, "lang": t_lang, "layout": t_layout, "lang+layout": lambda x: t_layout(t_lang(x)),
               # each layout component alone (with the language fix), to attribute page-count effects
-              "lang+hdr": t_parts(True, False, False), "lang+split": t_parts(False, True, False), "lang+keep": t_parts(False, False, True)}
+              "lang+hdr": t_parts(True, False, False), "lang+split": t_parts(False, True, False), "lang+keep": t_parts(False, False, True),
+              "final": t_parts(True, False, True)}
 ALLOWED = [r"<w:tblHeader/>", r"<w:cantSplit/>", r"<w:keepNext/>", r"<w:keepLines/>", r"<w:trPr></w:trPr>", r"<w:pPr></w:pPr>", r"<w:rPr></w:rPr>"]
 
 def normalize(x):
@@ -169,7 +175,7 @@ def sh(cmd, **kw):
     r = subprocess.run(cmd, capture_output=True, text=True, **kw)
     return r.stdout.strip() + (("\n" + r.stderr.strip()) if r.returncode and r.stderr.strip() else "")
 
-def worker(env):
+def worker(env, variants=VARIANTS):
     sys.path.insert(0, "/repo/scripts/experiments")
     import importlib.util
     spec = importlib.util.spec_from_file_location("rb", "/repo/scripts/experiments/render-breaks.py")
@@ -186,7 +192,7 @@ def worker(env):
     results = {}
     for label, _, _ in INPUTS:
         orig = f"/out/inputs/{label}.docx"
-        for v in VARIANTS:
+        for v in variants:
             d = f"{root}/{label}/{v}"
             os.makedirs(d, exist_ok=True)
             docx = f"{d}/{label}.docx"
@@ -214,8 +220,9 @@ def sheets():
     from PIL import Image, ImageDraw
     for label, _, _ in INPUTS:
         rows = []
-        for env in ENVS:
-            for v in VARIANTS:
+        envs = [e for e in sorted(os.listdir("/out")) if os.path.exists(f"/out/{e}/environment.json")]
+        for env in envs:
+            for v in [v for v in TRANSFORMS if os.path.isdir(f"/out/{env}/{label}/{v}")]:
                 d = f"/out/{env}/{label}/{v}"
                 pages = sorted(f for f in os.listdir(d) if f.startswith("page") and f.endswith(".png")) if os.path.isdir(d) else []
                 rows.append((f"{env} / {v}", [Image.open(os.path.join(d, p)).convert("RGB") for p in pages]))
@@ -234,21 +241,41 @@ def sheets():
         sheet.save(f"/out/sheet-{label}.png")
 
 # ---------------------------------------------------------------- host
-def host(image, out, repo):
+def copy_inputs(out, repo, images):
     out = os.path.abspath(out)
     if os.path.exists(out):
-        sys.exit(f"STOP: {out} exists; V0 output is written once")
+        sys.exit(f"STOP: {out} exists; output is written once")
     os.makedirs(f"{out}/inputs")
     manifest = []
     for label, path, role in INPUTS:
         b = open(os.path.join(repo, path), "rb").read()
         open(f"{out}/inputs/{label}.docx", "wb").write(b)
         manifest.append({"label": label, "source": path, "role": role, "sha256": sha(b), "size": len(b)})
-    img = json.loads(subprocess.run(["docker", "image", "inspect", image], capture_output=True, text=True, check=True).stdout)[0]
-    json.dump({"image": {"id": img["Id"], "repoDigests": img.get("RepoDigests"), "created": img.get("Created")}, "inputs": manifest},
+    ids = {}
+    for name, image in images.items():
+        img = json.loads(subprocess.run(["docker", "image", "inspect", image], capture_output=True, text=True, check=True).stdout)[0]
+        ids[name] = {"ref": image, "id": img["Id"], "repoDigests": img.get("RepoDigests"), "created": img.get("Created")}
+    json.dump({"images" if len(ids) > 1 else "image": ids if len(ids) > 1 else next(iter(ids.values())), "inputs": manifest},
               open(f"{out}/inputs.json", "w"), indent=1)
-    base = ["docker", "run", "--rm", "--user", "root", "--entrypoint", "sh", "-e", "HOME=/tmp/home",
+    return out
+
+def docker_base(image, out, repo):
+    return ["docker", "run", "--rm", "--user", "root", "--entrypoint", "sh", "-e", "HOME=/tmp/home",
             "-v", f"{os.path.abspath(repo)}:/repo:ro", "-v", f"{out}:/out", image, "-c"]
+
+def host_v1(writer, judge, out, repo):
+    out = copy_inputs(out, repo, {"writer": writer, "judge": judge})
+    run = "mkdir -p /tmp/home && python3 /repo/scripts/experiments/render-variants.py --worker --env "
+    for env, image, variants in (("candidate-writer", writer, "none,lang,final"), ("candidate-judge", judge, "none")):
+        r = subprocess.run(docker_base(image, out, repo) + [run + env + " --variants " + variants], capture_output=True, text=True)
+        print(env, r.returncode, (r.stderr or "")[-600:])
+        if r.returncode:
+            sys.exit(f"STOP: worker {env} failed")
+    subprocess.run(docker_base(writer, out, repo) + ["python3 /repo/scripts/experiments/render-variants.py --sheets"], check=True)
+
+def host(image, out, repo):
+    out = copy_inputs(out, repo, {"image": image})
+    base = docker_base(image, out, repo)
     run = "mkdir -p /tmp/home && python3 /repo/scripts/experiments/render-variants.py --worker --env "
     install = ("apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-crosextra-carlito >/dev/null "
                "&& fc-cache -f >/dev/null && ")
@@ -263,9 +290,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--image"); ap.add_argument("--out", default="runs/docx-quality/v0"); ap.add_argument("--repo", default=".")
     ap.add_argument("--worker", action="store_true"); ap.add_argument("--env"); ap.add_argument("--sheets", action="store_true")
+    ap.add_argument("--variants"); ap.add_argument("--v1", action="store_true"); ap.add_argument("--writer-image"); ap.add_argument("--judge-image")
     a = ap.parse_args()
     if a.worker:
-        worker(a.env)
+        worker(a.env, a.variants.split(",") if a.variants else VARIANTS)
+    elif a.v1:
+        host_v1(a.writer_image, a.judge_image, a.out if a.out != "runs/docx-quality/v0" else "runs/docx-quality/v1/renders", a.repo)
     elif a.sheets:
         sheets()
     else:
