@@ -35,7 +35,7 @@ RUN useradd --create-home --uid 10001 --shell /bin/sh agent \
 # Build-time toolchain probe: a missing package, font, library or Skill fails the build, not a deployed run.
 RUN python3 -I -c "import docx, lxml, openpyxl, fitz, PIL, pypdf, pdfplumber, defusedxml, pdf2image" \
     && soffice --version && pdftoppm -v && pandoc --version >/dev/null && qpdf --version >/dev/null \
-    && fc-list | grep -qi nanum && fc-list | grep -qi "noto.*cjk" \
+    && fc-list | grep -qi nanum && fc-list | grep -qi "noto.*cjk" && fc-match Calibri | grep -qi carlito \
     && for s in docx pdf xlsx; do test -f "/home/agent/.claude/skills/$s/SKILL.md" || exit 1; done \
     && test "$(stat -c %u /home/agent/.claude/skills/docx)" = 10001
 # The SDK's bundled daemon is the entrypoint; it runs the CLI as the agent user, as on the managed route.

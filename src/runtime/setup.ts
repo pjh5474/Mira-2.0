@@ -21,8 +21,10 @@ export const PIP = [
   "pdf2image==1.17.0" // the pdf Skill's convert_pdf_to_images.py imports it (found missing by the 2026-11-27 Skills diagnostic)
 ];
 
+// fonts-crosextra-carlito: metric-compatible substitute for Calibri (its fontconfig alias maps Calibri to Carlito). Without it LibreOffice drew
+// Calibri text in Korean-tagged runs with NanumMyeongjo, splitting identifiers and adding pages (DOCX quality V0; Debian trixie 20230309-2).
 export const APT = ["python3", "python3-pip", "git", "ca-certificates", "libreoffice-writer", "libreoffice-calc", "poppler-utils", "pandoc", "qpdf",
-  "fonts-nanum", "fonts-noto-cjk", "fontconfig"];
+  "fonts-nanum", "fonts-noto-cjk", "fonts-crosextra-carlito", "fontconfig"];
 export const DOCX_NPM = "9.16.1";
 /** The Claude Code CLI version, pinned explicitly (the SDK preset's default at agents@0.34.1, so the runtime setup key is unchanged). */
 export const CLAUDE_CODE_VERSION = "2.1.289";
@@ -104,9 +106,10 @@ export const RUN_CONVENTIONS = [
   "Never send, sign or submit anything. Keep tool output concise (pipe long listings through head).",
   "Keep apart, in every field and sentence you write: a decision, a planned action, a completed action, and a verified outcome. Never word a field so it reads stronger than its source (a recorded decision to report is not a report that was made).",
   "Institutional templates: preserve their structure; do not add banners, headers, sections or decoration; put review status and submission readiness in the review deliverables unless the template itself has a suitable field; leave signature, seal, signing-date and institution-only fields untouched.",
-  "DOCX Korean text: keep the template's fonts and layout. For newly written Korean text, use the intended Korean typeface in the East Asian run font (w:rFonts w:eastAsia). Use Malgun Gothic as the fallback after honoring the template and any user-specified Korean face. Check that an East Asian theme attribute on the same run does not override the explicit face. Keep the Latin font for English, including in mixed-language paragraphs and tables.",
+  "DOCX Korean and mixed-language text: keep the template's fonts and layout. For newly written Korean text, use the intended Korean typeface in the East Asian run font (w:rFonts w:eastAsia). Use Malgun Gothic as the fallback after honoring the template and any user-specified Korean face. Check that an East Asian theme attribute on the same run does not override the explicit face. Keep the Latin font for English, including in mixed-language paragraphs and tables. When you write new English text into runs whose language is not English (for example a template whose default language is ko-KR), set the Latin language of those runs to English (w:lang w:val=\"en-US\") and keep their East Asian language (w:eastAsia); otherwise the renderer breaks English words and identifiers between letters. Do not retag existing text you did not write.",
   "Institutional forms have fixed page capacity: keep each field as short as accuracy allows and put long evidence in the review deliverable, so the form's pagination stays as designed.",
-  "Render and inspect EVERY page of every deliverable and validate the real target format (use the docx Skill's validation for DOCX). A LibreOffice render does not prove the layout in Word; say so in your reply."
+  "DOCX tables and page flow, when you fill a template or create a document (not when a task Skill limits you to specified changes): mark a genuine header row (the row naming a multi-row table's columns) to repeat on continuation pages (w:tblHeader), and keep the closing (valediction, signature block, cc) on the same page as the final body paragraph where practical (w:keepNext, w:keepLines). Do not make table rows unsplittable as a rule; judge row splits and page breaks on the rendered pages. Never change the template's column widths, styles or section order.",
+  "Before you finish, render each complete deliverable, inspect EVERY rendered page, and validate the real target format (use the docx Skill's validation for DOCX). Repair actionable defects you find (for example an identifier, date or word split across lines, a header row not repeated, a closing alone on a page, a needless near-empty page) when the fix is safe and within your task's limits; then re-render and inspect the final pages again. At most two repair rounds. Never shorten, delete or reword clinical content to improve layout: if a defect cannot be safely corrected, keep the content and report the limitation. A LibreOffice render does not prove the layout in Word; say so in your reply."
 ].join("\n");
 
 /**
