@@ -57,7 +57,7 @@ const bundle = JSON.parse(bundleBytes.toString("utf8"));
 const conv = bundle.conversation;
 const proposals = conv?.proposals ?? [];
 const pid = opt("--proposal");
-const succeeded = proposals.filter((p) => p.state === "succeeded");
+const succeeded = proposals.filter((p) => p.state === "completed");
 const P = pid ? proposals.find((p) => (p.proposalId ?? p.runId) === pid) : succeeded.length === 1 ? succeeded[0] : null;
 if (!P) { console.error(`select the proposal with --proposal (${proposals.map((p) => `${p.proposalId ?? p.runId}:${p.state}`).join(", ")})`); process.exit(2); }
 const proposalId = P.proposalId ?? P.runId;
@@ -66,7 +66,7 @@ const proposalId = P.proposalId ?? P.runId;
 const ADDED = new Set(["sha256", "productionRunId", "started", "state", "retryable", "cancellable", "draft", "execution"]);
 const content = Object.fromEntries(Object.entries(P).filter(([k]) => !ADDED.has(k)));
 check("proposal digest recomputes from the export (export unmodified)", sha(JSON.stringify(content)) === P.sha256, P.sha256);
-check("proposal state succeeded with a Writer run", P.state === "succeeded" && !!P.productionRunId, `${P.state} ${P.productionRunId}`);
+check("proposal state completed with a Writer run", P.state === "completed" && !!P.productionRunId, `${P.state} ${P.productionRunId}`);
 
 // ---- 2. staged sources: the proposal's own files, matched to the committed originals by digest
 const committed = new Map(readdirSync(SOURCES).map((n) => [sha(readFileSync(join(SOURCES, n))), n]));
@@ -113,9 +113,14 @@ const traceRecords = traceFiles.flatMap((f) => readFileSync(f, "utf8").split("\n
 const blocks = (r) => (Array.isArray(r?.message?.content) ? r.message.content : []);
 const textOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((x) => (typeof x === "string" ? x : x?.text ?? "")).join("") : "");
 const briefRead = (() => {
-  const ids = new Set(traceRecords.flatMap((r) => blocks(r).filter((b) => b.type === "tool_use" && b.name === "Read" && /\/BRIEF\.md$/.test(b.input?.file_path ?? "")).map((b) => b.id)));
-  for (const r of traceRecords) for (const b of blocks(r)) if (b.type === "tool_result" && ids.has(b.tool_use_id)) {
-    return textOf(b.content).split("\n").map((l) => l.replace(/^\s*\d+[\t→]/, "")).join("\n");
+  // Read tool (numbered lines) or a Bash `cat …/BRIEF.md` (raw text after any earlier command output, from the "# Run " header).
+  const reads = new Map(traceRecords.flatMap((r) => blocks(r).filter((b) => b.type === "tool_use" &&
+    ((b.name === "Read" && /\/BRIEF\.md$/.test(b.input?.file_path ?? "")) || (b.name === "Bash" && /\bcat\b[^;|&]*BRIEF\.md/.test(b.input?.command ?? "")))).map((b) => [b.id, b.name])));
+  for (const r of traceRecords) for (const b of blocks(r)) if (b.type === "tool_result" && reads.has(b.tool_use_id)) {
+    const text = textOf(b.content);
+    if (reads.get(b.tool_use_id) === "Read") return text.split("\n").map((l) => l.replace(/^\s*\d+[\t→]/, "")).join("\n");
+    const at = text.indexOf("# Run ");
+    if (at >= 0) return text.slice(at);
   }
   return null;
 })();

@@ -21,6 +21,8 @@ Evidence is in `runs/sim-wren/eval-1/` (git-ignored). [Hashes](sim-wren-eval-1-e
 
 ### 1.2 Owner-provided Product evidence still to be recorded
 
+**Update (2026-12-08).** The following are now recorded in the [Writer comparison readiness report](writer-model-comparison-preparation.md#87-final-readiness-report-2026-12-08), from the owner's read-only export and the authorized read of the Writer session trace (hashes in [`sim-wren-eval-1-trace.sha256`](sim-wren-eval-1-trace.sha256)): the proposal and draft identifiers, the Writer run ID (`55b71459-…`, as predicted), the staged sources, the Writer's duration and settled cost ($0.370294), its turns and termination, and its Skill and rendering history. Still not recorded: the Think durations and source trail, interventions, the automatic assessment export and formal scoring. The text below is kept as written.
+
 The operator routes do not expose tenant Product cases by design (the PF-06 metadata-only boundary). The following items are visible only in the owner's signed-in Product view. They had not been supplied to this session and are **not recorded**. Nothing here is inferred.
 
 - Conversation, proposal, Writer run, draft document and draft version identifiers. Under the deterministic publication rule seen in `echo-smoke-2`, the Writer run may share the Think run's UUID. That remains unconfirmed until the owner's view confirms it.

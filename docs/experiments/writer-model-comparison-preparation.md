@@ -242,11 +242,102 @@ Effort is recorded as observed in the trace, or as "model default; not observed"
 | Writer image, Skills digest, wrapper code, Writer conventions | **Verified** (offline, 2026-12-08) |
 | 12 SIM-WREN originals | **Verified** (12 of 12) |
 | Reconstruction and arm tooling | **Implemented and tested on synthetic data** |
-| Owner export (§8.2) | **Blocker:** awaiting the owner |
-| Production trace read (§8.3) | **Blocker:** awaiting authorization. Without it the turn-cap rule, the label check and Round 1 run metadata are unavailable. |
+| Owner export (§8.2) | Received; see §8.7 |
+| Production trace read (§8.3) | Authorized and done; see §8.7 |
 | Eight-source, request, binding and instruction verification | Pending the export |
 | Turn cap | 30 unless the trace shows more than 20 turns |
 | Gateway headroom | The owner confirms on the dashboard |
 | Deployment and paid execution | Not authorized |
 
 The final readiness report follows the reconstruction run.
+
+### 8.7 Final readiness report (2026-12-08)
+
+**The inputs are verified; the comparison is ready to run, pending the owner's gateway headroom confirmation and the deployment and paid-execution authorizations.** Nothing has been deployed, no model setting was changed, and no paid call or Think or Judge call was made. Production was not changed: the only Production access was the authorized read of one trace object. The sealed key was not accessed.
+
+**Evidence recovered.** Both files are git-ignored and read-only; hashes are in [`sim-wren-eval-1-trace.sha256`](sim-wren-eval-1-trace.sha256).
+- **Owner export** (identity B, 2026-12-08 05:03 UTC): `runs/sim-wren/eval-1/owner/wren-eval-1-export.json`, SHA-256 `838f7fd0…81c53f`.
+- **Production trace read** (authorized): exactly `mira-files-company-dev/runs/55b71459-55fa-453b-a3f7-8a705c9186ce/trace/session-0.jsonl`, 749,929 bytes, SHA-256 `561c4e52…9f35`. `session-1` does not exist, so the read stopped there. Nothing else was listed, read, written or deleted.
+
+**Digest verification.** `writer-cmp-reconstruct.mjs`: **58 of 58 checks passed**, `ready: true`. Prepared files are hashed in [`writer-cmp-1-prepared.sha256`](writer-cmp-1-prepared.sha256).
+
+| Item | Result | Independent evidence |
+| --- | --- | --- |
+| Proposal `think-55b71459-55fa-453b-a3f7-8a705c9186ce` | Its digest `27fb0b56…a7f26d` recomputes from the exported content, so the export is unmodified | Stored proposal digest |
+| Original user request (`request.md`, 108 bytes) | Reconstructs to `0ed64c21…129223` | Proposal's pinned request digest |
+| Approved production instructions (965 characters) and required-content contract (7 items, no rationale) | Covered by the proposal digest | Proposal digest |
+| Eight staged sources: names, versions, roles, digests | Each byte-identical to a committed original. None is restricted; Site 02 and the unrelated documents are excluded | Proposal digests; trace `BRIEF.md` digest prefixes |
+| Role labels | All 8 reconstructed from the registry export equal the labels in the trace `BRIEF.md` | Trace |
+| Template binding | `TPL-MON-007-02_Follow-up-letter-template.docx` (`9fc165fe…`) bound to `WRN-204_Site01_IMV3_Follow-up-letter_DRAFT.docx`, declared | Proposal digest |
+| Wrapper instructions (version `2026-12-04.2`, 9,250 characters, SHA-256 `eaac82ee…c1411`) | **Byte-exact** match with the instruction section of the `BRIEF.md` the Round 1 Writer read (`cat` in its first Bash call): 19 of 19 lines | Trace |
+| Writer image and Skills | Image `…63ebfba7…3dda90` is identical for company-dev and company-test. The Writer Skills digest `7b9f1cfc…21806` recomputed from the code equals the digest declared in both. The trace shows CLI `2.1.289` | Code, `wrangler.jsonc`, trace |
+
+**Round 1 Writer run** (from the trace, the ledger and the CLI's own cost record):
+
+| | Value |
+| --- | --- |
+| Run ID | `55b71459-55fa-453b-a3f7-8a705c9186ce`. This confirms the deterministic publication rule: the Writer run shares the Think run's UUID |
+| Model | `claude-sonnet-5-5` (every message). Effort is **not observed**: no effort is recorded in the trace, so it is the model default (API documentation: `high`) |
+| Turns | **11 model messages**; the cap was 30 |
+| Duration | 103.7 s session (`cost-state.totalDuration`): 97.6 s API time, 5.1 s tool time. Trace span 10:01:02.8 to 10:02:45.8 UTC |
+| Settled cost | **$0.370294** (case ledger; Mira's estimate at the 1-hour cache-write rate). Claude Code's own estimate is $0.3252681. Provider billing is not visible here |
+| Tokens | 24 input, 13,536 output (3,551 of them thinking), 313,138 cache read, 50,893 cache write |
+| Termination | `end_turn`; the run completed and the draft was published (`d-6c4197c0…`, version `v-4f53c641…`) |
+| Skill activation | `custom-document-task`, then `docx` (both at 10:01:06). `monitoring-follow-up` was not invoked |
+| Tools | 8 Bash, 2 Skill, 3 Read (all 3 were rendered page images) |
+| Source inspection | Bash: `request.md`, the template, the IMV 3 and IMV 2 DOCX files, and the other inputs; both protocols via `pdftotext` |
+| Rendering history | The Writer filled the template by editing its XML with Python, validated it, rendered it with LibreOffice to 3 pages and viewed all three (10:02:07–08). It then repaired two name references with `sed`, re-validated and re-converted, **but did not view the pages again**. Its final note says the LibreOffice render does not prove the Word layout |
+
+**Execution contract: what cannot be independently recovered.** The approval record's `contractSha256` is not accessible through any authorized route (§8.1). The reconstructed contract digest `1609d8b0…6ef2f7` is therefore **not verified**, and **exact reproduction of the whole historical contract is not claimed**. Field by field:
+- **Verified independently:**
+  - proposal ID and digest, output, retry (none: the run ID is the deterministic first attempt);
+  - inputs, roles, origins and template;
+  - required content;
+  - instructions version and digest (byte-exact against the trace);
+  - model (trace).
+- **Recorded at the time, not observed in the run:** runtime, paid execution, policy, turn cap 30, `lean` tools, limits ($1.00 per run, $6.00 per case), prebuilt images. These come from the deployment status read during Round 1 (Round 1 §1.1).
+- **Derived from configuration and code, not verifiable:**
+  - `disallowedTools` (from `LEAN_DISALLOWED_TOOLS`);
+  - `reservationUsd` 1.00 (inferred: min(per-run, remaining case budget));
+  - `runDeadlineMs` 1,800,000;
+  - the exact `image` reference string (its digest matches; the registry prefix comes from `wrangler.jsonc`).
+
+**Exact input inventory for both arms.** Nine files, staged in this order, and nothing else:
+1. `TPL-MON-007-02_Follow-up-letter-template.docx` (template)
+2. `CS-MON-007_v4.0_Monitoring-visit-follow-up.pdf`
+3. `WRN-204_Monitoring-Plan_v1.1.pdf`
+4. `WRN-204_Site01_IMV3_CRA-visit-notes_2026-12-03.docx`
+5. `WRN-204_Site01_IMV2_Follow-up-letter_2026-09-04.docx`
+6. `WRN-204_Site01_Action-item-tracker.xlsx`
+7. `WRN-204_Protocol_v2.0_Amendment1_2025-09-20.pdf`
+8. `WRN-204_Protocol_v3.0_Amendment2_2026-08-28.pdf`
+9. `request.md`
+
+The instructions are `instructions.txt`. Digests are in [`writer-cmp-1-prepared.sha256`](writer-cmp-1-prepared.sha256).
+
+**Material differences from Round 1** (the same for both arms):
+1. **`BRIEF.md` role suffixes.** Product listed every file with its label; Studio labels only the template. The instruction section, including the authoritative inventory with every label and origin, is byte-identical.
+2. **Route.** Studio, not Product. There is no Product approval contract, draft publication or Content Assessment. The output is checked by Studio's inferred single-template plan, and the instructions name the same output file.
+3. **Run ID and paths** differ.
+4. **Budget.** $4.00 per run and per case, against Round 1's $1.00 per run and $6.00 per case. Round 1 used about $0.37, well inside both.
+5. **Environment.** `company-test` instead of `company-dev`: the same image, Skills, CLI and Writer code, but a different gateway.
+
+**Identical conditions for both arms.**
+- Same as each other: the image, Skills, wrapper instructions and inputs.
+- Same as Round 1: CLI `2.1.289`, `lean` tools (the same disallowed list), 30-minute deadline, LibreOffice rendering inside the image, `CLAUDE_CODE_MAX_RETRIES=0`, and no automatic retry.
+- Only `MIRA_MODEL` differs between the arms, and with it each model's default effort.
+
+**Final recommended turn cap: 30.** Round 1 used 11 turns, so the 60-turn proposal does not apply.
+
+**Budget and commands** (proposed; §8.5, unchanged):
+- **Writer:** $4.00 per arm, $8.00 combined.
+- **Think:** the temporary Luna preset (`--cap-usd 0.30`) exists only because `product-live` requires a Think configuration. No Think inference: the arms use the Studio route, and no Product message is sent during the window.
+- **Gateway:** the $15 test limit holds the $8.00 maximum if the unmeasured acceptance Writer run cost less than about $6.9. Round 1's comparable run cost about $0.37, so an acceptance run should be far below that.
+
+**Remaining blockers.**
+1. The owner confirms on the dashboard the test gateway spend so far and the Unified Billing balance (at least $8.00 free).
+2. Authorization of the `company-test` `product-live` deployment and of the temporary `MIRA_MODEL` change for Arm B.
+3. Authorization of paid execution for Arm A, then Arm B (`writer-cmp-arm.mjs --confirm-paid`).
+4. Authorization of the return to Echo and the configuration restore.
+
+Production stays in `product-pilot` throughout.
