@@ -7,6 +7,7 @@
 //   without --confirm-paid: creates the case, uploads and verifies the inputs, and stops before the run (no model call, no cost).
 //   --out <dir> --title <text>: a later, separately authorized run of the same inputs (e.g. DOCX quality V2-A) into its own evidence
 //   directory; the historical arm directories (runs/sim-wren/writer-cmp-1/arm-A|B) are refused as --out.
+//   --prepared <dir> --expect-uploads <n> --expect-turns <n>: another verified plan (e.g. docx-v2b-prepare.mjs) under its own authorized limits.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -29,7 +30,9 @@ const plan = JSON.parse(readFileSync(join(prepared, "plan.json"), "utf8"));
 const instructions = readFileSync(plan.run.instructionsFile, "utf8");
 if (sha(instructions) !== plan.run.instructionsSha256) fail("instructions.txt changed since verification");
 for (const u of plan.uploads) if (sha(readFileSync(u.file)) !== u.sha256) fail(`input changed since verification: ${u.name}`);
-if (plan.uploads.length !== 9) fail(`expected 8 approved sources + request.md, found ${plan.uploads.length}`);
+// --expect-uploads <n>: another prepared plan (e.g. DOCX quality V2-B, 8 inputs); default 9 = writer-cmp-1 (8 approved sources + request.md).
+const expectUploads = Number(opt("--expect-uploads") ?? 9);
+if (plan.uploads.length !== expectUploads) fail(`expected ${expectUploads} prepared inputs, found ${plan.uploads.length}`);
 
 const token = readFileSync(tokenPaths(T, homedir()).studio, "utf8").trim();
 const call = async (method, path, body, raw, headers = {}) => {

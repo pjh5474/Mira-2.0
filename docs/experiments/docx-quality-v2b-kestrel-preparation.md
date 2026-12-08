@@ -12,7 +12,7 @@ V2-A tested a short letter on the template the guidance was developed against. V
 
 - the sim-kestrel Monitoring Visit Report V2.1 (`T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`, SHA-256 `2f120630…c956ff`, listed in [sim-kestrel-fixtures.sha256](sim-kestrel-fixtures.sha256));
 - Calibri with a `ko-KR` default language;
-- about 12 tables, including nested ones;
+- 12 tables (none nested; corrected 2026-12-08);
 - Word content-control checkboxes, example values and guidance text;
 - 4 pages blank.
 
@@ -60,7 +60,7 @@ It asks:
 
 ## 4. Baselines (no earlier Writer output exists for this template)
 
-1. **The blank template** rendered in the candidate image (V1 `candidate-writer/kestrel-mvr/none`): 4 pages, with a pre-existing nearly empty page 2 caused by an empty nested-table row.
+1. **The blank template** rendered in the candidate image (V1 `candidate-writer/kestrel-mvr/none`): 4 pages, with a pre-existing empty page 2 (fill 0.00). Correction (2026-12-08): the template has no nested tables (12 body-level tables). The cause is the template's own empty paragraph with an explicit page break after the ICF table: page 1 fills exactly, so that paragraph lands on page 2 and the break pushes section 4 to page 3. The V0 record's "empty row of a nested table" explanation was wrong.
 2. **The Writer's own first render**, from the trace, against its final render, to show what the repair loop changed.
 3. **The template's OOXML structure**, for the fidelity diff.
 

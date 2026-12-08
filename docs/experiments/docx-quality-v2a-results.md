@@ -232,3 +232,26 @@ Still required for this milestone. Its conditions and acceptance criteria are pr
 
 - **Hashes:** [docx-quality-v2a-evidence.sha256](docx-quality-v2a-evidence.sha256), covering `runs/sim-wren/docx-quality-v2a/` and `runs/docx-quality/v2a/`.
 - **The latter holds** the deployment logs, the Echo acceptance JSON and diagnostics, the local render comparison and the evaluation outputs.
+
+## 11. Owner acceptance (2026-12-08)
+
+V2-A is accepted as a successful rendering and document-layout improvement, **with partial compliance with the Writer completion guidance**.
+
+**Compliance:**
+- **Not met:** re-rendering after the final edit, and reporting residual defects (the five hyphen-position breaks).
+- **Not claimed:** completion compliance is not described as fully passing.
+
+**Clinical completeness:**
+- Improved layout is not evidence of unchanged clinical completeness.
+- Recorded content differences from Arm A (§4): about 10% shorter; the absent pharmacist and the CRA omitted from attendance; the date 2026-08-03 omitted; an escalation placeholder not listed in the ledger.
+- The owner scores the clinical content with the existing SIM-WREN rubric.
+
+**Owner review package:**
+- **Location:** `runs/docx-quality/owner-review/v2a/` (README and `v2a-package.sha256`).
+- **Contents:** copies of the four stages, kept separate:
+  1. the original Arm A DOCX and published preview;
+  2. the C1-only re-render;
+  3. the V1 scripted combination;
+  4. the V2-A output with its preview, notes and ledger.
+
+**Candidate frozen:** the candidate images, `RUN_CONVENTIONS`, Skills, model and formatting tools are unchanged for V2-B, and V2-A starts no new optimization cycle.

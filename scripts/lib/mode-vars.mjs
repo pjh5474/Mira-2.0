@@ -51,7 +51,10 @@ export function modeVars(mode, opts = {}) {
     }
     const runUsd = Number(opts.writerRunUsd), caseUsd = Number(opts.writerCaseUsd);
     if (!(runUsd > 0) || !(caseUsd >= runUsd) || caseUsd > 20) throw new Error("product-live needs --writer-run-usd > 0 and --writer-case-usd >= it (at most 20): the Writer's own budget, separate from the Think experiment cap");
-    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean",
+    // --writer-max-turns: an owner-authorized turn cap for one experiment (e.g. DOCX quality V2-B: 60); default 30, an integer 1-60 otherwise.
+    const turns = opts.writerMaxTurns === undefined ? 30 : Number(opts.writerMaxTurns);
+    if (!(Number.isInteger(turns) && turns >= 1 && turns <= 60)) throw new Error("product-live --writer-max-turns must be an integer from 1 to 60");
+    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_MAX_TURNS: String(turns), MIRA_TOOL_PROFILE: "lean",
       MIRA_BUDGET_RUN_USD: String(runUsd), MIRA_BUDGET_TASK_USD: String(caseUsd) };
   }
   if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" };

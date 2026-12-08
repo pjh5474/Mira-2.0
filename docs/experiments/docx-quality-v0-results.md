@@ -170,3 +170,7 @@ All images are in [docx-quality-v0/](docx-quality-v0/), rendered at 72 dpi from 
   - Content coverage varies by ±0.007 between variants with identical text, because of PDF text extraction order around split rows.
   - The 1,200-character `cantSplit` threshold was arbitrary; it doesn't change the conclusion, because the side effect occurred on short rows.
 - **Other Korean fonts.** Malgun Gothic and other Korean faces keep resolving to NanumGothic; C1 does not touch them (ADR-008 is unchanged).
+
+## Erratum (2026-12-08)
+
+The nearly empty page 2 of the Kestrel MVR (above) is not caused by a nested table. The template has none: it has 12 body-level tables. The cause is the template's own empty paragraph with an explicit page break after the ICF table. Page 1 fills exactly, so that paragraph lands on page 2 and the break pushes section 4 to page 3. The finding itself is unchanged: the page is pre-existing and comes from the template.
