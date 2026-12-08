@@ -602,7 +602,7 @@ Gateway spend limits are eventually consistent, not strict hard caps: concurrent
 **Provisioning sequence for `company-test`** (manual; each cloud step separately authorized; synthetic data only; nothing copied from `company-dev`; the company image digests are reused as committed).
 
 1. **Access application** (owner, done 2026-12-08). Zero Trust → Access → Applications → self-hosted "Mira Company Test", domain `mira-company-test.miraculuscs.workers.dev`, paths `/app`, `/app/*`, `/app-next`, `/app-next/*` and `/api/app/*` (the same set as "Mira Company Dev"), a policy listing only the named synthetic-test users. Studio (`/`, `/api/studio/*`) and admin routes are token-protected by the Worker and are not behind Access, as in `company-dev`.
-2. **Private R2 bucket** (authorized step pending). `npx wrangler r2 bucket create mira-files-company-test --env company-test --profile company`. No public r2.dev access, no custom domain. Checked 2026-12-08: the company account (`3f56ec33…`) has `mira-assets` and `mira-files-company-dev` only.
+2. **Private R2 bucket** (done 2026-12-08, see the provisioning record below). `npx wrangler r2 bucket create mira-files-company-test --env company-test --profile company`. No public r2.dev access, no custom domain. Checked 2026-12-08: the company account (`3f56ec33…`) has `mira-assets` and `mira-files-company-dev` only.
 3. **Independent admin and Studio tokens** (owner, local only). In PowerShell, without printing them:
    ```powershell
    $d = "$env:USERPROFILE\.mira\company-test"; New-Item -ItemType Directory -Force $d | Out-Null
@@ -630,6 +630,23 @@ Gateway spend limits are eventually consistent, not strict hard caps: concurrent
    node scripts/mode.mjs product-pilot --confirm --experiment pilot-2026-12 --cap-usd 15 --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-test --profile company
    ```
    Then confirm status shows `thinkExperiment.kind = "pilot"` with cap 15, run one synthetic Think request and one approved Writer run, redeploy the same preset (the envelope must be reused with its history), and return to Echo with `mode.mjs product-echo`. Only after this check: promote the tested `develop` commit to `main` (`--ff-only`), tag `v2.0.0-pilot.1`, and activate Production with owner approval.
+
+**Provisioning record (owner-authorized, 2026-12-08; steps 1–5 done, Echo only).**
+- **Code:** `develop` `110b0f6` (pushed). `company-dev` untouched (still `42cf4aba` at 100%); `main` not promoted.
+- **Step 2:** R2 bucket `mira-files-company-test` created in the company account (APAC, empty); r2.dev public access disabled.
+- **Step 3:** test-only `admin-token`, `studio-token` and `deploy-secrets.json` generated in `%USERPROFILE%\.mira\company-test\` with a cryptographic generator; never printed; checked distinct from each other and from the `company-dev` tokens.
+- **Step 4:** `npm ci`, `typecheck`, `test:product` (67 of 67), `app:build` and the dry run passed, then `wrangler deploy --env company-test --secrets-file …`. Version **`a662e664-16df-4573-90a0-ba4df6a5b53d`** at 100%. Container images are the committed company-registry digests (reader `0596fb35…`, writer `63ebfba7…`, judge `b9d1a187…`). Secrets registered: `MIRA_API_TOKEN` and `MIRA_STUDIO_TOKEN` only.
+- **Verified after deploy:**
+  - Studio status with the test Studio token: `runtime echo`, `paidExecution false`, `thinkEnabled false`, `executionPolicy legacy`, `productIsolation 2`, `environmentIndicator "TEST"`, `modelCredentialsConfigured false`, `thinkExperiment null`.
+  - Studio status: 401 without a token, 401 with the `company-dev` Studio token, 401 with the test admin token.
+  - Admin route: 401 without a token and with the Studio token; 200 with the test admin token.
+  - Access: `/app`, `/app/conversations`, `/app-next/`, `/api/app/me` and `/api/app/orgs` redirect (302) to `mira-team-domain.cloudflareaccess.com` with `kid` = the test AUD, also with a forged assertion or the Studio token. `/api/app%2Fme`, `/app%2F` and `/api/app%2Forgs` reach the Worker and get 401.
+- **Step 5 (synthetic bootstrap, test admin token; nothing copied from `company-dev`):**
+  - institutions "Hanbit University Hospital" (`inst-206063a8-91a5-4dc7-aeb5-6f088a1071b0`) and "Gaon Medical Center" (`inst-4bd0cd68-4085-4099-8e6e-25e580a828c0`), country `KR`; the route has no duplicate check, do not post them again;
+  - organization "Miraculus Test" (`o-69ea39ff-11c7-4843-91d3-6445f5c5ced1`) with one owner invitation (`i-8e505ea7-e659-4f33-a6c9-ec1579b15431`) for the owner's Access email (chosen by the owner);
+  - inventory: complete, 1 organization, 0 cases, OrganizationStore schema 7.
+- **Rollback floor now applies to `company-test` too (ADR-62/63):** never deploy or roll back below Product isolation 2 or OrganizationStore schema 7.
+- **Next:** step 6 (owner browser acceptance), step 7 (gateway settings and secret registration). Paid execution, model calls, gateway spend limits and `product-pilot` remain unauthorized.
 
 **Production activation (later, separately approved; not before the test release check).**
 
