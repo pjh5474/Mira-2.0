@@ -80,7 +80,12 @@ const env = {
   MIRA_API_TOKEN: "admin-token", MIRA_STUDIO_TOKEN: "studio-token", MIRA_ACCESS_TEAM_DOMAIN: TEAM, MIRA_ACCESS_AUD: AUD,
   MIRA_FILES,
   ProjectAgent: { getByName: (name) => ({
-    ask: async (text, key, task, _repeat, _skill, designated) => { think.asks.push({ name, text, task, designated }); await think.onAsk?.(); return { accepted: true, thinkRunId: `think-${crypto.randomUUID()}`, submission: { status: "queued" } }; },
+    ask: async (text, key, task, _repeat, _skill, designated) => {
+      think.asks.push({ name, text, task, designated });
+      const thinkRunId = `think-${crypto.randomUUID()}`;
+      await think.onAsk?.({ name, text, task, thinkRunId });
+      return { accepted: true, thinkRunId, submission: { status: "queued" } };
+    },
     reconcileRequest: async (a) => { think.reconciled.push({ name, ...a }); return { ok: true, ledgers: { case: { ok: true }, experiment: { ok: true } } }; },
     workspaceHistory: async () => [], workspaceRequest: async () => null, approvals: async () => [],
     proposalEvidenceScope: async () => { await think.onEvidence?.(); return { scope: {}, templateOnly: false }; }, requests: async () => [] }) },
@@ -616,18 +621,21 @@ await test("/app-next redirects to the same place under /app; the retired legacy
 // PF-01..PF-11 regressions (independent review of f4d29b8). Each reproduces the reviewer's failure scenario against the corrected code.
 // =========================================================================================================================================
 const projectAudit = async () => (await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events;
+async function saveScriptedProposal(caseId, run, contract, instructions = "Write a short synthetic note.") {
+  const L = env.CaseLedger.getByName(caseId);
+  assert.ok((await L.reserve({ runId: run, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok);
+  const snapshot = (await L.view()).files.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
+  const pr = await L.proposeDocument(run, { instructions, output: "note.docx", files: snapshot.map((f) => f.name), previousProposal: null, ...contract }, snapshot);
+  await L.settle(run, { costUsd: 0.001, started: true, outcome: "answered" });
+  return pr;
+}
 /** A new conversation of `as` with a ready proposal (empty contract with a rationale unless given) and its displayed execution contract. */
 async function readyConversation(as, versionIds, contract = { requiredContent: [], requiredContentRationale: "a free-form note; no field is mandated" }) {
   const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as, body: { title: "pf", versionIds } });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   const cid = r.data.conversationId;
   const cs = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as })).data.conversation.caseId;
-  const L = env.CaseLedger.getByName(cs);
-  const run = `think-${crypto.randomUUID()}`;
-  assert.ok((await L.reserve({ runId: run, role: "think", label: "turn", task: "clinical-workspace" }, { perRunUsd: 1, perCaseUsd: 2, minStartUsd: 0.01 })).ok);
-  const snapshot = (await L.view()).files.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role, inspected: true }));
-  const pr = await L.proposeDocument(run, { instructions: "Write a short synthetic note.", output: "note.docx", files: snapshot.map((f) => f.name), previousProposal: null, template: null, ...contract }, snapshot);
-  await L.settle(run, { costUsd: 0.001, started: true, outcome: "answered" });
+  const pr = await saveScriptedProposal(cs, `think-${crypto.randomUUID()}`, { template: null, ...contract });
   if (pr.error) return { cid, caseId: cs, error: pr.error };
   const v = (await call("GET", app(`orgs/${orgA}/conversations/${cid}`), { as })).data;
   const p = v.proposals.at(-1);
@@ -1629,7 +1637,7 @@ await test("Company Knowledge in a conversation: a pinned company version reache
   assert.equal(stale.status, 409); assert.match(stale.data.error, /newer version of "Monitoring follow-up SOP".*refresh/);
   assert.equal((await call("GET", app(`orgs/${orgA}/versions/${sop.versionId}/content`), { as: U.craA2 })).status, 200, "historical versions stay readable");
   // An existing pin survives a newer version: the conversation stays open on the version it selected.
-  const v3 = await kput(U.admin, `knowledge/${sop.documentId}/versions`, "sop-mon-01.md", new TextEncoder().encode("SOP v3 (synthetic)"), { effectiveFrom: "2027-01-01" });
+  const v3 = await kput(U.admin, `knowledge/${sop.documentId}/versions`, "sop-mon-01.md", new TextEncoder().encode("SOP v3 (synthetic). The site should respond within five working days of receiving the follow-up letter."), { effectiveFrom: "2027-01-01" });
   assert.equal(v3.status, 201);
   assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${r.data.conversationId}`), { as: U.craA2 })).status, 200);
   assert.equal((await env.CaseLedger.getByName(view.conversation.caseId).view()).files.find((f) => f.name === "sop-mon-01.md").sha256, sha(SOP_V2), "the pin is unchanged");
@@ -1648,16 +1656,76 @@ await test("Company Knowledge in a conversation: a pinned company version reache
   for (const a of ["knowledge.register", "knowledge.version", "knowledge.retire", "knowledge.restore"]) assert.ok(audit.some((e) => e.action === a && e.project_id === null), a);
 });
 
-await test("Company Knowledge with the Writer: a company SOP and a company template are staged with their labels in the Writer's brief", async () => {
-  const x = await readyConversation(U.craA2, [sop.v2, letterTpl.versionId]);
-  assert.ok(!x.error, x.error);
-  const s = await call("POST", app(`orgs/${orgA}/conversations/${x.cid}/production/${x.pid}`), { as: U.craA2, body: startBody(x) });
+await test("Clinical Intelligence: Product approval pins clarified instructions, originals and the Writer guidance", async () => {
+  const requiredContent = [{ item: "Follow-up deadline", basis: "to_resolve_from_sources", sources: ["sop-mon-01.md"] }];
+  const task = "Prepare the site-facing follow-up letter.";
+  const answer = "I was told the action log was sent. Keep confirmation of dispatch open and proceed with a draft.";
+  const created = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), {
+    as: U.craA2, body: { title: "follow-up", versionIds: [sop.v2, letterTpl.versionId] }
+  });
+  assert.equal(created.status, 201);
+  const route = app(`orgs/${orgA}/conversations/${created.data.conversationId}`);
+  let instructions;
+  think.onAsk = async ({ name, text, task: profile, thinkRunId }) => {
+    assert.equal(profile, "workspace");
+    if (text === task) return; // Scripted Think asks about dispatch before proposing.
+    assert.equal(text, answer);
+    instructions = `${task} Give the response deadline and trigger from the applicable SOP. User report (turn ${thinkRunId}): the user was told the log was sent. Dispatch is unverified and stays open in the internal notes. The user requested a review draft.`;
+    const saved = await saveScriptedProposal(name, thinkRunId, { requiredContent, template: "company-follow-up-letter.docx" }, instructions);
+    assert.ok(saved.proposalId, saved.error);
+  };
+  try {
+    const asked = await call("POST", `${route}/ask`, { as: U.craA2, body: { text: task, key: "clinical-slice-1" } });
+    assert.equal(asked.status, 202, JSON.stringify(asked.data));
+    assert.deepEqual((await call("GET", route, { as: U.craA2 })).data.proposals, []);
+    const answered = await call("POST", `${route}/ask`, { as: U.craA2, body: { text: answer, key: "clinical-slice-3" } });
+    assert.equal(answered.status, 202, JSON.stringify(answered.data));
+  } finally {
+    think.onAsk = null;
+  }
+  const view = (await call("GET", route, { as: U.craA2 })).data;
+  const [proposal] = view.proposals;
+  const x = { proposal, execution: proposal.execution };
+  const approvalRoute = `${route}/production/${proposal.proposalId ?? proposal.runId}`;
+  assert.equal(proposal.instructions, instructions);
+  assert.deepEqual(x.execution.contract.requiredContent, requiredContent);
+  const stale = await call("POST", approvalRoute, {
+    as: U.craA2, body: { ...startBody(x), contractSha256: "0".repeat(64) }
+  });
+  assert.equal(stale.status, 409);
+  assert.equal(writer.started.some((w) => w.opts.caseId === view.conversation.caseId), false);
+  const s = await call("POST", approvalRoute, { as: U.craA2, body: startBody(x) });
   assert.equal(s.status, 202, JSON.stringify(s.data));
-  const inputs = writer.started.find((w) => w.runId === s.data.runId).req.inputs;
+  const { req } = writer.started.find((w) => w.runId === s.data.runId);
+  const { inputs } = req;
   const role = (n) => inputs.find((i) => i.name === n)?.role ?? "";
   assert.match(role("sop-mon-01.md"), /^reference; Company SOP: Monitoring follow-up SOP; version 3; effective 2027-01-01/);
   assert.match(role("company-follow-up-letter.docx"), /^template to complete \(blank institutional form\); Company template: Company follow-up letter/);
-  assert.ok(inputs.find((i) => i.name === "sop-mon-01.md").key.startsWith(`org/${orgA}/d/${sop.documentId}/`), "the registry version itself is staged");
+  const sopInput = inputs.find((i) => i.name === "sop-mon-01.md");
+  assert.ok(sopInput.key.startsWith(`org/${orgA}/d/${sop.documentId}/`), "the registry version itself is staged");
+  assert.equal(sopInput.expectedSha256, x.proposal.files.find((f) => f.name === sopInput.name).sha256);
+  assert.match(req.instructions, /Preserve the trigger, condition, recipient and responsible role/);
+  assert.match(req.instructions, /Reopen the final saved DOCX/);
+  assert.match(req.instructions, /A user statement alone does not verify a clinical fact/);
+  assert.match(req.instructions, /missing or misplaced material requirement/);
+  assert.match(req.instructions, /Preserve spare rows/);
+  assert.ok(req.instructions.endsWith(instructions));
+  assert.ok(req.instructions.includes(JSON.stringify(requiredContent)));
+  assert.equal(x.execution.contract.instructions.sha256, sha(req.instructions));
+  assert.equal(x.execution.contract.instructions.version, "2026-12-08.2");
+  const runId = s.data.runId;
+  const caseId = view.conversation.caseId;
+  const bytes = docx(["[Echo] Site-facing follow-up", "Please respond within five working days of receipt."]);
+  const key = `runs/${runId}/artifacts/${proposal.output}`;
+  R2.set(key, { b: bytes, meta: { sha256: sha(bytes) } });
+  writer.records.set(runId, { runId, caseId, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+    artifacts: [{ name: proposal.output, kind: "deliverable", r2Key: key, size: bytes.byteLength, sha256: sha(bytes), verifiedInR2: true, signatureOk: true }] });
+  await env.CaseLedger.getByName(caseId).settle(runId, { costUsd: 0, started: true, outcome: "collected" });
+  const [published] = (await call("GET", route, { as: U.craA2 })).data.proposals;
+  assert.equal(published.draft.state, "draft");
+  const exported = await call("GET", app(`orgs/${orgA}/versions/${published.draft.versionId}/export`), { as: U.craA2 });
+  assert.equal(exported.status, 200);
+  assert.equal(sha(exported.data), sha(bytes));
 });
 
 await test("Slice 2 review workflow: a shared draft version is formally reviewed by a Reviewer/QA; requester and author cannot decide; permission-filtered queues", async () => {

@@ -1,9 +1,9 @@
 # Interactive clarification and pre-production readiness: architectural intent (2026-12-08)
 
-**Status: future work item. Not implemented, not scheduled for the current milestone.**
+**Status.** Initial pre-approval path implemented and exercised offline under [ADR-79](../decisions/adr-079-pre-approval-clarification-continuity.md). [ADR-78](../decisions/adr-078-clinical-intelligence-progressive-integration.md) makes clarification an independent Product requirement. Product amendment of an approvable proposal depends on task identity, successor linkage and supersession.
 - **Milestone:** Think Intelligence, before full specialist orchestration.
 - **What this is:** the intended behaviour, the responsibility boundaries, and the constraints in today's proposal and approval flow that an implementation must respect.
-- **Not authorized:** implementing the feature, new schemas, new agent infrastructure, deployment or paid calls.
+- **Authorization:** the initial Product path is local. Deployment, paid calls and support for amendments to an approvable proposal require separate decisions.
 - **Inspiration:** the `interview-me` principle of clarifying intent before downstream work, **adapted** to clinical document production. Its interview procedure is not copied.
 
 ## 1. Intended behaviour
@@ -66,7 +66,7 @@ A user's confirmation is **not** documentary proof of clinical compliance or of 
 
 ## 6. Constraints in today's flow
 
-An implementation must resolve or respect each of these. **None is changed now.**
+This is the baseline at the time of design. ADR-79 records the implemented pre-approval history window and attributed brief. K4 and K5 remain open for an amendment or revision workflow.
 
 | # | Constraint | Evidence | Consequence |
 | --- | --- | --- | --- |

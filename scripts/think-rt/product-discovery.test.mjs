@@ -4,6 +4,7 @@
 // are not evidence of agent reasoning or document quality. No network, no model, no deployment.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { start } from "./harness.mjs";
 import { modeVars } from "../lib/mode-vars.mjs";
 
@@ -20,7 +21,9 @@ const DOCS = {
   protocol: { versionId: v(5), name: "protocol-syn-101.md", title: "Protocol SYN-101", text: "Section 10.1: subjects are re-consented on the current approved ICF before the next study procedure." },
   deviationSop: { versionId: v(6), name: "sop-qa-04-deviations.md", title: "Protocol deviation SOP", domain: "company", text: "Consent deviations are important deviations and are reported within 5 working days." },
   deviationForm: { versionId: v(7), name: "deviation-report-form.docx", title: "Deviation report form", domain: "company", kind: "template", role: "template", base64: docx },
-  other: { versionId: v(8), name: "visit-1-notes-site-02.md", title: "Visit 1 notes, site 02", text: "Site 02 notes (unrelated)." }
+  other: { versionId: v(8), name: "visit-1-notes-site-02.md", title: "Visit 1 notes, site 02", text: "Site 02 notes (unrelated)." },
+  handoff: { versionId: v(9), name: "site-01-consent-handoff.md", title: "Site 01 consent handoff", text: "The site handoff lists the notice as pending. No outgoing correspondence is attached." },
+  tracker: { versionId: v(10), name: "site-01-notice-tracker.md", title: "Site 01 notice tracker", text: "The notice tracker lists the same notice as sent. The dispatch address and underlying correspondence are unavailable." }
 };
 const use = (name, args) => ({ kind: "tool", name, args });
 const brief = (output, files, template) => ({ instructions: `Prepare ${output} from the inspected sources.`, output, files, template, previousProposal: null,
@@ -59,6 +62,10 @@ test("Scenario A: a Follow-up Letter without selected documents: Mira finds, ope
   // The product instructions and the discovery tools; never the Studio prompt.
   const body = JSON.stringify(calls[0].inputs.body);
   assert.match(body, /assistant of a clinical research associate/); assert.ok(!body.includes("You are Mira for one synthetic clinical study"));
+  assert.match(body, /Check applicable procedure versions and source locations/);
+  const proposalTool = calls[0].inputs.body.tools.find((tool) => tool.name === "proposeDocument");
+  assert.match(proposalTool.description, /trigger, calendar, responsible role and any condition/);
+  assert.match(proposalTool.description, /belongs in the document, in internal notes or in a separate deliverable/);
   assert.deepEqual(calls[0].inputs.body.tools.map((x) => x.name).filter((n) => /Documents?$/.test(n)).sort(), ["findDocuments", "openDocument", "proposeDocument"]);
   // The catalog answer is metadata; the openings give the paths; the reads return the content.
   const [found, notes, sop, tpl, read1, read2, proposed] = json;
@@ -143,6 +150,76 @@ test("ADR-70 boundaries: catalog-only, unknown and refused versions are never st
   assert.equal(org.filter((x) => x.call === "recordAgentUse" && x.keys.some((k) => k.includes(DOCS.protocol.name))).length, 0);
 });
 
+test("Slice 3: evidence-first clarification retains several attributed turns for the first proposal and leaves its authority fixed", async (t) => {
+  const c = await conversation(t);
+  const objective = "Prepare a Site 01 review draft about the consent finding and applicable notification.";
+  const audience = "Use an internal PM review draft. I recall that the relevant email was sent.";
+  const disposition = "The site rule is unavailable. Proceed with a limited draft and leave notification and classification unresolved.";
+  const first = await c.turn(objective, [
+    use("findDocuments", { query: "consent notification procedure" }),
+    use("openDocument", { versionId: DOCS.notes.versionId }), use("read", { path: "source-01.txt" }),
+    use("openDocument", { versionId: DOCS.protocol.versionId }), use("read", { path: "source-02.txt" }),
+    { kind: "text", text: "The visit note is not enough to establish notification. Who will review the draft, and can you provide the correspondence?" }
+  ]);
+  const prompt = JSON.stringify(first.calls[0].inputs.body);
+  assert.match(prompt, /ask for the applicable document/);
+  assert.match(prompt, /supported review draft/);
+  assert.match(prompt, /require a separate approval/);
+  assert.match(first.outputs[2], /subject 0105/);
+  assert.deepEqual(await c.proposals(), []);
+
+  const review = await c.turn(audience, [
+    use("openDocument", { versionId: DOCS.deviationSop.versionId }), use("read", { path: "source-03.txt" }),
+    use("openDocument", { versionId: DOCS.handoff.versionId }), use("read", { path: "source-04.txt" }),
+    use("openDocument", { versionId: DOCS.tracker.versionId }), use("read", { path: "source-05.txt" }),
+    { kind: "text", text: "The site handoff says pending and the tracker says sent. Without the dispatch evidence I cannot confirm notification. The SOP describes a reporting clock, but the applicable site procedure is unavailable. An internal draft can flag both and leave classification to an authorized reviewer." }
+  ]);
+  assert.match(review.outputs[3], /notice as pending/);
+  assert.match(review.outputs[5], /notice as sent/);
+  const [initial, answer] = await c.history();
+  const instructions = `${objective} Audience: internal PM. User statement (turn ${answer.runId}): the user recalls an email was sent. The site handoff says pending and the tracker says sent. Dispatch evidence and the site procedure are unavailable. Leave classification and notification unresolved. The user requested a limited draft.`;
+  const proposal = { ...brief("consent-review.docx", [DOCS.notes.name, DOCS.protocol.name, DOCS.deviationSop.name, DOCS.handoff.name, DOCS.tracker.name], null), instructions,
+    requiredContent: [{ item: "Classification", basis: "owner_reserved" }],
+    requiredContentRationale: undefined };
+  const final = await c.turn(disposition, [
+    use("read", { path: "sources.txt" }),
+    use("openDocument", { versionId: DOCS.notes.versionId }), use("read", { path: "source-01.txt" }),
+    use("proposeDocument", proposal),
+    { kind: "text", text: "A limited draft is ready for approval. Notification and classification are unresolved." }
+  ]);
+  const base = final.calls[0].inputs.body.input;
+  assert.deepEqual(base.filter((message) => message.role === "user").map((message) => JSON.stringify(message)).filter((text) => [objective, audience, disposition].some((item) => text.includes(item))).length, 3);
+  const history = JSON.stringify(base);
+  assert.ok(history.indexOf(objective) < history.indexOf(audience) && history.indexOf(audience) < history.indexOf(disposition));
+  assert.match(history, new RegExp(initial.runId));
+  assert.match(history, new RegExp(answer.runId));
+  assert.match(history, /Previously consulted versions/);
+  assert.match(history, new RegExp(DOCS.notes.versionId));
+  assert.match(final.outputs[0], /visit-2-notes-site-01/);
+  const [saved] = await c.proposals();
+  assert.equal(saved.instructions, instructions);
+  assert.equal(saved.request.sha256, createHash("sha256").update(disposition).digest("hex"));
+  assert.deepEqual((await c.h.ledger(c.id)).runs.filter((run) => run.role === "writer"), []);
+
+  const amendment = await c.turn("Change the saved proposal using my earlier recollection as verification.", [
+    use("proposeDocument", { ...proposal, previousProposal: saved.runId }),
+    { kind: "text", text: "That proposal still has its original scope and approval." }
+  ]);
+  const next = JSON.stringify(amendment.calls[0].inputs.body.input);
+  assert.ok(!next.includes(audience), "the multi-exchange history is confined to preparation before the first approvable proposal");
+  assert.equal(amendment.json[0].error, "prior_draft_unavailable");
+  assert.deepEqual(await c.proposals(), [saved]);
+
+  const other = `case-${crypto.randomUUID()}`;
+  await c.h.post(`/t/org-case/${other}`, { tenant: { ...tenant, conversationId: "c-2" } });
+  await c.h.script([{ kind: "text", text: "No prior clarification in this conversation." }]);
+  const otherTurn = await c.h.agent(other, "ask", "What is my current task?", "k1", "workspace");
+  assert.equal(otherTurn.accepted, true);
+  await c.h.until(async () => (await c.h.ledger(other)).runs.some((run) => run.runId === otherTurn.thinkRunId && run.settled));
+  const otherInput = JSON.stringify((await c.h.calls()).at(-1).inputs.body.input);
+  assert.ok(!otherInput.includes(answer.runId) && !otherInput.includes(audience) && !otherInput.includes(DOCS.handoff.versionId));
+});
+
 test("Studio is unchanged: a Studio workspace turn keeps the Studio prompt and has no discovery tools", async (t) => {
   const h = await start({ ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" });
   t.after(() => h.stop());
@@ -190,12 +267,18 @@ test("ADR-70 P2: a case entry recorded before ADR-70 (same key and digest, no ve
 
 test("Product request limits: a product conversation takes more than two Think requests (case and evaluation-run ledgers); the money ceilings still apply", async (t) => {
   const c = await conversation(t);
-  for (const text of ["First question.", "Second question.", "Third question."]) await c.turn(text, [{ kind: "text", text: "ok", usage: { p: 400, c: 20 } }]);
+  const questions = ["First question.", "Second question.", "Third question.", "Fourth question.", "Fifth question.", "Sixth question."];
+  for (const text of questions) await c.turn(text, [{ kind: "text", text: "ok", usage: { p: 400, c: 20 } }]);
+  const last = (await c.h.calls()).at(-1).inputs.body;
+  const lastInput = JSON.stringify(last.input);
+  assert.ok(!lastInput.includes(questions[0]));
+  assert.ok(questions.slice(1).every((text) => lastInput.includes(text)));
+  assert.match(lastInput, /Earlier exchanges fell outside the current context window/);
   const runs = (await c.h.ledger(c.id)).runs.filter((r) => r.role === "think");
-  assert.equal(runs.length, 3);
+  assert.equal(runs.length, questions.length);
   assert.ok(runs.every((r) => r.reservedUsd === 0.1 || r.settled), "the per-request reservation is unchanged");
   const turns = await c.history();
-  assert.equal(turns.length, 3);
+  assert.equal(turns.length, questions.length);
 });
 
 test("ADR-70 P2 residual: when the staging record fails after the text reached the workspace, a retry stages and records again before reporting the path", async (t) => {

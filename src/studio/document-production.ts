@@ -90,7 +90,8 @@ export function productionScope(input: Pick<ProductionInput, "instructions" | "f
 }
 
 /** Version of the platform's Writer instruction wrapper. A proposal digest pins the brief, not this wrapper. */
-export const WRITER_INSTRUCTIONS_VERSION = "2026-12-04.2"; // + required-content rule and ledger; .2: exact specified values, one entry per item, stated empty-contract rationale
+export const WRITER_INSTRUCTIONS_VERSION = "2026-12-04.2"; // Studio baseline used by the historical Writer comparison.
+export const PRODUCT_WRITER_INSTRUCTIONS_VERSION = "2026-12-08.2";
 
 export const proposalIdOf = (proposal: Pick<ProductionProposal, "runId" | "proposalId">) => proposal.proposalId ?? proposal.runId;
 
