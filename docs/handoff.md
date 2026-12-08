@@ -13,6 +13,20 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 
 ### Writer comparison prepared; infrastructure milestone closed (2026-12-08)
 
+**Update (2026-12-08, closed; next milestone proposed).**
+- **Comparison closed:** formal evaluation 38/44 for both models (Document-X = Opus, Document-Y = Sonnet). K2–K5 pass, K1 not applicable. **Sonnet 5.5 stays the default Writer.** [Formal evaluation](experiments/writer-cmp-1-formal-evaluation.md)
+- **Next milestone, document production quality:** [proposal](research/document-production-quality-proposal.md), awaiting approval.
+- **Root causes found:**
+  - every render used NanumMyeongjo for Calibri text (no metric-compatible font in the image), which splits identifiers and dates;
+  - probable Korean line breaking of English text, because the template's default language is `ko-KR` (to be confirmed by V0);
+  - no repeating headers, unsplittable rows or kept-together closing;
+  - the render, repair and re-render loop is not required.
+- **Proposed changes:**
+  - C1: add `fonts-crosextra-carlito` (image rebuild; Skills digest unchanged);
+  - C2: a bounded repair loop and layout technique in `RUN_CONVENTIONS` (code only);
+  - C3: conditional English language tagging.
+- **Next:** owner approval, then V0 (free renders) before any implementation, deployment or paid run.
+
 **Update (2026-12-08, executed; awaiting owner blind evaluation).**
 - **Runs:** both arms ran once on company-test and completed with `end_turn`. Neither triggered a guard.
   - Arm A, Sonnet: 10 messages, $0.348.

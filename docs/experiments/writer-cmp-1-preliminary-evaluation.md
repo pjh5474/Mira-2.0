@@ -1,5 +1,7 @@
 # writer-cmp-1: owner preliminary qualitative evaluation (2026-12-08)
 
+**Superseded for scoring by the [formal evaluation](writer-cmp-1-formal-evaluation.md) (38/44 each; mapping revealed there). This preliminary record is kept as written.**
+
 **Status: preliminary and blind. This is not the formal score.**
 - The formal 44-point rubric score and the critical-criteria verdicts are **not yet established**; they will be recorded separately.
 - The X/Y model mapping stays sealed in `runs/sim-wren/writer-cmp-1/mapping/` until the formal scoring is final. Nothing in this record links X or Y to an arm or a model.
