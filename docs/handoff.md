@@ -2,6 +2,10 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Start here (2026-12-08): Clinical Intelligence & Agent Collaboration, phase 1
+
+Continue from [clinical-intelligence-handoff-2026-12-08.md](research/clinical-intelligence-handoff-2026-12-08.md). It records the owner's verbatim brief, the repository state, the findings so far (no SDK upgrade is needed for `agentTool` delegation; interactive clarification already has an accepted design record) and the remaining phase-1 deliverables. The phase is assessment and proposal only: no implementation, deployment or paid calls.
+
 ## Start here: consolidated baseline on `slice-2` (2026-12-07)
 
 **Branch update (2026-12-08, ADR-77):** `develop` replaces `slice-2` as the active branch and `main` is the stable release branch; the next-session starting point is the first section below. The rest of this introduction is kept as written on 2026-12-07.
