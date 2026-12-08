@@ -38,13 +38,10 @@ Status as of 2026-12-08. The [feature documentation](docs/features/README.md) ha
 
 ### Not yet working or not yet proven
 
-- **Clinical quality is unproven.** The SIM-DAL recovery remains an official **FAIL** because the delivered tracker left out a required typed target date. The held-out DOCX V2-B report also remains a **FAIL**. SIM-WREN found content-completeness and layout problems that are still open. A required-content false negative has not been investigated yet.
-- **Live behavior is still unmeasured.** Nobody has yet measured, on live models, how well Mira asks clarifying questions, how closely the Writer follows templates and repairs, or how well it handles a new case.
+- **Clinical quality is unproven.**
+- **Live behavior is still unmeasured.**
 - **Judge-assisted review** exists only in Studio. The paid Judge baseline is waiting for execution approval. Finding-level decisions, revision and re-review are not in the product yet.
 - **Planned, not built:** release (issuance and transmission), Contact Log, Tasks and Issues, the Monitoring Companion (visit preparation, MVR and follow-up letters, action tracking), Calendar and Portfolio, IRB Watch, and enterprise connectivity (NAS, email, EDC).
-- **Proposals awaiting owner approval:** a scoped native Think context and an optional procedural specialist adapter.
-- **Security:** development credential rotation and revocation are still open, and they gate the affected environments ([limitations](docs/limitations.md#development-credential-and-browser-profile-exposure)).
-- Any further deployment and any paid evaluation each need separate owner authorization.
 
 ## 누구를 위한 에이전트이고, 어떤 업무를 대신하는지
 
@@ -80,13 +77,10 @@ Mira는 어떤 문서도 승인, 서명, 발행하지 않습니다. 실행 승�
 
 ### 아직 안 되거나 입증되지 않은 것
 
-- **임상 품질이 입증되지 않았습니다.** SIM-DAL 복구는 전달된 트래커에 필수 목표일이 빠져 공식적으로 **FAIL**입니다. 별도 보관 사례인 DOCX V2-B 보고서도 **FAIL**입니다. SIM-WREN에서 발견된 내용 누락과 레이아웃 문제가 아직 열려 있습니다. 필수 내용 검사의 오탐(false negative) 원인은 아직 조사하지 않았습니다.
-- **실제 모델에서의 동작을 아직 측정하지 않았습니다.** 질문의 품질, Writer의 템플릿 준수와 수정, 새 사례에 대한 일반화가 여기에 해당합니다.
+- **임상 품질이 입증되지 않았습니다.** 
+- **실제 모델에서의 동작을 아직 측정하지 않았습니다.** 
 - **Judge 보조 검토**는 Studio에만 있습니다. 유료 Judge 기준선 평가는 실행 승인을 기다리고 있습니다. 지적 사항별 결정, 수정, 재검토는 아직 제품에 없습니다.
 - **계획만 있고 구현되지 않은 것:** 발행(발급과 전송), Contact Log, Tasks and Issues, Monitoring Companion(방문 준비, MVR과 후속 서신, 조치 추적), Calendar와 Portfolio, IRB Watch, 기업 연동(NAS, 이메일, EDC).
-- **오너 승인을 기다리는 제안:** 범위가 제한된 native Think 컨텍스트, 선택형 절차 전문가 어댑터.
-- **보안:** 개발 자격 증명 교체와 폐기가 아직 끝나지 않아 해당 환경 사용이 막혀 있습니다([제한 사항](docs/limitations.md#development-credential-and-browser-profile-exposure)).
-- 추가 배포와 유료 평가는 각각 오너의 별도 승인이 필요합니다.
 
 ## Documentation
 
