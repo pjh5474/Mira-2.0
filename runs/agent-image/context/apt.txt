@@ -9,4 +9,5 @@ pandoc
 qpdf
 fonts-nanum
 fonts-noto-cjk
+fonts-crosextra-carlito
 fontconfig
