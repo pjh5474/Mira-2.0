@@ -9,6 +9,17 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - the Track A checkpoint, with the 2026-12-07 company deployment and bootstrap records;
 - earlier evidence.
 
+### Production and test environment separation: plan awaiting owner approval (2026-12-08)
+
+The owner decided to turn Mira into a continuously available internal Product pilot, with development and testing separated from the stable company service. A planning-only inspection is recorded in [deployment checklist §D](deployment-checklist.md#d-stable-company-product-and-a-separate-company-test-environment-proposed-2026-12-08-planning-only). It covers the inventory, the branch transition, the resource matrix, continuous Live mode, commands, owner actions, costs, risks and the sequence. Nothing was created, deployed, pushed or changed. `mira-company-dev` still serves `product-echo` (`42cf4aba`).
+
+- **Git.** `main` fast-forwards to `slice-2` with no merge. Proposed: tag `v2.0.0-pilot.0` on `f4b7598` (the deployed code), create `develop` from `slice-2`, and keep all existing branches.
+- **Cloudflare.** Add a new `env.company-test` (`mira-company-test`) in the company account. It gets its own Durable Objects, R2, container application, Access application, gateway and secrets, and reuses the same image digests. `company-dev` and the personal environments stay unchanged.
+- **Live mode.** Today one experiment envelope caps the whole organization at $4.00 and 10 Sol Think requests, and the Writer has no organization-level cap in Mira. The proposed smallest change is a monthly `pilot-YYYY-MM` envelope with an owner-set cap, plus a `product-pilot` preset. Every per-conversation limit stays. Activation also requires gateway spend limits.
+- **Deployment.** Production deploys only through `mode.mjs` after release approval. Workers Builds is optional and for `company-test` only.
+
+The next step is owner approval of §D. Implementation is not authorized. The SIM-WREN skill audit below remains the proposed product-quality step.
+
 ### End-of-day closeout and SIM-WREN Round 1 conclusion (2026-12-07)
 
 **Next session starts here.** The owner closed development and experimentation for 2026-12-07. No implementation, evaluation run or correction cycle is in progress.

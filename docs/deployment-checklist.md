@@ -366,3 +366,168 @@ The first deploy is therefore a direct `wrangler deploy` of the fail-closed bloc
   - make a new owner gateway attestation (the `mira-dev` attestation does not carry over);
   - approve an experiment plan and its cap.
 - The §B.11 items still stand before genuine multi-user use. Real clinical data and production use remain unauthorized.
+
+## D. Stable company Product and a separate company test environment (proposed 2026-12-08; planning only)
+
+**Status.** Proposal only. Nothing was created, deployed, pushed or changed in any account; no secret, model call or data was touched. Each step in D.10 needs separate owner approval. Owner direction (2026-12-08): move Mira from experiment-oriented deployment to a continuously available internal Product pilot, with development and testing separated from the stable company service.
+
+### D.1 Current inventory (inspected 2026-12-08)
+
+**Git** (`origin` = `github.com/pjh5474/Mira`, default branch `main`):
+
+| Ref | Commit | Relation to `slice-2` | Notes |
+|---|---|---|---|
+| `slice-2` (HEAD) = `origin/slice-2` | `6865fed` | — | Accepted Product baseline. Pushed. Clean tree |
+| `main` (local) | `e950981` | ancestor; 82 commits behind | 15 commits ahead of `origin/main`, not pushed |
+| `origin/main` | `a807e4d` | ancestor of local `main` and of `slice-2` | |
+| `ui-ux` (local) | `60800b5` | ancestor; fully merged (`a1b92aa`) | 1 commit ahead of `origin/ui-ux` (`9364521`, also an ancestor). Read-only reference |
+| `origin/cursor/cra-workflow-product-research-8b91` | `e7f3ad1` | **not** merged, 1 commit (research notes) | Leave untouched |
+| `origin/cursor/independent-architecture-research-8b91` | `4ebf1e9` | **not** merged, 1 commit (research notes) | Leave untouched |
+| tag `gate2-baseline` | `71a0138` | ancestor | Preserved evidence |
+
+`main..slice-2` is a pure fast-forward: `slice-2..main` and `slice-2..origin/main` are empty. The code deployed to `mira-company-dev` (version `42cf4aba`) is the `f4b7598` tree; `f4b7598..6865fed` changes only documentation, reports and `CLAUDE.md`.
+
+**Cloudflare** (from `wrangler.jsonc`; no account was queried):
+
+| Environment | Account | Worker / host | R2 | Images | Access | Mode now |
+|---|---|---|---|---|---|---|
+| top level | personal `ad95…` | `mira` | `mira-files` | none | none | echo |
+| `dev` | personal `ad95…` | `mira-dev` (`mira-dev.warwarsn.workers.dev`) | `mira-files-dev` | personal registry, digest-pinned | bearer only | echo |
+| `company-dev` | company `3f56…` | `mira-company-dev` (`mira-company-dev.miraculuscs.workers.dev`) | `mira-files-company-dev` | company registry, digest-pinned | "Mira Company Dev", AUD `5db5…c670` | `product-echo`, version `42cf4aba` |
+
+`company-dev` also holds: five Durable Object classes (migrations `v1`–`v3`), the `DocumentAgent` container application, gateway `mira-gateway` (Unified Billing credits), secrets `MIRA_API_TOKEN`, `MIRA_STUDIO_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN`, and the organization "Miraculus" with its projects, documents, conversations, ledgers and the SIM-WREN Round 1 records. `scripts/mode.mjs` knows two targets, `dev` (default) and `company-dev`.
+
+### D.2 Proposed branch transition
+
+No merge is needed and nothing is rewritten: `main` only moves forward.
+
+1. Tag the accepted, deployed code: annotated **`v2.0.0-pilot.0`** on `f4b7598` (the tree behind `mira-company-dev` `42cf4aba`; message names the Worker version and ADR-73..76). The tag marks exactly what was accepted and deployed; later docs-only commits do not change it.
+2. `git branch develop 6865fed` (from `slice-2`, including this plan once committed).
+3. `git switch main && git merge --ff-only slice-2`: `main` = `6865fed` (accepted code plus the closeout documentation). `--ff-only` refuses if anything diverged.
+4. Keep `slice-2`, `ui-ux` and both `cursor/*` branches as they are (read-only history; no deletion). `gate2-baseline` stays.
+5. Push `main` (fast-forward of `origin/main`), `develop` and the tag: **owner approval required**.
+6. Update the branch convention in `AGENTS.md`/`CLAUDE.md`: `develop` is the active branch; `main` changes only by a release decision; optional feature branches from `develop`.
+
+**Release flow afterwards:** test on `develop` in `company-test` → owner release approval → `git switch main && git merge --ff-only develop` (so `main` points at the exact commit that was tested) → annotated tag `v2.0.0-pilot.N` → production deploy (D.6). A production hotfix branches from `main`, is tested in `company-test`, fast-forwards `main`, and is then merged back into `develop`.
+
+### D.3 Environment and resource separation
+
+| Resource | `company-dev` (stable Product, keep) | `company-test` (new) |
+|---|---|---|
+| Account | company `3f56…` | same company account |
+| Worker / host | `mira-company-dev` / `mira-company-dev.miraculuscs.workers.dev` | `mira-company-test` / `mira-company-test.miraculuscs.workers.dev` (`workers_dev: true`, `preview_urls: false`) |
+| Durable Objects | existing namespaces (bound to the Worker name) | new, empty namespaces, created by migrations `v1`–`v3` on the first deploy |
+| R2 | `mira-files-company-dev` | **new private** `mira-files-company-test` |
+| Containers | `DocumentAgent` application of `mira-company-dev` | separate `DocumentAgent` application and instances of `mira-company-test`; **same company-registry digests** (no rebuild or push) |
+| Static assets | `frontend/dist` (`/app`) | same, per-environment `assets` block |
+| Access | "Mira Company Dev", AUD `5db5…` | **new** application "Mira Company Test" for the test host, same paths (`/app*`, `/app-next*`, `/api/app*`), own policy and AUD; same team domain |
+| AI Gateway | `mira-gateway` | **new** `mira-gateway-test` (own token, own spend limits and logs; payload logging, cache and retries off; *Require provider credentials* off for Unified Billing) |
+| Secrets | existing values, untouched | new values: `MIRA_API_TOKEN`, `MIRA_STUDIO_TOKEN` (never reused), `CLOUDFLARE_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN` |
+| Operator tokens (local) | `%USERPROFILE%\.mira\company-dev\` | `%USERPROFILE%\.mira\company-test\` (must differ; `mode.mjs` already refuses a token equal to another target's) |
+| Gateway label | `MIRA_ENV=company-dev` | `MIRA_ENV=company-test` |
+| Data | existing organization and records, never copied | new synthetic organization and synthetic fixtures only (`evals/clinical-originals`, `evals/document-production`); no company operational or clinical documents; no sealed answer keys |
+| Runtime presets | continuous `product-pilot` (D.4), emergency `product-echo` | `product-echo` default; experiment presets (`product-think`, `product-live`) and `product-pilot` for release testing |
+
+The personal `dev` and top-level environments, their account pins and the `default` login are unchanged.
+
+### D.4 Continuous Product Live mode
+
+**What blocks ordinary use today (inspected):**
+- Think requires `MIRA_THINK_EXPERIMENT_ID` and a positive cap (`src/runtime/think-gate.ts`); every Think request reserves in one shared ledger `experiment-<id>` (`ProjectAgent`, `project-agent.ts` ~L1123–1163).
+- `workspaceProfileReady` (`src/runtime/think-accounting.ts`) requires the experiment cap to **equal** the model's `experimentUsd` (Sol $4.00), and `mode-vars.mjs` caps it at $5. The whole organization therefore shares **$4.00** of Sol Think.
+- The Product request limits (`PRODUCT_REQUEST_LIMITS`, 10 requests / 14 bookings) are applied to the experiment ledger as well as the conversation's case ledger, so the **whole organization** gets at most 10 Think requests per experiment.
+- `mode.mjs` refuses an experiment ID that already has runs ("use a fresh experiment id"), so a release redeploy cannot keep the same envelope.
+- The Writer has per-run ($1.00) and per-conversation (shared case $6.00) limits, but **no organization-level limit in Mira**.
+
+**Already per conversation (keep unchanged):** every Product conversation is its own `CaseLedger` (`case-<uuid>`, `src/product/api.ts`). It already enforces the $2.00 Sol request reservation, the $4.00 Think role cap, 10 Think requests / 14 bookings, the shared $6.00 case ceiling with $4.00 protected for Think, the Writer's $1.00 run reservation, unknown spend never treated as $0, `unreconciled_usage` blocking and zero retries. Explicit approval of the exact proposal digest, the document, permission and audit boundaries, and the Reader stay unchanged.
+
+**Smallest change (proposed, not implemented): a declared monthly pilot envelope.**
+1. An envelope ID of the form `pilot-YYYY-MM` (still in `MIRA_THINK_EXPERIMENT_ID`, so the ledger, status, operator ledger routes and the Reader/production checks keep working unchanged) marks a pilot envelope.
+2. For a pilot envelope only, the envelope cap is the owner's explicit monthly organization cap (bounded, e.g. ≤ $200), checked as `cap >= model experimentUsd` instead of equality. Experiment envelopes keep the exact equality.
+3. For a pilot envelope only, the per-conversation request counts are not applied to the envelope ledger (they still apply to each conversation's case ledger).
+4. A new preset `product-pilot` in `scripts/lib/mode-vars.mjs` = `product-live` with the pilot envelope: it requires `--model` (company), `--unified-billing`, `--writer-run-usd`, `--writer-case-usd` and `--cap-usd`; it **may reuse** the current month's envelope (release redeploys) but still refuses while any run is open or unreconciled; the post-deploy check verifies model, billing, caps and envelope.
+5. Tests: pilot cap accepted only for `pilot-YYYY-MM`; experiment IDs unchanged; envelope exhaustion refuses before dispatch; conversation counts still enforced; `product-config product-pilot` contract.
+
+Rotation is a deliberate monthly `product-pilot` deploy with the next `pilot-YYYY-MM` (the open-run check makes it safe; no date logic in the Worker). Experiment presets, their fresh-ID rule and experiment accounting stay as they are for `company-test`.
+
+**Production defaults (proposed):** Think on, `openai/gpt-6.2-sol`, Unified Billing, standard workspace (128,000 estimated input tokens, 16 steps, 120 s); request $2.00; Think per conversation $4.00 and 10 requests; shared conversation ceiling $6.00; live Claude Sonnet 5.5 Writer, $1.00 per run, `MIRA_MAX_TURNS=30`, lean tools; existing Reader, Judge configuration, approval, permission and audit boundaries; pilot envelope cap set by the owner (planning figure $60/month, D.8).
+
+**Organization-level spending controls: not sufficient today.** Mira's only organization-wide limit is the Think experiment envelope (too small, experiment-coupled), and the Writer has none. Until the pilot envelope exists, the organization-wide ceilings are outside Mira: the prepaid Unified Billing balance (a hard stop only if auto top-up is off) and AI Gateway spend limits (documented: per gateway, scoped by provider, model or metadata, fixed or sliding windows, `429` when exceeded, **eventually consistent**, so concurrent requests can briefly overshoot). Proposal: activation of continuous Live requires (a) the pilot envelope for Think, (b) a gateway-wide monthly spend limit on `mira-gateway` and a rule for the Writer (`provider = anthropic`, or metadata `agent_role = writer`), (c) auto top-up off. A Mira-side organization Writer ceiling (booking Writer reservations in the pilot envelope) is possible but adds dual-ledger Writer settlement; defer it unless the pilot shows the need.
+
+**Emergency return to Echo** (existing, unchanged): `node scripts/mode.mjs shutdown --confirm --env company-dev --profile company` (immediate echo deploy, verified, no quiescence wait), or `product-echo` when nothing is open. Without a deploy: set the gateway spend limit to its minimum or revoke the Worker's gateway token (both Think and Writer stop at the gateway). Because `wrangler.jsonc` keeps `company-dev` fail-closed (`product-echo` in the file) and Live is applied only by `mode.mjs --var` overrides, **any plain `wrangler deploy --env company-dev` or Git-triggered deploy reverts production to Echo** (safe, but Live becomes unavailable until `product-pilot` is reapplied).
+
+**Clinical data.** Continuous Live in this plan is for the synthetic internal pilot. Real clinical data remains unauthorized and is a separate owner decision (data processing terms, Unified Billing Zero Data Retention routing, retention and export, IRB/sponsor obligations, §B.11 items).
+
+### D.5 Required configuration changes (when authorized)
+
+- `wrangler.jsonc`: add `env.company-test` as a copy of `env.company-dev` with: `name: mira-company-test`; bucket `mira-files-company-test`; the same migrations, container block and company-registry digests; the same `assets`; `vars` = the `product-echo` set with `MIRA_ENV=company-test`, the test Access team domain and **new AUD**, the same `MIRA_AGENT_IMAGE_SKILLS`. `env.company-dev` is unchanged.
+- `scripts/lib/mode-vars.mjs`: a `company-test` entry in `TARGETS` (worker, account, profile `company`, host, `.mira/company-test`, `explicitModel: true`) and `TARGET_COMMANDS`; the `product-pilot` preset (D.4); a static check that no two targets share a Worker, host, bucket or token directory.
+- `src/runtime/think-accounting.ts`, `src/runtime/think-gate.ts`, `src/agents/project-agent.ts`: the pilot-envelope rules (D.4 items 2–3) with tests.
+- Docs: `AGENTS.md`/`CLAUDE.md` branch convention; an ADR for the pilot envelope and environment split; `docs/features/studio-and-platform.md`; `docs/limitations.md` (no Mira-side organization Writer cap; drain still not built). The AGENTS.md hard rule "Do not enable Unified Billing" predates ADR-74 and should be reworded to "only in the company environments, by preset".
+- Run `npm run types` after the `wrangler.jsonc` edit.
+
+### D.6 Build and deployment workflow
+
+**Recommended: keep the existing scripts; no CI/CD framework.** Every deploy below uses `--profile company`, and no `CLOUDFLARE_*` credentials in the shell.
+
+| Step | Command |
+|---|---|
+| Local gate | `npm run typecheck && npm run test:product && npm run test:shim && npm run app:build && npm run check` |
+| Dry run (any env) | `npx wrangler deploy --dry-run --env company-test --outdir .wrangler/dry-run-company-test` |
+| First `company-test` deploy (fresh Worker; `mode.mjs` cannot bind a host that has no deployment) | `npx wrangler deploy --env company-test --profile company` (fail-closed `product-echo` in the file) |
+| `develop` → test, code update | `node scripts/mode.mjs product-echo --env company-test --profile company` (or the preset under test; `--dry-run` first) |
+| Test Live release check | `node scripts/mode.mjs product-pilot --confirm --experiment pilot-YYYY-MM --cap-usd <small test cap> --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-test --profile company` |
+| `main` → production (after release approval) | from a clean checkout of the tagged `main`: `node scripts/mode.mjs product-pilot --confirm --experiment pilot-YYYY-MM --cap-usd <monthly> --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-dev --profile company` |
+| Status | `node scripts/mode.mjs status --env company-test --profile company` |
+| Emergency | `node scripts/mode.mjs shutdown --confirm --env company-dev --profile company` |
+
+`mode.mjs` already deploys Worker-only changes with `--containers-rollout=none`, reads the open-run inventory, verifies the served version twice and refuses on any mismatch. Image changes stay a separate, deliberate rollout deploy: push once to the company registry, pin the digest in both company blocks, roll out `company-test` first.
+
+**Workers Builds (optional, later; `company-test` only).** Documented behaviour (checked 2026-12-08): connect the repository to the existing `mira-company-test` Worker, production branch `develop`, deploy command `npx wrangler deploy --env company-test --containers-rollout=none`, non-production builds off. The `mira` + `-company-test` naming matches the documented environment-name rule. Workers Builds **does not honour the `build.command` in `wrangler.jsonc`**, so the build command must be `npm run app:build`. Each push would deploy the file's fail-closed `product-echo` (Live tests are reapplied with `mode.mjs`) and skip `mode.mjs`'s open-run check, which is acceptable for test only. **Do not connect Builds to `mira-company-dev`:** a push to `main` would bypass release approval and the open-run check and silently return production to Echo. Connecting also needs the Cloudflare GitHub app on `pjh5474/Mira` in the company account (owner decision).
+
+**Durable Object migrations** stay additive and identical in both company blocks (ADR-61); a new migration lands in `company-test` first. Rollback never goes below the Product isolation floor 2 / schema 7.
+
+### D.7 Owner actions (dashboard and accounts)
+
+1. Approve the branch transition and the pushes (D.2).
+2. Zero Trust: create the "Mira Company Test" self-hosted application for `mira-company-test.miraculuscs.workers.dev` (paths as company-dev), with a policy listing only named test users; send the AUD.
+3. Approve creation of the R2 bucket `mira-files-company-test` (private, no r2.dev, no custom domain).
+4. AI Gateway: create `mira-gateway-test` (payload logging off, cache off, retries off, *Require provider credentials* off); create a gateway token with Run permission; set spend limits on both gateways (gateway-wide monthly, plus a Writer rule); confirm Unified Billing auto top-up is off and the credit balance.
+5. Provide or approve the five `company-test` secret values (`wrangler secret put … --env company-test --profile company`; values never pass through the agent).
+6. Approve the first `company-test` deploy, then bootstrap a synthetic test organization (admin token in `%USERPROFILE%\.mira\company-test\`).
+7. Optional: Billing → Spend limits / alerts for Workers and Durable Objects (account-wide).
+8. Later: approve the pilot-envelope implementation, its tests on `company-test`, and the first `product-pilot` deploy to `company-dev`.
+
+### D.8 Estimated additional infrastructure cost (planning figures, not measured)
+
+| Item | Estimate |
+|---|---|
+| Workers Paid subscription | none additional (account-level, already held) |
+| Second Worker requests/CPU, Durable Objects, R2 (synthetic fixtures) | within included allowances at pilot volume; expected ≈ $0–2/month |
+| Containers for `company-test` | billed only while instances run; small for occasional test runs, mostly within included usage |
+| Access | none additional for a small named-user policy on the Zero Trust free tier (verify seat count) |
+| AI Gateway | no gateway fee; logs follow Workers Logs limits/pricing for gateways created after 2026-09-24 |
+| Workers Builds (if used) | 6,000 build minutes/month included on paid plans |
+| **Model usage (dominant)** | Observed Sol Think turns: $0.047 and $0.090. Ceilings: $2.00 per request, $6.00 per conversation. Example pilot (5 users × 3 Think turns/day × 22 days ≈ 330 turns at ~$0.10 ≈ $35, plus ~100 Writer drafts at ≤ $1.00 reserved): roughly **$60–130/month** for production; **$10–20/month** cap for `company-test`. Writer actual cost per run is not yet measured from the Product view (SIM-WREN open item). |
+
+### D.9 Risks and migration considerations
+
+- **Data safety.** The new Worker name gives `company-test` separate Durable Object namespaces; the separate bucket name is the remaining single point of error (static check in D.5). No `company-dev` resource is modified by any test step.
+- **Unattended spend.** Continuous Live removes the owner from each activation. Mitigated by per-conversation limits, the pilot envelope, gateway spend limits (eventually consistent) and a prepaid balance without auto top-up.
+- **Plain deploys revert production to Echo** (fail-safe). Production deploys must use `mode.mjs product-pilot`; never connect Builds to production.
+- **No drain (ADR-61 §6).** The open-run check refuses a deploy while runs are open but does not stop new admissions; release during a quiet window, and the emergency `shutdown` remains available.
+- **Monthly rotation** is a manual deploy; a missed rotation keeps the old envelope until its cap is exhausted, then Think refuses (safe).
+- **User-facing wording.** Refusals still say "experiment budget"; a wording change for the pilot envelope is cosmetic.
+- **Shared credits (to confirm in the dashboard).** Unified Billing credits are expected to be one account balance used by both gateways; per-gateway spend limits are what separate the environments.
+- **Evidence.** Existing evidence, tags and the SIM-WREN records are untouched; `company-test` must not host the sealed answer key or held-out sets.
+- **Identity.** Directories are per environment; test users accept a separate invitation in `company-test`.
+
+### D.10 Implementation sequence (each step separately approved)
+
+1. Approve this plan; perform D.2 locally; push on approval.
+2. On `develop`: `env.company-test`, the `company-test` target and static checks, the `product-pilot` preset and pilot-envelope rules with tests; offline `product-config` and dry runs.
+3. Owner dashboard actions D.7 (1–5).
+4. First `company-test` deploy (Echo), synthetic bootstrap, browser acceptance.
+5. `product-pilot` on `company-test` with a small cap; synthetic end-to-end run with approval; verify accounting and refusals at the envelope cap.
+6. Release: fast-forward `main`, tag `v2.0.0-pilot.1`, gateway spend limits confirmed, `product-pilot` on `company-dev`, status and synthetic check.
+7. Optional: Workers Builds for `company-test`.
