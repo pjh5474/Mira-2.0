@@ -26,6 +26,10 @@ This section is the starting point for the next session. On 2026-12-07 the owner
   - C2: a bounded repair loop and layout technique in `RUN_CONVENTIONS` (code only);
   - C3: conditional English language tagging.
 - **Next:** owner approval, then V0 (free renders) before any implementation, deployment or paid run.
+- **Future work item recorded (Think Intelligence milestone, not implemented):** [interactive clarification and pre-production readiness](research/interactive-clarification-pre-production-readiness.md). It extends `requiredContent`, the proposal digest and the execution contract rather than adding an interview framework. It lists seven constraints in today's flow, notably:
+  - Product Think sees only the last answered exchange;
+  - a `specified` value requires a source citation, so a user-provided value has no provenance class;
+  - an earlier proposal is not superseded.
 
 **Update (2026-12-08, executed; awaiting owner blind evaluation).**
 - **Runs:** both arms ran once on company-test and completed with `end_turn`. Neither triggered a guard.

@@ -56,4 +56,5 @@ The following stay separate work items, not combined with the DOCX improvement:
 - Think-side brief quality and the `monitoring-follow-up` Skill;
 - internal follow-up tracking for information excluded from site-facing documents;
 - the Product Judge with human-approved revision;
-- specialist consultation, only after the remaining independent research gap is established.
+- specialist consultation, only after the remaining independent research gap is established;
+- interactive clarification and pre-production readiness (Think Intelligence milestone, before full specialist orchestration): [architectural intent](../research/interactive-clarification-pre-production-readiness.md).

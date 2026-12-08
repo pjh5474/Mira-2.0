@@ -189,4 +189,5 @@ Not part of this change; listed in the [formal evaluation](../experiments/writer
 - Think-side `monitoring-follow-up` and brief quality;
 - internal follow-up tracking;
 - the Product Judge and revision;
-- specialist consultation.
+- specialist consultation;
+- interactive clarification and pre-production readiness ([architectural intent](interactive-clarification-pre-production-readiness.md)). Compatible with this proposal, which changes neither the Production Proposal nor the approval contract.
