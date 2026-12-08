@@ -85,5 +85,8 @@ One file per ADR (moved unchanged from the single `docs/decisions.md` on 2026-12
 | 75 | [Standard Sol workspace input limit (2026-12-07)](adr-075-sol-standard-workspace-context.md) |
 | 76 | [Korean glyph selection in editable DOCX (2026-12-07)](adr-076-korean-fonts-in-editable-docx.md) |
 | 77 | [Production/test separation and the continuous pilot envelope (owner approval, 2026-12-08)](adr-077-production-test-separation-and-continuous-pilot.md) |
+| 78 | [Clinical Intelligence and progressive integration](adr-078-clinical-intelligence-progressive-integration.md) |
+| 79 | [Pre-approval clarification in Product Think](adr-079-pre-approval-clarification-continuity.md) |
+| 80 | [Controlled-template verifier applicability](adr-080-controlled-template-verification-applicability.md) |
 
 Early evidence logs and gate results (2026-11-26/27, not ADRs): [early-evidence-2026-11-26-27.md](early-evidence-2026-11-26-27.md).

@@ -4,7 +4,9 @@
 
 ## Start here (2026-12-08): Clinical Intelligence & Agent Collaboration, phase 1
 
-Continue from [clinical-intelligence-handoff-2026-12-08.md](research/clinical-intelligence-handoff-2026-12-08.md). It records the owner's verbatim brief, the repository state, the findings so far (no SDK upgrade is needed for `agentTool` delegation; interactive clarification already has an accepted design record) and the remaining phase-1 deliverables. The phase is assessment and proposal only: no implementation, deployment or paid calls.
+The [daily report for 2026-12-08](daily/2026-12-08.md) records the release, Writer comparison, DOCX evaluations, evidence recovery, Clinical Intelligence work and recorded spend.
+
+Continue from the [Clinical Intelligence checkpoint](research/clinical-intelligence-handoff-2026-12-08.md#slice-2-and-native-capability-checkpoint). Slices 1 and 3 are accepted within their offline scope. Slice 2's controlled-template verifier and Writer guidance were exercised offline under [ADR-80](decisions/adr-080-controlled-template-verification-applicability.md). Owner review is pending for the [native-context recommendation](research/native-think-context-reconciliation.md) and the [bounded Slice 4 Product adapter](research/clinical-specialist-product-adapter.md). The [two-run Studio Judge plan](research/clinical-intelligence-judge-baseline-plan.md) is accepted in principle and awaits separate execution approval. Security remediation is a separate owner workstream. [Remediation checklist](research/mira-dev-credential-remediation.md)
 
 ## Start here: consolidated baseline on `slice-2` (2026-12-07)
 
@@ -16,6 +18,8 @@ This section is the starting point for the next session. On 2026-12-07 the owner
 - earlier evidence.
 
 ### Writer comparison prepared; infrastructure milestone closed (2026-12-08)
+
+This section preserves the earlier checkpoints. The [daily report](daily/2026-12-08.md) consolidates their outcomes and the later owner decisions.
 
 **Update (2026-12-08, closed; next milestone proposed).**
 - **Comparison closed:** formal evaluation 38/44 for both models (Document-X = Opus, Document-Y = Sonnet). K2–K5 pass, K1 not applicable. **Sonnet 5.5 stays the default Writer.** [Formal evaluation](experiments/writer-cmp-1-formal-evaluation.md)

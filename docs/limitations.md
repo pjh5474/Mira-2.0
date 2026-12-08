@@ -82,7 +82,7 @@ Stage A accepted on developer verification only ([ADR-71](decisions/adr-071-prod
 - The pilot envelope is environment-wide, not per organization; it is correct only while one organization uses the environment. Rotation is manual; an unrotated envelope runs until its cap is spent.
 - One unreconciled Think row in the envelope blocks Think for the whole environment until an operator reconciles it.
 - The Writer has no Mira-side organization-wide ceiling; the gateway spend limit (eventually consistent, not a hard cap) and the prepaid balance with auto top-up off are the organization-level bounds.
-- Repository hygiene (separate open issue, recorded 2026-12-08): `80d225c` committed the personal `mira-dev` target's `runs/.admin-token` and `runs/.studio-token`, which are present on every remote branch, and a browser profile under `runs/company-knowledge/build/edge-profile/`. `docs/development.md` wrongly calls the token file git-ignored. Rotation, untracking and any history rewrite need an owner decision; the evidence recovery did not address them.
+- Repository hygiene (separate priority): `80d225c` introduced the personal `mira-dev` token paths and a browser profile. See the [current status](#development-credential-and-browser-profile-exposure).
 - Resolved 2026-12-08: the `core.autocrlf=true` checkout damage to tracked evidence was recovered byte-for-byte and the frozen evidence directories are now `-text` ([recovery record](experiments/evidence-byte-recovery.md)); both E1 commands pass.
 
 ## Open observations (end of day 2026-12-02)
@@ -106,9 +106,17 @@ Classified as **confirmed defect**, **accepted limitation** or **to investigate*
 | Experiment 1 evaluator disagreements (A2, S1-03 and A-false); GPT inconsistency on byte-identical drafts | Unresolved (owner adjudication) | [Results](experiments/taska-direct-evidence-review-01-results.md) |
 
 
-## Deferred security item: development credentials tracked in git (recorded 2026-12-04, deferred by the owner)
+<a id="deferred-security-item-development-credentials-tracked-in-git-recorded-2026-12-04-deferred-by-the-owner"></a>
 
-`runs/.admin-token` and `runs/.studio-token` are tracked in the repository (introduced in commit `80d225c`). They are credentials of the current private development and testing environment, and the repository is private. **Owner decision (2026-12-04): deferred.** No token is rotated, no Git tracking is changed, no history is rewritten and no security audit is conducted now. **To be addressed before production or external distribution** (including any push to a shared or public remote): rotate the credentials, stop tracking them, and decide on history handling then.
+## Development credential and browser-profile exposure
+
+`runs/.admin-token`, `runs/.studio-token` and 272 files under the historical browser-profile path remain tracked. Commit `80d225c` is present in the local remote-tracking refs. The 2026-12-04 decision deferred rotation and untracking. Current credential rotation, revocation of exposed credentials and invalidation of exposed browser sessions are unverified. The Phase 1 owner decision makes this a separate priority workstream. Confirm remediation using environment and identity-provider metadata or an authorized owner attestation. History changes require explicit approval. [ADR-78](decisions/adr-078-clinical-intelligence-progressive-integration.md)
+
+Rotation, server-side session revocation and denial verification are owner actions. Keep affected operations paused while the relevant checks are unresolved. Tip cleanup and any history rewrite remain separate decisions. [Actionable owner checklist](research/mira-dev-credential-remediation.md)
+
+## Clinical Intelligence integration
+
+Slices 1 and 3 are owner-accepted within their offline scope. Clinical discovery, deadline reasoning, clarification quality, attribution, placement and recall still need evaluation against actual drafts. Clarification uses a four-exchange window before the first approvable proposal. Amendment requires task identity, successor linkage and serialized supersession. Native session reuse and Product specialist delegation remain proposed. The advisory document text assessment retains its documented false negatives. Slice 2's verifier still needs human or Judge review of unmarked protected regions and row-addition authority. Trace and preview records establish observed repair activities and published preview identity, with exact Writer-inspected bytes and live adherence still unverified. Users still review drafts before use. The Judge baseline is accepted in principle and awaits execution approval. [ADR-78](decisions/adr-078-clinical-intelligence-progressive-integration.md) · [ADR-79](decisions/adr-079-pre-approval-clarification-continuity.md) · [ADR-80](decisions/adr-080-controlled-template-verification-applicability.md) · [Remaining findings and owners](research/clinical-intelligence-handoff-2026-12-08.md#remaining-findings-and-integration)
 
 ## Judge findings: partial validation (Product Foundation improvement, recorded 2026-12-04)
 

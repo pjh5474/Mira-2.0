@@ -1,8 +1,8 @@
 # Mira 2.0
 
-Follow the shared development and authorization rules in [AGENTS.md](AGENTS.md). Read the [session handoff](docs/handoff.md#start-here-consolidated-baseline-on-slice-2-2026-12-07), then [architecture](docs/architecture.md) and the [decision index](docs/decisions/README.md). `develop` is the active branch; `main` is the stable release branch (ADR-77). The React frontend is served at `/app/`.
+Follow the shared development and authorization rules in [AGENTS.md](AGENTS.md). Read the [session handoff](docs/handoff.md), then [architecture](docs/architecture.md) and the [decision index](docs/decisions/README.md). `develop` is the active branch and `main` is the stable release branch (ADR-77). The React frontend is served at `/app/`.
 
-**Resume at the [Clinical Intelligence handoff](docs/research/clinical-intelligence-handoff-2026-12-08.md)** (phase 1, an assessment and proposal only; the owner's verbatim brief is linked there). The DOCX Production Quality milestone is recorded (V2-A accepted; V2-B a formal FAIL, kept as history). `mira-company-dev` serves the continuous `product-pilot` (`b2d6e17e`); `mira-company-test` is in Echo (`81b56b5a`) with the candidate images bound. Sonnet 5.5 stays the default Writer. No implementation, deployment or paid run is authorized.
+**Resume at the [Clinical Intelligence checkpoint](docs/research/clinical-intelligence-handoff-2026-12-08.md#slice-2-and-native-capability-checkpoint).** Slices 1 and 3 are owner-accepted within their offline scope. Slice 2's controlled-template verification is exercised offline under [ADR-80](docs/decisions/adr-080-controlled-template-verification-applicability.md). The historical DOCX verdicts stand. The native context comparison, Product specialist adapter, deployment and paid evaluation require separate approval.
 
 Any further deployment needs separate owner authorization. Keep the sealed answer key outside the workspace and inaccessible to agents. [Evaluation procedure](docs/experiments/follow-up-letter-comparison-procedure.md)
 
