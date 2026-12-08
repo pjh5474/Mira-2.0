@@ -2081,7 +2081,9 @@ await test("Company test environment: its own Worker, host, bucket, Access audie
   for (const e of ["dev", "company-dev"]) assert.deepEqual(targetConfigProblems(TARGETS[e], config), [], e);
   // The test block: same account and code shape, its own names; the company images by digest; fail-closed product-echo; the TEST indicator.
   assert.equal(test_.name, "mira-company-test"); assert.equal(test_.account_id, dev_.account_id); assert.equal(test_.r2_buckets[0].bucket_name, "mira-files-company-test");
-  assert.deepEqual(test_.containers, dev_.containers); assert.deepEqual(test_.migrations, dev_.migrations); assert.deepEqual(test_.durable_objects, dev_.durable_objects);
+  // Image changes roll out to company-test first (deployment checklist §D): only the Writer/Judge digests may differ from company-dev.
+  const sansAgentImages = (c) => c.map(({ images: { writer: _w, judge: _j, ...images }, ...rest }) => ({ ...rest, images }));
+  assert.deepEqual(sansAgentImages(test_.containers), sansAgentImages(dev_.containers)); assert.deepEqual(test_.migrations, dev_.migrations); assert.deepEqual(test_.durable_objects, dev_.durable_objects);
   assert.deepEqual(test_.assets, dev_.assets); assert.deepEqual(test_.secrets, dev_.secrets);
   assert.ok(Object.values(test_.containers[0].images).every((i) => /^registry\.cloudflare\.com\/3f56ec3309aa3e1dc475e4d21acd334a\/[a-z-]+@sha256:[0-9a-f]{64}$/.test(i.image)));
   const { MIRA_ENV, MIRA_ENV_INDICATOR, MIRA_ACCESS_AUD, ...rest } = test_.vars;

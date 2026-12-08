@@ -5,8 +5,10 @@
 //
 //   node scripts/experiments/writer-cmp-arm.mjs --arm A|B [--prepared runs/sim-wren/writer-cmp-1/prepared] [--confirm-paid]
 //   without --confirm-paid: creates the case, uploads and verifies the inputs, and stops before the run (no model call, no cost).
+//   --out <dir> --title <text>: a later, separately authorized run of the same inputs (e.g. DOCX quality V2-A) into its own evidence
+//   directory; the historical arm directories (runs/sim-wren/writer-cmp-1/arm-A|B) are refused as --out.
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { TARGETS, tokenPaths } from "../lib/mode-vars.mjs";
@@ -49,12 +51,14 @@ if (cfg.budget?.perRunUsd !== 4 || cfg.budget?.perCaseUsd !== 4) fail(`deployed 
 if (cfg.maxTurns !== turns || cfg.toolProfile !== "lean") fail(`deployed turn cap/tools are ${cfg.maxTurns}/${cfg.toolProfile}, not ${turns}/lean`);
 if (args.includes("--confirm-paid") && (cfg.runtime !== "claude" || cfg.paidExecution !== true)) fail("paid Writer execution is not enabled on company-test");
 
-const out = join("runs/sim-wren/writer-cmp-1", `arm-${arm}`);
+const out = opt("--out") ?? join("runs/sim-wren/writer-cmp-1", `arm-${arm}`);
+if (opt("--out") && /writer-cmp-1\/arm-[AB]\/?$/.test(out.replaceAll("\\", "/"))) fail("--out must not be a historical arm directory");
+if (opt("--out") && !opt("--case") && existsSync(join(out, "case.json"))) fail(`${out} already holds a case; use --case to reuse it`);
 mkdirSync(out, { recursive: true });
 // --case <id>: reuse the case this script prepared earlier (its files are re-verified below); otherwise create and upload.
 let caseId = opt("--case");
 if (!caseId) {
-  const created = await call("POST", "/api/studio/cases", { title: `writer-cmp-1 arm ${arm} (synthetic SIM-WREN)` });
+  const created = await call("POST", "/api/studio/cases", { title: opt("--title") ?? `writer-cmp-1 arm ${arm} (synthetic SIM-WREN)` });
   caseId = created.data?.id;
   if (!caseId) fail(`case not created: ${created.status}`);
   const ack = (await call("POST", `/api/studio/cases/${caseId}/ack`)).data;

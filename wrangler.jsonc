@@ -227,11 +227,13 @@
       "containers": [{
         "class_name": "DocumentAgent",
         "scheduling_policy": "durable_object",
-        // The env.company-dev digests (company registry, pushed 2026-12-07 from 0b59f2a). Keep both company blocks equal; roll out here first.
+        // Writer/Judge: the DOCX quality candidate (Carlito; built from 5dbaa8f, pushed 2026-12-08), bound to company-test ONLY (owner V2-A
+        // approval); company-dev keeps 63ebfba7…/b9d1a187… until a release decision. Recovery: restore those two digests here and roll out.
+        // Reader: the env.company-dev digest (pushed 2026-12-07 from 0b59f2a).
         "images": {
           "reader": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee" },
-          "writer": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90" },
-          "judge": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b" }
+          "writer": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4" },
+          "judge": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6" }
         }
       }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-company-test" }],

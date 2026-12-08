@@ -37,7 +37,13 @@ This section is the starting point for the next session. On 2026-12-07 the owner
   - V1 renders reproduce V0's Carlito results line for line. The final combination keeps all three letters at 2 pages with the closing on the body's page. 2–4 date breaks after a hyphen remain.
   - The conventions reach the CLI verbatim, checked with a local stub capture. The Judge renders identically and stays isolated.
   - `test:e1-preservation` fails, pre-existing: the local E1 raw files were rewritten with CRLF on 2026-12-04, and their content is intact apart from CR.
-- **Next:** owner approval for V2 (push and bind the candidate images on company-test, Echo checks, one paid Sonnet run; plan in V1 §7). No push, deployment or paid run is authorized.
+- **V1 accepted; V2-A executed on company-test (2026-12-08): [V2-A results](experiments/docx-quality-v2a-results.md).**
+  - Candidate images pushed and bound to company-test only: Writer `df06b72b…`, Judge `b01fc691…`. company-dev keeps `63ebfba7…`/`b9d1a187…`. Recovery is noted in `wrangler.jsonc`.
+  - Deployed Echo acceptance passed 24/24, and the deployed render is identical to the local one.
+  - One paid Sonnet run, `68ea7910`: $0.3495 settled, 10 messages, `end_turn`. Result: 2 pages, no in-word or token breaks, 4 date breaks and `PI-|signed` at hyphens, headers marked, closing with the body.
+  - The Writer applied the language and layout properties. It did not report the hyphen breaks, and it did not re-render after a final one-word edit.
+  - company-test is back in Echo (`0b4b8d4e`, defaults restored, nothing open). Production `b2d6e17e` is untouched.
+- **Next:** owner clinical rubric evaluation of V2-A; the held-out SIM-KESTREL V2-B is prepared ([conditions and criteria](experiments/docx-quality-v2b-kestrel-preparation.md)) and needs separate authorization (inputs, brief, turn cap, paid run). Production rollout of the images is a separate release decision. `test:e1-preservation` still fails (pre-existing CRLF rewrite of local E1 evidence); the full suite is not passing.
 - **Future work item recorded (Think Intelligence milestone, not implemented):** [interactive clarification and pre-production readiness](research/interactive-clarification-pre-production-readiness.md). It extends `requiredContent`, the proposal digest and the execution contract rather than adding an interview framework. It lists seven constraints in today's flow, notably:
   - Product Think sees only the last answered exchange;
   - a `specified` value requires a source citation, so a user-provided value has no provenance class;

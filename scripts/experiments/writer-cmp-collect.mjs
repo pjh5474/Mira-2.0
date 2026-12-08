@@ -2,7 +2,7 @@
 // Saves the run record, every artifact and the rendered preview (each checked against the digest the run recorded), and the run's own session
 // traces read object-by-object from the company-test bucket (no listing). Everything goes to runs/sim-wren/writer-cmp-1/arm-X/ (git-ignored).
 //
-//   node scripts/experiments/writer-cmp-collect.mjs --arm A|B
+//   node scripts/experiments/writer-cmp-collect.mjs --arm A|B [--dir <the --out directory of a later run>]
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -17,7 +17,7 @@ if (!["A", "B"].includes(arm)) { console.error("--arm A|B is required"); process
 const fail = (m) => { console.error(`STOP: ${m}`); process.exit(1); };
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const T = TARGETS["company-test"];
-const dir = join("runs/sim-wren/writer-cmp-1", `arm-${arm}`);
+const dir = opt("--dir") ?? join("runs/sim-wren/writer-cmp-1", `arm-${arm}`); // --dir: a later run prepared with writer-cmp-arm.mjs --out
 const caseRec = JSON.parse(readFileSync(join(dir, "case.json"), "utf8"));
 const start = JSON.parse(readFileSync(join(dir, "start.json"), "utf8"));
 const runId = start.data?.runId;
