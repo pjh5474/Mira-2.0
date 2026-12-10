@@ -7,7 +7,8 @@
 - **Knowledge RAG closed as a workstream and on by default in company-test** ([ADR-88](decisions/adr-088-knowledge-rag-default-on-in-development-and-testing.md), owner correction of the kr-sol-1 default-off clause).
   - **Search:** native hybrid search with reranking off. Metadata discovery, registry validation and Original Reader are unchanged.
   - **Index:** the persistent private index is namespace `mira-company-test`, instance `mira-knowledge`, with organization folders and a filter on every search. It was created and read back with the public endpoint off.
-  - **Ingestion:** uploads are queued at registration. 33 existing versions in 2 organizations were backfilled.
+  - **Ingestion:** uploads are queued at registration. 33 existing versions in 2 organizations were backfilled; all 33 completed with no errors. A live search per organization returned only that organization's folder.
+  - **Contents (owner decision: keep both):** the kr-sol-1 organization's 18 synthetic documents (sim-kestrel and distractors) and the nf-live organization's 15 SYN-101 versions. Both are used for integration testing. The answer key is not indexed.
   - **Deployment:** company-test was deployed as Product Echo `61d0aa27` with the binding and verified.
   - **Production has no binding.**
   - **Tests:** Product 70/70, knowledge 16/16, workerd discovery and evidence 20/20, typecheck.

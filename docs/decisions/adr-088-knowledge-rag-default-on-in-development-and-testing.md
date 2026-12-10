@@ -10,6 +10,14 @@
 - **Index.** One persistent private instance, `mira-knowledge`, in namespace `mira-company-test`. Each organization's items sit under their own folder, `k<first 16 hex of sha256(orgId)>/<versionId>-<sha256>.<ext>`, which keeps keys within AI Search's 128-character limit. Every search is filtered to the caller's folder, and the adapter drops any key from another folder.
 - **Ingestion.** Native asynchronous indexing is used throughout. Every uploaded version (project documents and Company Knowledge) is queued with `items.upload` right after registration. This is best effort: a failure never fails the upload. Blinded documents are not indexed, and drafts never pass through the upload path. Documents that already existed are queued once through the admin route `POST /api/admin/knowledge-index/backfill` (`node scripts/knowledge-index.mjs backfill`). Uploads are upserts under the same key.
 
+## Initial contents (owner decision, 2026-12-10: keep both)
+
+The backfill indexed 33 versions, all completed with no errors:
+- the kr-sol-1 evaluation organization's 18 synthetic documents (sim-kestrel plus two distractors);
+- the nf-live organization's 15 SYN-101 versions.
+
+Both corpora stay indexed and are used in the Think, Writer and Judge integration. The kr-sol-1 answer key was never registered and is not indexed.
+
 ## What was removed
 
 The evaluation-only layer is gone: the `MIRA_KNOWLEDGE_SEARCH` inventory (experiment, org and project binding, plus the approved key list), the derived deploy configuration and the `--knowledge-search` mode flag. The mode scripts now check that RAG is effective on company-test and absent elsewhere. The kr-sol-1 tooling under `runs/kr-sol-1/` stays as preserved evidence.
