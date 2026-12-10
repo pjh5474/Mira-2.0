@@ -18,6 +18,7 @@ import { CaseLedger } from "./studio/case";
 import { Directory } from "./product/directory";
 import { OrganizationStore } from "./product/organization";
 import { handleProduct } from "./product/api";
+import { backfillKnowledge } from "./product/knowledge-search";
 import { serveProduct } from "./product/static";
 // ADR-84: the procedural specialist runs as a facet of ProjectAgent (runAgentTool) and must be exported from the main module; it has no binding of its own.
 export { ProcedureSpecialist } from "./agents/procedure-specialist";
@@ -154,6 +155,11 @@ export default {
     const parts = url.pathname.split("/").filter(Boolean);
     if (parts[0] !== "api") return json({ error: "not found" }, 404);
 
+    // ADR-88: queue every registered, indexable version for Knowledge RAG (company-test only; idempotent upserts).
+    if (url.pathname === "/api/admin/knowledge-index/backfill" && req.method === "POST") {
+      const r = await backfillKnowledge(env);
+      return Response.json(r, { status: r.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
+    }
     if (url.pathname === "/api/admin/original-reader-preflight") {
       const stub = env.DocumentAgent.getByName(ORIGINAL_PREFLIGHT_NAME);
       const headers = { "cache-control": "no-store" };

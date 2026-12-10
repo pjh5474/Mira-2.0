@@ -13,6 +13,7 @@ import { provenNotExecuted, type CaseRun } from "../studio/ledger-core";
 import { sha256Hex } from "../runtime/workspace";
 import { EVIDENCE_REFERENCE, textDigest } from "../agents/evidence-reference";
 import { environmentIndicator } from "../runtime/environment";
+import { indexVersion } from "./knowledge-search";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
 
@@ -354,7 +355,7 @@ const effectiveDate = (v: string | null) => {
  */
 async function store(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string,
   allowed: () => Promise<{ ok: true } | { ok: false; status: number; error: string }>, documentId: string,
-  register: (versionId: string, v: { name: string; sha256: string; size: number; key: string }) => Promise<{ ok: boolean }>) {
+  register: (versionId: string, v: { name: string; sha256: string; size: number; key: string }) => Promise<{ ok: boolean }>, blinded = false) {
   const name = url.searchParams.get("name") ?? "";
   if (!FILE_NAME.test(name) || name.startsWith("-") || name.startsWith(".")) return json({ error: "a file name with a supported extension is required" }, 400);
   const len = Number(req.headers.get("content-length") ?? "0");
@@ -373,6 +374,8 @@ async function store(req: Request, env: Env, url: URL, org: DurableObjectStub<im
   if (!stored || stored.size !== len) { await env.MIRA_FILES.delete(key); return json({ error: "upload incomplete" }, 400); }
   const r = await register(versionId, { name, sha256, size: len, key });
   if (!r.ok) { await env.MIRA_FILES.delete(key); return out(r as never); }
+  // ADR-88: queue the registered version for native hybrid indexing (company-test only; best effort, never fails the upload).
+  await indexVersion(env, orgId, { versionId, sha256, name, key, blinded });
   return json({ ...r, documentId, versionId, name, sha256, size: len }, 201);
 }
 
@@ -384,7 +387,7 @@ async function upload(req: Request, env: Env, url: URL, org: DurableObjectStub<i
     siteId: scope === "site" ? q.get("siteId") : null, blinded: q.get("blinded") === "true" };
   const documentId = `d-${crypto.randomUUID()}`;
   return store(req, env, url, org, orgId, () => org.canRegister(userId, projectId, meta), documentId,
-    (versionId, v) => org.registerDocument(userId, projectId, documentId, versionId, meta, v));
+    (versionId, v) => org.registerDocument(userId, projectId, documentId, versionId, meta, v), meta.blinded);
 }
 
 /** The case engine, reached only through its internal product-case path, after the organization store has authorized the operation. */

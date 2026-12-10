@@ -29,7 +29,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { accountingRuns, billingProblems, experimentAdmissionProblems, knowledgeDeployConfig, knowledgeSearchProblems, predecessorArg, classifyTarget, continuationProblems, emergencyEcho, evaluationCapProblems, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
+import { accountingRuns, billingProblems, experimentAdmissionProblems, predecessorArg, classifyTarget, continuationProblems, emergencyEcho, evaluationCapProblems, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
 const [cmd, ...flags] = process.argv.slice(2);
 const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
@@ -74,7 +74,7 @@ async function status() {
   console.log(`Timeline profile: ${s.thinkTimelineEnabled === true ? "enabled" : "disabled"}   version: ${s.version ?? "unknown"}`);
   console.log(`Workspace profile: ${s.thinkWorkspaceEnabled === true ? "enabled" : "disabled"}   original reader: ${s.thinkOriginalsEnabled === true ? "enabled" : "disabled"}   proposal tool: ${s.thinkDocumentProductionEnabled === true ? "enabled" : "disabled"}`);
   const k = s.thinkKnowledgeSearch;
-  console.log(`knowledge search: ${k ? (k.effective ? `EFFECTIVE (evaluation) instance ${k.instance}, experiment ${k.experiment}, ${k.indexedKeys.length} keys` : `off (configured ${k.configured}, binding ${k.binding})`) : "unreported (older version)"}`);
+  console.log(`Knowledge RAG: ${k ? (k.effective ? `EFFECTIVE, instance ${k.instance}` : `off (binding ${k.binding})`) : "unreported (older version)"}`);
   console.log(`execution policy: ${s.executionPolicy ?? "unreported (older version)"}   Product isolation level: ${s.productIsolation ?? "unreported (below the rollback floor)"}`);
   return s;
 }
@@ -85,7 +85,7 @@ async function status() {
  */
 async function verify(mode, expect) {
   // productFloor (PF-11): every mode, including emergency echo, refuses to verify code below the Product isolation floor.
-  const s = await verifyMode(() => get("/api/studio/status"), mode, { ...expect, productFloor: true }, { wait: () => new Promise((r) => setTimeout(r, 8000)) });
+  const s = await verifyMode(() => get("/api/studio/status"), mode, { knowledgeSearch: T.env === "company-test", ...expect, productFloor: true }, { wait: () => new Promise((r) => setTimeout(r, 8000)) });
   console.log("verified: version=" + (s.version ?? "n/a") + ", runtime=" + s.runtime + ", paid Claude execution=" + (s.paidExecution ? "ON" : "off") + ", Think=" + (s.thinkEnabled ? "ON" : "off"));
 }
 
@@ -140,7 +140,7 @@ async function preflight() {
 }
 
 /** Deploys and returns the version id wrangler reports ("Current Version ID"). Output is shown as it is; secrets are never passed on the command line. */
-let configArgs = []; // kr-sol-1: ["--config", <derived file>] for the one deploy that installs the evaluation-only knowledge search
+let configArgs = []; // optional ["--config", <file>] for a single deploy (unused since ADR-88)
 function deploy(vars, skipContainers = true) {
   const varArgs = [...configArgs, ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])];
   if (DRY) {
@@ -269,21 +269,10 @@ else if (cmd === "live") {
   }
   if (cmd !== "product-echo") secretCheck(cmd);
   console.log(`specialist (MIRA_THINK_SPECIALIST_ENABLED): ${vars.MIRA_THINK_SPECIALIST_ENABLED === "true" ? "ENABLED (evaluation arm)" : "disabled"}`);
-  // kr-sol-1 (evaluation-only, product-think on company-test, checked above): --knowledge-search <readiness report>. The report must be ready
-  // and belong to this experiment; the variable and the namespace binding go into a derived config used for this deploy only.
-  let knowledgeSearch;
-  const derived = `wrangler.knowledge-eval.${T.env}.jsonc`; // beside wrangler.jsonc (the scripts run from the repository root)
-  if (flags.includes("--knowledge-search")) {
-    const report = JSON.parse(readFileSync(opt("--knowledge-search"), "utf8"));
-    const problems = knowledgeSearchProblems(report, vars.MIRA_THINK_EXPERIMENT_ID);
-    if (problems.length) { console.error(`knowledge search refused; nothing deployed:\n  ${problems.join("\n  ")}`); process.exit(1); }
-    knowledgeSearch = report.workerConfig;
-    writeFileSync(derived, JSON.stringify(knowledgeDeployConfig(parseJsonc(readFileSync("wrangler.jsonc", "utf8")), T.env, report.namespace, knowledgeSearch), null, 2));
-    configArgs = ["--config", derived];
-    console.log(`knowledge search: ENABLED (evaluation arm) instance ${knowledgeSearch.instance} in namespace ${report.namespace}, ${knowledgeSearch.indexedKeys.length} approved keys`);
-  } else console.log("knowledge search: disabled");
+  const knowledgeSearch = T.env === "company-test"; // ADR-88: the checked-in binding; verified below
+  console.log(`Knowledge RAG: ${knowledgeSearch ? "enabled (company-test default)" : "off"}`);
   let version;
-  try { version = deploy(vars, !LIVE_MODES.has(cmd)); } finally { if (configArgs.length) rmSync(derived, { force: true }); configArgs = []; }
+  version = deploy(vars, !LIVE_MODES.has(cmd));
   await verify(cmd, { version, specialist: vars.MIRA_THINK_SPECIALIST_ENABLED === "true", knowledgeSearch, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
     writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD });
 } else if (cmd === "shutdown") {

@@ -28,6 +28,7 @@ const DOCS = {
   handoff: { versionId: v(9), name: "site-01-consent-handoff.md", title: "Site 01 consent handoff", text: "The site handoff lists the notice as pending. No outgoing correspondence is attached." },
   tracker: { versionId: v(10), name: "site-01-notice-tracker.md", title: "Site 01 notice tracker", text: "The notice tracker lists the same notice as sent. The dispatch address and underlying correspondence are unavailable." }
 };
+const folderOf = (orgId) => `k${createHash("sha256").update(orgId).digest("hex").slice(0, 16)}`;
 const use = (name, args) => ({ kind: "tool", name, args });
 const brief = (output, files, template) => ({ instructions: `Prepare ${output} from the inspected sources.`, output, files, template, previousProposal: null,
   requiredContent: [], requiredContentRationale: "A synthetic scripted brief; the scripted test checks inputs, not content." });
@@ -36,11 +37,11 @@ const VARS = { ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DO
 /** `resume`: reopen an existing conversation over the same persisted local state (a workerd restart); nothing is created or configured. */
 test("kr-sol-1 trace: the transcript keeps each findDocuments query and result as identities; a rejected candidate is hybrid in activity and empty in the output", async (t) => {
   const scope = { ...tenant, orgId: `o-${v(22).slice(2)}`, projectId: `p-${v(23).slice(2)}` };
-  const planKey = `${DOCS.plan.versionId}-${createHash("sha256").update(DOCS.plan.text).digest("hex")}.md`;
-  const staleKey = `${DOCS.notes.versionId}-${"f".repeat(64)}.md`; // approved key whose digest the registry does not hold
+  const folder = folderOf(scope.orgId);
+  const planKey = `${folder}/${DOCS.plan.versionId}-${createHash("sha256").update(DOCS.plan.text).digest("hex")}.md`;
+  const staleKey = `${folder}/${DOCS.notes.versionId}-${"f".repeat(64)}.md`; // an indexed key whose digest the registry does not hold
   const run = async (key, query) => {
-    const vars = { ...VARS, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", TEST_KNOWLEDGE_KEYS: JSON.stringify([key]),
-      MIRA_KNOWLEDGE_SEARCH: JSON.stringify({ orgId: scope.orgId, projectId: scope.projectId, experiment: "rt", instance: "synthetic-index", indexedKeys: [key] }) };
+    const vars = { ...VARS, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", TEST_KNOWLEDGE_KEYS: JSON.stringify([key]) };
     const c = await conversation(t, { vars, scope });
     const { json } = await c.turn("Find it.", [use("findDocuments", { query }), { kind: "text", text: "Done." }]);
     const tools = (await c.h.agent(c.id, "transcript", 30)).flatMap((m) => m.tools).filter((x) => x.name === "findDocuments");
@@ -106,10 +107,12 @@ async function conversation(t, { selected = [], persist, resume, vars = VARS, sc
 
 test("Knowledge RAG: existing discovery yields only approved registry metadata and falls back after errors and quota", async (t) => {
   const scope = { ...tenant, orgId: `o-${v(20).slice(2)}`, projectId: `p-${v(21).slice(2)}` };
-  const planKey = `${DOCS.plan.versionId}-${createHash("sha256").update(DOCS.plan.text).digest("hex")}.md`;
+  const folder = folderOf(scope.orgId);
+  const planKey = `${folder}/${DOCS.plan.versionId}-${createHash("sha256").update(DOCS.plan.text).digest("hex")}.md`;
+  // Another organization's folder (dropped by the adapter) and a digest the registry does not hold (dropped by the registry).
   const vars = { ...VARS, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST",
-    MIRA_KNOWLEDGE_SEARCH: JSON.stringify({ orgId: scope.orgId, projectId: scope.projectId, experiment: "rt", instance: "synthetic-index", indexedKeys: [planKey] }),
-    TEST_KNOWLEDGE_KEYS: JSON.stringify([planKey, planKey, `${DOCS.notes.versionId}-${"f".repeat(64)}.md`]) };
+    TEST_KNOWLEDGE_KEYS: JSON.stringify([planKey, planKey, `${folderOf("o-other")}/${DOCS.notes.versionId}-${createHash("sha256").update(DOCS.notes.text ?? "").digest("hex")}.md`,
+      `${folder}/${DOCS.notes.versionId}-${"f".repeat(64)}.md`]) };
   const c = await conversation(t, { vars, scope });
   const { json } = await c.turn("Find the plan.", [
     use("findDocuments", { query: "buried timing clause" }),

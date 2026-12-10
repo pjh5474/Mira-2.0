@@ -26,7 +26,7 @@ import { ProcedureSpecialist, SPECIALIST_TABLE, consultProcedureTool, grantRefus
 import { citable, evidenceRecord, migrateEvidenceColumns, recordEvidence, replyCitations, textDigest, type EvidenceSelection } from "./evidence-reference";
 import { HISTORY_INPUT_SHARE, NATIVE_CONTEXT_TABLES, messageText, productContextBlocks, productContextTools, productHistory, readWorkingMemory, recordWorkingMemory, searchConversation, type Admitted, type PendingCompaction } from "./native-context";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
-import { knowledgeSearchConfig, MAX_KNOWLEDGE_SEARCHES, searchKnowledge, type KnowledgeCandidate } from "../product/knowledge-search";
+import { knowledgeSearchEnabled, MAX_KNOWLEDGE_SEARCHES, searchKnowledge, type KnowledgeCandidate } from "../product/knowledge-search";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
@@ -606,7 +606,7 @@ export class ProjectAgent extends Think<Env> {
     const snapshot = config.sources!;
     const store = () => this.env.MiraOrganization.getByName(tenant.orgId);
     const admitted = (signal?: AbortSignal) => this.#bound().run_id === row.run_id && !signal?.aborted && !this.#calls(row.run_id).some((call) => call.state !== "usage");
-    const searchConfig = knowledgeSearchConfig(this.env, tenant);
+    const searchConfig = knowledgeSearchEnabled(this.env);
     const opened = new Map<string, number>();
     // ADR-70 P2: one opening per version per turn. A repeated or concurrent call for the same version shares the opening in progress (or its
     // result), so a version gets exactly one catalog entry and path; a failed opening is forgotten, so it can be retried.
@@ -706,7 +706,7 @@ export class ProjectAgent extends Think<Env> {
             if (this.env.MIRA_KNOWLEDGE_INDEX && used < MAX_KNOWLEDGE_SEARCHES) {
               const attempt = this.#sql().exec<{ id: number }>("INSERT INTO think_activity (run_id, tool, detail, ok) VALUES (?, 'knowledgeSearch', 'started', 0) RETURNING id", row.run_id).one();
               const signal = AbortSignal.any([...(options.abortSignal ? [options.abortSignal] : []), AbortSignal.timeout(remaining)]);
-              const result = await searchKnowledge(this.env.MIRA_KNOWLEDGE_INDEX, searchConfig, query, signal);
+              const result = await searchKnowledge(this.env.MIRA_KNOWLEDGE_INDEX, tenant.orgId, query, signal);
               candidates = result.candidates;
               contentSearch = result.state;
               this.#sql().exec("UPDATE think_activity SET detail = ?, ok = ? WHERE id = ?", `${result.state} ${result.ms}ms`, result.state === "unavailable" ? 0 : 1, attempt.id);

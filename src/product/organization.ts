@@ -174,6 +174,11 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, invitationId: inv };
   }
   async info() { const o = this.#one<{ id: string; name: string }>("SELECT id, name FROM org"); return o ? { id: o.id, name: o.name } : null; }
+  /** ADR-88 backfill: every registered version of shared, unblinded, non-draft documents (identities and storage keys only). */
+  async indexableVersions() {
+    return this.#sql<{ versionId: string; sha256: string; name: string; key: string }>(
+      "SELECT v.id AS versionId, v.sha256 AS sha256, v.name AS name, v.r2_key AS key FROM versions v JOIN documents d ON d.id = v.document_id WHERE d.kind <> 'draft' AND d.blinded = 0 AND d.owner_user_id IS NULL");
+  }
 
   /** An invitation is open while it is neither accepted, revoked nor expired (PF-05). */
   #openInvitation = (r: { accepted_by: unknown; revoked: unknown; created_at: unknown; expires_at?: unknown }, now = Date.now()) =>

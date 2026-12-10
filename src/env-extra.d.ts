@@ -18,9 +18,6 @@ interface Env {
   MIRA_ENV?: string;
   /** Trusted environment indicator shown in Product and Studio (src/runtime/environment.ts). Only "TEST" is recognized; set in env.company-test. */
   MIRA_ENV_INDICATOR?: string;
-  /** Optional private AI Search namespace and approved company-test evaluation inventory. Both are absent by default. */
-  MIRA_KNOWLEDGE_INDEX?: import("./product/knowledge-search").KnowledgeSearchBinding;
-  MIRA_KNOWLEDGE_SEARCH?: string;
   /** Optional. Think model for the Project Agent ("@cf/..." = Workers AI, "<provider>/<model>" = AI Gateway). */
   MIRA_PROJECT_MODEL?: string;
   // MIRA_THINK_ENABLED is declared by wrangler.jsonc (default "false"): Think runs only when exactly "true", inside a declared experiment envelope, with Claude paid execution OFF and the AI binding present.

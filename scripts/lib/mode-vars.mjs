@@ -74,7 +74,7 @@ export function predecessorProblems(vars, argv, status, predecessor) {
   }
   return out;
 }
-/** Evaluation-only flags (--specialist, --continue-experiment, --knowledge-search): product-think on company-test only, never Production or company-dev. */
+/** Evaluation-only flags (--specialist, --continue-experiment): product-think on company-test only, never Production or company-dev. */
 /**
  * The owner-approved Sol $5.00 experiment cap (2026-12-10, kr-sol-1) is evaluation-only: product-think on company-test. Every other target or
  * mode keeps the model's experiment reservation as its only cap. The runtime gate enforces the same rule from the environment it runs in.
@@ -85,49 +85,20 @@ export function evaluationCapProblems(t, cmd, vars) {
   return cmd === "product-think" && t.env === "company-test" ? [] : [`an experiment cap other than ${primary.experimentUsd.toFixed(2)} applies only to product-think on --env company-test`];
 }
 export function evaluationFlagProblems(t, cmd, flags) {
-  const used = ["--specialist", "--continue-experiment", "--knowledge-search"].filter((f) => flags.includes(f));
+  const used = ["--specialist", "--continue-experiment"].filter((f) => flags.includes(f));
   if (!used.length) return [];
   return cmd === "product-think" && t.env === "company-test" ? [] : [`${used.join(" and ")} ${used.length > 1 ? "apply" : "applies"} only to product-think on --env company-test`];
 }
 
 /**
- * kr-sol-1 (owner decision 1, 2026-12-10): the evaluation-only hybrid knowledge search. The input is the readiness checker's output
- * (scripts/knowledge-rag-readiness.mjs): only a ready report with a workerConfig for THIS experiment is accepted. Returns the parsed
- * selection or problems. Nothing here enables search by default: the checked-in wrangler.jsonc has neither the variable nor the binding.
+ * ADR-88 (owner, 2026-12-10): Knowledge RAG is on by default in company-test, through the checked-in namespace binding, and absent
+ * everywhere else (Production stays dark). The deployed status must match: effective on company-test, neither bound nor effective elsewhere.
  */
-export const KNOWLEDGE_BINDING = "MIRA_KNOWLEDGE_INDEX";
-export function knowledgeSearchProblems(report, experimentId) {
-  const out = [];
-  const w = report?.workerConfig;
-  if (report?.ready !== true || report?.settingsVerified !== true || !w) return ["the readiness report is not ready (no workerConfig)"];
-  if (!/^[a-z0-9-]{1,64}$/.test(report.namespace ?? "")) out.push("the readiness report names no AI Search namespace");
-  if (w.experiment !== experimentId) out.push(`the index selection belongs to experiment ${w.experiment}, not ${experimentId}`);
-  if (!/^o-[0-9a-f-]{36}$/.test(w.orgId ?? "") || !/^p-[0-9a-f-]{36}$/.test(w.projectId ?? "") || !/^[a-z0-9-]{1,64}$/.test(w.instance ?? "")) out.push("the index selection is malformed");
-  if (!Array.isArray(w.indexedKeys) || !w.indexedKeys.length || w.indexedKeys.length > 24) out.push("the index selection has no bounded key list");
-  return out;
-}
-/** The exact MIRA_KNOWLEDGE_SEARCH value deployed for a selection (field order fixed, so the deployed status can be compared byte for byte). */
-export const knowledgeSearchValue = (w) => JSON.stringify({ orgId: w.orgId, projectId: w.projectId, experiment: w.experiment, instance: w.instance, indexedKeys: w.indexedKeys });
-/**
- * A derived Wrangler configuration for ONE deploy: the checked-in configuration plus, in the target environment only, the namespace binding
- * and the variable. Written next to wrangler.jsonc (relative paths resolve unchanged) and deleted after the deploy. The variable travels in
- * the file, never on the shell command line, so its JSON cannot be altered by quoting.
- */
-export function knowledgeDeployConfig(config, envName, namespace, w) {
-  const env = config?.env?.[envName];
-  if (!env) throw new Error(`wrangler.jsonc has no env.${envName}`);
-  if (env.ai_search_namespaces || env.vars?.MIRA_KNOWLEDGE_SEARCH) throw new Error("the checked-in configuration already declares knowledge search; refusing");
-  return { ...config, env: { ...config.env, [envName]: { ...env, ai_search_namespaces: [{ binding: KNOWLEDGE_BINDING, namespace }],
-    vars: { ...(env.vars ?? {}), MIRA_KNOWLEDGE_SEARCH: knowledgeSearchValue(w) } } } };
-}
-/** The deployed effective knowledge search against the expectation: the exact selection when expected, otherwise neither variable nor binding. */
 export function knowledgeStatusProblems(s, expected) {
   const k = s?.thinkKnowledgeSearch;
-  if (!expected) return k && (k.configured || k.binding || k.effective) ? ["knowledge search is configured or bound, expected off"] : [];
-  if (!k) return ["status does not report the effective knowledge search (thinkKnowledgeSearch)"];
-  if (k.effective !== true || k.binding !== true || k.valid !== true) return [`knowledge search is not effective (configured ${k.configured}, valid ${k.valid}, binding ${k.binding})`];
-  const got = knowledgeSearchValue(k);
-  return got === knowledgeSearchValue(expected) ? [] : ["the deployed knowledge search selection differs from the readiness report"];
+  if (!expected) return k && (k.binding || k.effective) ? ["Knowledge RAG is bound or effective, expected off in this environment"] : [];
+  if (!k) return ["status does not report Knowledge RAG (thinkKnowledgeSearch)"];
+  return k.effective === true && k.binding === true ? [] : [`Knowledge RAG is not effective (binding ${k.binding})`];
 }
 
 export function modeVars(mode, opts = {}) {
@@ -274,7 +245,7 @@ export function violations(mode, s, expect = {}) {
   const out = [];
   // F6: the EFFECTIVE specialist state, in every mode: on only where the deployment asked for the evaluation arm (product-think
   // --specialist); off for the direct-Think control arm, Echo restoration, emergency shutdown and every other preset.
-  // kr-sol-1: the effective knowledge search, in every mode: exactly the approved selection where the deploy asked for it, otherwise off.
+  // ADR-88: Knowledge RAG, in every mode: effective on company-test, off elsewhere.
   out.push(...knowledgeStatusProblems(s, expect.knowledgeSearch));
   if (typeof s.thinkSpecialistEnabled !== "boolean") out.push("status does not report the effective specialist state (thinkSpecialistEnabled)");
   else if (s.thinkSpecialistEnabled !== (expect.specialist === true)) out.push(`the specialist is ${s.thinkSpecialistEnabled ? "ENABLED" : "disabled"}, expected ${expect.specialist === true ? "enabled (evaluation arm)" : "disabled"}`);

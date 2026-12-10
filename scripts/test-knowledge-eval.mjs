@@ -7,15 +7,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { evaluationFlagProblems, knowledgeDeployConfig, knowledgeSearchProblems, knowledgeSearchValue, knowledgeStatusProblems, violations } from "./lib/mode-vars.mjs";
+import { evaluationFlagProblems, knowledgeStatusProblems, violations } from "./lib/mode-vars.mjs";
 import { classifyCalls, classifyTurn, replayMetadata } from "../runs/kr-sol-1/analyze.mjs";
 import { carriesContent, classifyPublic, classifyRest, exposureVerdict, issuedEndpoint, refusalShapes, searchBody, settingsProblems } from "../runs/kr-sol-1/index.mjs";
-import { knowledgeSearchStatus } from "../src/product/knowledge-search.ts";
+import { knowledgeFolder, knowledgeKey, knowledgeSearchStatus } from "../src/product/knowledge-search.ts";
 import { EXPERIMENT_CAPS_USD as RUNTIME_CAPS, envelopeCapReady, workspaceProfileReady } from "../src/runtime/think-accounting.ts";
 import { EXPERIMENT_CAPS_USD, evaluationCapProblems, modeVars, productConfigIssues } from "./lib/mode-vars.mjs";
 
 let passed = 0;
-const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
+const test = (name, fn) => { const r = fn(); const done = () => { passed++; console.log(`ok ${name}`); }; return r instanceof Promise ? r.then(done) : done(); };
 const dir = mkdtempSync(join(tmpdir(), "kr-sol-1-test-"));
 process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 
@@ -150,51 +150,31 @@ test("exposure: public hostnames are judged by documented disabled responses; a 
   assert.deepEqual(JSON.parse(searchBody("q")).ai_search_options.retrieval, { retrieval_type: "hybrid", max_num_results: 20, return_on_failure: false });
 });
 
-// ---- deployment option -----------------------------------------------------------------------------------------------------------------
-const selection = { orgId: registry.orgId, projectId: registry.projectId, experiment: "kr-sol-1", instance: "kr-sol-1", indexedKeys: keys };
-test("deploy option: only a ready report for this experiment is accepted", () => {
-  assert.deepEqual(knowledgeSearchProblems({ ready: true, settingsVerified: true, namespace: "mira-eval-kr-sol-1", workerConfig: selection }, "kr-sol-1"), []);
-  assert.equal(knowledgeSearchProblems({ ready: false }, "kr-sol-1").length, 1);
-  assert.match(knowledgeSearchProblems({ ready: true, settingsVerified: true, namespace: "n", workerConfig: selection }, "kr-sol-2").join(), /experiment kr-sol-1/);
-  assert.match(knowledgeSearchProblems({ ready: true, settingsVerified: true, workerConfig: selection }, "kr-sol-1").join(), /namespace/);
+// ---- ADR-88: default-on in company-test --------------------------------------------------------------------------------------------
+test("deployed status: effective on company-test, off elsewhere", () => {
+  const on = { thinkKnowledgeSearch: { binding: true, effective: true, instance: "mira-knowledge" } };
+  assert.deepEqual(knowledgeStatusProblems(on, true), []);
+  assert.equal(knowledgeStatusProblems(on, false).length, 1, "Production and other environments must not carry search");
+  assert.match(knowledgeStatusProblems({ thinkKnowledgeSearch: { binding: false, effective: false } }, true).join(), /not effective/);
+  assert.match(knowledgeStatusProblems({}, true).join(), /does not report/);
+  assert.deepEqual(knowledgeStatusProblems({ thinkKnowledgeSearch: { binding: false, effective: false } }, false), []);
+  assert.deepEqual(knowledgeStatusProblems({}, false), [], "older code without the field verifies as off");
+  assert(violations("echo", on, {}).some((p) => /Knowledge RAG/.test(p)));
+  assert.equal(evaluationFlagProblems({ env: "company-test" }, "product-think", ["--knowledge-search"]).length, 0, "the evaluation flag is gone");
 });
-test("deploy option: the derived config adds the binding and variable to the target environment only", () => {
-  const base = { name: "mira", vars: { MIRA_ENV: "dev" }, env: { "company-test": { name: "t", vars: { MIRA_ENV: "company-test" } }, other: { vars: {} } } };
-  const derived = knowledgeDeployConfig(base, "company-test", "mira-eval-kr-sol-1", selection);
-  assert.deepEqual(derived.env["company-test"].ai_search_namespaces, [{ binding: "MIRA_KNOWLEDGE_INDEX", namespace: "mira-eval-kr-sol-1" }]);
-  assert.equal(derived.env["company-test"].vars.MIRA_KNOWLEDGE_SEARCH, knowledgeSearchValue(selection));
-  assert.equal(derived.env["company-test"].vars.MIRA_ENV, "company-test");
-  assert.equal(derived.env.other.ai_search_namespaces, undefined); assert.equal(derived.ai_search_namespaces, undefined);
-  assert.equal(base.env["company-test"].ai_search_namespaces, undefined, "the checked-in configuration object is not modified");
-  assert.throws(() => knowledgeDeployConfig(derived, "company-test", "x", selection), /already declares/);
-});
-test("deploy option: evaluation-only target and mode", () => {
-  assert.deepEqual(evaluationFlagProblems({ env: "company-test" }, "product-think", ["--knowledge-search"]), []);
-  assert.equal(evaluationFlagProblems({ env: "company-dev" }, "product-think", ["--knowledge-search"]).length, 1);
-  assert.equal(evaluationFlagProblems({ env: "company-test" }, "product-live", ["--knowledge-search"]).length, 1);
-});
-test("deployed status: exactly the selection for B, off otherwise", () => {
-  const on = { thinkKnowledgeSearch: { configured: true, valid: true, binding: true, effective: true, ...selection } };
-  assert.deepEqual(knowledgeStatusProblems(on, selection), []);
-  assert.equal(knowledgeStatusProblems(on, undefined).length, 1, "arm A or Echo must not carry search");
-  assert.match(knowledgeStatusProblems({ thinkKnowledgeSearch: { ...on.thinkKnowledgeSearch, indexedKeys: keys.slice(1) } }, selection).join(), /differs/);
-  assert.match(knowledgeStatusProblems({ thinkKnowledgeSearch: { ...on.thinkKnowledgeSearch, binding: false, effective: false } }, selection).join(), /not effective/);
-  assert.match(knowledgeStatusProblems({}, selection).join(), /does not report/);
-  assert.deepEqual(knowledgeStatusProblems({ thinkKnowledgeSearch: { configured: false, binding: false, effective: false } }, undefined), []);
-  assert.deepEqual(knowledgeStatusProblems({}, undefined), [], "older code without the field verifies as off");
-  assert(violations("echo", { thinkKnowledgeSearch: on.thinkKnowledgeSearch }, {}).some((p) => /knowledge search/.test(p)));
-});
-
-test("worker status: effective only with company-test, TEST, the experiment and the binding", () => {
-  const value = knowledgeSearchValue(selection);
-  const env = { MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", MIRA_THINK_EXPERIMENT_ID: "kr-sol-1", MIRA_KNOWLEDGE_SEARCH: value, MIRA_KNOWLEDGE_INDEX: { get() {} } };
-  const s = knowledgeSearchStatus(env);
-  assert.equal(s.effective, true); assert.deepEqual(knowledgeStatusProblems({ thinkKnowledgeSearch: s }, selection), []);
+test("worker status: effective only with company-test, TEST and the binding", () => {
+  const env = { MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", MIRA_KNOWLEDGE_INDEX: { get() {} } };
+  assert.equal(knowledgeSearchStatus(env).effective, true);
   assert.equal(knowledgeSearchStatus({ ...env, MIRA_KNOWLEDGE_INDEX: undefined }).effective, false);
-  assert.equal(knowledgeSearchStatus({ ...env, MIRA_THINK_EXPERIMENT_ID: "other" }).effective, false);
   assert.equal(knowledgeSearchStatus({ ...env, MIRA_ENV: "company-dev" }).effective, false);
-  assert.deepEqual(knowledgeSearchStatus({ ...env, MIRA_KNOWLEDGE_SEARCH: "{bad" }), { configured: true, valid: false, binding: true, effective: false });
-  assert.deepEqual(knowledgeSearchStatus({ MIRA_ENV: "company-test" }), { configured: false, binding: false, effective: false });
+  assert.equal(knowledgeSearchStatus({ ...env, MIRA_ENV_INDICATOR: undefined }).effective, false);
+});
+await test("index keys: organization folder, version, digest, within 128 characters", async () => {
+  const sha = "a".repeat(64), version = `v-${randomUUID()}`;
+  const key = await knowledgeKey(`o-${randomUUID()}`, version, sha, "Monitoring_Visit_Report_Template_v3.DOCX");
+  assert.match(key, new RegExp(`^k[0-9a-f]{16}/${version}-${sha}\\.docx$`));
+  assert(key.length <= 128, `${key.length}`);
+  assert.notEqual(await knowledgeFolder("o-a"), await knowledgeFolder("o-b"));
 });
 
 // ---- instance settings comparison (index.mjs) -------------------------------------------------------------------------------------------

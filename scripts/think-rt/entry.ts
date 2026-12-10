@@ -174,13 +174,14 @@ export class ThinkTestAgent extends ProjectAgent {
     const keys: string[] = env.TEST_KNOWLEDGE_KEYS ? JSON.parse(env.TEST_KNOWLEDGE_KEYS) : [];
     super(ctx, keys.length ? { ...env, MIRA_KNOWLEDGE_INDEX: {
       get: (name) => ({ search: async ({ query, ai_search_options: options }) => {
-        if (name !== "synthetic-index" || options?.retrieval?.retrieval_type !== "hybrid" || options.retrieval.metadata_only !== true ||
+        if (name !== "mira-knowledge" || options?.retrieval?.retrieval_type !== "hybrid" || options.retrieval.metadata_only !== true ||
+          !/^k[0-9a-f]{16}\/$/.test(String((options.retrieval.filters as { folder?: string } | undefined)?.folder)) ||
           options.reranking?.enabled !== false || options.query_rewrite?.enabled !== false || options.cache?.enabled !== false || query === "offline route") {
           throw new Error("synthetic search unavailable");
         }
         return { search_query: query ?? "", chunks: keys.map((key) => ({ id: key, type: "text", score: 1, text: "never expose this snippet", item: { key } })) };
       } }),
-    } } : env);
+    } as unknown as AiSearchNamespace } : env);
   }
 
   /**
