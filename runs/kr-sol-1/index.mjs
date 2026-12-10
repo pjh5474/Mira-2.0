@@ -5,6 +5,8 @@
 //                                                    fails stops the run (no exclusion after upload)
 //   node runs/kr-sol-1/index.mjs upload --confirm --resume   after an interrupted upload: reads back the recorded items (identity, digest,
 //                                                    completed), uploads only the rest into index/uploads-2.json, writes index/items.json
+//   node runs/kr-sol-1/index.mjs reconcile           read-only, after dashboard uploads: every approved item once, digest, MD5, size,
+//                                                    completed, recorded ids kept, nothing extra; writes reconcile.json and items.json
 //   node runs/kr-sol-1/index.mjs verify  --confirm   only for completed items whose chunks_count the service omitted: one search per item
 //   node runs/kr-sol-1/index.mjs probe   --confirm   at most 6 neutral operator searches (response shape, latency, approved keys only)
 //   node runs/kr-sol-1/index.mjs exposure --confirm  unauthenticated access check after the probes (owner condition, Gate 2): the REST search
@@ -24,7 +26,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 import { createHash } from "node:crypto";
-import { combineItems, errorWatermark, pollAfterRetry, resumeProblems, settle } from "./upload-lib.mjs";
+import { combineItems, errorWatermark, pollAfterRetry, reconcileItems, resumeProblems, settle } from "./upload-lib.mjs";
 import { API, cloudflare, effectiveExposure, errorsOf, exposureRecheckProblems, fixtureBytes, hasEvidence, manifest, plan, readEvidence, writeEvidence } from "./common.mjs";
 
 const NS = `/ai-search/namespaces/${plan.namespace}`;
@@ -212,6 +214,37 @@ async function resume() {
   assert.deepEqual(combined.problems, [], `Combined item list refused: ${combined.problems.join("; ")}`);
   writeEvidence("index/items.json", { at: new Date().toISOString(), sources: ["index/uploads.json", "index/resume-readback.json", "index/uploads-2.json"], items: combined.items });
   log(`all ${combined.items.length} approved originals completed (${first.items.length} before the interruption, ${remaining.length} resumed)`);
+}
+
+/**
+ * reconcile: after the owner uploaded the rest through the dashboard (2026-12-10), with the resume stopped after K05. Read-only (item list,
+ * items, logs, stats; no search, no upload, no sync). Writes index/reconcile.json and, only when every check passes, index/items.json.
+ */
+async function reconcile() {
+  assert(!hasEvidence("index/items.json"), "The combined item list was already written");
+  const first = readEvidence("index/uploads.json"), second = readEvidence("index/uploads-2.json"), readback = readEvidence("index/resume-readback.json");
+  assert.deepEqual(readback.problems, [], "The resume read-back did not pass");
+  const s = await instanceStats();
+  assert(s.queued === 0 && s.running === 0, `The instance is still busy (queued ${s.queued}, running ${s.running})`);
+  const listed = await cloudflare("GET", `${BASE}/items?per_page=50`);
+  assert(listed.ok, `item list: HTTP ${listed.status}`);
+  assert((listed.json?.result_info?.total_count ?? -1) === (listed.json?.result ?? []).length, "The item list is paginated or incomplete");
+  const live = listed.json.result;
+  const logsById = {};
+  for (const i of live) logsById[i.id] = await logsOf(i.id);
+  const all = planned();
+  const local = Object.fromEntries(all.map((p) => { const b = fixtureBytes(manifest.find((d) => d.id === p.id));
+    return [p.id, { sha256: createHash("sha256").update(b).digest("hex"), md5: createHash("md5").update(b).digest("hex") }]; }));
+  const recorded = [
+    ...first.items.map((e) => ({ id: e.id, itemId: e.itemId, retriesUsed: e.syncStatus !== undefined ? 1 : 0, firstError: e.firstError ?? null, source: "uploads.json + index/resume-readback.json" })),
+    ...second.items.map((e) => ({ id: e.id, itemId: e.itemId, retriesUsed: e.syncStatus !== undefined ? 1 : 0, firstError: e.firstError ?? null, source: "index/uploads-2.json" }))];
+  const r = reconcileItems({ planned: all, recorded, live, logsById, local });
+  writeEvidence("index/reconcile.json", { at: new Date().toISOString(), stats: { ...s, engine: undefined }, total: live.length, problems: r.problems,
+    note: "Resume stopped by the owner after K05 (11:13:02); the owner uploaded the remaining items through the dashboard under their index keys",
+    items: r.items ?? live.map((i) => ({ key: i.key, status: i.status, chunks_count: i.chunks_count ?? null })) });
+  assert.deepEqual(r.problems, [], `Reconciliation refused: ${r.problems.join("; ")}`);
+  writeEvidence("index/items.json", { at: new Date().toISOString(), sources: ["index/uploads.json", "index/resume-readback.json", "index/uploads-2.json", "index/reconcile.json"], items: r.items });
+  log(`reconciled ${r.items.length} items: ${r.items.filter((i) => i.source.startsWith("dashboard")).length} from the dashboard; service-side errors ${r.items.reduce((a, i) => a + i.serviceLog.errors.length, 0)}`);
 }
 
 /** The item list for verify, readback and receipt: the combined list once written, never the interrupted uploads.json alone. */
@@ -435,7 +468,7 @@ async function cleanup() {
   assert(record.instanceAfter === 404 && record.namespaceAfter === 404, "Deletion not confirmed by 404 read-backs");
 }
 
-const commands = { create, upload, verify, probe, exposure, readback, receipt, cleanup };
+const commands = { create, upload, reconcile, verify, probe, exposure, readback, receipt, cleanup };
 const command = commands[process.argv[2]];
 if (/[\\/]kr-sol-1[\\/]index\.mjs$/.test(process.argv[1] ?? "")) {
   if (!command) throw new Error(`usage: ${Object.keys(commands).join("|")}`);

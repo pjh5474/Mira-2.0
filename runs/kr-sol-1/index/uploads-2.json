@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-10T10:54:54.833Z",
+  "resumes": "index/uploads.json",
+  "items": [
+    {
+      "id": "K03",
+      "key": "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0-ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1.pdf",
+      "uploadStatus": 200,
+      "itemId": "eb3afeda26d64cc4ada0b5621e947f3c",
+      "status": "completed",
+      "chunks_count": 1,
+      "file_size": 68142
+    },
+    {
+      "id": "K04",
+      "key": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a-e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0.pdf",
+      "uploadStatus": 200,
+      "itemId": "e7bb447114a842dd8c648cc7428604b9",
+      "status": "completed",
+      "chunks_count": 2,
+      "file_size": 116106
+    },
+    {
+      "id": "K05",
+      "key": "v-a47667e3-5b97-428e-92e0-e336cd1826a7-02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d.pdf",
+      "uploadStatus": 200,
+      "itemId": "71391cd5855c4819a4511c8f3f05fbbf",
+      "status": "completed",
+      "chunks_count": 1,
+      "file_size": 84024
+    }
+  ]
+}

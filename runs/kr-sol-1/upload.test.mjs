@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-import { combineItems, errorWatermark, pollAfterRetry, resumeProblems, retryObservation, settle } from "./upload-lib.mjs";
+import { combineItems, errorWatermark, pollAfterRetry, reconcileItems, resumeProblems, retryObservation, settle } from "./upload-lib.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const planned = JSON.parse(readFileSync(join(repo, "runs/kr-sol-1/registry/index-plan.json"), "utf8")).coverage;
@@ -141,4 +141,28 @@ test("end to end: resume refused when K02 is not completed or the instance holds
 test("verify and receipt never fall back to the interrupted uploads.json", (t) => {
   const ws = workspace(); t.after(ws.cleanup);
   assert.match(run(ws, "resume-ok", "verify", "--confirm").out, /No complete item list/);
+});
+
+test("dashboard reconciliation: every approved item once, digest, MD5, size, completed, recorded ids kept, nothing extra", () => {
+  const local = Object.fromEntries(planned.map((p) => [p.id, { sha256: p.key.split("-").at(-1).split(".")[0], md5: `m${p.id}` }]));
+  const live = planned.map((p, i) => ({ id: `id${i}`, key: p.key, status: "completed", chunks_count: 1, file_size: p.size, checksum: `m${p.id}`, created_at: "2026-12-10 11:11:26" }));
+  const recorded = [{ id: "K01", itemId: "id0", retriesUsed: 0, source: "uploads.json" }, { id: "K02", itemId: "id1", retriesUsed: 1, firstError: { error: "vectorize_rate_limited" }, source: "uploads.json" }];
+  const logsById = { id1: [{ action: "error", errorType: "vectorize_rate_limited", timestamp: "2026-12-10T10:42:52Z" }, { action: "reindexed", timestamp: "2026-12-10T10:49:03Z", processingTimeMs: 900 }],
+    id5: [{ action: "error", errorType: "vectorize_rate_limited", timestamp: "t1" }, { action: "reindexed", timestamp: "t2" }] };
+  const ok = reconcileItems({ planned, recorded, live, logsById, local });
+  assert.deepEqual(ok.problems, []); assert.equal(ok.items.length, 18);
+  assert.equal(ok.items[1].retriesUsed, 1, "K02's used retry carries over");
+  assert.equal(ok.items[5].source.startsWith("dashboard"), true); assert.equal(ok.items[5].retriesUsed, 0, "a dashboard item has none of our retries");
+  assert.deepEqual(ok.items[5].serviceLog.errors, ["vectorize_rate_limited"], "the service's own retries are reported apart");
+  const bad = (mut, more = {}) => reconcileItems({ planned, recorded, live: mut(structuredClone(live)), logsById, local, ...more }).problems.join();
+  assert.match(bad((l) => l.slice(1)), /K01: 0 items/);
+  assert.match(bad((l) => [...l, { ...l[4], id: "dup" }]), /K05: 2 items/);
+  assert.match(bad((l) => [...l, { ...l[0], id: "x", key: "v-other.pdf" }]), /unapproved item/);
+  assert.match(bad((l) => { l[6].checksum = "zz"; return l; }), /checksum/);
+  assert.match(bad((l) => { l[6].file_size = 1; return l; }), /size/);
+  assert.match(bad((l) => { l[6].status = "error"; return l; }), /not completed/);
+  assert.match(bad((l) => { l[6].chunks_count = 0; return l; }), /not completed/);
+  assert.match(bad((l) => { l[0].id = "other"; return l; }), /K01: item id differs/);
+  assert.match(bad((l) => l, { local: { ...local, K07: { ...local.K07, sha256: "0".repeat(64) } } }), /digest/);
+  assert.equal(reconcileItems({ planned, recorded, live: live.slice(1), logsById, local }).items, null, "no list on a problem");
 });

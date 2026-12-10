@@ -114,3 +114,37 @@ export function combineItems({ planned, first, readback, second }) {
   if (!problems.length && JSON.stringify(ids) !== JSON.stringify(planned.map((p) => p.id))) problems.push("not in the approved order");
   return { items: problems.length ? null : all, problems };
 }
+
+/**
+ * Dashboard reconciliation (2026-12-10): the owner uploaded the items after K05 through the Cloudflare dashboard, under their index keys.
+ * Every approved fixture must be in the instance exactly once, completed with chunks, with the approved key, the local bytes' sha256 (in the
+ * key), MD5 (the item checksum) and size; items recorded by the script must keep their recorded item ids; nothing else may be there.
+ * Retries: ours come from our records (dashboard items: none); the service's own are read from each item's logs and reported apart.
+ */
+export function reconcileItems({ planned, recorded, live, logsById, local }) {
+  const problems = [];
+  const byKey = new Map();
+  for (const i of live) byKey.set(i.key, [...(byKey.get(i.key) ?? []), i]);
+  for (const i of live) if (!planned.some((p) => p.key === i.key)) problems.push(`unapproved item in the instance: ${i.key}`);
+  const items = [];
+  for (const p of planned) {
+    const found = byKey.get(p.key) ?? [];
+    if (found.length !== 1) { problems.push(`${p.id}: ${found.length} items with the approved key`); continue; }
+    const it = found[0], rec = recorded.find((r) => r.id === p.id), l = local[p.id];
+    if (digestOf(it.key) !== l?.sha256) problems.push(`${p.id}: digest differs from the local fixture`);
+    if (it.checksum !== l?.md5) problems.push(`${p.id}: checksum ${it.checksum} differs from the local MD5`);
+    if (it.file_size !== p.size) problems.push(`${p.id}: size ${it.file_size} differs from ${p.size}`);
+    if (it.status !== "completed" || !(Number.isInteger(it.chunks_count) && it.chunks_count > 0)) problems.push(`${p.id}: not completed with chunks (${it.status}, ${it.chunks_count})`);
+    if (rec && rec.itemId !== it.id) problems.push(`${p.id}: item id differs from the recorded upload`);
+    if (rec && rec.retriesUsed > 1) problems.push(`${p.id}: more than one retry`);
+    const logs = logsById[it.id] ?? [];
+    items.push({ id: p.id, key: it.key, itemId: it.id, status: it.status, chunks_count: it.chunks_count, file_size: it.file_size, checksum: it.checksum,
+      source: rec ? rec.source : "dashboard upload (owner, 2026-12-10)", retriesUsed: rec ? rec.retriesUsed : 0, firstError: rec?.firstError?.error ?? null,
+      createdAt: it.created_at ?? null,
+      serviceLog: { errors: logs.filter((x) => x.action === "error").map((x) => x.errorType ?? x.message ?? "error"),
+        indexedAt: logs.filter((x) => x.action !== "error").map((x) => x.timestamp).sort().at(-1) ?? null,
+        processingTimeMs: logs.filter((x) => x.action !== "error").map((x) => x.processingTimeMs ?? null).at(0) ?? null } });
+  }
+  if (live.length !== planned.length) problems.push(`the instance holds ${live.length} items, not ${planned.length}`);
+  return { items: problems.length ? null : items, problems };
+}
