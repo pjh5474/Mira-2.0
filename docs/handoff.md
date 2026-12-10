@@ -2,9 +2,26 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Start here (2026-12-10): native foundation N1–N3
+## Start here (2026-12-10): native foundation N1–N3 and Slice 4 implemented locally
 
-The owner accepted the [native capability audit](research/native-think-capability-audit.md) as a living reference and approved N1. N1 is implemented and locally exercised on `develop` under [ADR-81](decisions/adr-081-native-product-conversation-history.md): Product Think history now comes from the native session, filtered to settled answered booked requests, without the UI preview or the four-exchange limit. Typecheck, unit, shim, Product (67), accounting, Think safety, S3 contracts, E1 verification and preservation, and the full real-SDK workerd suite (116) passed. The four new or changed N1 tests fail on the previous code. N2 (explicit in-turn compaction and an eligibility-filtered `search_context`) and N3 (one bounded `working_memory` block committed only on settled answered turns) are scoped in [native foundation N1–N3](research/native-foundation-n1-n3.md) and await owner approval. The audit carries the 2026-12-10 corrections. The Slice 4 adapter is unchanged and is the next independent increment. No paid call, deployment or Production change.
+All of this is on local `develop` and has not been pushed:
+- **N1** (`f431086`, [ADR-81](decisions/adr-081-native-product-conversation-history.md)): Product history from the native session.
+- **N2 and N3** (`d39d34b`, [ADR-82](decisions/adr-082-native-compaction-and-conversation-search.md), [ADR-83](decisions/adr-083-conversation-working-memory.md)):
+  - automatic in-turn compaction, metered on the booked request, with verified or bypassed overlays;
+  - eligibility-filtered conversation search;
+  - a 1,500-token conversation working memory published only by eligible turns.
+- **Slice 4** ([ADR-84](decisions/adr-084-joined-procedural-specialist.md)): a joined, read-only procedural specialist through `runAgentTool`, with parent-mediated inference and reads. It is off unless `MIRA_THINK_SPECIALIST_ENABLED` is set.
+
+New code follows the [agent modularity assessment](research/agent-modularity-assessment.md): `native-context.ts`, `procedure-specialist.ts` and `think-model.ts`. `ProjectAgent` keeps the lifecycle, binding, metering and Reader admission.
+
+All checks are offline mechanics with scripted models and say nothing about the quality of summaries, memory or specialist output. Typecheck, unit, shim, Product (67), accounting, Think safety, S3 contracts, E1 verification and preservation, and the full real-SDK workerd suite passed.
+
+**Next:**
+- the owner's checkpoint review;
+- the smallest integrated live evaluation (plan in the checkpoint report; it needs paid-execution approval);
+- the modularity extractions listed in the assessment, each as its own commit.
+
+No push, paid call, deployment, Production change or dependency upgrade was made. The V2-A and V2-B verdicts, the Judge baseline plan and the security workstream are unchanged.
 
 ## Clinical Intelligence & Agent Collaboration, phase 1 (2026-12-08)
 
