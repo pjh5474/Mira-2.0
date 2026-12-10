@@ -2168,6 +2168,15 @@ await test("Company-aware mode switching: explicit target, account pin, profile,
   assert.match(modelProblems(co, "product-live", [])[0], /model named explicitly/);
   assert.deepEqual(modelProblems(co, "product-think", ["--model", "openai/gpt-6.2-sol"]), []);
   assert.deepEqual(modelProblems(co, "product-echo", []), []); assert.deepEqual(modelProblems(dev, "product-think", []), []);
+  // ADR-74 billing: company targets refuse the personal BYOK recipe and need --unified-billing; dev keeps BYOK.
+  const { billingProblems } = await import("./lib/mode-vars.mjs");
+  for (const env of ["company-dev", "company-test"]) for (const cmd of ["product-think", "product-live", "product-pilot"]) {
+    assert.match(billingProblems(TARGETS[env], cmd, ["--byok-alias", "default"])[0], /--byok-alias is refused/, `${env} ${cmd}`);
+    assert.match(billingProblems(TARGETS[env], cmd, [])[0], /needs --unified-billing/, `${env} ${cmd}`);
+    assert.deepEqual(billingProblems(TARGETS[env], cmd, ["--unified-billing"]), []);
+  }
+  assert.deepEqual(billingProblems(TARGETS["company-test"], "product-echo", []), []);
+  assert.deepEqual(billingProblems(dev, "product-think", ["--byok-alias", "default"]), []);
   // Sol (ADR-46 reservations, unchanged): $2.00 per request, $4.00 Think case and experiment caps; Unified Billing; a case budget that keeps
   // the Writer's $2.00 after Sol's protected Think allocation (2 x $2.00) is $6.00.
   const sol = modeVars("product-live", { experimentId: "wren-eval-1", capUsd: "4.00", model: "openai/gpt-6.2-sol", unifiedBilling: true, writerRunUsd: "1.00", writerCaseUsd: "6.00" });

@@ -350,6 +350,15 @@ export const TARGETS = Object.freeze({
 /** A target with explicitModel accepts product-think/product-live only with --model named (no preset default is ever used there). */
 export const modelProblems = (t, cmd, argv) => t.explicitModel && (cmd === "product-think" || LIVE_MODES.has(cmd)) && !argv.includes("--model")
   ? [`--env ${t.env} needs the Think model named explicitly: --model openai/gpt-6.2-sol or --model openai/gpt-6-luna`] : [];
+/**
+ * ADR-74: the company environments are paid through Cloudflare Unified Billing and hold no provider keys. A Think preset there must say
+ * --unified-billing; a BYOK alias (the personal environment's recipe) sends cf-aig-byok-alias and cf-aig-no-wholesale and cannot be served.
+ */
+export const billingProblems = (t, cmd, argv) => {
+  if (!t.explicitModel || !(cmd === "product-think" || LIVE_MODES.has(cmd))) return [];
+  if (argv.includes("--byok-alias")) return [`--env ${t.env} uses Unified Billing (ADR-74): --byok-alias is refused; use --unified-billing`];
+  return argv.includes("--unified-billing") ? [] : [`--env ${t.env} needs --unified-billing (ADR-74)`];
+};
 /** Commands a non-default target accepts: the Product presets, status, local config and the emergency shutdown (not the legacy experiment modes). */
 export const TARGET_COMMANDS = Object.freeze({ "company-dev": ["status", "product-config", ...PRODUCT_MODES, "shutdown"],
   "company-test": ["status", "product-config", ...PRODUCT_MODES, "shutdown"] });
