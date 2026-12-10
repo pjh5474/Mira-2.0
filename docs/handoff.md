@@ -20,7 +20,8 @@ All checks are offline mechanics with scripted models and say nothing about the 
 
 **Next:**
 - the owner's checkpoint review;
-- the smallest integrated live evaluation (plan in the checkpoint report; it needs paid-execution approval);
+- the live diagnostic evaluation, approved in principle; it waits on the credential prerequisite and an environment decision ([plan](experiments/native-foundation-live-eval-plan.md));
+- the format audit and the knowledge retrieval investigation ([formats](research/document-format-capability-audit.md), [retrieval](research/knowledge-retrieval-and-markdown-conversion.md)), for owner review;
 - the modularity extractions listed in the assessment, each as its own commit.
 
 No push, paid call, deployment, Production change or dependency upgrade was made. The V2-A and V2-B verdicts, the Judge baseline plan and the security workstream are unchanged.
