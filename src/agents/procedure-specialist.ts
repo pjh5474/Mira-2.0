@@ -106,6 +106,9 @@ export class ProcedureSpecialist extends Think<Env> {
       fetch: async (url: unknown, init?: RequestInit) => {
         const i = await this.#grant();
         const parent = await this.#parent();
+        // F3: an AbortSignal cannot cross the RPC boundary; the child's cancellation is forwarded, and the parent aborts the request it made.
+        if (init?.signal?.aborted) throw new Error("inference refused: the specialist request was cancelled");
+        init?.signal?.addEventListener("abort", () => { void parent.specialistAbort(i.grant, i.childRunId).catch(() => undefined); }, { once: true });
         return parent.specialistFetch(i.grant, i.childRunId, String(url), {
           method: init?.method ?? "GET", headers: Object.fromEntries(new Headers(init?.headers).entries()), body: typeof init?.body === "string" ? init.body : undefined });
       }

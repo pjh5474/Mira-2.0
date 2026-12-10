@@ -196,6 +196,47 @@ test("ADR-84: cancelling the parent while the child's read is in flight ends the
   assert.equal((await c.h.calls()).length, 3);
 });
 
+test("F3: cancelling the parent while the child's provider request is in flight aborts that request and closes the grant", async (t) => {
+  const c = await conversation(t);
+  await c.h.script([use("openDocument", { versionId: SOP.versionId }), use("consultProcedure", { question: QUESTION, documentIds: ["document-01"] }),
+    { kind: "hold" }, text("never sent"), text("never sent either")]);
+  const a = await c.h.agent(c.id, "ask", "Prepare the notice.", "kf3", "workspace");
+  assert.equal(a.accepted, true);
+  await c.h.until(async () => (await c.h.calls()).length === 3 || null);
+  const t0 = Date.now();
+  await c.h.agent(c.id, "cancelSubmission", a.thinkRunId.replace(/^think-/, ""));
+  await c.h.until(async () => (await c.h.ledger(c.id)).runs.find((run) => run.runId === a.thinkRunId && run.settled) || null);
+  assert.ok(Date.now() - t0 < 20_000, "the cancellation ends the turn promptly");
+  await c.h.sleep(1500);
+  assert.equal((await c.h.calls()).length, 3, "nothing is dispatched after the cancellation");
+  const record = await c.h.agent(c.id, "requestRecord", a.thinkRunId);
+  assert.deepEqual(record.calls.slice(0, 2).map((call) => call.state), ["usage", "usage"]);
+  assert.equal(record.calls[2].state, "error", "the held child request was rejected by the abort; no terminal usage");
+  assert.equal(record.cost_known, 0, "conservative unknown spend");
+  const grant = await c.h.agent(c.id, "testSpecialist", a.thinkRunId);
+  assert.equal(grant.state, "closed");
+  assert.match((await c.h.agent(c.id, "testSpecialistCallback", "fetch", grant.grant_id, grant.child_run_id)).refused, /closed/);
+});
+
+test("F3: a child provider request still in flight at the absolute deadline is aborted, and no later call is dispatched", async (t) => {
+  const c = await conversation(t);
+  await c.h.agent(c.id, "testDeadlineNextStep", 4000);
+  await c.h.script([use("openDocument", { versionId: SOP.versionId }), use("consultProcedure", { question: QUESTION, documentIds: ["document-01"] }),
+    { kind: "hold" }, text("never sent"), text("never sent either")]);
+  const t0 = Date.now();
+  const a = await c.h.agent(c.id, "ask", "Prepare the notice.", "kf3d", "workspace");
+  assert.equal(a.accepted, true);
+  await c.h.until(async () => { const r = await c.h.agent(c.id, "workspaceRequest", "kf3d"); return r && r.elapsedMs !== null && !r.settling ? r : null; });
+  await c.h.until(async () => (await c.h.ledger(c.id)).runs.find((run) => run.runId === a.thinkRunId && run.settled) || null);
+  assert.ok(Date.now() - t0 < 25_000, "the absolute deadline ended the held child request");
+  await c.h.sleep(1500);
+  assert.equal((await c.h.calls()).length, 3, "nothing after the expired child request");
+  const record = await c.h.agent(c.id, "requestRecord", a.thinkRunId);
+  assert.equal(record.calls[2].state, "error", "the held child request was rejected at the deadline");
+  assert.equal(record.cost_known, 0);
+  assert.equal((await c.h.agent(c.id, "testSpecialist", a.thinkRunId)).state, "closed");
+});
+
 test("ADR-84: a child call without terminal usage stays unknown on the parent request and blocks further inference", async (t) => {
   const c = await conversation(t);
   await c.h.script([use("openDocument", { versionId: SOP.versionId }), use("consultProcedure", { question: QUESTION, documentIds: ["document-01"] }),

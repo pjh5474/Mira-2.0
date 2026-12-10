@@ -179,6 +179,8 @@ export class ThinkTestAgent extends ProjectAgent {
     this.ctx.storage.sql.exec("INSERT INTO think_compaction (id, run_id, runs, ids, at) VALUES (?,?,?,?,?)", record.id, "test", JSON.stringify(a.runs), JSON.stringify(a.ids), Date.now());
     return record.id;
   }
+  /** F3/F4 test: stored native overlays (any provenance). */
+  async testCompactions() { return (await this.session.getCompactions()).length; }
   /** ADR-82 test: make a recorded overlay cover a message that is not admitted. */
   testTamperOverlay(id: string) {
     this.ctx.storage.sql.exec("UPDATE think_compaction SET ids = json_insert(ids, '$[#]', 'not-admitted') WHERE id = ?", id);
@@ -329,7 +331,14 @@ export class ThinkTestAgent extends ProjectAgent {
   #ageNextStep = false;
   #rejectNextTurn = false;
   testRejectNextTurn() { this.#rejectNextTurn = true; }
+  #deadlineAtTurnMs: number | null = null;
+  /** F3: when the next turn starts (before compaction), leave only remainingMs of the booked request's absolute deadline. */
+  testDeadlineAtTurnStart(remainingMs: number) { this.#deadlineAtTurnMs = remainingMs; }
   async beforeTurn(ctx: Parameters<ProjectAgent["beforeTurn"]>[0]) {
+    if (this.#deadlineAtTurnMs !== null) {
+      this.ctx.storage.sql.exec("UPDATE think_req SET created_at = ? WHERE request_id = ?", Date.now() - workspaceProfile(this.env).durationMs + this.#deadlineAtTurnMs, ctx.requestId ?? "");
+      this.#deadlineAtTurnMs = null;
+    }
     if (this.#rejectNextTurn) {
       this.#rejectNextTurn = false;
       throw new Error("test failure before provider dispatch");
@@ -392,7 +401,7 @@ type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | nul
   | { kind: "tool"; name: string; args: unknown; usage?: { p: number; c: number } | null; cached?: number; terminal?: string; commentary?: string }
   | { kind: "tools"; calls: { name: string; args: unknown }[]; usage?: { p: number; c: number } | null; cached?: number; terminal?: string; commentary?: string }
   | { kind: "preview"; action: string }
-  | { kind: "error"; message: string } | { kind: "hang" } | { kind: "http"; status: number };
+  | { kind: "error"; message: string } | { kind: "hang" } | { kind: "hold"; ms?: number } | { kind: "http"; status: number };
 
 /** Records every inference call (the single source of truth for "how many times was the provider invoked") and serves scripted steps. */
 export class FakeAiLog extends DurableObject<Env> {
@@ -443,7 +452,9 @@ async function fakeGateway(env: Env & { FAKE_LOG: DurableObjectNamespace<FakeAiL
   const body = JSON.parse(await req.text()) as { model: string; stream?: boolean; input: unknown[] };
   const step = await env.FAKE_LOG.getByName("log").record(`openai/${body.model}`, { url: req.url, method: req.method, headers: Object.fromEntries(req.headers), body });
   if (step.kind === "error") throw new Error(step.message);
-  if (step.kind === "hang") await new Promise(() => undefined);
+  if (step.kind === "hang") await new Promise(() => undefined); // the runtime detects this as hung and cancels the request at once
+  // F3: a request genuinely held in flight (a pending timer) for `ms`; only the caller's abort ends it sooner.
+  if (step.kind === "hold") await new Promise((resolve) => setTimeout(resolve, step.ms ?? 60_000));
   if (step.kind === "http") return new Response(JSON.stringify({ error: { message: "provider error", type: "server_error" } }), { status: step.status, headers: { "content-type": "application/json" } });
   const s = (step.kind === "preview" ? resolvePreviewStep(step.action, body.input) : step) as Extract<Step, { kind: "text" | "tool" | "tools" }>;
   if (s.kind === "text" && s.delayMs) await new Promise((r) => setTimeout(r, s.delayMs)); // as the Workers AI fake: keeps a reservation open

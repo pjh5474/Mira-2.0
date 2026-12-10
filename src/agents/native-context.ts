@@ -107,12 +107,16 @@ async function readHistory(session: ContextSession, sql: SqlStorage, leafId: str
  * booked request and is never retried) and stored with the native `session.compact()`, plus Mira's provenance record.
  */
 async function compactHistory(a: { session: ContextSession; sql: SqlStorage; runId: string; leafId: string; older: HistoryItem[]; model: LanguageModel;
-  maxInputTokens: number; maxOutputTokens: number; providerOptions: Record<string, Record<string, unknown>>; pending: (result: PendingCompaction) => void }): Promise<HistoryItem> {
+  maxInputTokens: number; maxOutputTokens: number; providerOptions: Record<string, Record<string, unknown>>; pending: (result: PendingCompaction) => void;
+  signal: AbortSignal }): Promise<HistoryItem> {
+  // F3: the summary call carries the turn's cancellation and the booked request's absolute deadline (it runs before Think's own turn
+  // timeout exists); an abort reaches the in-flight provider request, whose usage then stays unknown (never a guessed zero).
+  if (a.signal.aborted) throw new Error("the turn was cancelled or its deadline passed");
   const chronological = [...a.older].reverse();
   const source = chronological.flatMap((item) => item.messages).map((m) => `${m.role === "user" ? "USER" : "MIRA"}: ${messageText(m)}`).join("\n\n");
   if (source.length > a.maxInputTokens) throw new Error("history to compact exceeds the summary input share");
   const result = streamText({ model: a.model, system: COMPACTION_INSTRUCTIONS, prompt: source, maxOutputTokens: Math.min(COMPACTION_OUTPUT_TOKENS, a.maxOutputTokens),
-    maxRetries: 0, providerOptions: a.providerOptions as never });
+    maxRetries: 0, providerOptions: a.providerOptions as never, abortSignal: a.signal });
   const summary = (await result.text).trim();
   if (!summary) throw new Error("empty summary");
   const runs = [...new Set(chronological.flatMap((item) => item.runs))];
@@ -136,7 +140,7 @@ async function compactHistory(a: { session: ContextSession; sql: SqlStorage; run
  */
 export async function productHistory(a: { session: ContextSession; sql: SqlStorage; runId: string; leafId: string; admitted: Admitted; budgetChars: number;
   truncationStep: number; model: LanguageModel; maxInputTokens: number; maxOutputTokens: number; providerOptions: Record<string, Record<string, unknown>>;
-  pending: (result: PendingCompaction) => void }) {
+  pending: (result: PendingCompaction) => void; signal: AbortSignal }) {
   const { items, unverified } = await readHistory(a.session, a.sql, a.leafId, a.admitted);
   let used = 0;
   let cut = items.length;

@@ -93,6 +93,60 @@ test("ADR-82 N2: when eligible history exceeds its share, one metered call of th
   assert.ok(sixth.input().includes("N2-SUMMARY") && !sixth.input().includes("N2-BIG-1-END"));
 });
 
+/** Three eligible exchanges whose replies exceed the history share together: the next turn needs one compaction call first. */
+async function needsCompaction(c, tag) {
+  for (const n of [1, 2, 3]) await c.turn(`${tag}-${n}`, [text(big(`${tag}-BIG-${n}`, 6_000))]);
+}
+/** Starts a turn whose first provider call (the compaction summary) is held in flight. */
+async function heldCompaction(c, tag) {
+  await c.h.reset();
+  await c.h.script([{ kind: "hold" }, text(`${tag}-MUST-NOT-BE-SENT`)]);
+  const a = await c.h.agent(c.id, "ask", `${tag}-NEXT`, `${tag}-held`, "workspace");
+  assert.equal(a.accepted, true, JSON.stringify(a));
+  return a;
+}
+/** Reads the request until it is terminal and settled (reading it delivers a finished request's settlement), then its ledger entry. */
+const settled = async (c, runId, key) => {
+  await c.h.until(async () => { const r = await c.h.agent(c.id, "workspaceRequest", key); return r && r.elapsedMs !== null && !r.settling ? r : null; });
+  return c.h.until(async () => (await c.h.ledger(c.id)).runs.find((run) => run.runId === runId && run.settled) || null);
+};
+
+test("F3: cancelling a turn while its compaction call is in flight aborts that provider request, keeps its usage unknown and dispatches nothing more", async (t) => {
+  const c = await conversation(t);
+  await needsCompaction(c, "F3C");
+  const a = await heldCompaction(c, "F3C");
+  await c.h.until(async () => (await c.h.calls()).length === 1 || null);
+  assert.match(JSON.stringify((await c.h.calls())[0].inputs.body.input), /Summarize the earlier part/, "the held call is the compaction summary");
+  const t0 = Date.now();
+  await c.h.agent(c.id, "cancelSubmission", a.thinkRunId.replace(/^think-/, ""));
+  await settled(c, a.thinkRunId, "F3C-held");
+  assert.ok(Date.now() - t0 < 20_000, "the cancelled turn ends promptly, not at its 120-second deadline");
+  await c.h.sleep(1500);
+  assert.equal((await c.h.calls()).length, 1, "no call after the cancellation");
+  const record = await c.record(a.thinkRunId);
+  assert.equal(record.calls.length, 1);
+  assert.equal(record.calls[0].state, "error", "the held request was rejected by the abort: no terminal usage arrived");
+  assert.equal(record.cost_known, 0, "unknown usage stays unknown (conservative), never a guessed zero");
+  assert.equal(await c.h.agent(c.id, "testCompactions"), 0, "nothing was published from the aborted summary");
+});
+
+test("F3: a compaction call still in flight at the booked request's absolute deadline is aborted, and the turn ends without another dispatch", async (t) => {
+  const c = await conversation(t);
+  await needsCompaction(c, "F3D");
+  await c.h.agent(c.id, "testDeadlineAtTurnStart", 3000);
+  const t0 = Date.now();
+  const a = await heldCompaction(c, "F3D");
+  await settled(c, a.thinkRunId, "F3D-held");
+  assert.ok(Date.now() - t0 < 20_000, "the absolute deadline, not the 120-second profile, ended the held call");
+  await c.h.sleep(1500);
+  assert.equal((await c.h.calls()).length, 1, "no main step after the expired compaction");
+  const record = await c.record(a.thinkRunId);
+  assert.equal(record.calls.length, 1);
+  assert.equal(record.calls[0].state, "error", "the held request was rejected at the deadline");
+  assert.equal(record.cost_known, 0);
+  assert.equal(await c.h.agent(c.id, "testCompactions"), 0);
+});
+
 test("ADR-82 N2: a recorded overlay is used only while every turn it covers is admitted; otherwise the original messages are read by id instead", async (t) => {
   const c = await conversation(t);
   const one = await c.turn("N2V-OBJECTIVE", [text("N2V-REPLY-1")]);

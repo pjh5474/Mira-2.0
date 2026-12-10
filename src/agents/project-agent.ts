@@ -394,7 +394,9 @@ export class ProjectAgent extends Think<Env> {
         const native = await productHistory({ session: this.session, sql: this.#sql(), runId: row.run_id, leafId: config.userMessageId, admitted,
           budgetChars: Math.floor(profile.maxInputTokensPerCall * 2 * HISTORY_INPUT_SHARE), truncationStep: this.truncationStep, model: ctx.model,
           maxInputTokens: profile.maxInputTokensPerCall, maxOutputTokens: profile.maxOutputTokens, providerOptions: { openai: { ...WORKSPACE_OPENAI_OPTIONS } },
-          pending: (result) => { this.#pendingCompaction = result; } });
+          pending: (result) => { this.#pendingCompaction = result; },
+          // F3: the turn's cancellation and the booked request's absolute deadline (Think's turn timeout is not installed yet here).
+          signal: AbortSignal.any([...(ctx.abortSignal ? [ctx.abortSignal] : []), AbortSignal.timeout(this.#checkDocumentTurn(row))]) });
         messages.push(...native.messages);
         if (native.omitted) context = "\nEarlier exchanges fell outside the current context window. If an omitted decision or objective matters, ask the user to restate that detail.";
       }
@@ -742,6 +744,10 @@ export class ProjectAgent extends Think<Env> {
     const childRunId = `specialist-${row.run_id}`;
     this.#sql().exec("INSERT INTO think_specialist (grant_id, run_id, child_run_id, tool_call_id, model, documents, deadline_at, state, at) VALUES (?,?,?,?,?,?,?,?,?)",
       grant, row.run_id, childRunId, toolCallId, row.model, JSON.stringify(documents), deadlineAt, "open", Date.now());
+    // F3: the parent's cancellation closes the consultation at once and aborts any child request in flight (the provider call is made here).
+    this.#grantAborts.set(grant, { runId: row.run_id, ctrl: new AbortController() });
+    const onParentAbort = () => this.#closeGrant(grant, "the parent turn was cancelled");
+    signal?.addEventListener("abort", onParentAbort, { once: true });
     const childInput: SpecialistInput = { question: input.question, grant, caseId: this.name, childRunId, model: row.model, deadlineAt, documents };
     let result: { status: string; summary?: string; error?: string };
     try {
@@ -750,7 +756,8 @@ export class ProjectAgent extends Think<Env> {
     } catch (error) {
       result = { status: "error", error: (error as Error).message };
     } finally {
-      this.#sql().exec("UPDATE think_specialist SET state = 'closed' WHERE grant_id = ?", grant);
+      signal?.removeEventListener("abort", onParentAbort);
+      this.#closeGrant(grant, "the consultation ended");
     }
     // The child's error stays in the operator record only (bounded); Main Think gets the status.
     this.#sql().exec("UPDATE think_specialist SET outcome = ? WHERE grant_id = ?", result.error ? `${result.status}: ${result.error.slice(0, 240)}` : result.status, grant);
@@ -770,6 +777,23 @@ export class ProjectAgent extends Think<Env> {
     return specialistResult(result, performed, (ref) => texts?.get(ref)?.text);
   }
 
+  /** F3: in-memory abort controllers of open consultations (the child's provider requests are dispatched by this object). */
+  #grantAborts = new Map<string, { runId: string; ctrl: AbortController }>();
+  /** F3: close a consultation (no further callbacks) and abort its in-flight provider request. */
+  #closeGrant(grantId: string, why: string) {
+    this.#sql().exec("UPDATE think_specialist SET state = 'closed' WHERE grant_id = ?", grantId);
+    const open = this.#grantAborts.get(grantId);
+    this.#grantAborts.delete(grantId);
+    open?.ctrl.abort(new Error(`specialist consultation closed: ${why}`));
+  }
+
+  /** F3: the child's own request was cancelled (its turn timed out or was aborted): the consultation ends and its request is aborted here. */
+  async specialistAbort(grantId: string, childRunId: string) {
+    const grant = this.#sql().exec<GrantRow>("SELECT * FROM think_specialist WHERE grant_id = ?", grantId).toArray()[0];
+    if (grant && grant.child_run_id === childRunId) this.#closeGrant(grantId, "the specialist request was cancelled");
+    return true;
+  }
+
   /** ADR-84: the grant and the booked parent request a child callback names, or the refusal. Never reads ambient turn state. */
   #grantFor(grantId: string, childRunId: string): { grant: GrantRow; row: Row } {
     const grant = this.#sql().exec<GrantRow>("SELECT * FROM think_specialist WHERE grant_id = ?", grantId).toArray()[0];
@@ -783,8 +807,13 @@ export class ProjectAgent extends Think<Env> {
   async specialistFetch(grantId: string, childRunId: string, url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<Response> {
     const { grant, row } = this.#grantFor(grantId, childRunId);
     if (grant.calls >= SPECIALIST_LIMITS.childCalls) throw new Error("inference refused: specialist call limit reached");
+    // F3: the request carries the consultation's abort (parent cancellation, consultation end) and its absolute deadline.
+    const open = this.#grantAborts.get(grantId);
+    const remaining = grant.deadline_at - Date.now();
+    if (!open || open.ctrl.signal.aborted || remaining <= 0) throw new Error("inference refused: the consultation is closed or past its deadline");
     this.#sql().exec("UPDATE think_specialist SET calls = calls + 1 WHERE grant_id = ?", grantId);
-    return this.#invokeFetch(super.getAIBinding() as unknown as Raw, url, init, { row, grantId, childRunId });
+    const signal = AbortSignal.any([open.ctrl.signal, AbortSignal.timeout(remaining)]);
+    return this.#invokeFetch(super.getAIBinding() as unknown as Raw, url, { ...init, signal }, { row, grantId, childRunId });
   }
 
   #specialistReads = new Map<string, number>();
@@ -1259,8 +1288,9 @@ export class ProjectAgent extends Think<Env> {
   #finalize(runId: string, outcome: string, note?: string): boolean {
     const row = this.#row("run_id = ?", runId);
     if (!row || row.settle_kind) return false;
-    // ADR-84: a consultation never outlives its parent request; later callbacks are refused.
+    // ADR-84: a consultation never outlives its parent request; later callbacks are refused, and (F3) a child request in flight is aborted.
     this.#sql().exec("UPDATE think_specialist SET state = 'closed' WHERE run_id = ?", runId);
+    for (const [grantId, open] of this.#grantAborts) if (open.runId === runId) this.#closeGrant(grantId, "the parent request ended");
     const f: Final = finalCost(row.model, this.#calls(runId).map(({ n, state, inTok, outTok, cachedTok, writeTok }) => ({ n, state, inTok, outTok, cachedTok, writeTok })));
     const why = f.kind === "release" ? note ?? f.why : f.known ? note ?? null : [note, f.why].filter(Boolean).join("; ");
     this.#sql().exec("UPDATE think_req SET settle_kind = ?, outcome = ?, cost_usd = ?, cost_known = ?, in_tok = ?, out_tok = ?, why = ?, terminal_at = ?, settled_version = ? WHERE run_id = ?",
