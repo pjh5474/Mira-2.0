@@ -11,6 +11,7 @@ import { executionPolicy, productionStartRefusal, PRODUCT_ISOLATION_LEVEL } from
 import { safeName } from "../runtime/workspace";
 import { parseBudget, parseDeadlineMs } from "../runtime/budget-config";
 import { limitsOf } from "./limits";
+import { knowledgeSearchStatus } from "../product/knowledge-search";
 export { limitsOf };
 import { isTerminal, outcomeOf, startFailureAction } from "../runtime/lifecycle";
 import { TASK_SKILLS, WRITER_TASKS } from "../tasks/skills";
@@ -84,7 +85,9 @@ export const studioConfig = (env: Env) => ({
   modelCredentialsConfigured: gatewayConfigured(env) || !!env.ANTHROPIC_API_KEY, // a boolean only, never a value
   // PF-11: the execution policy in force and the Product isolation level of this code (a rollback target must report at least the floor).
   executionPolicy: executionPolicy(env),
-  productIsolation: PRODUCT_ISOLATION_LEVEL
+  productIsolation: PRODUCT_ISOLATION_LEVEL,
+  // kr-sol-1: the effective hybrid knowledge search (default off; company-test evaluation only). Identities only, no content.
+  thinkKnowledgeSearch: knowledgeSearchStatus(env)
 });
 
 const ledger = (env: Env, caseId: string) => env.CaseLedger.getByName(caseId);

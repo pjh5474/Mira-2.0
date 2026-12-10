@@ -1,0 +1,968 @@
+{
+  "readerProbe": [
+    "3f8bda0318db73e28dff309a7774f6873d222d178e11b918f651b27d394d25ca",
+    "08a47bb902a88cf5d3c884c5f0cc448f99a8f5958de863df3568d2628f20c2ea",
+    "9e9e13546c2d6a477e55d6ad489ff9af040ad3a45fe02f4dbd3a109bc2da2804",
+    "df240a196e05aceeb2f4bc166b22dcb59b6c670161e50d59b475e05d844b338e"
+  ],
+  "documents": [
+    {
+      "id": "K01",
+      "file": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+      "kind": "pdf",
+      "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 183,
+          "error": null,
+          "location": "PDF document",
+          "textBytes": 8,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 1
+          },
+          "responseBytes": 1789,
+          "error": null,
+          "location": "Page 1",
+          "textBytes": 1579,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 2
+          },
+          "responseBytes": 1125,
+          "error": null,
+          "location": "Page 2",
+          "textBytes": 932,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 3
+          },
+          "responseBytes": 1974,
+          "error": null,
+          "location": "Page 3",
+          "textBytes": 1764,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 4
+          },
+          "responseBytes": 2071,
+          "error": null,
+          "location": "Page 4",
+          "textBytes": 1873,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 5
+          },
+          "responseBytes": 1491,
+          "error": null,
+          "location": "Page 5",
+          "textBytes": 1292,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 6
+          },
+          "responseBytes": 892,
+          "error": null,
+          "location": "Page 6",
+          "textBytes": 696,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "pages": 6,
+      "readable": true
+    },
+    {
+      "id": "K02",
+      "file": "HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+      "kind": "docx",
+      "sha256": "200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 1108,
+          "error": null,
+          "location": "DOCX body outline",
+          "textBytes": 883,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 1
+          },
+          "responseBytes": 1020,
+          "error": null,
+          "location": "Body blocks 1–10",
+          "textBytes": 794,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 1
+          },
+          "responseBytes": 569,
+          "error": null,
+          "location": "Body table 1",
+          "textBytes": 310,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "blocks": 10,
+      "tables": 1,
+      "readable": true
+    },
+    {
+      "id": "K03",
+      "file": "HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf",
+      "kind": "pdf",
+      "sha256": "ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 183,
+          "error": null,
+          "location": "PDF document",
+          "textBytes": 8,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 1
+          },
+          "responseBytes": 1705,
+          "error": null,
+          "location": "Page 1",
+          "textBytes": 1497,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 2
+          },
+          "responseBytes": 642,
+          "error": null,
+          "location": "Page 2",
+          "textBytes": 460,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "pages": 2,
+      "readable": true
+    },
+    {
+      "id": "K04",
+      "file": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+      "kind": "pdf",
+      "sha256": "e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 183,
+          "error": null,
+          "location": "PDF document",
+          "textBytes": 8,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 1
+          },
+          "responseBytes": 1506,
+          "error": null,
+          "location": "Page 1",
+          "textBytes": 1300,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 2
+          },
+          "responseBytes": 672,
+          "error": null,
+          "location": "Page 2",
+          "textBytes": 486,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 3
+          },
+          "responseBytes": 963,
+          "error": null,
+          "location": "Page 3",
+          "textBytes": 770,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 4
+          },
+          "responseBytes": 2441,
+          "error": null,
+          "location": "Page 4",
+          "textBytes": 2235,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 5
+          },
+          "responseBytes": 740,
+          "error": null,
+          "location": "Page 5",
+          "textBytes": 550,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "pages": 5,
+      "readable": true
+    },
+    {
+      "id": "K05",
+      "file": "HCR_SOP_001_SOS_V3.0_20360115.pdf",
+      "kind": "pdf",
+      "sha256": "02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 183,
+          "error": null,
+          "location": "PDF document",
+          "textBytes": 8,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 1
+          },
+          "responseBytes": 1481,
+          "error": null,
+          "location": "Page 1",
+          "textBytes": 1275,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 2
+          },
+          "responseBytes": 487,
+          "error": null,
+          "location": "Page 2",
+          "textBytes": 305,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 3
+          },
+          "responseBytes": 1105,
+          "error": null,
+          "location": "Page 3",
+          "textBytes": 910,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "pages": 3,
+      "readable": true
+    },
+    {
+      "id": "K06",
+      "file": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+      "kind": "pdf",
+      "sha256": "6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 183,
+          "error": null,
+          "location": "PDF document",
+          "textBytes": 8,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 1
+          },
+          "responseBytes": 1530,
+          "error": null,
+          "location": "Page 1",
+          "textBytes": 1324,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 2
+          },
+          "responseBytes": 550,
+          "error": null,
+          "location": "Page 2",
+          "textBytes": 366,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 3
+          },
+          "responseBytes": 1205,
+          "error": null,
+          "location": "Page 3",
+          "textBytes": 1010,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "pages": 3,
+      "readable": true
+    },
+    {
+      "id": "K07",
+      "file": "KST-204_Project_Management_Plan_v2.0.pdf",
+      "kind": "pdf",
+      "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 183,
+          "error": null,
+          "location": "PDF document",
+          "textBytes": 8,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 1
+          },
+          "responseBytes": 2053,
+          "error": null,
+          "location": "Page 1",
+          "textBytes": 1838,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 2
+          },
+          "responseBytes": 1663,
+          "error": null,
+          "location": "Page 2",
+          "textBytes": 1465,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "pages": 2,
+      "readable": true
+    },
+    {
+      "id": "K08",
+      "file": "KST-118_Project_Management_Plan_v1.1.docx",
+      "kind": "docx",
+      "sha256": "ab18dc5601f90ba493564b1621731307c3cc6a271fa5480d1a3eade7cbdafba1",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 1094,
+          "error": null,
+          "location": "DOCX body outline",
+          "textBytes": 870,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 1
+          },
+          "responseBytes": 1133,
+          "error": null,
+          "location": "Body blocks 1–9",
+          "textBytes": 909,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "blocks": 9,
+      "tables": 0,
+      "readable": true
+    },
+    {
+      "id": "K10",
+      "file": "Marlow_IRB_Policy_PD-04_v4.pdf",
+      "kind": "pdf",
+      "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 183,
+          "error": null,
+          "location": "PDF document",
+          "textBytes": 8,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "page": 1
+          },
+          "responseBytes": 1724,
+          "error": null,
+          "location": "Page 1",
+          "textBytes": 1525,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "pages": 1,
+      "readable": true
+    },
+    {
+      "id": "K12",
+      "file": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+      "kind": "docx",
+      "sha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 1764,
+          "error": null,
+          "location": "DOCX body outline",
+          "textBytes": 1520,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 1
+          },
+          "responseBytes": 919,
+          "error": null,
+          "location": "Body blocks 1–12",
+          "textBytes": 692,
+          "truncated": true,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 14
+          },
+          "responseBytes": 734,
+          "error": null,
+          "location": "Body blocks 14–25",
+          "textBytes": 506,
+          "truncated": true,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 26
+          },
+          "responseBytes": 333,
+          "error": null,
+          "location": "Body blocks 26–29",
+          "textBytes": 112,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 1
+          },
+          "responseBytes": 619,
+          "error": null,
+          "location": "Body table 1",
+          "textBytes": 360,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 2
+          },
+          "responseBytes": 573,
+          "error": null,
+          "location": "Body table 2",
+          "textBytes": 315,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 3
+          },
+          "responseBytes": 442,
+          "error": null,
+          "location": "Body table 3",
+          "textBytes": 183,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 4
+          },
+          "responseBytes": 425,
+          "error": null,
+          "location": "Body table 4",
+          "textBytes": 168,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 5
+          },
+          "responseBytes": 420,
+          "error": null,
+          "location": "Body table 5",
+          "textBytes": 162,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 6
+          },
+          "responseBytes": 638,
+          "error": null,
+          "location": "Body table 6",
+          "textBytes": 379,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 7
+          },
+          "responseBytes": 467,
+          "error": null,
+          "location": "Body table 7",
+          "textBytes": 209,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 8
+          },
+          "responseBytes": 1415,
+          "error": null,
+          "location": "Body table 8",
+          "textBytes": 1149,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 9
+          },
+          "responseBytes": 521,
+          "error": null,
+          "location": "Body table 9",
+          "textBytes": 262,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 10
+          },
+          "responseBytes": 602,
+          "error": null,
+          "location": "Body table 10",
+          "textBytes": 341,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 11
+          },
+          "responseBytes": 263,
+          "error": null,
+          "location": "Body table 11",
+          "textBytes": 6,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 12
+          },
+          "responseBytes": 599,
+          "error": null,
+          "location": "Body table 12",
+          "textBytes": 339,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "blocks": 29,
+      "tables": 12,
+      "readable": true
+    },
+    {
+      "id": "K13",
+      "file": "T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx",
+      "kind": "docx",
+      "sha256": "ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 1764,
+          "error": null,
+          "location": "DOCX body outline",
+          "textBytes": 1520,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 1
+          },
+          "responseBytes": 919,
+          "error": null,
+          "location": "Body blocks 1–12",
+          "textBytes": 692,
+          "truncated": true,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 14
+          },
+          "responseBytes": 734,
+          "error": null,
+          "location": "Body blocks 14–25",
+          "textBytes": 506,
+          "truncated": true,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 26
+          },
+          "responseBytes": 333,
+          "error": null,
+          "location": "Body blocks 26–29",
+          "textBytes": 112,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 1
+          },
+          "responseBytes": 619,
+          "error": null,
+          "location": "Body table 1",
+          "textBytes": 360,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 2
+          },
+          "responseBytes": 573,
+          "error": null,
+          "location": "Body table 2",
+          "textBytes": 315,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 3
+          },
+          "responseBytes": 442,
+          "error": null,
+          "location": "Body table 3",
+          "textBytes": 183,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 4
+          },
+          "responseBytes": 425,
+          "error": null,
+          "location": "Body table 4",
+          "textBytes": 168,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 5
+          },
+          "responseBytes": 420,
+          "error": null,
+          "location": "Body table 5",
+          "textBytes": 162,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 6
+          },
+          "responseBytes": 638,
+          "error": null,
+          "location": "Body table 6",
+          "textBytes": 379,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 7
+          },
+          "responseBytes": 467,
+          "error": null,
+          "location": "Body table 7",
+          "textBytes": 209,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 8
+          },
+          "responseBytes": 1295,
+          "error": null,
+          "location": "Body table 8",
+          "textBytes": 1029,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 9
+          },
+          "responseBytes": 521,
+          "error": null,
+          "location": "Body table 9",
+          "textBytes": 262,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 10
+          },
+          "responseBytes": 602,
+          "error": null,
+          "location": "Body table 10",
+          "textBytes": 341,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 11
+          },
+          "responseBytes": 263,
+          "error": null,
+          "location": "Body table 11",
+          "textBytes": 6,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 12
+          },
+          "responseBytes": 599,
+          "error": null,
+          "location": "Body table 12",
+          "textBytes": 339,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "blocks": 29,
+      "tables": 12,
+      "readable": true
+    },
+    {
+      "id": "K14",
+      "file": "T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx",
+      "kind": "xlsx",
+      "sha256": "07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 249,
+          "error": null,
+          "location": "Workbook",
+          "textBytes": 41,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "sheet": "Deviation Log"
+          },
+          "responseBytes": 230,
+          "error": null,
+          "location": "Deviation Log",
+          "textBytes": 18,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "sheet": "Instructions"
+          },
+          "responseBytes": 228,
+          "error": null,
+          "location": "Instructions",
+          "textBytes": 17,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "sheets": [
+        "Deviation Log",
+        "Instructions"
+      ],
+      "readable": true
+    },
+    {
+      "id": "K15",
+      "file": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+      "kind": "docx",
+      "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 659,
+          "error": null,
+          "location": "DOCX body outline",
+          "textBytes": 438,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 1
+          },
+          "responseBytes": 624,
+          "error": null,
+          "location": "Body blocks 1–6",
+          "textBytes": 403,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 1
+          },
+          "responseBytes": 390,
+          "error": null,
+          "location": "Body table 1",
+          "textBytes": 132,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 2
+          },
+          "responseBytes": 399,
+          "error": null,
+          "location": "Body table 2",
+          "textBytes": 141,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "blocks": 6,
+      "tables": 2,
+      "readable": true
+    },
+    {
+      "id": "K16",
+      "file": "T_007_06_02_CAPA_V2.1.docx",
+      "kind": "docx",
+      "sha256": "95574170f0986492196c02300ea56872cfb1864fc49cf63d7315d9ae206a1df5",
+      "reads": [
+        {
+          "selection": {},
+          "responseBytes": 291,
+          "error": null,
+          "location": "DOCX body outline",
+          "textBytes": 74,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "block": 1
+          },
+          "responseBytes": 283,
+          "error": null,
+          "location": "Body blocks 1–2",
+          "textBytes": 66,
+          "truncated": false,
+          "cells": 0
+        },
+        {
+          "selection": {
+            "table": 1
+          },
+          "responseBytes": 547,
+          "error": null,
+          "location": "Body table 1",
+          "textBytes": 284,
+          "truncated": false,
+          "cells": 0
+        }
+      ],
+      "blocks": 2,
+      "tables": 1,
+      "readable": true
+    }
+  ],
+  "allReadable": true
+}

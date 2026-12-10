@@ -1,0 +1,127 @@
+// kr-sol-1 conversations. One fresh conversation per question per block (single turn), plus one unscored arm-B smoke conversation.
+//   node runs/kr-sol-1/converse.mjs prepare            under Product Echo: create the 25 conversations (no documents preselected)
+//   node runs/kr-sol-1/converse.mjs run <block>        smoke | A1 | B1 | B2 | A2, each under its verified deployment
+//   node runs/kr-sol-1/converse.mjs close              after Product Echo is restored: Echo verified (Think, paid execution and knowledge
+//                                                      search off, $2 default ceiling), the cohort settled, nothing open
+// Before a block: the deployment is verified against the arm (Sol, Unified Billing, specialist off, originals on, $4 conversation ceiling,
+// kr-sol-1 cap $5 and $2 reservation, knowledge search exactly the readiness selection for B and off for A); the B2 deployment must be the
+// B1 deployment. Before each turn: cohort headroom for the $2 reservation, an untouched conversation. After each turn: the view, the
+// company-test trace (tool inputs and the findDocuments outline), the request records and a ledger snapshot are preserved.
+// Stop rules: budget refusal, a turn that does not finish or settle, unknown usage, another cohort request, a changed deployment, and for
+// the smoke anything but an accepted hybrid result. A settled turn that did not answer is preserved and reported, never replaced.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
+import { app } from "../nf-live-3/ctl.mjs";
+import { deploymentSnapshot, hasEvidence, operator, plan, questions, readEvidence, writeEvidence } from "./common.mjs";
+
+async function product(method, path, body, expected = 200) {
+  const r = await app(method, path, body);
+  assert.equal(r.status, expected, `${method} ${path} returned HTTP ${r.status}`);
+  return r.json;
+}
+const textOf = (id) => { const q = questions.find((x) => x.id === id); assert(q, `question ${id}`); return q.text; };
+
+async function prepare() {
+  assert(!hasEvidence("conversations.json"), "Conversations were already prepared");
+  const { orgId, projectId } = readEvidence("registry/registry.json");
+  await deploymentSnapshot("prepare-echo", "product-echo");
+  const slots = plan.blocks.flatMap((b) => b.scored ? plan.questions.map((q) => ({ block: b.id, arm: b.arm, question: q })) : [{ block: b.id, arm: b.arm, question: "smoke" }]);
+  const out = { orgId, projectId, conversations: [] };
+  writeEvidence("conversations.json", out);
+  for (const [i, slot] of slots.entries()) {
+    // Neutral titles: nothing in the conversation names its arm or block.
+    const { conversationId } = await product("POST", `orgs/${orgId}/projects/${projectId}/conversations`, { title: `kr-sol-1 conversation ${String(i + 1).padStart(2, "0")}`, versionIds: [] }, 201);
+    const view = await product("GET", `orgs/${orgId}/conversations/${conversationId}`);
+    assert(view.turns.length === 0 && view.sources.length === 0 && view.usage.think.runs === 0, "A new conversation must be empty");
+    out.conversations.push({ ...slot, conversationId, caseId: view.conversation.caseId });
+    writeEvidence("conversations.json", out, { update: true });
+  }
+  console.log(`Prepared ${out.conversations.length} empty conversations; no model request was sent.`);
+}
+
+const discovery = (transcript) => (transcript ?? []).flatMap((m) => m.tools ?? []).filter((t) => t.name === "findDocuments");
+
+async function run(blockId) {
+  const block = plan.blocks.find((b) => b.id === blockId);
+  assert(block, `unknown block ${blockId}`);
+  assert(!hasEvidence(`turns/${blockId}/record.json`), `Block ${blockId} already has a record; nothing is repeated`);
+  const order = plan.blocks.map((b) => b.id);
+  for (const earlier of order.slice(0, order.indexOf(blockId))) assert(hasEvidence(`turns/${earlier}/record.json`), `Run ${earlier} first (ABBA order)`);
+  if (blockId !== "smoke") assert(readEvidence("turns/smoke/record.json").passed === true, "The smoke must establish hybrid retrieval first");
+  const { orgId, conversations } = readEvidence("conversations.json");
+  const selection = block.arm === "B" ? readEvidence("index/readiness.json").workerConfig : undefined;
+  if (block.arm === "B") assert(selection, "Arm B needs a ready index report");
+  const before = await deploymentSnapshot(`${blockId}-before`, "product-think", selection);
+  if (blockId === "B2") assert.equal(before.version, readEvidence("turns/B1/record.json").deployment, "B2 must run on the B1 deployment");
+  const record = { block: blockId, arm: block.arm, deployment: before.version, startedAt: new Date().toISOString(), turns: [] };
+  writeEvidence(`turns/${blockId}/record.json`, record);
+  let checked = before;
+  for (const slot of conversations.filter((c) => c.block === blockId)) {
+    const label = `${blockId}-${slot.question}`;
+    assert(plan.cohortCapUsd - checked.settledUsd >= plan.requestReservationUsd, "Insufficient cohort headroom for the $2 reservation");
+    const path = `orgs/${orgId}/conversations/${slot.conversationId}`;
+    const pre = await product("GET", path);
+    assert(pre.turns.length === 0 && pre.usage.think.runs === 0, `${label}: the conversation is not untouched`);
+    const text = slot.question === "smoke" ? plan.smoke : textOf(slot.question);
+    const turn = { label, question: slot.question, conversationId: slot.conversationId, caseId: slot.caseId, key: `kr-${label}-${randomUUID().slice(0, 8)}`, startedAt: new Date().toISOString() };
+    record.turns.push(turn);
+    writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+    const ask = await app("POST", `${path}/ask`, { key: turn.key, text });
+    turn.ask = { status: ask.status, body: ask.json };
+    if (ask.status === 202) {
+      const deadline = Date.now() + 8 * 60_000;
+      do {
+        await wait(3000);
+        const status = await app("GET", `${path}/ask-status?key=${encodeURIComponent(turn.key)}`);
+        turn.final = status.json?.turn ?? status.json;
+        if (turn.final?.elapsedMs != null && turn.final.settling === false) break;
+      } while (Date.now() < deadline);
+    }
+    turn.endedAt = new Date().toISOString();
+    writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+    const view = await product("GET", path);
+    writeEvidence(`turns/${blockId}/${slot.question}-view.json`, view);
+    const trace = await operator(`/api/admin/think/${slot.caseId}/transcript`);
+    writeEvidence(`turns/${blockId}/${slot.question}-trace.json`, trace);
+    writeEvidence(`turns/${blockId}/${slot.question}-requests.json`, await operator(`/api/admin/think/${slot.caseId}/requests`));
+    assert(ask.status === 202, `${label}: not accepted (HTTP ${ask.status}); stop`);
+    assert(turn.final?.elapsedMs != null && turn.final.settling === false, `${label}: unfinished or unsettled; stop`);
+    assert.equal(view.usage.think.unknownSpendRuns, 0, `${label}: unresolved usage; stop`);
+    assert.equal(view.usage.think.active, 0, `${label}: unfinished execution; stop`);
+    turn.state = turn.final.state;
+    turn.discovery = discovery(trace.body?.transcript).map((t) => ({ input: t.input, output: t.output ?? null }));
+    checked = await deploymentSnapshot(`${label}-after`, "product-think", selection);
+    assert.equal(checked.version, before.version, "The deployment changed during the block; stop");
+    assert.equal(checked.runs.length, before.runs.length + record.turns.length, "Another cohort request appeared; stop");
+    assert(checked.runs.some((r) => r.runId === turn.final.runId), `${label}: not in the cohort ledger`);
+    writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+    console.log(`${label}: ${turn.state}, ${turn.final.elapsedMs} ms, contentSearch ${turn.discovery.map((d) => d.output?.contentSearch ?? "-").join(",") || "no call"}`);
+  }
+  if (blockId === "smoke") {
+    const [smoke] = record.turns;
+    record.passed = (smoke.discovery ?? []).some((d) => d.output?.contentSearch === "hybrid" && d.output.versionIds?.length);
+    writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+    assert(record.passed, "Smoke failed: no findDocuments call returned registry-accepted hybrid candidates. Stop before any scored turn.");
+  }
+  record.endedAt = new Date().toISOString();
+  writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+}
+
+async function close() {
+  const echo = await deploymentSnapshot("final-echo", "product-echo");
+  const status = echo.snapshot.status.body;
+  assert(status.thinkEnabled === false && status.paidExecution === false && status.thinkExperiment === null, "Echo is not restored");
+  const ledger = await operator(`/api/admin/ledger/experiment-${plan.experiment}`);
+  writeEvidence("ledger/final-cohort.json", ledger);
+  const runs = ledger.body?.runs ?? [];
+  assert(runs.every((r) => r.settled && !r.unreconciled && !r.uncertain), "The cohort has open or unresolved usage");
+  const settled = runs.reduce((sum, r) => sum + r.spentUsd, 0);
+  console.log(`Echo ${status.version} verified; cohort ${runs.length} requests settled $${settled.toFixed(6)} of $${plan.cohortCapUsd}.`);
+}
+
+const [command, block] = process.argv.slice(2);
+if (command === "prepare") await prepare();
+else if (command === "run") await run(block);
+else if (command === "close") await close();
+else throw new Error("usage: prepare | run <smoke|A1|B1|B2|A2> | close");

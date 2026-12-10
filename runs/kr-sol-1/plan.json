@@ -1,0 +1,41 @@
+{
+  "experiment": "kr-sol-1",
+  "model": "openai/gpt-6.2-sol",
+  "cohortCapUsd": 5,
+  "conversationCeilingUsd": 4,
+  "requestReservationUsd": 2,
+  "namespace": "mira-eval-kr-sol-1",
+  "instance": "kr-sol-1",
+  "instanceSettings": {
+    "index_method": { "vector": true, "keyword": true },
+    "fusion_method": "rrf",
+    "indexing_options": { "use_ocr": false, "keyword_tokenizer": "trigram", "file_summary": false },
+    "retrieval_options": { "keyword_match_mode": "and" },
+    "score_threshold": 0.4,
+    "max_num_results": 20,
+    "reranking": false,
+    "rewrite_query": false,
+    "summarization": false,
+    "cache": false,
+    "public_endpoint_params": { "enabled": false }
+  },
+  "questions": ["Q06", "Q11", "Q02", "Q05", "Q07", "Q14"],
+  "blocks": [
+    { "id": "smoke", "arm": "B", "scored": false },
+    { "id": "A1", "arm": "A", "scored": true },
+    { "id": "B1", "arm": "B", "scored": true },
+    { "id": "B2", "arm": "B", "scored": true },
+    { "id": "A2", "arm": "A", "scored": true }
+  ],
+  "smoke": "Which company procedure covers quality control visits and how their findings are handled? Find it and tell me only its title, version and effective date.",
+  "probes": [
+    "quality control visit findings",
+    "SOP numbering rules",
+    "corrective and preventive action form",
+    "controlled document register",
+    "hospital IRB policy",
+    "project management plan approval"
+  ],
+  "queryAllowance": { "probes": 6, "verification": 18, "worker": 26, "total": 50 },
+  "aiSearchCeilingUsd": 0.10
+}

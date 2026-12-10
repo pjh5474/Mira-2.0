@@ -1,6 +1,6 @@
 # kr-sol-1: Knowledge RAG paired Sol evaluation, execution readiness
 
-**Date:** 2026-12-10. **Status: prepared and not run.** This plan authorizes no resource creation, indexing, deployment, paid inference or push. It applies the [paired procedure](../../evals/knowledge-retrieval/paired-sol.md) without changing its questions or rubric. [ADR-87](../decisions/adr-087-native-foundation-acceptance-and-knowledge-rag-planning.md) · [Integration plan](../research/knowledge-rag-integration-plan.md)
+**Date:** 2026-12-10. **Status: prepared and not run.** Owner decisions and the exact commands are in the [execution runbook](kr-sol-1-execution.md). This plan authorizes no resource creation, indexing, deployment, paid inference or push. It applies the [paired procedure](../../evals/knowledge-retrieval/paired-sol.md) without changing its questions or rubric. [ADR-87](../decisions/adr-087-native-foundation-acceptance-and-knowledge-rag-planning.md) · [Integration plan](../research/knowledge-rag-integration-plan.md)
 
 ## 1. Configuration
 

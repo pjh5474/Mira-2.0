@@ -138,6 +138,14 @@ const INSTRUCTIONS = [
  * request bound to the CURRENT turn, a re-checked mode, an estimated-cost admission and a durable record of the dispatch. A turn the SDK
  * schedules by itself (approval continuation, recovery) has no booked request and therefore cannot reach the provider.
  */
+/** kr-sol-1: a findDocuments result as identities only (no titles or content): the hybrid state and the returned versions, in rank order. */
+function discoveryOutline(output: unknown) {
+  const o = output as { contentSearch?: unknown; documents?: { versionId?: unknown }[]; total?: unknown; truncated?: unknown; error?: unknown };
+  if (typeof o?.error === "string") return { error: o.error };
+  return { contentSearch: typeof o?.contentSearch === "string" ? o.contentSearch : null, total: typeof o?.total === "number" ? o.total : null,
+    truncated: o?.truncated === true, versionIds: Array.isArray(o?.documents) ? o.documents.map((d) => String(d?.versionId ?? "")) : [] };
+}
+
 export class ProjectAgent extends Think<Env> {
   /** NO automatic retries: an interrupted turn stays interrupted (accounted at measured usage; unknown usage keeps its reservation flagged). Must be a class field. */
   chatRecovery = { maxAttempts: 1, maxInterruptedAttempts: 1, shouldKeepRecovering: () => false, terminalMessage: "The request was interrupted and was not retried." };
@@ -1809,7 +1817,7 @@ export class ProjectAgent extends Think<Env> {
     return this.messages.slice(-Math.min(Math.max(last, 1), 30)).map((m) => ({
       role: m.role,
       text: m.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("\n").slice(0, 1500),
-      tools: m.parts.filter((p) => p.type.startsWith("tool-") || p.type === "dynamic-tool").map((p) => { const x = p as { type: string; toolName?: string; state?: string; input?: unknown; errorText?: string }; return { name: x.toolName ?? x.type.replace(/^tool-/, ""), state: x.state ?? null, input: JSON.stringify(x.input ?? null).slice(0, 2000), ...(x.errorText ? { error: x.errorText.slice(0, 200) } : {}) }; })
+      tools: m.parts.filter((p) => p.type.startsWith("tool-") || p.type === "dynamic-tool").map((p) => { const x = p as { type: string; toolName?: string; state?: string; input?: unknown; output?: unknown; errorText?: string }; const name = x.toolName ?? x.type.replace(/^tool-/, ""); return { name, state: x.state ?? null, input: JSON.stringify(x.input ?? null).slice(0, 2000), ...(x.errorText ? { error: x.errorText.slice(0, 200) } : {}), ...(name === "findDocuments" && x.output ? { output: discoveryOutline(x.output) } : {}) }; })
     }));
   }
 

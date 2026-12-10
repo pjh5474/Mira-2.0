@@ -71,6 +71,7 @@
     "test:affected": "node scripts/affected-tests.mjs",
     "image:prepare": "node --import ./scripts/shim/register.mjs scripts/agent-image/prepare.mjs",
     "test:product": "node --import ./scripts/shim/register.mjs scripts/test-product.mjs",
+    "test:knowledge-eval": "node --import ./scripts/shim/register.mjs scripts/test-knowledge-eval.mjs",
     "product:preview": "node --import ./scripts/shim/register.mjs scripts/product-preview.mjs",
     "app:dev": "vite --config frontend/vite.config.ts",
     "app:typecheck": "tsc -p frontend/tsconfig.json",

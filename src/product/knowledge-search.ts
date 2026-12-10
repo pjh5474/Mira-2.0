@@ -23,6 +23,19 @@ export function knowledgeSearchConfig(env: Env, tenant: { orgId: string; project
   } catch { return null; }
 }
 
+/**
+ * kr-sol-1: the deployment's EFFECTIVE hybrid-search configuration for the mode scripts. Identities only (no content, no query). `effective`
+ * holds when the gate of knowledgeSearchConfig passes for the configured tenant and the namespace binding is installed.
+ */
+export function knowledgeSearchStatus(env: Env) {
+  const binding = !!env.MIRA_KNOWLEDGE_INDEX;
+  if (!env.MIRA_KNOWLEDGE_SEARCH) return { configured: false, binding, effective: false };
+  let parsed: z.infer<typeof config> | null = null;
+  try { parsed = config.parse(JSON.parse(env.MIRA_KNOWLEDGE_SEARCH)); } catch { /* reported as invalid */ }
+  if (!parsed) return { configured: true, valid: false, binding, effective: false };
+  return { configured: true, valid: true, binding, effective: binding && knowledgeSearchConfig(env, parsed) !== null, ...parsed };
+}
+
 /** Bounded search-only call. Transport content, scores and metadata never cross the registry boundary. */
 export async function searchKnowledge(binding: KnowledgeSearchBinding, selection: z.infer<typeof config>, query: string, signal: AbortSignal) {
   const started = Date.now();
