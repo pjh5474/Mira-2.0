@@ -93,5 +93,6 @@ One file per ADR (moved unchanged from the single `docs/decisions.md` on 2026-12
 | 83 | [Conversation-scoped working memory (N3)](adr-083-conversation-working-memory.md) |
 | 84 | [Joined procedural specialist adapter (Slice 4)](adr-084-joined-procedural-specialist.md) |
 | 85 | [Persistent evidence references and claim-level citations (G3–G5)](adr-085-persistent-evidence-references-and-citations.md) |
+| 86 | [Audio as a communication source for Contact Log, Operational Records and monitoring (direction only)](adr-086-audio-as-a-communication-source.md) |
 
 Early evidence logs and gate results (2026-11-26/27, not ADRs): [early-evidence-2026-11-26-27.md](early-evidence-2026-11-26-27.md).

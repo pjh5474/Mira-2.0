@@ -1,0 +1,80 @@
+# ADR-86 Audio as a communication source for Contact Log, Operational Records and monitoring
+
+**Status.** Accepted as product direction and future planning only (owner, 2026-12-10). No implementation, deployment, paid inference or development cycle is authorized. The Native Foundation corrections and the live-evaluation priority are unchanged.
+
+**Research.** [Audio intelligence feasibility report](../research/mira-audio-intelligence-feasibility.md) (2026-12-10), with the review in [§ Review of the research report](#review-of-the-research-report) below.
+
+## Decision
+
+**Audio is not a separate milestone.** Prerecorded audio is one more communication source, alongside email and manual CRA notes, inside the planned [Contact Log, Operational Records and Monitoring Plan workstreams](../features/operational-records.md) (Slice 3).
+
+**Workflow.**
+
+Communication source → transcription or text extraction → existing Think → Contact Log proposal → CRA review and approval → Operational Records → monitoring preparation and follow-up.
+
+The goal is not transcription or meeting summaries. Approved communication records become context when Mira analyzes Monitoring Plans, prepares visits, reviews unresolved issues and supports later MVR and Follow-up Letter production.
+
+**Technical direction.**
+- No `@cloudflare/voice` (or `agents/voice`) for prerecorded audio. It is built for realtime sessions.
+- Native batch STT through Workers AI or AI Gateway. Candidates:
+  - `@cf/openai/whisper-large-v3-turbo`: the low-cost baseline;
+  - `xai/grok-stt`: the primary candidate for speaker separation and timestamps;
+  - `elevenlabs/scribe-v3`: an optional comparison.
+- Cloudflare-hosted Nova-3 Korean batch support is **unverified**, not ruled out. The report's evidence is a RealtimeKit language list, which does not settle the batch model.
+- No separate Voice Agent, Contact Log Agent or transcription microservice. Reuse the registry, authorization, evidence references (ADR-85), Think, the Writer and the proposal and approval path.
+
+**Evidence (design constraints for the future work).**
+- An audio citation must identify:
+  - the original audio (registry version ID and sha256);
+  - the transcript version (its own registered derived document, digest and producing model);
+  - speaker labels;
+  - the cited time interval.
+- The transcript is a derived representation. It is not independent proof of a clinical fact. Speaker labels are hints, not identity. A citation does not make a claim true (ADR-53).
+- Build on the current ADR-85 implementation, not the report's historical examples. See the review below.
+
+**Accounting and security.**
+- STT stays inside the metered model boundary. It needs a duration-based price and usage rule in the existing contract. Unresolved usage stays unknown, never zero.
+- Synthetic audio only, until privacy, retention, provider processing and company policy requirements are established.
+- AI Gateway payload logging, caching and retries stay disabled. No automatic retries.
+
+**Future evaluation (planned, not authorized).** It is one small integrated feasibility evaluation within the Contact Log and Monitoring Intelligence workstream, not a broad STT benchmark.
+1. A short synthetic Korean and Korean-English corpus.
+2. Assess:
+   - transcription accuracy and speaker attribution;
+   - clinical terminology, negation, dates and identifiers;
+   - Contact Log proposal quality;
+   - whether the original-audio evidence holds.
+3. Then assess whether approved communication records improve monitoring preparation and later document production.
+
+## Review of the research report
+
+The report's main conclusions agree with this decision: no Voice SDK for batch work, native file STT, reuse of the proposal and approval path, and no new service. Corrections against the current code and the owner's direction:
+
+1. **The evidence-reference description is out of date (§7.3, §7.2 P2).**
+   - `source-XX-part-YY.txt` names are the older turn-local file names. ADR-85 keeps them only to show them as unavailable, and they never resolve.
+   - The current mechanism is `ev-NNNN` references on `think_reader` rows (`src/agents/evidence-reference.ts`). Each row records:
+     - origin, document name, registry version ID and sha256;
+     - the selection and its location;
+     - the limitations;
+     - the digest and length of the text read;
+     - the producing reader (`READER_ID`).
+   - An excerpt is re-read on demand from the pinned version, and a digest difference is reported. Reply citations resolve only to readings available when the reply was published (F5).
+   - Implications for audio:
+     - `EvidenceSelection.range` is the natural carrier of a time interval.
+     - `location` carries the interval and speaker labels.
+     - `reader` must name the STT model and parameters.
+     - Re-reading an excerpt must read the **pinned transcript version**. Re-transcribing is not deterministic and would always report a difference.
+2. **The metering description is partly out of date (§2.3).**
+   - `#invokeRun` refuses any model without a Workers AI Think route.
+   - `finalCost` and `src/runtime/pricing.ts` are token-based. Audio-minute pricing needs:
+     - a new price unit;
+     - a usage source (the provider-reported duration, if one is returned; this is unverified for each model);
+     - a reservation bounded by an admitted maximum audio duration.
+   - Without these, every STT call would settle as unknown spend, which is correct but unusable.
+   - The model boundary also includes the Responses `fetch` route, which the report does not mention.
+3. **Nova-3** is stated as unsuitable for Korean (§2, §5.2, §7.5). Per this decision it is unverified for batch.
+4. **The standalone P0 experiment and its $3.00 cap (§6, §7.2)** are superseded. Any evaluation sits inside the Contact Log workstream and needs its own approval and budget.
+5. **Environment details.**
+   - The report's paths (`/workspace/...`) and line numbers come from another checkout.
+   - The gateway attestation it cites is for `mira-dev`. The company environments must be re-attested (ADR-74).
+   - Third-party models via Unified Billing for STT need owner approval separate from ADR-74.

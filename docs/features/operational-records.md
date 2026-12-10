@@ -23,6 +23,7 @@ Responsibilities (intended): Think extracts and proposes; the CRA approves, edit
 | Work items with epistemic states | open items, commitments (awaiting reply, self-made promises), issues, actions; proposed → approved | plan §10, CRA 1 | Slice 3 |
 | Tasks & Issues | project section and global view, filtered by membership, site and blinding | plan §2 | Slice 3 |
 | Contact Log | contact log drafting from pasted notes; one fact across several pastes | CRA 7, CRA 8 | Slice 3 |
+| Audio as a communication source | prerecorded calls transcribed (batch STT) into the same Contact Log proposal and approval path; transcript is derived, not proof | [ADR-86](../decisions/adr-086-audio-as-a-communication-source.md) (direction only) | Slice 3 (planned, not authorized) |
 | Communications section | correspondence and contact logs (paste or upload first; email later) | plan §2.2 | Slice 3 |
 | Site contacts and role card | site contacts as records | CRA 22 | Slice 3 |
 | Calendar | visits, deadlines, expiries as a filtered view | plan §2.1 | Slice 3 (from approved records) |
