@@ -133,6 +133,25 @@ The classifiers are tested offline (`test:knowledge-eval`, 18 cases). The comman
 
 The receipt refused readiness on an unverified verdict.
 
+### Authorized re-checks (owner decisions 2 and 3, 2026-12-10)
+
+- **Exposure.** `index.mjs exposure --confirm --recheck` runs once, and only after an **unverified** first verdict. It never runs after **exposed**, which means immediate termination and cleanup, or after **passed**.
+  - It writes `index/exposure-2.json` and keeps `exposure.json` unchanged.
+  - It reuses the first run's control where one exists.
+  - It draws on the unused operator share of the 56-query allowance (6 + 18 + 4 = 28), so the total never grows.
+  - The receipt and arm B admit the second verdict only in this case. If it is still unverified, stop and clean up.
+  - Both records list observed denials, not-issued surfaces, inconclusive and exposed surfaces separately.
+- **Trace check.** `converse.mjs trace-check --recheck "<established script error>"` runs once, only after a failed first check, with the reason recorded.
+  - It writes `trace-check-2.json` and keeps the first record unchanged.
+  - It is refused if any boundary check observed access (HTTP 200 for the other organization, an unknown run or no sign-in). That is a genuine authorization failure, never re-checked.
+  - The smoke admits the second record only in this case.
+- **Tests.** `node --test runs/kr-sol-1/recheck.test.mjs` (6 tests) covers:
+  - the admission rules;
+  - end-to-end runs against the stub: unverified, then a passing re-check with the first record unchanged and the receipt admitting the second;
+  - refusal after exposure or a pass, and of a second re-check;
+  - a re-check that stays unverified stops;
+  - the operator query share is enforced.
+
 ### Gate 3: deployments and paid Sol turns (cohort cap $5.00, conversation $4.00, reservation $2.00)
 
 Before each deploy, run the same command with `--dry-run` in place of `--confirm`.

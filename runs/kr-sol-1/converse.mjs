@@ -13,7 +13,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { app } from "../nf-live-3/ctl.mjs";
-import { candidateProblems, deploymentSnapshot, hasEvidence, operator, plan, questions, readEvidence, writeEvidence } from "./common.mjs";
+import { candidateProblems, deploymentSnapshot, effectiveExposure, effectiveTraceCheck, hasEvidence, operator, plan, questions, readEvidence, traceRecheckProblems,
+  writeEvidence } from "./common.mjs";
 
 async function product(method, path, body, expected = 200) {
   const r = await app(method, path, body);
@@ -54,7 +55,10 @@ async function run(blockId, flags = []) {
   const candidate = candidateProblems();
   assert.deepEqual(candidate, [], `Not the recorded implementation candidate; stop before any turn:\n  ${candidate.join("\n  ")}`);
   const order = plan.blocks.map((b) => b.id);
-  if (blockId === "smoke") assert.equal(hasEvidence("trace-check.json") && readEvidence("trace-check.json").passed, true, "Run trace-check on the arm-B deployment first");
+  if (blockId === "smoke") {
+    const t = effectiveTraceCheck(hasEvidence("trace-check.json") ? readEvidence("trace-check.json") : null, hasEvidence("trace-check-2.json") ? readEvidence("trace-check-2.json") : null);
+    assert.equal(t.passed, true, "Run trace-check on the arm-B deployment first (a passed check, or its one documented re-check)");
+  }
   if (blockId === SPARE) {
     // Pre-declared rule: one spare smoke, owner-approved, ONLY when the smoke made no findDocuments call with a non-empty query (Sol did
     // not exercise discovery). A search that ran and returned unavailable, empty or rejected results is a stop, never a retry.
@@ -72,7 +76,10 @@ async function run(blockId, flags = []) {
   const { orgId, conversations } = readEvidence("conversations.json");
   const selection = block.arm === "B" ? readEvidence("index/readiness.json").workerConfig : undefined;
   if (block.arm === "B") assert(selection, "Arm B needs a ready index report");
-  if (block.arm === "B") assert.equal(readEvidence("index/exposure.json").verdict, "passed", "Arm B needs a passed exposure check");
+  if (block.arm === "B") {
+    const e = effectiveExposure(readEvidence("index/exposure.json"), hasEvidence("index/exposure-2.json") ? readEvidence("index/exposure-2.json") : null);
+    assert.equal(e.verdict, "passed", `Arm B needs a passed exposure check (effective ${e.verdict})`);
+  }
   const before = await deploymentSnapshot(`${blockId}-before`, "product-think", selection);
   if (blockId === "B2") assert.equal(before.version, readEvidence("turns/B1/record.json").deployment, "B2 must run on the B1 deployment");
   if (blockId === SPARE) assert.equal(before.version, readEvidence("turns/smoke/record.json").deployment, "The spare smoke runs on the smoke deployment");
@@ -142,8 +149,14 @@ async function run(blockId, flags = []) {
  * no turn, no model request. The owner's own conversation answers 200 with a transcript; the same conversation under the owner's other
  * organization, an unknown run and a request without a sign-in are refused.
  */
-async function traceCheck() {
-  assert(!hasEvidence("trace-check.json"), "The trace check was already recorded");
+async function traceCheck(flags = []) {
+  const k = flags.indexOf("--recheck"), recheck = k >= 0, reason = recheck ? flags[k + 1] : undefined;
+  const file = recheck ? "trace-check-2.json" : "trace-check.json";
+  const first = hasEvidence("trace-check.json") ? readEvidence("trace-check.json") : null;
+  if (recheck) {
+    const problems = traceRecheckProblems(first, hasEvidence("trace-check-2.json") ? readEvidence("trace-check-2.json") : null, reason);
+    assert.deepEqual(problems, [], `Trace-check re-check refused: ${problems.join("; ")}`);
+  } else assert(!first, "The trace check was already recorded (an established script error allows one --recheck \"<reason>\")");
   const candidate = candidateProblems();
   assert.deepEqual(candidate, [], `Not the recorded implementation candidate:\n  ${candidate.join("\n  ")}`);
   const { orgId, conversations } = readEvidence("conversations.json");
@@ -165,8 +178,9 @@ async function traceCheck() {
   add("no sign-in: refused before the Worker (Access), no transcript", anon.status !== 200 && !body.includes("transcript"), { status: anon.status });
   const view = await product("GET", `orgs/${orgId}/conversations/${smoke.conversationId}`);
   add("the smoke conversation is still untouched", view.turns.length === 0 && view.usage.think.runs === 0, { turns: view.turns.length });
-  const record = { at: new Date().toISOString(), conversationId: smoke.conversationId, checks, passed: checks.every((c) => c.ok) };
-  writeEvidence("trace-check.json", record);
+  const record = { at: new Date().toISOString(), ...(recheck ? { recheckOf: { file: "trace-check.json", reason, failed: first.checks.filter((c) => !c.ok).map((c) => c.name) } } : {}),
+    conversationId: smoke.conversationId, checks, passed: checks.every((c) => c.ok) };
+  writeEvidence(file, record);
   assert(record.passed, "The trace route does not keep the ownership boundary: stop before the smoke");
 }
 
@@ -186,5 +200,5 @@ const [command, block] = process.argv.slice(2);
 if (command === "prepare") await prepare();
 else if (command === "run") await run(block, process.argv.slice(4));
 else if (command === "close") await close();
-else if (command === "trace-check") await traceCheck();
-else throw new Error("usage: prepare | run <smoke|A1|B1|B2|A2> | run smoke-spare --owner-approved-spare | trace-check | close");
+else if (command === "trace-check") await traceCheck(process.argv.slice(3));
+else throw new Error("usage: prepare | run <smoke|A1|B1|B2|A2> | run smoke-spare --owner-approved-spare | trace-check [--recheck \"<script error>\"] | close");

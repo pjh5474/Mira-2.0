@@ -108,3 +108,38 @@ export function candidateProblems() {
   if (dirty === null || dirty) out.push(`uncommitted changes in deployed paths: ${dirty ?? "git status failed"}`);
   return out;
 }
+
+/**
+ * Owner decisions 2 and 3 (2026-12-10): one documented re-check each, under a second file; the first record is kept unchanged.
+ * exposure: a re-check is allowed only after an "unverified" first verdict (never after "exposed" or "passed"); the effective verdict is the
+ * second one when it exists. trace-check: a re-check is allowed only after a failed first check whose failure is a script error with a recorded
+ * reason, and never when a boundary check observed access (HTTP 200) where a refusal was required.
+ */
+export function effectiveExposure(first, second) {
+  if (!first) return { verdict: "missing", source: null };
+  if (first.verdict !== "unverified" || !second) return { verdict: first.verdict ?? "incomplete", source: "index/exposure.json" };
+  return { verdict: second.verdict ?? "incomplete", source: "index/exposure-2.json" };
+}
+export function exposureRecheckProblems(first, second) {
+  if (!first) return ["no first exposure record"];
+  if (second) return ["the exposure re-check was already recorded"];
+  if (first.verdict === "exposed") return ["confirmed exposure: terminate and clean up, never re-check"];
+  if (first.verdict !== "unverified") return [`the first verdict is ${first.verdict ?? "incomplete"}; a re-check follows only an unverified verdict`];
+  return [];
+}
+/** Boundary checks that must refuse; an observed 200 there is a genuine authorization failure, never a script error. */
+export const TRACE_BOUNDARY = /another organization|unknown run|no sign-in/;
+export function traceRecheckProblems(first, second, reason) {
+  if (!first) return ["no first trace-check record"];
+  if (second) return ["the trace-check re-check was already recorded"];
+  if (first.passed === true) return ["the first trace-check passed; nothing to re-check"];
+  if (typeof reason !== "string" || reason.trim().length < 15) return ["a re-check needs the established script error as its reason"];
+  const genuine = (first.checks ?? []).filter((c) => !c.ok && TRACE_BOUNDARY.test(c.name) && c.detail?.status === 200);
+  if (genuine.length) return [`genuine authorization failure, never re-checked: ${genuine.map((c) => c.name).join("; ")}`];
+  return [];
+}
+export function effectiveTraceCheck(first, second) {
+  if (!first) return { passed: false, source: null };
+  if (first.passed === true || !second) return { passed: first.passed === true, source: "trace-check.json" };
+  return { passed: second.passed === true, source: "trace-check-2.json" };
+}

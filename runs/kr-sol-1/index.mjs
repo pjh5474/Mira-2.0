@@ -9,6 +9,8 @@
 //                                                    and item list without a token, and every issued public-endpoint hostname; receipt
 //                                                    refuses readiness unless the verdict is "passed" (inconclusive is "unverified");
 //                                                    needs calibration/unauthenticated-api.json (the observed credential-less refusal)
+//   node runs/kr-sol-1/index.mjs exposure --confirm --recheck   once, only after an unverified verdict: writes index/exposure-2.json from the
+//                                                    unused operator query share; exposure.json is kept unchanged
 //   node runs/kr-sol-1/index.mjs readback            settings + stats + items (free), compared with the frozen settings; before each
 //                                                    arm-B deployment and at closure
 //   node runs/kr-sol-1/index.mjs receipt             write index/receipt.json and run the readiness checker -> index/readiness.json
@@ -19,7 +21,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
-import { API, cloudflare, errorsOf, fixtureBytes, hasEvidence, manifest, plan, readEvidence, writeEvidence } from "./common.mjs";
+import { API, cloudflare, effectiveExposure, errorsOf, exposureRecheckProblems, fixtureBytes, hasEvidence, manifest, plan, readEvidence, writeEvidence } from "./common.mjs";
 
 const NS = `/ai-search/namespaces/${plan.namespace}`;
 const BASE = `${NS}/instances/${plan.instance}`;
@@ -52,9 +54,13 @@ async function readConfig() {
   return r.json.result;
 }
 const queries = () => ({ probes: 0, verification: 0, exposure: 0, log: [], ...(hasEvidence("index/queries.json") ? readEvidence("index/queries.json") : {}) });
-function countQuery(kind, entry) {
+/** The operator share of the 56-query allowance (probes 6 + verification 18 + exposure 4 = 28); the Worker share (28) is booked by the Worker. */
+export const OPERATOR_QUERIES = (a) => a.probes + a.verification + a.exposure;
+function countQuery(kind, entry, { pooled = false } = {}) {
   const q = queries();
-  assert(q[kind] < plan.queryAllowance[kind], `The ${kind} query allowance (${plan.queryAllowance[kind]}) is used up`);
+  // An exposure re-check draws on the unused operator share instead of its own kind's limit, so the 56-query total never grows.
+  if (pooled) assert(q.probes + q.verification + q.exposure < OPERATOR_QUERIES(plan.queryAllowance), `The operator query allowance (${OPERATOR_QUERIES(plan.queryAllowance)}) is used up`);
+  else assert(q[kind] < plan.queryAllowance[kind], `The ${kind} query allowance (${plan.queryAllowance[kind]}) is used up`);
   q[kind]++; q.log.push({ kind, at: new Date().toISOString(), ...entry });
   writeEvidence("index/queries.json", q, { update: true });
 }
@@ -238,7 +244,14 @@ const outline = (r) => r?.error ? { error: r.error } : { status: r.status, codes
 
 async function exposure() {
   confirm();
-  assert(!hasEvidence("index/exposure.json"), "The exposure check was already recorded");
+  const recheck = process.argv.includes("--recheck");
+  const file = recheck ? "index/exposure-2.json" : "index/exposure.json";
+  const first = hasEvidence("index/exposure.json") ? readEvidence("index/exposure.json") : null;
+  if (recheck) {
+    const problems = exposureRecheckProblems(first, hasEvidence("index/exposure-2.json") ? readEvidence("index/exposure-2.json") : null);
+    assert.deepEqual(problems, [], `Exposure re-check refused: ${problems.join("; ")}`);
+  } else assert(!first, "The exposure check was already recorded (an unverified verdict allows one --recheck)");
+  const count = (entry) => countQuery("exposure", entry, { pooled: recheck });
   const approved = new Set(planned().map((p) => p.key));
   assert(hasEvidence("calibration/unauthenticated-api.json"), "The refusal calibration is missing");
   const shapes = refusalShapes(readEvidence("calibration/unauthenticated-api.json"));
@@ -249,19 +262,22 @@ async function exposure() {
     .map((p) => ({ source: "probe", query: p.query }))[0];
   control ??= (hasEvidence("index/verification.json") ? readEvidence("index/verification.json") : []).filter((v) => v.status === 200 && contentful(v.chunks))
     .map((v) => ({ source: "verification", query: v.query }))[0];
+  if (!control && recheck && first.control) control = { ...first.control, reused: "index/exposure.json" }; // the first run's control, not repeated
   if (!control) {
     const item = planned()[0], doc = manifest.find((d) => d.id === item.id);
-    countQuery("exposure", { query: doc.title, surface: "authenticated-control" });
+    count({ query: doc.title, surface: "authenticated-control" });
     const r = await search(doc.title);
     if (r.ok && contentful(hitsOf(r))) control = { source: "dedicated", query: doc.title };
   }
-  const record = { at: new Date().toISOString(), refusalShapes: shapes, control: control ?? null, checks: [] };
-  const add = (check) => { record.checks.push(check); writeEvidence("index/exposure.json", record, { update: true }); log(`${check.surface}: ${check.class} (${check.reason})`); };
-  writeEvidence("index/exposure.json", record);
+  const record = { at: new Date().toISOString(), ...(recheck ? { recheckOf: { file: "index/exposure.json", verdict: first.verdict, at: first.at,
+    inconclusive: first.checks.filter((c) => c.class === "inconclusive").map((c) => ({ surface: c.surface, reason: c.reason })) } } : {}),
+    refusalShapes: shapes, control: control ?? null, checks: [] };
+  const add = (check) => { record.checks.push(check); writeEvidence(file, record, { update: true }); log(`${check.surface}: ${check.class} (${check.reason})`); };
+  writeEvidence(file, record);
 
   // 1. REST search without credentials, the exact control request.
   if (control) {
-    countQuery("exposure", { query: control.query, surface: "rest-search-unauthenticated" });
+    count({ query: control.query, surface: "rest-search-unauthenticated" });
     const r = await anonymous(`${API}${BASE}/search`, { method: "POST", headers: { "content-type": "application/json" }, body: searchBody(control.query) });
     add({ surface: "rest-search-unauthenticated", response: outline(r), ...classifyRest(r, { ok: true }, shapes) });
   } else add({ surface: "rest-search-unauthenticated", class: "inconclusive", reason: "no successful authenticated probe to serve as the control" });
@@ -284,15 +300,18 @@ async function exposure() {
       add({ surface, class: e.enabled ? "inconclusive" : "not-issued", reason: e.enabled ? "enabled without an identifier" : "no public endpoint identifier was ever issued, so no default or public hostname exists" });
       continue;
     }
-    countQuery("exposure", { query: control?.query ?? "exposure", surface });
+    count({ query: control?.query ?? "exposure", surface });
     const r = await anonymous(`https://${host(e.id)}/search`, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", content: control?.query ?? "monitoring visit" }] }) });
     add({ surface, hostname: host(e.id), response: outline(r), ...classifyPublic(r) });
   }
   record.verdict = exposureVerdict(record.checks);
-  writeEvidence("index/exposure.json", record, { update: true });
-  log(`exposure verdict: ${record.verdict}`);
-  assert.equal(record.verdict, "passed", record.verdict === "exposed" ? "Indexed content or metadata is reachable without credentials: stop and clean up" : "Exposure could not be verified: not passed");
+  // Kept apart: an observed refusal (denied), an endpoint never issued (from the authenticated read-back), and anything unverified.
+  record.summary = Object.fromEntries(["denied", "not-issued", "inconclusive", "exposed"].map((k) => [k, record.checks.filter((c) => c.class === k).map((c) => c.surface)]));
+  writeEvidence(file, record, { update: true });
+  log(`exposure verdict${recheck ? " (re-check)" : ""}: ${record.verdict}`);
+  assert.equal(record.verdict, "passed", record.verdict === "exposed" ? "Indexed content or metadata is reachable without credentials: stop and clean up"
+    : recheck ? "Exposure still unverified after the re-check: stop and clean up" : "Exposure could not be verified: not passed (one documented --recheck is allowed)");
 }
 
 async function readback() {
@@ -310,13 +329,14 @@ async function readback() {
 }
 
 async function receipt() {
-  const exposed = hasEvidence("index/exposure.json") ? readEvidence("index/exposure.json") : null;
-  assert.equal(exposed?.verdict, "passed", "Readiness needs a passed exposure check (index.mjs exposure --confirm)");
+  const effective = effectiveExposure(hasEvidence("index/exposure.json") ? readEvidence("index/exposure.json") : null,
+    hasEvidence("index/exposure-2.json") ? readEvidence("index/exposure-2.json") : null);
+  assert.equal(effective.verdict, "passed", `Readiness needs a passed exposure check (effective verdict ${effective.verdict})`);
   const config = await readConfig(); // the actual settings now, not the creation response
   const latest = readEvidence("index/uploads.json").items;
   const verification = hasEvidence("index/verification.json") ? readEvidence("index/verification.json")
     .map(({ key, query, chunks }) => ({ key, query, chunks: chunks.map(({ key: k, textChars }) => ({ key: k, textChars })) })) : [];
-  writeEvidence("index/receipt.json", { instanceConfig: config, items: latest.map((i) => ({ key: i.key, status: i.status, chunks_count: i.chunks_count,
+  writeEvidence("index/receipt.json", { exposure: effective, instanceConfig: config, items: latest.map((i) => ({ key: i.key, status: i.status, chunks_count: i.chunks_count,
     error: i.firstError?.error ?? null })), verification });
   let out;
   try { out = execFileSync(process.execPath, ["scripts/knowledge-rag-readiness.mjs", fileURLToPath(new URL("registry/registry.json", import.meta.url)),
