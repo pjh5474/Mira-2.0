@@ -35,7 +35,7 @@
 
 | Observation | Classification | Finding |
 |---|---|---|
-| **A2: no reply, known usage** | Not yet established; leading hypothesis is a **product restriction** (Luna's 32,000-token per-call admission) | See below. |
+| **A2: no reply, known usage** | **Product restriction: confirmed** (Luna's 32,000-token per-call admission) | See below. |
 | **The A2 clarification is absent later** | **Intentional policy, plus a UX gap** | ADR-81 admits only answered, settled turns into history. ADR-83 publishes working memory only from eligible turns, so A2's `set_context` write was discarded too. The user saw only "요청 처리가 실패했습니다", with nothing saying the message will not be remembered and should be restated. |
 | **A4 applied the correction to the wrong fact** | **Model reasoning limitation** (with the policy above as its precondition) | The correction referred to a fact the model never saw. It changed the one matching date (a source-derived delegation-log deadline) instead of asking which date was meant. |
 | **A1 invented `ev-NNNN` IDs** | **Instruction and coverage gap**, plus a **model limitation** | See below. |
@@ -44,17 +44,14 @@
 | **C's wrong log date (2026-11-30)** | **Model reasoning limitation** | Its own stated counting gives 2026-11-27. One sample. |
 | **Specialist not selected in B** | Neither a defect nor a finding yet | It was offered (the deployment verified it as effective) and not chosen. One sample. |
 
-**A2 cause.** Outcome `error`, not `step_limit` or `empty`, so the Think SDK reported an error or `onChatError` fired.
-- Every call that reached the provider has known usage. So the failure followed a successful call, or prevented the next one.
-- A pre-dispatch refusal (`inference refused: …`, for example the per-call input estimate above 32,000 tokens, the same mechanism as the first company Sol smoke) is thrown **before** a call is recorded or sent. It never reaches the Gateway.
-- A2 read three SOP-DEV-02 pages and three Markdown sources, activated three Skills and replayed A1. That makes this the leading hypothesis, but it is **not established**.
-- The exact message is stored in Mira's request record (`think_req.why`), which no existing operator route exposes for Product cases.
-
-Needed from the owner:
-1. **AI Gateway, `mira-test-gateway`, 2026-12-10 08:06:37–08:06:59 UTC:** every request in the window, with timestamp, log ID, HTTP status, input, output and cached tokens, duration and cost. Metadata: role think, env company-test, worker mira-company-test, model `openai/gpt-6-luna`.
-   - If all requests succeeded and the last one ended well before 08:06:59, with input tokens rising toward the limit, the failure was a refusal before dispatch.
-   - A non-200 entry would point to the provider path instead.
-2. **Workers Logs, `mira-company-test`, same window:** the error message, for example `inference refused`. This is how the ADR-75 refusal was confirmed.
+**A2 cause: confirmed (owner, company-test Workers Logs, 2026-12-10).**
+- Worker `mira-company-test`, entrypoint `ProjectAgent`, event `[Think] Submission failed`, submission `b247b895-e08d-46ba-adab-d782c0ca25dd`.
+- Error: `inference refused: input too large (about 32998 tokens; limit 32000)`.
+- This is Mira's pre-dispatch input admission for the standard Luna workspace: the same mechanism as the first company Sol smoke, before ADR-75.
+- The refused call was never recorded or sent, so it has no Gateway entry and no cost. Every call that was sent has known usage ($0.001884).
+- It was not a billing, authentication or provider failure. A2 had read three SOP-DEV-02 pages and three Markdown sources, activated three Skills and replayed A1.
+- Under the standard Sol workspace (128,000 tokens) the same turn would have about four times the room.
+- No guard is changed before the Sol evaluation (owner decision).
 
 **Invented citation IDs.**
 - The system instruction says: "Each original selection you or the specialist read returns an evidenceReference such as ev-0007 … Never invent or alter a reference."
@@ -123,5 +120,56 @@ The thread document must be uploaded (synthetic) before arm A, through the Produ
 2. Approve a $4.00 cohort ceiling (Sol's $2.00 reservation).
 3. Approve the thread-as-document input change.
 4. Choose the compaction and search option.
-5. Provide the A2 Gateway and Workers Logs records.
+5. ~~Provide the A2 Gateway and Workers Logs records.~~ Done: Workers Logs confirmed the cause.
 6. Then approve the deployments and paid execution.
+
+## 4. nf-live-3 final execution preflight (2026-12-10, awaiting deployment and paid-execution approval)
+
+**Owner decisions (2026-12-10):**
+- `openai/gpt-6.2-sol` for Main Think and the Procedure Specialist (the specialist always uses the booked model).
+- Cohort ceiling $4.00, $2.00 per request; predecessor nf-live-2; order C → B → A.
+- The turn-5 thread is attached as a synthetic project document.
+- No artificial compaction, search or specialist triggering. Capabilities not exercised are recorded as unverified.
+- No change to the input guard, message limit, history eligibility, citation instructions or architecture before this evaluation.
+
+**Preflight (read-only):**
+- company-test is in verified Product Echo (`9e76e372`): no experiment, specialist disabled, no active Product run.
+- nf-live-2 holds 6 runs, all settled with known cost. No `experiment-nf-live-3` ledger exists.
+- The dry run passed for `nf-live-3` with: Sol, cap 4, $2.00 per request, $4.00 per case, Unified Billing, standard profile, specialist disabled, runtime echo, paid execution off.
+- Baseline: `runs/nf-live-3/ledger-preflight.json`.
+
+**Harness `runs/nf-live-3/`:** copied from nf-live-2 with the same guards: stop on unresolved usage or a non-terminal turn, no overwriting.
+- `sources/site-01-email-thread.md` is the turn-5 thread exactly as nf-live-1 and -2 pasted it (9,540 characters).
+- `upload-thread.mjs` registers it (model-free) and records its version.
+- `converse.mjs` attaches it to arm A. Turn 5 reads "(attached as site-01-email-thread.md)" in place of "(pasted below)"; every other input is unchanged.
+
+**Input deviations (recorded):**
+1. The thread is a document, not part of the message. It is not part of the admitted conversation text.
+2. Product conversations take their sources at creation; no API adds one later. So the thread is selected for arm A **from turn 1**, not revealed at turn 5.
+3. The thread is uploaded **after arm B**. Project documents are discoverable with `findDocuments`, and its IRB "10 hospital working days" message would otherwise be reachable from the C and B question. It remains in the synthetic project afterwards.
+
+**Steps.** All on company-test with `--env company-test --profile company`. The model is always `openai/gpt-6.2-sol` with `--unified-billing`.
+
+| Step | Command | Check |
+|---|---|---|
+| 1 | `node scripts/mode.mjs product-think --env company-test --profile company --confirm --experiment nf-live-3 --cap-usd 4.00 --authorize-experiment nf-live-3@4 --predecessor-experiment nf-live-2 --model openai/gpt-6.2-sol --unified-billing`, then `ledger.mjs deployed-control` | Sol, $2.00 / $4.00, specialist disabled |
+| 2 | `node runs/nf-live-3/drive.mjs`; the owner signs in to Access | — |
+| 3 | `converse.mjs C`, then `ledger.mjs after-c` | no unresolved run |
+| 4 | dry run, then `… --experiment nf-live-3 --cap-usd 4.00 --model openai/gpt-6.2-sol --unified-billing --continue-experiment --specialist`, then `ledger.mjs deployed-specialist` | specialist ENABLED, same identity |
+| 5 | `converse.mjs B`, then `ledger.mjs after-b` | no unresolved run |
+| 6 | `… --continue-experiment` (control), then `ledger.mjs deployed-control-a` | specialist disabled |
+| 7 | `node runs/nf-live-3/upload-thread.mjs` (model-free) | version recorded, digest matches |
+| 8 | `converse.mjs A`, then `ledger.mjs after-a` | — |
+| 9 | `node scripts/mode.mjs product-echo --env company-test --profile company`, then `ledger.mjs final`; `POST /quit` to the driver | verified Product Echo, profile deleted |
+
+**Stop rules (unchanged):**
+- Unresolved usage, an unfinished turn or a refusal (budget, input or message) stops the evaluation without a retry.
+- Step 9 then runs regardless.
+- A pre-dispatch input refusal (as in nf-live-2 A2) is recorded as such. It is not worked around.
+
+**Expected cost:** about $0.40–1.00 (estimate). The hard ceiling is $4.00. Each Sol request needs $2.00 of headroom, so a request is refused once settled spend exceeds $2.00.
+
+**Still needed from the owner:**
+1. Confirm the company Unified Billing credit covers at least $4.00 and no Gateway spend limit is below it.
+2. Approve the deployments (control, specialist, control, Product Echo restore), the thread upload and paid Sol execution up to $4.00.
+3. Sign in to Access in the temporary browser.
