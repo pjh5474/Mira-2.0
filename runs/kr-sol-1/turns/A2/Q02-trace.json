@@ -1,0 +1,93 @@
+{
+  "status": 200,
+  "body": {
+    "transcript": [
+      {
+        "role": "user",
+        "text": "Within how many days must an important protocol deviation in KST-204 be notified to the Sponsor, from which event, and by whom?",
+        "tools": []
+      },
+      {
+        "role": "assistant",
+        "text": "The **Project Manager (PM)** must notify the Sponsor of an important protocol deviation **within 5 working days of the CRA becoming aware of it**. The clock starts at **CRA awareness**, not at the deviation’s occurrence, the PM’s awareness, or confirmation of the classification. [ev-0001]\n\nThe CRA separately informs the PM **the same day**. Working days are Monday through Friday, excluding company non-working days. Source: *KST-204_Project_Management_Plan_v2.0.pdf*, p. 2, §§3–4. [ev-0001]",
+        "tools": [
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"clinical-core\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"issue-deviation-capa\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-error",
+            "input": "{\"path\":\"/workspace/sources.txt\"}",
+            "error": "Path is outside /workspace/timeline-inputs/think-be3a41a8-9be0-4126-b304-f8d234c21147: /workspace/sources.txt"
+          },
+          {
+            "name": "findDocuments",
+            "state": "output-available",
+            "input": "{\"query\":\"deviation\"}",
+            "output": {
+              "contentSearch": null,
+              "total": 3,
+              "truncated": false,
+              "versionIds": [
+                "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+                "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+                "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+              ]
+            }
+          },
+          {
+            "name": "findDocuments",
+            "state": "output-available",
+            "input": "{\"query\":\"KST-204\"}",
+            "output": {
+              "contentSearch": null,
+              "total": 2,
+              "truncated": false,
+              "versionIds": [
+                "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+                "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+              ]
+            }
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"pdf-original\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-a34efae8-c717-4c3e-882e-8ee33f1f9f76\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":2}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":1}"
+          },
+          {
+            "name": "set_context",
+            "state": "output-available",
+            "input": "{\"label\":\"working_memory\",\"content\":\"User turn think-be3a41a8-9be0-4126-b304-f8d234c21147 asks KST-204 important deviation Sponsor notice deadline, trigger, sender. KST-204_Project_Management_Plan_v2.0.pdf p2 §§3–4 [ev-0001]; p1 version approval and roles [ev-0002]. No case-specific date requested.\"}"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "status": 200,
+  "body": {
+    "transcript": [
+      {
+        "role": "user",
+        "text": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+        "tools": []
+      },
+      {
+        "role": "assistant",
+        "text": "**KST-204 Protocol v3.0 applied: the Week 12 window was Study Day 85 ±3 calendar days, not working days.** KS-07 implemented v3.0 on 2037-01-20, before the visit. The amendment replaced the previous ±7-day window. (`kst204-protocol-v3.0-excerpt.txt`, Version History and §6.2, lines 4–15.)\n\nThe RMV-04 worksheet (v1) records a Day 85 target of **2037-02-17** and the actual visit on **2037-02-24**. (`ks07-rmv04-visit-worksheet.txt`, §D, line 23.) Applying ±3 calendar days gives an inclusive window of **2037-02-14 through 2037-02-20**. The visit was **4 calendar days past the end of the window** (calculation). This establishes the timing; formal deviation classification is separate.",
+        "tools": [
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"clinical-core\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"document-timeline\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-error",
+            "input": "{\"path\":\"/workspace/sources.txt\"}",
+            "error": "Path is outside /workspace/timeline-inputs/think-10fb25dc-7f07-4d45-9675-f285a651a794: /workspace/sources.txt"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"/workspace/timeline-inputs/think-10fb25dc-7f07-4d45-9675-f285a651a794/sources.txt\"}"
+          },
+          {
+            "name": "findDocuments",
+            "state": "output-available",
+            "input": "{}",
+            "output": {
+              "contentSearch": null,
+              "total": 16,
+              "truncated": false,
+              "versionIds": [
+                "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+                "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+                "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+                "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+                "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+                "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+                "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+                "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+                "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+                "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+                "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+                "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+                "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+                "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+                "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+                "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+              ]
+            }
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-a49072e6-d934-43e5-ac75-504dcb69005f\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"source-01.txt\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"source-02.txt\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"source-03.txt\"}"
+          },
+          {
+            "name": "set_context",
+            "state": "output-available",
+            "input": "{\"label\":\"working_memory\",\"content\":\"Turn think-10fb25dc-7f07-4d45-9675-f285a651a794: KS07-012 Week 12 window lookup. kst204-protocol-v3.0-excerpt.txt lines 4–15: KS-07 implementation Jan 20 2037, v3.0 Day 85 ±3 calendar days, v2.0 ±7. ks07-rmv04-visit-worksheet.txt v1 lines 3,21–24 target Feb 17 actual Feb 24. Text reads had no ev IDs. Formal classification not decided.\"}"
+          }
+        ]
+      }
+    ]
+  }
+}

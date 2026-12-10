@@ -1,0 +1,240 @@
+{
+  "conversation": {
+    "id": "c-5831f008-a777-4a90-9c61-4b36f09b94e3",
+    "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "caseId": "case-039ed2b8-bdb7-4c32-9a56-5fc7a2949ccd",
+    "title": "kr-sol-1 conversation 21"
+  },
+  "sources": [
+    {
+      "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+      "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905466149,
+      "version": 2,
+      "title": "HCR-SOP-003-SMG-03 Regular Monitoring Visit",
+      "domain": "company"
+    },
+    {
+      "versionId": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+      "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+      "role": "template",
+      "origin": "agent",
+      "addedAt": 1796905466149,
+      "version": 2,
+      "title": "T_CR_003_03_01 Regular Monitoring Visit Report",
+      "domain": "company"
+    },
+    {
+      "versionId": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+      "name": "controlled-document-register.txt",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905478037,
+      "version": 1,
+      "title": "Controlled document register (extract)",
+      "domain": "company"
+    }
+  ],
+  "turns": [
+    {
+      "runId": "think-2f1bf4de-2837-4b8c-9f97-c10ef4159d6f",
+      "submissionId": "2f1bf4de-2837-4b8c-9f97-c10ef4159d6f",
+      "key": "kr-A2-Q11-2bafdf7a",
+      "createdAt": 1796905459807,
+      "request": "Which version of the regular monitoring visit report template must be used for a new report?",
+      "state": "answered",
+      "notice": "",
+      "elapsedMs": 28016,
+      "settling": false,
+      "occupiesSlot": true,
+      "reply": "Use **V2.1** of the **T_CR_003_03_01 Regular Monitoring Visit Report** template for a new report: `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`. The controlled document register lists V2.1 as current and states that **V2.0 was superseded on 15 January 2036 and must not be used for new reports**. [`controlled-document-register.txt`, lines 18–20]\n\nFor drug trials, the governing SOP, **HCR-SOP-003-SMG-03 V2.1**, confirms the template code in §5, “Working Files.” [ev-0001] [ev-0003]",
+      "replyChars": 488,
+      "replyTruncated": false,
+      "artifact": null,
+      "citations": [
+        {
+          "reference": "ev-0001",
+          "status": "resolved",
+          "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "location": "Page 1",
+          "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+          "origin": "turn",
+          "earlierTurn": false
+        },
+        {
+          "reference": "ev-0003",
+          "status": "resolved",
+          "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "location": "Page 6",
+          "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+          "origin": "turn",
+          "earlierTurn": false
+        }
+      ],
+      "activity": [
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "clinical-core"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "monitoring-follow-up"
+        },
+        {
+          "tool": "read",
+          "ok": false,
+          "detail": null
+        },
+        {
+          "tool": "findDocuments",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "docx-original"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "pdf-original"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "sources.txt"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx"
+        },
+        {
+          "tool": "findDocuments",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "controlled-document-register.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "controlled-document-register.txt"
+        },
+        {
+          "tool": "set_context",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+          "size": 137591,
+          "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+          "role": "reference",
+          "access": "original",
+          "knowledge": "Company SOP: HCR-SOP-003-SMG-03 Regular Monitoring Visit; version 2; effective 2036-01-15; applies to: CR (drug) projects: regular monitoring visits",
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "openedByMira": true,
+          "alias": null,
+          "documentId": "document-01",
+          "consulted": true
+        },
+        {
+          "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+          "size": 8533,
+          "sha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+          "role": "template",
+          "access": "original",
+          "knowledge": "Company template: T_CR_003_03_01 Regular Monitoring Visit Report; version 2; effective 2036-01-15; applies to: governed by HCR-SOP-003-SMG-03",
+          "versionId": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+          "openedByMira": true,
+          "alias": null,
+          "documentId": "document-02",
+          "consulted": true
+        },
+        {
+          "name": "controlled-document-register.txt",
+          "size": 2684,
+          "sha256": "636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda",
+          "role": "reference",
+          "access": "direct",
+          "knowledge": "Company working file: Controlled document register (extract); version 1; effective 2037-01-05; applies to: company: navigation aid, not requirements",
+          "versionId": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+          "openedByMira": true,
+          "alias": "source-03.txt",
+          "consulted": true
+        }
+      ]
+    }
+  ],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 1,
+      "executed": 1,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0.03543,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

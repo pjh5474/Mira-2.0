@@ -1,0 +1,2139 @@
+{
+  "note": "Product-level: every scheduled scored turn of each arm, including arm-B metadata fallback. Quality scores come from the blinded review, not from this file. Hybrid candidate identities are inferred as returned minus the metadata replay; the rank window (5) was declared before the run.",
+  "productLevel": {
+    "A": {
+      "scheduled": 12,
+      "preserved": 12,
+      "answered": 12,
+      "meanSettledUsd": 0.030425166666666666,
+      "meanElapsedMs": 26437.416666666668,
+      "meanReadsOk": 5.333333333333333,
+      "readsFailed": 0,
+      "readsRepeated": 36
+    },
+    "B": {
+      "scheduled": 12,
+      "preserved": 12,
+      "answered": 12,
+      "meanSettledUsd": 0.034731500000000005,
+      "meanElapsedMs": 29121.833333333332,
+      "meanReadsOk": 5.333333333333333,
+      "readsFailed": 1,
+      "readsRepeated": 32
+    }
+  },
+  "retrievalContribution": {
+    "bTurns": 12,
+    "classes": {
+      "hybrid-promoted": 2,
+      "hybrid-contributed": 6,
+      "hybrid-accepted-metadata-sufficient": 2,
+      "unexercised": 2
+    },
+    "workerSearchAttempts": 14,
+    "limitCalls": 1,
+    "byQuestion": {
+      "Q06": [
+        {
+          "block": "B1",
+          "class": "hybrid-promoted",
+          "contributed": [
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ]
+        },
+        {
+          "block": "B2",
+          "class": "hybrid-promoted",
+          "contributed": [
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ]
+        }
+      ],
+      "Q11": [
+        {
+          "block": "B1",
+          "class": "hybrid-contributed",
+          "contributed": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+          ]
+        },
+        {
+          "block": "B2",
+          "class": "hybrid-contributed",
+          "contributed": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+          ]
+        }
+      ],
+      "Q02": [
+        {
+          "block": "B1",
+          "class": "hybrid-accepted-metadata-sufficient",
+          "contributed": []
+        },
+        {
+          "block": "B2",
+          "class": "hybrid-accepted-metadata-sufficient",
+          "contributed": []
+        }
+      ],
+      "Q05": [
+        {
+          "block": "B1",
+          "class": "hybrid-contributed",
+          "contributed": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+          ]
+        },
+        {
+          "block": "B2",
+          "class": "unexercised",
+          "contributed": []
+        }
+      ],
+      "Q07": [
+        {
+          "block": "B1",
+          "class": "hybrid-contributed",
+          "contributed": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a"
+          ]
+        },
+        {
+          "block": "B2",
+          "class": "hybrid-contributed",
+          "contributed": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+          ]
+        }
+      ],
+      "Q14": [
+        {
+          "block": "B1",
+          "class": "hybrid-contributed",
+          "contributed": [
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+          ]
+        },
+        {
+          "block": "B2",
+          "class": "unexercised",
+          "contributed": []
+        }
+      ]
+    }
+  },
+  "replayFidelity": {
+    "checkedCalls": 20,
+    "exact": 20
+  },
+  "failedOrIncomplete": [],
+  "admissionRefusals": [
+    {
+      "block": "B1",
+      "question": "Q05",
+      "reason": "experiment budget: request_limit"
+    },
+    {
+      "block": "B2",
+      "question": "Q06",
+      "reason": "experiment budget: request_limit"
+    }
+  ],
+  "deviations": [
+    "B1-Q05 and B2-Q06 were refused by the cohort request limit (no run, no spend) and re-asked in fresh conversations",
+    "B1 Q05, Q07, Q14, B2 and A2 ran on the corrected candidate (candidate-2.json): the smoke, A1 and B1 Q06, Q11, Q02 ran on 8db32d4"
+  ],
+  "turns": [
+    {
+      "block": "A1",
+      "arm": "A",
+      "question": "Q06",
+      "conversationId": "c-f7f95e13-ef31-4063-a7bc-e248316c5e28",
+      "state": "answered",
+      "elapsedMs": 29719,
+      "settledUsd": 0.026586,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+      ],
+      "readsOk": 5,
+      "readsFailed": 0,
+      "readsRepeated": 3,
+      "citations": 2,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "monitoring",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A1",
+      "arm": "A",
+      "question": "Q11",
+      "conversationId": "c-ad3b26da-f4fe-4e7f-8119-940f5bcb960a",
+      "state": "answered",
+      "elapsedMs": 24574,
+      "settledUsd": 0.031561,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+      ],
+      "readsOk": 6,
+      "readsFailed": 0,
+      "readsRepeated": 4,
+      "citations": 3,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "monitoring",
+          "includeHistory": true,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A1",
+      "arm": "A",
+      "question": "Q02",
+      "conversationId": "c-ed2223c2-38fa-491a-b53f-b7b32a025f35",
+      "state": "answered",
+      "elapsedMs": 20900,
+      "settledUsd": 0.022651,
+      "unknownSpend": 0,
+      "discoveryCalls": 2,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 3,
+      "readsFailed": 0,
+      "readsRepeated": 2,
+      "citations": 1,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "deviation",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        },
+        {
+          "query": "monitoring plan",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A1",
+      "arm": "A",
+      "question": "Q05",
+      "conversationId": "c-1aaa4b0e-b56b-409c-a4a9-b3509179f32f",
+      "state": "answered",
+      "elapsedMs": 16871,
+      "settledUsd": 0.028156,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+        "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+        "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+      ],
+      "readsOk": 3,
+      "readsFailed": 0,
+      "readsRepeated": 0,
+      "citations": 0,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": null,
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A1",
+      "arm": "A",
+      "question": "Q07",
+      "conversationId": "c-f9b2c913-14fe-4d64-bc22-2548e3ad7bda",
+      "state": "answered",
+      "elapsedMs": 26078,
+      "settledUsd": 0.030304,
+      "unknownSpend": 0,
+      "discoveryCalls": 2,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 6,
+      "readsFailed": 0,
+      "readsRepeated": 4,
+      "citations": 5,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "project management",
+          "includeHistory": true,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        },
+        {
+          "query": "issue",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a"
+          ],
+          "metadata": [
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A1",
+      "arm": "A",
+      "question": "Q14",
+      "conversationId": "c-a5afdfef-6f0b-4205-a868-ac40dd8b03e6",
+      "state": "answered",
+      "elapsedMs": 31767,
+      "settledUsd": 0.036217,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 7,
+      "readsFailed": 0,
+      "readsRepeated": 4,
+      "citations": 4,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": null,
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "B1",
+      "arm": "B",
+      "question": "Q06",
+      "conversationId": "c-9adaf4e3-b285-453f-afb2-62ddbb081c04",
+      "state": "answered",
+      "elapsedMs": 32834,
+      "settledUsd": 0.030662,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 1,
+      "limitCalls": 0,
+      "opened": [
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+      ],
+      "readsOk": 4,
+      "readsFailed": 0,
+      "readsRepeated": 2,
+      "citations": 2,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "monitoring",
+          "includeHistory": true,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 1041ms",
+          "kind": "accepted",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "hybridOnly": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-promoted",
+      "contributed": [
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+      ],
+      "ranks": [
+        {
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 3,
+              "metadataRank": 2
+            }
+          ]
+        },
+        {
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 2,
+              "metadataRank": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "block": "B1",
+      "arm": "B",
+      "question": "Q11",
+      "conversationId": "c-7cb09e25-e4c2-4822-8b86-3c7e8a91ff7a",
+      "state": "answered",
+      "elapsedMs": 27553,
+      "settledUsd": 0.030548,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 1,
+      "limitCalls": 0,
+      "opened": [
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+        "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+      ],
+      "readsOk": 6,
+      "readsFailed": 0,
+      "readsRepeated": 3,
+      "citations": 2,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "monitoring",
+          "includeHistory": true,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 1075ms",
+          "kind": "accepted",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "hybridOnly": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-contributed",
+      "contributed": [
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+      ],
+      "ranks": [
+        {
+          "versionId": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 4,
+              "metadataRank": null
+            }
+          ]
+        },
+        {
+          "versionId": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 7,
+              "metadataRank": 4
+            }
+          ]
+        },
+        {
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 2,
+              "metadataRank": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "block": "B1",
+      "arm": "B",
+      "question": "Q02",
+      "conversationId": "c-5fbddf15-731a-45ef-a15e-715c1a6a067e",
+      "state": "answered",
+      "elapsedMs": 22625,
+      "settledUsd": 0.022897,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 1,
+      "limitCalls": 0,
+      "opened": [
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 3,
+      "readsFailed": 0,
+      "readsRepeated": 2,
+      "citations": 1,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "KST-204",
+          "includeHistory": false,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 1265ms",
+          "kind": "accepted",
+          "returned": [
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2"
+          ],
+          "metadata": [
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+          ],
+          "hybridOnly": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-accepted-metadata-sufficient",
+      "contributed": [],
+      "ranks": [
+        {
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "calls": [
+            {
+              "query": "KST-204",
+              "returnedRank": 2,
+              "metadataRank": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "block": "B1",
+      "arm": "B",
+      "question": "Q05",
+      "conversationId": "c-c3b5c928-77b4-4fa0-8dbb-afb2a6691d51",
+      "state": "answered",
+      "elapsedMs": 27856,
+      "settledUsd": 0.029365,
+      "unknownSpend": 0,
+      "discoveryCalls": 2,
+      "searchCalls": 2,
+      "limitCalls": 0,
+      "opened": [
+        "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+        "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+        "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+      ],
+      "readsOk": 3,
+      "readsFailed": 0,
+      "readsRepeated": 0,
+      "citations": 0,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "KS07",
+          "includeHistory": false,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 2437ms",
+          "kind": "accepted",
+          "returned": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+          ],
+          "metadata": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+          ],
+          "hybridOnly": [],
+          "replayExact": null
+        },
+        {
+          "query": "protocol",
+          "includeHistory": false,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 964ms",
+          "kind": "accepted",
+          "returned": [
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5"
+          ],
+          "metadata": [
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2"
+          ],
+          "hybridOnly": [
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-contributed",
+      "contributed": [
+        "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+        "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+      ],
+      "ranks": [
+        {
+          "versionId": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+          "calls": [
+            {
+              "query": "protocol",
+              "returnedRank": 1,
+              "metadataRank": 1
+            }
+          ]
+        },
+        {
+          "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+          "calls": [
+            {
+              "query": "KS07",
+              "returnedRank": 1,
+              "metadataRank": 1
+            },
+            {
+              "query": "protocol",
+              "returnedRank": 11,
+              "metadataRank": null
+            }
+          ]
+        },
+        {
+          "versionId": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+          "calls": [
+            {
+              "query": "KS07",
+              "returnedRank": 2,
+              "metadataRank": 2
+            },
+            {
+              "query": "protocol",
+              "returnedRank": 12,
+              "metadataRank": null
+            }
+          ]
+        }
+      ],
+      "continued": true
+    },
+    {
+      "block": "B1",
+      "arm": "B",
+      "question": "Q07",
+      "conversationId": "c-cef1deea-f3bf-4fc3-82f0-4d1fe0c8b37b",
+      "state": "answered",
+      "elapsedMs": 35984,
+      "settledUsd": 0.046756,
+      "unknownSpend": 0,
+      "discoveryCalls": 2,
+      "searchCalls": 2,
+      "limitCalls": 0,
+      "opened": [
+        "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+      ],
+      "readsOk": 11,
+      "readsFailed": 0,
+      "readsRepeated": 7,
+      "citations": 6,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "project management",
+          "includeHistory": true,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 1098ms",
+          "kind": "accepted",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "hybridOnly": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-f198af14-062e-4625-8671-cb7746e12478"
+          ],
+          "replayExact": null
+        },
+        {
+          "query": "4.3.5",
+          "includeHistory": true,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 426ms",
+          "kind": "accepted",
+          "returned": [
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a"
+          ],
+          "metadata": [],
+          "hybridOnly": [
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-contributed",
+      "contributed": [
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+        "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a"
+      ],
+      "ranks": [
+        {
+          "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 2,
+              "metadataRank": 3
+            },
+            {
+              "query": "4.3.5",
+              "returnedRank": 9,
+              "metadataRank": null
+            }
+          ]
+        },
+        {
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 3,
+              "metadataRank": 2
+            }
+          ]
+        },
+        {
+          "versionId": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 4,
+              "metadataRank": null
+            }
+          ]
+        },
+        {
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 7,
+              "metadataRank": 6
+            },
+            {
+              "query": "4.3.5",
+              "returnedRank": 4,
+              "metadataRank": null
+            }
+          ]
+        },
+        {
+          "versionId": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 9,
+              "metadataRank": 7
+            },
+            {
+              "query": "4.3.5",
+              "returnedRank": 2,
+              "metadataRank": null
+            }
+          ]
+        }
+      ],
+      "continued": true
+    },
+    {
+      "block": "B1",
+      "arm": "B",
+      "question": "Q14",
+      "conversationId": "c-30fc58ea-53b6-464a-8c71-f2a63f42f58b",
+      "state": "answered",
+      "elapsedMs": 36158,
+      "settledUsd": 0.03968,
+      "unknownSpend": 0,
+      "discoveryCalls": 3,
+      "searchCalls": 3,
+      "limitCalls": 1,
+      "opened": [
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "v-34422a2a-045c-4593-9b6e-f2acb8adda20"
+      ],
+      "readsOk": 7,
+      "readsFailed": 1,
+      "readsRepeated": 4,
+      "citations": 4,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "KS-07",
+          "includeHistory": false,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 829ms",
+          "kind": "accepted",
+          "returned": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f"
+          ],
+          "metadata": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+          ],
+          "hybridOnly": [
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f"
+          ],
+          "replayExact": null
+        },
+        {
+          "query": "regular monitoring",
+          "includeHistory": false,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 1175ms",
+          "kind": "accepted",
+          "returned": [
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2"
+          ],
+          "metadata": [
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+          ],
+          "hybridOnly": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2"
+          ],
+          "replayExact": null
+        },
+        {
+          "query": "IRB",
+          "includeHistory": false,
+          "contentSearch": "limit",
+          "activity": null,
+          "kind": "limit",
+          "returned": [
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20"
+          ],
+          "metadata": [
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "hybrid-contributed",
+      "contributed": [
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "ranks": [
+        {
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "calls": [
+            {
+              "query": "regular monitoring",
+              "returnedRank": 2,
+              "metadataRank": 4
+            }
+          ]
+        },
+        {
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "calls": [
+            {
+              "query": "KS-07",
+              "returnedRank": 2,
+              "metadataRank": null
+            },
+            {
+              "query": "regular monitoring",
+              "returnedRank": 7,
+              "metadataRank": 6
+            }
+          ]
+        },
+        {
+          "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+          "calls": []
+        }
+      ],
+      "continued": true
+    },
+    {
+      "block": "B2",
+      "arm": "B",
+      "question": "Q06",
+      "conversationId": "c-e3e7a6e5-c053-4ac1-a597-cc9d7c50a817",
+      "state": "answered",
+      "elapsedMs": 22498,
+      "settledUsd": 0.027149,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 1,
+      "limitCalls": 0,
+      "opened": [
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 6,
+      "readsFailed": 0,
+      "readsRepeated": 4,
+      "citations": 3,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "monitoring",
+          "includeHistory": false,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 756ms",
+          "kind": "accepted",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-promoted",
+      "contributed": [
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+      ],
+      "ranks": [
+        {
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 2,
+              "metadataRank": 6
+            }
+          ]
+        },
+        {
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 3,
+              "metadataRank": 2
+            }
+          ]
+        }
+      ],
+      "continued": true
+    },
+    {
+      "block": "B2",
+      "arm": "B",
+      "question": "Q11",
+      "conversationId": "c-69b285e8-f413-44cc-a154-b56ea0ba54c6",
+      "state": "answered",
+      "elapsedMs": 32616,
+      "settledUsd": 0.053314,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 1,
+      "limitCalls": 0,
+      "opened": [
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+      ],
+      "readsOk": 5,
+      "readsFailed": 0,
+      "readsRepeated": 2,
+      "citations": 1,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "monitoring",
+          "includeHistory": true,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 782ms",
+          "kind": "accepted",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "hybridOnly": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-contributed",
+      "contributed": [
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+      ],
+      "ranks": [
+        {
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 2,
+              "metadataRank": 7
+            }
+          ]
+        },
+        {
+          "versionId": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 7,
+              "metadataRank": 4
+            }
+          ]
+        },
+        {
+          "versionId": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+          "calls": [
+            {
+              "query": "monitoring",
+              "returnedRank": 4,
+              "metadataRank": null
+            }
+          ]
+        }
+      ],
+      "continued": true
+    },
+    {
+      "block": "B2",
+      "arm": "B",
+      "question": "Q02",
+      "conversationId": "c-80dcd6be-50e9-46a0-a39a-8b3bdecd6110",
+      "state": "answered",
+      "elapsedMs": 22768,
+      "settledUsd": 0.020441,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 1,
+      "limitCalls": 0,
+      "opened": [
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 2,
+      "readsFailed": 0,
+      "readsRepeated": 1,
+      "citations": 1,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "KST-204",
+          "includeHistory": false,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 2382ms",
+          "kind": "accepted",
+          "returned": [
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2"
+          ],
+          "metadata": [
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+          ],
+          "hybridOnly": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-accepted-metadata-sufficient",
+      "contributed": [],
+      "ranks": [
+        {
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "calls": [
+            {
+              "query": "KST-204",
+              "returnedRank": 2,
+              "metadataRank": 2
+            }
+          ]
+        }
+      ],
+      "continued": true
+    },
+    {
+      "block": "B2",
+      "arm": "B",
+      "question": "Q05",
+      "conversationId": "c-f4384574-c793-474b-83d8-0818cff5350e",
+      "state": "answered",
+      "elapsedMs": 20766,
+      "settledUsd": 0.029696,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+        "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+        "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+      ],
+      "readsOk": 3,
+      "readsFailed": 0,
+      "readsRepeated": 0,
+      "citations": 0,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": null,
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": [],
+      "continued": true
+    },
+    {
+      "block": "B2",
+      "arm": "B",
+      "question": "Q07",
+      "conversationId": "c-79140169-5b5d-41e9-a56d-1dfec736fa51",
+      "state": "answered",
+      "elapsedMs": 37468,
+      "settledUsd": 0.051257,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 1,
+      "limitCalls": 0,
+      "opened": [
+        "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+      ],
+      "readsOk": 8,
+      "readsFailed": 0,
+      "readsRepeated": 4,
+      "citations": 5,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "project management",
+          "includeHistory": false,
+          "contentSearch": "hybrid",
+          "activity": "hybrid 944ms",
+          "kind": "accepted",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+          ],
+          "replayExact": null
+        }
+      ],
+      "class": "hybrid-contributed",
+      "contributed": [
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+      ],
+      "ranks": [
+        {
+          "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 2,
+              "metadataRank": 3
+            }
+          ]
+        },
+        {
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 3,
+              "metadataRank": 2
+            }
+          ]
+        },
+        {
+          "versionId": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 4,
+              "metadataRank": null
+            }
+          ]
+        },
+        {
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "calls": [
+            {
+              "query": "project management",
+              "returnedRank": 7,
+              "metadataRank": 6
+            }
+          ]
+        }
+      ],
+      "continued": true
+    },
+    {
+      "block": "B2",
+      "arm": "B",
+      "question": "Q14",
+      "conversationId": "c-cfa91061-40bc-493b-b232-aae94e023683",
+      "state": "answered",
+      "elapsedMs": 30336,
+      "settledUsd": 0.035013,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 6,
+      "readsFailed": 0,
+      "readsRepeated": 3,
+      "citations": 4,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": null,
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": [],
+      "continued": true
+    },
+    {
+      "block": "A2",
+      "arm": "A",
+      "question": "Q06",
+      "conversationId": "c-8b149851-88b4-49da-a7c4-0c499849be16",
+      "state": "answered",
+      "elapsedMs": 23665,
+      "settledUsd": 0.023924,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+      ],
+      "readsOk": 5,
+      "readsFailed": 0,
+      "readsRepeated": 3,
+      "citations": 3,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "monitoring",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A2",
+      "arm": "A",
+      "question": "Q11",
+      "conversationId": "c-5831f008-a777-4a90-9c61-4b36f09b94e3",
+      "state": "answered",
+      "elapsedMs": 28016,
+      "settledUsd": 0.03543,
+      "unknownSpend": 0,
+      "discoveryCalls": 2,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+      ],
+      "readsOk": 7,
+      "readsFailed": 0,
+      "readsRepeated": 4,
+      "citations": 2,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "monitoring",
+          "includeHistory": true,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-f198af14-062e-4625-8671-cb7746e12478",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        },
+        {
+          "query": "working file",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+          ],
+          "metadata": [
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A2",
+      "arm": "A",
+      "question": "Q02",
+      "conversationId": "c-e27070db-bb05-4b3e-af4c-ebd660c682e0",
+      "state": "answered",
+      "elapsedMs": 27801,
+      "settledUsd": 0.023049,
+      "unknownSpend": 0,
+      "discoveryCalls": 2,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 3,
+      "readsFailed": 0,
+      "readsRepeated": 2,
+      "citations": 1,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "deviation",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        },
+        {
+          "query": "KST-204",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+          ],
+          "metadata": [
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A2",
+      "arm": "A",
+      "question": "Q05",
+      "conversationId": "c-179bf80a-b5c7-4d37-9b14-c09b2ac329c5",
+      "state": "answered",
+      "elapsedMs": 27398,
+      "settledUsd": 0.033591,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+        "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+        "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e"
+      ],
+      "readsOk": 3,
+      "readsFailed": 0,
+      "readsRepeated": 0,
+      "citations": 0,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": null,
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A2",
+      "arm": "A",
+      "question": "Q07",
+      "conversationId": "c-87f21df7-aeb8-4388-8f65-88bc3c458821",
+      "state": "answered",
+      "elapsedMs": 29692,
+      "settledUsd": 0.033623,
+      "unknownSpend": 0,
+      "discoveryCalls": 2,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76"
+      ],
+      "readsOk": 9,
+      "readsFailed": 0,
+      "readsRepeated": 7,
+      "citations": 5,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": "project management",
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        },
+        {
+          "query": "HCR-SOP-002-PMG",
+          "includeHistory": true,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a"
+          ],
+          "metadata": [
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    },
+    {
+      "block": "A2",
+      "arm": "A",
+      "question": "Q14",
+      "conversationId": "c-a8ebecf3-2bff-4b0e-90b3-e4874874282b",
+      "state": "answered",
+      "elapsedMs": 30768,
+      "settledUsd": 0.04001,
+      "unknownSpend": 0,
+      "discoveryCalls": 1,
+      "searchCalls": 0,
+      "limitCalls": 0,
+      "opened": [
+        "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+        "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+      ],
+      "readsOk": 7,
+      "readsFailed": 0,
+      "readsRepeated": 3,
+      "citations": 4,
+      "citationsUnresolved": 0,
+      "calls": [
+        {
+          "query": null,
+          "includeHistory": false,
+          "contentSearch": null,
+          "activity": null,
+          "kind": "unexercised",
+          "returned": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "metadata": [
+            "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+            "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+            "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+            "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+            "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+            "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+            "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+          ],
+          "hybridOnly": [],
+          "replayExact": true
+        }
+      ],
+      "class": "unexercised",
+      "contributed": []
+    }
+  ]
+}

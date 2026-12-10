@@ -1,0 +1,278 @@
+{
+  "conversation": {
+    "id": "c-a8ebecf3-2bff-4b0e-90b3-e4874874282b",
+    "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "caseId": "case-8507d76d-46b2-4a87-a930-8913bcee152a",
+    "title": "kr-sol-1 conversation 25"
+  },
+  "sources": [
+    {
+      "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+      "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905604609,
+      "version": 1,
+      "title": "KST-204 Project Management Plan incl. Monitoring Plan",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+      "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905604623,
+      "version": 2,
+      "title": "HCR-SOP-003-SMG-03 Regular Monitoring Visit",
+      "domain": "company"
+    },
+    {
+      "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+      "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905604626,
+      "version": 1,
+      "title": "Marlow University Hospital IRB Policy IRB-PD-04",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+      "name": "ks07-rmv04-visit-worksheet.txt",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905604626,
+      "version": 1,
+      "title": "KS-07 RMV-04 visit worksheet",
+      "domain": "project"
+    }
+  ],
+  "turns": [
+    {
+      "runId": "think-753f7906-a32c-4d0b-9439-b6c38fa32fc8",
+      "submissionId": "753f7906-a32c-4d0b-9439-b6c38fa32fc8",
+      "key": "kr-A2-Q14-6109853b",
+      "createdAt": 1796905596515,
+      "request": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?",
+      "state": "answered",
+      "notice": "",
+      "elapsedMs": 30768,
+      "settling": false,
+      "occupiesSlot": true,
+      "reply": "**No.** The Regular Monitoring Visit SOP (HCR-SOP-003-SMG-03 v2.1, §4.3, p. 4) explicitly says it does not set the IRB reporting deadline. It directs the PI to determine reportability and timing under the institution’s rules. The SOP’s five-working-day deadline is for the CRA to enter a potential deviation in the Protocol Deviation Log, not to report it to the IRB. [ev-0004]\n\n**For KS-07, the deadline is set by Marlow University Hospital’s IRB Policy IRB-PD-04 v4**, effective July 1, 2036 (§2, p. 1). The KST-204 Project Management Plan v2.0 identifies KS-07 as Marlow University Hospital and assigns institutional IRB reporting to the PI under the site’s policy. [ev-0001] [ev-0003] [ev-0002]\n\n- **Major deviations:** Report to the IRB on form **MUH-IRB-F12** within **10 hospital working days** of the date the PI or study staff became aware of the deviation. The PI determines whether it is major, and the report is submitted in the PI’s name; CRO staff may not submit it. [ev-0002]\n- **Minor deviations:** Record them in the site’s deviation records and report them together at continuing review. [ev-0002]\n\nThe PMP’s separate **five-working-day** deadline for the PM to notify the sponsor of an important deviation runs from **CRA awareness**. It is not the IRB deadline. To determine a specific IRB due date, confirm the PI’s classification, the site’s awareness date, and Marlow’s working-day calendar and counting convention. [ev-0003] [ev-0002]",
+      "replyChars": 1458,
+      "replyTruncated": false,
+      "artifact": null,
+      "citations": [
+        {
+          "reference": "ev-0004",
+          "status": "resolved",
+          "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "location": "Page 4",
+          "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+          "origin": "turn",
+          "earlierTurn": false
+        },
+        {
+          "reference": "ev-0001",
+          "status": "resolved",
+          "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "location": "Page 1",
+          "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+          "origin": "turn",
+          "earlierTurn": false
+        },
+        {
+          "reference": "ev-0003",
+          "status": "resolved",
+          "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "location": "Page 2",
+          "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+          "origin": "turn",
+          "earlierTurn": false
+        },
+        {
+          "reference": "ev-0002",
+          "status": "resolved",
+          "documentName": "Marlow_IRB_Policy_PD-04_v4.pdf",
+          "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+          "location": "Page 1",
+          "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+          "origin": "turn",
+          "earlierTurn": false
+        }
+      ],
+      "activity": [
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "clinical-core"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "issue-deviation-capa"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "monitoring-follow-up"
+        },
+        {
+          "tool": "read",
+          "ok": false,
+          "detail": null
+        },
+        {
+          "tool": "findDocuments",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "pdf-original"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "Marlow_IRB_Policy_PD-04_v4.pdf"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "ks07-rmv04-visit-worksheet.txt"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "Marlow_IRB_Policy_PD-04_v4.pdf"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "ks07-rmv04-visit-worksheet.txt"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "set_context",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+          "size": 46522,
+          "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+          "role": "reference",
+          "access": "original",
+          "knowledge": "Project document: KST-204 Project Management Plan incl. Monitoring Plan; version 1; registered 2026-12-10",
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "openedByMira": true,
+          "alias": null,
+          "documentId": "document-01",
+          "consulted": true
+        },
+        {
+          "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+          "size": 137591,
+          "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+          "role": "reference",
+          "access": "original",
+          "knowledge": "Company SOP: HCR-SOP-003-SMG-03 Regular Monitoring Visit; version 2; effective 2036-01-15; applies to: CR (drug) projects: regular monitoring visits",
+          "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "openedByMira": true,
+          "alias": null,
+          "documentId": "document-02",
+          "consulted": true
+        },
+        {
+          "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+          "size": 50312,
+          "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+          "role": "reference",
+          "access": "original",
+          "knowledge": "Project document: Marlow University Hospital IRB Policy IRB-PD-04; version 1; registered 2026-12-10",
+          "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+          "openedByMira": true,
+          "alias": null,
+          "documentId": "document-03",
+          "consulted": true
+        },
+        {
+          "name": "ks07-rmv04-visit-worksheet.txt",
+          "size": 3023,
+          "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+          "role": "reference",
+          "access": "direct",
+          "knowledge": "Project document: KS-07 RMV-04 visit worksheet; version 1; registered 2026-12-10",
+          "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+          "openedByMira": true,
+          "alias": "source-04.txt",
+          "consulted": true
+        }
+      ]
+    }
+  ],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 1,
+      "executed": 1,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0.04001,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

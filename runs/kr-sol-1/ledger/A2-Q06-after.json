@@ -1,0 +1,386 @@
+{
+  "label": "A2-Q06-after",
+  "at": "2026-12-10T12:24:14.544Z",
+  "status": {
+    "status": 200,
+    "body": {
+      "runtime": "echo",
+      "paidExecution": false,
+      "writerModel": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "judgeEnabled": true,
+      "maxTurns": 60,
+      "toolProfile": "full",
+      "snapshotSeeding": false,
+      "thinkEnabled": true,
+      "runtimeFlags": {
+        "runtime": "echo",
+        "paid": "false",
+        "think": "true"
+      },
+      "thinkProfile": {
+        "maxSteps": 5,
+        "maxOutputTokens": 768,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "activeTools": [
+          "listCaseFiles",
+          "startUtility",
+          "activate_skill"
+        ],
+        "approvalExecution": false
+      },
+      "thinkTimelineEnabled": false,
+      "thinkTimelineProfile": {
+        "maxSteps": 10,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "maxInputTokensPerCall": 32000,
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildTimelineWorkbook"
+        ]
+      },
+      "thinkWorkspaceEnabled": true,
+      "thinkOriginalsEnabled": true,
+      "thinkDocumentProductionEnabled": true,
+      "thinkWorkspaceProfile": {
+        "maxSteps": 16,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "maxInputTokensPerCall": 128000,
+        "maxOriginalReads": 12,
+        "maxRequests": 2,
+        "maxBookings": 6,
+        "requestUsd": 2,
+        "caseUsd": 4,
+        "experimentUsd": 4,
+        "name": "standard",
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildWorkbook",
+          "readDocument",
+          "proposeDocument",
+          "getDocumentProduction"
+        ],
+        "approvalExecution": false
+      },
+      "version": "1ab6063c-22f8-4111-8860-fc2b817f4bd0",
+      "thinkExperiment": {
+        "id": "kr-sol-1",
+        "capUsd": 5,
+        "kind": "experiment"
+      },
+      "environmentIndicator": "TEST",
+      "thinkModel": "openai/gpt-6.2-sol",
+      "thinkRoute": "openai-responses",
+      "thinkOpenAiRouteConfigured": true,
+      "thinkBilling": "unified",
+      "thinkSpecialistEnabled": false,
+      "thinkSpecialistConfigured": false,
+      "thinkBudgetUsd": 4,
+      "thinkRequestUsd": 2,
+      "budget": {
+        "perRunUsd": 1,
+        "perCaseUsd": 4,
+        "minStartUsd": 0.25
+      },
+      "writerTasks": [
+        "protocol-deviation-report",
+        "document-edit-smoke",
+        "custom-document-task"
+      ],
+      "modelCredentialsConfigured": true,
+      "executionPolicy": "per-role",
+      "productIsolation": 2,
+      "thinkKnowledgeSearch": {
+        "configured": false,
+        "binding": false,
+        "effective": false
+      }
+    }
+  },
+  "activity": {
+    "status": 200,
+    "body": {
+      "complete": true,
+      "cases": 37,
+      "active": [],
+      "problems": [],
+      "organizations": 2,
+      "persistedSchema": {
+        "organizationStore": 7
+      }
+    }
+  },
+  "experiment": {
+    "status": 200,
+    "body": {
+      "id": "experiment-kr-sol-1",
+      "protectedCase": false,
+      "envelope": {
+        "model": "openai/gpt-6.2-sol",
+        "capUsd": 5,
+        "requestUsd": 2,
+        "boundAt": 1796902678484
+      },
+      "runs": [
+        {
+          "runId": "think-c7e3bb12-3639-4cac-be9a-a01ead119402",
+          "role": "think",
+          "label": "request:think-c7e3bb12-3639-4cac-be9a-a01ead119402",
+          "startedAt": 1796902678484,
+          "reservedUsd": 2,
+          "spentUsd": 0.023758,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-830f2765-53a0-4099-8bd6-38ef245275c7",
+          "role": "think",
+          "label": "request:think-830f2765-53a0-4099-8bd6-38ef245275c7",
+          "startedAt": 1796902839230,
+          "reservedUsd": 2,
+          "spentUsd": 0.026586,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-46e65115-cb5d-43c1-9b79-cc134d51bd7d",
+          "role": "think",
+          "label": "request:think-46e65115-cb5d-43c1-9b79-cc134d51bd7d",
+          "startedAt": 1796902877486,
+          "reservedUsd": 2,
+          "spentUsd": 0.031561,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-0e8a74d7-895c-4a60-887d-6a069f097268",
+          "role": "think",
+          "label": "request:think-0e8a74d7-895c-4a60-887d-6a069f097268",
+          "startedAt": 1796902907273,
+          "reservedUsd": 2,
+          "spentUsd": 0.022651,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-e70b3566-7886-4377-b91a-9950b47ca408",
+          "role": "think",
+          "label": "request:think-e70b3566-7886-4377-b91a-9950b47ca408",
+          "startedAt": 1796902933366,
+          "reservedUsd": 2,
+          "spentUsd": 0.028156,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-84ebbaae-48d8-4f65-bbb9-950d43764374",
+          "role": "think",
+          "label": "request:think-84ebbaae-48d8-4f65-bbb9-950d43764374",
+          "startedAt": 1796902956566,
+          "reservedUsd": 2,
+          "spentUsd": 0.030304,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-37045cf1-a85b-45a7-862b-e6ddad7cefd8",
+          "role": "think",
+          "label": "request:think-37045cf1-a85b-45a7-862b-e6ddad7cefd8",
+          "startedAt": 1796902987371,
+          "reservedUsd": 2,
+          "spentUsd": 0.036217,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-4486e606-868d-4825-a134-aa5ccb73b600",
+          "role": "think",
+          "label": "request:think-4486e606-868d-4825-a134-aa5ccb73b600",
+          "startedAt": 1796903131902,
+          "reservedUsd": 2,
+          "spentUsd": 0.030662,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-49ed3554-9c15-4ba5-8f23-172403935a39",
+          "role": "think",
+          "label": "request:think-49ed3554-9c15-4ba5-8f23-172403935a39",
+          "startedAt": 1796903174263,
+          "reservedUsd": 2,
+          "spentUsd": 0.030548,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-8c34053a-06c7-4c9c-aab3-b1d80c21ea67",
+          "role": "think",
+          "label": "request:think-8c34053a-06c7-4c9c-aab3-b1d80c21ea67",
+          "startedAt": 1796903208008,
+          "reservedUsd": 2,
+          "spentUsd": 0.022897,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-01abb38d-3869-499d-8a49-5f12c1560edd",
+          "role": "think",
+          "label": "request:think-01abb38d-3869-499d-8a49-5f12c1560edd",
+          "startedAt": 1796905017724,
+          "reservedUsd": 2,
+          "spentUsd": 0.029365,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-c808e0e5-88bc-430d-9bde-5e7db004e03f",
+          "role": "think",
+          "label": "request:think-c808e0e5-88bc-430d-9bde-5e7db004e03f",
+          "startedAt": 1796905054301,
+          "reservedUsd": 2,
+          "spentUsd": 0.046756,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-84adaceb-d29c-4a5c-8d8e-c462a3b9215c",
+          "role": "think",
+          "label": "request:think-84adaceb-d29c-4a5c-8d8e-c462a3b9215c",
+          "startedAt": 1796905096238,
+          "reservedUsd": 2,
+          "spentUsd": 0.03968,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-05e3ca42-d970-4a41-bbfa-72f8b6515325",
+          "role": "think",
+          "label": "request:think-05e3ca42-d970-4a41-bbfa-72f8b6515325",
+          "startedAt": 1796905142264,
+          "reservedUsd": 2,
+          "spentUsd": 0.027149,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-687e5431-2350-4f90-9d57-5ac69a957ff6",
+          "role": "think",
+          "label": "request:think-687e5431-2350-4f90-9d57-5ac69a957ff6",
+          "startedAt": 1796905169130,
+          "reservedUsd": 2,
+          "spentUsd": 0.053314,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false,
+          "note": "raised by a late usage report"
+        },
+        {
+          "runId": "think-1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+          "role": "think",
+          "label": "request:think-1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+          "startedAt": 1796905209063,
+          "reservedUsd": 2,
+          "spentUsd": 0.020441,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-35fa2c66-b71b-432d-bcf6-a31da56cde13",
+          "role": "think",
+          "label": "request:think-35fa2c66-b71b-432d-bcf6-a31da56cde13",
+          "startedAt": 1796905235483,
+          "reservedUsd": 2,
+          "spentUsd": 0.029696,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-0d01cc29-deee-43e1-a62d-12e94207a21e",
+          "role": "think",
+          "label": "request:think-0d01cc29-deee-43e1-a62d-12e94207a21e",
+          "startedAt": 1796905262660,
+          "reservedUsd": 2,
+          "spentUsd": 0.051257,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-d7608a77-507b-4ad3-960a-97b63f5d6222",
+          "role": "think",
+          "label": "request:think-d7608a77-507b-4ad3-960a-97b63f5d6222",
+          "startedAt": 1796905307489,
+          "reservedUsd": 2,
+          "spentUsd": 0.035013,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-63d1eb61-b673-4c18-9f0c-c9845ca50b02",
+          "role": "think",
+          "label": "request:think-63d1eb61-b673-4c18-9f0c-c9845ca50b02",
+          "startedAt": 1796905427516,
+          "reservedUsd": 2,
+          "spentUsd": 0.023924,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        }
+      ]
+    }
+  }
+}

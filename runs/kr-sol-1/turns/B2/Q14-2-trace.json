@@ -1,0 +1,111 @@
+{
+  "status": 200,
+  "body": {
+    "transcript": [
+      {
+        "role": "user",
+        "text": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?",
+        "tools": []
+      },
+      {
+        "role": "assistant",
+        "text": "**No.** The Regular Monitoring Visit SOP (HCR-SOP-003-SMG-03 v2.1, §4.3) explicitly says it does **not** set the IRB reporting deadline. It requires the CRA to notify the PM the same day a potential deviation is identified and enter it in the Protocol Deviation Log within five working days of identification. Those are internal deadlines, not IRB submission deadlines. [ev-0004]\n\n**For KS-07, the deadline is set by Marlow University Hospital’s IRB Policy IRB-PD-04 v4, §2, effective 1 July 2036.** The KST-204 Project Management Plan v2.0 identifies KS-07 as Marlow University Hospital and confirms that institutional reporting follows the site’s IRB policy and is the PI’s responsibility. [ev-0003] [ev-0006]\n\n- **Major deviations:** Report to the IRB within **10 hospital working days** of the date the PI or study team became aware of the deviation, using form **MUH-IRB-F12**. The PI determines severity, and the report is submitted in the PI’s name, not by CRO staff. [ev-0002]\n- **Minor deviations:** Document them in the site’s deviation record and report them together at **continuing review**. [ev-0002]\n\nFor a specific major deviation, use the site’s documented awareness date and the **hospital’s** working-day calendar—not the CRA’s awareness date or the company calendar—to determine the due date. [ev-0002] [ev-0006]",
+        "tools": [
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"clinical-core\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"issue-deviation-capa\"}"
+          },
+          {
+            "name": "findDocuments",
+            "state": "output-available",
+            "input": "{}",
+            "output": {
+              "contentSearch": null,
+              "total": 16,
+              "truncated": false,
+              "versionIds": [
+                "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+                "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+                "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+                "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+                "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+                "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+                "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+                "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+                "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+                "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+                "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+                "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+                "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+                "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+                "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+                "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+              ]
+            }
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"pdf-original\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-34422a2a-045c-4593-9b6e-f2acb8adda20\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-a34efae8-c717-4c3e-882e-8ee33f1f9f76\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\",\"page\":1}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-03\",\"page\":1}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":1}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\",\"page\":4}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\",\"page\":5}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":2}"
+          },
+          {
+            "name": "set_context",
+            "state": "output-available",
+            "input": "{\"label\":\"working_memory\",\"content\":\"User turn think-d7608a77-507b-4ad3-960a-97b63f5d6222 asks where KS-07 IRB deviation deadline is set, no case date calculation requested. SOP HCR-SOP-003-SMG-03 v2.1 p1 ev-0001, p4 §4.3 ev-0004; KST-204 PMP v2.0 p1 §2 ev-0003, p2 §4 ev-0006; Marlow IRB-PD-04 v4 p1 §2 ev-0002. Specific due date would need awareness and hospital calendar/counting.\"}"
+          }
+        ]
+      }
+    ]
+  }
+}

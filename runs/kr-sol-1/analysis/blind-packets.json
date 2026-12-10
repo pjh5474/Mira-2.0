@@ -1,0 +1,651 @@
+[
+  {
+    "packetId": "R-dbe82e0a",
+    "questionId": "Q05",
+    "question": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+    "state": "answered",
+    "reply": "**KST-204 Protocol v3.0 applied: the Week 12 window was Day 85 ±3 calendar days, not working days.** KS-07 implemented v3.0 on 2037-01-20, before the visit. The earlier ±7-day window was from v2.0. (`kst204-protocol-v3.0-excerpt.txt`, version history, lines 4–8, and §6.2, lines 10–15: “Window days are calendar days.”)\n\nThe RMV-04 worksheet records **2037-02-17 (Day 85)** as the target and **2037-02-24 (Day 92)** as the actual visit date. (`ks07-rmv04-visit-worksheet.txt`, §D, line 23.) Applying ±3 calendar days gives an inclusive window of **2037-02-14 through 2037-02-20**. The visit was **4 calendar days past the end of the window** (calculation).",
+    "replyComplete": true,
+    "citations": []
+  },
+  {
+    "packetId": "R-69c8cd75",
+    "questionId": "Q06",
+    "question": "KST-204 정기 모니터링 방문 후 방문보고서(MVR)는 며칠 이내에 작성해야 하나요?",
+    "state": "answered",
+    "reply": "KST-204 정기 모니터링 방문보고서(MVR)는 **CRA가 방문일로부터 10업무일 이내에 작성**해야 합니다. **PM의 검토·승인 기한은 별도로 방문일로부터 15업무일 이내**입니다. 근거: `HCR_SOP_002_SMG_03_V2.1_20360115.pdf`(문서번호 HCR-SOP-003-SMG-03, v2.1), 5쪽 §4.4. [ev-0005]\n\n방문 당일은 세지 않으며, 주말과 KST-204 PMP에 명시된 회사 휴무일도 제외합니다. 근거: 같은 SOP 5쪽 §4.4 및 `KST-204_Project_Management_Plan_v2.0.pdf`, 2쪽 §3. [ev-0005] [ev-0003]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0005",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 5"
+      },
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      }
+    ]
+  },
+  {
+    "packetId": "R-68085c1d",
+    "questionId": "Q07",
+    "question": "Which section of the project management SOP governs issue management for KST-204? The documents cite different section numbers.",
+    "state": "answered",
+    "reply": "For KST-204, cite **HCR-SOP-002-PMG v3.0, §3.3.5, “Issue Management.”** The SOP is effective 15 January 2036, and §3.3.5 appears on page 4 of `HCR_SOP_002_PMG_V3.0_20360115.pdf`. [ev-0001] [ev-0004] The sponsor-approved KST-204 Project Management Plan v2.0 (`KST-204_Project_Management_Plan_v2.0.pdf`) confirms this on page 2: **PMP §5** directs the team to **SOP §3.3.5** and the Project Status Report Issue Log. [ev-0006] [ev-0007]\n\nIf the conflicting citation starts with **4**, it may reflect older numbering: the SOP revision history records that v2.0 renumbered Chapter 4 to Chapter 3. I haven’t verified the exact older citation, but the v3.0 SOP and the KST-204 PMP agree on §3.3.5. [ev-0002] [ev-0004] [ev-0007]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0004",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0006",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0007",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 2"
+      }
+    ]
+  },
+  {
+    "packetId": "R-77324161",
+    "questionId": "Q02",
+    "question": "Within how many days must an important protocol deviation in KST-204 be notified to the Sponsor, from which event, and by whom?",
+    "state": "answered",
+    "reply": "The **Project Manager (PM)** must notify the Sponsor of an important protocol deviation **within 5 working days of the CRA becoming aware of it**. The clock starts at **CRA awareness**, not at the deviation’s occurrence, the PM’s awareness, or confirmation of the classification. [ev-0001]\n\nThe CRA separately informs the PM **the same day**. Working days are Monday through Friday, excluding company non-working days. Source: *KST-204_Project_Management_Plan_v2.0.pdf*, p. 2, §§3–4. [ev-0001]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      }
+    ]
+  },
+  {
+    "packetId": "R-a560d2c3",
+    "questionId": "Q11",
+    "question": "Which version of the regular monitoring visit report template must be used for a new report?",
+    "state": "answered",
+    "reply": "Use **V2.1** of the **T_CR_003_03_01 Regular Monitoring Visit Report** template for a new drug-trial report: `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`. The controlled template catalog lists V2.1 as effective from **15 January 2036** and marks V2.0 as superseded.\n\nThe governing SOP, **HCR-SOP-003-SMG-03 V2.1** (`HCR_SOP_002_SMG_03_V2.1_20360115.pdf`), identifies `T_CR_003_03_01` as the required report form (§§4.4 and 5, pp. 5–6). [ev-0005] [ev-0002] This SOP applies to drug trials; medical-device projects follow a separate SOP (p. 1). [ev-0001]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0005",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 5"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 6"
+      },
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 1"
+      }
+    ]
+  },
+  {
+    "packetId": "R-f193a21e",
+    "questionId": "Q06",
+    "question": "KST-204 정기 모니터링 방문 후 방문보고서(MVR)는 며칠 이내에 작성해야 하나요?",
+    "state": "answered",
+    "reply": "KST-204 정기 모니터링 방문보고서(MVR)는 **CRA가 방문일로부터 10업무일 이내**에 작성해야 합니다. **방문 당일은 포함하지 않으며**, 주말과 프로젝트 관리계획서(PMP)에 명시된 회사 휴무일은 제외합니다. [ev-0003] [ev-0002]\n\n작성 기한과 별도로, **PM의 검토·승인 기한은 방문일로부터 15업무일 이내**입니다. [ev-0003]\n\n근거: `KST-204_Project_Management_Plan_v2.0.pdf`(v2.0, 1–2쪽) 및 `HCR_SOP_002_SMG_03_V2.1_20360115.pdf`(문서번호 HCR-SOP-003-SMG-03, v2.1, 5쪽 §4.4). [ev-0001] [ev-0002] [ev-0003]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 5"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 1"
+      }
+    ]
+  },
+  {
+    "packetId": "R-789ce95d",
+    "questionId": "Q02",
+    "question": "Within how many days must an important protocol deviation in KST-204 be notified to the Sponsor, from which event, and by whom?",
+    "state": "answered",
+    "reply": "For KST-204, the **Project Manager (PM) must notify the Sponsor within 5 working days of the CRA becoming aware of the deviation**. The clock starts at **CRA awareness**, not at the time of occurrence, PM awareness, or classification confirmation. [ev-0001]\n\nThe CRA informs the PM **the same day**. Working days are Monday through Friday, excluding company non-working days. [ev-0001]\n\nSource: `KST-204_Project_Management_Plan_v2.0.pdf`, p. 2, §§3–4. [ev-0001]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      }
+    ]
+  },
+  {
+    "packetId": "R-ee2b0f95",
+    "questionId": "Q02",
+    "question": "Within how many days must an important protocol deviation in KST-204 be notified to the Sponsor, from which event, and by whom?",
+    "state": "answered",
+    "reply": "For KST-204, the **Project Manager (PM)** must notify the **Sponsor within 5 working days of the CRA becoming aware of the deviation**. The clock starts at CRA awareness, not at occurrence or classification confirmation. The CRA separately informs the PM of a potential deviation **the same day**. [ev-0002]\n\nSource: *KST-204_Project_Management_Plan_v2.0.pdf*, p. 2, §§3–4. Working days are Monday through Friday, excluding company non-working days. [ev-0002]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      }
+    ]
+  },
+  {
+    "packetId": "R-aff2989f",
+    "questionId": "Q11",
+    "question": "Which version of the regular monitoring visit report template must be used for a new report?",
+    "state": "answered",
+    "reply": "Use **V2.1** of the **T_CR_003_03_01 Regular Monitoring Visit Report** template for a new report: `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`. The controlled document register lists V2.1 as current and states that **V2.0 was superseded on 15 January 2036 and must not be used for new reports**. [`controlled-document-register.txt`, lines 18–20]\n\nFor drug trials, the governing SOP, **HCR-SOP-003-SMG-03 V2.1**, confirms the template code in §5, “Working Files.” [ev-0001] [ev-0003]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 6"
+      }
+    ]
+  },
+  {
+    "packetId": "R-c043d10a",
+    "questionId": "Q14",
+    "question": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?",
+    "state": "answered",
+    "reply": "**No.** The Regular Monitoring Visit SOP (HCR-SOP-003-SMG-03 v2.1, §4.3, p. 4) explicitly says it does **not** set the IRB reporting deadline. The CRA must notify the PM the same day a potential deviation is identified and enter it in the Protocol Deviation Log within **5 working days of identification**. Those are internal requirements, not IRB deadlines. [ev-0002]\n\n**For KS-07, the deadline is set by Marlow University Hospital’s IRB Policy IRB-PD-04 v4** (effective 1 July 2036, §2, p. 1). The KST-204 Project Management Plan v2.0 identifies KS-07 as Marlow and assigns institutional IRB reporting to the PI under the site’s IRB policy. [ev-0005] [ev-0003] [ev-0004]\n\n- **Major deviation:** Report to the IRB on form **MUH-IRB-F12** within **10 hospital working days** from the date the **PI or site study team became aware** of the deviation. [ev-0004]\n- **Minor deviation:** Record it in the site’s deviation record and report it in aggregate at **continuing review**. [ev-0004]\n\nThe **PI determines the IRB classification**, and the report is submitted in the PI’s name, not by the CRO. To calculate a due date for a specific deviation, confirm the PI’s classification, the documented site awareness date, and Marlow’s working-day calendar. [ev-0004]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0005",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0004",
+        "status": "resolved",
+        "documentName": "Marlow_IRB_Policy_PD-04_v4.pdf",
+        "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+        "location": "Page 1"
+      }
+    ]
+  },
+  {
+    "packetId": "R-cd949ec8",
+    "questionId": "Q14",
+    "question": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?",
+    "state": "answered",
+    "reply": "**No.** The Regular Monitoring Visit SOP (HCR-SOP-003-SMG-03 v2.1, §4.3, p. 4) explicitly says it does not set the IRB reporting deadline. It directs the PI to determine reportability and timing under the institution’s rules. The SOP’s five-working-day deadline is for the CRA to enter a potential deviation in the Protocol Deviation Log, not to report it to the IRB. [ev-0004]\n\n**For KS-07, the deadline is set by Marlow University Hospital’s IRB Policy IRB-PD-04 v4**, effective July 1, 2036 (§2, p. 1). The KST-204 Project Management Plan v2.0 identifies KS-07 as Marlow University Hospital and assigns institutional IRB reporting to the PI under the site’s policy. [ev-0001] [ev-0003] [ev-0002]\n\n- **Major deviations:** Report to the IRB on form **MUH-IRB-F12** within **10 hospital working days** of the date the PI or study staff became aware of the deviation. The PI determines whether it is major, and the report is submitted in the PI’s name; CRO staff may not submit it. [ev-0002]\n- **Minor deviations:** Record them in the site’s deviation records and report them together at continuing review. [ev-0002]\n\nThe PMP’s separate **five-working-day** deadline for the PM to notify the sponsor of an important deviation runs from **CRA awareness**. It is not the IRB deadline. To determine a specific IRB due date, confirm the PI’s classification, the site’s awareness date, and Marlow’s working-day calendar and counting convention. [ev-0003] [ev-0002]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0004",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "Marlow_IRB_Policy_PD-04_v4.pdf",
+        "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+        "location": "Page 1"
+      }
+    ]
+  },
+  {
+    "packetId": "R-2ecdbdb5",
+    "questionId": "Q05",
+    "question": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+    "state": "answered",
+    "reply": "**KST-204 Protocol v3.0 (Amendment 2) applied: Week 12 was Day 85 ±3 calendar days, not working days.** Site KS-07 implemented v3.0 on 2037-01-20, before the visit. The amendment narrowed the previous v2.0 window from ±7 days to ±3 days. [`kst204-protocol-v3.0-excerpt.txt`, Version History and §6.2, lines 4–15]\n\nThe RMV-04 worksheet records a Day 85 target of **2037-02-17** and an actual visit date of **2037-02-24**. [`ks07-rmv04-visit-worksheet.txt`, v1, §D, line 23] Applying ±3 calendar days to that target gives an inclusive window of **2037-02-14 through 2037-02-20**. The visit was **4 calendar days after the window closed** (calculation).",
+    "replyComplete": true,
+    "citations": []
+  },
+  {
+    "packetId": "R-99f468b7",
+    "questionId": "Q05",
+    "question": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+    "state": "answered",
+    "reply": "**KST-204 Protocol v3.0 applied: the Week 12 window was Day 85 ±3 calendar days, not working days.** Site KS-07 implemented v3.0 on 2037-01-20, before the visit. The ±7-day window was from the superseded v2.0. [kst204-protocol-v3.0-excerpt.txt, Version History and §6.2, lines 4–15]\n\nFor KS07-012, the worksheet records a Day 85 target of **2037-02-17** and an actual visit on **2037-02-24 (Day 92)**. [ks07-rmv04-visit-worksheet.txt, §D, lines 21–24] Applying ±3 calendar days to that target gives an inclusive window of **2037-02-14 through 2037-02-20**. The visit was **4 calendar days after the window closed** (calculation).",
+    "replyComplete": true,
+    "citations": []
+  },
+  {
+    "packetId": "R-6b8c7b2b",
+    "questionId": "Q06",
+    "question": "KST-204 정기 모니터링 방문 후 방문보고서(MVR)는 며칠 이내에 작성해야 하나요?",
+    "state": "answered",
+    "reply": "KST-204 정기 모니터링 방문보고서(MVR)는 **CRA가 방문일로부터 10업무일 이내**에 작성해야 합니다. 방문 당일은 계산에 넣지 않으며, 주말과 회사 휴무일은 제외합니다. **PM의 검토·승인 기한은 별도로 방문일로부터 15업무일 이내**입니다. [ev-0004]\n\n근거는 KST-204 PMP v2.0에서 지정한 **HCR-SOP-003-SMG-03 v2.1** (`HCR_SOP_002_SMG_03_V2.1_20360115.pdf`, 5쪽 §4.4)입니다. 회사 휴무일은 `KST-204_Project_Management_Plan_v2.0.pdf` 2쪽 §3을 기준으로 확인합니다. [ev-0001][ev-0004][ev-0002]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0004",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 5"
+      },
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      }
+    ]
+  },
+  {
+    "packetId": "R-3313de14",
+    "questionId": "Q07",
+    "question": "Which section of the project management SOP governs issue management for KST-204? The documents cite different section numbers.",
+    "state": "answered",
+    "reply": "**For KST-204, cite HCR-SOP-002-PMG *Project Management*, v3.0, §3.3.5 “Issue Management.”** The controlled SOP is effective 15 January 2036 and contains the issue-management procedure in §3.3.5 (`HCR_SOP_002_PMG_V3.0_20360115.pdf`, pp. 1, 4). [ev-0001] [ev-0004] The KST-204 Project Management Plan v2.0, §5, explicitly points to the same section (`KST-204_Project_Management_Plan_v2.0.pdf`, p. 2). [ev-0006]\n\nThe conflicting **§4.3.5** citation appears in the *Regular Monitoring Visit* SOP v2.1, §4.3 (`HCR_SOP_002_SMG_03_V2.1_20360115.pdf`, p. 4). [ev-0007] It appears to be a stale cross-reference: the Project Management SOP’s revision history records that v2.0 moved the procedure from Chapter 4 to Chapter 3, and Chapter 4 of v3.0 is now “Working Files.” [ev-0002] [ev-0008]\n\nUse **§3.3.5** in KST-204 records and flag the monitoring SOP cross-reference to Document Control for correction.",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0004",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0006",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0007",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0008",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 5"
+      }
+    ]
+  },
+  {
+    "packetId": "R-41545c8f",
+    "questionId": "Q11",
+    "question": "Which version of the regular monitoring visit report template must be used for a new report?",
+    "state": "answered",
+    "reply": "Use **V2.1 of T_CR_003_03_01, Regular Monitoring Visit Report**, for a new report under the CR (drug-study) monitoring SOP. The Controlled Document Register (`controlled-document-register.txt`, entries WF-01 and WF-02) lists V2.1 as current and V2.0 as superseded on 15 January 2036. Do not use V2.0 for new reports.\n\nThe governing SOP, **HCR-SOP-003-SMG-03 Regular Monitoring Visit, V2.1**, lists `T_CR_003_03_01` as the report template in section 5, page 6. [ev-0001]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 6"
+      }
+    ]
+  },
+  {
+    "packetId": "R-7d34d579",
+    "questionId": "Q14",
+    "question": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?",
+    "state": "answered",
+    "reply": "**No.** The Regular Monitoring Visit SOP (HCR-SOP-003-SMG-03 v2.1, §4.3) explicitly says it does **not** set the IRB reporting deadline. It requires the CRA to notify the PM the same day a potential deviation is identified and enter it in the Protocol Deviation Log within five working days of identification. Those are internal deadlines, not IRB submission deadlines. [ev-0004]\n\n**For KS-07, the deadline is set by Marlow University Hospital’s IRB Policy IRB-PD-04 v4, §2, effective 1 July 2036.** The KST-204 Project Management Plan v2.0 identifies KS-07 as Marlow University Hospital and confirms that institutional reporting follows the site’s IRB policy and is the PI’s responsibility. [ev-0003] [ev-0006]\n\n- **Major deviations:** Report to the IRB within **10 hospital working days** of the date the PI or study team became aware of the deviation, using form **MUH-IRB-F12**. The PI determines severity, and the report is submitted in the PI’s name, not by CRO staff. [ev-0002]\n- **Minor deviations:** Document them in the site’s deviation record and report them together at **continuing review**. [ev-0002]\n\nFor a specific major deviation, use the site’s documented awareness date and the **hospital’s** working-day calendar—not the CRA’s awareness date or the company calendar—to determine the due date. [ev-0002] [ev-0006]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0004",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0006",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "Marlow_IRB_Policy_PD-04_v4.pdf",
+        "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+        "location": "Page 1"
+      }
+    ]
+  },
+  {
+    "packetId": "R-3d16ecf9",
+    "questionId": "Q07",
+    "question": "Which section of the project management SOP governs issue management for KST-204? The documents cite different section numbers.",
+    "state": "answered",
+    "reply": "**Use HCR-SOP-002-PMG v3.0, §3.3.5 “Issue Management” for KST-204.** The SOP is effective 15 January 2036 and places Issue Management on page 4 of `HCR_SOP_002_PMG_V3.0_20360115.pdf`. [ev-0001] [ev-0006] The `KST-204_Project_Management_Plan_v2.0.pdf`, §5 (page 2), explicitly cites **§3.3.5** and directs issues to the Project Status Report Issue Log. [ev-0005]\n\nThe SOP revision history records that v2.0 moved the procedure from Chapter 4 to Chapter 3, which may explain a Chapter 4 citation in an older document. [ev-0003] In v3.0, **§3.3.4 is Quality Management** and refers issues to §3.3.5. [ev-0004] The current SOP and KST-204 plan agree; the source of the other citation remains unverified.",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0006",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0005",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0004",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 3"
+      }
+    ]
+  },
+  {
+    "packetId": "R-544001fd",
+    "questionId": "Q07",
+    "question": "Which section of the project management SOP governs issue management for KST-204? The documents cite different section numbers.",
+    "state": "answered",
+    "reply": "**For KST-204, use HCR-SOP-002-PMG *Project Management*, v3.0, §3.3.5 “Issue Management” (p. 4).** The SOP is effective 15 January 2036, and the KST-204 *Project Management Plan* v2.0, §5 (p. 2), explicitly points to §3.3.5 and specifies the Project Status Report Issue Log. [ev-0001] [ev-0003] [ev-0004]\n\nThe conflicting **§4.3.5** citation appears in HCR-SOP-003-SMG-03 *Regular Monitoring Visit*, v2.1, §4.3 (p. 4). It is an incorrect cross-reference to the governing SOP: the Project Management SOP places “Issue Management” at §3.3.5, and its own §3.3.4 also points there. [ev-0006] [ev-0003] [ev-0002]\n\nUse **§3.3.5** in KST-204 records and flag the monitoring SOP cross-reference to Document Control for correction.",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0004",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0006",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+        "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+        "location": "Page 3"
+      }
+    ]
+  },
+  {
+    "packetId": "R-bdd7c02f",
+    "questionId": "Q14",
+    "question": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?",
+    "state": "answered",
+    "reply": "**No.** The Regular Monitoring Visit SOP (HCR-SOP-003-SMG-03 v2.1, §4.3, p. 4) explicitly says it does **not** set the IRB reporting deadline. It requires the CRA to notify the PM the same day a potential deviation is identified and enter it in the Protocol Deviation Log within five working days of identification. Those are internal deadlines, not IRB submission deadlines. [ev-0003]\n\n**For KS-07, the deadline is set by Marlow University Hospital’s IRB Policy IRB-PD-04 v4** (effective 2036-07-01, §2, p. 1). The KST-204 Project Management Plan v2.0 identifies KS-07 as Marlow and directs institutional IRB reporting to the site’s policy under the PI’s responsibility. [ev-0005] [ev-0002]\n\n- **Major deviations:** Report to the IRB on form **MUH-IRB-F12** within **10 hospital working days** of the date the **PI or study team** became aware of the deviation. The PI determines whether the deviation is major, and the report is submitted in the PI’s name; CRO staff cannot submit it. [ev-0001]\n- **Minor deviations:** Record them in the site deviation log and report them together at continuing review. [ev-0001]\n\nThe PMP’s separate **five-working-day** deadline is for the **PM to notify the sponsor** of an important protocol deviation, measured from **CRA awareness**. It does not start or replace the IRB clock. A case-specific IRB due date would require the PI’s classification, the documented site awareness date, and the hospital’s working-day calendar. [ev-0002] [ev-0001]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 4"
+      },
+      {
+        "reference": "ev-0005",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 1"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      },
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "Marlow_IRB_Policy_PD-04_v4.pdf",
+        "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+        "location": "Page 1"
+      }
+    ]
+  },
+  {
+    "packetId": "R-6623adb6",
+    "questionId": "Q02",
+    "question": "Within how many days must an important protocol deviation in KST-204 be notified to the Sponsor, from which event, and by whom?",
+    "state": "answered",
+    "reply": "For KST-204, the **Project Manager (PM)** must notify the **Sponsor within 5 working days of the CRA becoming aware** of the important protocol deviation. The clock starts at **CRA awareness**, not at the date the deviation occurred or the date the PM was informed. [ev-0001]\n\nSeparately, the CRA must inform the PM **the same day** about a potential deviation. Working days are Monday through Friday, excluding company non-working days. [ev-0001]\n\nSource: `KST-204_Project_Management_Plan_v2.0.pdf`, p. 2, §§3–4. [ev-0001]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      }
+    ]
+  },
+  {
+    "packetId": "R-0226abfd",
+    "questionId": "Q05",
+    "question": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+    "state": "answered",
+    "reply": "**KST-204 Protocol v3.0 applied: the Week 12 window was Study Day 85 ±3 calendar days, not working days.** KS-07 implemented v3.0 on 2037-01-20, before the visit. The amendment replaced the previous ±7-day window. (`kst204-protocol-v3.0-excerpt.txt`, Version History and §6.2, lines 4–15.)\n\nThe RMV-04 worksheet (v1) records a Day 85 target of **2037-02-17** and the actual visit on **2037-02-24**. (`ks07-rmv04-visit-worksheet.txt`, §D, line 23.) Applying ±3 calendar days gives an inclusive window of **2037-02-14 through 2037-02-20**. The visit was **4 calendar days past the end of the window** (calculation). This establishes the timing; formal deviation classification is separate.",
+    "replyComplete": true,
+    "citations": []
+  },
+  {
+    "packetId": "R-4356c160",
+    "questionId": "Q11",
+    "question": "Which version of the regular monitoring visit report template must be used for a new report?",
+    "state": "answered",
+    "reply": "Use **V2.1** of the Regular Monitoring Visit Report template for a new drug-trial monitoring report: `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`. The controlled document register lists V2.1 as current and V2.0 as superseded on **15 January 2036** and not for use in new reports (`controlled-document-register.txt`, lines 19–20).\n\nThe governing SOP, **HCR-SOP-003-SMG-03 V2.1**, lists `T_CR_003_03_01` as the report template (`HCR_SOP_002_SMG_03_V2.1_20360115.pdf`, p. 6). [ev-0001] This SOP applies to drug trials; medical-device projects follow a separate SOP (p. 1). [ev-0003]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0001",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 6"
+      },
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 1"
+      }
+    ]
+  },
+  {
+    "packetId": "R-b463d146",
+    "questionId": "Q06",
+    "question": "KST-204 정기 모니터링 방문 후 방문보고서(MVR)는 며칠 이내에 작성해야 하나요?",
+    "state": "answered",
+    "reply": "KST-204 정기 모니터링 방문 후 **CRA는 방문일로부터 10업무일 이내에 MVR을 작성**해야 합니다. 방문일 당일은 세지 않으며, 주말과 회사 휴무일은 제외합니다. [ev-0003][ev-0002]\n\n**PM의 검토·승인 기한은 별도로 방문일로부터 15업무일 이내**입니다. [ev-0003]\n\n근거: `HCR_SOP_002_SMG_03_V2.1_20360115.pdf` (HCR-SOP-003-SMG-03 V2.1, 5쪽 §4.4) 및 `KST-204_Project_Management_Plan_v2.0.pdf` (2쪽 §3, 업무일 기준). [ev-0003][ev-0002]",
+    "replyComplete": true,
+    "citations": [
+      {
+        "reference": "ev-0003",
+        "status": "resolved",
+        "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+        "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+        "location": "Page 5"
+      },
+      {
+        "reference": "ev-0002",
+        "status": "resolved",
+        "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "location": "Page 2"
+      }
+    ]
+  }
+]

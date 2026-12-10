@@ -1,0 +1,387 @@
+{
+  "label": "B2-Q07-2-after",
+  "at": "2026-12-10T12:21:42.726Z",
+  "status": {
+    "status": 200,
+    "body": {
+      "runtime": "echo",
+      "paidExecution": false,
+      "writerModel": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "judgeEnabled": true,
+      "maxTurns": 60,
+      "toolProfile": "full",
+      "snapshotSeeding": false,
+      "thinkEnabled": true,
+      "runtimeFlags": {
+        "runtime": "echo",
+        "paid": "false",
+        "think": "true"
+      },
+      "thinkProfile": {
+        "maxSteps": 5,
+        "maxOutputTokens": 768,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "activeTools": [
+          "listCaseFiles",
+          "startUtility",
+          "activate_skill"
+        ],
+        "approvalExecution": false
+      },
+      "thinkTimelineEnabled": false,
+      "thinkTimelineProfile": {
+        "maxSteps": 10,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "maxInputTokensPerCall": 32000,
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildTimelineWorkbook"
+        ]
+      },
+      "thinkWorkspaceEnabled": true,
+      "thinkOriginalsEnabled": true,
+      "thinkDocumentProductionEnabled": true,
+      "thinkWorkspaceProfile": {
+        "maxSteps": 16,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "maxInputTokensPerCall": 128000,
+        "maxOriginalReads": 12,
+        "maxRequests": 2,
+        "maxBookings": 6,
+        "requestUsd": 2,
+        "caseUsd": 4,
+        "experimentUsd": 4,
+        "name": "standard",
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildWorkbook",
+          "readDocument",
+          "proposeDocument",
+          "getDocumentProduction"
+        ],
+        "approvalExecution": false
+      },
+      "version": "304ff8d8-3f08-44a5-82d9-9fece8f4e205",
+      "thinkExperiment": {
+        "id": "kr-sol-1",
+        "capUsd": 5,
+        "kind": "experiment"
+      },
+      "environmentIndicator": "TEST",
+      "thinkModel": "openai/gpt-6.2-sol",
+      "thinkRoute": "openai-responses",
+      "thinkOpenAiRouteConfigured": true,
+      "thinkBilling": "unified",
+      "thinkSpecialistEnabled": false,
+      "thinkSpecialistConfigured": false,
+      "thinkBudgetUsd": 4,
+      "thinkRequestUsd": 2,
+      "budget": {
+        "perRunUsd": 1,
+        "perCaseUsd": 4,
+        "minStartUsd": 0.25
+      },
+      "writerTasks": [
+        "protocol-deviation-report",
+        "document-edit-smoke",
+        "custom-document-task"
+      ],
+      "modelCredentialsConfigured": true,
+      "executionPolicy": "per-role",
+      "productIsolation": 2,
+      "thinkKnowledgeSearch": {
+        "configured": true,
+        "valid": true,
+        "binding": true,
+        "effective": true,
+        "orgId": "o-22c58508-b3bc-4cf5-a27e-099569b18fec",
+        "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+        "experiment": "kr-sol-1",
+        "instance": "kr-sol-1",
+        "indexedKeys": [
+          "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+          "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0.docx",
+          "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0-ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1.pdf",
+          "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a-e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0.pdf",
+          "v-a47667e3-5b97-428e-92e0-e336cd1826a7-02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d.pdf",
+          "v-14665bcd-9cd0-473f-bc13-e422e93810a5-6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203.pdf",
+          "v-814343ad-9c08-45dc-af25-4644f858bdc9-636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda.txt",
+          "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+          "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+          "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+          "v-4347dfa3-976b-4966-b412-d1b751bdc573-f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038.docx",
+          "v-38a1746a-31c3-46a0-9840-b2da41b9205c-95574170f0986492196c02300ea56872cfb1864fc49cf63d7315d9ae206a1df5.docx",
+          "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76-bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07.pdf",
+          "v-650b06bf-cd42-4001-ab72-5e2973a055d4-ab18dc5601f90ba493564b1621731307c3cc6a271fa5480d1a3eade7cbdafba1.docx",
+          "v-a49072e6-d934-43e5-ac75-504dcb69005f-069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d.txt",
+          "v-34422a2a-045c-4593-9b6e-f2acb8adda20-4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654.pdf",
+          "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e-7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8.txt",
+          "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be-3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493.txt"
+        ]
+      }
+    }
+  },
+  "activity": {
+    "status": 200,
+    "body": {
+      "complete": true,
+      "cases": 37,
+      "active": [],
+      "problems": [],
+      "organizations": 2,
+      "persistedSchema": {
+        "organizationStore": 7
+      }
+    }
+  },
+  "experiment": {
+    "status": 200,
+    "body": {
+      "id": "experiment-kr-sol-1",
+      "protectedCase": false,
+      "envelope": {
+        "model": "openai/gpt-6.2-sol",
+        "capUsd": 5,
+        "requestUsd": 2,
+        "boundAt": 1796902678484
+      },
+      "runs": [
+        {
+          "runId": "think-c7e3bb12-3639-4cac-be9a-a01ead119402",
+          "role": "think",
+          "label": "request:think-c7e3bb12-3639-4cac-be9a-a01ead119402",
+          "startedAt": 1796902678484,
+          "reservedUsd": 2,
+          "spentUsd": 0.023758,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-830f2765-53a0-4099-8bd6-38ef245275c7",
+          "role": "think",
+          "label": "request:think-830f2765-53a0-4099-8bd6-38ef245275c7",
+          "startedAt": 1796902839230,
+          "reservedUsd": 2,
+          "spentUsd": 0.026586,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-46e65115-cb5d-43c1-9b79-cc134d51bd7d",
+          "role": "think",
+          "label": "request:think-46e65115-cb5d-43c1-9b79-cc134d51bd7d",
+          "startedAt": 1796902877486,
+          "reservedUsd": 2,
+          "spentUsd": 0.031561,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-0e8a74d7-895c-4a60-887d-6a069f097268",
+          "role": "think",
+          "label": "request:think-0e8a74d7-895c-4a60-887d-6a069f097268",
+          "startedAt": 1796902907273,
+          "reservedUsd": 2,
+          "spentUsd": 0.022651,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-e70b3566-7886-4377-b91a-9950b47ca408",
+          "role": "think",
+          "label": "request:think-e70b3566-7886-4377-b91a-9950b47ca408",
+          "startedAt": 1796902933366,
+          "reservedUsd": 2,
+          "spentUsd": 0.028156,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-84ebbaae-48d8-4f65-bbb9-950d43764374",
+          "role": "think",
+          "label": "request:think-84ebbaae-48d8-4f65-bbb9-950d43764374",
+          "startedAt": 1796902956566,
+          "reservedUsd": 2,
+          "spentUsd": 0.030304,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-37045cf1-a85b-45a7-862b-e6ddad7cefd8",
+          "role": "think",
+          "label": "request:think-37045cf1-a85b-45a7-862b-e6ddad7cefd8",
+          "startedAt": 1796902987371,
+          "reservedUsd": 2,
+          "spentUsd": 0.036217,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-4486e606-868d-4825-a134-aa5ccb73b600",
+          "role": "think",
+          "label": "request:think-4486e606-868d-4825-a134-aa5ccb73b600",
+          "startedAt": 1796903131902,
+          "reservedUsd": 2,
+          "spentUsd": 0.030662,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-49ed3554-9c15-4ba5-8f23-172403935a39",
+          "role": "think",
+          "label": "request:think-49ed3554-9c15-4ba5-8f23-172403935a39",
+          "startedAt": 1796903174263,
+          "reservedUsd": 2,
+          "spentUsd": 0.030548,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-8c34053a-06c7-4c9c-aab3-b1d80c21ea67",
+          "role": "think",
+          "label": "request:think-8c34053a-06c7-4c9c-aab3-b1d80c21ea67",
+          "startedAt": 1796903208008,
+          "reservedUsd": 2,
+          "spentUsd": 0.022897,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-01abb38d-3869-499d-8a49-5f12c1560edd",
+          "role": "think",
+          "label": "request:think-01abb38d-3869-499d-8a49-5f12c1560edd",
+          "startedAt": 1796905017724,
+          "reservedUsd": 2,
+          "spentUsd": 0.029365,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-c808e0e5-88bc-430d-9bde-5e7db004e03f",
+          "role": "think",
+          "label": "request:think-c808e0e5-88bc-430d-9bde-5e7db004e03f",
+          "startedAt": 1796905054301,
+          "reservedUsd": 2,
+          "spentUsd": 0.046756,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-84adaceb-d29c-4a5c-8d8e-c462a3b9215c",
+          "role": "think",
+          "label": "request:think-84adaceb-d29c-4a5c-8d8e-c462a3b9215c",
+          "startedAt": 1796905096238,
+          "reservedUsd": 2,
+          "spentUsd": 0.03968,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-05e3ca42-d970-4a41-bbfa-72f8b6515325",
+          "role": "think",
+          "label": "request:think-05e3ca42-d970-4a41-bbfa-72f8b6515325",
+          "startedAt": 1796905142264,
+          "reservedUsd": 2,
+          "spentUsd": 0.027149,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-687e5431-2350-4f90-9d57-5ac69a957ff6",
+          "role": "think",
+          "label": "request:think-687e5431-2350-4f90-9d57-5ac69a957ff6",
+          "startedAt": 1796905169130,
+          "reservedUsd": 2,
+          "spentUsd": 0.053314,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false,
+          "note": "raised by a late usage report"
+        },
+        {
+          "runId": "think-1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+          "role": "think",
+          "label": "request:think-1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+          "startedAt": 1796905209063,
+          "reservedUsd": 2,
+          "spentUsd": 0.020441,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-35fa2c66-b71b-432d-bcf6-a31da56cde13",
+          "role": "think",
+          "label": "request:think-35fa2c66-b71b-432d-bcf6-a31da56cde13",
+          "startedAt": 1796905235483,
+          "reservedUsd": 2,
+          "spentUsd": 0.029696,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        },
+        {
+          "runId": "think-0d01cc29-deee-43e1-a62d-12e94207a21e",
+          "role": "think",
+          "label": "request:think-0d01cc29-deee-43e1-a62d-12e94207a21e",
+          "startedAt": 1796905262660,
+          "reservedUsd": 2,
+          "spentUsd": 0.051257,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        }
+      ]
+    }
+  }
+}

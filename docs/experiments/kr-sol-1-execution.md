@@ -315,6 +315,33 @@ node runs/kr-sol-1/converse.mjs run A2
 
 **AI Search resources.** The namespace and instance are kept pending the owner's decision. The closure read-back shows the settings unchanged and 18 items. Cleanup must happen before the eval token expires on 2026-12-17 at 14:59 UTC.
 
+### Gate 3 completion (2026-12-10): all 24 scored answers
+
+**Deviations.** The run did not execute under one identical commit.
+- Smoke, A1, and B1 Q06, Q11 and Q02 ran on `8db32d4`.
+- The cohort request-limit correction (`1bba1e5`, recorded in `candidate-2.json`) changed admission only: the experiment ledger stopped carrying per-conversation request counts. B1 Q05, Q07 and Q14, all of B2 and all of A2 ran on it.
+- B1-Q05 and B2-Q06 were re-asked in fresh conversations (`conversations-2.json`). The continued turns are in `turns/<block>/record-2.json`, and the original records are unchanged.
+- Think, retrieval, Reader, prompts, model, corpus, rubric and retrieval settings did not change.
+
+**Deployments:** B (smoke) `7f631c54`, A1 `120808f7`, B1 first half `677bd07d`, B1 rest and B2 `304ff8d8`, A2 `1ab6063c`, Echo `ec254c63`.
+
+**Results** (`runs/kr-sol-1/analysis/report.json`):
+
+| Arm | Answered | Mean cost | Mean time | Mean successful reads |
+| --- | --- | --- | --- | --- |
+| A | 12 of 12 | $0.0304 | 26.4 s | 5.3 |
+| B | 12 of 12 | $0.0347 | 29.1 s | 5.3 |
+
+- Arm B retrieval classes: hybrid-contributed 6, hybrid-promoted 2, accepted but metadata sufficient 2, unexercised 2. Metadata replay was exact on 20 of 20 calls.
+- Answer quality awaits the blinded review: 24 packets in `analysis/blind-packets.json`, arm mapping sealed outside the repository.
+
+**Closure.**
+- Echo verified: `ec254c63`, Think off, $2 ceiling, knowledge search off.
+- Cohort: 25 requests, all settled, $0.805638 of $5.
+- AI Search instance and namespace deleted (both GETs 404).
+
+**Recorded for later.** `scripts/think-rt/workspace.test.mjs` had 1 failure after the admission change that was not identified (the run was stopped on the owner's instruction; Timeline deadline errors appeared in its output).
+
 ### Closure and cleanup
 
 ```

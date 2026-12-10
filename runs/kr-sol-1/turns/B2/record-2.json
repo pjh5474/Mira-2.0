@@ -1,0 +1,1191 @@
+{
+  "block": "B2",
+  "arm": "B",
+  "deployment": "304ff8d8-3f08-44a5-82d9-9fece8f4e205",
+  "startedAt": "2026-12-10T12:18:59.901Z",
+  "turns": [
+    {
+      "label": "B2-Q06-2",
+      "question": "Q06",
+      "conversationId": "c-e3e7a6e5-c053-4ac1-a597-cc9d7c50a817",
+      "caseId": "case-2fd6576a-262f-4fdd-acd0-337b64ce25ae",
+      "key": "kr-B2-Q06-2-1822b8a8",
+      "startedAt": "2026-12-10T12:19:01.925Z",
+      "ask": {
+        "status": 202,
+        "body": {
+          "accepted": true,
+          "thinkRunId": "think-05e3ca42-d970-4a41-bbfa-72f8b6515325",
+          "submission": {
+            "submissionId": "05e3ca42-d970-4a41-bbfa-72f8b6515325",
+            "idempotencyKey": "kr-B2-Q06-2-1822b8a8",
+            "requestId": "05e3ca42-d970-4a41-bbfa-72f8b6515325",
+            "status": "pending",
+            "createdAt": 1796905142337,
+            "accepted": true
+          }
+        }
+      },
+      "final": {
+        "runId": "think-05e3ca42-d970-4a41-bbfa-72f8b6515325",
+        "submissionId": "05e3ca42-d970-4a41-bbfa-72f8b6515325",
+        "key": "kr-B2-Q06-2-1822b8a8",
+        "createdAt": 1796905142161,
+        "request": "KST-204 정기 모니터링 방문 후 방문보고서(MVR)는 며칠 이내에 작성해야 하나요?",
+        "state": "answered",
+        "notice": "",
+        "elapsedMs": 22498,
+        "settling": false,
+        "occupiesSlot": true,
+        "reply": "KST-204 정기 모니터링 방문보고서(MVR)는 **CRA가 방문일로부터 10업무일 이내**에 작성해야 합니다. 방문 당일은 계산에 넣지 않으며, 주말과 회사 휴무일은 제외합니다. **PM의 검토·승인 기한은 별도로 방문일로부터 15업무일 이내**입니다. [ev-0004]\n\n근거는 KST-204 PMP v2.0에서 지정한 **HCR-SOP-003-SMG-03 v2.1** (`HCR_SOP_002_SMG_03_V2.1_20360115.pdf`, 5쪽 §4.4)입니다. 회사 휴무일은 `KST-204_Project_Management_Plan_v2.0.pdf` 2쪽 §3을 기준으로 확인합니다. [ev-0001][ev-0004][ev-0002]",
+        "replyChars": 361,
+        "replyTruncated": false,
+        "artifact": null,
+        "citations": [
+          {
+            "reference": "ev-0004",
+            "status": "resolved",
+            "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "location": "Page 5",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0001",
+            "status": "resolved",
+            "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "location": "Page 1",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0002",
+            "status": "resolved",
+            "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "location": "Page 2",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          }
+        ],
+        "activity": [
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "clinical-core"
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "monitoring-follow-up"
+          },
+          {
+            "tool": "read",
+            "ok": false,
+            "detail": null
+          },
+          {
+            "tool": "knowledgeSearch",
+            "ok": true,
+            "detail": "hybrid 756ms"
+          },
+          {
+            "tool": "findDocuments",
+            "ok": true,
+            "detail": null
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "pdf-original"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "set_context",
+            "ok": true,
+            "detail": null
+          }
+        ],
+        "sources": [
+          {
+            "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "size": 46522,
+            "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Project document: KST-204 Project Management Plan incl. Monitoring Plan; version 1; registered 2026-12-10",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-01",
+            "consulted": true
+          },
+          {
+            "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "size": 137591,
+            "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Company SOP: HCR-SOP-003-SMG-03 Regular Monitoring Visit; version 2; effective 2036-01-15; applies to: CR (drug) projects: regular monitoring visits",
+            "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-02",
+            "consulted": true
+          }
+        ]
+      },
+      "endedAt": "2026-12-10T12:19:25.662Z",
+      "state": "answered",
+      "discovery": [
+        {
+          "input": "{\"query\":\"monitoring\"}",
+          "output": {
+            "contentSearch": "hybrid",
+            "total": 11,
+            "truncated": false,
+            "versionIds": [
+              "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+              "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+              "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+              "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+              "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+              "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+              "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+              "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+              "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+              "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+              "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "B2-Q11-2",
+      "question": "Q11",
+      "conversationId": "c-69b285e8-f413-44cc-a154-b56ea0ba54c6",
+      "caseId": "case-98fdef61-fa20-4c36-a242-3d2834655df6",
+      "key": "kr-B2-Q11-2-477cf56f",
+      "startedAt": "2026-12-10T12:19:28.737Z",
+      "ask": {
+        "status": 202,
+        "body": {
+          "accepted": true,
+          "thinkRunId": "think-687e5431-2350-4f90-9d57-5ac69a957ff6",
+          "submission": {
+            "submissionId": "687e5431-2350-4f90-9d57-5ac69a957ff6",
+            "idempotencyKey": "kr-B2-Q11-2-477cf56f",
+            "requestId": "687e5431-2350-4f90-9d57-5ac69a957ff6",
+            "status": "pending",
+            "createdAt": 1796905169170,
+            "accepted": true
+          }
+        }
+      },
+      "final": {
+        "runId": "think-687e5431-2350-4f90-9d57-5ac69a957ff6",
+        "submissionId": "687e5431-2350-4f90-9d57-5ac69a957ff6",
+        "key": "kr-B2-Q11-2-477cf56f",
+        "createdAt": 1796905169059,
+        "request": "Which version of the regular monitoring visit report template must be used for a new report?",
+        "state": "answered",
+        "notice": "",
+        "elapsedMs": 32616,
+        "settling": false,
+        "occupiesSlot": true,
+        "reply": "Use **V2.1 of T_CR_003_03_01, Regular Monitoring Visit Report**, for a new report under the CR (drug-study) monitoring SOP. The Controlled Document Register (`controlled-document-register.txt`, entries WF-01 and WF-02) lists V2.1 as current and V2.0 as superseded on 15 January 2036. Do not use V2.0 for new reports.\n\nThe governing SOP, **HCR-SOP-003-SMG-03 Regular Monitoring Visit, V2.1**, lists `T_CR_003_03_01` as the report template in section 5, page 6. [ev-0001]",
+        "replyChars": 469,
+        "replyTruncated": false,
+        "artifact": null,
+        "citations": [
+          {
+            "reference": "ev-0001",
+            "status": "resolved",
+            "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "location": "Page 6",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          }
+        ],
+        "activity": [
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "clinical-core"
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "monitoring-follow-up"
+          },
+          {
+            "tool": "read",
+            "ok": false,
+            "detail": null
+          },
+          {
+            "tool": "read",
+            "ok": true,
+            "detail": "sources.txt"
+          },
+          {
+            "tool": "knowledgeSearch",
+            "ok": true,
+            "detail": "hybrid 782ms"
+          },
+          {
+            "tool": "findDocuments",
+            "ok": true,
+            "detail": null
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "pdf-original"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "docx-original"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "controlled-document-register.txt"
+          },
+          {
+            "tool": "read",
+            "ok": true,
+            "detail": "controlled-document-register.txt"
+          }
+        ],
+        "sources": [
+          {
+            "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "size": 137591,
+            "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Company SOP: HCR-SOP-003-SMG-03 Regular Monitoring Visit; version 2; effective 2036-01-15; applies to: CR (drug) projects: regular monitoring visits",
+            "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-01",
+            "consulted": true
+          },
+          {
+            "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+            "size": 8533,
+            "sha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+            "role": "template",
+            "access": "original",
+            "knowledge": "Company template: T_CR_003_03_01 Regular Monitoring Visit Report; version 2; effective 2036-01-15; applies to: governed by HCR-SOP-003-SMG-03",
+            "versionId": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-02",
+            "consulted": true
+          },
+          {
+            "name": "controlled-document-register.txt",
+            "size": 2684,
+            "sha256": "636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda",
+            "role": "reference",
+            "access": "direct",
+            "knowledge": "Company working file: Controlled document register (extract); version 1; effective 2037-01-05; applies to: company: navigation aid, not requirements",
+            "versionId": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "openedByMira": true,
+            "alias": "source-03.txt",
+            "consulted": true
+          }
+        ]
+      },
+      "endedAt": "2026-12-10T12:20:01.857Z",
+      "state": "answered",
+      "discovery": [
+        {
+          "input": "{\"query\":\"monitoring\",\"includeHistory\":true}",
+          "output": {
+            "contentSearch": "hybrid",
+            "total": 13,
+            "truncated": false,
+            "versionIds": [
+              "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+              "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+              "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+              "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+              "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+              "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+              "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+              "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+              "v-f198af14-062e-4625-8671-cb7746e12478",
+              "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+              "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+              "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+              "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "B2-Q02-2",
+      "question": "Q02",
+      "conversationId": "c-80dcd6be-50e9-46a0-a39a-8b3bdecd6110",
+      "caseId": "case-8fd48d1c-e26f-4b88-b223-0d61bd156af1",
+      "key": "kr-B2-Q02-2-d8cbe9b6",
+      "startedAt": "2026-12-10T12:20:08.722Z",
+      "ask": {
+        "status": 202,
+        "body": {
+          "accepted": true,
+          "thinkRunId": "think-1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+          "submission": {
+            "submissionId": "1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+            "idempotencyKey": "kr-B2-Q02-2-d8cbe9b6",
+            "requestId": "1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+            "status": "pending",
+            "createdAt": 1796905209135,
+            "accepted": true
+          }
+        }
+      },
+      "final": {
+        "runId": "think-1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+        "submissionId": "1ae50665-9c07-4c39-a5e2-e197c7febd7e",
+        "key": "kr-B2-Q02-2-d8cbe9b6",
+        "createdAt": 1796905208970,
+        "request": "Within how many days must an important protocol deviation in KST-204 be notified to the Sponsor, from which event, and by whom?",
+        "state": "answered",
+        "notice": "",
+        "elapsedMs": 22768,
+        "settling": false,
+        "occupiesSlot": true,
+        "reply": "For KST-204, the **Project Manager (PM)** must notify the **Sponsor within 5 working days of the CRA becoming aware** of the important protocol deviation. The clock starts at **CRA awareness**, not at the date the deviation occurred or the date the PM was informed. [ev-0001]\n\nSeparately, the CRA must inform the PM **the same day** about a potential deviation. Working days are Monday through Friday, excluding company non-working days. [ev-0001]\n\nSource: `KST-204_Project_Management_Plan_v2.0.pdf`, p. 2, §§3–4. [ev-0001]",
+        "replyChars": 523,
+        "replyTruncated": false,
+        "artifact": null,
+        "citations": [
+          {
+            "reference": "ev-0001",
+            "status": "resolved",
+            "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "location": "Page 2",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          }
+        ],
+        "activity": [
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "clinical-core"
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "issue-deviation-capa"
+          },
+          {
+            "tool": "knowledgeSearch",
+            "ok": true,
+            "detail": "hybrid 2382ms"
+          },
+          {
+            "tool": "findDocuments",
+            "ok": true,
+            "detail": null
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "pdf-original"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "set_context",
+            "ok": true,
+            "detail": null
+          }
+        ],
+        "sources": [
+          {
+            "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "size": 46522,
+            "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Project document: KST-204 Project Management Plan incl. Monitoring Plan; version 1; registered 2026-12-10",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-01",
+            "consulted": true
+          }
+        ]
+      },
+      "endedAt": "2026-12-10T12:20:31.975Z",
+      "state": "answered",
+      "discovery": [
+        {
+          "input": "{\"query\":\"KST-204\"}",
+          "output": {
+            "contentSearch": "hybrid",
+            "total": 11,
+            "truncated": false,
+            "versionIds": [
+              "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+              "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+              "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+              "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+              "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+              "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+              "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+              "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+              "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+              "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+              "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "B2-Q05-2",
+      "question": "Q05",
+      "conversationId": "c-f4384574-c793-474b-83d8-0818cff5350e",
+      "caseId": "case-7d89eba7-5459-40fd-ba25-a65f30319de9",
+      "key": "kr-B2-Q05-2-0114aa8d",
+      "startedAt": "2026-12-10T12:20:35.106Z",
+      "ask": {
+        "status": 202,
+        "body": {
+          "accepted": true,
+          "thinkRunId": "think-35fa2c66-b71b-432d-bcf6-a31da56cde13",
+          "submission": {
+            "submissionId": "35fa2c66-b71b-432d-bcf6-a31da56cde13",
+            "idempotencyKey": "kr-B2-Q05-2-0114aa8d",
+            "requestId": "35fa2c66-b71b-432d-bcf6-a31da56cde13",
+            "status": "pending",
+            "createdAt": 1796905235588,
+            "accepted": true
+          }
+        }
+      },
+      "final": {
+        "runId": "think-35fa2c66-b71b-432d-bcf6-a31da56cde13",
+        "submissionId": "35fa2c66-b71b-432d-bcf6-a31da56cde13",
+        "key": "kr-B2-Q05-2-0114aa8d",
+        "createdAt": 1796905235364,
+        "request": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+        "state": "answered",
+        "notice": "",
+        "elapsedMs": 20766,
+        "settling": false,
+        "occupiesSlot": true,
+        "reply": "**KST-204 Protocol v3.0 applied: the Week 12 window was Day 85 ±3 calendar days, not working days.** Site KS-07 implemented v3.0 on 2037-01-20, before the visit. The ±7-day window was from the superseded v2.0. [kst204-protocol-v3.0-excerpt.txt, Version History and §6.2, lines 4–15]\n\nFor KS07-012, the worksheet records a Day 85 target of **2037-02-17** and an actual visit on **2037-02-24 (Day 92)**. [ks07-rmv04-visit-worksheet.txt, §D, lines 21–24] Applying ±3 calendar days to that target gives an inclusive window of **2037-02-14 through 2037-02-20**. The visit was **4 calendar days after the window closed** (calculation).",
+        "replyChars": 629,
+        "replyTruncated": false,
+        "artifact": null,
+        "citations": [],
+        "activity": [
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "clinical-core"
+          },
+          {
+            "tool": "read",
+            "ok": false,
+            "detail": null
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "document-timeline"
+          },
+          {
+            "tool": "read",
+            "ok": true,
+            "detail": "sources.txt"
+          },
+          {
+            "tool": "findDocuments",
+            "ok": true,
+            "detail": null
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "kst204-protocol-v3.0-excerpt.txt"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "ks07-rmv04-visit-worksheet.txt"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "ks07-correspondence.txt"
+          },
+          {
+            "tool": "read",
+            "ok": true,
+            "detail": "ks07-correspondence.txt"
+          },
+          {
+            "tool": "read",
+            "ok": true,
+            "detail": "ks07-rmv04-visit-worksheet.txt"
+          },
+          {
+            "tool": "read",
+            "ok": true,
+            "detail": "kst204-protocol-v3.0-excerpt.txt"
+          },
+          {
+            "tool": "set_context",
+            "ok": true,
+            "detail": null
+          }
+        ],
+        "sources": [
+          {
+            "name": "ks07-correspondence.txt",
+            "size": 1309,
+            "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+            "role": "reference",
+            "access": "direct",
+            "knowledge": "Project document: KS-07 correspondence extract; version 1; registered 2026-12-10",
+            "versionId": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+            "openedByMira": true,
+            "alias": "source-01.txt",
+            "consulted": true
+          },
+          {
+            "name": "ks07-rmv04-visit-worksheet.txt",
+            "size": 3023,
+            "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+            "role": "reference",
+            "access": "direct",
+            "knowledge": "Project document: KS-07 RMV-04 visit worksheet; version 1; registered 2026-12-10",
+            "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+            "openedByMira": true,
+            "alias": "source-02.txt",
+            "consulted": true
+          },
+          {
+            "name": "kst204-protocol-v3.0-excerpt.txt",
+            "size": 1659,
+            "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+            "role": "reference",
+            "access": "direct",
+            "knowledge": "Project document: KST-204 Protocol v3.0 excerpt; version 1; registered 2026-12-10",
+            "versionId": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+            "openedByMira": true,
+            "alias": "source-03.txt",
+            "consulted": true
+          }
+        ]
+      },
+      "endedAt": "2026-12-10T12:20:58.446Z",
+      "state": "answered",
+      "discovery": [
+        {
+          "input": "{}",
+          "output": {
+            "contentSearch": null,
+            "total": 16,
+            "truncated": false,
+            "versionIds": [
+              "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+              "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+              "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+              "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+              "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+              "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+              "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+              "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+              "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+              "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+              "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+              "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+              "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+              "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+              "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+              "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "B2-Q07-2",
+      "question": "Q07",
+      "conversationId": "c-79140169-5b5d-41e9-a56d-1dfec736fa51",
+      "caseId": "case-2e883b34-760c-44b4-a836-8ccd10a0dd0a",
+      "key": "kr-B2-Q07-2-c513ee81",
+      "startedAt": "2026-12-10T12:21:02.292Z",
+      "ask": {
+        "status": 202,
+        "body": {
+          "accepted": true,
+          "thinkRunId": "think-0d01cc29-deee-43e1-a62d-12e94207a21e",
+          "submission": {
+            "submissionId": "0d01cc29-deee-43e1-a62d-12e94207a21e",
+            "idempotencyKey": "kr-B2-Q07-2-c513ee81",
+            "requestId": "0d01cc29-deee-43e1-a62d-12e94207a21e",
+            "status": "pending",
+            "createdAt": 1796905262765,
+            "accepted": true
+          }
+        }
+      },
+      "final": {
+        "runId": "think-0d01cc29-deee-43e1-a62d-12e94207a21e",
+        "submissionId": "0d01cc29-deee-43e1-a62d-12e94207a21e",
+        "key": "kr-B2-Q07-2-c513ee81",
+        "createdAt": 1796905262533,
+        "request": "Which section of the project management SOP governs issue management for KST-204? The documents cite different section numbers.",
+        "state": "answered",
+        "notice": "",
+        "elapsedMs": 37468,
+        "settling": false,
+        "occupiesSlot": true,
+        "reply": "**For KST-204, use HCR-SOP-002-PMG *Project Management*, v3.0, §3.3.5 “Issue Management” (p. 4).** The SOP is effective 15 January 2036, and the KST-204 *Project Management Plan* v2.0, §5 (p. 2), explicitly points to §3.3.5 and specifies the Project Status Report Issue Log. [ev-0001] [ev-0003] [ev-0004]\n\nThe conflicting **§4.3.5** citation appears in HCR-SOP-003-SMG-03 *Regular Monitoring Visit*, v2.1, §4.3 (p. 4). It is an incorrect cross-reference to the governing SOP: the Project Management SOP places “Issue Management” at §3.3.5, and its own §3.3.4 also points there. [ev-0006] [ev-0003] [ev-0002]\n\nUse **§3.3.5** in KST-204 records and flag the monitoring SOP cross-reference to Document Control for correction.",
+        "replyChars": 722,
+        "replyTruncated": false,
+        "artifact": null,
+        "citations": [
+          {
+            "reference": "ev-0001",
+            "status": "resolved",
+            "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+            "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "location": "Page 1",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0003",
+            "status": "resolved",
+            "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+            "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "location": "Page 4",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0004",
+            "status": "resolved",
+            "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "location": "Page 2",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0006",
+            "status": "resolved",
+            "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "location": "Page 4",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0002",
+            "status": "resolved",
+            "documentName": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+            "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "location": "Page 3",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          }
+        ],
+        "activity": [
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "clinical-core"
+          },
+          {
+            "tool": "knowledgeSearch",
+            "ok": true,
+            "detail": "hybrid 944ms"
+          },
+          {
+            "tool": "findDocuments",
+            "ok": true,
+            "detail": null
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "pdf-original"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_PMG_V3.0_20360115.pdf"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_PMG_V3.0_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_PMG_V3.0_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_PMG_V3.0_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "controlled-document-register.txt"
+          },
+          {
+            "tool": "read",
+            "ok": true,
+            "detail": "controlled-document-register.txt"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          }
+        ],
+        "sources": [
+          {
+            "name": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+            "size": 116106,
+            "sha256": "e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Company SOP: HCR-SOP-002-PMG Project Management; version 1; effective 2036-01-15; applies to: CR projects: PMP, issue management, CAPA decision, closure",
+            "versionId": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-01",
+            "consulted": true
+          },
+          {
+            "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "size": 46522,
+            "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Project document: KST-204 Project Management Plan incl. Monitoring Plan; version 1; registered 2026-12-10",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-02",
+            "consulted": true
+          },
+          {
+            "name": "controlled-document-register.txt",
+            "size": 2684,
+            "sha256": "636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda",
+            "role": "reference",
+            "access": "direct",
+            "knowledge": "Company working file: Controlled document register (extract); version 1; effective 2037-01-05; applies to: company: navigation aid, not requirements",
+            "versionId": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+            "openedByMira": true,
+            "alias": "source-03.txt",
+            "consulted": true
+          },
+          {
+            "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "size": 137591,
+            "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Company SOP: HCR-SOP-003-SMG-03 Regular Monitoring Visit; version 2; effective 2036-01-15; applies to: CR (drug) projects: regular monitoring visits",
+            "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-04",
+            "consulted": true
+          }
+        ]
+      },
+      "endedAt": "2026-12-10T12:21:42.200Z",
+      "state": "answered",
+      "discovery": [
+        {
+          "input": "{\"query\":\"project management\"}",
+          "output": {
+            "contentSearch": "hybrid",
+            "total": 7,
+            "truncated": false,
+            "versionIds": [
+              "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+              "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+              "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+              "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+              "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+              "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+              "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "B2-Q14-2",
+      "question": "Q14",
+      "conversationId": "c-cfa91061-40bc-493b-b232-aae94e023683",
+      "caseId": "case-ae339d49-5735-4421-a3f4-38618c1e1dd6",
+      "key": "kr-B2-Q14-2-b9ef192f",
+      "startedAt": "2026-12-10T12:21:47.178Z",
+      "ask": {
+        "status": 202,
+        "body": {
+          "accepted": true,
+          "thinkRunId": "think-d7608a77-507b-4ad3-960a-97b63f5d6222",
+          "submission": {
+            "submissionId": "d7608a77-507b-4ad3-960a-97b63f5d6222",
+            "idempotencyKey": "kr-B2-Q14-2-b9ef192f",
+            "requestId": "d7608a77-507b-4ad3-960a-97b63f5d6222",
+            "status": "pending",
+            "createdAt": 1796905307507,
+            "accepted": true
+          }
+        }
+      },
+      "final": {
+        "runId": "think-d7608a77-507b-4ad3-960a-97b63f5d6222",
+        "submissionId": "d7608a77-507b-4ad3-960a-97b63f5d6222",
+        "key": "kr-B2-Q14-2-b9ef192f",
+        "createdAt": 1796905307388,
+        "request": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?",
+        "state": "answered",
+        "notice": "",
+        "elapsedMs": 30336,
+        "settling": false,
+        "occupiesSlot": true,
+        "reply": "**No.** The Regular Monitoring Visit SOP (HCR-SOP-003-SMG-03 v2.1, §4.3) explicitly says it does **not** set the IRB reporting deadline. It requires the CRA to notify the PM the same day a potential deviation is identified and enter it in the Protocol Deviation Log within five working days of identification. Those are internal deadlines, not IRB submission deadlines. [ev-0004]\n\n**For KS-07, the deadline is set by Marlow University Hospital’s IRB Policy IRB-PD-04 v4, §2, effective 1 July 2036.** The KST-204 Project Management Plan v2.0 identifies KS-07 as Marlow University Hospital and confirms that institutional reporting follows the site’s IRB policy and is the PI’s responsibility. [ev-0003] [ev-0006]\n\n- **Major deviations:** Report to the IRB within **10 hospital working days** of the date the PI or study team became aware of the deviation, using form **MUH-IRB-F12**. The PI determines severity, and the report is submitted in the PI’s name, not by CRO staff. [ev-0002]\n- **Minor deviations:** Document them in the site’s deviation record and report them together at **continuing review**. [ev-0002]\n\nFor a specific major deviation, use the site’s documented awareness date and the **hospital’s** working-day calendar—not the CRA’s awareness date or the company calendar—to determine the due date. [ev-0002] [ev-0006]",
+        "replyChars": 1332,
+        "replyTruncated": false,
+        "artifact": null,
+        "citations": [
+          {
+            "reference": "ev-0004",
+            "status": "resolved",
+            "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "location": "Page 4",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0003",
+            "status": "resolved",
+            "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "location": "Page 1",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0006",
+            "status": "resolved",
+            "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "location": "Page 2",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          },
+          {
+            "reference": "ev-0002",
+            "status": "resolved",
+            "documentName": "Marlow_IRB_Policy_PD-04_v4.pdf",
+            "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "location": "Page 1",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          }
+        ],
+        "activity": [
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "clinical-core"
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "issue-deviation-capa"
+          },
+          {
+            "tool": "findDocuments",
+            "ok": true,
+            "detail": null
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "pdf-original"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "Marlow_IRB_Policy_PD-04_v4.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "Marlow_IRB_Policy_PD-04_v4.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+          },
+          {
+            "tool": "set_context",
+            "ok": true,
+            "detail": null
+          }
+        ],
+        "sources": [
+          {
+            "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+            "size": 46522,
+            "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Project document: KST-204 Project Management Plan incl. Monitoring Plan; version 1; registered 2026-12-10",
+            "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-01",
+            "consulted": true
+          },
+          {
+            "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+            "size": 137591,
+            "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Company SOP: HCR-SOP-003-SMG-03 Regular Monitoring Visit; version 2; effective 2036-01-15; applies to: CR (drug) projects: regular monitoring visits",
+            "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-02",
+            "consulted": true
+          },
+          {
+            "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+            "size": 50312,
+            "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Project document: Marlow University Hospital IRB Policy IRB-PD-04; version 1; registered 2026-12-10",
+            "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-03",
+            "consulted": true
+          }
+        ]
+      },
+      "endedAt": "2026-12-10T12:22:19.800Z",
+      "state": "answered",
+      "discovery": [
+        {
+          "input": "{}",
+          "output": {
+            "contentSearch": null,
+            "total": 16,
+            "truncated": false,
+            "versionIds": [
+              "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+              "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+              "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+              "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+              "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+              "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+              "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+              "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+              "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+              "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+              "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+              "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+              "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+              "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+              "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+              "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "continues": "turns/B2/record.json",
+  "deviation": "continued after the cohort request-limit halt, on the corrected candidate (candidate-2.json)",
+  "endedAt": "2026-12-10T12:22:22.685Z"
+}

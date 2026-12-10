@@ -1,0 +1,182 @@
+{
+  "conversation": {
+    "id": "c-179bf80a-b5c7-4d37-9b14-c09b2ac329c5",
+    "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "caseId": "case-e12923bd-313d-4862-9daa-fbef6ac36113",
+    "title": "kr-sol-1 conversation 23"
+  },
+  "sources": [
+    {
+      "versionId": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+      "name": "kst204-protocol-v3.0-excerpt.txt",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905536311,
+      "version": 1,
+      "title": "KST-204 Protocol v3.0 excerpt",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+      "name": "ks07-rmv04-visit-worksheet.txt",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905538195,
+      "version": 1,
+      "title": "KS-07 RMV-04 visit worksheet",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+      "name": "ks07-correspondence.txt",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905540377,
+      "version": 1,
+      "title": "KS-07 correspondence extract",
+      "domain": "project"
+    }
+  ],
+  "turns": [
+    {
+      "runId": "think-10fb25dc-7f07-4d45-9675-f285a651a794",
+      "submissionId": "10fb25dc-7f07-4d45-9675-f285a651a794",
+      "key": "kr-A2-Q05-3d57ea17",
+      "createdAt": 1796905526709,
+      "request": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+      "state": "answered",
+      "notice": "",
+      "elapsedMs": 27398,
+      "settling": false,
+      "occupiesSlot": true,
+      "reply": "**KST-204 Protocol v3.0 applied: the Week 12 window was Study Day 85 ±3 calendar days, not working days.** KS-07 implemented v3.0 on 2037-01-20, before the visit. The amendment replaced the previous ±7-day window. (`kst204-protocol-v3.0-excerpt.txt`, Version History and §6.2, lines 4–15.)\n\nThe RMV-04 worksheet (v1) records a Day 85 target of **2037-02-17** and the actual visit on **2037-02-24**. (`ks07-rmv04-visit-worksheet.txt`, §D, line 23.) Applying ±3 calendar days gives an inclusive window of **2037-02-14 through 2037-02-20**. The visit was **4 calendar days past the end of the window** (calculation). This establishes the timing; formal deviation classification is separate.",
+      "replyChars": 687,
+      "replyTruncated": false,
+      "artifact": null,
+      "citations": [],
+      "activity": [
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "clinical-core"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "document-timeline"
+        },
+        {
+          "tool": "read",
+          "ok": false,
+          "detail": null
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "sources.txt"
+        },
+        {
+          "tool": "findDocuments",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "kst204-protocol-v3.0-excerpt.txt"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "ks07-rmv04-visit-worksheet.txt"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "ks07-correspondence.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "kst204-protocol-v3.0-excerpt.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "ks07-rmv04-visit-worksheet.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "ks07-correspondence.txt"
+        },
+        {
+          "tool": "set_context",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "kst204-protocol-v3.0-excerpt.txt",
+          "size": 1659,
+          "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+          "role": "reference",
+          "access": "direct",
+          "knowledge": "Project document: KST-204 Protocol v3.0 excerpt; version 1; registered 2026-12-10",
+          "versionId": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+          "openedByMira": true,
+          "alias": "source-01.txt",
+          "consulted": true
+        },
+        {
+          "name": "ks07-rmv04-visit-worksheet.txt",
+          "size": 3023,
+          "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+          "role": "reference",
+          "access": "direct",
+          "knowledge": "Project document: KS-07 RMV-04 visit worksheet; version 1; registered 2026-12-10",
+          "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+          "openedByMira": true,
+          "alias": "source-02.txt",
+          "consulted": true
+        },
+        {
+          "name": "ks07-correspondence.txt",
+          "size": 1309,
+          "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+          "role": "reference",
+          "access": "direct",
+          "knowledge": "Project document: KS-07 correspondence extract; version 1; registered 2026-12-10",
+          "versionId": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+          "openedByMira": true,
+          "alias": "source-03.txt",
+          "consulted": true
+        }
+      ]
+    }
+  ],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 1,
+      "executed": 1,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0.033591,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

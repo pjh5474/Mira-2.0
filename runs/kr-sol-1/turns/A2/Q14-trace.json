@@ -1,0 +1,132 @@
+{
+  "status": 200,
+  "body": {
+    "transcript": [
+      {
+        "role": "user",
+        "text": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?",
+        "tools": []
+      },
+      {
+        "role": "assistant",
+        "text": "**No.** The Regular Monitoring Visit SOP (HCR-SOP-003-SMG-03 v2.1, §4.3, p. 4) explicitly says it does not set the IRB reporting deadline. It directs the PI to determine reportability and timing under the institution’s rules. The SOP’s five-working-day deadline is for the CRA to enter a potential deviation in the Protocol Deviation Log, not to report it to the IRB. [ev-0004]\n\n**For KS-07, the deadline is set by Marlow University Hospital’s IRB Policy IRB-PD-04 v4**, effective July 1, 2036 (§2, p. 1). The KST-204 Project Management Plan v2.0 identifies KS-07 as Marlow University Hospital and assigns institutional IRB reporting to the PI under the site’s policy. [ev-0001] [ev-0003] [ev-0002]\n\n- **Major deviations:** Report to the IRB on form **MUH-IRB-F12** within **10 hospital working days** of the date the PI or study staff became aware of the deviation. The PI determines whether it is major, and the report is submitted in the PI’s name; CRO staff may not submit it. [ev-0002]\n- **Minor deviations:** Record them in the site’s deviation records and report them together at continuing review. [ev-0002]\n\nThe PMP’s separate **five-working-day** deadline for the PM to notify the sponsor of an important deviation runs from **CRA awareness**. It is not the IRB deadline. To determine a specific IRB due date, confirm the PI’s classification, the site’s awareness date, and Marlow’s working-day calendar and counting convention. [ev-0003] [ev-0002]",
+        "tools": [
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"clinical-core\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"issue-deviation-capa\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"monitoring-follow-up\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-error",
+            "input": "{\"path\":\"/workspace/sources.txt\"}",
+            "error": "Path is outside /workspace/timeline-inputs/think-753f7906-a32c-4d0b-9439-b6c38fa32fc8: /workspace/sources.txt"
+          },
+          {
+            "name": "findDocuments",
+            "state": "output-available",
+            "input": "{}",
+            "output": {
+              "contentSearch": null,
+              "total": 16,
+              "truncated": false,
+              "versionIds": [
+                "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+                "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+                "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+                "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+                "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+                "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+                "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+                "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+                "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+                "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+                "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+                "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+                "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+                "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+                "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+                "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+              ]
+            }
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"pdf-original\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-34422a2a-045c-4593-9b6e-f2acb8adda20\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-a34efae8-c717-4c3e-882e-8ee33f1f9f76\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":1}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-03\",\"page\":1}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":2}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\",\"page\":4}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\",\"page\":5}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"source-04.txt\"}"
+          },
+          {
+            "name": "set_context",
+            "state": "output-available",
+            "input": "{\"label\":\"working_memory\",\"content\":\"Turn think-753f7906-a32c-4d0b-9439-b6c38fa32fc8: user asked whether regular monitoring SOP sets IRB deviation deadline and where KS-07 rule is set; no event-specific deadline requested. Evidence: HCR_SOP_002_SMG_03_V2.1_20360115.pdf (body HCR-SOP-003-SMG-03 v2.1), p4 §4.3 ev-0004; KST-204 PMP v2.0 p1 §2 ev-0001, p2 §§3–4 ev-0003; Marlow IRB-PD-04 v4 p1 §§1–3 ev-0002. For event-specific follow-up confirm PI classification, site awareness and Marlow working-day calendar/counting.\"}"
+          }
+        ]
+      }
+    ]
+  }
+}

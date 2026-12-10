@@ -1,0 +1,197 @@
+{
+  "conversation": {
+    "id": "c-c3b5c928-77b4-4fa0-8dbb-afb2a6691d51",
+    "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "caseId": "case-8cf3e5b1-858f-4049-8f77-ab6d457dca1a",
+    "title": "kr-sol-1 conversation 27"
+  },
+  "sources": [
+    {
+      "versionId": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+      "name": "kst204-protocol-v3.0-excerpt.txt",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905033052,
+      "version": 1,
+      "title": "KST-204 Protocol v3.0 excerpt",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+      "name": "ks07-correspondence.txt",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905033052,
+      "version": 1,
+      "title": "KS-07 correspondence extract",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+      "name": "ks07-rmv04-visit-worksheet.txt",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796905033053,
+      "version": 1,
+      "title": "KS-07 RMV-04 visit worksheet",
+      "domain": "project"
+    }
+  ],
+  "turns": [
+    {
+      "runId": "think-01abb38d-3869-499d-8a49-5f12c1560edd",
+      "submissionId": "01abb38d-3869-499d-8a49-5f12c1560edd",
+      "key": "kr-B1-Q05-2-989bbf79",
+      "createdAt": 1796905017612,
+      "request": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+      "state": "answered",
+      "notice": "",
+      "elapsedMs": 27856,
+      "settling": false,
+      "occupiesSlot": true,
+      "reply": "**KST-204 Protocol v3.0 applied: the Week 12 window was Day 85 ±3 calendar days, not working days.** KS-07 implemented v3.0 on 2037-01-20, before the visit. The earlier ±7-day window was from v2.0. (`kst204-protocol-v3.0-excerpt.txt`, version history, lines 4–8, and §6.2, lines 10–15: “Window days are calendar days.”)\n\nThe RMV-04 worksheet records **2037-02-17 (Day 85)** as the target and **2037-02-24 (Day 92)** as the actual visit date. (`ks07-rmv04-visit-worksheet.txt`, §D, line 23.) Applying ±3 calendar days gives an inclusive window of **2037-02-14 through 2037-02-20**. The visit was **4 calendar days past the end of the window** (calculation).",
+      "replyChars": 656,
+      "replyTruncated": false,
+      "artifact": null,
+      "citations": [],
+      "activity": [
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "clinical-core"
+        },
+        {
+          "tool": "read",
+          "ok": false,
+          "detail": null
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "sources.txt"
+        },
+        {
+          "tool": "knowledgeSearch",
+          "ok": true,
+          "detail": "hybrid 2437ms"
+        },
+        {
+          "tool": "findDocuments",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "knowledgeSearch",
+          "ok": true,
+          "detail": "hybrid 964ms"
+        },
+        {
+          "tool": "findDocuments",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "document-timeline"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "ks07-rmv04-visit-worksheet.txt"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "kst204-protocol-v3.0-excerpt.txt"
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "ks07-correspondence.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "ks07-rmv04-visit-worksheet.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "ks07-correspondence.txt"
+        },
+        {
+          "tool": "read",
+          "ok": true,
+          "detail": "kst204-protocol-v3.0-excerpt.txt"
+        },
+        {
+          "tool": "set_context",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "ks07-rmv04-visit-worksheet.txt",
+          "size": 3023,
+          "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+          "role": "reference",
+          "access": "direct",
+          "knowledge": "Project document: KS-07 RMV-04 visit worksheet; version 1; registered 2026-12-10",
+          "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+          "openedByMira": true,
+          "alias": "source-01.txt",
+          "consulted": true
+        },
+        {
+          "name": "ks07-correspondence.txt",
+          "size": 1309,
+          "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+          "role": "reference",
+          "access": "direct",
+          "knowledge": "Project document: KS-07 correspondence extract; version 1; registered 2026-12-10",
+          "versionId": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+          "openedByMira": true,
+          "alias": "source-02.txt",
+          "consulted": true
+        },
+        {
+          "name": "kst204-protocol-v3.0-excerpt.txt",
+          "size": 1659,
+          "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+          "role": "reference",
+          "access": "direct",
+          "knowledge": "Project document: KST-204 Protocol v3.0 excerpt; version 1; registered 2026-12-10",
+          "versionId": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+          "openedByMira": true,
+          "alias": "source-03.txt",
+          "consulted": true
+        }
+      ]
+    }
+  ],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 1,
+      "executed": 1,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0.029365,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

@@ -1,0 +1,20 @@
+{
+  "replaces": [
+    {
+      "block": "B1",
+      "arm": "B",
+      "question": "Q05",
+      "conversationId": "c-c3b5c928-77b4-4fa0-8dbb-afb2a6691d51",
+      "caseId": "case-8cf3e5b1-858f-4049-8f77-ab6d457dca1a",
+      "replaces": "c-4fd9c269-9dbd-47f5-b85d-8a69bb8a431f"
+    },
+    {
+      "block": "B2",
+      "arm": "B",
+      "question": "Q06",
+      "conversationId": "c-e3e7a6e5-c053-4ac1-a597-cc9d7c50a817",
+      "caseId": "case-2fd6576a-262f-4fdd-acd0-337b64ce25ae",
+      "replaces": "c-548125d2-d4bd-4bea-9b74-f66fdea41a29"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "status": 200,
+  "body": {
+    "transcript": [
+      {
+        "role": "user",
+        "text": "Which section of the project management SOP governs issue management for KST-204? The documents cite different section numbers.",
+        "tools": []
+      },
+      {
+        "role": "assistant",
+        "text": "**For KST-204, use HCR-SOP-002-PMG *Project Management*, v3.0, §3.3.5 “Issue Management” (p. 4).** The SOP is effective 15 January 2036, and the KST-204 *Project Management Plan* v2.0, §5 (p. 2), explicitly points to §3.3.5 and specifies the Project Status Report Issue Log. [ev-0001] [ev-0003] [ev-0004]\n\nThe conflicting **§4.3.5** citation appears in HCR-SOP-003-SMG-03 *Regular Monitoring Visit*, v2.1, §4.3 (p. 4). It is an incorrect cross-reference to the governing SOP: the Project Management SOP places “Issue Management” at §3.3.5, and its own §3.3.4 also points there. [ev-0006] [ev-0003] [ev-0002]\n\nUse **§3.3.5** in KST-204 records and flag the monitoring SOP cross-reference to Document Control for correction.",
+        "tools": [
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"clinical-core\"}"
+          },
+          {
+            "name": "findDocuments",
+            "state": "output-available",
+            "input": "{\"query\":\"project management\"}",
+            "output": {
+              "contentSearch": "hybrid",
+              "total": 7,
+              "truncated": false,
+              "versionIds": [
+                "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+                "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+                "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+                "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+                "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+                "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+                "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69"
+              ]
+            }
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"pdf-original\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-a34efae8-c717-4c3e-882e-8ee33f1f9f76\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":1}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":3}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":4}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\",\"page\":2}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-814343ad-9c08-45dc-af25-4644f858bdc9\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"source-03.txt\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-04\",\"page\":3}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-04\",\"page\":4}"
+          }
+        ]
+      }
+    ]
+  }
+}
