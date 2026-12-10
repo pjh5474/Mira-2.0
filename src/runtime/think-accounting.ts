@@ -24,7 +24,15 @@ export const SPECIALIST_CHILD_TOOLS = ["readProcedure"] as const;
  * calls kept free for Main Think's synthesis after it returns. At most one consultation per booked request.
  */
 export const SPECIALIST_LIMITS = { childCalls: 3, reads: 2, synthesisCalls: 2, questionChars: 2000, findingChars: 6000, documents: 4 } as const;
-export const specialistEnabled = (env: Env) => (env as Env & { MIRA_THINK_SPECIALIST_ENABLED?: string }).MIRA_THINK_SPECIALIST_ENABLED === "true";
+/**
+ * F6: the specialist is an evaluation-only capability. It is effective only when switched on AND the deployment's trusted identity is the
+ * company TEST environment: MIRA_ENV and MIRA_ENV_INDICATOR come from that environment's own wrangler.jsonc block, never from a request.
+ * Anywhere else (Production, company-dev, personal) the switch alone admits nothing.
+ */
+export const SPECIALIST_ENVIRONMENT = "company-test";
+export const specialistConfigured = (env: Env) => (env as Env & { MIRA_THINK_SPECIALIST_ENABLED?: string }).MIRA_THINK_SPECIALIST_ENABLED === "true";
+export const specialistEnabled = (env: Env) => specialistConfigured(env)
+  && (env as Env & { MIRA_ENV?: string }).MIRA_ENV === SPECIALIST_ENVIRONMENT && (env as Env & { MIRA_ENV_INDICATOR?: string }).MIRA_ENV_INDICATOR === "TEST";
 /**
  * `product` (ADR-70): a product conversation turn also searches and opens the organization's knowledge (findDocuments, openDocument).
  * `specialist` (ADR-84): a Product turn with originals may also consult the procedural specialist.

@@ -66,7 +66,7 @@ export function modeVars(mode, opts = {}) {
     return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: "false", MIRA_MAX_TURNS: String(turns), MIRA_TOOL_PROFILE: "lean",
       MIRA_BUDGET_RUN_USD: String(runUsd), MIRA_BUDGET_TASK_USD: String(caseUsd) };
   }
-  if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" };
+  if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard", MIRA_THINK_SPECIALIST_ENABLED: "false" };
   if (mode === "live") return { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean" };
   if (mode === "think") {
     const { experimentId, capUsd } = opts;
@@ -172,6 +172,10 @@ export function violations(mode, s, expect = {}) {
   }
   const want = { echo: { runtime: "echo", paid: false, think: false }, think: { runtime: "echo", paid: false, think: true }, live: { runtime: "claude", paid: true, think: false } }[mode];
   const out = [];
+  // F6: the EFFECTIVE specialist state, in every mode: on only where the deployment asked for the evaluation arm (product-think
+  // --specialist); off for the direct-Think control arm, Echo restoration, emergency shutdown and every other preset.
+  if (typeof s.thinkSpecialistEnabled !== "boolean") out.push("status does not report the effective specialist state (thinkSpecialistEnabled)");
+  else if (s.thinkSpecialistEnabled !== (expect.specialist === true)) out.push(`the specialist is ${s.thinkSpecialistEnabled ? "ENABLED" : "disabled"}, expected ${expect.specialist === true ? "enabled (evaluation arm)" : "disabled"}`);
   // PF-11: the rollback floor (expect.productFloor; scripts/mode.mjs sets it for every mode): code below the Product isolation floor
   // never answers as a verified deployment. A legacy mode never verifies while the per-role policy is in force (e.g. left in a vars file).
   if (expect.productFloor && !(Number(s.productIsolation) >= PRODUCT_ROLLBACK_FLOOR)) out.push(`Product isolation level is ${s.productIsolation ?? "unreported"}, below the rollback floor ${PRODUCT_ROLLBACK_FLOOR}`);

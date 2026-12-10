@@ -1573,10 +1573,20 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const issues = productConfigIssues("product-think", modeVars("think", { ...opts, workspace: true, originals: true }));
   assert.ok(issues.some((i) => /DOCUMENT_PRODUCTION/.test(i)) && issues.some((i) => /EXECUTION_POLICY/.test(i)), JSON.stringify(issues));
   // Status checks: the floor applies in every mode, and a legacy mode never verifies under the per-role policy.
-  const status = (over = {}) => ({ runtime: "echo", paidExecution: false, thinkEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "false" },
+  const status = (over = {}) => ({ runtime: "echo", paidExecution: false, thinkEnabled: false, thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "false" },
     executionPolicy: "legacy", productIsolation: PRODUCT_ISOLATION_LEVEL, snapshotSeeding: false, ...over });
   assert.deepEqual(violations("echo", status(), { productFloor: true }), []);
   assert.ok(violations("echo", status({ productIsolation: undefined }), { productFloor: true }).some((v) => /rollback floor/.test(v)));
+  // F6: the effective specialist state is verified in every mode: the evaluation arm only where asked; the direct-Think control arm,
+  // Echo restoration and emergency shutdown (legacy echo) need it off; a status without the field never verifies.
+  const spec = (mode, s, expect = {}) => violations(mode, status(s), { productFloor: true, ...expect }).filter((v) => /specialist/.test(v));
+  for (const mode of ["echo", "product-echo", "product-think", "product-live", "product-pilot"]) {
+    assert.equal(spec(mode, { thinkSpecialistEnabled: true }).length, 1, `${mode}: an enabled specialist fails verification unless the evaluation arm was requested`);
+    assert.equal(spec(mode, { thinkSpecialistEnabled: undefined }).length, 1, `${mode}: an unreported state fails verification`);
+    assert.equal(spec(mode, {}).length, 0, `${mode}: disabled verifies`);
+  }
+  assert.deepEqual(spec("product-think", { thinkSpecialistEnabled: true }, { specialist: true }), [], "the specialist arm verifies when enabled");
+  assert.equal(spec("product-think", {}, { specialist: true }).length, 1, "the specialist arm fails verification when the effective state is off");
   assert.ok(violations("product-think", status({ productIsolation: 1 })).some((v) => /rollback floor/.test(v)));
   assert.equal(modeVars("echo").MIRA_EXECUTION_POLICY, undefined, "the legacy echo recipe is unchanged");
   assert.ok(violations("echo", status({ executionPolicy: "per-role" })).some((v) => /policy/.test(v)));
@@ -1587,7 +1597,7 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   assert.ok(violations("product-echo", status({ snapshotSeeding: true })).some((v) => /seeding/.test(v)));
   assert.ok(violations("product-echo", status({ snapshotSeeding: undefined })).some((v) => /seeding/.test(v)), "unreported seeding status");
   // Paid Writer readiness: credentials configured (a boolean), never a value.
-  const live = status({ runtime: "claude", paidExecution: true, thinkEnabled: true, runtimeFlags: { runtime: "claude", paid: "true", think: "true" }, executionPolicy: "per-role" });
+  const live = status({ runtime: "claude", paidExecution: true, thinkEnabled: true, thinkSpecialistEnabled: false, runtimeFlags: { runtime: "claude", paid: "true", think: "true" }, executionPolicy: "per-role" });
   assert.ok(violations("product-live", { ...live, modelCredentialsConfigured: false }).some((v) => /credentials/.test(v)));
   assert.ok(!violations("product-live", { ...live, modelCredentialsConfigured: true }).some((v) => /credentials/.test(v)));
   // Pre-deployment target compatibility: fails closed on anything unknown; the floor and the persisted schema bound the target.
@@ -2326,7 +2336,7 @@ await test("Continuous pilot preset: monthly envelope, owner cap, reuse across r
   assert.match(modelProblems(TARGETS["company-dev"], "product-pilot", [])[0], /model named explicitly/);
   assert.ok(LIVE_MODES.has("product-pilot") && LIVE_MODES.has("product-live") && !LIVE_MODES.has("product-think"));
   // Post-deploy verification: the deployment must report a pilot envelope with the requested id and cap.
-  const status = (kind) => ({ thinkExperiment: { id: "pilot-2026-12", capUsd: 60, kind }, runtime: "claude", paidExecution: true, modelCredentialsConfigured: true, runtimeFlags: { runtime: "claude", paid: "true", think: "true" } });
+  const status = (kind) => ({ thinkExperiment: { id: "pilot-2026-12", capUsd: 60, kind }, runtime: "claude", paidExecution: true, modelCredentialsConfigured: true, thinkSpecialistEnabled: false, runtimeFlags: { runtime: "claude", paid: "true", think: "true" } });
   assert.ok(violations("product-pilot", status("experiment"), {}).some((x) => /expected a pilot/.test(x)));
   assert.ok(violations("product-pilot", { ...status(undefined), thinkExperiment: { id: "pilot-2026-12", capUsd: 60 } }, {}).some((x) => /does not report a pilot envelope/.test(x)));
   assert.ok(!violations("product-pilot", status("pilot"), {}).some((x) => /envelope/.test(x)));

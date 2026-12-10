@@ -14,7 +14,7 @@ const { checkGate } = await imp("src/runtime/gate.ts");
 // ---------------------------------------------------------------------------------------------- mode variables
 test("modes name ALL safety variables explicitly; think never touches the Claude runtime or paid gate", () => {
   const e = modeVars("echo");
-  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" }, "echo disables all Think and paid execution flags explicitly");
+  assert.deepEqual(e, { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard", MIRA_THINK_SPECIALIST_ENABLED: "false" }, "echo disables all Think and paid execution flags explicitly");
   const th = modeVars("think", { experimentId: "e1", capUsd: 0.4 });
   assert.equal(th.MIRA_RUNTIME, "echo"); assert.equal(th.MIRA_PAID_EXECUTION, "false"); assert.equal(th.MIRA_THINK_ENABLED, "true");
   assert.equal(th.MIRA_THINK_EXPERIMENT_ID, "e1"); assert.equal(th.MIRA_THINK_EXPERIMENT_CAP_USD, "0.4");
@@ -42,7 +42,7 @@ test("Timeline mode requires the one-request Luna envelope and exact deployed pr
   assert.ok(violations("think", malformed).includes("Timeline readiness differs from the requested mode"));
   const report = {
     runtime: "echo", paidExecution: false, thinkEnabled: true, thinkTimelineEnabled: true, version: "timeline-worker",
-    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: opts.model, thinkRoute: "openai-responses",
+    thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: opts.model, thinkRoute: "openai-responses",
     thinkExperiment: { id: opts.experimentId, capUsd: opts.capUsd }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 0.10, thinkBudgetUsd: 0.10,
     thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
     thinkTimelineProfile: { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000,
@@ -60,7 +60,7 @@ test("originals require a workspace opt-in and exact verification of the reader 
   assert.equal(modeVars("think", options).MIRA_THINK_ORIGINALS_ENABLED, "true");
   const status = {
     runtime: "echo", paidExecution: false, thinkEnabled: true, thinkWorkspaceEnabled: true, thinkOriginalsEnabled: true,
-    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: options.model, thinkRoute: "openai-responses",
+    thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: options.model, thinkRoute: "openai-responses",
     thinkExperiment: { id: options.experimentId, capUsd: options.capUsd }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 0.10, thinkBudgetUsd: 0.30,
     thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
     thinkWorkspaceProfile: { maxSteps: 16, maxOriginalReads: 12, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120000, maxInputTokensPerCall: 32000,
@@ -107,7 +107,7 @@ test("think mode requires a declared experiment and a sane cap", () => {
 
 test("post-deploy verification catches any configuration that violates the mode", () => {
   const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "@cf/openai/gpt-oss-120b", thinkRoute: "workers-ai",
-    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10,
+    thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10,
     thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false } };
   assert.deepEqual(violations("think", good), []);
   assert.ok(violations("think", { ...good, paidExecution: true }).length >= 1);
@@ -116,7 +116,7 @@ test("post-deploy verification catches any configuration that violates the mode"
   assert.ok(violations("echo", { runtime: "echo", paidExecution: true, thinkEnabled: false }).some((x) => /paid/.test(x)));
   assert.ok(violations("live", { runtime: "claude", paidExecution: true, thinkEnabled: true }).some((x) => /Think/.test(x)));
   assert.deepEqual(violations("echo", { runtime: "echo", paidExecution: false, thinkEnabled: false,
-    runtimeFlags: { runtime: "echo", paid: "false", think: "false" } }), []);
+    thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "false" } }), []);
 });
 
 test("Unified Billing is an explicit choice: gate, mode variables and post-deploy check; BYOK unchanged", async () => {
@@ -179,7 +179,7 @@ test("Think and paid Claude execution are mutually exclusive in both directions"
 test("post-deploy verification asserts the exact version, experiment, cap, model, profile and disabled approvals", () => {
   const profile = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false };
   const good = { runtime: "echo", paidExecution: false, thinkEnabled: true, version: "v-new", thinkExperiment: { id: "e1r", capUsd: 0.4 }, thinkModel: "@cf/openai/gpt-oss-120b", thinkRoute: "workers-ai", thinkProfile: profile,
-    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10 };
+    thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10 };
   const want = { version: "v-new", experimentId: "e1r", capUsd: "0.4" };
   assert.deepEqual(violations("think", good, want), []);
   assert.match(violations("think", { ...good, version: "v-old" }, want).join(), /served version is v-old/, "a same-mode redeploy cannot pass on the old version");
@@ -223,7 +223,7 @@ test("think mode: the model is always explicit; the Luna model needs a named BYO
 test("post-deploy verification for Luna: exact model, route and the OpenAI route configured; a stale or mismatched deployment is a violation", () => {
   const p = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false };
   const s = { runtime: "echo", paidExecution: false, thinkEnabled: true, thinkModel: "openai/gpt-6-luna", thinkRoute: "openai-responses", thinkOpenAiRouteConfigured: true, thinkProfile: p,
-    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10 };
+    thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.10 };
   assert.deepEqual(violations("think", s, { model: "openai/gpt-6-luna" }), []);
   assert.ok(violations("think", { ...s, thinkOpenAiRouteConfigured: false }, { model: "openai/gpt-6-luna" }).some((x) => /OpenAI route/.test(x)));
   assert.ok(violations("think", { ...s, thinkRoute: "workers-ai" }, { model: "openai/gpt-6-luna" }).some((x) => /route/.test(x)));
@@ -234,7 +234,7 @@ test("post-deploy verification for Luna: exact model, route and the OpenAI route
 });
 
 test("mode verification requires two consecutive exact reads, with a failed or partial read resetting the count", async () => {
-  const ok = { version: "v-new", runtime: "echo", paidExecution: false, thinkEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "false" } };
+  const ok = { version: "v-new", runtime: "echo", paidExecution: false, thinkEnabled: false, thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "false" } };
   const verify = (reads) => verifyMode(async () => {
     const value = reads.shift();
     if (!value) throw new Error("read failed");
@@ -314,7 +314,7 @@ test("mode variables select Sol only as a workspace primary agent, with its rese
   assert.deepEqual([luna.MIRA_THINK_REQUEST_USD, luna.MIRA_BUDGET_THINK_USD], ["0.10", "0.30"], "Luna keeps its verified reservation");
   const status = {
     runtime: "echo", paidExecution: false, thinkEnabled: true, thinkWorkspaceEnabled: true, thinkOriginalsEnabled: true, thinkDocumentProductionEnabled: true,
-    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: SOL_MODEL, thinkRoute: "openai-responses",
+    thinkSpecialistEnabled: false, runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkModel: SOL_MODEL, thinkRoute: "openai-responses",
     thinkExperiment: { id: options.experimentId, capUsd: 4 }, thinkOpenAiRouteConfigured: true, thinkRequestUsd: 2, thinkBudgetUsd: 4,
     thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, approvalExecution: false, activeTools: ["listCaseFiles", "startUtility", "activate_skill"] },
     thinkWorkspaceProfile: { maxSteps: 24, maxOriginalReads: 16, maxOutputTokens: 4096, reasoningEffort: "low", maxRetries: 0, durationMs: 240000, maxInputTokensPerCall: 80000,

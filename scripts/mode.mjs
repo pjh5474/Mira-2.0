@@ -258,7 +258,7 @@ else if (cmd === "live") {
   if (cmd !== "product-echo") secretCheck(cmd);
   console.log(`specialist (MIRA_THINK_SPECIALIST_ENABLED): ${vars.MIRA_THINK_SPECIALIST_ENABLED === "true" ? "ENABLED (evaluation arm)" : "disabled"}`);
   const version = deploy(vars, !LIVE_MODES.has(cmd));
-  await verify(cmd, { version, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
+  await verify(cmd, { version, specialist: vars.MIRA_THINK_SPECIALIST_ENABLED === "true", ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
     writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD });
 } else if (cmd === "shutdown") {
   if (!flags.includes("--confirm")) throw new Error("Emergency shutdown requires explicit authorization and --confirm.");

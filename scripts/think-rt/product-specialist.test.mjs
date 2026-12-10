@@ -15,12 +15,15 @@ const OTHER = { versionId: "v-00000000-0000-4000-8000-000000000007", name: "pmp-
 const NOTES = { versionId: "v-00000000-0000-4000-8000-000000000001", name: "visit-2-notes-site-01.md", title: "Visit 2 notes, site 01",
   text: "Visit 2 on 2026-11-18 at site 01. Finding 1: subject 0105 signed ICF version 2 after version 3 was approved." };
 const CLOCK = "Section 6.2: an important deviation is reported to the sponsor within 5 working days after the CRA confirms it.";
-const BASE = { ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_ORIGINALS_ENABLED: "true" };
+const STUDIO = "local-specialist-fixture";
+const BASE = { ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_ORIGINALS_ENABLED: "true", MIRA_STUDIO_TOKEN: STUDIO };
 const use = (name, args) => ({ kind: "tool", name, args });
 const text = (t) => ({ kind: "text", text: t });
 const QUESTION = "Which reporting clock applies to the consent deviation at site 01, and from which event?";
 
-async function conversation(t, vars = { ...BASE, MIRA_THINK_SPECIALIST_ENABLED: "true" }) {
+/** F6: the specialist is effective only under the trusted company-test identity (wrangler.jsonc env.company-test). */
+const TEST_IDENTITY = { MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST" };
+async function conversation(t, vars = { ...BASE, ...TEST_IDENTITY, MIRA_THINK_SPECIALIST_ENABLED: "true" }) {
   const h = await start(vars);
   t.after(() => h.stop());
   const id = `case-${crypto.randomUUID()}`;
@@ -38,7 +41,8 @@ async function conversation(t, vars = { ...BASE, MIRA_THINK_SPECIALIST_ENABLED: 
     const outputs = (i) => calls[i].inputs.body.input.filter((x) => x.type === "function_call_output").map((x) => x.output);
     return { runId: a.thinkRunId, key: `k${n}`, request: r, calls, outputs, tools: (i) => (calls[i].inputs.body.tools ?? []).map((x) => x.name) };
   };
-  return { h, id, turn, org: () => h.post(`/t/org/o-1?m=calls`, { args: [] }) };
+  const status = async () => (await h.worker.fetch("http://t/api/studio/status", { headers: { authorization: `Bearer ${STUDIO}` } })).json();
+  return { h, id, turn, status, org: () => h.post(`/t/org/o-1?m=calls`, { args: [] }) };
 }
 
 test("F2: a revocation during the turn stops the specialist's inference before the provider, and the parent's next step as well", async (t) => {
@@ -160,6 +164,21 @@ test("ADR-84: the child cannot read outside its grant or beyond its read and cal
   assert.equal(second.status, "completed");
   assert.deepEqual(second.evidence, [], "no reading, no evidence");
   assert.equal(await c.h.agent(c.id, "testReaderCalls"), 2);
+});
+
+test("F6: the specialist switch alone admits nothing outside the trusted company-test identity, and status reports the effective state", async (t) => {
+  for (const identity of [{}, { MIRA_ENV: "company-dev" }, { MIRA_ENV: "company-test" }, { MIRA_ENV: "company-dev", MIRA_ENV_INDICATOR: "TEST" }]) {
+    const c = await conversation(t, { ...BASE, ...identity, MIRA_THINK_SPECIALIST_ENABLED: "true" });
+    const r = await c.turn("Which clock applies?", [text("ok")]);
+    assert.ok(!r.tools(0).includes("consultProcedure"), `not offered with ${JSON.stringify(identity)}`);
+    const status = await c.status();
+    assert.equal(status.thinkSpecialistEnabled, false, "effective: off");
+    assert.equal(status.thinkSpecialistConfigured, true, "the switch itself is reported separately");
+    await c.h.stop();
+  }
+  const on = await conversation(t);
+  assert.equal((await on.status()).thinkSpecialistEnabled, true);
+  assert.ok((await on.turn("Which clock applies?", [text("ok")])).tools(0).includes("consultProcedure"));
 });
 
 test("ADR-84: a closed grant ends the consultation, the parent request stays bounded, and the specialist is offered only when enabled", async (t) => {

@@ -2,7 +2,7 @@
 // a file only through a case's records (never by an arbitrary storage key). Nothing here can change the runtime configuration,
 // the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
-import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope, specialistEnabled, specialistConfigured } from "../runtime/think-accounting";
 import { environmentIndicator } from "../runtime/environment";
 import { thinkRoute } from "../runtime/pricing";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -72,6 +72,11 @@ export const studioConfig = (env: Env) => ({
   // Booleans only: whether the OpenAI route has its gateway id and its billing configured: a BYOK alias, or Unified Billing without one (no key is visible here).
   thinkOpenAiRouteConfigured: !!env.AI_GATEWAY_ID && (thinkBilling(env as ThinkGateEnv) === "unified" ? !env.MIRA_THINK_BYOK_ALIAS : thinkBilling(env as ThinkGateEnv) === "byok" && !!env.MIRA_THINK_BYOK_ALIAS),
   thinkBilling: thinkBilling(env as ThinkGateEnv) ?? "invalid",
+  // F6: the procedural specialist. `thinkSpecialistEnabled` is the EFFECTIVE state (switch, trusted company-test identity, and a Think
+  // workspace with originals that can offer it); `thinkSpecialistConfigured` is the switch alone. Booleans only.
+  thinkSpecialistEnabled: specialistEnabled(env) && originalsEnabled(env) && workspaceProfileReady(env)
+    && thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL ?? "", "case-00000000-0000-0000-0000-000000000000") === null,
+  thinkSpecialistConfigured: specialistConfigured(env),
   thinkBudgetUsd: parseBudget(env.MIRA_BUDGET_THINK_USD, 0.1),
   thinkRequestUsd: thinkRequestUsd(env.MIRA_THINK_REQUEST_USD),
   budget: limitsOf(env),
