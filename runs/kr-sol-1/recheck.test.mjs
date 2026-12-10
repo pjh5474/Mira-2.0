@@ -48,7 +48,7 @@ test("trace-check re-check: a recorded script error only; a genuine authorizatio
 function workspace({ probes = true, operatorUsed } = {}) {
   const w = mkdtempSync(join(tmpdir(), "kr-recheck-"));
   for (const d of ["runs/kr-sol-1/registry", "runs/kr-sol-1/index", "runs/kr-sol-1/calibration", "scripts", "evals/knowledge-retrieval", "home/.mira/company-test"]) mkdirSync(join(w, d), { recursive: true });
-  for (const f of ["common.mjs", "index.mjs", "plan.json", "registry/index-plan.json", "calibration/unauthenticated-api.json"]) cpSync(join(repo, "runs/kr-sol-1", f), join(w, "runs/kr-sol-1", f));
+  for (const f of ["common.mjs", "index.mjs", "upload-lib.mjs", "plan.json", "registry/index-plan.json", "calibration/unauthenticated-api.json"]) cpSync(join(repo, "runs/kr-sol-1", f), join(w, "runs/kr-sol-1", f));
   cpSync(join(repo, "scripts/lib"), join(w, "scripts/lib"), { recursive: true });
   cpSync(join(repo, "wrangler.jsonc"), join(w, "wrangler.jsonc"));
   cpSync(join(repo, "evals/knowledge-retrieval/corpus"), join(w, "evals/knowledge-retrieval/corpus"), { recursive: true });
@@ -80,10 +80,10 @@ test("end to end: an unverified first check, one re-check that passes, the first
   assert.deepEqual(r2.recheckOf.inconclusive.map((c) => c.surface), ["rest-search-unauthenticated"]);
   assert.deepEqual(r2.summary, { denied: ["rest-search-unauthenticated", "rest-items-unauthenticated"], "not-issued": ["public-endpoint-instance", "public-endpoint-namespace"], inconclusive: [], exposed: [] },
     "observed denial and not-issued stay distinct");
-  // The receipt now passes the exposure gate (it then needs uploads.json, which this scratch copy does not have).
+  // The receipt now passes the exposure gate (it then needs the complete item list, which this scratch copy does not have).
   const receipt = run(ws, "private", "receipt");
   assert.doesNotMatch(receipt.out, /Readiness needs a passed exposure check/);
-  assert.match(receipt.out, /uploads\.json/);
+  assert.match(receipt.out, /No complete item list/);
   assert.match(run(ws, "private", "exposure", "--confirm", "--recheck").out, /already recorded/, "only one re-check");
   assert.equal(ws.read("queries.json"), null);
   assert.equal(JSON.parse(readFileSync(join(ws.w, "runs/kr-sol-1/index/queries.json"), "utf8")).exposure, 2, "1 in the first run + 1 in the re-check");
