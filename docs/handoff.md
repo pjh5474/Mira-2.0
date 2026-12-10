@@ -2,7 +2,20 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-10, newest): Knowledge RAG implemented locally
+## Resume here (2026-12-10, end of day): kr-sol-1 closed, Knowledge RAG not adopted as default
+
+- **kr-sol-1 completed and assessed.** All 24 scored Sol answers were blind-scored against the key: arm A (metadata discovery) **11.25/12**, arm B (hybrid AI Search) **11.42/12**. There were no material errors and every answer was acceptable. Hybrid retrieval added 14% cost and 10% latency without a material quality gain. Decision: keep Knowledge RAG default-off and re-evaluate only on a corpus where metadata discovery misses documents. [Assessment](experiments/kr-sol-1-execution.md#assessment-and-closure-2026-12-10)
+- **Code change:** `1bba1e5`. Think request and booking counts now apply per conversation; the shared experiment ledger bounds spend only. The old behaviour had stopped a cohort at 10 requests.
+- **Environment:** company-test is Echo `ec254c63`, kr-sol-1 is settled at $0.805638, and the AI Search instance and namespace are deleted. Nothing is pushed; local `develop` is ahead of `origin/develop`.
+- **Development principles** are now in [CLAUDE.md](../CLAUDE.md): velocity first, native first, parallel by default, proportionate testing, autonomy within scope.
+- **Open, deferred:**
+  - one unidentified failure in `scripts/think-rt/workspace.test.mjs`;
+  - inline-only citations for text files read with `read` (Q05, Q11);
+  - the answer gaps common to both arms (Q06 medical-device exclusion, Q07 renumbering).
+
+  [Limitations](limitations.md#kr-sol-1-assessment-limitations-2026-12-10)
+
+## Previous (2026-12-10, morning): Knowledge RAG implemented locally
 
 - **Native Foundation accepted for progression** under [ADR-87](decisions/adr-087-native-foundation-acceptance-and-knowledge-rag-planning.md). The owner accepted the original `0431052` results and the six-turn Sol continuation. The original C1, B1 and A1 answered, and A2 was refused by the conversation ceiling. All failed, stopped and successful evidence is preserved. [nf-live-3 results](experiments/nf-live-3-results.md)
 - **Continuation completed:** all six Sol turns answered and settled for $0.149204. The deployed $4.00 conversation ceiling was verified before turn 1. The cohort ceiling and reservation held at $4.00 and $2.00. Turn 5 read the synthetic DOCX through Original Reader and cited the coordinator’s message. [Arm A results](experiments/nf-live-3-results.md#arm-a-continuation-2026-12-10) · [Recorded deviations](experiments/nf-live-3-arm-a-continuation.md)
