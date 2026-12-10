@@ -147,6 +147,26 @@ test("F3: a compaction call still in flight at the booked request's absolute dea
   assert.equal(await c.h.agent(c.id, "testCompactions"), 0);
 });
 
+test("F4: a nonempty summary stopped by its output-token limit is never published; the turn uses the originals' fallback with the notice, and a later complete summary is", async (t) => {
+  const c = await conversation(t);
+  await needsCompaction(c, "F4");
+  const cut = await c.turn("F4-NEXT", [{ kind: "text", text: "F4-PARTIAL-SUMMARY: the objective is", terminal: "incomplete" }, text("F4-REPLY")]);
+  assert.equal(cut.calls.length, 2, "one summary call (not retried), then the turn");
+  assert.match(cut.input(0), /Summarize the earlier part/);
+  const main = cut.input(1);
+  assert.ok(!main.includes("F4-PARTIAL-SUMMARY"), "the truncated summary never reaches the model");
+  assert.match(main, /Earlier exchanges fell outside the current context window/, "the existing fallback notice");
+  assert.equal(await c.h.agent(c.id, "testCompactions"), 0, "no overlay was stored");
+  const record = await c.record(cut.runId);
+  assert.deepEqual(record.calls.map((call) => call.state), ["usage", "usage"]);
+  assert.equal(record.cost_known, 1, "the truncated call is still metered at its measured usage");
+
+  const next = await c.turn("F4-AFTER", [text("F4-COMPLETE-SUMMARY: objective from turn 1."), text("F4-REPLY-2")]);
+  assert.equal(next.calls.length, 2, "nothing was reused: the next turn summarizes again from the originals");
+  assert.ok(next.input(1).includes("F4-COMPLETE-SUMMARY") && !next.input(1).includes("F4-PARTIAL-SUMMARY"));
+  assert.equal(await c.h.agent(c.id, "testCompactions"), 1, "a complete, metered summary is published");
+});
+
 test("ADR-82 N2: a recorded overlay is used only while every turn it covers is admitted; otherwise the original messages are read by id instead", async (t) => {
   const c = await conversation(t);
   const one = await c.turn("N2V-OBJECTIVE", [text("N2V-REPLY-1")]);

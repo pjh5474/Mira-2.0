@@ -115,10 +115,17 @@ async function compactHistory(a: { session: ContextSession; sql: SqlStorage; run
   const chronological = [...a.older].reverse();
   const source = chronological.flatMap((item) => item.messages).map((m) => `${m.role === "user" ? "USER" : "MIRA"}: ${messageText(m)}`).join("\n\n");
   if (source.length > a.maxInputTokens) throw new Error("history to compact exceeds the summary input share");
+  const callsBefore = a.sql.exec<{ n: number }>("SELECT COUNT(*) n FROM think_call WHERE run_id = ?", a.runId).one().n;
   const result = streamText({ model: a.model, system: COMPACTION_INSTRUCTIONS, prompt: source, maxOutputTokens: Math.min(COMPACTION_OUTPUT_TOKENS, a.maxOutputTokens),
     maxRetries: 0, providerOptions: a.providerOptions as never, abortSignal: a.signal });
   const summary = (await result.text).trim();
   if (!summary) throw new Error("empty summary");
+  // F4: only a summary that finished normally and whose usage is established may replace originals. A summary stopped by its output
+  // limit, cancelled, failed or without terminal usage is never published; the caller falls back to the originals with the notice.
+  if (await result.finishReason !== "stop") throw new Error("the summary did not finish normally");
+  const calls = a.sql.exec<{ state: string; finish: string | null }>("SELECT state, finish FROM think_call WHERE run_id = ? ORDER BY n", a.runId).toArray();
+  const call = calls[callsBefore];
+  if (calls.length !== callsBefore + 1 || call?.state !== "usage" || call.finish !== "completed") throw new Error("the summary invocation has no established, completed usage");
   const runs = [...new Set(chronological.flatMap((item) => item.runs))];
   const ids = chronological.flatMap((item) => item.ids);
   const from = ids[0];
