@@ -1,0 +1,17 @@
+{
+  "commit": "1bba1e5652f15dd9776854a97575aa7af733f68b",
+  "recordedAt": "2026-12-10T12:14:39.871Z",
+  "supersedes": {
+    "file": "candidate.json",
+    "commit": "189b4632f4ea9eaf35bc5230cc0d776d4e8db1c7"
+  },
+  "change": "src/agents/project-agent.ts: the experiment reservation no longer carries per-conversation request and booking counts",
+  "trees": {
+    "src": "7def6a91df5fa6cfbe8fde827857ba8a0f1d7c66",
+    "wrangler.jsonc": "23b674cf000eedb817e0c69a8cc77daab55f5db2",
+    "package.json": "24defc07a8e754bcd2c02e53c4a5f26d5676b631",
+    "package-lock.json": "19d968ec0c270077601d8fdb0c738312bd69117d",
+    "scripts/mode.mjs": "14a739f61e6bc67d6abc704044a334f41f0bb6a3",
+    "scripts/lib": "2b045d3b290d3dff8a91ec6350897d70f3fde84b"
+  }
+}
