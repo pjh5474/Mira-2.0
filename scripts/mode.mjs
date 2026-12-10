@@ -29,7 +29,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { accountingRuns, classifyTarget, emergencyEcho, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
+import { accountingRuns, classifyTarget, emergencyEcho, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
 const [cmd, ...flags] = process.argv.slice(2);
 const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
@@ -229,10 +229,10 @@ else if (cmd === "live") {
 } else if (PRODUCT_MODES.includes(cmd)) {
   if (cmd !== "product-echo" && !flags.includes("--confirm") && !DRY) { console.log(`This enables ${cmd === "product-pilot" ? "continuous Think (billed, monthly pilot envelope) AND the PAID Claude Writer" : cmd === "product-live" ? "Think (billed) AND the PAID Claude Writer" : "Think (billed) with a simulated Writer"} for product conversations. Each needs separate owner authorization. Re-run with --confirm. Restore with: node scripts/mode.mjs product-echo`); process.exit(1); }
   const opt = (n) => { const k = process.argv.indexOf(n); return k >= 0 ? process.argv[k + 1] ?? "" : undefined; };
-  const unnamed = modelProblems(T, cmd, flags); // before the preset is built, so no preset default is even considered
+  const unnamed = [...modelProblems(T, cmd, flags), ...evaluationFlagProblems(T, cmd, flags)]; // before the preset is built, so no preset default is even considered
   if (unnamed.length) { console.error(unnamed.join("; ")); process.exit(1); }
   let vars;
-  try { vars = modeVars(cmd, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), unifiedBilling: flags.includes("--unified-billing"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd"), writerMaxTurns: opt("--writer-max-turns") }); } catch (e) { console.error(e.message); process.exit(1); }
+  try { vars = modeVars(cmd, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), unifiedBilling: flags.includes("--unified-billing"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd"), writerMaxTurns: opt("--writer-max-turns"), specialist: flags.includes("--specialist") }); } catch (e) { console.error(e.message); process.exit(1); }
   const issues = productConfigIssues(cmd, vars);
   if (issues.length) { console.error("configuration contract failed:\n  " + issues.join("\n  ")); process.exit(1); }
   const state = await preflight();
@@ -241,7 +241,11 @@ else if (cmd === "live") {
   if (LIVE_MODES.has(cmd) && current.modelCredentialsConfigured !== true) { console.error("the paid Writer's model credentials are not configured; nothing deployed"); process.exit(1); }
   const open = await activeRuns(current, state);
   if (open.active.length) { console.error(`open accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
-  if (freshEnvelopeRequired(cmd) && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
+  if (flags.includes("--continue-experiment")) {
+    // Evaluation-only (company-test, product-think): a later arm of the same cohort, under the same experiment cap. Only a quiescent envelope.
+    const env = openRuns(await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true), `experiment ${vars.MIRA_THINK_EXPERIMENT_ID}`);
+    if (env.active.length || env.unreconciled.length) { console.error(`the experiment is not quiescent:\n  ${[...env.active, ...env.unreconciled].join("\n  ")}`); process.exit(1); }
+  } else if (freshEnvelopeRequired(cmd) && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
   if (cmd === "product-pilot") {
     // The month's pilot envelope may already hold runs (release redeploys): none may be open, and none may carry unknown spend, because an
     // unreconciled row in the shared envelope refuses every new Think reservation until an operator reconciles it.
@@ -249,6 +253,7 @@ else if (cmd === "live") {
     if (env.active.length || env.unreconciled.length) { console.error(`the pilot envelope is not quiescent:\n  ${[...env.active, ...env.unreconciled].join("\n  ")}`); process.exit(1); }
   }
   if (cmd !== "product-echo") secretCheck(cmd);
+  console.log(`specialist (MIRA_THINK_SPECIALIST_ENABLED): ${vars.MIRA_THINK_SPECIALIST_ENABLED === "true" ? "ENABLED (evaluation arm)" : "disabled"}`);
   const version = deploy(vars, !LIVE_MODES.has(cmd));
   await verify(cmd, { version, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
     writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD });

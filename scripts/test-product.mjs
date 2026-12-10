@@ -2279,6 +2279,25 @@ await test("Continuous pilot preset: monthly envelope, owner cap, reuse across r
   // Reuse across release deploys: only the pilot preset skips the fresh-id rule.
   assert.equal(freshEnvelopeRequired("product-pilot"), false); assert.equal(freshEnvelopeRequired("product-echo"), false);
   assert.equal(freshEnvelopeRequired("product-live"), true); assert.equal(freshEnvelopeRequired("product-think"), true);
+  // ADR-84 specialist: off unless product-think names it; every other product preset disables it; evaluation flags only on company-test.
+  const { evaluationFlagProblems } = await import("./lib/mode-vars.mjs");
+  const th = { experimentId: "nf-live-1", capUsd: "0.30", byokAlias: "default" };
+  assert.equal(modeVars("product-think", th).MIRA_THINK_SPECIALIST_ENABLED, "false");
+  assert.equal(modeVars("product-think", { ...th, specialist: true }).MIRA_THINK_SPECIALIST_ENABLED, "true");
+  assert.deepEqual(productConfigIssues("product-think", modeVars("product-think", { ...th, specialist: true })), []);
+  assert.equal(modeVars("product-echo").MIRA_THINK_SPECIALIST_ENABLED, "false");
+  assert.equal(v.MIRA_THINK_SPECIALIST_ENABLED, "false"); assert.equal(live.MIRA_THINK_SPECIALIST_ENABLED, "false");
+  assert.throws(() => modeVars("product-live", { ...opts, experimentId: "wren-eval-2", capUsd: "4.00", specialist: true }), /--specialist/);
+  assert.throws(() => modeVars("product-echo", { specialist: true }), /--specialist/);
+  assert.ok(productConfigIssues("product-echo", { ...modeVars("product-echo"), MIRA_THINK_SPECIALIST_ENABLED: "true" }).some((x) => /SPECIALIST/.test(x)));
+  assert.ok(productConfigIssues("product-live", { ...live, MIRA_THINK_SPECIALIST_ENABLED: "true" }).some((x) => /SPECIALIST/.test(x)));
+  assert.deepEqual(evaluationFlagProblems(TARGETS["company-test"], "product-think", ["--specialist", "--continue-experiment"]), []);
+  assert.deepEqual(evaluationFlagProblems(TARGETS["company-dev"], "product-think", []), []);
+  for (const [env, cmd] of [["company-dev", "product-think"], ["company-test", "product-live"], ["company-test", "product-echo"], ["company-test", "product-pilot"]]) {
+    assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--specialist"]).length, 1, `${env} ${cmd}`);
+    assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--continue-experiment"]).length, 1, `${env} ${cmd}`);
+  }
+  for (const t of Object.values(TARGETS).filter((x) => x.env !== "company-test")) assert.equal(evaluationFlagProblems(t, "product-think", ["--specialist"]).length, 1, t.env);
   // Secrets, model naming and the paid Writer apply as for product-live.
   assert.deepEqual(missingSecrets("product-pilot", [{ name: "AI_GATEWAY_ID" }]), ["Worker secret CLOUDFLARE_ACCOUNT_ID is not set", "Worker secret AI_GATEWAY_TOKEN is not set"]);
   assert.match(modelProblems(TARGETS["company-dev"], "product-pilot", [])[0], /model named explicitly/);

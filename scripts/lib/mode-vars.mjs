@@ -25,11 +25,20 @@ export const PILOT_ENVELOPE = /^pilot-\d{4}-(0[1-9]|1[0-2])$/;
 export const PILOT_CAP_MAX_USD = 200;
 /** Experiment presets need an envelope id that has never been used; a pilot envelope is deliberately reused across release deploys. */
 export const freshEnvelopeRequired = (mode) => mode !== "product-echo" && mode !== "product-pilot";
+/** Evaluation-only flags (--specialist, --continue-experiment): product-think on company-test only, never Production or company-dev. */
+export function evaluationFlagProblems(t, cmd, flags) {
+  const used = ["--specialist", "--continue-experiment"].filter((f) => flags.includes(f));
+  if (!used.length) return [];
+  return cmd === "product-think" && t.env === "company-test" ? [] : [`${used.join(" and ")} ${used.length > 1 ? "apply" : "applies"} only to product-think on --env company-test`];
+}
 
 export function modeVars(mode, opts = {}) {
   // The legacy modes leave MIRA_EXECUTION_POLICY unset (legacy) exactly as before; the product presets always name it.
   // PF-11: every product preset disables template (snapshot) seeding explicitly; the deployed status is checked for it after the deploy.
-  if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false" };
+  // The ADR-84 specialist is evaluation-only: product-think may enable it (--specialist, company-test only, checked in mode.mjs); every other
+  // product preset names it "false", so restoring product-echo always disables it.
+  if (opts.specialist && PRODUCT_MODES.includes(mode) && mode !== "product-think") throw new Error("--specialist applies only to product-think");
+  if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: "false" };
   if (mode === "product-pilot") {
     if (!PILOT_ENVELOPE.test(opts.experimentId ?? "")) throw new Error("product-pilot needs --experiment pilot-YYYY-MM (the month's pilot envelope)");
     const primary = PRIMARY_MODELS[opts.model ?? LUNA_MODEL];
@@ -43,7 +52,7 @@ export function modeVars(mode, opts = {}) {
     // The Think preset of the product workflow: workspace with the original reader and the proposal tool, always together.
     const think = modeVars("think", { ...opts, workspace: true, originals: true, documentProduction: true, timeline: false });
     if (mode === "product-think") {
-      const vars = { ...think, MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false" };
+      const vars = { ...think, MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: String(opts.specialist === true) };
       if (opts.writerCaseUsd === undefined) return vars;
       const caseUsd = Number(opts.writerCaseUsd);
       if (!(caseUsd > 0 && caseUsd <= 20)) throw new Error("product-think needs --writer-case-usd > 0 and at most 20 when specified");
@@ -54,7 +63,7 @@ export function modeVars(mode, opts = {}) {
     // --writer-max-turns: an owner-authorized turn cap for one experiment (e.g. DOCX quality V2-B: 60); default 30, an integer 1-60 otherwise.
     const turns = opts.writerMaxTurns === undefined ? 30 : Number(opts.writerMaxTurns);
     if (!(Number.isInteger(turns) && turns >= 1 && turns <= 60)) throw new Error("product-live --writer-max-turns must be an integer from 1 to 60");
-    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_MAX_TURNS: String(turns), MIRA_TOOL_PROFILE: "lean",
+    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: "false", MIRA_MAX_TURNS: String(turns), MIRA_TOOL_PROFILE: "lean",
       MIRA_BUDGET_RUN_USD: String(runUsd), MIRA_BUDGET_TASK_USD: String(caseUsd) };
   }
   if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" };
@@ -109,6 +118,8 @@ export function productConfigIssues(mode, v) {
   const is = (k, want) => { if (v[k] !== want) out.push(`${k} is ${v[k] ?? "unset"}, expected ${want}`); };
   if (!PRODUCT_MODES.includes(mode)) return [`${mode} is not a product mode`];
   is("MIRA_SEED_SETUP", "false");
+  if (mode === "product-think") { if (!["true", "false"].includes(v.MIRA_THINK_SPECIALIST_ENABLED)) out.push(`MIRA_THINK_SPECIALIST_ENABLED is ${v.MIRA_THINK_SPECIALIST_ENABLED ?? "unset"}, expected true or false`); }
+  else is("MIRA_THINK_SPECIALIST_ENABLED", "false");
   if (mode === "product-echo") {
     is("MIRA_RUNTIME", "echo"); is("MIRA_PAID_EXECUTION", "false"); is("MIRA_THINK_ENABLED", "false"); is("MIRA_EXECUTION_POLICY", "legacy");
     for (const k of ["MIRA_THINK_WORKSPACE_ENABLED", "MIRA_THINK_ORIGINALS_ENABLED", "MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED", "MIRA_THINK_TIMELINE_ENABLED"]) is(k, "false");
