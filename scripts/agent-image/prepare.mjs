@@ -1,10 +1,10 @@
 // Builds the docker context for the prebuilt agent images (owner decision 2026-12-03) from the code itself, so the image and the runtime
 // setup share one source: package lists from src/runtime/setup.ts, task Skills from src/tasks/skills.ts, the daemon from the pinned SDK.
 //   node --import ./scripts/shim/register.mjs scripts/agent-image/prepare.mjs [outDir]     (npm run image:prepare)
-// Writes only: daemon.mjs, apt.txt, pip.txt, skills/<role>/<id>/SKILL.md, manifest-<role>.json. No credentials, no case data.
+// Writes only: daemon.mjs, apt.txt, pip.txt, xlsx-skill-fix.py, skills/<role>/<id>/SKILL.md, manifest-<role>.json. No credentials, no case data.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { APT, CLAUDE_CODE_VERSION, DOCUMENT_SKILLS_COMMIT, DOCX_NPM, PIP } from "../../src/runtime/setup.ts";
+import { APT, CLAUDE_CODE_VERSION, DOCUMENT_SKILLS_COMMIT, DOCX_NPM, PIP, XLSX_SKILL_FIX } from "../../src/runtime/setup.ts";
 import { skillsDigest, taskSkillsFor } from "../../src/runtime/agent-image.ts";
 
 const out = process.argv[2] ?? "runs/agent-image/context";
@@ -22,6 +22,7 @@ mkdirSync(out, { recursive: true });
 writeFileSync(`${out}/daemon.mjs`, daemon);
 writeFileSync(`${out}/apt.txt`, APT.join("\n") + "\n");
 writeFileSync(`${out}/pip.txt`, PIP.join("\n") + "\n");
+writeFileSync(`${out}/xlsx-skill-fix.py`, XLSX_SKILL_FIX);
 const summary = { sdk: sdkVersion, daemonVersion, daemonSha256: createHash("sha256").update(daemon).digest("hex"), claudeCode: CLAUDE_CODE_VERSION, docxNpm: DOCX_NPM,
   documentSkillsCommit: DOCUMENT_SKILLS_COMMIT, roles: {} };
 for (const role of ["writer", "judge"]) {

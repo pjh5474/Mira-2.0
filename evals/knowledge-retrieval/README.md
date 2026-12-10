@@ -4,11 +4,11 @@ This folder prepares the comparison in the [knowledge retrieval investigation](.
 
 The evaluation compares three arms:
 
-- **Arm A:** today's metadata discovery.
+- **Arm A:** today's metadata discovery plus the original Reader.
 - **Arm B:** native Cloudflare AI Search with document-level indexing, search only.
-- **Arm C:** AI Search, then verification of each hit by the original Reader. Citations come from Reader text only.
+- **Arm C:** AI Search plus the original Reader: hits are pointers, verified by the Reader before any citation.
 
-No arm has run against Cloudflare: Arm A runs offline. Arms B and C need a separately bounded approval.
+A and C are compared with the same model, evidence scope and Reader allowance per question; only the search tool differs. Stage order, budgets and how they are enforced are in the [investigation §8](../../docs/research/knowledge-retrieval-and-markdown-conversion.md#8-recommended-minimal-increments). Nothing has run against Cloudflare yet.
 
 ## Layout
 
@@ -57,7 +57,7 @@ node scripts/knowledge-retrieval-score.mjs score runs/<arm>.json                
 - **Efficiency:** Reader reads, queries, latency and cost per question.
 - **Coverage:** documents not indexed are listed per run. Absence from retrieval is not evidence that a requirement is absent.
 
-**Arm A baseline**, offline, using the question's first 8 words as the query. In a live turn Think chooses the query, so a live arm A can do better.
+**Metadata-discovery component of arm A**, offline, using the question's first 8 words as the query. In a live turn Think chooses the query and then reads with the Reader, so the full arm A can do much better.
 
 | Metric | Value |
 | --- | --- |
@@ -69,4 +69,4 @@ node scripts/knowledge-retrieval-score.mjs score runs/<arm>.json                
 | Passage recall | 0 (metadata returns no passages) |
 | Cost | $0 |
 
-These numbers measure discovery by metadata only. They say nothing about clinical correctness.
+These numbers measure document discovery by metadata only. A passage recall of 0 is by construction and is **not** evidence that retrieval improves the system; only the agentic A-versus-C comparison can show that. They say nothing about clinical correctness.

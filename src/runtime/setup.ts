@@ -43,6 +43,28 @@ export function setupFor(role: "writer" | "judge" | "revision"): readonly SetupS
   return DOCUMENT_SETUP.filter((s) => { const m = /^install task Skill (.+)$/.exec(s.name); return !m || JUDGE_TASK_SKILLS.includes(m[1]!); });
 }
 
+/** Mira's correction of the pinned upstream xlsx Skill (owner-approved 2026-12-10): the image has openpyxl and LibreOffice but not
+ * pandas or markitdown, which the upstream text says are preinstalled. Applied as the agent user right after the Skills are copied, on both
+ * routes (setup step "skills" and agent.Dockerfile via scripts/agent-image/prepare.mjs); it fails if the upstream text is not found. */
+export const XLSX_SKILL_FIX = `import pathlib, sys
+p = pathlib.Path.home() / ".claude/skills/xlsx/SKILL.md"
+s = p.read_text(encoding="utf-8")
+for old, new in [
+    ("| **Bulk data** in or out | \`pandas\` (\`read_excel\`, \`to_excel\`) |",
+     "| **Bulk data** in or out | \`openpyxl\` (\`iter_rows(values_only=True)\`, \`ws.append\`) |"),
+    ("| **Quick look** at a sheet | \`markitdown file.xlsx\` — \`## SheetName\` per sheet; reads \`.xlsm\` too. No cell coordinates, so don't plan edits from it |",
+     "| **Quick look** at a sheet | a short \`openpyxl\` script printing each sheet's \`dimensions\` and first rows, with cell coordinates |"),
+    ("> \`openpyxl\`, \`pandas\`, and \`markitdown\` are preinstalled — do not run \`pip install\` first; write the script and import directly. Only if an import fails (or the \`markitdown\` command is missing): \`pip install\` the missing package.",
+     "> In this environment \`openpyxl\` and LibreOffice are preinstalled; \`pandas\` and \`markitdown\` are **not** installed. Do not run \`pip install\`: use \`openpyxl\` to read and write, and LibreOffice (\`scripts/recalc.py\`) to recalculate."),
+    ("\`openpyxl\`, \`pandas\`, \`markitdown\` (pip, preinstalled — install only if an import fails or the command is missing)",
+     "\`openpyxl\` (preinstalled; \`pandas\` and \`markitdown\` are not installed in this environment — do not install them)"),
+]:
+    if s.count(old) != 1:
+        sys.exit("xlsx Skill correction: upstream text not found: " + old[:60])
+    s = s.replace(old, new)
+p.write_text(s, encoding="utf-8")
+`;
+
 export const DOCUMENT_SETUP: readonly SetupStep[] = [
   {
     name: "apt: python, LibreOffice, poppler, pandoc, qpdf, Korean fonts",
@@ -70,7 +92,8 @@ export const DOCUMENT_SETUP: readonly SetupStep[] = [
       "-c",
       `${TIMES}; ` + timed("skills", "set -e; d=$(mktemp -d); git clone --quiet https://github.com/anthropics/skills \"$d/s\"; " +
         `git -C "$d/s" checkout --quiet ${DOCUMENT_SKILLS_COMMIT}; mkdir -p ~/.claude/skills; ` +
-        'for s in docx pdf xlsx; do cp -r "$d/s/skills/$s" ~/.claude/skills/; done; rm -rf "$d"')
+        'for s in docx pdf xlsx; do cp -r "$d/s/skills/$s" ~/.claude/skills/; done; rm -rf "$d"; ' +
+        `printf %s '${b64(XLSX_SKILL_FIX)}' | base64 -d | python3 -I -`)
     ]
   },
   // Task Skills are baked into the agent home (user-level ~/.claude/skills) so they exist before the CLI starts and are

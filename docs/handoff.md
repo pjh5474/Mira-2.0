@@ -23,7 +23,13 @@ The following are on local `develop` and have not been pushed:
   - The xlsx Skill's claim that pandas and markitdown are installed is confirmed wrong.
   - The AI Search corrections are recorded. No compatibility-date change is needed.
 
-**Next:** the owner's checkpoint review, then the bounded retrieval run (if approved), then the live evaluation once the credential and environment prerequisites are resolved. No push, paid call, Cloudflare call, deployment, Production change or dependency installation was made.
+**Owner acceptance (2026-12-10):** G3–G5 and the retrieval preparation are accepted. The ceilings of $0.05 (conversion), $0.10 (AI Search) and $0.30 (live evaluation) are accepted in principle. The xlsx Skill correction is approved and implemented in the build (`XLSX_SKILL_FIX`, effective at the next image build). The tracked bearers and profile are untracked locally in `7af6810`.
+
+**Next: the owner's actions in the [credential and environment checklist](research/mira-dev-credential-remediation.md).** P1 and P2 block all live evaluation. Then:
+- the separately authorized `company-test` deployment;
+- the bounded retrieval runs;
+- the live evaluation;
+- push approval (outgoing range `1cb5136..develop`). No push, paid call, Cloudflare call, deployment, Production change or dependency installation was made.
 
 ## Earlier start here (2026-12-10): native foundation N1–N3 and Slice 4 implemented locally
 

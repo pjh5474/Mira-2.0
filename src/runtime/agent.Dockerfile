@@ -11,7 +11,7 @@ ARG CLAUDE_CODE_VERSION=2.1.289
 ARG DOCX_NPM=9.16.1
 ARG DOCUMENT_SKILLS_COMMIT=e4bb5d960d87126ff3b3a8af1a104b7db67560ba
 ENV DEBIAN_FRONTEND=noninteractive
-COPY apt.txt pip.txt /opt/mira-build/
+COPY apt.txt pip.txt xlsx-skill-fix.py /opt/mira-build/
 # System packages (setup step "apt") plus what the managed base provides: curl/xz for Node, git (SDK base step).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl xz-utils $(cat /opt/mira-build/apt.txt) \
@@ -31,7 +31,8 @@ RUN useradd --create-home --uid 10001 --shell /bin/sh agent \
     && mkdir -p /workspace /opt/harness && chown 10001:10001 /workspace \
     && su agent -s /bin/sh -c 'set -e; d=$(mktemp -d); git clone --quiet https://github.com/anthropics/skills "$d/s"; \
          git -C "$d/s" checkout --quiet '"${DOCUMENT_SKILLS_COMMIT}"'; mkdir -p ~/.claude/skills; \
-         for s in docx pdf xlsx; do cp -r "$d/s/skills/$s" ~/.claude/skills/; done; rm -rf "$d"'
+         for s in docx pdf xlsx; do cp -r "$d/s/skills/$s" ~/.claude/skills/; done; rm -rf "$d"; \
+         python3 -I /opt/mira-build/xlsx-skill-fix.py'
 # Build-time toolchain probe: a missing package, font, library or Skill fails the build, not a deployed run.
 RUN python3 -I -c "import docx, lxml, openpyxl, fitz, PIL, pypdf, pdfplumber, defusedxml, pdf2image" \
     && soffice --version && pdftoppm -v && pandoc --version >/dev/null && qpdf --version >/dev/null \

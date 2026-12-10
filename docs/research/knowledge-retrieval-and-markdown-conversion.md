@@ -111,13 +111,53 @@ A retrieved chunk is **a pointer, not evidence**. The smallest reliable link fro
    - `toMarkdown` over the 16 convertible corpus files without images: the TXT files need no conversion.
    - Score landmark fidelity (`verify` against the Markdown) and compare with the Reader's reading at the same locations.
    - Documents are "free for most format conversions"; ceiling **$0.05**.
-3. **Bounded AI Search trial (needs approval):**
-   - **Setup:** one instance in a dedicated non-Production namespace, built-in storage, **document-level indexing only**. Public endpoint and default domain off. OCR off; a separate OCR instance only if a scanned fixture is added.
-   - **Arm B:** the 14 questions with `search()`, hybrid, then with reranking: about 28 queries.
-   - **Arm C:** each top hit is mapped to its document and opened with the Reader locally against the same files; citations come from the Reader text only.
+3. **Bounded AI Search trial (accepted in principle, $0.10; runs after its own prerequisites):** a model-free retrieval stage.
+   - **Setup:** one instance in a dedicated non-Production namespace, built-in storage (no sync source), **document-level indexing only**. Public endpoint, default domain and OCR off.
+   - **Arm B:** the 14 questions with `search()`, hybrid, then with reranking: 28 queries, scripted, no retries.
+   - **Reader check of B:** each top hit's page or block is read with the original Reader, locally, against the same files. This measures whether a hit points at the landmark, with no model involved.
    - **Scoring and cleanup:** score with `knowledge-retrieval-score.mjs`, record oversized, failed or unindexed items, then delete the instance.
-   - **Cost:** about 30K ingestion tokens and 28 queries, within the included allowance (about $0). Ceiling **$0.10**, with no change to existing configuration.
-4. **Decision point:** adopt only if retrieval materially improves location of requirements over metadata discovery and the Reader confirms the located passages.
+4. **Agentic comparison of A and C (needs its own approval and model budget):** the system-level question.
+   - **Arm A:** today's discovery (`findDocuments`) plus the original Reader.
+   - **Arm C:** the same, plus AI Search hits as pointers, verified by the Reader before any citation.
+   - **Held equal:** the same Think model and profile, the same registered corpus and evidence scope, the same questions, and the same **Reader allowance per question** (for example 4 selections). Only the search tool differs.
+   - **Measured:**
+     - required evidence actually read;
+     - applicable version;
+     - conditions covered;
+     - citation accuracy (ADR-85 references);
+     - Reader calls, latency and cost.
+   - **Not evidence of improvement:** arm A's offline metadata baseline has passage recall 0 by construction, because metadata returns documents, not passages. That shows nothing about the system; only the agentic A-versus-C comparison does.
+   - **What it needs:**
+     - the small `searchKnowledge` adapter (below) behind a disabled flag;
+     - about 14 × 2 turns × ~3 Luna calls ≈ $0.25, or ≈ $0.10 for a 6-question subset.
+   - **Gate:** run it only if stage 3 shows that B locates required passages materially better than metadata.
+
+**Budget enforcement for stages 2 and 3 (checked 2026-12-10 against Cloudflare documentation).**
+- **No platform cap exists for these services.**
+  - Cloudflare spending limits cover only Workers and Durable Objects.
+  - AI Gateway spend limits cover model requests routed through a gateway. They cover neither `toMarkdown` nor AI Search ingestion or queries.
+  - Budget alerts only send email, are computed daily, and arrive the day after the threshold.
+- **The ceilings are therefore enforced by bounding units.** The runner scripts must:
+  - submit only the manifest's files;
+  - convert each file once, with no image files and no retries;
+  - make exactly the scripted 28 queries;
+  - use no sync source (no recurring ingestion);
+  - delete the instance at the end and confirm the deletion.
+- **Worst case even if the account's included allowance were already used:**
+
+  | Stage | Units | Cost |
+  | --- | --- | --- |
+  | AI Search ingestion | ~60K tokens × $0.75/M | ~$0.05 |
+  | AI Search queries | 28 × $0.75/1,000 | ~$0.02 |
+  | `toMarkdown` | 16 document files, no images | $0 (documented as free for document formats) |
+
+  AI Search totals about $0.07, under its $0.10 ceiling.
+- **Before running:**
+  - the owner confirms in **Billing → Billable Usage** that the month's AI Search usage leaves the included allowance (5M ingestion tokens, 1,000 hybrid queries) largely unused;
+  - set a budget alert as a backstop.
+- **Stop rule:** the runner stops at the first unexpected error or unexpected item count, and deletes the instance.
+
+5. **Decision point:** adopt only if retrieval materially improves location of requirements over metadata discovery and the Reader confirms the located passages.
 
 **Adapter shape (if adopted).**
 - One function module, `product/knowledge-search.ts`: `searchKnowledge(scope, query, limits) → [{ versionId, location?, snippet, score }]`.

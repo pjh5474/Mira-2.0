@@ -111,7 +111,7 @@ Method: a load, append-one-row and save round trip inside the local Writer image
 
 **Sources of the remaining uncertainty.** Excel-authored workbooks were not available offline. The probe shows what to verify, not that every workbook survives.
 
-**Skill discrepancy: confirmed.** In the image, `pandas` and `markitdown` are not importable and the `markitdown` command is missing. The xlsx Skill says they are preinstalled and tells the agent not to install them. Correct the Skill to the image (openpyxl and LibreOffice), or add the packages to the image as a reviewed dependency change. Correcting the Skill is the smaller step.
+**Skill discrepancy: confirmed.** In the image, `pandas` and `markitdown` are not importable and the `markitdown` command is missing. The xlsx Skill says they are preinstalled and tells the agent not to install them. Corrected (owner-approved): Mira's build step rewrites the four statements to say that openpyxl and LibreOffice are installed and that pandas and markitdown are not, and must not be installed. The vendored reference copy in `skills/document/xlsx/` stays byte-identical to upstream.
 
 **CRA workflows.** Protocol Deviation Logs, Issue and Action Logs, Enrollment and Screening Logs, site trackers, payment trackers and monitoring schedules are all **append or update rows in an existing controlled workbook**. That is exactly the missing path.
 
@@ -185,7 +185,7 @@ Reuse the persistent evidence reference (`ev-NNNN` on the `think_reader` row: ve
 | 6 | PDF table structure and Markdown representation | **Adopt available capability** (`toMarkdown`) as a complement for tagged and text PDFs, per E2 | E2 positive for the tested PDF; keep the Reader for locations |
 | 7 | HWPX read-only Reader mode | **Implement missing capability**, small | Korean IRB forms; no dependency needed |
 | 8 | HWP 5 binary reading; HWP/HWPX rendering, creation and editing | **Evaluate later** / **Deferred** | License and fidelity risk; no verification path yet; a real need for Korean institutional forms |
-| 9 | Xlsx Skill says pandas and markitdown are preinstalled, but the image lacks them | **Fix existing** (confirmed offline 2026-12-10) | The Writer may attempt `pip install` at run time; correct the Skill text |
+| 9 | Xlsx Skill says pandas and markitdown are preinstalled, but the image lacks them | **Fixed in the build** (owner-approved 2026-12-10) | `XLSX_SKILL_FIX` in `setup.ts` corrects the pinned upstream Skill after it is copied, on both install routes; verified offline against the upstream text in the local Writer image. Effective at the next authorized image build. No dependency added |
 | 10 | DOC/XLS conversion representation, EML/MSG, images, PPTX reading | **Evaluate later** | No confirmed workflow yet |
 
 ## 10. Minimum increments
