@@ -1,0 +1,13 @@
+{
+  "experiment": "kr-sol-1",
+  "recordedAt": "2026-12-10T10:05:10.285Z",
+  "commit": "4de7992d77968816f74b5786993388da90ae4811",
+  "trees": {
+    "src": "13184d600791e951c45f94345211d175a192a356",
+    "wrangler.jsonc": "23b674cf000eedb817e0c69a8cc77daab55f5db2",
+    "package.json": "24defc07a8e754bcd2c02e53c4a5f26d5676b631",
+    "package-lock.json": "19d968ec0c270077601d8fdb0c738312bd69117d",
+    "scripts/mode.mjs": "66a4d776ec8f54b1ca2fa484e8023d97236fc689",
+    "scripts/lib": "52a5d123005cc22a286099f0a1a3ab4c3bb7cd00"
+  }
+}
