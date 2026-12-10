@@ -359,7 +359,7 @@ test("ADR-81 N1: Product history is read from the native session: early clarific
   assert.equal((await r.h.calls()).length, before, "a revoked conversation reaches no provider, so no earlier text is replayed");
 });
 
-test("ADR-81 N1: older replies get Think's native read-time truncation, and exchanges beyond the input share are dropped whole with a notice", async (t) => {
+test("ADR-81 N1: older replies get Think's native read-time truncation, and when compaction fails, exchanges beyond the input share are dropped whole with a notice", async (t) => {
   const c = await conversation(t);
   const big = `N1-BIG-START ${"x".repeat(12_000)} N1-BIG-END`;
   await c.turn("N1-B1", [{ kind: "text", text: big }]);
@@ -369,10 +369,14 @@ test("ADR-81 N1: older replies get Think's native read-time truncation, and exch
   assert.ok(seventh.includes("N1-BIG-START") && !seventh.includes("N1-BIG-END") && /\[truncated \d+ chars\]/.test(seventh), "native truncation of an older long reply");
   const huge = (n) => `N1-HUGE-${n} ${"y".repeat(15_000)}`;
   await c.turn("N1-B8", [{ kind: "text", text: huge(8) }]);
-  await c.turn("N1-B9", [{ kind: "text", text: huge(9) }]);
-  const tenth = JSON.stringify((await c.turn("N1-B10", [{ kind: "text", text: "ok 10" }])).calls[0].inputs.body.input);
-  assert.ok(tenth.includes("N1-HUGE-9") && tenth.includes("N1-B9"));
-  assert.ok(!tenth.includes("N1-BIG-START") && !tenth.includes("N1-B1\\n") && !tenth.includes("N1-B1\""), "the oldest exchange no longer fits the share");
+  // The standard Luna profile allows 16,000 characters of history (25% of 32,000 tokens at two characters each). At the ninth turn the
+  // admitted history no longer fits. ADR-82 compacts it with one metered call; an empty summary fails that compaction, which is not
+  // retried, and the turn falls back to dropping whole exchanges with the notice.
+  const last = await c.turn("N1-B9", [{ kind: "text", text: "" }, { kind: "text", text: "ok 9" }]);
+  assert.equal(last.calls.length, 2, "one summary call (not retried), then the turn");
+  const tenth = JSON.stringify(last.calls[1].inputs.body.input);
+  assert.ok(tenth.includes("N1-HUGE-8") && tenth.includes("N1-B8"));
+  assert.ok(!tenth.includes("N1-BIG-START") && !tenth.includes("N1-B1\n") && !tenth.includes("N1-B1\""), "the oldest exchange no longer fits the share");
   assert.match(tenth, /Earlier exchanges fell outside the current context window/);
 });
 

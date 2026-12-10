@@ -89,5 +89,7 @@ One file per ADR (moved unchanged from the single `docs/decisions.md` on 2026-12
 | 79 | [Pre-approval clarification in Product Think](adr-079-pre-approval-clarification-continuity.md) |
 | 80 | [Controlled-template verifier applicability](adr-080-controlled-template-verification-applicability.md) |
 | 81 | [Native Product conversation history (N1)](adr-081-native-product-conversation-history.md) |
+| 82 | [Native compaction and conversation search (N2)](adr-082-native-compaction-and-conversation-search.md) |
+| 83 | [Conversation-scoped working memory (N3)](adr-083-conversation-working-memory.md) |
 
 Early evidence logs and gate results (2026-11-26/27, not ADRs): [early-evidence-2026-11-26-27.md](early-evidence-2026-11-26-27.md).

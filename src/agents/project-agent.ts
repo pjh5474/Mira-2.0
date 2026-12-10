@@ -2,8 +2,7 @@ import { Think, action, skills } from "@cloudflare/think";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAI } from "agents/models/ai-sdk";
 import type { ModelMessage, ToolSet, UIMessage } from "ai";
-import { convertToModelMessages, tool } from "ai";
-import { truncateOlderMessages } from "agents/chat";
+import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
@@ -24,18 +23,13 @@ import { executionPolicy, workerVersion } from "../runtime/execution-policy";
 import { checkStagedSet, mergeProposalFiles, REQUEST_NAME, resolveProductionBinding, type ProposalFile } from "../studio/output-binding";
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { OPEN_TEXT_LIMIT, stageWorkspaceSource, stageWorkspaceSourcesChecked, workspaceCatalog, workspaceSnapshot, writeSourceCatalog, type WorkspaceSnapshot } from "../studio/think-sources";
+import { HISTORY_INPUT_SHARE, NATIVE_CONTEXT_TABLES, messageText, productContextBlocks, productContextTools, productHistory, readWorkingMemory, recordWorkingMemory, searchConversation, type Admitted, type PendingCompaction } from "./native-context";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
-/** ADR-81: share of the per-call input ceiling (admission counts two characters per token) that Product history may use. */
-const HISTORY_INPUT_SHARE = 0.25;
-/** Think 0.24's stepped read-time truncation window (`MODEL_RECENT_WINDOW` = 4 plus the `truncationStep` remainder); the SDK does not export it. */
-const nativeKeepRecent = (count: number, step: number) =>
-  count <= 4 ? 4 : step === Number.POSITIVE_INFINITY ? count : 4 + (count - 4) % (Number.isFinite(step) ? Math.max(1, Math.floor(step)) : 1);
-/** An earlier reply that relied on a source missing from the current authorized catalog is not replayed. */
-const WITHHELD_REPLY = "[Earlier reply withheld: a source it relied on is not available in this conversation now. Reopen current sources instead.]";
-type AdmittedMessage = { runId: string; role: "user" | "assistant"; pointers?: { name: string; versionId?: string }[]; withheld?: boolean };
+/** The Responses options every workspace call sends (the request check requires them). */
+const WORKSPACE_OPENAI_OPTIONS = { reasoningEffort: "low", reasoningSummary: null, store: false, include: ["reasoning.encrypted_content"] } as const;
 const timelineEnabled = (env: Env) => (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED === "true";
 type ThinkTask = "timeline" | "workspace";
 type WorkspaceConfig = { userMessageId: string; requestText?: string; sources?: WorkspaceSnapshot; skillDraft?: boolean; documentProduction?: boolean };
@@ -73,6 +67,7 @@ const PRODUCT_INSTRUCTIONS = [
   "Clarification only prepares the task. Production and revision require a separate approval. Do not present a later message or proposal as altering, withdrawing or superseding a proposal that is already available for approval.",
   "Answer questions, prepare monitoring work and assess issues in the conversation; produce a document only when the user wants one. For a Word document, use proposeDocument with only the files this document needs (its template, the evidence the specialist must verify, the applicable procedure); the user reviews and approves the brief before anything runs. For an editable workbook, use buildWorkbook.",
   "Finish with a source-linked reply that names the documents and versions you used and what remains open. Leave steps for the final reply.",
+  "Keep your working_memory current with set_context: the user's preferences and working methods, the current objective, material clarifications with their turn references, evidence references (document, version, location; not quotations) and open questions and decisions. Correct notes that become wrong. Your notes are not evidence, verification, approval or a human decision. To recover an earlier part of this conversation that is no longer shown, use search_context on conversation_search.",
   "Do not approve, sign, submit or send anything, and do not treat a prior answer or a draft as original evidence."
 ].join("\n");
 const SKILL_DRAFT_INSTRUCTIONS = [
@@ -116,7 +111,6 @@ const TIMELINE_PARTIAL_NOTICE = "타임라인 초안은 저장되었지만 최�
 const WORKSPACE_PARTIAL_NOTICE = "워크북 초안은 저장되었지만 최종 답변을 완료하지 못했습니다. 초안을 다운로드할 수 있습니다.";
 
 const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-const messageText = (message?: UIMessage) => message?.parts.flatMap((part) => part.type === "text" ? [part.text] : []).join("\n") ?? "";
 const workbookName = (row: Row) => taskOf(row) === "workspace" ? workspaceWorkbookName : timelineName;
 
 const INSTRUCTIONS = [
@@ -272,43 +266,35 @@ export class ProjectAgent extends Think<Env> {
     return config.requestText ?? messageText(this.messages.find((m) => m.id === config.userMessageId && m.role === "user"));
   }
 
-  /**
-   * ADR-81 (N1): Product history from the canonical native session. The SDK reads the active path ending at the booked user message,
-   * newest first, with any compaction overlays applied. Only messages bound to an admitted booked request are projected, as their text
-   * (no tool payloads, reasoning or files); an overlay has no booked request and is skipped. Whole exchanges are kept, newest first,
-   * within a share of the per-call input ceiling. Think's own read-time truncation and model-message conversion then shape the result.
-   */
-  async #nativeHistory(leafId: string, admitted: Map<string, AdmittedMessage>, budgetChars: number) {
-    const exchanges: UIMessage[][] = [];
-    let reply: { runId: string; message: UIMessage } | undefined;
-    let used = 0;
-    let omitted = false;
-    walk: for await (const batch of this.session.historyBatches({ leafId, newestFirst: true })) {
-      for (const message of batch) {
-        const entry = admitted.get(message.id);
-        if (!entry || message.role !== entry.role) continue;
-        const text = messageText(message as UIMessage);
-        if (entry.role === "assistant") {
-          const body = entry.withheld ? WITHHELD_REPLY : text + (entry.pointers?.length
-            ? "\nPreviously consulted versions (reopen in this turn if relevant): " + JSON.stringify(entry.pointers) : "");
-          reply = { runId: entry.runId, message: { id: message.id, role: "assistant", parts: [{ type: "text", text: body }] } };
-          continue;
-        }
-        // A user message is admitted only with its own settled reply on the same path.
-        if (reply?.runId !== entry.runId) continue;
-        const user: UIMessage = { id: message.id, role: "user", parts: [{ type: "text", text: `User message from turn ${entry.runId}:\n${text}` }] };
-        const size = messageText(user).length + messageText(reply.message).length;
-        if (used + size > budgetChars) { omitted = true; break walk; }
-        used += size;
-        exchanges.push([user, reply.message]);
-        reply = undefined;
+  /** ADR-82: what the native compaction function returns while native-context compaction is in progress (see native-context.ts). */
+  #pendingCompaction: PendingCompaction = null;
+  /** ADR-82: the current turn's admitted messages, for the conversation search provider. Set when the turn's history is built. */
+  #turnAdmitted: { runId: string; admitted: Admitted } | null = null;
+
+  /** ADR-82: the native compaction function only stores a summary Mira already produced; `compactAfter` and overflow recovery stay unset. */
+  configureSession(session: Parameters<Think<Env>["configureSession"]>[0]) {
+    return session.onCompaction(async () => this.#pendingCompaction);
+  }
+
+  /** ADR-82 / ADR-83: Product cases declare the working-memory and conversation-search blocks; Studio and Timeline cases declare none. */
+  async configureContext() {
+    const product = await this.env.CaseLedger.getByName(this.name).view().then((c) => !!c.tenant).catch(() => false);
+    if (!product) return [];
+    return productContextBlocks({
+      get: () => readWorkingMemory(this.#sql(), this.#activeFor(this.activeTurn?.requestId)?.run_id),
+      // A write belongs to the booked Product turn that made it; outside such a turn it is refused.
+      set: async (content) => {
+        const row = this.#bound();
+        if (!this.#product(row)) throw new Error("working memory is available only in a Product conversation turn");
+        recordWorkingMemory(this.#sql(), row.run_id, content);
       }
-    }
-    const history = exchanges.reverse().flat();
-    // The current request follows the history, so the native full-fidelity window counts it.
-    const keepRecent = nativeKeepRecent(history.length + 1, this.truncationStep) - 1;
-    const truncated = truncateOlderMessages(history, { keepRecent, toolOutputs: false }) as UIMessage[];
-    return { messages: await convertToModelMessages(truncated), omitted };
+    }, (query) => this.#searchConversation(query));
+  }
+
+  #searchConversation(query: string) {
+    const row = this.#activeFor(this.activeTurn?.requestId);
+    const turn = this.#turnAdmitted;
+    return searchConversation(this.session, row && turn?.runId === row.run_id ? turn.admitted : null, query);
   }
 
   async #documentTools(row: Row, ctx: TurnCtx): Promise<{ messages: ModelMessage[]; publish: ToolSet; context?: string }> {
@@ -379,7 +365,8 @@ export class ProjectAgent extends Think<Env> {
         AND (outcome = 'answered' OR continuation_limit IS NOT NULL)
         ORDER BY created_at DESC, rowid DESC`, row.run_id).toArray();
       // ADR-81 (N1): native message id -> the settled booked request it belongs to. Only these messages can reach the model.
-      const admitted = new Map<string, AdmittedMessage>();
+      const admitted: Admitted = new Map();
+      if (product) this.#turnAdmitted = { runId: row.run_id, admitted };
       for (const previous of earlier) {
         const turn = await this.#workspaceTurn(previous);
         if (!turn.request) continue;
@@ -414,7 +401,11 @@ export class ProjectAgent extends Think<Env> {
         break;
       }
       if (admitted.size) {
-        const native = await this.#nativeHistory(config.userMessageId, admitted, Math.floor(workspaceProfile(this.env).maxInputTokensPerCall * 2 * HISTORY_INPUT_SHARE));
+        const profile = workspaceProfile(this.env);
+        const native = await productHistory({ session: this.session, sql: this.#sql(), runId: row.run_id, leafId: config.userMessageId, admitted,
+          budgetChars: Math.floor(profile.maxInputTokensPerCall * 2 * HISTORY_INPUT_SHARE), truncationStep: this.truncationStep, model: ctx.model,
+          maxInputTokens: profile.maxInputTokensPerCall, maxOutputTokens: profile.maxOutputTokens, providerOptions: { openai: { ...WORKSPACE_OPENAI_OPTIONS } },
+          pending: (result) => { this.#pendingCompaction = result; } });
         messages.push(...native.messages);
         if (native.omitted) context = "\nEarlier exchanges fell outside the current context window. If an omitted decision or objective matters, ask the user to restate that detail.";
       }
@@ -428,6 +419,8 @@ export class ProjectAgent extends Think<Env> {
         execute: (input, options) => this.#saveWorkbook(row, JSON.stringify(input), options.abortSignal,
           () => makeWorkspaceWorkbook(this.workspace, row.run_id, sources, input, excerpts))
       }) };
+      // ADR-82 / ADR-83: Think's native context tools with strict schemas (native-context.ts).
+      if (product) Object.assign(publish, productContextTools(this.context, (query) => this.#searchConversation(query)));
       if (this.#production(row)) {
         publish.proposeDocument = tool({
           description: "Save one reviewable DOCX production brief for owner handoff to the Claude specialist. Give evidence-backed content, source locations, targeted changes, preservation and output requirements, and unresolved items. Use exact registered file names. For a revision specify the prior proposal ID, otherwise use null. " +
@@ -934,6 +927,7 @@ export class ProjectAgent extends Think<Env> {
       s.exec("CREATE TABLE IF NOT EXISTS think_artifact (run_id TEXT PRIMARY KEY, input_hash TEXT NOT NULL, sha256 TEXT, size INTEGER)");
       s.exec("CREATE TABLE IF NOT EXISTS think_activity (id INTEGER PRIMARY KEY, run_id TEXT NOT NULL, tool TEXT NOT NULL, detail TEXT, ok INTEGER NOT NULL)");
       // Successful source inspections, separate from the 40-row user-facing activity log. One row per inspected source.
+      for (const ddl of NATIVE_CONTEXT_TABLES) s.exec(ddl); // ADR-82 / ADR-83
       s.exec("CREATE TABLE IF NOT EXISTS think_inspected (run_id TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(run_id, source))");
       s.exec("CREATE TABLE IF NOT EXISTS think_reader (run_id TEXT NOT NULL, ordinal INTEGER NOT NULL, source TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, initialization_ms INTEGER, staging_ms INTEGER, processing_ms INTEGER, failure TEXT, PRIMARY KEY(run_id, ordinal))");
       // Columns added for the Responses route; tables created by earlier versions are migrated in place (new columns default to "not reported").
@@ -1576,13 +1570,22 @@ export class ProjectAgent extends Think<Env> {
     }));
   }
 
+  /**
+   * ADR-82: a message by id. The in-memory view is hydrated with compaction overlays, which hide the rows they cover; the durable row is
+   * read when the view does not hold it, so UI previews and outcomes keep the full original reply.
+   */
+  async #messageById(id: string | undefined): Promise<UIMessage | undefined> {
+    if (!id) return undefined;
+    return this.messages.find((m) => m.id === id) ?? (await this.session.getMessage(id) as UIMessage | null) ?? undefined;
+  }
+
   /** Status of a submission, bound to ITS request (never another one), plus a deterministic user-visible outcome. */
   async submission(id: string): Promise<SubmissionView | null> {
     const s = await this.inspectSubmission(id);
     const row = this.#row("submission_id = ? OR request_id = ?", id, id);
     if (!s || !row) return s;
     if (["completed", "aborted", "skipped", "error"].includes(String(s.status)) && !row.settle_kind) {
-      this.#finalizeSubmission(row, s.status, this.messages.find((m) => m.id === s.messageId));
+      this.#finalizeSubmission(row, s.status, await this.#messageById(s.messageId));
       await this.#clearTimeline(row);
     } else if (isDocumentTask(row) && !row.settle_kind && Date.now() >= row.created_at + (taskOf(row) === "workspace" ? workspaceProfile(this.env) : TIMELINE_PROFILE).durationMs) {
       await this.flushSettlements();
@@ -1591,7 +1594,7 @@ export class ProjectAgent extends Think<Env> {
     const outcome = await this.#outcome(row.run_id, s.messageId);
     if (!isDocumentTask(row)) return { ...s, outcome };
     const current = this.#row("run_id = ?", row.run_id)!;
-    const full = current.outcome === "step_limit" ? "" : s.messageId ? messageText(this.messages.find((m) => m.id === s.messageId)) : undefined;
+    const full = current.outcome === "step_limit" ? "" : s.messageId ? messageText(await this.#messageById(s.messageId)) : undefined;
     const reply = full?.slice(0, REPLY_PREVIEW_CHARS);
     const preview = full === undefined ? {} : { replyChars: full.length, replyTruncated: full.length > REPLY_PREVIEW_CHARS };
     const artifact = await this.#availableWorkbook(current);
@@ -1653,7 +1656,7 @@ export class ProjectAgent extends Think<Env> {
     const row = this.#row("run_id = ?", runId)!;
     const pending = (await this.pendingApprovals()).filter((a) => (a as { descriptor?: { requestId?: string } }).descriptor?.requestId === row.request_id);
     const proposals = pending.map((a) => ({ executionId: (a as { executionId: string }).executionId, input: (a as { descriptor?: { input?: unknown } }).descriptor?.input }));
-    const msg = messageId ? this.messages.find((m) => m.id === messageId) : undefined;
+    const msg = await this.#messageById(messageId);
     const hasText = !!msg?.parts.some((p) => p.type === "text" && (p as { text: string }).text.trim());
     let state: RequestState, notice: string;
     if (!row.settle_kind) { state = "in_progress"; notice = "요청을 처리 중입니다."; }

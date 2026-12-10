@@ -158,6 +158,26 @@ export class FakeDocumentAgent extends DurableObject<Env> {
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
   /**
+   * ADR-82 test setup: a native overlay over `fromId`..`toId` with Mira's provenance record (`ids`, `runs`), as #compact stores one. A
+   * record listing a message id that is not admitted makes the overlay unverifiable, so the next turn must bypass it.
+   */
+  async testOverlay(a: { summary: string; fromId: string; toId: string; runs: string[]; ids: string[] }) {
+    await this.session.addCompaction(a.summary, a.fromId, a.toId);
+    const record = (await this.session.getCompactions()).filter((c) => c.toMessageId === a.toId && c.summary === a.summary).at(-1)!;
+    this.ctx.storage.sql.exec("INSERT INTO think_compaction (id, run_id, runs, ids, at) VALUES (?,?,?,?,?)", record.id, "test", JSON.stringify(a.runs), JSON.stringify(a.ids), Date.now());
+    return record.id;
+  }
+  /** ADR-82 test: make a recorded overlay cover a message that is not admitted. */
+  testTamperOverlay(id: string) {
+    this.ctx.storage.sql.exec("UPDATE think_compaction SET ids = json_insert(ids, '$[#]', 'not-admitted') WHERE id = ?", id);
+  }
+  /** Native message ids of one booked request: its user message and its completed reply. */
+  async testMessageIds(runId: string) {
+    const record = await this.requestRecord(runId);
+    const reply = await this.fullReply(runId);
+    return { user: (record?.config as { userMessageId?: string }).userMessageId, reply: reply?.messageId };
+  }
+  /**
    * Stand-in for DocumentAgent.readOriginalForTurn with the same classification: refusals confirmed before any work return
    * executed: false; a selection that ran returns its reading or its failure with the reader's closure state.
    */
