@@ -1,0 +1,10 @@
+{
+ "stage": "8.3 AI Search",
+ "at": "2026-12-10T05:53:22.784Z",
+ "namespace": "mira-eval-kr",
+ "instance": "kr-trial-1",
+ "uploads": [],
+ "queries": 0,
+ "cleanup": {},
+ "error": "namespace create: HTTP 201 201"
+}

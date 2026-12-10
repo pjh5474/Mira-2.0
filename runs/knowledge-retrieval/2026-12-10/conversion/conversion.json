@@ -1,0 +1,147 @@
+{
+ "stage": "8.2 toMarkdown",
+ "at": "2026-12-10T05:52:40.889Z",
+ "requests": 14,
+ "results": [
+  {
+   "id": "K01",
+   "file": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+   "status": 200,
+   "ms": 363,
+   "format": "markdown",
+   "tokens": 1107,
+   "chars": 4429,
+   "error": null
+  },
+  {
+   "id": "K02",
+   "file": "HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+   "status": 200,
+   "ms": 279,
+   "format": "markdown",
+   "tokens": 205,
+   "chars": 819,
+   "error": null
+  },
+  {
+   "id": "K03",
+   "file": "HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf",
+   "status": 200,
+   "ms": 325,
+   "format": "markdown",
+   "tokens": 334,
+   "chars": 1334,
+   "error": null
+  },
+  {
+   "id": "K04",
+   "file": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+   "status": 200,
+   "ms": 535,
+   "format": "markdown",
+   "tokens": 701,
+   "chars": 2804,
+   "error": null
+  },
+  {
+   "id": "K05",
+   "file": "HCR_SOP_001_SOS_V3.0_20360115.pdf",
+   "status": 200,
+   "ms": 492,
+   "format": "markdown",
+   "tokens": 405,
+   "chars": 1619,
+   "error": null
+  },
+  {
+   "id": "K06",
+   "file": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+   "status": 200,
+   "ms": 328,
+   "format": "markdown",
+   "tokens": 445,
+   "chars": 1778,
+   "error": null
+  },
+  {
+   "id": "K07",
+   "file": "KST-204_Project_Management_Plan_v2.0.pdf",
+   "status": 200,
+   "ms": 420,
+   "format": "markdown",
+   "tokens": 733,
+   "chars": 2931,
+   "error": null
+  },
+  {
+   "id": "K08",
+   "file": "KST-118_Project_Management_Plan_v1.1.docx",
+   "status": 200,
+   "ms": 273,
+   "format": "markdown",
+   "tokens": 222,
+   "chars": 886,
+   "error": null
+  },
+  {
+   "id": "K10",
+   "file": "Marlow_IRB_Policy_PD-04_v4.pdf",
+   "status": 200,
+   "ms": 357,
+   "format": "markdown",
+   "tokens": 289,
+   "chars": 1154,
+   "error": null
+  },
+  {
+   "id": "K12",
+   "file": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+   "status": 200,
+   "ms": 479,
+   "format": "markdown",
+   "tokens": 1419,
+   "chars": 5676,
+   "error": null
+  },
+  {
+   "id": "K13",
+   "file": "T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx",
+   "status": 200,
+   "ms": 376,
+   "format": "markdown",
+   "tokens": 1254,
+   "chars": 5016,
+   "error": null
+  },
+  {
+   "id": "K14",
+   "file": "T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx",
+   "status": 200,
+   "ms": 331,
+   "format": "markdown",
+   "tokens": 4003,
+   "chars": 16013,
+   "error": null
+  },
+  {
+   "id": "K15",
+   "file": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+   "status": 200,
+   "ms": 279,
+   "format": "markdown",
+   "tokens": 134,
+   "chars": 537,
+   "error": null
+  },
+  {
+   "id": "K16",
+   "file": "T_007_06_02_CAPA_V2.1.docx",
+   "status": 200,
+   "ms": 368,
+   "format": "markdown",
+   "tokens": 112,
+   "chars": 449,
+   "error": null
+  }
+ ]
+}

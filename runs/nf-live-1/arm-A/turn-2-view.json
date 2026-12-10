@@ -1,0 +1,157 @@
+{
+ "conversation": {
+  "id": "c-6eb935ee-5f90-4f43-bd05-080a834d2c35",
+  "projectId": "p-21b0568c-b2e3-436b-8265-98bb22d641d5",
+  "caseId": "case-588bf2c7-9745-434e-b5aa-6b4eb6fbecdc",
+  "title": "nf-live-1 A: site 01 visit 2 follow-up (memory, compaction, search)"
+ },
+ "sources": [
+  {
+   "versionId": "v-2f80066b-e628-40ac-b82b-2f8d9186da1b",
+   "name": "visit-2-notes.md",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796883087657,
+   "version": 1,
+   "title": "Visit 2 notes (site 01)",
+   "domain": "project"
+  },
+  {
+   "versionId": "v-5d006fd3-0402-43cf-9fd5-de54e7a8fc20",
+   "name": "sop-mon-01-follow-up.md",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796883087657,
+   "version": 1,
+   "title": "SOP-MON-01 Monitoring follow-up",
+   "domain": "project"
+  },
+  {
+   "versionId": "v-3922c39f-1b0c-4a9a-a166-1c3e12943968",
+   "name": "sop-dev-02-deviation-handling.pdf",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796883087657,
+   "version": 1,
+   "title": "SOP-DEV-02 Protocol deviation handling",
+   "domain": "project"
+  },
+  {
+   "versionId": "v-25ae79ca-8766-4241-a0e2-ea0663a79b06",
+   "name": "syn-101-protocol-v3-section-10.docx",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796883087657,
+   "version": 1,
+   "title": "SYN-101 Protocol v3.0 section 10",
+   "domain": "project"
+  }
+ ],
+ "turns": [
+  {
+   "runId": "think-c8dd5943-f22c-40b1-9c62-9d4835739dd4",
+   "submissionId": "c8dd5943-f22c-40b1-9c62-9d4835739dd4",
+   "key": "nf-A-1-a8e04756",
+   "createdAt": 1796883089692,
+   "request": "We are preparing the follow-up for SYN-101 site 01, visit 2 (2026-11-02). One note for later: the PI asked that the follow-up letter be addressed to Dr. Mina Seo and copied to the site pharmacist, Mr. Jae-won Park. Please read the visit notes and SOP-MON-01 and tell me what the letter must cover.",
+   "state": "uncertain_usage",
+   "notice": "사용량을 확인할 수 없습니다. 산출물을 공개하지 않았습니다.",
+   "elapsedMs": 2028,
+   "settling": false,
+   "occupiesSlot": true,
+   "artifact": null,
+   "citations": [],
+   "activity": [],
+   "sources": [
+    {
+     "name": "visit-2-notes.md",
+     "size": 801,
+     "sha256": "1d3ca36ddb30aa9404862a4f7b42aa5c271b9ccb3d3d931ab0e67598ab6d8924",
+     "role": "reference",
+     "access": "direct",
+     "knowledge": "Project document: Visit 2 notes (site 01); version 1; registered 2026-12-10",
+     "versionId": "v-2f80066b-e628-40ac-b82b-2f8d9186da1b",
+     "selectedByUser": true,
+     "alias": "source-01.txt",
+     "consulted": false
+    },
+    {
+     "name": "sop-mon-01-follow-up.md",
+     "size": 362,
+     "sha256": "caeed557a1fbe735483f8704dd21c171c2170fb74aee3410afe72584ee79238c",
+     "role": "reference",
+     "access": "direct",
+     "knowledge": "Project document: SOP-MON-01 Monitoring follow-up; version 1; registered 2026-12-10",
+     "versionId": "v-5d006fd3-0402-43cf-9fd5-de54e7a8fc20",
+     "selectedByUser": true,
+     "alias": "source-02.txt",
+     "consulted": false
+    },
+    {
+     "name": "sop-dev-02-deviation-handling.pdf",
+     "size": 61349,
+     "sha256": "59e324dcf8957812ba52e8a7115e87d33a96b3fad55f284c40f656364053aca6",
+     "role": "reference",
+     "access": "original",
+     "knowledge": "Project document: SOP-DEV-02 Protocol deviation handling; version 1; registered 2026-12-10",
+     "versionId": "v-3922c39f-1b0c-4a9a-a166-1c3e12943968",
+     "selectedByUser": true,
+     "alias": null,
+     "documentId": "document-03",
+     "consulted": false
+    },
+    {
+     "name": "syn-101-protocol-v3-section-10.docx",
+     "size": 2044,
+     "sha256": "82f0b853e265092f896e3a24f997f06b67254a1491577227851504031414e747",
+     "role": "reference",
+     "access": "original",
+     "knowledge": "Project document: SYN-101 Protocol v3.0 section 10; version 1; registered 2026-12-10",
+     "versionId": "v-25ae79ca-8766-4241-a0e2-ea0663a79b06",
+     "selectedByUser": true,
+     "alias": null,
+     "documentId": "document-04",
+     "consulted": false
+    }
+   ]
+  },
+  {
+   "runId": "think-4d9b38cd-766e-46d0-8168-83d8ff49efcf",
+   "submissionId": null,
+   "key": "nf-A-2-11131bb8",
+   "createdAt": 1796883099160,
+   "request": "Clarification: the CRA confirmed the subject 01-003 consent deviation (signed the superseded ICF version 2.0) in the source documents on 2026-11-20. Please keep this date for the deviation deadlines.",
+   "state": "refused",
+   "notice": "요청이 접수되지 않았습니다: experiment budget: unreconciled_usage",
+   "elapsedMs": 81,
+   "settling": false,
+   "occupiesSlot": false,
+   "citations": [],
+   "activity": [],
+   "sources": []
+  }
+ ],
+ "proposals": [],
+ "usage": {
+  "think": {
+   "runs": 1,
+   "executed": 1,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0,
+   "unknownSpendRuns": 1,
+   "reconciledRuns": 0
+  },
+  "writer": {
+   "runs": 0,
+   "executed": 0,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+ },
+ "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

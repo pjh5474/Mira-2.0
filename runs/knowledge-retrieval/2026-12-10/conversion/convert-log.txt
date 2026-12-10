@@ -1,0 +1,16 @@
+2026-12-10T05:52:35.648Z evaluation token active: true
+2026-12-10T05:52:35.650Z toMarkdown: 14 files, one request each, no retries
+2026-12-10T05:52:36.015Z K01 HCR_SOP_002_SMG_03_V2.1_20360115.pdf: HTTP 200, markdown, 1107 tokens, 363 ms
+2026-12-10T05:52:36.295Z K02 HCR_SOP_002_SMG_03_V2.0_20350224.docx: HTTP 200, markdown, 205 tokens, 279 ms
+2026-12-10T05:52:36.621Z K03 HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf: HTTP 200, markdown, 334 tokens, 325 ms
+2026-12-10T05:52:37.159Z K04 HCR_SOP_002_PMG_V3.0_20360115.pdf: HTTP 200, markdown, 701 tokens, 535 ms
+2026-12-10T05:52:37.654Z K05 HCR_SOP_001_SOS_V3.0_20360115.pdf: HTTP 200, markdown, 405 tokens, 492 ms
+2026-12-10T05:52:37.990Z K06 HCR_SOP_007_GN_06_V2.1_20360115.pdf: HTTP 200, markdown, 445 tokens, 328 ms
+2026-12-10T05:52:38.411Z K07 KST-204_Project_Management_Plan_v2.0.pdf: HTTP 200, markdown, 733 tokens, 420 ms
+2026-12-10T05:52:38.687Z K08 KST-118_Project_Management_Plan_v1.1.docx: HTTP 200, markdown, 222 tokens, 273 ms
+2026-12-10T05:52:39.046Z K10 Marlow_IRB_Policy_PD-04_v4.pdf: HTTP 200, markdown, 289 tokens, 357 ms
+2026-12-10T05:52:39.527Z K12 T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx: HTTP 200, markdown, 1419 tokens, 479 ms
+2026-12-10T05:52:39.906Z K13 T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx: HTTP 200, markdown, 1254 tokens, 376 ms
+2026-12-10T05:52:40.238Z K14 T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx: HTTP 200, markdown, 4003 tokens, 331 ms
+2026-12-10T05:52:40.520Z K15 T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx: HTTP 200, markdown, 134 tokens, 279 ms
+2026-12-10T05:52:40.889Z K16 T_007_06_02_CAPA_V2.1.docx: HTTP 200, markdown, 112 tokens, 368 ms

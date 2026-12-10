@@ -1,0 +1,349 @@
+{
+ "stage": "8.3 AI Search",
+ "at": "2026-12-10T05:53:45.629Z",
+ "namespace": "mira-eval-kr",
+ "instance": "kr-trial-1",
+ "uploads": [
+  {
+   "id": "K01",
+   "file": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+   "status": 200,
+   "ms": 1864,
+   "itemId": "e482bdbbc02f4ee9882fa900673f5bc3",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K02",
+   "file": "HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+   "status": 200,
+   "ms": 1212,
+   "itemId": "7e28cd89516a43cdba50bedd0e5f986e",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K03",
+   "file": "HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf",
+   "status": 200,
+   "ms": 1411,
+   "itemId": "da89e12df88d424d936c3885299e5eee",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K04",
+   "file": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+   "status": 200,
+   "ms": 1130,
+   "itemId": "196514c9d95643008754224983705b8e",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K05",
+   "file": "HCR_SOP_001_SOS_V3.0_20360115.pdf",
+   "status": 200,
+   "ms": 1128,
+   "itemId": "505fc872f591452db2e884d10ff5a467",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K06",
+   "file": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+   "status": 200,
+   "ms": 1223,
+   "itemId": "633849964d644940a35a3670a50c0723",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K07",
+   "file": "KST-204_Project_Management_Plan_v2.0.pdf",
+   "status": 200,
+   "ms": 1704,
+   "itemId": "6e456c82740b414f93b4000a0f043b60",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K08",
+   "file": "KST-118_Project_Management_Plan_v1.1.docx",
+   "status": 200,
+   "ms": 1180,
+   "itemId": "627017b2ae984f0ba80181e313051f7f",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K09",
+   "file": "kst204-protocol-v3.0-excerpt.txt",
+   "status": 200,
+   "ms": 1188,
+   "itemId": "4acb88d632be4d02a70ac315d033447d",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K10",
+   "file": "Marlow_IRB_Policy_PD-04_v4.pdf",
+   "status": 200,
+   "ms": 1259,
+   "itemId": "75fef8dc0c3a4f28ba72e10ed0f6e212",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K11",
+   "file": "controlled-document-register.txt",
+   "status": 200,
+   "ms": 1190,
+   "itemId": "cb6f66d4b8c443489898a2c15513a76c",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K12",
+   "file": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+   "status": 200,
+   "ms": 1426,
+   "itemId": "7e415fb2d60f4cdbb1ea3df1cf709889",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K13",
+   "file": "T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx",
+   "status": 200,
+   "ms": 1731,
+   "itemId": "ffbbe6c394364201b50e4c6524db8fbf",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K14",
+   "file": "T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx",
+   "status": 200,
+   "ms": 1199,
+   "itemId": "bbb13fc6074d4b28bceea921c2731ce0",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K15",
+   "file": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+   "status": 200,
+   "ms": 1131,
+   "itemId": "c7e0728d1fed45f99db6622ebf7059c7",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K16",
+   "file": "T_007_06_02_CAPA_V2.1.docx",
+   "status": 200,
+   "ms": 1176,
+   "itemId": "e635830c32a9474eb3c61e2419dd64d8",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K17",
+   "file": "ks07-correspondence.txt",
+   "status": 200,
+   "ms": 1244,
+   "itemId": "b001440d44c746248451ae2df335b03e",
+   "itemStatus": "queued"
+  },
+  {
+   "id": "K18",
+   "file": "ks07-rmv04-visit-worksheet.txt",
+   "status": 200,
+   "ms": 1087,
+   "itemId": "dabd8488c95441ceaaaf6030a5bc6cf4",
+   "itemStatus": "queued"
+  }
+ ],
+ "queries": 28,
+ "cleanup": {
+  "instanceDelete": 200,
+  "instanceAfter": 404,
+  "namespaceDelete": 200,
+  "namespaceAfter": 404
+ },
+ "instanceConfig": {
+  "id": "kr-trial-1",
+  "engine_version": 3,
+  "enable": true,
+  "type": null,
+  "source": null,
+  "source_params": null,
+  "ai_gateway_id": "default",
+  "token_id": null,
+  "cache": true,
+  "cache_threshold": "close_enough",
+  "cache_ttl": 172800,
+  "summarization": false,
+  "rewrite_query": false,
+  "reranking": false,
+  "index_method": {
+   "vector": true,
+   "keyword": true
+  },
+  "hybrid_search_enabled": true,
+  "fusion_method": "rrf",
+  "indexing_options": {
+   "keyword_tokenizer": "porter",
+   "use_ocr": false,
+   "file_summary": false
+  },
+  "retrieval_options": {
+   "keyword_match_mode": "and"
+  },
+  "summarization_model": "",
+  "embedding_model": "@cf/qwen/qwen3-embedding-0.6b",
+  "rewrite_model": "",
+  "ai_search_model": "",
+  "reranking_model": "",
+  "system_prompt_ai_search": null,
+  "system_prompt_index_summarization": null,
+  "system_prompt_rewrite_query": null,
+  "chunk": true,
+  "chunk_size": 1024,
+  "chunk_overlap": 10,
+  "score_threshold": 0.4,
+  "max_num_results": 20,
+  "public_endpoint_id": null,
+  "public_endpoint_params": {
+   "enabled": false,
+   "default_domain_enabled": true,
+   "custom_domains": null
+  },
+  "paused": false,
+  "status": "waiting",
+  "metadata": null,
+  "custom_metadata": null,
+  "sync_interval": 86400,
+  "created_at": "2026-12-10T05:53:52.000Z",
+  "created_by": "miraculuscs@miraculus.co.kr",
+  "modified_at": "2026-12-10T05:53:52.000Z",
+  "modified_by": "miraculuscs@miraculus.co.kr",
+  "last_activity": null,
+  "namespace": "mira-eval-kr",
+  "search_for_agents": null
+ },
+ "indexingMs": 884539,
+ "items": [
+  {
+   "key": "T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx",
+   "status": "error",
+   "chunks": null,
+   "error": "vectorize_rate_limited",
+   "warnings": null
+  },
+  {
+   "key": "T_007_06_02_CAPA_V2.1.docx",
+   "status": "error",
+   "chunks": null,
+   "error": "vectorize_rate_limited",
+   "warnings": null
+  },
+  {
+   "key": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+   "status": "error",
+   "chunks": null,
+   "error": "vectorize_rate_limited",
+   "warnings": null
+  },
+  {
+   "key": "ks07-rmv04-visit-worksheet.txt",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "ks07-correspondence.txt",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx",
+   "status": "completed",
+   "chunks": 3,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+   "status": "completed",
+   "chunks": 3,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+   "status": "completed",
+   "chunks": 2,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "HCR_SOP_001_SOS_V3.0_20360115.pdf",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "KST-204_Project_Management_Plan_v2.0.pdf",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "KST-118_Project_Management_Plan_v1.1.docx",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "kst204-protocol-v3.0-excerpt.txt",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "Marlow_IRB_Policy_PD-04_v4.pdf",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "controlled-document-register.txt",
+   "status": "completed",
+   "chunks": 1,
+   "error": null,
+   "warnings": null
+  },
+  {
+   "key": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+   "status": "completed",
+   "chunks": 3,
+   "error": null,
+   "warnings": null
+  }
+ ]
+}

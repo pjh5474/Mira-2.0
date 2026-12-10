@@ -1,0 +1,8 @@
+2026-12-10T05:53:45.628Z evaluation token active: true
+2026-12-10T05:53:46.755Z namespace mira-eval-kr created
+2026-12-10T05:53:52.671Z instance kr-trial-1 created (built-in storage, no source, OCR off, public endpoint off)
+2026-12-10T05:54:16.165Z 18 documents uploaded whole (document-level items)
+2026-12-10T06:09:00.704Z indexing finished in 884539 ms; not indexed: K13, K15, K16
+2026-12-10T06:09:24.215Z B-ai-search: 14 queries
+2026-12-10T06:09:41.017Z B-ai-search-rerank: 14 queries
+2026-12-10T06:09:45.507Z cleanup: {"instanceDelete":200,"instanceAfter":404,"namespaceDelete":200,"namespaceAfter":404}
