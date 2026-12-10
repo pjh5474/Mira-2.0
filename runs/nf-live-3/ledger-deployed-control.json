@@ -1,0 +1,132 @@
+{
+  "label": "deployed-control",
+  "at": "2026-12-10T08:27:56.765Z",
+  "status": {
+    "status": 200,
+    "body": {
+      "runtime": "echo",
+      "paidExecution": false,
+      "writerModel": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "judgeEnabled": true,
+      "maxTurns": 60,
+      "toolProfile": "full",
+      "snapshotSeeding": false,
+      "thinkEnabled": true,
+      "runtimeFlags": {
+        "runtime": "echo",
+        "paid": "false",
+        "think": "true"
+      },
+      "thinkProfile": {
+        "maxSteps": 5,
+        "maxOutputTokens": 768,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "activeTools": [
+          "listCaseFiles",
+          "startUtility",
+          "activate_skill"
+        ],
+        "approvalExecution": false
+      },
+      "thinkTimelineEnabled": false,
+      "thinkTimelineProfile": {
+        "maxSteps": 10,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "maxInputTokensPerCall": 32000,
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildTimelineWorkbook"
+        ]
+      },
+      "thinkWorkspaceEnabled": true,
+      "thinkOriginalsEnabled": true,
+      "thinkDocumentProductionEnabled": true,
+      "thinkWorkspaceProfile": {
+        "maxSteps": 16,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "maxInputTokensPerCall": 128000,
+        "maxOriginalReads": 12,
+        "maxRequests": 2,
+        "maxBookings": 6,
+        "requestUsd": 2,
+        "caseUsd": 4,
+        "experimentUsd": 4,
+        "name": "standard",
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildWorkbook",
+          "readDocument",
+          "proposeDocument",
+          "getDocumentProduction"
+        ],
+        "approvalExecution": false
+      },
+      "version": "a3bbb2c8-14fb-47a6-a90a-9dd284db347f",
+      "thinkExperiment": {
+        "id": "nf-live-3",
+        "capUsd": 4,
+        "kind": "experiment"
+      },
+      "environmentIndicator": "TEST",
+      "thinkModel": "openai/gpt-6.2-sol",
+      "thinkRoute": "openai-responses",
+      "thinkOpenAiRouteConfigured": true,
+      "thinkBilling": "unified",
+      "thinkSpecialistEnabled": false,
+      "thinkSpecialistConfigured": false,
+      "thinkBudgetUsd": 4,
+      "thinkRequestUsd": 2,
+      "budget": {
+        "perRunUsd": 1,
+        "perCaseUsd": 2,
+        "minStartUsd": 0.25
+      },
+      "writerTasks": [
+        "protocol-deviation-report",
+        "document-edit-smoke",
+        "custom-document-task"
+      ],
+      "modelCredentialsConfigured": true,
+      "executionPolicy": "per-role",
+      "productIsolation": 2
+    }
+  },
+  "activity": {
+    "status": 200,
+    "body": {
+      "complete": true,
+      "cases": 5,
+      "active": [],
+      "problems": [],
+      "organizations": 1,
+      "persistedSchema": {
+        "organizationStore": 7
+      }
+    }
+  },
+  "experiment": {
+    "status": 404,
+    "body": {
+      "error": "ledger_not_found",
+      "id": "experiment-nf-live-3"
+    }
+  }
+}

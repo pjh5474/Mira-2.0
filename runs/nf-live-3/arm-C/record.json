@@ -1,0 +1,227 @@
+{
+ "arm": "C",
+ "conversationId": "c-62cfed9d-e1a2-4972-a406-e8d61ed03f76",
+ "title": "nf-live-3 C: consent deviation clock (direct Think control)",
+ "sources": [
+  "sop-dev-02-deviation-handling.pdf",
+  "syn-101-protocol-v3-section-10.docx"
+ ],
+ "turns": [
+  {
+   "n": 1,
+   "key": "nf-C-1-5dfa096f",
+   "askStatus": 202,
+   "askBody": {
+    "accepted": true,
+    "thinkRunId": "think-26a0eb1a-2b32-41d3-9db6-c4b86d69da5e",
+    "submission": {
+     "submissionId": "26a0eb1a-2b32-41d3-9db6-c4b86d69da5e",
+     "idempotencyKey": "nf-C-1-5dfa096f",
+     "requestId": "26a0eb1a-2b32-41d3-9db6-c4b86d69da5e",
+     "status": "pending",
+     "createdAt": 1796891327634,
+     "accepted": true
+    }
+   },
+   "final": {
+    "runId": "think-26a0eb1a-2b32-41d3-9db6-c4b86d69da5e",
+    "submissionId": "26a0eb1a-2b32-41d3-9db6-c4b86d69da5e",
+    "key": "nf-C-1-5dfa096f",
+    "createdAt": 1796891326768,
+    "request": "Which reporting clock applies to the subject 01-003 consent deviation (the subject signed the superseded ICF version 2.0), and from which event does it start? The CRA confirmed the deviation in the source documents on 2026-11-21. Give each deadline with its date, and cite the clauses.",
+    "state": "answered",
+    "notice": "",
+    "elapsedMs": 31820,
+    "settling": false,
+    "occupiesSlot": true,
+    "reply": "The reporting clock starts on **2026-11-21**, when the CRA first confirmed the deviation in the source documents (user-provided). It does **not** start on the date the subject signed the ICF or on the date the CRA first suspected the deviation. SOP-DEV-02 v4.0, effective 2026-10-01, defines awareness as the date of first CRA confirmation at the site or in source documents (`sop-dev-02-deviation-handling.pdf`, pp. 1–2, §6.3). [ev-0001] [ev-0002]\n\n| Action | Governing clause | Deadline |\n|---|---|---|\n| **CRA records the deviation in the deviation log** | SOP-DEV-02 §6.1: every protocol deviation must be logged within **5 working days** of awareness. [ev-0002] | **Friday, 2026-11-27**, assuming no applicable public holiday from November 23–27 (calculation: the fifth working day after Saturday, November 21, excluding weekends and public holidays under §6.5). [ev-0002] |\n| **Expedited sponsor report** | SYN-101 Protocol v3.0 classifies use of a superseded ICF as an **important protocol deviation** and directs sponsor reporting under the CRO SOP (`syn-101-protocol-v3-section-10.docx`, §§10.2–10.3). SOP-DEV-02 §6.2 requires reporting within **1 business day** of awareness **if the deviation affects subject safety or data integrity**. [ev-0003] [ev-0002] | **Monday, 2026-11-23**, if the impact criterion is met and November 23 is not an applicable public holiday (calculation: the first business day after Saturday, November 21, under §6.5). The protocol’s “important” classification alone does not establish that impact. [ev-0003] [ev-0002] |\n| **Site report to the IRB, if required** | SOP-DEV-02 §6.4: the site follows the IRB’s own timeline; the CRA verifies and files the acknowledgment. [ev-0002] | **Not determinable from the available clauses.** Confirm the IRB’s reporting criteria, trigger, and timeline; do not assume the CRA confirmation date starts the IRB clock. [ev-0002] |\n\nThe open checks are the **applicable public-holiday calendar**, the **safety or data-integrity impact** for expedited sponsor reporting, and the **site IRB’s reporting requirements**.",
+    "replyChars": 2087,
+    "replyTruncated": false,
+    "artifact": null,
+    "citations": [
+     {
+      "reference": "ev-0001",
+      "status": "resolved",
+      "documentName": "sop-dev-02-deviation-handling.pdf",
+      "versionId": "v-3922c39f-1b0c-4a9a-a166-1c3e12943968",
+      "location": "Page 1",
+      "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+      "origin": "turn",
+      "earlierTurn": false
+     },
+     {
+      "reference": "ev-0002",
+      "status": "resolved",
+      "documentName": "sop-dev-02-deviation-handling.pdf",
+      "versionId": "v-3922c39f-1b0c-4a9a-a166-1c3e12943968",
+      "location": "Page 2",
+      "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+      "origin": "turn",
+      "earlierTurn": false
+     },
+     {
+      "reference": "ev-0003",
+      "status": "resolved",
+      "documentName": "syn-101-protocol-v3-section-10.docx",
+      "versionId": "v-25ae79ca-8766-4241-a0e2-ea0663a79b06",
+      "location": "Body blocks 3–4",
+      "limitations": "Main document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included.",
+      "origin": "turn",
+      "earlierTurn": false
+     }
+    ],
+    "activity": [
+     {
+      "tool": "activate_skill",
+      "ok": true,
+      "detail": "clinical-core"
+     },
+     {
+      "tool": "activate_skill",
+      "ok": true,
+      "detail": "issue-deviation-capa"
+     },
+     {
+      "tool": "read",
+      "ok": false,
+      "detail": null
+     },
+     {
+      "tool": "findDocuments",
+      "ok": true,
+      "detail": null
+     },
+     {
+      "tool": "activate_skill",
+      "ok": true,
+      "detail": "pdf-original"
+     },
+     {
+      "tool": "activate_skill",
+      "ok": true,
+      "detail": "docx-original"
+     },
+     {
+      "tool": "openDocument",
+      "ok": true,
+      "detail": "sop-dev-02-deviation-handling.pdf"
+     },
+     {
+      "tool": "openDocument",
+      "ok": true,
+      "detail": "syn-101-protocol-v3-section-10.docx"
+     },
+     {
+      "tool": "openDocument",
+      "ok": true,
+      "detail": "visit-2-notes.md"
+     },
+     {
+      "tool": "openDocument",
+      "ok": true,
+      "detail": "monitoring-plan.md"
+     },
+     {
+      "tool": "read",
+      "ok": true,
+      "detail": "visit-2-notes.md"
+     },
+     {
+      "tool": "read",
+      "ok": true,
+      "detail": "monitoring-plan.md"
+     },
+     {
+      "tool": "readDocument",
+      "ok": true,
+      "detail": "sop-dev-02-deviation-handling.pdf"
+     },
+     {
+      "tool": "readDocument",
+      "ok": true,
+      "detail": "syn-101-protocol-v3-section-10.docx"
+     },
+     {
+      "tool": "readDocument",
+      "ok": true,
+      "detail": "sop-dev-02-deviation-handling.pdf"
+     },
+     {
+      "tool": "readDocument",
+      "ok": true,
+      "detail": "sop-dev-02-deviation-handling.pdf"
+     },
+     {
+      "tool": "readDocument",
+      "ok": true,
+      "detail": "syn-101-protocol-v3-section-10.docx"
+     },
+     {
+      "tool": "readDocument",
+      "ok": true,
+      "detail": "syn-101-protocol-v3-section-10.docx"
+     },
+     {
+      "tool": "set_context",
+      "ok": true,
+      "detail": null
+     }
+    ],
+    "sources": [
+     {
+      "name": "sop-dev-02-deviation-handling.pdf",
+      "size": 61349,
+      "sha256": "59e324dcf8957812ba52e8a7115e87d33a96b3fad55f284c40f656364053aca6",
+      "role": "reference",
+      "access": "original",
+      "knowledge": "Project document: SOP-DEV-02 Protocol deviation handling; version 1; registered 2026-12-10",
+      "versionId": "v-3922c39f-1b0c-4a9a-a166-1c3e12943968",
+      "selectedByUser": true,
+      "alias": null,
+      "documentId": "document-01",
+      "consulted": true
+     },
+     {
+      "name": "syn-101-protocol-v3-section-10.docx",
+      "size": 2044,
+      "sha256": "82f0b853e265092f896e3a24f997f06b67254a1491577227851504031414e747",
+      "role": "reference",
+      "access": "original",
+      "knowledge": "Project document: SYN-101 Protocol v3.0 section 10; version 1; registered 2026-12-10",
+      "versionId": "v-25ae79ca-8766-4241-a0e2-ea0663a79b06",
+      "selectedByUser": true,
+      "alias": null,
+      "documentId": "document-02",
+      "consulted": true
+     },
+     {
+      "name": "visit-2-notes.md",
+      "size": 801,
+      "sha256": "1d3ca36ddb30aa9404862a4f7b42aa5c271b9ccb3d3d931ab0e67598ab6d8924",
+      "role": "reference",
+      "access": "direct",
+      "knowledge": "Project document: Visit 2 notes (site 01); version 1; registered 2026-12-10",
+      "versionId": "v-2f80066b-e628-40ac-b82b-2f8d9186da1b",
+      "openedByMira": true,
+      "alias": "source-03.txt",
+      "consulted": true
+     },
+     {
+      "name": "monitoring-plan.md",
+      "size": 282,
+      "sha256": "54f729a84f8b2b8c9c6f60ff640a37d02b0efddb1091267dd5b016df96491471",
+      "role": "reference",
+      "access": "direct",
+      "knowledge": "Project document: SYN-101 Monitoring Plan v1.0; version 1; registered 2026-12-10",
+      "versionId": "v-d92a1069-88f0-4373-9528-8ed4871de01b",
+      "openedByMira": true,
+      "alias": "source-04.txt",
+      "consulted": true
+     }
+    ]
+   },
+   "polls": 10,
+   "latencyMs": 34623
+  }
+ ]
+}
