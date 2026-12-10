@@ -784,7 +784,7 @@ export class ProjectAgent extends Think<Env> {
     const { grant, row } = this.#grantFor(grantId, childRunId);
     if (grant.calls >= SPECIALIST_LIMITS.childCalls) throw new Error("inference refused: specialist call limit reached");
     this.#sql().exec("UPDATE think_specialist SET calls = calls + 1 WHERE grant_id = ?", grantId);
-    return this.#invokeFetch(super.getAIBinding() as unknown as Raw, url, init, row);
+    return this.#invokeFetch(super.getAIBinding() as unknown as Raw, url, init, { row, grantId, childRunId });
   }
 
   #specialistReads = new Map<string, number>();
@@ -1153,6 +1153,29 @@ export class ProjectAgent extends Think<Env> {
     return remaining;
   }
 
+  #tenant: NonNullable<CaseState["tenant"]> | undefined;
+  /**
+   * F2: the admission boundary of a Product provider dispatch. Current organization authorization (open conversation, membership, no
+   * revocation) is checked against the Organization store; after that await, the booked request must still be the active, unsettled one
+   * (and a specialist grant still open), within its absolute deadline and not cancelled. The caller then checks the request shape, writes
+   * the dispatch row and calls the provider without any further await, so the remaining window is the store's answer to the provider call.
+   * A request the provider has already accepted cannot be withdrawn by a later revocation; the delivery fence still withholds its output.
+   */
+  async #authorizeDispatch(row: Row, signal: AbortSignal | undefined, child?: { grantId: string; childRunId: string }): Promise<Row> {
+    if (!this.#product(row)) return row;
+    const refuse = (why: string): never => { throw new Error(`inference refused: ${why}`); };
+    if (signal?.aborted) refuse("the turn was cancelled");
+    const tenant = this.#tenant ??= (await this.env.CaseLedger.getByName(this.name).view().catch(() => null))?.tenant;
+    if (!tenant) return refuse("product authorization could not be established");
+    const access = await this.env.MiraOrganization.getByName(tenant.orgId).agentAccess(tenant.userId, tenant.conversationId, { purpose: "think.dispatch" })
+      .catch(() => ({ ok: false as const, reason: "product authorization could not be established" }));
+    if (!access.ok) refuse(`product authorization refused: ${access.reason}`);
+    if (signal?.aborted) refuse("the turn was cancelled");
+    const current = child ? this.#grantFor(child.grantId, child.childRunId).row : this.#bound();
+    if (current.run_id !== row.run_id) refuse("the booked request changed during authorization");
+    return child ? this.#boundTo(current) : current;
+  }
+
   /** Admission, then a durable dispatch row written BEFORE the provider is called. Returns the call's settle function. */
   #dispatch(row: Row, model: string, inputs: unknown, shape: Record<string, unknown>) {
     const calls = this.#calls(row.run_id);
@@ -1198,9 +1221,12 @@ export class ProjectAgent extends Think<Env> {
   }
 
   /** The Responses route. The outbound request is checked as it is about to be sent (see think-responses.ts); usage comes from the provider's terminal event, never from the SDK's summary. */
-  async #invokeFetch(real: Raw, url: unknown, init: RequestInit | undefined, child?: Row): Promise<Response> {
+  async #invokeFetch(real: Raw, url: unknown, init: RequestInit | undefined, child?: { row: Row; grantId: string; childRunId: string }): Promise<Response> {
     // ADR-84: a specialist request names its booked parent request explicitly (checked against its grant); the same checks follow.
-    const row = child ? this.#boundTo(child) : this.#bound();
+    const booked = child ? this.#boundTo(child.row) : this.#bound();
+    // F2: a Product request is re-authorized live before EVERY provider dispatch (Main Think steps, compaction, specialist), then the
+    // request (and grant) the await may have outlived is revalidated. Nothing below awaits until the provider is called.
+    const row = await this.#authorizeDispatch(booked, init?.signal ?? undefined, child);
     if (thinkRoute(row.model) !== "openai-responses") throw new Error("inference refused: this model has no Responses route");
     if (typeof real.fetch !== "function") throw new Error("inference refused: the AI binding has no fetch");
     const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "", billing: thinkBilling(this.env as ThinkGateEnv) ?? undefined,
@@ -1365,7 +1391,7 @@ export class ProjectAgent extends Think<Env> {
       // F1: an experiment cohort's admitted identity (model, cap, per-request reservation) is bound by its first reservation; a deployment
       // that differs in any of them (e.g. Sol under a Luna cohort's id) is refused here, whatever the deploy tool allowed. A monthly pilot
       // envelope is not a cohort: its cap is the owner's explicit monthly amount, which a release redeploy may change (2026-12-08).
-      const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...(pilot ? {} : { envelope: { model, capUsd: expCap, requestUsd }, ...booking }) }, { perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
+      const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...(pilot ? {} : { envelope: { model, capUsd: expCap, requestUsd }, ...booking }) },{ perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
       if (!xr.ok) return await refuse(`${pilot ? "pilot" : "experiment"} budget: ${xr.reason}`, false);
       const ledger = this.env.CaseLedger.getByName(this.name);
       caseBookingSent = true;

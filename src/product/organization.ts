@@ -803,7 +803,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * the bytes were staged or read: the agent records that separately, after it happened (recordAgentUse; PF-07).
    * "writer.continue" is the running Writer's periodic check (its guard): a refusal cancels the run (PF-03).
    */
-  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "think.discover" | "think.open" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
+  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "think.discover" | "think.open" | "think.dispatch" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
     sources?: { key: string; sha256: string }[]; audit?: boolean; execGen?: number }): Promise<{ ok: true; versionIds: string[]; execGen: number } | { ok: false; reason: string }> {
     const c = this.#one<{ id: string; project_id: string; user_id: string; status: string; exec_gen: number }>("SELECT id, project_id, user_id, status, exec_gen FROM conversations WHERE id = ?", conversationId);
     if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };

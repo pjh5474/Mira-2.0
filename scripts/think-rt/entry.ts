@@ -58,8 +58,11 @@ export class FakeOrganization extends DurableObject<Env> {
   async #push(x: unknown) { await this.ctx.storage.put("log", [...await this.#log(), x]); }
   /** ADR-70: `catalog` is the organization's discoverable documents (bytes stored under the organization prefix, not yet in any case). */
   /** `failUseOnce`: the next recordAgentUse fails (an interrupted staging record). */
-  async configure(c: { refuseFrom?: number | null; catalog?: CatalogEntry[]; failUseOnce?: boolean }) {
+  /** `refuseDispatchFrom`: F2, refuse the n-th and every later provider-dispatch authorization ("think.dispatch") only. */
+  async configure(c: { refuseFrom?: number | null; refuseDispatchFrom?: number | null; catalog?: CatalogEntry[]; failUseOnce?: boolean }) {
     await this.ctx.storage.put("refuseFrom", c.refuseFrom ?? null);
+    await this.ctx.storage.put("refuseDispatchFrom", c.refuseDispatchFrom ?? null);
+    await this.ctx.storage.put("dispatchN", 0);
     await this.ctx.storage.put("failUseOnce", !!c.failUseOnce);
     const catalog: (CatalogEntry & Connected)[] = [];
     for (const e of c.catalog ?? []) {
@@ -73,6 +76,15 @@ export class FakeOrganization extends DurableObject<Env> {
   }
   async calls() { return this.#log(); }
   async agentAccess(_userId: string, _conversationId: string, use: { purpose: string; sources?: { key: string }[]; audit?: boolean }) {
+    // F2: provider-dispatch checks are counted and logged on their own ("dispatchAccess"), so the source-access counter (`refuseFrom`,
+    // which models a removed source; a dispatch check names no source) keeps its meaning. `refuseDispatchFrom` models a membership revocation.
+    if (use.purpose === "think.dispatch") {
+      const d = ((await this.ctx.storage.get<number>("dispatchN")) ?? 0) + 1;
+      await this.ctx.storage.put("dispatchN", d);
+      await this.#push({ call: "dispatchAccess", n: d });
+      const dFrom = await this.ctx.storage.get<number | null>("refuseDispatchFrom");
+      return dFrom && d >= dFrom ? { ok: false as const, reason: "project membership was removed" } : { ok: true as const, versionIds: [], execGen: 0 };
+    }
     const n = ((await this.ctx.storage.get<number>("n")) ?? 0) + 1;
     await this.ctx.storage.put("n", n);
     await this.#push({ call: "agentAccess", n, purpose: use.purpose, audit: !!use.audit, ...(use.sources ? { keys: use.sources.map((s) => s.key) } : {}) });

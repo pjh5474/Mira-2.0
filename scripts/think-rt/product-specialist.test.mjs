@@ -41,6 +41,27 @@ async function conversation(t, vars = { ...BASE, MIRA_THINK_SPECIALIST_ENABLED: 
   return { h, id, turn, org: () => h.post(`/t/org/o-1?m=calls`, { args: [] }) };
 }
 
+test("F2: a revocation during the turn stops the specialist's inference before the provider, and the parent's next step as well", async (t) => {
+  const c = await conversation(t);
+  // Dispatch checks: 1 = openDocument step, 2 = consultProcedure step, 3 = the child's first request (refused from here on).
+  await c.h.post(`/t/org/o-1?m=configure`, { args: [{ refuseDispatchFrom: 3 }] });
+  const r = await c.turn("Prepare the deviation notice for site 01.", [
+    use("openDocument", { versionId: SOP.versionId }),
+    use("consultProcedure", { question: QUESTION, documentIds: ["document-01"] }),
+    text("F2-CHILD-MUST-NOT-BE-SENT"), text("F2-PARENT-MUST-NOT-BE-SENT")]);
+  assert.equal(r.calls.length, 2, "only the parent steps authorized before the revocation reached the provider");
+  assert.notEqual(r.request.state, "answered");
+  const grant = await c.h.agent(c.id, "testSpecialist", r.runId);
+  assert.equal(grant.state, "closed");
+  assert.notEqual(grant.outcome, "completed");
+  assert.equal(JSON.parse(grant.reads).length, 0, "the child read nothing");
+  const record = await c.h.agent(c.id, "requestRecord", r.runId);
+  assert.deepEqual(record.calls.map((call) => call.state), ["usage", "usage"], "no dispatch row for any refused request");
+  assert.equal(record.cost_known, 1);
+  const checks = (await c.org()).filter((x) => x.call === "dispatchAccess").length;
+  assert.ok(checks >= 3, "the child's request was checked live");
+});
+
 test("ADR-84: one joined consultation reads a granted original through the parent's Reader and metering, and returns a bounded finding with exact versions and locations", async (t) => {
   const c = await conversation(t);
   const r = await c.turn("Prepare the deviation notice for site 01.", [

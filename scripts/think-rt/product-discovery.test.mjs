@@ -359,6 +359,40 @@ test("ADR-81 N1: Product history is read from the native session: early clarific
   assert.equal((await r.h.calls()).length, before, "a revoked conversation reaches no provider, so no earlier text is replayed");
 });
 
+test("F2: Product authorization is rechecked before every provider dispatch: a revocation after preparation reaches no provider; between model steps it stops the next step", async (t) => {
+  const c = await conversation(t);
+  const dispatchChecks = async () => (await c.org()).filter((x) => x.call === "dispatchAccess").length;
+  // 1. Revoked after the turn was prepared (staging authorized), before its first model call: no provider call, a proven zero.
+  await c.h.post(`/t/org/o-1?m=configure`, { args: [{ refuseDispatchFrom: 1, catalog: Object.values(DOCS) }] });
+  const before = (await c.h.calls()).length;
+  await c.h.script([{ kind: "text", text: "F2-MUST-NOT-BE-SENT" }]);
+  const a = await c.h.agent(c.id, "ask", "F2-AFTER-PREPARATION", "f2-1", "workspace");
+  assert.equal(a.accepted, true, JSON.stringify(a));
+  const first = await c.h.until(async () => { const r = await c.h.agent(c.id, "workspaceRequest", "f2-1"); return r && r.elapsedMs !== null && !r.settling ? r : null; });
+  assert.equal((await c.h.calls()).length, before, "no provider call after the revocation");
+  assert.notEqual(first.state, "answered");
+  assert.ok((await c.org()).some((x) => x.call === "agentAccess" && x.purpose === "think.stage"), "the turn was prepared (staging authorized) before the refusal");
+  assert.equal(await dispatchChecks(), 1);
+  const run1 = (await c.h.ledger(c.id)).runs.find((r) => r.runId === a.thinkRunId);
+  assert.equal(run1.settled, true); assert.equal(run1.spentUsd, 0); assert.ok(!run1.uncertain && !run1.unreconciled, "no dispatch row: the reservation is released as a proven zero");
+
+  // 2. Revoked between model steps: the first step (a tool call) is dispatched; the second step is refused before the provider.
+  await c.h.reset(); // the unsent scripted reply of case 1 must not be consumed here
+  await c.h.post(`/t/org/o-1?m=configure`, { args: [{ refuseDispatchFrom: 2 }] });
+  const before2 = (await c.h.calls()).length;
+  await c.h.script([use("ls", { path: "." }), { kind: "text", text: "F2-SECOND-STEP-MUST-NOT-BE-SENT" }]);
+  const b = await c.h.agent(c.id, "ask", "F2-BETWEEN-STEPS", "f2-2", "workspace");
+  assert.equal(b.accepted, true, JSON.stringify(b));
+  const second = await c.h.until(async () => { const r = await c.h.agent(c.id, "workspaceRequest", "f2-2"); return r && r.elapsedMs !== null && !r.settling ? r : null; });
+  const sent = (await c.h.calls()).slice(before2);
+  assert.equal(sent.length, 1, "only the step authorized before the revocation reached the provider");
+  assert.notEqual(second.state, "answered");
+  assert.ok(!JSON.stringify(second.reply ?? "").includes("F2-SECOND-STEP"), "the refused step produced no reply");
+  assert.equal(await dispatchChecks(), 3, "one check per dispatch attempt (1 before, 2 in this turn)");
+  const run2 = (await c.h.ledger(c.id)).runs.find((r) => r.runId === b.thinkRunId);
+  assert.equal(run2.settled, true); assert.ok(!run2.uncertain && !run2.unreconciled, "the dispatched step's usage is measured; the refused step adds nothing");
+});
+
 test("ADR-81 N1: older replies get Think's native read-time truncation, and when compaction fails, exchanges beyond the input share are dropped whole with a notice", async (t) => {
   const c = await conversation(t);
   const big = `N1-BIG-START ${"x".repeat(12_000)} N1-BIG-END`;
