@@ -1,5 +1,5 @@
 // kr-sol-1 conversations. One fresh conversation per question per block (single turn), plus one unscored arm-B smoke conversation.
-//   node runs/kr-sol-1/converse.mjs prepare            under Product Echo: create the 25 conversations (no documents preselected)
+//   node runs/kr-sol-1/converse.mjs prepare            under Product Echo: create the 25 conversations plus the unscored spare smoke slot (no documents preselected)
 //   node runs/kr-sol-1/converse.mjs run <block>        smoke | A1 | B1 | B2 | A2, each under its verified deployment
 //   node runs/kr-sol-1/converse.mjs close              after Product Echo is restored: Echo verified (Think, paid execution and knowledge
 //                                                      search off, $2 default ceiling), the cohort settled, nothing open
@@ -26,7 +26,9 @@ async function prepare() {
   assert(!hasEvidence("conversations.json"), "Conversations were already prepared");
   const { orgId, projectId } = readEvidence("registry/registry.json");
   await deploymentSnapshot("prepare-echo", "product-echo");
-  const slots = plan.blocks.flatMap((b) => b.scored ? plan.questions.map((q) => ({ block: b.id, arm: b.arm, question: q })) : [{ block: b.id, arm: b.arm, question: "smoke" }]);
+  // The 26th slot is the unscored spare smoke. It is used only under the pre-declared rule in run() and stays empty otherwise.
+  const slots = [...plan.blocks.flatMap((b) => b.scored ? plan.questions.map((q) => ({ block: b.id, arm: b.arm, question: q })) : [{ block: b.id, arm: b.arm, question: "smoke" }]),
+    { block: SPARE, arm: "B", question: "smoke" }];
   const out = { orgId, projectId, conversations: [] };
   writeEvidence("conversations.json", out);
   for (const [i, slot] of slots.entries()) {
@@ -40,22 +42,38 @@ async function prepare() {
   console.log(`Prepared ${out.conversations.length} empty conversations; no model request was sent.`);
 }
 
+const SPARE = "smoke-spare";
+const queried = (calls) => (calls ?? []).some((d) => { try { return String(JSON.parse(d.input).query ?? "").trim() !== ""; } catch { return false; } });
+const smokePassed = (r) => (r.turns?.[0]?.discovery ?? []).some((d) => d.output?.contentSearch === "hybrid" && d.output.versionIds?.length);
 const discovery = (transcript) => (transcript ?? []).flatMap((m) => m.tools ?? []).filter((t) => t.name === "findDocuments");
 
-async function run(blockId) {
-  const block = plan.blocks.find((b) => b.id === blockId);
+async function run(blockId, flags = []) {
+  const block = blockId === SPARE ? { id: SPARE, arm: "B", scored: false } : plan.blocks.find((b) => b.id === blockId);
   assert(block, `unknown block ${blockId}`);
   assert(!hasEvidence(`turns/${blockId}/record.json`), `Block ${blockId} already has a record; nothing is repeated`);
   const candidate = candidateProblems();
   assert.deepEqual(candidate, [], `Not the recorded implementation candidate; stop before any turn:\n  ${candidate.join("\n  ")}`);
   const order = plan.blocks.map((b) => b.id);
-  for (const earlier of order.slice(0, order.indexOf(blockId))) assert(hasEvidence(`turns/${earlier}/record.json`), `Run ${earlier} first (ABBA order)`);
-  if (blockId !== "smoke") assert(readEvidence("turns/smoke/record.json").passed === true, "The smoke must establish hybrid retrieval first");
+  if (blockId === SPARE) {
+    // Pre-declared rule: one spare smoke, owner-approved, ONLY when the smoke made no findDocuments call with a non-empty query (Sol did
+    // not exercise discovery). A search that ran and returned unavailable, empty or rejected results is a stop, never a retry.
+    const smoke = readEvidence("turns/smoke/record.json");
+    assert(smoke.passed === false, "The spare smoke follows only a failed smoke");
+    assert(!queried(smoke.turns?.[0]?.discovery), "The smoke made a findDocuments query; its failure is a stop, not a reason for the spare");
+    assert(flags.includes("--owner-approved-spare"), "The spare smoke needs the owner's approval: --owner-approved-spare");
+  } else {
+    for (const earlier of order.slice(0, order.indexOf(blockId))) assert(hasEvidence(`turns/${earlier}/record.json`), `Run ${earlier} first (ABBA order)`);
+    if (blockId !== "smoke") {
+      const spare = hasEvidence(`turns/${SPARE}/record.json`) ? readEvidence(`turns/${SPARE}/record.json`) : null;
+      assert(readEvidence("turns/smoke/record.json").passed === true || spare?.passed === true, "The smoke must establish hybrid retrieval first");
+    }
+  }
   const { orgId, conversations } = readEvidence("conversations.json");
   const selection = block.arm === "B" ? readEvidence("index/readiness.json").workerConfig : undefined;
   if (block.arm === "B") assert(selection, "Arm B needs a ready index report");
   const before = await deploymentSnapshot(`${blockId}-before`, "product-think", selection);
   if (blockId === "B2") assert.equal(before.version, readEvidence("turns/B1/record.json").deployment, "B2 must run on the B1 deployment");
+  if (blockId === SPARE) assert.equal(before.version, readEvidence("turns/smoke/record.json").deployment, "The spare smoke runs on the smoke deployment");
   const record = { block: blockId, arm: block.arm, deployment: before.version, startedAt: new Date().toISOString(), turns: [] };
   writeEvidence(`turns/${blockId}/record.json`, record);
   let checked = before;
@@ -108,9 +126,8 @@ async function run(blockId) {
     writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
     console.log(`${label}: ${turn.state}, ${turn.final.elapsedMs} ms, contentSearch ${turn.discovery.map((d) => d.output?.contentSearch ?? "-").join(",") || "no call"}`);
   }
-  if (blockId === "smoke") {
-    const [smoke] = record.turns;
-    record.passed = (smoke.discovery ?? []).some((d) => d.output?.contentSearch === "hybrid" && d.output.versionIds?.length);
+  if (blockId === "smoke" || blockId === SPARE) {
+    record.passed = smokePassed(record);
     writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
     assert(record.passed, "Smoke failed: no findDocuments call returned registry-accepted hybrid candidates. Stop before any scored turn.");
   }
@@ -132,6 +149,6 @@ async function close() {
 
 const [command, block] = process.argv.slice(2);
 if (command === "prepare") await prepare();
-else if (command === "run") await run(block);
+else if (command === "run") await run(block, process.argv.slice(4));
 else if (command === "close") await close();
-else throw new Error("usage: prepare | run <smoke|A1|B1|B2|A2> | close");
+else throw new Error("usage: prepare | run <smoke|A1|B1|B2|A2> | run smoke-spare --owner-approved-spare | close");

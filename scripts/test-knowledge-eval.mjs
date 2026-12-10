@@ -12,7 +12,7 @@ import { classifyCalls, classifyTurn, replayMetadata } from "../runs/kr-sol-1/an
 import { settingsProblems } from "../runs/kr-sol-1/index.mjs";
 import { knowledgeSearchStatus } from "../src/product/knowledge-search.ts";
 import { EXPERIMENT_CAPS_USD as RUNTIME_CAPS, envelopeCapReady, workspaceProfileReady } from "../src/runtime/think-accounting.ts";
-import { EXPERIMENT_CAPS_USD, modeVars, productConfigIssues } from "./lib/mode-vars.mjs";
+import { EXPERIMENT_CAPS_USD, evaluationCapProblems, modeVars, productConfigIssues } from "./lib/mode-vars.mjs";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
@@ -77,19 +77,27 @@ test("checker: an item that failed indexing is not ready", () => {
 });
 
 // ---- Sol experiment cap (owner-approved 2026-12-10: $4.00 or $5.00) -------------------------------------------------------------------
-test("Sol experiment cap: $4.00 or $5.00 only, in the preset, the deploy check and the runtime; Luna unchanged", () => {
+test("Sol experiment cap: $5.00 only for product-think on company-test (TEST), otherwise $4.00, in the preset, the deploy check and the runtime; Luna unchanged", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(RUNTIME_CAPS)), JSON.parse(JSON.stringify(EXPERIMENT_CAPS_USD)), "runtime and preset agree");
   const sol = (capUsd) => modeVars("think", { workspace: true, model: "openai/gpt-6.2-sol", unifiedBilling: true, capUsd, experimentId: "kr-sol-1" });
   for (const cap of [4, 5]) {
     const v = sol(cap);
     assert.equal(Number(v.MIRA_THINK_EXPERIMENT_CAP_USD), cap);
-    assert.equal(envelopeCapReady(v), true);
-    assert.equal(workspaceProfileReady({ ...v, MIRA_THINK_TIMELINE_ENABLED: "false" }), true, `workspace stays enabled at $${cap}`);
+    const test = { ...v, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST" };
+    assert.equal(envelopeCapReady(test), true);
+    assert.equal(workspaceProfileReady({ ...test, MIRA_THINK_TIMELINE_ENABLED: "false" }), true, `workspace stays enabled at $${cap} on company-test`);
+    // Outside company-test (TEST) only the $4.00 reservation is a valid Sol experiment cap, at deploy time and in the runtime.
+    assert.equal(envelopeCapReady(v), cap === 4, `runtime without company-test at $${cap}`);
+    assert.equal(envelopeCapReady({ ...v, MIRA_ENV: "company-test" }), cap === 4, "the TEST indicator is required");
+    assert.deepEqual(evaluationCapProblems({ env: "company-test" }, "product-think", v), []);
+    for (const [env, cmd] of [["company-dev", "product-think"], [undefined, "product-think"], ["company-test", "product-live"]]) {
+      assert.equal(evaluationCapProblems({ env }, cmd, v).length, cap === 4 ? 0 : 1, `${env} ${cmd} at $${cap}`);
+    }
     assert.ok(!productConfigIssues("product-think", { ...v, MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false" }).some((x) => /experiment cap/.test(x)));
   }
   for (const cap of [3, 4.5, 6, 200]) {
     assert.throws(() => sol(cap), /one of its experiment caps/);
-    assert.equal(envelopeCapReady({ MIRA_THINK_MODEL: "openai/gpt-6.2-sol", MIRA_THINK_EXPERIMENT_ID: "kr-sol-1", MIRA_THINK_EXPERIMENT_CAP_USD: String(cap) }), false);
+    assert.equal(envelopeCapReady({ MIRA_THINK_MODEL: "openai/gpt-6.2-sol", MIRA_THINK_EXPERIMENT_ID: "kr-sol-1", MIRA_THINK_EXPERIMENT_CAP_USD: String(cap), MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST" }), false);
   }
   assert.throws(() => modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "a", capUsd: 4, experimentId: "x" }), /one of its experiment caps/);
 });

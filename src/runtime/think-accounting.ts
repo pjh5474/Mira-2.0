@@ -71,7 +71,7 @@ export const PRIMARY_MODELS: Readonly<Record<string, { requestUsd: number; caseU
 });
 /**
  * The experiment caps an evaluation deployment may use, per primary model. The first is the model's experiment reservation. Sol also allows
- * $5.00 (owner-approved 2026-12-10 for kr-sol-1, R2: 25 turns at a $2.00 reservation each). Pilot envelopes keep their own bounds.
+ * $5.00 on company-test only (owner-approved 2026-12-10 for kr-sol-1, R2: 25 turns at a $2.00 reservation each). Pilot envelopes keep their own bounds.
  */
 export const EXPERIMENT_CAPS_USD: Readonly<Record<string, readonly number[]>> = Object.freeze({ [LUNA_MODEL]: [0.30], [SOL_MODEL]: [4.00, 5.00] });
 export const isPrimaryModel = (model: string | undefined): model is string => !!model && Object.hasOwn(PRIMARY_MODELS, model) &&
@@ -95,11 +95,11 @@ export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_
 export const PILOT_ENVELOPE = /^pilot-\d{4}-(0[1-9]|1[0-2])$/;
 export const PILOT_CAP_MAX_USD = 200;
 export const pilotEnvelope = (env: { MIRA_THINK_EXPERIMENT_ID?: string }) => PILOT_ENVELOPE.test(env.MIRA_THINK_EXPERIMENT_ID ?? "");
-/** The envelope cap a workspace deployment needs: an experiment's is one of the model's allowed caps (EXPERIMENT_CAPS_USD); a pilot's is within its bounds. */
+/** The envelope cap a workspace deployment needs: an experiment's equals the model's experiment reservation, or on company-test (TEST) one of its allowed evaluation caps (EXPERIMENT_CAPS_USD); a pilot's is within its bounds. */
 export const envelopeCapReady = (env: Env) => {
   const cap = Number(env.MIRA_THINK_EXPERIMENT_CAP_USD), minimum = workspaceProfile(env).experimentUsd;
   return pilotEnvelope(env) ? Number.isFinite(cap) && cap >= minimum && cap <= PILOT_CAP_MAX_USD
-    : (EXPERIMENT_CAPS_USD[env.MIRA_THINK_MODEL ?? ""] ?? [minimum]).includes(cap);
+    : cap === minimum || (env.MIRA_ENV === "company-test" && env.MIRA_ENV_INDICATOR === "TEST" && (EXPERIMENT_CAPS_USD[env.MIRA_THINK_MODEL ?? ""] ?? []).includes(cap));
 };
 export const workspaceProfileReady = (env: Env) => workspaceFlag(env)
   && (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED !== "true"

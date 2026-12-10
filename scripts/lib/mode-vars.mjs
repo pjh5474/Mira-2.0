@@ -75,6 +75,15 @@ export function predecessorProblems(vars, argv, status, predecessor) {
   return out;
 }
 /** Evaluation-only flags (--specialist, --continue-experiment, --knowledge-search): product-think on company-test only, never Production or company-dev. */
+/**
+ * The owner-approved Sol $5.00 experiment cap (2026-12-10, kr-sol-1) is evaluation-only: product-think on company-test. Every other target or
+ * mode keeps the model's experiment reservation as its only cap. The runtime gate enforces the same rule from the environment it runs in.
+ */
+export function evaluationCapProblems(t, cmd, vars) {
+  const primary = PRIMARY_MODELS[vars?.MIRA_THINK_MODEL];
+  if (!primary || PILOT_ENVELOPE.test(vars?.MIRA_THINK_EXPERIMENT_ID ?? "") || Number(vars?.MIRA_THINK_EXPERIMENT_CAP_USD) === primary.experimentUsd) return [];
+  return cmd === "product-think" && t.env === "company-test" ? [] : [`an experiment cap other than ${primary.experimentUsd.toFixed(2)} applies only to product-think on --env company-test`];
+}
 export function evaluationFlagProblems(t, cmd, flags) {
   const used = ["--specialist", "--continue-experiment", "--knowledge-search"].filter((f) => flags.includes(f));
   if (!used.length) return [];

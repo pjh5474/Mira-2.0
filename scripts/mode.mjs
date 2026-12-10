@@ -29,7 +29,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { accountingRuns, billingProblems, experimentAdmissionProblems, knowledgeDeployConfig, knowledgeSearchProblems, predecessorArg, classifyTarget, continuationProblems, emergencyEcho, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
+import { accountingRuns, billingProblems, experimentAdmissionProblems, knowledgeDeployConfig, knowledgeSearchProblems, predecessorArg, classifyTarget, continuationProblems, emergencyEcho, evaluationCapProblems, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
 const [cmd, ...flags] = process.argv.slice(2);
 const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
@@ -242,7 +242,7 @@ else if (cmd === "live") {
   if (unnamed.length) { console.error(unnamed.join("; ")); process.exit(1); }
   let vars;
   try { vars = modeVars(cmd, { experimentId: opt("--experiment"), capUsd: opt("--cap-usd"), model: opt("--model"), byokAlias: opt("--byok-alias"), unifiedBilling: flags.includes("--unified-billing"), writerRunUsd: opt("--writer-run-usd"), writerCaseUsd: opt("--writer-case-usd"), writerMaxTurns: opt("--writer-max-turns"), specialist: flags.includes("--specialist") }); } catch (e) { console.error(e.message); process.exit(1); }
-  const issues = productConfigIssues(cmd, vars);
+  const issues = [...productConfigIssues(cmd, vars), ...evaluationCapProblems(T, cmd, vars)];
   if (issues.length) { console.error("configuration contract failed:\n  " + issues.join("\n  ")); process.exit(1); }
   const state = await preflight();
   const current = await get("/api/studio/status");

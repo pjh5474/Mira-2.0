@@ -53,10 +53,10 @@ function countQuery(kind, entry) {
   q[kind]++; q.log.push({ kind, at: new Date().toISOString(), ...entry });
   writeEvidence("index/queries.json", q, { update: true });
 }
-/** The adapter's search options (src/product/knowledge-search.ts), except that chunk text length is observed (metadata_only false). */
+/** The adapter's search options (src/product/knowledge-search.ts) through REST: the REST schema has no metadata_only (API reference, read 2026-12-10), so chunk text is returned and only its length is kept. */
 async function search(query) {
   return cloudflare("POST", `${BASE}/search`, JSON.stringify({ query, ai_search_options: {
-    retrieval: { retrieval_type: "hybrid", max_num_results: 20, metadata_only: false, return_on_failure: false },
+    retrieval: { retrieval_type: "hybrid", max_num_results: 20, return_on_failure: false },
     query_rewrite: { enabled: false }, reranking: { enabled: false }, cache: { enabled: false } } }), { "content-type": "application/json" });
 }
 const hitsOf = (r) => (r.json?.result?.chunks ?? []).map((c) => ({ key: c.item?.key ?? null, score: c.score ?? null, textChars: typeof c.text === "string" ? c.text.length : 0 }));

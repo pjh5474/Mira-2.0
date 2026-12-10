@@ -86,6 +86,8 @@ test("ADR-82 N2: when eligible history exceeds its share, one metered call of th
   const shown = history.find((x) => x.runId === first.runId);
   assert.equal(shown.state, "answered");
   assert.ok(shown.reply.startsWith("N2-BIG-1-START") && shown.replyChars > 6_000, "the UI preview survives the overlay");
+  assert.equal(shown.replyTruncated, true);
+  assert.equal(original.chars, shown.replyChars, "kr-sol-1 blind packets: the full reply's length equals the view's replyChars");
   assert.ok(!history.some((x) => x.runId === failedRun && x.state === "answered"));
 
   const sixth = await c.turn("N2-SIXTH", [text("N2-REPLY-6")]);

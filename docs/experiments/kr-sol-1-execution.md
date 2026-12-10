@@ -10,7 +10,7 @@ Both arms deploy one recorded candidate. `runs/kr-sol-1/candidate.json` holds th
 | --- | --- | --- |
 | Effective knowledge-search status | `src/product/knowledge-search.ts`, `src/studio/api.ts` (`thinkKnowledgeSearch`) | Reports the selection identities and whether the gate and binding make search effective. Shows no content. |
 | Evaluation trace | `src/agents/project-agent.ts` (`transcript`), `src/product/api.ts` (`GET …/conversations/<id>/trace` and `…/trace/<think run>`) | The signed-in user's own conversation only, through the Product authorization and delivery fence. Served only on company-test with the `TEST` indicator **while a Think experiment is deployed**; Echo, company-dev and Production answer 404. Returns tool inputs (queries), each `findDocuments` result as `contentSearch` plus returned version IDs, and a settled turn's full reply past the 4,000-character preview. Operator routes still refuse Product cases. |
-| Sol experiment cap | `src/runtime/think-accounting.ts`, `scripts/lib/mode-vars.mjs` (`EXPERIMENT_CAPS_USD`) | Owner-approved 2026-12-10: Sol's experiment cap may be $4.00 or $5.00. Nothing else is accepted, Luna stays $0.30, and the request ($2.00) and case ($4.00) reservations are unchanged. The runtime gate, the preset and the deploy verification share one list. |
+| Sol experiment cap | `src/runtime/think-accounting.ts`, `scripts/lib/mode-vars.mjs`, `scripts/mode.mjs` (`EXPERIMENT_CAPS_USD`, `evaluationCapProblems`) | Owner-approved 2026-12-10: on company-test (`TEST`), `product-think` may deploy a Sol experiment cap of $5.00. Everywhere else only $4.00 is accepted, both at deploy time and in the runtime gate. Luna stays $0.30, and the request ($2.00) and case ($4.00) reservations are unchanged. Recorded as an amendment to ADR-74. |
 | Deployment option | `scripts/mode.mjs`, `scripts/lib/mode-vars.mjs` | `product-think --knowledge-search <readiness.json>`, on company-test only. Accepts only a ready report for the same experiment. Writes a derived one-deploy config that holds the binding and the variable, then deletes it. Every deploy verifies the effective selection: exact for arm B, off for arm A and for Echo. |
 | Coverage checker | `scripts/knowledge-rag-readiness.mjs` | Adds the frozen settings, the namespace and the private-endpoint rule. Alternative coverage applies only when the service omits `chunks_count`: the item needs a verification search that returns its own key with text. A missing count alone is never enough. A count of 0 is never accepted. |
 | Harness | `runs/kr-sol-1/` | `plan.json` (frozen), plus registration, index lifecycle, runner, local Reader check, analysis and blind packets |
@@ -23,11 +23,11 @@ Checked-in `wrangler.jsonc` still has neither the binding nor the variable. With
 | Check | Result |
 | --- | --- |
 | Typecheck | clean |
-| `test:knowledge-eval` | 16/16 |
+| `test:knowledge-eval` | 16/16, including the cap scope: $5 only for company-test `product-think`, and refused for company-dev, Production and `product-live` |
 | `test:product` | 70/70 |
 | `test:think-safety` | 18/18 |
 | `test:unit` | 52/52 |
-| Product workerd suites (discovery, evidence, native context, specialist, staging) | 43/43, including the trace: exact queries, `hybrid` with returned versions, and a rejected candidate (`hybrid` in activity, `empty` in the output) |
+| Product workerd suites (discovery, evidence, native context, specialist, staging) | 43/43. Includes a full reply over the 4,000-character preview, whose `chars` equals the view's `replyChars`. Includes the trace: exact queries, `hybrid` with returned versions, and a rejected candidate (`hybrid` in activity, `empty` in the output) |
 | `mode.mjs` end-to-end dry run, arm B, the exact Gate 3 command at $5 with a mock ready report | Passed: real login, target, secret and quiescence checks, then `wrangler --dry-run` listing the namespace binding and `MIRA_KNOWLEDGE_SEARCH`, cap 5. The derived config was removed. Nothing deployed. |
 | `mode.mjs` dry run, arm A `--continue-experiment` | Refused only because `experiment-kr-sol-1` does not exist yet (expected before the first deploy) |
 | Studio case list (Echo restoration refuses at 200) | 5 entries. Product conversations are not listed there. |
@@ -41,20 +41,20 @@ Checked-in `wrangler.jsonc` still has neither the binding nor the variable. With
 2. **Family titles.** The registry holds one title per document. A family is registered under its current version's title, so K01 and K02 are both titled "HCR-SOP-003-SMG-03 …". K02 keeps its own file name, effective date and change note.
 3. **Isolation.** Discovery reads all Company Knowledge in the organization. Registration therefore refuses an organization that already holds any.
 4. **Trace route.** Operator routes refuse Product cases (both transcript and request records). The trace is therefore a Product route for the user's own conversation, gated as above. The money record of each turn is the cohort ledger snapshot after it.
-5. **Item sync.** The API reference (read 2026-12-10) defines Sync Item as `PATCH …/items/<item>` with `{"next_action":"INDEX"}`, not a `/sync` path. Item logs are `GET …/items/<item>/logs`. `index.mjs` uses both.
+5. **Item sync and search.** The API reference (read 2026-12-10) defines Sync Item as `PATCH …/items/<item>` with `{"next_action":"INDEX"}`, not a `/sync` path. Item logs are `GET …/items/<item>/logs`. The REST Search schema has no `metadata_only`, so the operator searches omit it; the Worker binding's types accept it. The response puts the key at `chunks[].item.key` and the text at `chunks[].text`. `index.mjs` uses all of these.
 6. **Sol cap.** The Sol preset fixed the experiment cap at $4.00, which conflicted with the $5.00 R2 decision. The owner approved allowing $5.00 (see the table above).
 
 ## AI Search allowance (recalculated, worst case)
 
 | Use | Queries | Cost if billed |
 | --- | --- | --- |
-| Worker: ≤2 per arm-B turn × 13 turns (smoke + 12 scored) | ≤26 | ≤$0.0195 |
+| Worker: ≤2 per arm-B turn × 13 turns (smoke + 12 scored), +2 if the spare smoke runs | ≤28 | ≤$0.021 |
 | Operator probes (neutral) | ≤6 | ≤$0.0045 |
 | Alternative coverage: one per item, if all 18 omit `chunks_count` | ≤18 | ≤$0.0135 |
-| **Queries total** | **≤50** | **≤$0.0375** |
+| **Queries total** | **≤52** | **≤$0.039** |
 | Ingestion: 18 files, about 60K tokens, once (trigram leaves the token count unchanged) | | ≤$0.05 |
 | Storage: a few MB for under a day | | <$0.001 |
-| **Worst case** | | **≤$0.089, inside the $0.10 ceiling** |
+| **Worst case** | | **≤$0.09, inside the $0.10 ceiling** |
 
 All of this is $0 while it stays within the monthly included usage (1,000 hybrid queries and 5M ingestion tokens). `index.mjs` refuses a 7th probe or a 19th verification query. The Worker books at most 2 searches per turn. The $0.10 ceiling is operational, not enforced by Mira.
 
@@ -75,7 +75,7 @@ node scripts/mode.mjs status --env company-test --profile company        # Echo;
 node runs/nf-live-3/drive.mjs                                            # owner signs in to company-test in the opened window
 node runs/kr-sol-1/registry.mjs prepare --org <orgId without Company Knowledge, owner or admin>
 node runs/kr-sol-1/registry.mjs verify                                   # registry.json, registry-snapshot.json, index-plan.json
-node runs/kr-sol-1/converse.mjs prepare                                  # 25 empty conversations, neutral titles
+node runs/kr-sol-1/converse.mjs prepare                                  # 25 empty conversations + 1 unscored spare-smoke slot, neutral titles
 ```
 
 `verify` checks the following against the read-back:
@@ -104,6 +104,8 @@ Before each deploy, run the same command with `--dry-run` in place of `--confirm
 # Arm B + smoke (new experiment, from verified Echo)
 node scripts/mode.mjs product-think --env company-test --profile company --confirm --experiment kr-sol-1 --cap-usd 5 --model openai/gpt-6.2-sol --unified-billing --writer-case-usd 4 --authorize-experiment kr-sol-1@5 --predecessor-experiment nf-live-3 --knowledge-search runs/kr-sol-1/index/readiness.json
 node runs/kr-sol-1/converse.mjs run smoke
+# only under the approved spare-smoke rule (no findDocuments query in the smoke); otherwise stop and clean up
+# node runs/kr-sol-1/converse.mjs run smoke-spare --owner-approved-spare
 
 # Arm A, replication 1
 node scripts/mode.mjs product-think --env company-test --profile company --confirm --experiment kr-sol-1 --cap-usd 5 --model openai/gpt-6.2-sol --unified-billing --writer-case-usd 4 --continue-experiment
@@ -195,8 +197,9 @@ Each opened version records its returned rank and its metadata-replay rank per a
    - approval of the five deployments (B, A, B, A, Echo);
    - approval of 25 paid Sol turns under the $5.00 cohort cap;
    - the owner accepts correction 1, the private-endpoint rule;
-   - **a smoke failure rule, declared before the smoke.** There is one smoke conversation, and its record is written once. Proposed:
-     - If Sol makes no `findDocuments` call with a non-empty query, allow one more smoke in a spare conversation. That is at most 1 extra Sol turn and 2 queries, keeping the total at 52 queries and $0.039, inside the $0.10 ceiling.
-     - Any `unavailable`, `empty` or rejected result stops the evaluation.
-     - The spare conversation is not prepared yet; it needs this approval.
+   - **the spare-smoke rule, implemented and awaiting approval.** `prepare` creates a 26th, unscored conversation. `run smoke-spare --owner-approved-spare` runs it, on the smoke deployment, only if all of these hold:
+     - the smoke failed;
+     - the smoke made no `findDocuments` call with a non-empty query.
+
+     Any `unavailable`, `empty` or rejected result, or a missing trace, stops the evaluation. The spare adds at most 1 Sol turn and 2 queries, for at most 52 queries and $0.039. If the rule is not approved, the slot stays empty.
 4. **Push** remains separate.
