@@ -1,6 +1,6 @@
 # kr-sol-1: execution runbook
 
-**Status (2026-12-10): prepared, not executed.** Nothing has been provisioned, registered remotely, indexed, deployed or paid for, and nothing is pushed. Every step below waits for the owner approval named at its gate. Owner decisions: R2 with A → B → B → A, trigram tokenizer, keyword match mode `and`, 0.4 threshold, reranking and cache off, public endpoints disabled, K08 kept as a distractor, narrow alternative coverage. [Readiness report](kr-sol-1-readiness.md) · [Paired procedure](../../evals/knowledge-retrieval/paired-sol.md)
+**Status (2026-12-10): Gate 1 complete and owner-accepted (`ac76c5c`); Gates 2 and 3 not started.** The evaluation organization, the registry and 26 conversations exist on company-test ([org](../../runs/kr-sol-1/registry/org.json), [isolation checks](../../runs/kr-sol-1/registry/isolation-2.json)). No AI Search resource, index, deployment or paid call exists, and nothing is pushed. Every step below waits for the owner approval named at its gate. Owner decisions: R2 with A → B → B → A, trigram tokenizer, keyword match mode `and`, 0.4 threshold, reranking and cache off, public endpoints disabled, K08 kept as a distractor, narrow alternative coverage. [Readiness report](kr-sol-1-readiness.md) · [Paired procedure](../../evals/knowledge-retrieval/paired-sol.md)
 
 ## Implementation candidate
 
@@ -51,12 +51,13 @@ Checked-in `wrangler.jsonc` still has neither the binding nor the variable. With
 | Worker: ≤2 per arm-B turn × 13 turns (smoke + 12 scored), +2 if the spare smoke runs | ≤28 | ≤$0.021 |
 | Operator probes (neutral) | ≤6 | ≤$0.0045 |
 | Alternative coverage: one per item, if all 18 omit `chunks_count` | ≤18 | ≤$0.0135 |
-| **Queries total** | **≤52** | **≤$0.039** |
+| Exposure check: the unauthenticated REST search, plus one search per issued public hostname (budgeted as queries, see below) | ≤3 | ≤$0.00225 |
+| **Queries total** | **≤55** | **≤$0.041** |
 | Ingestion: 18 files, about 60K tokens, once (trigram leaves the token count unchanged) | | ≤$0.05 |
 | Storage: a few MB for under a day | | <$0.001 |
-| **Worst case** | | **≤$0.09, inside the $0.10 ceiling** |
+| **Worst case** | | **≤$0.092, inside the $0.10 ceiling** |
 
-All of this is $0 while it stays within the monthly included usage (1,000 hybrid queries and 5M ingestion tokens). `index.mjs` refuses a 7th probe or a 19th verification query. The Worker books at most 2 searches per turn. The $0.10 ceiling is operational, not enforced by Mira.
+AI Search billing began on 2026-12-01. Each month includes 1,000 semantic, vector and hybrid queries, 5M ingestion tokens and 10 GB-month of storage, so this usage is $0 if the account has not used them up; the owner checks Billable Usage before Gate 2. The pricing page does not say whether a request refused for missing credentials counts as a query. Each exposure request is therefore counted against the allowance as if it were billed. The authenticated and unauthenticated item lists are not queries. `index.mjs` refuses a 7th probe or a 19th verification query. The Worker books at most 2 searches per turn. The $0.10 ceiling is operational, not enforced by Mira.
 
 The run stops and reports if:
 
@@ -92,9 +93,43 @@ node runs/kr-sol-1/index.mjs create --confirm     # namespace mira-eval-kr-sol-1
 node runs/kr-sol-1/index.mjs upload --confirm     # one item at a time; stop if a required item fails after one sync
 node runs/kr-sol-1/index.mjs verify --confirm     # only where chunks_count is omitted; ≤18 queries
 node runs/kr-sol-1/index.mjs probe --confirm      # ≤6 neutral queries; every hit must be an approved key
-node runs/kr-sol-1/index.mjs receipt              # index/readiness.json must say "ready": true
+node runs/kr-sol-1/index.mjs exposure --confirm   # unauthenticated access check; verdict must be "passed"
+node runs/kr-sol-1/index.mjs receipt              # refuses without a passed exposure check; index/readiness.json must say "ready": true
 node runs/kr-sol-1/index.mjs readback pre-smoke   # settings unchanged, 18 items
 ```
+
+### The exposure check (owner condition for Gate 2)
+
+`index.mjs exposure` runs after the probes, when content is indexed, and checks every way the content could be read without credentials. Each surface is classified as:
+
+- **denied:** an explicit refusal and no content;
+- **exposed:** any content;
+- **inconclusive:** anything else.
+
+The surfaces:
+
+| Surface | Request | Denied only if |
+| --- | --- | --- |
+| REST search | The exact request of a probe that returned approved content with a token (the positive control), sent without a token | HTTP 400, 401 or 403 with a Cloudflare authentication error (9106, 9109, 10000, 10001) and no results |
+| REST item list (keys carry version IDs and digests) | `GET …/items` without a token; the authenticated list is the control | Same rule |
+| Instance public endpoint and its default domain | `POST https://<public_endpoint_id>.search.ai.cloudflare.com/search`, only if Cloudflare issued an identifier | 404 with 60003, 60004 or 60018, or 401 with 60008 (documented disabled responses) |
+| Namespace public endpoint | `POST https://ns-<id>.search.ai.cloudflare.com/search`, only if issued | Same rule |
+
+- **When no hostname is probed.** Cloudflare generates a public hostname only the first time an endpoint is enabled, and never rotates it. If the authenticated read-back shows no identifier and the endpoint disabled, no default or public hostname exists to answer. The check records that surface as **not-issued** and does not probe an invented URL.
+- **Custom domains.** Any custom domain is treated as exposure.
+- **Never denial.** A malformed request, a missing instance, a wrong hostname (60002), a rate limit, a DNS or network failure, an empty 200, or a missing control is inconclusive.
+- **Verdict.** The verdict is **passed** only if every surface is denied or not-issued. **Exposed** stops the run for cleanup. **Unverified** means not passed. `receipt` produces no readiness file, and arm B refuses to run, without a passed verdict.
+- **Evidence.** The evidence keeps only statuses, error codes and whether content was present, never content.
+
+The classifiers are tested offline (`test:knowledge-eval`, 18 cases). The command was also run end to end against a stubbed Cloudflare in eight scenarios:
+
+| Scenarios | Verdict |
+| --- | --- |
+| Private; issued but disabled | passed |
+| Open REST search; open item list; open public hostname | exposed |
+| DNS failure; malformed request; no positive control | unverified |
+
+The receipt refused readiness on an unverified verdict.
 
 ### Gate 3: deployments and paid Sol turns (cohort cap $5.00, conversation $4.00, reservation $2.00)
 
@@ -103,7 +138,8 @@ Before each deploy, run the same command with `--dry-run` in place of `--confirm
 ```
 # Arm B + smoke (new experiment, from verified Echo)
 node scripts/mode.mjs product-think --env company-test --profile company --confirm --experiment kr-sol-1 --cap-usd 5 --model openai/gpt-6.2-sol --unified-billing --writer-case-usd 4 --authorize-experiment kr-sol-1@5 --predecessor-experiment nf-live-3 --knowledge-search runs/kr-sol-1/index/readiness.json
-node runs/kr-sol-1/converse.mjs run smoke
+node runs/kr-sol-1/converse.mjs trace-check       # live: owner 200; other organization, unknown run and no sign-in refused; smoke untouched
+node runs/kr-sol-1/converse.mjs run smoke          # refuses without a passed trace-check
 # only under the approved spare-smoke rule (no findDocuments query in the smoke); otherwise stop and clean up
 # node runs/kr-sol-1/converse.mjs run smoke-spare --owner-approved-spare
 

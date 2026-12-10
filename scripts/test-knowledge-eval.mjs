@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { evaluationFlagProblems, knowledgeDeployConfig, knowledgeSearchProblems, knowledgeSearchValue, knowledgeStatusProblems, violations } from "./lib/mode-vars.mjs";
 import { classifyCalls, classifyTurn, replayMetadata } from "../runs/kr-sol-1/analyze.mjs";
-import { settingsProblems } from "../runs/kr-sol-1/index.mjs";
+import { carriesContent, classifyPublic, classifyRest, exposureVerdict, issuedEndpoint, searchBody, settingsProblems } from "../runs/kr-sol-1/index.mjs";
 import { knowledgeSearchStatus } from "../src/product/knowledge-search.ts";
 import { EXPERIMENT_CAPS_USD as RUNTIME_CAPS, envelopeCapReady, workspaceProfileReady } from "../src/runtime/think-accounting.ts";
 import { EXPERIMENT_CAPS_USD, evaluationCapProblems, modeVars, productConfigIssues } from "./lib/mode-vars.mjs";
@@ -100,6 +100,48 @@ test("Sol experiment cap: $5.00 only for product-think on company-test (TEST), o
     assert.equal(envelopeCapReady({ MIRA_THINK_MODEL: "openai/gpt-6.2-sol", MIRA_THINK_EXPERIMENT_ID: "kr-sol-1", MIRA_THINK_EXPERIMENT_CAP_USD: String(cap), MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST" }), false);
   }
   assert.throws(() => modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "a", capUsd: 4, experimentId: "x" }), /one of its experiment caps/);
+});
+
+// ---- exposure check (owner condition for Gate 2) -----------------------------------------------------------------------------------------
+test("exposure: only an explicit authentication refusal with no content is denial; malformed, unknown or failed requests stay inconclusive", () => {
+  const ok = { ok: true };
+  const r = (status, json) => ({ status, json });
+  assert.equal(classifyRest(r(401, { success: false, errors: [{ code: 10000, message: "Authentication error" }] }), ok).class, "denied");
+  assert.equal(classifyRest(r(400, { success: false, errors: [{ code: 9106, message: "Missing X-Auth-Key" }] }), ok).class, "denied");
+  // Content without credentials is exposure whatever the status says.
+  assert.equal(classifyRest(r(200, { success: true, result: { chunks: [{ id: "c", text: "SOP text", item: { key: "k" } }] } }), ok).class, "exposed");
+  assert.equal(classifyRest(r(200, { success: true, result: [{ key: "v-1-abc.pdf", status: "completed" }] }), ok).class, "exposed", "item metadata");
+  assert.equal(classifyRest(r(401, { errors: [{ code: 10000 }], result: { chunks: [{ text: "x" }] } }), ok).class, "exposed");
+  // Not proof of denial: a malformed request, a missing instance, a rate limit, an empty 200, a network failure, no control.
+  assert.equal(classifyRest(r(400, { errors: [{ code: 7001, message: "invalid request" }] }), ok).class, "inconclusive");
+  assert.equal(classifyRest(r(404, { errors: [{ code: 7002, message: "ai_search_not_found" }] }), ok).class, "inconclusive");
+  assert.equal(classifyRest(r(429, { errors: [{ code: 7069 }] }), ok).class, "inconclusive");
+  assert.equal(classifyRest(r(200, { success: true, result: { chunks: [] } }), ok).class, "inconclusive");
+  assert.equal(classifyRest(r(403, null), ok).class, "inconclusive", "an HTML or empty 403 is not an authentication error");
+  assert.equal(classifyRest({ error: "ENOTFOUND" }, ok).class, "inconclusive");
+  assert.equal(classifyRest(r(401, { errors: [{ code: 10000 }] }), { ok: false }).class, "inconclusive", "denial needs a positive control");
+});
+test("exposure: public hostnames are judged by documented disabled responses; a never-issued identifier means no hostname exists", () => {
+  const r = (status, json) => ({ status, json });
+  for (const [status, code] of [[404, 60004], [404, 60003], [404, 60018], [401, 60008]]) assert.equal(classifyPublic(r(status, { errors: [{ code }] })).class, "denied", `${status} ${code}`);
+  assert.equal(classifyPublic(r(200, { result: { chunks: [{ text: "x" }] } })).class, "exposed");
+  assert.equal(classifyPublic(r(200, { chunks: [{ text: "x" }] })).class, "exposed");
+  assert.equal(classifyPublic(r(404, { errors: [{ code: 60002 }] })).class, "inconclusive", "hash not found: a wrong URL is not denial");
+  assert.equal(classifyPublic(r(400, { errors: [{ code: 60015 }] })).class, "inconclusive", "malformed body");
+  assert.equal(classifyPublic(r(429, { errors: [{ code: 60005 }] })).class, "inconclusive");
+  assert.equal(classifyPublic({ error: "ENOTFOUND" }).class, "inconclusive");
+  assert.deepEqual(issuedEndpoint({ public_endpoint_id: null, public_endpoint_params: { enabled: false, default_domain_enabled: true } }),
+    { known: true, id: null, enabled: false, customDomains: [], defaultDomainEnabled: true });
+  assert.equal(issuedEndpoint({}).id, null, "a namespace that never had an endpoint reports no identifier");
+  assert.equal(issuedEndpoint(null).known, false);
+  assert.equal(issuedEndpoint({ public_endpoint_id: "abc123", public_endpoint_params: { enabled: false } }).id, "abc123");
+  assert.equal(exposureVerdict([{ class: "denied" }, { class: "denied" }, { class: "not-issued" }, { class: "not-issued" }]), "passed");
+  assert.equal(exposureVerdict([{ class: "denied" }, { class: "inconclusive" }]), "unverified");
+  assert.equal(exposureVerdict([{ class: "denied" }, { class: "exposed" }, { class: "inconclusive" }]), "exposed");
+  assert.equal(exposureVerdict([]), "unverified");
+  assert.equal(carriesContent({ success: false, errors: [{ code: 10000 }], result: {} }), false, "the error envelope's empty result is not content");
+  assert.equal(carriesContent({ success: false, errors: [], result: null }), false);
+  assert.deepEqual(JSON.parse(searchBody("q")).ai_search_options.retrieval, { retrieval_type: "hybrid", max_num_results: 20, return_on_failure: false });
 });
 
 // ---- deployment option -----------------------------------------------------------------------------------------------------------------

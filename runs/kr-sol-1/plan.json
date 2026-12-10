@@ -36,6 +36,6 @@
     "hospital IRB policy",
     "project management plan approval"
   ],
-  "queryAllowance": { "probes": 6, "verification": 18, "worker": 26, "spareSmokeWorker": 2, "total": 52 },
+  "queryAllowance": { "probes": 6, "verification": 18, "exposure": 3, "worker": 26, "spareSmokeWorker": 2, "total": 55 },
   "aiSearchCeilingUsd": 0.10
 }

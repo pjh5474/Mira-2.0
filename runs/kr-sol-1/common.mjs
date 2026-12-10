@@ -79,7 +79,7 @@ export async function deploymentSnapshot(label, mode, knowledgeSearch) {
 
 /** Cloudflare REST for the dedicated AI Search namespace (token: %USERPROFILE%\.mira\company-test\eval-api-token, AI Search Edit and Run). */
 export const ACCOUNT = target.account;
-const API = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}`;
+export const API = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}`;
 export async function cloudflare(method, path, body, headers = {}) {
   const token = readFileSync(join(homedir(), ".mira", "company-test", "eval-api-token"), "utf8").trim();
   const t0 = performance.now();

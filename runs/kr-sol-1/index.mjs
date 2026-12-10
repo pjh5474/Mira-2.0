@@ -5,16 +5,20 @@
 //                                                    fails stops the run (no exclusion after upload)
 //   node runs/kr-sol-1/index.mjs verify  --confirm   only for completed items whose chunks_count the service omitted: one search per item
 //   node runs/kr-sol-1/index.mjs probe   --confirm   at most 6 neutral operator searches (response shape, latency, approved keys only)
+//   node runs/kr-sol-1/index.mjs exposure --confirm  unauthenticated access check after the probes (owner condition, Gate 2): the REST search
+//                                                    and item list without a token, and every issued public-endpoint hostname; receipt
+//                                                    refuses readiness unless the verdict is "passed" (inconclusive is "unverified")
 //   node runs/kr-sol-1/index.mjs readback            settings + stats + items (free), compared with the frozen settings; before each
 //                                                    arm-B deployment and at closure
 //   node runs/kr-sol-1/index.mjs receipt             write index/receipt.json and run the readiness checker -> index/readiness.json
 //   node runs/kr-sol-1/index.mjs cleanup --confirm   delete the instance, then the namespace; each GET must return 404
-// Operator queries are counted in index/queries.json against plan.queryAllowance (probes 6 + verification 18). No retries of billable calls.
+// Operator queries are counted in index/queries.json against plan.queryAllowance (probes 6 + verification 18 + exposure 3; an unauthenticated
+// request is counted although it should be refused before any search runs). No retries of billable calls.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
-import { cloudflare, errorsOf, fixtureBytes, hasEvidence, manifest, plan, readEvidence, writeEvidence } from "./common.mjs";
+import { API, cloudflare, errorsOf, fixtureBytes, hasEvidence, manifest, plan, readEvidence, writeEvidence } from "./common.mjs";
 
 const NS = `/ai-search/namespaces/${plan.namespace}`;
 const BASE = `${NS}/instances/${plan.instance}`;
@@ -46,7 +50,7 @@ async function readConfig() {
   assert(r.ok, `instance read: HTTP ${r.status} ${errorsOf(r)}`);
   return r.json.result;
 }
-const queries = () => hasEvidence("index/queries.json") ? readEvidence("index/queries.json") : { probes: 0, verification: 0, log: [] };
+const queries = () => ({ probes: 0, verification: 0, exposure: 0, log: [], ...(hasEvidence("index/queries.json") ? readEvidence("index/queries.json") : {}) });
 function countQuery(kind, entry) {
   const q = queries();
   assert(q[kind] < plan.queryAllowance[kind], `The ${kind} query allowance (${plan.queryAllowance[kind]}) is used up`);
@@ -54,10 +58,11 @@ function countQuery(kind, entry) {
   writeEvidence("index/queries.json", q, { update: true });
 }
 /** The adapter's search options (src/product/knowledge-search.ts) through REST: the REST schema has no metadata_only (API reference, read 2026-12-10), so chunk text is returned and only its length is kept. */
+export const searchBody = (query) => JSON.stringify({ query, ai_search_options: {
+  retrieval: { retrieval_type: "hybrid", max_num_results: 20, return_on_failure: false },
+  query_rewrite: { enabled: false }, reranking: { enabled: false }, cache: { enabled: false } } });
 async function search(query) {
-  return cloudflare("POST", `${BASE}/search`, JSON.stringify({ query, ai_search_options: {
-    retrieval: { retrieval_type: "hybrid", max_num_results: 20, return_on_failure: false },
-    query_rewrite: { enabled: false }, reranking: { enabled: false }, cache: { enabled: false } } }), { "content-type": "application/json" });
+  return cloudflare("POST", `${BASE}/search`, searchBody(query), { "content-type": "application/json" });
 }
 const hitsOf = (r) => (r.json?.result?.chunks ?? []).map((c) => ({ key: c.item?.key ?? null, score: c.score ?? null, textChars: typeof c.text === "string" ? c.text.length : 0 }));
 
@@ -166,6 +171,109 @@ async function probe() {
   log(`${results.length} probes; hits: ${results.map((x) => x.hits.length).join(", ")}`);
 }
 
+// ---- exposure (owner condition for Gate 2) ------------------------------------------------------------------------------------------------
+// Sources (Cloudflare docs, read 2026-12-10): a public endpoint hostname <id>.search.ai.cloudflare.com (ns-<id> for a namespace) is generated
+// the first time the endpoint is enabled and is never rotated; a disabled endpoint answers 404 with 60003 or 60004, a disabled search path 401
+// with 60008, a disabled default domain 404 with 60018. A REST call without credentials is refused by the API with an authentication error.
+// A response is "denied" only on such an explicit refusal with no content; any content is "exposed"; everything else (malformed request, DNS
+// or network failure, rate limit, unknown code) is "inconclusive" and never counts as a pass.
+export const AUTH_ERROR_CODES = new Set([9106, 9109, 10000, 10001]);
+export const DISABLED_CODES = { 404: new Set([60003, 60004, 60018]), 401: new Set([60008]) };
+const codesOf = (json) => (Array.isArray(json?.errors) ? json.errors : []).map((e) => Number(e?.code)).filter(Number.isFinite);
+/** True when a response body carries search results, completions, items or chunk text in any of the documented shapes. */
+export function carriesContent(json) {
+  const r = json?.result;
+  if (Array.isArray(r) && r.length) return true;
+  if (r && typeof r === "object" && (r.chunks?.length || r.data?.length || r.choices?.length || r.items?.length || typeof r.text === "string")) return true;
+  return !!(json?.chunks?.length || json?.data?.length || json?.choices?.length);
+}
+/** An unauthenticated REST call, judged against an authenticated control that proved the same request well-formed and content-bearing. */
+export function classifyRest(response, control) {
+  if (response?.error) return { class: "inconclusive", reason: `request failed: ${response.error}` };
+  if (carriesContent(response?.json)) return { class: "exposed", reason: `HTTP ${response.status} returned content without credentials` };
+  if (!control?.ok) return { class: "inconclusive", reason: "no authenticated control proved the request well-formed" };
+  const codes = codesOf(response?.json);
+  if ([400, 401, 403].includes(response?.status) && codes.some((c) => AUTH_ERROR_CODES.has(c))) return { class: "denied", reason: `HTTP ${response.status}, authentication error ${codes.join(",")}` };
+  return { class: "inconclusive", reason: `HTTP ${response?.status}, codes ${codes.join(",") || "none"}: not an authentication refusal` };
+}
+/** A request to an issued public-endpoint hostname. */
+export function classifyPublic(response) {
+  if (response?.error) return { class: "inconclusive", reason: `request failed: ${response.error}` };
+  if (carriesContent(response?.json)) return { class: "exposed", reason: `HTTP ${response.status} returned content` };
+  const codes = codesOf(response?.json);
+  if (DISABLED_CODES[response?.status] && codes.some((c) => DISABLED_CODES[response.status].has(c))) return { class: "denied", reason: `HTTP ${response.status}, disabled (${codes.join(",")})` };
+  return { class: "inconclusive", reason: `HTTP ${response?.status}, codes ${codes.join(",") || "none"}: not a documented disabled response` };
+}
+/** Whether a public hostname was ever issued, from an authenticated configuration read-back. */
+export function issuedEndpoint(config) {
+  if (!config) return { known: false, reason: "configuration not read back" };
+  const id = config.public_endpoint_id ?? null, p = config.public_endpoint_params ?? null;
+  return { known: true, id, enabled: p?.enabled === true, customDomains: p?.custom_domains ?? [], defaultDomainEnabled: p?.default_domain_enabled ?? null };
+}
+/** passed: every check denied or no hostname issued; exposed: any exposure; unverified: anything else. */
+export function exposureVerdict(checks) {
+  if (checks.some((c) => c.class === "exposed")) return "exposed";
+  return checks.length && checks.every((c) => c.class === "denied" || c.class === "not-issued") ? "passed" : "unverified";
+}
+
+async function anonymous(url, init = {}) {
+  try {
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(20_000), redirect: "manual" });
+    const text = await r.text();
+    let json = null; try { json = JSON.parse(text); } catch { /* not JSON */ }
+    return { status: r.status, json, contentType: r.headers.get("content-type"), bytes: text.length };
+  } catch (e) { return { error: e.cause?.code ?? e.name ?? "fetch failed" }; }
+}
+/** The response kept as evidence: status, error codes and whether content was carried; never the content itself. */
+const outline = (r) => r?.error ? { error: r.error } : { status: r.status, codes: codesOf(r.json), content: carriesContent(r.json), contentType: r.contentType, bytes: r.bytes };
+
+async function exposure() {
+  confirm();
+  assert(!hasEvidence("index/exposure.json"), "The exposure check was already recorded");
+  const approved = new Set(planned().map((p) => p.key));
+  // Positive control: an authenticated probe of the same request returned approved content (so the request is well-formed and content exists).
+  const control = (hasEvidence("index/probes.json") ? readEvidence("index/probes.json") : [])
+    .find((p) => p.status === 200 && p.hits.some((h) => approved.has(h.key) && h.textChars > 0));
+  const record = { at: new Date().toISOString(), control: control ? { query: control.query, status: control.status, hits: control.hits.length } : null, checks: [] };
+  const add = (check) => { record.checks.push(check); writeEvidence("index/exposure.json", record, { update: true }); log(`${check.surface}: ${check.class} (${check.reason})`); };
+  writeEvidence("index/exposure.json", record);
+
+  // 1. REST search without credentials, the exact control request.
+  if (control) {
+    countQuery("exposure", { query: control.query, surface: "rest-search-unauthenticated" });
+    const r = await anonymous(`${API}${BASE}/search`, { method: "POST", headers: { "content-type": "application/json" }, body: searchBody(control.query) });
+    add({ surface: "rest-search-unauthenticated", response: outline(r), ...classifyRest(r, { ok: true }) });
+  } else add({ surface: "rest-search-unauthenticated", class: "inconclusive", reason: "no successful authenticated probe to serve as the control" });
+
+  // 2. Item metadata (keys carry version identities and digests) without credentials; the authenticated list is the control. Not a query.
+  const listed = await cloudflare("GET", `${BASE}/items?per_page=50`);
+  const items = await anonymous(`${API}${BASE}/items?per_page=50`);
+  add({ surface: "rest-items-unauthenticated", response: outline(items), ...classifyRest(items, { ok: listed.ok && (listed.json?.result ?? []).length > 0 }) });
+
+  // 3. Public endpoint and default-domain hostnames: probed where Cloudflare issued one; otherwise no hostname exists to answer.
+  const instance = issuedEndpoint((await cloudflare("GET", BASE)).json?.result);
+  const nsRead = await cloudflare("GET", NS);
+  const namespace = issuedEndpoint(nsRead.ok ? nsRead.json?.result : null);
+  record.endpoints = { instance, namespace };
+  for (const [scope, e, host] of [["instance", instance, (id) => `${id}.search.ai.cloudflare.com`], ["namespace", namespace, (id) => `ns-${id}.search.ai.cloudflare.com`]]) {
+    const surface = `public-endpoint-${scope}`;
+    if (!e.known) { add({ surface, class: "inconclusive", reason: e.reason }); continue; }
+    if (e.customDomains.length) add({ surface: `${surface}-custom-domain`, class: "exposed", reason: `custom domains configured: ${e.customDomains.length}` });
+    if (e.id === null) {
+      add({ surface, class: e.enabled ? "inconclusive" : "not-issued", reason: e.enabled ? "enabled without an identifier" : "no public endpoint identifier was ever issued, so no default or public hostname exists" });
+      continue;
+    }
+    countQuery("exposure", { query: control?.query ?? "exposure", surface });
+    const r = await anonymous(`https://${host(e.id)}/search`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: control?.query ?? "monitoring visit" }] }) });
+    add({ surface, hostname: host(e.id), response: outline(r), ...classifyPublic(r) });
+  }
+  record.verdict = exposureVerdict(record.checks);
+  writeEvidence("index/exposure.json", record, { update: true });
+  log(`exposure verdict: ${record.verdict}`);
+  assert.equal(record.verdict, "passed", record.verdict === "exposed" ? "Indexed content or metadata is reachable without credentials: stop and clean up" : "Exposure could not be verified: not passed");
+}
+
 async function readback() {
   const label = process.argv[3];
   assert.match(label ?? "", /^[a-z0-9-]{1,30}$/, "readback <label>");
@@ -181,6 +289,8 @@ async function readback() {
 }
 
 async function receipt() {
+  const exposed = hasEvidence("index/exposure.json") ? readEvidence("index/exposure.json") : null;
+  assert.equal(exposed?.verdict, "passed", "Readiness needs a passed exposure check (index.mjs exposure --confirm)");
   const config = await readConfig(); // the actual settings now, not the creation response
   const latest = readEvidence("index/uploads.json").items;
   const verification = hasEvidence("index/verification.json") ? readEvidence("index/verification.json")
@@ -209,7 +319,7 @@ async function cleanup() {
   assert(record.instanceAfter === 404 && record.namespaceAfter === 404, "Deletion not confirmed by 404 read-backs");
 }
 
-const commands = { create, upload, verify, probe, readback, receipt, cleanup };
+const commands = { create, upload, verify, probe, exposure, readback, receipt, cleanup };
 const command = commands[process.argv[2]];
 if (/[\\/]kr-sol-1[\\/]index\.mjs$/.test(process.argv[1] ?? "")) {
   if (!command) throw new Error(`usage: ${Object.keys(commands).join("|")}`);

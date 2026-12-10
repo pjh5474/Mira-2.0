@@ -54,6 +54,7 @@ async function run(blockId, flags = []) {
   const candidate = candidateProblems();
   assert.deepEqual(candidate, [], `Not the recorded implementation candidate; stop before any turn:\n  ${candidate.join("\n  ")}`);
   const order = plan.blocks.map((b) => b.id);
+  if (blockId === "smoke") assert.equal(hasEvidence("trace-check.json") && readEvidence("trace-check.json").passed, true, "Run trace-check on the arm-B deployment first");
   if (blockId === SPARE) {
     // Pre-declared rule: one spare smoke, owner-approved, ONLY when the smoke made no findDocuments call with a non-empty query (Sol did
     // not exercise discovery). A search that ran and returned unavailable, empty or rejected results is a stop, never a retry.
@@ -71,6 +72,7 @@ async function run(blockId, flags = []) {
   const { orgId, conversations } = readEvidence("conversations.json");
   const selection = block.arm === "B" ? readEvidence("index/readiness.json").workerConfig : undefined;
   if (block.arm === "B") assert(selection, "Arm B needs a ready index report");
+  if (block.arm === "B") assert.equal(readEvidence("index/exposure.json").verdict, "passed", "Arm B needs a passed exposure check");
   const before = await deploymentSnapshot(`${blockId}-before`, "product-think", selection);
   if (blockId === "B2") assert.equal(before.version, readEvidence("turns/B1/record.json").deployment, "B2 must run on the B1 deployment");
   if (blockId === SPARE) assert.equal(before.version, readEvidence("turns/smoke/record.json").deployment, "The spare smoke runs on the smoke deployment");
@@ -135,6 +137,39 @@ async function run(blockId, flags = []) {
   writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
 }
 
+/**
+ * Before the smoke, on the arm-B deployment (owner-accepted 2026-12-10): the trace route keeps the Product ownership boundary live. Read-only;
+ * no turn, no model request. The owner's own conversation answers 200 with a transcript; the same conversation under the owner's other
+ * organization, an unknown run and a request without a sign-in are refused.
+ */
+async function traceCheck() {
+  assert(!hasEvidence("trace-check.json"), "The trace check was already recorded");
+  const candidate = candidateProblems();
+  assert.deepEqual(candidate, [], `Not the recorded implementation candidate:\n  ${candidate.join("\n  ")}`);
+  const { orgId, conversations } = readEvidence("conversations.json");
+  const smoke = conversations.find((c) => c.block === "smoke");
+  const other = readEvidence("registry/org.json").otherOrganizations;
+  const path = (org) => `orgs/${org}/conversations/${smoke.conversationId}/trace`;
+  const checks = [];
+  const add = (name, ok, detail) => { checks.push({ name, ok, detail }); console.log(`${ok ? "ok  " : "FAIL"} ${name} ${JSON.stringify(detail)}`); };
+  const own = await app("GET", path(orgId));
+  add("owner, own conversation: 200 with a transcript", own.status === 200 && Array.isArray(own.json?.transcript), { status: own.status, entries: own.json?.transcript?.length ?? null });
+  for (const o of other) {
+    const cross = await app("GET", path(o));
+    add("same conversation under another organization: refused, no transcript", [403, 404].includes(cross.status) && !cross.json?.transcript, { status: cross.status });
+  }
+  const run = await app("GET", `${path(orgId)}/think-${randomUUID()}`);
+  add("unknown run on the owner's conversation: 404, no reply", run.status === 404 && run.json?.text === undefined, { status: run.status });
+  const anon = await fetch(`https://mira-company-test.miraculuscs.workers.dev/api/app/${path(orgId)}`, { redirect: "manual", signal: AbortSignal.timeout(20_000) });
+  const body = await anon.text();
+  add("no sign-in: refused before the Worker (Access), no transcript", anon.status !== 200 && !body.includes("transcript"), { status: anon.status });
+  const view = await product("GET", `orgs/${orgId}/conversations/${smoke.conversationId}`);
+  add("the smoke conversation is still untouched", view.turns.length === 0 && view.usage.think.runs === 0, { turns: view.turns.length });
+  const record = { at: new Date().toISOString(), conversationId: smoke.conversationId, checks, passed: checks.every((c) => c.ok) };
+  writeEvidence("trace-check.json", record);
+  assert(record.passed, "The trace route does not keep the ownership boundary: stop before the smoke");
+}
+
 async function close() {
   const echo = await deploymentSnapshot("final-echo", "product-echo");
   const status = echo.snapshot.status.body;
@@ -151,4 +186,5 @@ const [command, block] = process.argv.slice(2);
 if (command === "prepare") await prepare();
 else if (command === "run") await run(block, process.argv.slice(4));
 else if (command === "close") await close();
-else throw new Error("usage: prepare | run <smoke|A1|B1|B2|A2> | run smoke-spare --owner-approved-spare | close");
+else if (command === "trace-check") await traceCheck();
+else throw new Error("usage: prepare | run <smoke|A1|B1|B2|A2> | run smoke-spare --owner-approved-spare | trace-check | close");
