@@ -29,7 +29,9 @@ export type SpecialistInput = { question: string; grant: string; caseId: string;
 export type GrantRow = { grant_id: string; run_id: string; child_run_id: string; tool_call_id: string; model: string; documents: string; deadline_at: number;
   calls: number; reads: string; state: "open" | "closed"; outcome: string | null; at: number };
 /** One read the child made: exact version identity and location, kept for Main Think and the audit (no copy of the text). */
-export type SpecialistRead = { documentId: string; name: string; sha256: string; versionId?: string; location: string; ordinal: number };
+export type SpecialistRead = { documentId: string; name: string; sha256: string; versionId?: string; location: string; ordinal: number; evidenceReference?: string };
+/** The supporting excerpt returned with each read: enough for Main Think to quote and a person to check, not the whole reading. */
+const EXCERPT_CHARS = 1200;
 
 /** Why a callback is refused. Checked by the parent on every inference and read callback. */
 export function grantRefusal(grant: GrantRow | undefined, a: { childRunId: string; now: number; activeRunId: string | undefined }): string | null {
@@ -42,21 +44,27 @@ export function grantRefusal(grant: GrantRow | undefined, a: { childRunId: strin
 }
 
 /** The bounded result Main Think receives. Findings are labeled as the specialist's analysis, never as verified evidence. */
-export function specialistResult(r: { status: string; summary?: string; error?: string }, reads: SpecialistRead[]) {
+export function specialistResult(r: { status: string; summary?: string; error?: string }, reads: SpecialistRead[], text: (ref: string) => string | undefined = () => undefined) {
   const finding = r.status === "completed" ? (r.summary ?? "").slice(0, SPECIALIST_LIMITS.findingChars) : "";
   return {
     status: r.status === "completed" && finding.trim() ? "completed" : "incomplete",
     finding: finding || null,
     ...(r.status !== "completed" ? { detail: "The consultation did not complete. Continue without it, or read the procedure yourself." } : {}),
-    readsPerformed: reads.map(({ name, versionId, sha256, location }) => ({ name, versionId, sha256, location })),
-    note: "Specialist analysis, not verified evidence or a decision. Check material conclusions against the cited versions and locations with readDocument before relying on them; locations not listed in readsPerformed were not read in this consultation."
+    // Each read is an evidence reference of this turn with its exact version, location and original excerpt, not just a consulted document.
+    evidence: reads.map(({ name, versionId, sha256, location, evidenceReference }) => {
+      const excerpt = evidenceReference ? text(evidenceReference) : undefined;
+      return { evidenceReference: evidenceReference ?? null, name, versionId, sha256, location,
+        excerpt: excerpt === undefined ? null : excerpt.slice(0, EXCERPT_CHARS), excerptTruncated: (excerpt?.length ?? 0) > EXCERPT_CHARS };
+    }),
+    note: "The finding is the specialist's interpretation, not verified evidence or a decision. Its statements cite the evidence references above; each reference is the original text read at that version and location and can be quoted and cited like your own readings. Check material conclusions against the excerpt (or reread the location) before relying on them. A location that is not listed was not read in this consultation."
   };
 }
 
 const INSTRUCTIONS = [
   "You are Mira's read-only SOP/PMP procedural specialist inside one Product conversation turn. Main Think asked you one bounded question and owns the task and every user interaction.",
   "Read only the listed documents, with readProcedure, and only what the question needs (at most two selections). Answer from what you read.",
-  "Return a concise finding: which procedure and version applies and under which conditions; required actions, owners and clocks with their start events; conflicts between sources; evidence that is missing; and decisions reserved for a responsible person. Cite every statement by document name, version and the exact location you read.",
+  "Return a concise finding: which procedure and version applies and under which conditions; required actions, owners and clocks with their start events; conflicts between sources; evidence that is missing; and decisions reserved for a responsible person.",
+  "Cite every material statement with the evidenceReference returned by readProcedure, for example [source-01-part-01.txt], and quote the exact original words it rests on. Mark each statement as ORIGINAL (stated in the source), INTERPRETATION (your reading or application) or CALCULATION (show the arithmetic, for example a deadline from its start event), and list what is UNRESOLVED. A statement without an evidence reference is not supported.",
   "Do not invent facts, versions, locations or approvals. If what you read does not settle the question, say what is missing. You cannot ask the user anything and you do not approve or decide anything.",
   "", "Reference Skills (methods, not evidence):", MONITORING, ISSUES
 ].join("\n");

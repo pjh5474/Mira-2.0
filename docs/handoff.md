@@ -16,6 +16,8 @@ New code follows the [agent modularity assessment](research/agent-modularity-ass
 
 All checks are offline mechanics with scripted models and say nothing about the quality of summaries, memory or specialist output. Typecheck, unit, shim, Product (67), accounting, Think safety, S3 contracts, E1 verification and preservation, and the full real-SDK workerd suite passed.
 
+**Evidence traceability (owner requirement, 2026-12-10):** see the [gap assessment](research/evidence-traceability-gap-assessment.md). Specialist findings now carry citable evidence references with excerpts, and compaction keeps attribution. The remaining gaps are reply citations in the Product UI, evidence references that outlive the turn, and brief linkage. They are proposed as small steps on existing mechanisms.
+
 **Next:**
 - the owner's checkpoint review;
 - the smallest integrated live evaluation (plan in the checkpoint report; it needs paid-execution approval);

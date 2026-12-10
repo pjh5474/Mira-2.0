@@ -11,7 +11,7 @@ import { z } from "zod";
 /** Share of the per-call input ceiling (admission counts two characters per token) that Product history may use. */
 export const HISTORY_INPUT_SHARE = 0.25;
 export const MEMORY_MAX_TOKENS = 1500;
-const MEMORY_DESCRIPTION = "Mira's own working notes for this conversation: preferences, working methods, current objective, material clarifications with turn references, evidence references and open questions. Not evidence, verification, approval or a human decision";
+const MEMORY_DESCRIPTION = "Mira's own working notes for this conversation: preferences, working methods, current objective, material clarifications with turn references, evidence pointers (document, version and location, never a conclusion alone) and open questions. Not evidence, verification, approval or a human decision";
 const SEARCH_DESCRIPTION = "Earlier messages of this conversation that are no longer shown; search by a distinctive word or phrase";
 const SEARCH_HIT_CHARS = 1500;
 const SEARCH_RESULT_CHARS = 6000;
@@ -22,7 +22,8 @@ const COMPACTION_OUTPUT_TOKENS = 1200;
 const COMPACTION_INSTRUCTIONS = [
   "Summarize the earlier part of this clinical research conversation so the assistant can continue the same work. Write in the conversation's language.",
   "Keep the user's objectives, material clarifications with their turn references, decisions stated by the user, document names and versions mentioned, open questions and what remains unresolved.",
-  "Keep who said what: user statements are not verified evidence, and the assistant's earlier conclusions are not evidence either. Do not add facts, approvals or conclusions that are not in the text. Write only the summary."
+  "Keep evidence attribution exactly: copy document names, version IDs, locations (page, section, paragraph, table, cell) and evidence references verbatim with the statement they support, and keep deadline triggers and conditions with the requirement they belong to.",
+  "Keep who said what and of what kind: original source text, the assistant's interpretation or calculation, user-provided information, decisions a person confirmed, and unresolved points. User statements and the assistant's earlier conclusions are not verified evidence. Do not add facts, approvals or conclusions that are not in the text. Write only the summary."
 ].join("\n");
 /** An earlier reply that relied on a source missing from the current authorized catalog is not replayed. */
 const WITHHELD_REPLY = "[Earlier reply withheld: a source it relied on is not available in this conversation now. Reopen current sources instead.]";

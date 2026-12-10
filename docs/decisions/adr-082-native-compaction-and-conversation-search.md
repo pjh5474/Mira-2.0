@@ -9,6 +9,7 @@
 - Compaction is triggered when a Product turn's admitted history exceeds its share of the per-call input ceiling.
 - The items that do not fit are summarized by one `streamText` call on the turn's own model, so it runs through `getAIBinding()`. That call is admitted, recorded as a dispatch row and settled from terminal usage, as an invocation of the booked request. It has no tools, is not retried and counts against the request's step and spend limits.
 - The summary input is the admitted text projection only: no tool output, failed turns, working memory or system prompt.
+- The summary instructions keep evidence attribution verbatim: document names, version IDs, locations and evidence references stay with the statement they support. They also keep deadline triggers with their requirement and distinguish original text, interpretation, user information, confirmed decisions and unresolved points (amended 2026-12-10).
 - Native `session.compact(leafId)` stores the overlay. Mira records its covered turns and message IDs in `think_compaction`.
 - If the summary is empty or the call fails, the turn falls back to ADR-81: older exchanges are dropped whole and the restate notice is added.
 

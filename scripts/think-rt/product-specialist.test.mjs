@@ -47,11 +47,13 @@ test("ADR-84: one joined consultation reads a granted original through the paren
     use("openDocument", { versionId: SOP.versionId }),
     use("consultProcedure", { question: QUESTION, documentIds: ["document-01"] }),
     use("readProcedure", { source: "document-01", page: 2 }),
-    text("SPEC-FINDING: sop-qa-04-deviations.pdf, Page 2, Section 6.2: 5 working days from CRA confirmation. Confirmation date is missing; the PM decides on notification."),
+    text("SPEC-FINDING: ORIGINAL [source-01-part-01.txt] \"reported to the sponsor within 5 working days after the CRA confirms it\". INTERPRETATION: the clock starts at CRA confirmation. UNRESOLVED: confirmation date; the PM decides on notification."),
+    use("buildWorkbook", { sheets: [{ name: "Deadlines", columns: [{ header: "Requirement" }, { header: "Evidence" }], rows: [["Sponsor report within 5 working days of CRA confirmation", { evidence: [1] }]] }],
+      evidence: [{ source: "source-01-part-01.txt", quote: "reported to the sponsor within 5 working days after the CRA confirms it" }] }),
     text("MAIN-ANSWER")]);
   assert.equal(r.request.state, "answered", JSON.stringify(r.request));
   assert.match(r.outputs(1)[0], /document-01/, "the SOP was opened as an original");
-  assert.equal(r.calls.length, 5);
+  assert.equal(r.calls.length, 6);
   assert.ok(r.tools(0).includes("consultProcedure") && !r.tools(0).includes("readProcedure"));
   assert.deepEqual(r.tools(2), ["readProcedure"], "the child's requests name only its read tool");
   assert.deepEqual(r.tools(3), ["readProcedure"]);
@@ -61,7 +63,7 @@ test("ADR-84: one joined consultation reads a granted original through the paren
   assert.match(JSON.stringify(r.calls[3].inputs.body.input), /Section 6\.2: an important deviation/, "the child received the Reader text");
 
   const record = await c.h.agent(c.id, "requestRecord", r.runId);
-  assert.deepEqual(record.calls.map((call) => call.state), ["usage", "usage", "usage", "usage", "usage"], "parent and child calls are metered on one booked request");
+  assert.deepEqual(record.calls.map((call) => call.state), Array(6).fill("usage"), "parent and child calls are metered on one booked request");
   assert.equal(record.cost_known, 1);
   const grant = await c.h.agent(c.id, "testSpecialist", r.runId);
   assert.equal(grant.state, "closed");
@@ -69,14 +71,20 @@ test("ADR-84: one joined consultation reads a granted original through the paren
   assert.equal(grant.calls, 2);
   assert.equal(grant.child_run_id, `specialist-${r.runId}`);
   const reads = JSON.parse(grant.reads);
-  assert.deepEqual(reads.map((x) => [x.name, x.versionId, x.location, x.ordinal]), [[SOP.name, SOP.versionId, "Page 2", 1]]);
+  assert.deepEqual(reads.map((x) => [x.name, x.versionId, x.location, x.ordinal, x.evidenceReference]), [[SOP.name, SOP.versionId, "Page 2", 1, "source-01-part-01.txt"]]);
+  assert.match(JSON.stringify(r.calls[3].inputs.body.input), /source-01-part-01\.txt/, "the child receives the evidence reference to cite");
   for (const call of r.calls) assert.ok(!JSON.stringify(call.inputs).includes(grant.grant_id), "the grant never reaches a provider request");
 
   const result = JSON.parse(r.outputs(4).at(-1));
   assert.equal(result.status, "completed");
-  assert.match(result.finding, /^SPEC-FINDING/);
-  assert.deepEqual(result.readsPerformed, [{ name: SOP.name, versionId: SOP.versionId, sha256: reads[0].sha256, location: "Page 2" }]);
-  assert.match(result.note, /not verified evidence/);
+  assert.match(result.finding, /^SPEC-FINDING: ORIGINAL \[source-01-part-01\.txt\]/);
+  assert.deepEqual(result.evidence, [{ evidenceReference: "source-01-part-01.txt", name: SOP.name, versionId: SOP.versionId, sha256: reads[0].sha256, location: "Page 2",
+    excerpt: CLOCK, excerptTruncated: false }], "the finding carries its original excerpt at an exact version and location");
+  assert.match(result.note, /interpretation, not verified evidence/);
+  // Main Think quotes and cites the specialist's reading like its own; the workbook's quote check verifies it against the reading text.
+  const built = JSON.parse(r.outputs(5).at(-1));
+  assert.ok(!built.error && !/not occur|outside this request/.test(JSON.stringify(built)), JSON.stringify(built));
+  assert.ok(r.request.activity.some((event) => event.tool === "buildWorkbook" && event.ok), JSON.stringify(r.request.activity));
   const audit = (await c.org()).filter((x) => x.call === "record" && x.action === "conversation.specialist_consulted");
   assert.equal(audit.length, 1);
   assert.deepEqual(audit[0].detail.reads, [{ versionId: SOP.versionId, sha256: reads[0].sha256, location: "Page 2" }]);
@@ -90,7 +98,7 @@ test("ADR-84: one joined consultation reads a granted original through the paren
     assert.match((await c.h.agent(c.id, "testSpecialistCallback", kind, crypto.randomUUID(), grant.child_run_id)).refused, /unknown consultation/);
     assert.match((await c.h.agent(c.id, "testSpecialistCallback", kind, grant.grant_id, "specialist-other")).refused, /identity mismatch/);
   }
-  assert.equal((await c.h.agent(c.id, "requestRecord", r.runId)).calls.length, 5, "a refused callback dispatches nothing");
+  assert.equal((await c.h.agent(c.id, "requestRecord", r.runId)).calls.length, 6, "a refused callback dispatches nothing");
 });
 
 test("ADR-84: the child cannot read outside its grant or beyond its read and call ceilings, and one consultation per message", async (t) => {
@@ -112,7 +120,8 @@ test("ADR-84: the child cannot read outside its grant or beyond its read and cal
   assert.equal(await c.h.agent(c.id, "testReaderCalls"), 2, "the refused selection never reached the Reader");
   const result = JSON.parse(r.outputs(6).at(-1));
   assert.equal(result.status, "incomplete", "the child hit its call ceiling without a final answer");
-  assert.equal(result.readsPerformed.length, 2);
+  assert.equal(result.evidence.length, 2);
+  assert.deepEqual(result.evidence.map((x) => x.evidenceReference), ["source-01-part-01.txt", "source-01-part-02.txt"]);
   assert.match(r.outputs(7).at(-1), /consultation_used/);
   assert.deepEqual((await c.h.agent(c.id, "requestRecord", r.runId)).calls.map((x) => x.state), Array(8).fill("usage"));
 
@@ -125,7 +134,7 @@ test("ADR-84: the child cannot read outside its grant or beyond its read and cal
   assert.match(JSON.stringify(next.calls[2].inputs.body.input), /document is outside this consultation/, "a version the parent did not grant is refused");
   const second = JSON.parse(next.outputs(3).at(-1));
   assert.equal(second.status, "completed");
-  assert.deepEqual(second.readsPerformed, []);
+  assert.deepEqual(second.evidence, [], "no reading, no evidence");
   assert.equal(await c.h.agent(c.id, "testReaderCalls"), 2);
 });
 

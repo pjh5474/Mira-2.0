@@ -550,7 +550,7 @@ export class ProjectAgent extends Think<Env> {
       });
       // Slice 4 (ADR-84): the optional joined procedural specialist, off unless MIRA_THINK_SPECIALIST_ENABLED.
       if (product && this.#specialist(row)) publish.consultProcedure = consultProcedureTool((input, toolCallId, signal) =>
-        this.#consult(row, product.tenant, sources, input, toolCallId, signal));
+        this.#consult(row, product.tenant, sources, excerpts, input, toolCallId, signal));
       return { messages, context, publish };
     }
     const sources = await stageTimeline(this.env, this.workspace, this.name, row.run_id);
@@ -705,7 +705,7 @@ export class ProjectAgent extends Think<Env> {
    * settles). Each child callback is checked against it, and metered and read as this booked request (specialistFetch, specialistRead).
    */
   async #consult(row: Row, tenant: { orgId: string; projectId: string; userId: string; conversationId: string }, sources: ReturnType<typeof workspaceCatalog>,
-    input: { question: string; documentIds: string[] }, toolCallId: string, signal?: AbortSignal) {
+    excerpts: Map<string, WorkbookExcerpt>, input: { question: string; documentIds: string[] }, toolCallId: string, signal?: AbortSignal) {
     if (signal?.aborted || this.#bound().run_id !== row.run_id || this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("consultation is not admitted");
     if (this.#sql().exec("SELECT 1 FROM think_specialist WHERE run_id = ?", row.run_id).toArray().length) return { error: "consultation_used", detail: "The specialist can be consulted once per message." };
     const documents: GrantDocument[] = [];
@@ -744,7 +744,15 @@ export class ProjectAgent extends Think<Env> {
       { runId: row.run_id, childRunId, status: result.status, calls: this.#sql().exec<{ calls: number }>("SELECT calls FROM think_specialist WHERE grant_id = ?", grant).one().calls,
         reads: performed.map(({ versionId, sha256, location }) => ({ versionId, sha256, location })) })
       .catch(() => { throw new Error("the consultation could not be recorded"); });
-    return specialistResult(result, performed);
+    // Evidence traceability: each child reading becomes an evidence reference of this turn, exactly like a readDocument reading, so
+    // Main Think can quote and cite it (workbook quotes are verified against the reading text) and the reference names version and location.
+    for (const [ref, reading] of this.#specialistExcerpts.get(grant) ?? []) {
+      const source = sources.find((item) => item.documentId === reading.documentId);
+      if (source) excerpts.set(ref, { source, location: reading.location, text: reading.text, limitations: reading.limitations });
+    }
+    const texts = this.#specialistExcerpts.get(grant);
+    this.#specialistExcerpts.delete(grant);
+    return specialistResult(result, performed, (ref) => texts?.get(ref)?.text);
   }
 
   /** ADR-84: the grant and the booked parent request a child callback names, or the refusal. Never reads ambient turn state. */
@@ -765,6 +773,8 @@ export class ProjectAgent extends Think<Env> {
   }
 
   #specialistReads = new Map<string, number>();
+  /** The child's readings of the consultation in progress, by evidence reference; handed to the turn's evidence references when it ends. */
+  #specialistExcerpts = new Map<string, Map<string, { documentId: string; location: string; text: string; limitations: string }>>();
   /** ADR-84: a child read of a granted original, through this request's Reader lane, ordinals and read allowance. */
   async specialistRead(grantId: string, childRunId: string, raw: unknown) {
     const { grant, row } = this.#grantFor(grantId, childRunId);
@@ -779,9 +789,19 @@ export class ProjectAgent extends Think<Env> {
     try {
       const result = await this.#readForTurn(row, input, document, undefined, undefined, () => this.#grantFor(grantId, childRunId).row);
       if ("error" in result) return result;
-      const read: SpecialistRead = { ...document, location: result.reading.location, ordinal: result.ordinal };
+      // The same evidence reference a readDocument reading of this selection would get.
+      const selected = input.page || input.block || input.table || input.range;
+      const text = result.reading.text;
+      const evidenceReference = selected && text.trim() && text !== "No text layer content on this page."
+        ? `source-${input.source.slice(-2)}-part-${String(result.ordinal).padStart(2, "0")}.txt` : undefined;
+      if (evidenceReference) {
+        const held = this.#specialistExcerpts.get(grantId) ?? new Map();
+        held.set(evidenceReference, { documentId: document.documentId, location: result.reading.location, text, limitations: result.reading.limitations });
+        this.#specialistExcerpts.set(grantId, held);
+      }
+      const read: SpecialistRead = { ...document, location: result.reading.location, ordinal: result.ordinal, ...(evidenceReference ? { evidenceReference } : {}) };
       this.#sql().exec("UPDATE think_specialist SET reads = json_insert(reads, '$[#]', json(?)) WHERE grant_id = ?", JSON.stringify(read), grantId);
-      return { name: document.name, versionId: document.versionId, sha256: document.sha256, ...result.reading };
+      return { name: document.name, versionId: document.versionId, sha256: document.sha256, ...result.reading, evidenceReference: evidenceReference ?? null };
     } finally {
       const left = (this.#specialistReads.get(grantId) ?? 1) - 1;
       if (left > 0) this.#specialistReads.set(grantId, left); else this.#specialistReads.delete(grantId);

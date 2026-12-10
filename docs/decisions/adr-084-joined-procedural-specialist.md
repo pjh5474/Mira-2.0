@@ -31,7 +31,10 @@
 **Reads.** `specialistRead` accepts only granted document IDs, within the two-read ceiling. It uses the parent's `#readForTurn` with the explicit binding, so the same Reader lane, ordinals, read allowance, deadline, cancellation, pinned identity and `DocumentAgent.readOriginalForTurn` path apply. The existing Reader authorization and use audit apply unchanged.
 
 **Result.**
-- Main Think receives a bounded finding of at most 6,000 characters, labeled as specialist analysis rather than verified evidence. It also receives `readsPerformed`: name, version, digest and location of each read.
+- Main Think receives a bounded finding of at most 6,000 characters, labeled as the specialist's interpretation rather than verified evidence.
+- It also receives `evidence[]` (amended 2026-12-10 for evidence traceability). Each entry has the read's evidence reference (`source-XX-part-NN.txt`, the same reference `readDocument` gives), document, version, digest, location and original excerpt, up to 1,200 characters.
+- These readings join the turn's evidence references, so Main Think can quote and cite them like its own, and workbook quote verification applies.
+- The child is instructed to cite every material statement by evidence reference with the exact words, and to mark statements as ORIGINAL, INTERPRETATION, CALCULATION or UNRESOLVED. [Gap assessment](../research/evidence-traceability-gap-assessment.md)
 - The organization audit records `conversation.specialist_consulted` with the parent run, child run, status, calls and read identities. No evidence text is copied into the audit.
 - The child's error is kept only in the operator record.
 
@@ -44,7 +47,7 @@
 
 Locally exercised with the real Think SDK and `runAgentTool` in workerd, scripted models and a scripted Reader reading. See `scripts/think-rt/product-specialist.test.mjs`.
 
-- **Main path.** One consultation reads a granted original through the parent's Reader and returns the finding with exact version and location. All five calls are metered on one parent request with known cost.
+- **Main path.** One consultation reads a granted original through the parent's Reader. It returns the finding with its evidence reference, exact version, location and excerpt, and a workbook citing that reference passes the existing quote check. All six calls are metered on one parent request with known cost.
 - **Isolation.** The child's requests name only `readProcedure`, and the child sees the question, not the conversation. The grant never reaches a provider request or the Product views.
 - **Audit.** One audit record is written.
 - **Refusals.**
