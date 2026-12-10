@@ -2298,6 +2298,20 @@ await test("Continuous pilot preset: monthly envelope, owner cap, reuse across r
     assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--continue-experiment"]).length, 1, `${env} ${cmd}`);
   }
   for (const t of Object.values(TARGETS).filter((x) => x.env !== "company-test")) assert.equal(evaluationFlagProblems(t, "product-think", ["--specialist"]).length, 1, t.env);
+  // F1: --continue-experiment needs the existing cohort under its admitted identity; Luna-to-Sol under the same id is refused.
+  const { continuationProblems } = await import("./lib/mode-vars.mjs");
+  const lunaArm = modeVars("product-think", th), specArm = modeVars("product-think", { ...th, specialist: true });
+  const solArm = { ...lunaArm, MIRA_THINK_MODEL: "openai/gpt-6.2-sol", MIRA_THINK_EXPERIMENT_CAP_USD: "4.00", MIRA_THINK_REQUEST_USD: "2.00" };
+  const bound = { id: "experiment-nf-live-1", exists: true, envelope: { model: lunaArm.MIRA_THINK_MODEL, capUsd: 0.3, requestUsd: 0.1, boundAt: 1 },
+    runs: [{ runId: "think-a", role: "think", settled: true, unreconciled: false, reservedUsd: 0.1, spentUsd: 0.02 }] };
+  assert.deepEqual(continuationProblems(bound, lunaArm), []);
+  assert.deepEqual(continuationProblems(bound, specArm), [], "only the specialist switch differs between arms");
+  assert.equal(continuationProblems(bound, solArm).length, 3, "model, cap and request reservation all differ");
+  assert.match(continuationProblems({ id: "experiment-nf-live-1", exists: false, runs: [] }, lunaArm)[0], /does not exist/);
+  assert.match(continuationProblems({ ...bound, envelope: undefined }, lunaArm)[0], /no recorded admitted identity/);
+  assert.match(continuationProblems({ ...bound, id: "experiment-other" }, lunaArm)[0], /not experiment-nf-live-1/);
+  assert.ok(continuationProblems({ ...bound, runs: [{ ...bound.runs[0], unreconciled: true }] }, lunaArm).some((x) => /unreconciled/.test(x)));
+  assert.ok(continuationProblems({ ...bound, runs: [{ ...bound.runs[0], settled: false }] }, lunaArm).some((x) => /open runs/.test(x)));
   // Secrets, model naming and the paid Writer apply as for product-live.
   assert.deepEqual(missingSecrets("product-pilot", [{ name: "AI_GATEWAY_ID" }]), ["Worker secret CLOUDFLARE_ACCOUNT_ID is not set", "Worker secret AI_GATEWAY_TOKEN is not set"]);
   assert.match(modelProblems(TARGETS["company-dev"], "product-pilot", [])[0], /model named explicitly/);

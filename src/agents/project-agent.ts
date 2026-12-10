@@ -1362,7 +1362,9 @@ export class ProjectAgent extends Think<Env> {
       await X.create(expName, `Think experiment ${this.env.MIRA_THINK_EXPERIMENT_ID}`, { ifMissing: true });
       // A monthly pilot envelope bounds spend only; the per-conversation request counts apply to each conversation's own ledger below.
       const pilot = pilotEnvelope(this.env);
-      const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...(pilot ? {} : booking) }, { perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
+      // F1: the envelope's admitted identity (model, cap, per-request reservation) is bound by its first reservation; a deployment that differs
+      // in any of them (e.g. Sol under a Luna cohort's id) is refused here, whatever the deploy tool allowed.
+      const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, envelope: { model, capUsd: expCap, requestUsd }, ...(pilot ? {} : booking) }, { perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
       if (!xr.ok) return await refuse(`${pilot ? "pilot" : "experiment"} budget: ${xr.reason}`, false);
       const ledger = this.env.CaseLedger.getByName(this.name);
       caseBookingSent = true;

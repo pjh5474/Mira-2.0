@@ -303,6 +303,29 @@ export function accountingRuns(status, view, id, allowAbsent = false) {
   return view.runs;
 }
 
+/**
+ * F1: may a product-think deployment continue the experiment `vars` names? Only an existing, identifiable and quiescent cohort, and only under
+ * its admitted identity: the same model, cap and per-request reservation (only the specialist switch may differ between arms). `view` is the
+ * ledger as mode.mjs reads it ({ id, exists, runs, envelope }).
+ */
+export function continuationProblems(view, vars) {
+  const id = `experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`;
+  if (!view?.exists) return [`${id} does not exist; continuation needs the admitted cohort's ledger`];
+  if (view.id !== id) return [`the ledger read is not ${id}`];
+  const problems = [];
+  const e = view.envelope;
+  if (!e || typeof e.model !== "string" || !Number.isFinite(e.capUsd) || !Number.isFinite(e.requestUsd)) problems.push(`${id} has no recorded admitted identity (model, cap); it cannot be continued`);
+  else {
+    if (e.model !== vars.MIRA_THINK_MODEL) problems.push(`${id} was admitted for ${e.model}, not ${vars.MIRA_THINK_MODEL}`);
+    if (e.capUsd !== Number(vars.MIRA_THINK_EXPERIMENT_CAP_USD)) problems.push(`${id} was admitted with cap $${e.capUsd}, not $${vars.MIRA_THINK_EXPERIMENT_CAP_USD}`);
+    if (e.requestUsd !== Number(vars.MIRA_THINK_REQUEST_USD)) problems.push(`${id} was admitted at $${e.requestUsd} per request, not $${vars.MIRA_THINK_REQUEST_USD}`);
+  }
+  const open = openRuns(view, `experiment ${vars.MIRA_THINK_EXPERIMENT_ID}`);
+  if (open.active.length) problems.push(`open runs: ${open.active.join(", ")}`);
+  if (open.unreconciled.length) problems.push(`unreconciled runs: ${open.unreconciled.join(", ")}`);
+  return problems;
+}
+
 /** Accounting rows in a ledger view (any role; case or experiment envelope). `active` = unsettled: a mode switch must wait for them. `unreconciled` = settled with unknown spend: reported, not blocking. */
 export function openRuns(ledgerView, label) {
   const runs = ledgerView?.runs ?? [];

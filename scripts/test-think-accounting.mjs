@@ -90,6 +90,33 @@ test("the Timeline candidate admits the observed estimated size and ten capped L
   assert.equal(reserveRun(experiment, { ...booking, runId: "second-run", label: "another request" }, envelope, 0).reason, "budget_exhausted");
 });
 
+test("F1: an experiment envelope keeps its admitted model, cap and request reservation (Luna cohort cannot be widened to Sol)", () => {
+  const LUNA = "openai/gpt-6-luna";
+  const luna = { model: LUNA, capUsd: 0.30, requestUsd: 0.10 }, sol = { model: SOL_MODEL, capUsd: 4.00, requestUsd: 2.00 };
+  const lunaLimits = { perRunUsd: 0.10, perCaseUsd: 0.30, minStartUsd: 0.10 }, solLimits = { perRunUsd: 2.00, perCaseUsd: 4.00, minStartUsd: 2.00 };
+  const book = (runId, e) => ({ runId, role: "think", label: `request:${runId}`, fixedLimitUsd: e.requestUsd, envelope: e });
+  const cohort = { files: [], acks: [], runs: [] };
+  // First reservation binds the cohort; the arm settles at a measured cost (quiescent, reconciled).
+  assert.deepEqual(reserveRun(cohort, book("arm-1", luna), lunaLimits, 5), { ok: true, limitUsd: 0.10 });
+  assert.deepEqual(cohort.envelope, { ...luna, boundAt: 5 });
+  Object.assign(cohort.runs[0], { settled: true, spentUsd: 0.02 });
+  // The reported case: the same experiment id redeployed with the Sol preset ($2.00 per request against a $4.00 ceiling) is refused, and nothing is booked.
+  const widened = reserveRun(cohort, book("arm-2-sol", sol), solLimits, 6);
+  assert.equal(widened.ok, false); assert.equal(widened.reason, "envelope_identity_mismatch");
+  assert.equal(cohort.runs.length, 1); assert.deepEqual(cohort.envelope, { ...luna, boundAt: 5 });
+  // A cap change alone or a request change alone is refused as well; a cap that disagrees with the stated identity is refused before binding.
+  assert.equal(reserveRun(cohort, book("cap", { ...luna, capUsd: 0.60 }), { ...lunaLimits, perCaseUsd: 0.60 }, 7).reason, "envelope_identity_mismatch");
+  assert.equal(reserveRun(cohort, book("req", { ...luna, requestUsd: 0.20 }), lunaLimits, 7).reason, "envelope_identity_mismatch");
+  assert.equal(reserveRun(cohort, book("lim", luna), { ...lunaLimits, perCaseUsd: 4.00 }, 7).reason, "envelope_cap_mismatch");
+  assert.equal(reserveRun(cohort, { ...book("fixed", luna), fixedLimitUsd: 2.00 }, lunaLimits, 7).reason, "envelope_request_mismatch");
+  // The same identity (e.g. the specialist arm, which changes no accounting input) continues the cohort under the original ceiling.
+  assert.deepEqual(reserveRun(cohort, book("arm-2", luna), lunaLimits, 8), { ok: true, limitUsd: 0.10 });
+  // A legacy envelope that holds runs but no recorded identity cannot be bound after the fact.
+  const legacy = { files: [], acks: [], runs: [{ runId: "old", role: "think", label: "x", reservedUsd: 0.10, spentUsd: 0.10, settled: true, unreconciled: false }] };
+  assert.equal(reserveRun(legacy, book("new", luna), lunaLimits, 9).reason, "envelope_identity_unrecorded");
+  assert.equal(legacy.runs.length, 1); assert.equal(legacy.envelope, undefined);
+});
+
 test("sixteen worst-case workspace Luna calls fit the unchanged reservation", () => {
   const model = "openai/gpt-6-luna";
   const { maxSteps, maxInputTokensPerCall, maxOutputTokens, requestUsd } = WORKSPACE_PROFILE;

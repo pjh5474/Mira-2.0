@@ -59,7 +59,7 @@ export class CaseLedger extends DurableObject<Env> {
   async accountingView() {
     const c = await this.ctx.storage.get<CaseState>("case");
     if (!c) return null;
-    return { id: c.id, protectedCase: c.protectedCase ?? null, runs: c.runs.map(({ instructions: _instructions, ...run }) => run) };
+    return { id: c.id, protectedCase: c.protectedCase ?? null, ...(c.envelope ? { envelope: c.envelope } : {}), runs: c.runs.map(({ instructions: _instructions, ...run }) => run) };
   }
 
   async skillRevisions(): Promise<SkillRevision[]> {

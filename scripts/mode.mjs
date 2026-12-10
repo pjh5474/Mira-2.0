@@ -29,7 +29,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { accountingRuns, classifyTarget, emergencyEcho, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
+import { accountingRuns, classifyTarget, continuationProblems, emergencyEcho, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
 const [cmd, ...flags] = process.argv.slice(2);
 const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
@@ -56,7 +56,9 @@ const studio = () => ownToken("studio");
 const admin = () => ownToken("admin");
 const ledger = async (id, allowAbsent = false) => {
   const r = await fetch(BASE + `/api/admin/ledger/${id}`, { signal: AbortSignal.timeout(15_000), headers: { authorization: `Bearer ${admin()}` } });
-  return { runs: accountingRuns(r.status, await r.json(), id, allowAbsent) };
+  const view = await r.json();
+  const runs = accountingRuns(r.status, view, id, allowAbsent);
+  return { id, exists: r.status === 200, runs, ...(view?.envelope ? { envelope: view.envelope } : {}) };
 };
 const get = async (path) => { const r = await fetch(BASE + path, { signal: AbortSignal.timeout(15_000), headers: { authorization: `Bearer ${studio()}` } }); if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`); return r.json(); };
 
@@ -243,8 +245,9 @@ else if (cmd === "live") {
   if (open.active.length) { console.error(`open accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
   if (flags.includes("--continue-experiment")) {
     // Evaluation-only (company-test, product-think): a later arm of the same cohort, under the same experiment cap. Only a quiescent envelope.
-    const env = openRuns(await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true), `experiment ${vars.MIRA_THINK_EXPERIMENT_ID}`);
-    if (env.active.length || env.unreconciled.length) { console.error(`the experiment is not quiescent:\n  ${[...env.active, ...env.unreconciled].join("\n  ")}`); process.exit(1); }
+    // F1: an existing cohort only, under its admitted model, cap and per-request reservation (the runtime reservation enforces the same).
+    const problems = continuationProblems(await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true), vars);
+    if (problems.length) { console.error(`the experiment cannot be continued:\n  ${problems.join("\n  ")}`); process.exit(1); }
   } else if (freshEnvelopeRequired(cmd) && (await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh experiment id");
   if (cmd === "product-pilot") {
     // The month's pilot envelope may already hold runs (release redeploys): none may be open, and none may carry unknown spend, because an

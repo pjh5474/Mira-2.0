@@ -78,7 +78,13 @@ export interface CaseState {
   files: CaseFile[]; runs: CaseRun[];
   /** An evaluation baseline: the purge route refuses it (set when a preserved run is imported). */
   protectedCase?: boolean; // purge needs this to be EXACTLY false (create sets it); missing = legacy/unknown = refused
+  /**
+   * F1: the admitted identity of an experiment or pilot envelope (`experiment-<id>`), bound by its first reservation and immutable after.
+   * A later deployment with another model, cap or per-request reservation cannot book against it.
+   */
+  envelope?: EnvelopeIdentity;
 }
+export interface EnvelopeIdentity { model: string; capUsd: number; requestUsd: number; boundAt?: number }
 export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number }
 export interface BudgetView { perCaseUsd: number; spentUsd: number; reservedUsd: number; remainingUsd: number; unreconciled: boolean; estimate: true }
 
@@ -117,7 +123,19 @@ export type ReserveInput = {
   audit?: RunAudit;
   /** PF-08: the reservation amount the approved execution contract states. Checked in the reservation itself; a different effective amount is refused. */
   expectLimitUsd?: number;
+  /** F1: the identity this deployment books an envelope under. Refused unless it equals the envelope's bound identity (bound on first use). */
+  envelope?: EnvelopeIdentity;
 };
+/**
+ * F1: may a reservation under `expected` book against this envelope? An unbound envelope binds only while it has no runs; a legacy envelope
+ * that already holds runs without a recorded identity is refused (its admitted cohort cannot be established).
+ */
+export function envelopeProblem(c: Pick<CaseState, "runs" | "envelope">, expected: EnvelopeIdentity, perCaseUsd: number): string | null {
+  if (perCaseUsd !== expected.capUsd) return "envelope_cap_mismatch";
+  if (!c.envelope) return c.runs.length ? "envelope_identity_unrecorded" : null;
+  const e = c.envelope;
+  return e.model === expected.model && e.capUsd === expected.capUsd && e.requestUsd === expected.requestUsd ? null : "envelope_identity_mismatch";
+}
 /**
  * PF-07/PF-08: a settlement that PROVES the run never executed: released before any execution was accepted ("not_started"), or a
  * confirmed pre-launch cancellation ("aborted_before_start": the queued prompt was withdrawn and no container was ever launched for the
@@ -165,7 +183,11 @@ export function writerReservationUsd(c: CaseState, limits: Limits): number | nul
  * start amount remains, the run id is already known, or an identical run (same role, parent and label) is still active.
  */
 export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, now: number): ReserveResult {
-  const { fixedLimitUsd, roleCapUsd, maxRoleRuns, maxRoleBookings, expectLimitUsd, ...run } = input;
+  const { fixedLimitUsd, roleCapUsd, maxRoleRuns, maxRoleBookings, expectLimitUsd, envelope, ...run } = input;
+  if (envelope) {
+    const problem = envelopeProblem(c, envelope, limits.perCaseUsd) ?? (fixedLimitUsd !== envelope.requestUsd ? "envelope_request_mismatch" : null);
+    if (problem) return { ok: false, reason: problem, remainingUsd: 0 };
+  }
   const b = { ...budgetOf(c, limits.perCaseUsd), remainingUsd: productionBudgetRemaining(c, limits.perCaseUsd, run.role) };
   const free = fixedLimitUsd === 0; // deterministic work with no model cost: it must stay possible when paid execution is disabled or exhausted
   if (!free && (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0)) return { ok: false, reason: "budget_zero", remainingUsd: 0 };
@@ -199,6 +221,7 @@ export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, no
   }
   if (!free && fixedLimitUsd !== undefined && b.remainingUsd < fixedLimitUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
   if (expectLimitUsd !== undefined && Math.abs(expectLimitUsd - limitUsd) > 1e-9) return { ok: false, reason: "reservation_changed", remainingUsd: b.remainingUsd };
+  if (envelope && !c.envelope) c.envelope = { model: envelope.model, capUsd: envelope.capUsd, requestUsd: envelope.requestUsd, boundAt: now };
   c.runs.push({ ...run, startedAt: now, reservedUsd: limitUsd, spentUsd: null, settled: false, unreconciled: false });
   return { ok: true, limitUsd };
 }
