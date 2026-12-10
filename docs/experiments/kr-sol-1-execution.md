@@ -152,6 +152,23 @@ The receipt refused readiness on an unverified verdict.
   - a re-check that stays unverified stops;
   - the operator query share is enforced.
 
+### Gate 2 interruption and resume (owner approval 2026-12-10)
+
+Upload stopped after K02 (`145cfeb`): K02's first attempt hit `vectorize_rate_limited`, its one retry was accepted, and the next poll read the stale error. K02 then completed (1 chunk). The owner classified this as an evaluation-script defect.
+
+- **Stale state after a retry** (`upload-lib.mjs`):
+  - `completed` is always accepted.
+  - Any other terminal state counts as the retry's outcome only after the retry visibly started (queued or running), or after a log newer than the first error's logs appears.
+  - Otherwise polling continues within the unchanged 10-minute cap. A state still stale at the cap stops the run as `unresolved`.
+- **Pacing:** nothing queued or running plus 20 s before each upload; a 60 s cooldown before a retry.
+- **`index.mjs upload --confirm --resume`:**
+  - Reads back every item recorded in `uploads.json`: key, version ID, digest of the local bytes, size, item ID, completed with chunks.
+  - Requires the instance to hold exactly those items, and records `index/resume-readback.json`.
+  - Uploads only K03 to K18 into `index/uploads-2.json`. Earlier items are never retried; K02's used retry carries over.
+  - Writes `index/items.json`, which `verify` and `receipt` read. It is refused on any omission, duplicate, unknown item, wrong key, repeated item ID, wrong order or incomplete item.
+  - `uploads.json` and the stop records stay unchanged.
+- **Tests:** `node --test runs/kr-sol-1/upload.test.mjs`, 10 tests, including K02's halt replayed and resume end to end against `upload-stub.mjs`.
+
 ### Gate 3: deployments and paid Sol turns (cohort cap $5.00, conversation $4.00, reservation $2.00)
 
 Before each deploy, run the same command with `--dry-run` in place of `--confirm`.

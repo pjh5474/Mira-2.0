@@ -3,6 +3,8 @@
 //   node runs/kr-sol-1/index.mjs upload  --confirm   18 approved originals, ONE AT A TIME, each polled to a terminal state before the next;
 //                                                    an errored item gets one sync after its log is read; a required item that still
 //                                                    fails stops the run (no exclusion after upload)
+//   node runs/kr-sol-1/index.mjs upload --confirm --resume   after an interrupted upload: reads back the recorded items (identity, digest,
+//                                                    completed), uploads only the rest into index/uploads-2.json, writes index/items.json
 //   node runs/kr-sol-1/index.mjs verify  --confirm   only for completed items whose chunks_count the service omitted: one search per item
 //   node runs/kr-sol-1/index.mjs probe   --confirm   at most 6 neutral operator searches (response shape, latency, approved keys only)
 //   node runs/kr-sol-1/index.mjs exposure --confirm  unauthenticated access check after the probes (owner condition, Gate 2): the REST search
@@ -21,6 +23,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
+import { createHash } from "node:crypto";
+import { combineItems, errorWatermark, pollAfterRetry, resumeProblems, settle } from "./upload-lib.mjs";
 import { API, cloudflare, effectiveExposure, errorsOf, exposureRecheckProblems, fixtureBytes, hasEvidence, manifest, plan, readEvidence, writeEvidence } from "./common.mjs";
 
 const NS = `/ai-search/namespaces/${plan.namespace}`;
@@ -100,54 +104,125 @@ async function info(itemId) {
   assert(r.ok, `item ${itemId}: HTTP ${r.status} ${errorsOf(r)}`);
   return r.json.result;
 }
-async function poll(itemId, minutes = 10) {
+async function poll(itemId, minutes = 10, interval = 5000) {
   const until = Date.now() + minutes * 60_000;
   for (;;) {
     const item = await info(itemId);
     if (!["queued", "running"].includes(item.status)) return item;
     assert(Date.now() < until, `item ${itemId} not terminal after ${minutes} minutes`);
-    await wait(5000);
+    await wait(interval);
   }
+}
+
+// Pacing (owner approval 2026-12-10): before each upload, nothing queued or running plus a gap; before a retry, a cooldown. The 10-minute
+// cap per wait is unchanged. KR_SOL_TEST_FAST=1 shortens the gaps and poll intervals for the offline tests only (never the cap).
+const FAST = process.env.KR_SOL_TEST_FAST === "1";
+const PACE = { gapMs: FAST ? 5 : 20_000, cooldownMs: FAST ? 5 : 60_000, intervalMs: FAST ? 2 : 5000 };
+const pause = (t) => wait(t);
+async function instanceStats() {
+  const r = await cloudflare("GET", `${BASE}/stats`);
+  assert(r.ok, `stats: HTTP ${r.status} ${errorsOf(r)}`);
+  return r.json.result;
+}
+async function logsOf(itemId) {
+  const r = await cloudflare("GET", `${BASE}/items/${itemId}/logs`);
+  return r.ok ? r.json?.result ?? [] : [];
+}
+
+/** Uploads one approved fixture; an error gets at most one retry (sync), after which a stale error state is never taken as the outcome. */
+async function uploadOne(p, record, file) {
+  const paced = await settle({ stats: instanceStats, gapMs: PACE.gapMs, interval: PACE.intervalMs, sleep: pause });
+  assert(paced.settled, `${p.id}: the instance was still busy after 10 minutes; not uploading`);
+  const doc = manifest.find((d) => d.id === p.id);
+  const form = new FormData();
+  form.append("file", new Blob([fixtureBytes(doc)], { type: MIME[p.key.split(".").pop()] }), p.key);
+  const u = await cloudflare("POST", `${BASE}/items`, form);
+  const entry = { id: p.id, key: p.key, uploadStatus: u.status, itemId: u.json?.result?.id ?? null };
+  record.items.push(entry);
+  writeEvidence(file, record, { update: true });
+  assert(u.ok && entry.itemId, `upload ${p.id}: HTTP ${u.status} ${errorsOf(u)}`);
+  let item = await poll(entry.itemId, 10, PACE.intervalMs);
+  if (item.status === "error") {
+    const logs = await logsOf(entry.itemId);
+    entry.firstError = { status: item.status, error: item.error ?? null, logs };
+    writeEvidence(file, record, { update: true });
+    await pause(PACE.cooldownMs);
+    // Sync Item (API reference, verified 2026-12-10): PATCH items/{item_id} with next_action INDEX; logs: GET items/{item_id}/logs.
+    const sync = await cloudflare("PATCH", `${BASE}/items/${entry.itemId}`, JSON.stringify({ next_action: "INDEX" }), { "content-type": "application/json" });
+    entry.syncStatus = sync.status; entry.syncError = sync.ok ? null : errorsOf(sync);
+    writeEvidence(file, record, { update: true });
+    assert(sync.ok, `item sync ${p.id}: HTTP ${sync.status} ${errorsOf(sync)}`);
+    const after = await pollAfterRetry({ get: () => info(entry.itemId), logs: () => logsOf(entry.itemId), watermark: errorWatermark(logs),
+      interval: PACE.intervalMs, sleep: pause });
+    entry.retry = { basis: after.basis, observations: after.observations.length, staleObservations: after.observations.filter((o) => o.stale).length };
+    item = after.item;
+    if (after.timedOut) {
+      Object.assign(entry, { status: "unresolved", chunks_count: null });
+      writeEvidence(file, record, { update: true });
+      assert.fail(`${p.id}: the retry produced no observable outcome within 10 minutes (stale ${item.status}); stop`);
+    }
+  }
+  Object.assign(entry, { status: item.status, chunks_count: item.chunks_count ?? null, key: item.key, file_size: item.file_size ?? null });
+  writeEvidence(file, record, { update: true });
+  log(`${p.id} ${item.status} chunks ${item.chunks_count ?? "not reported"}${entry.retry ? ` (after its one retry: ${entry.retry.basis})` : ""}`);
+  assert.equal(item.key, p.key, `${p.id}: the indexed key differs from the approved key`);
+  assert.equal(item.status, "completed", `${p.id} is required and did not index (${item.status}); stop: no exclusion after upload`);
 }
 
 async function upload() {
   confirm();
   assert(hasEvidence("index/created.json"), "Create the instance first");
-  assert(!hasEvidence("index/uploads.json"), "Uploads were already recorded");
+  if (process.argv.includes("--resume")) return resume();
+  assert(!hasEvidence("index/uploads.json"), "Uploads were already recorded (an interrupted upload continues with --resume)");
   const record = { at: new Date().toISOString(), items: [] };
   writeEvidence("index/uploads.json", record);
-  for (const p of planned()) {
-    const doc = manifest.find((d) => d.id === p.id);
-    const form = new FormData();
-    form.append("file", new Blob([fixtureBytes(doc)], { type: MIME[p.key.split(".").pop()] }), p.key);
-    const u = await cloudflare("POST", `${BASE}/items`, form);
-    const entry = { id: p.id, key: p.key, uploadStatus: u.status, itemId: u.json?.result?.id ?? null };
-    record.items.push(entry);
-    writeEvidence("index/uploads.json", record, { update: true });
-    assert(u.ok && entry.itemId, `upload ${p.id}: HTTP ${u.status} ${errorsOf(u)}`);
-    let item = await poll(entry.itemId);
-    if (item.status === "error") {
-      const logs = await cloudflare("GET", `${BASE}/items/${entry.itemId}/logs`);
-      entry.firstError = { status: item.status, error: item.error ?? null, logs: logs.json?.result ?? logs.status };
-      // Sync Item (API reference, verified 2026-12-10): PATCH items/{item_id} with next_action INDEX; logs: GET items/{item_id}/logs.
-      const sync = await cloudflare("PATCH", `${BASE}/items/${entry.itemId}`, JSON.stringify({ next_action: "INDEX" }), { "content-type": "application/json" });
-      entry.syncStatus = sync.status; entry.syncError = sync.ok ? null : errorsOf(sync);
-      writeEvidence("index/uploads.json", record, { update: true });
-      assert(sync.ok, `item sync ${p.id}: HTTP ${sync.status} ${errorsOf(sync)}`);
-      item = await poll(entry.itemId);
-    }
-    Object.assign(entry, { status: item.status, chunks_count: item.chunks_count ?? null, key: item.key, file_size: item.file_size ?? null });
-    writeEvidence("index/uploads.json", record, { update: true });
-    log(`${p.id} ${item.status} chunks ${item.chunks_count ?? "not reported"}`);
-    assert.equal(item.key, p.key, `${p.id}: the indexed key differs from the approved key`);
-    assert.equal(item.status, "completed", `${p.id} is required and did not index (${item.status}); stop: no exclusion after upload`);
-  }
+  for (const p of planned()) await uploadOne(p, record, "index/uploads.json");
+  writeEvidence("index/items.json", { at: new Date().toISOString(), source: "index/uploads.json", items: record.items.map((e) => ({ ...e, retriesUsed: e.syncStatus !== undefined ? 1 : 0, source: "index/uploads.json" })) });
   log("all 18 approved originals completed");
+}
+
+/**
+ * upload --resume: after an interrupted upload. Reads back every recorded item and refuses unless each is the approved, completed fixture
+ * and the instance holds nothing else; uploads only the remaining fixtures into index/uploads-2.json (earlier items are never retried again);
+ * writes index/items.json, the combined list verify, readback and receipt use. uploads.json and the stop records stay unchanged.
+ */
+async function resume() {
+  assert(hasEvidence("index/uploads.json"), "Nothing to resume");
+  assert(!hasEvidence("index/uploads-2.json") && !hasEvidence("index/items.json"), "The resume was already recorded");
+  const first = readEvidence("index/uploads.json"), all = planned();
+  const readback = [];
+  for (const e of first.items) {
+    const it = await info(e.itemId);
+    readback.push({ id: e.id, itemId: it.id ?? e.itemId, key: it.key, status: it.status, chunks_count: it.chunks_count ?? null, file_size: it.file_size ?? null });
+  }
+  const listed = await cloudflare("GET", `${BASE}/items?per_page=50`);
+  assert(listed.ok, `item list: HTTP ${listed.status}`);
+  const localDigests = Object.fromEntries(first.items.map((e) => [e.id, createHash("sha256").update(fixtureBytes(manifest.find((d) => d.id === e.id))).digest("hex")]));
+  const instanceKeys = (listed.json?.result ?? []).map((i) => i.key);
+  const problems = resumeProblems({ planned: all, first, readback, localDigests, instanceKeys });
+  writeEvidence("index/resume-readback.json", { at: new Date().toISOString(), readback, localDigests, instanceKeys, problems,
+    retriesUsed: Object.fromEntries(first.items.map((e) => [e.id, e.syncStatus !== undefined ? 1 : 0])) });
+  assert.deepEqual(problems, [], `Resume refused: ${problems.join("; ")}`);
+  log(`read back ${readback.map((r) => `${r.id} ${r.status} ${r.chunks_count} chunks`).join(", ")}: identities, digests and status confirmed`);
+  const remaining = all.slice(first.items.length);
+  const record = { at: new Date().toISOString(), resumes: "index/uploads.json", items: [] };
+  writeEvidence("index/uploads-2.json", record);
+  for (const p of remaining) await uploadOne(p, record, "index/uploads-2.json");
+  const combined = combineItems({ planned: all, first, readback, second: record });
+  assert.deepEqual(combined.problems, [], `Combined item list refused: ${combined.problems.join("; ")}`);
+  writeEvidence("index/items.json", { at: new Date().toISOString(), sources: ["index/uploads.json", "index/resume-readback.json", "index/uploads-2.json"], items: combined.items });
+  log(`all ${combined.items.length} approved originals completed (${first.items.length} before the interruption, ${remaining.length} resumed)`);
+}
+
+/** The item list for verify, readback and receipt: the combined list once written, never the interrupted uploads.json alone. */
+function itemList() {
+  assert(hasEvidence("index/items.json"), "No complete item list (index/items.json): finish upload or upload --resume first");
+  return readEvidence("index/items.json").items;
 }
 
 async function verify() {
   confirm();
-  const uploads = readEvidence("index/uploads.json").items;
+  const uploads = itemList();
   const pending = uploads.filter((i) => i.status === "completed" && (i.chunks_count === null || i.chunks_count === undefined));
   assert(pending.length <= plan.queryAllowance.verification, "More verification queries than allowed");
   const done = hasEvidence("index/verification.json") ? readEvidence("index/verification.json") : [];
@@ -333,7 +408,7 @@ async function receipt() {
     hasEvidence("index/exposure-2.json") ? readEvidence("index/exposure-2.json") : null);
   assert.equal(effective.verdict, "passed", `Readiness needs a passed exposure check (effective verdict ${effective.verdict})`);
   const config = await readConfig(); // the actual settings now, not the creation response
-  const latest = readEvidence("index/uploads.json").items;
+  const latest = itemList();
   const verification = hasEvidence("index/verification.json") ? readEvidence("index/verification.json")
     .map(({ key, query, chunks }) => ({ key, query, chunks: chunks.map(({ key: k, textChars }) => ({ key: k, textChars })) })) : [];
   writeEvidence("index/receipt.json", { exposure: effective, instanceConfig: config, items: latest.map((i) => ({ key: i.key, status: i.status, chunks_count: i.chunks_count,
