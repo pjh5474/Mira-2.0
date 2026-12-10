@@ -1,0 +1,152 @@
+{
+  "label": "deployed-specialist",
+  "at": "2026-12-10T08:04:33.848Z",
+  "status": {
+    "status": 200,
+    "body": {
+      "runtime": "echo",
+      "paidExecution": false,
+      "writerModel": "claude-sonnet-5-5",
+      "judgeModel": "claude-sonnet-5-5",
+      "judgeEnabled": true,
+      "maxTurns": 60,
+      "toolProfile": "full",
+      "snapshotSeeding": false,
+      "thinkEnabled": true,
+      "runtimeFlags": {
+        "runtime": "echo",
+        "paid": "false",
+        "think": "true"
+      },
+      "thinkProfile": {
+        "maxSteps": 5,
+        "maxOutputTokens": 768,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "activeTools": [
+          "listCaseFiles",
+          "startUtility",
+          "activate_skill"
+        ],
+        "approvalExecution": false
+      },
+      "thinkTimelineEnabled": false,
+      "thinkTimelineProfile": {
+        "maxSteps": 10,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "maxInputTokensPerCall": 32000,
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildTimelineWorkbook"
+        ]
+      },
+      "thinkWorkspaceEnabled": true,
+      "thinkOriginalsEnabled": true,
+      "thinkDocumentProductionEnabled": true,
+      "thinkWorkspaceProfile": {
+        "maxSteps": 16,
+        "maxOutputTokens": 3072,
+        "reasoningEffort": "low",
+        "maxRetries": 0,
+        "durationMs": 120000,
+        "maxInputTokensPerCall": 32000,
+        "maxOriginalReads": 12,
+        "maxRequests": 2,
+        "maxBookings": 6,
+        "requestUsd": 0.1,
+        "caseUsd": 0.3,
+        "experimentUsd": 0.3,
+        "name": "standard",
+        "activeTools": [
+          "ls",
+          "find",
+          "grep",
+          "read",
+          "activate_skill",
+          "read_skill_resource",
+          "buildWorkbook",
+          "readDocument",
+          "proposeDocument",
+          "getDocumentProduction"
+        ],
+        "approvalExecution": false
+      },
+      "version": "f26fa414-521b-4f0f-b216-061ad13fb352",
+      "thinkExperiment": {
+        "id": "nf-live-2",
+        "capUsd": 0.3,
+        "kind": "experiment"
+      },
+      "environmentIndicator": "TEST",
+      "thinkModel": "openai/gpt-6-luna",
+      "thinkRoute": "openai-responses",
+      "thinkOpenAiRouteConfigured": true,
+      "thinkBilling": "unified",
+      "thinkSpecialistEnabled": true,
+      "thinkSpecialistConfigured": true,
+      "thinkBudgetUsd": 0.3,
+      "thinkRequestUsd": 0.1,
+      "budget": {
+        "perRunUsd": 1,
+        "perCaseUsd": 2,
+        "minStartUsd": 0.25
+      },
+      "writerTasks": [
+        "protocol-deviation-report",
+        "document-edit-smoke",
+        "custom-document-task"
+      ],
+      "modelCredentialsConfigured": true,
+      "executionPolicy": "per-role",
+      "productIsolation": 2
+    }
+  },
+  "activity": {
+    "status": 200,
+    "body": {
+      "complete": true,
+      "cases": 3,
+      "active": [],
+      "problems": [],
+      "organizations": 1,
+      "persistedSchema": {
+        "organizationStore": 7
+      }
+    }
+  },
+  "experiment": {
+    "status": 200,
+    "body": {
+      "id": "experiment-nf-live-2",
+      "protectedCase": false,
+      "envelope": {
+        "model": "openai/gpt-6-luna",
+        "capUsd": 0.3,
+        "requestUsd": 0.1,
+        "boundAt": 1796889757090
+      },
+      "runs": [
+        {
+          "runId": "think-c20f683f-8924-466f-af34-351b843be427",
+          "role": "think",
+          "label": "request:think-c20f683f-8924-466f-af34-351b843be427",
+          "startedAt": 1796889757090,
+          "reservedUsd": 0.1,
+          "spentUsd": 0.003595,
+          "settled": true,
+          "unreconciled": false,
+          "outcome": "answered",
+          "uncertain": false
+        }
+      ]
+    }
+  }
+}
