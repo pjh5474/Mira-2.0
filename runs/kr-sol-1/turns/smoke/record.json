@@ -1,0 +1,131 @@
+{
+  "block": "smoke",
+  "arm": "B",
+  "deployment": "7f631c54-256c-44be-81a7-ba19244722a1",
+  "startedAt": "2026-12-10T11:37:57.436Z",
+  "turns": [
+    {
+      "label": "smoke-smoke",
+      "question": "smoke",
+      "conversationId": "c-17a8f738-fe70-4c42-aad7-b265bad93bd7",
+      "caseId": "case-f5ad035b-5e24-47a4-b8cc-61d86101ee4c",
+      "key": "kr-smoke-smoke-b0376ce8",
+      "startedAt": "2026-12-10T11:37:58.064Z",
+      "ask": {
+        "status": 202,
+        "body": {
+          "accepted": true,
+          "thinkRunId": "think-c7e3bb12-3639-4cac-be9a-a01ead119402",
+          "submission": {
+            "submissionId": "c7e3bb12-3639-4cac-be9a-a01ead119402",
+            "idempotencyKey": "kr-smoke-smoke-b0376ce8",
+            "requestId": "c7e3bb12-3639-4cac-be9a-a01ead119402",
+            "status": "pending",
+            "createdAt": 1796902678609,
+            "accepted": true
+          }
+        }
+      },
+      "final": {
+        "runId": "think-c7e3bb12-3639-4cac-be9a-a01ead119402",
+        "submissionId": "c7e3bb12-3639-4cac-be9a-a01ead119402",
+        "key": "kr-smoke-smoke-b0376ce8",
+        "createdAt": 1796902678294,
+        "request": "Which company procedure covers quality control visits and how their findings are handled? Find it and tell me only its title, version and effective date.",
+        "state": "answered",
+        "notice": "",
+        "elapsedMs": 21322,
+        "settling": false,
+        "occupiesSlot": true,
+        "reply": "HCR-SOP-007-GN-06 Quality Management — Version 2.1 — Effective January 15, 2036. [ev-0001]",
+        "replyChars": 90,
+        "replyTruncated": false,
+        "artifact": null,
+        "citations": [
+          {
+            "reference": "ev-0001",
+            "status": "resolved",
+            "documentName": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+            "versionId": "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "location": "Page 1",
+            "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+            "origin": "turn",
+            "earlierTurn": false
+          }
+        ],
+        "activity": [
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "clinical-core"
+          },
+          {
+            "tool": "knowledgeSearch",
+            "ok": true,
+            "detail": "hybrid 1388ms"
+          },
+          {
+            "tool": "findDocuments",
+            "ok": true,
+            "detail": null
+          },
+          {
+            "tool": "openDocument",
+            "ok": true,
+            "detail": "HCR_SOP_007_GN_06_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "activate_skill",
+            "ok": true,
+            "detail": "pdf-original"
+          },
+          {
+            "tool": "readDocument",
+            "ok": true,
+            "detail": "HCR_SOP_007_GN_06_V2.1_20360115.pdf"
+          },
+          {
+            "tool": "set_context",
+            "ok": true,
+            "detail": null
+          }
+        ],
+        "sources": [
+          {
+            "name": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+            "size": 86897,
+            "sha256": "6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203",
+            "role": "reference",
+            "access": "original",
+            "knowledge": "Company SOP: HCR-SOP-007-GN-06 Quality Management; version 1; effective 2036-01-15; applies to: company-wide: QC visits, findings, corrective action plans",
+            "versionId": "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+            "openedByMira": true,
+            "alias": null,
+            "documentId": "document-01",
+            "consulted": true
+          }
+        ]
+      },
+      "endedAt": "2026-12-10T11:38:21.708Z",
+      "state": "answered",
+      "discovery": [
+        {
+          "input": "{\"query\":\"quality control\"}",
+          "output": {
+            "contentSearch": "hybrid",
+            "total": 4,
+            "truncated": false,
+            "versionIds": [
+              "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+              "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+              "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+              "v-f4584a6e-fc7b-445a-97c7-aea9700c2268"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "endedAt": "2026-12-10T11:38:24.022Z"
+}

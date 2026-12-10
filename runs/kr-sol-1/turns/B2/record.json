@@ -1,0 +1,24 @@
+{
+  "block": "B2",
+  "arm": "B",
+  "deployment": "677bd07d-381b-4dad-9eb5-a94b5e0960ba",
+  "startedAt": "2026-12-10T11:47:17.428Z",
+  "turns": [
+    {
+      "label": "B2-Q06",
+      "question": "Q06",
+      "conversationId": "c-548125d2-d4bd-4bea-9b74-f66fdea41a29",
+      "caseId": "case-8e72059d-7365-4045-8c2e-164f793be2a3",
+      "key": "kr-B2-Q06-002266f3",
+      "startedAt": "2026-12-10T11:47:18.145Z",
+      "ask": {
+        "status": 403,
+        "body": {
+          "error": "think_unavailable",
+          "reason": "experiment budget: request_limit"
+        }
+      },
+      "endedAt": "2026-12-10T11:47:18.490Z"
+    }
+  ]
+}

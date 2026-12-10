@@ -1,0 +1,49 @@
+{
+  "conversation": {
+    "id": "c-4fd9c269-9dbd-47f5-b85d-8a69bb8a431f",
+    "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "caseId": "case-349ab260-4b16-440b-8a9c-b72214ca4438",
+    "title": "kr-sol-1 conversation 11"
+  },
+  "sources": [],
+  "turns": [
+    {
+      "runId": "think-f549c7d2-1474-4bb5-a649-be1368ba563f",
+      "submissionId": null,
+      "key": "kr-B1-Q05-5bdfe708",
+      "createdAt": 1796903234702,
+      "request": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?",
+      "state": "refused",
+      "notice": "요청이 접수되지 않았습니다: experiment budget: request_limit",
+      "elapsedMs": 155,
+      "settling": false,
+      "occupiesSlot": false,
+      "citations": [],
+      "activity": [],
+      "sources": []
+    }
+  ],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

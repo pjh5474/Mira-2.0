@@ -1,0 +1,43 @@
+{
+  "at": "2026-12-10T11:37:03.918Z",
+  "conversationId": "c-17a8f738-fe70-4c42-aad7-b265bad93bd7",
+  "checks": [
+    {
+      "name": "owner, own conversation: 200 with a transcript",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "entries": 0
+      }
+    },
+    {
+      "name": "same conversation under another organization: refused, no transcript",
+      "ok": true,
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "name": "unknown run on the owner's conversation: 404, no reply",
+      "ok": true,
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "name": "no sign-in: refused before the Worker (Access), no transcript",
+      "ok": true,
+      "detail": {
+        "status": 302
+      }
+    },
+    {
+      "name": "the smoke conversation is still untouched",
+      "ok": true,
+      "detail": {
+        "turns": 0
+      }
+    }
+  ],
+  "passed": true
+}

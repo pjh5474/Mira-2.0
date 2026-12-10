@@ -1,0 +1,113 @@
+{
+  "status": 200,
+  "body": {
+    "transcript": [
+      {
+        "role": "user",
+        "text": "Which version of the regular monitoring visit report template must be used for a new report?",
+        "tools": []
+      },
+      {
+        "role": "assistant",
+        "text": "Use **V2.1** of the Regular Monitoring Visit Report template for a new drug-trial monitoring report: `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`. The controlled document register lists V2.1 as current and V2.0 as superseded on **15 January 2036** and not for use in new reports (`controlled-document-register.txt`, lines 19–20).\n\nThe governing SOP, **HCR-SOP-003-SMG-03 V2.1**, lists `T_CR_003_03_01` as the report template (`HCR_SOP_002_SMG_03_V2.1_20360115.pdf`, p. 6). [ev-0001] This SOP applies to drug trials; medical-device projects follow a separate SOP (p. 1). [ev-0003]",
+        "tools": [
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"clinical-core\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"monitoring-follow-up\"}"
+          },
+          {
+            "name": "findDocuments",
+            "state": "output-available",
+            "input": "{\"query\":\"monitoring\",\"includeHistory\":true}",
+            "output": {
+              "contentSearch": "hybrid",
+              "total": 13,
+              "truncated": false,
+              "versionIds": [
+                "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+                "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+                "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+                "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+                "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+                "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+                "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+                "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+                "v-f198af14-062e-4625-8671-cb7746e12478",
+                "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+                "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+                "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+                "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be"
+              ]
+            }
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-814343ad-9c08-45dc-af25-4644f858bdc9\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-f4584a6e-fc7b-445a-97c7-aea9700c2268\"}"
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"pdf-original\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"docx-original\"}"
+          },
+          {
+            "name": "read",
+            "state": "output-available",
+            "input": "{\"path\":\"source-01.txt\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-03\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-03\",\"page\":6}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-02\",\"table\":1}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-03\",\"page\":1}"
+          },
+          {
+            "name": "set_context",
+            "state": "output-available",
+            "input": "{\"label\":\"working_memory\",\"content\":\"Turn think-49ed3554-9c15-4ba5-8f23-172403935a39: user asked version of new regular monitoring visit report template. CR SOP V2.1 cover/scope ev-0003 and Working Files p6 ev-0001 (HCR_SOP_002_SMG_03_V2.1_20360115.pdf); controlled-document-register.txt extract confirmed 2037-01-05 lines 19–20 identifies WF-01 V2.1 current, WF-02 V2.0 superseded. V2.1 template DOCX body table 1 ev-0002 does not show version; control status from register. MD governed separately.\"}"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "at": "2026-12-10T11:51:04.206Z",
+  "outcome": "halted by stop rule (budget refusal); Gate 3 incomplete",
+  "cause": "PRODUCT_REQUEST_LIMITS.maxRequests = 10 (src/runtime/think-accounting.ts) is counted on the shared experiment-kr-sol-1 ledger; the 11th request (B1-Q05) and the next (B2-Q06) were refused with 403 think_unavailable, experiment budget: request_limit. No run started for either; no spend.",
+  "completed": {
+    "smoke": "1/1 passed (hybrid)",
+    "A1": "6/6 answered",
+    "B1": "3/6 answered (Q06, Q11, Q02), Q05 refused",
+    "B2": "0/6, Q06 refused",
+    "A2": "not run"
+  },
+  "blocks": {
+    "smoke": [
+      {
+        "q": "smoke",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 1,
+        "contentSearch": [
+          "hybrid"
+        ]
+      }
+    ],
+    "A1": [
+      {
+        "q": "Q06",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 0,
+        "contentSearch": [
+          null
+        ]
+      },
+      {
+        "q": "Q11",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 0,
+        "contentSearch": [
+          null
+        ]
+      },
+      {
+        "q": "Q02",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 0,
+        "contentSearch": [
+          null,
+          null
+        ]
+      },
+      {
+        "q": "Q05",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 0,
+        "contentSearch": [
+          null
+        ]
+      },
+      {
+        "q": "Q07",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 0,
+        "contentSearch": [
+          null,
+          null
+        ]
+      },
+      {
+        "q": "Q14",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 0,
+        "contentSearch": [
+          null
+        ]
+      }
+    ],
+    "B1": [
+      {
+        "q": "Q06",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 1,
+        "contentSearch": [
+          "hybrid"
+        ]
+      },
+      {
+        "q": "Q11",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 1,
+        "contentSearch": [
+          "hybrid"
+        ]
+      },
+      {
+        "q": "Q02",
+        "state": "answered",
+        "ask": 202,
+        "refusal": null,
+        "searches": 1,
+        "contentSearch": [
+          "hybrid"
+        ]
+      },
+      {
+        "q": "Q05",
+        "state": null,
+        "ask": 403,
+        "refusal": "experiment budget: request_limit",
+        "searches": 0,
+        "contentSearch": []
+      }
+    ],
+    "B2": [
+      {
+        "q": "Q06",
+        "state": null,
+        "ask": 403,
+        "refusal": "experiment budget: request_limit",
+        "searches": 0,
+        "contentSearch": []
+      }
+    ]
+  },
+  "workerSearches": 4,
+  "operatorQueries": 7,
+  "totalQueries": 11,
+  "queryAllowance": 56,
+  "spend": {
+    "requests": 10,
+    "settled": 10,
+    "unreconciled": 0,
+    "spentUsd": 0.28334,
+    "reservedOpenUsd": 0,
+    "cohortCapUsd": 5
+  },
+  "echo": {
+    "version": "96068888-6904-4a46-be84-c43de3579e7f",
+    "think": "off",
+    "conversationCeilingUsd": 2,
+    "knowledgeSearch": "off",
+    "activity": {
+      "complete": true,
+      "active": []
+    },
+    "close": "converse.mjs close passed"
+  },
+  "deployments": [
+    {
+      "arm": "B (smoke)",
+      "version": "7f631c54-256c-44be-81a7-ba19244722a1"
+    },
+    {
+      "arm": "A1",
+      "version": "120808f7-f040-45a7-83d0-8a8ee1cfbc42"
+    },
+    {
+      "arm": "B1+B2",
+      "version": "677bd07d-381b-4dad-9eb5-a94b5e0960ba"
+    },
+    {
+      "arm": "Echo",
+      "version": "96068888-6904-4a46-be84-c43de3579e7f"
+    }
+  ],
+  "notes": [
+    "B1-Q05 and B2-Q06 conversations now hold a refused turn in their views and are no longer untouched",
+    "Pre-turn operator reads timed out (20 s) on the first call after the smoke and A1 deployments; nothing was sent or written; the runs were repeated after warm-up",
+    "The ABBA comparison is incomplete: no product-level or contribution result is computed from these turns",
+    "AI Search namespace mira-eval-kr-sol-1 and instance kr-sol-1 kept pending the owner decision (closure read-back: settings unchanged, 18 items); eval token expires 2026-12-17T14:59:59Z"
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "conversation": {
+    "id": "c-17a8f738-fe70-4c42-aad7-b265bad93bd7",
+    "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "caseId": "case-f5ad035b-5e24-47a4-b8cc-61d86101ee4c",
+    "title": "kr-sol-1 conversation 01"
+  },
+  "sources": [
+    {
+      "versionId": "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+      "name": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796902686236,
+      "version": 1,
+      "title": "HCR-SOP-007-GN-06 Quality Management",
+      "domain": "company"
+    }
+  ],
+  "turns": [
+    {
+      "runId": "think-c7e3bb12-3639-4cac-be9a-a01ead119402",
+      "submissionId": "c7e3bb12-3639-4cac-be9a-a01ead119402",
+      "key": "kr-smoke-smoke-b0376ce8",
+      "createdAt": 1796902678294,
+      "request": "Which company procedure covers quality control visits and how their findings are handled? Find it and tell me only its title, version and effective date.",
+      "state": "answered",
+      "notice": "",
+      "elapsedMs": 21322,
+      "settling": false,
+      "occupiesSlot": true,
+      "reply": "HCR-SOP-007-GN-06 Quality Management — Version 2.1 — Effective January 15, 2036. [ev-0001]",
+      "replyChars": 90,
+      "replyTruncated": false,
+      "artifact": null,
+      "citations": [
+        {
+          "reference": "ev-0001",
+          "status": "resolved",
+          "documentName": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+          "versionId": "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+          "location": "Page 1",
+          "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+          "origin": "turn",
+          "earlierTurn": false
+        }
+      ],
+      "activity": [
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "clinical-core"
+        },
+        {
+          "tool": "knowledgeSearch",
+          "ok": true,
+          "detail": "hybrid 1388ms"
+        },
+        {
+          "tool": "findDocuments",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "HCR_SOP_007_GN_06_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "pdf-original"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "HCR_SOP_007_GN_06_V2.1_20360115.pdf"
+        },
+        {
+          "tool": "set_context",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+          "size": 86897,
+          "sha256": "6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203",
+          "role": "reference",
+          "access": "original",
+          "knowledge": "Company SOP: HCR-SOP-007-GN-06 Quality Management; version 1; effective 2036-01-15; applies to: company-wide: QC visits, findings, corrective action plans",
+          "versionId": "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+          "openedByMira": true,
+          "alias": null,
+          "documentId": "document-01",
+          "consulted": true
+        }
+      ]
+    }
+  ],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 1,
+      "executed": 1,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0.023758,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

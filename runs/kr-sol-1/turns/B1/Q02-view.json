@@ -1,0 +1,140 @@
+{
+  "conversation": {
+    "id": "c-5fbddf15-731a-45ef-a15e-715c1a6a067e",
+    "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "caseId": "case-8c278c37-f900-4891-82c3-a2a7a427f09f",
+    "title": "kr-sol-1 conversation 10"
+  },
+  "sources": [
+    {
+      "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+      "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+      "role": "reference",
+      "origin": "agent",
+      "addedAt": 1796903215050,
+      "version": 1,
+      "title": "KST-204 Project Management Plan incl. Monitoring Plan",
+      "domain": "project"
+    }
+  ],
+  "turns": [
+    {
+      "runId": "think-8c34053a-06c7-4c9c-aab3-b1d80c21ea67",
+      "submissionId": "8c34053a-06c7-4c9c-aab3-b1d80c21ea67",
+      "key": "kr-B1-Q02-d8e3b12e",
+      "createdAt": 1796903207902,
+      "request": "Within how many days must an important protocol deviation in KST-204 be notified to the Sponsor, from which event, and by whom?",
+      "state": "answered",
+      "notice": "",
+      "elapsedMs": 22625,
+      "settling": false,
+      "occupiesSlot": true,
+      "reply": "For KST-204, the **Project Manager (PM) must notify the Sponsor within 5 working days of the CRA becoming aware of the deviation**. The clock starts at **CRA awareness**, not at the time of occurrence, PM awareness, or classification confirmation. [ev-0001]\n\nThe CRA informs the PM **the same day**. Working days are Monday through Friday, excluding company non-working days. [ev-0001]\n\nSource: `KST-204_Project_Management_Plan_v2.0.pdf`, p. 2, §§3–4. [ev-0001]",
+      "replyChars": 461,
+      "replyTruncated": false,
+      "artifact": null,
+      "citations": [
+        {
+          "reference": "ev-0001",
+          "status": "resolved",
+          "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "location": "Page 2",
+          "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+          "origin": "turn",
+          "earlierTurn": false
+        }
+      ],
+      "activity": [
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "clinical-core"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "issue-deviation-capa"
+        },
+        {
+          "tool": "knowledgeSearch",
+          "ok": true,
+          "detail": "hybrid 1265ms"
+        },
+        {
+          "tool": "findDocuments",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "tool": "openDocument",
+          "ok": true,
+          "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+        },
+        {
+          "tool": "activate_skill",
+          "ok": true,
+          "detail": "pdf-original"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+        },
+        {
+          "tool": "readDocument",
+          "ok": true,
+          "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+        },
+        {
+          "tool": "set_context",
+          "ok": true,
+          "detail": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+          "size": 46522,
+          "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+          "role": "reference",
+          "access": "original",
+          "knowledge": "Project document: KST-204 Project Management Plan incl. Monitoring Plan; version 1; registered 2026-12-10",
+          "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+          "openedByMira": true,
+          "alias": null,
+          "documentId": "document-01",
+          "consulted": true
+        }
+      ]
+    }
+  ],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 1,
+      "executed": 1,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0.022897,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

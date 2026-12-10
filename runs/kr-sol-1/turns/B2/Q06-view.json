@@ -1,0 +1,49 @@
+{
+  "conversation": {
+    "id": "c-548125d2-d4bd-4bea-9b74-f66fdea41a29",
+    "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "caseId": "case-8e72059d-7365-4045-8c2e-164f793be2a3",
+    "title": "kr-sol-1 conversation 14"
+  },
+  "sources": [],
+  "turns": [
+    {
+      "runId": "think-203ebeb6-8280-4912-ba37-31e4f0d9de69",
+      "submissionId": null,
+      "key": "kr-B2-Q06-002266f3",
+      "createdAt": 1796903238329,
+      "request": "KST-204 정기 모니터링 방문 후 방문보고서(MVR)는 며칠 이내에 작성해야 하나요?",
+      "state": "refused",
+      "notice": "요청이 접수되지 않았습니다: experiment budget: request_limit",
+      "elapsedMs": 90,
+      "settling": false,
+      "occupiesSlot": false,
+      "citations": [],
+      "activity": [],
+      "sources": []
+    }
+  ],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

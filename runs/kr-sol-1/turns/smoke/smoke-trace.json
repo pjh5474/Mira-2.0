@@ -1,0 +1,59 @@
+{
+  "status": 200,
+  "body": {
+    "transcript": [
+      {
+        "role": "user",
+        "text": "Which company procedure covers quality control visits and how their findings are handled? Find it and tell me only its title, version and effective date.",
+        "tools": []
+      },
+      {
+        "role": "assistant",
+        "text": "HCR-SOP-007-GN-06 Quality Management — Version 2.1 — Effective January 15, 2036. [ev-0001]",
+        "tools": [
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"clinical-core\"}"
+          },
+          {
+            "name": "findDocuments",
+            "state": "output-available",
+            "input": "{\"query\":\"quality control\"}",
+            "output": {
+              "contentSearch": "hybrid",
+              "total": 4,
+              "truncated": false,
+              "versionIds": [
+                "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+                "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+                "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+                "v-f4584a6e-fc7b-445a-97c7-aea9700c2268"
+              ]
+            }
+          },
+          {
+            "name": "openDocument",
+            "state": "output-available",
+            "input": "{\"versionId\":\"v-14665bcd-9cd0-473f-bc13-e422e93810a5\"}"
+          },
+          {
+            "name": "activate_skill",
+            "state": "output-available",
+            "input": "{\"name\":\"pdf-original\"}"
+          },
+          {
+            "name": "readDocument",
+            "state": "output-available",
+            "input": "{\"source\":\"document-01\",\"page\":1}"
+          },
+          {
+            "name": "set_context",
+            "state": "output-available",
+            "input": "{\"label\":\"working_memory\",\"content\":\"User turn think-c7e3bb12-3639-4cac-be9a-a01ead119402 asks only title/version/effective date of QC visit findings SOP. Original HCR_SOP_007_GN_06_V2.1_20360115.pdf v2.1 p1 [ev-0001].\"}"
+          }
+        ]
+      }
+    ]
+  }
+}

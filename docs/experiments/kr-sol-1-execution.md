@@ -283,6 +283,38 @@ node scripts/mode.mjs product-think --env company-test --profile company --confi
 node runs/kr-sol-1/converse.mjs run A2
 ```
 
+### Gate 3 outcome (2026-12-10): halted by a stop rule after 10 of 25 requests
+
+[Stop record](../../runs/kr-sol-1/stop.json)
+
+**Completed:**
+
+| Block | Deployment | Result |
+| --- | --- | --- |
+| Live trace check | `7f631c54` | passed, 5 of 5 |
+| Smoke | `7f631c54` | passed (accepted hybrid search) |
+| A1 | `120808f7` | 6 of 6 answered |
+| B1 | `677bd07d` | 3 of 6 answered (Q06, Q11, Q02) |
+| B2, A2 | | not run |
+
+**Stop.**
+- B1-Q05 and B2-Q06 were refused with 403 `think_unavailable`, "experiment budget: request_limit". No run started and nothing was spent.
+- Cause: `PRODUCT_REQUEST_LIMITS.maxRequests = 10` in `src/runtime/think-accounting.ts` is counted on the shared `experiment-kr-sol-1` ledger, so it caps the whole cohort at 10 requests.
+- The 25-turn design therefore cannot complete under candidate `8db32d4`. This was not checked before Gate 3. It is a plan defect; the stop rule worked as intended.
+
+**Closure.**
+- Echo restored: `96068888`, Think off, $2 ceiling, knowledge search off, Product activity complete and quiescent. `converse.mjs close` passed.
+- Cohort: 10 requests, all settled, $0.283340 of $5, nothing open.
+- Search queries: 11 of 56 (operator 7, Worker 4).
+
+**Not computed.** The ABBA comparison is incomplete, so no product-level or retrieval-contribution result is computed from these turns.
+
+**Notes.**
+- The two refused conversations now hold a refused turn.
+- On the first operator read after the smoke and A1 deployments, the pre-turn checks timed out at 20 s. Nothing was sent; each was repeated after warm-up.
+
+**AI Search resources.** The namespace and instance are kept pending the owner's decision. The closure read-back shows the settings unchanged and 18 items. Cleanup must happen before the eval token expires on 2026-12-17 at 14:59 UTC.
+
 ### Closure and cleanup
 
 ```
