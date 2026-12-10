@@ -2,7 +2,28 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-10, end of day): kr-sol-1 closed, Knowledge RAG not adopted as default
+## Resume here (2026-12-10, late): Knowledge RAG on in company-test; next is integrated Think → Writer → Judge in Product
+
+- **Knowledge RAG closed as a workstream and on by default in company-test** ([ADR-88](decisions/adr-088-knowledge-rag-default-on-in-development-and-testing.md), owner correction of the kr-sol-1 default-off clause).
+  - **Search:** native hybrid search with reranking off. Metadata discovery, registry validation and Original Reader are unchanged.
+  - **Index:** the persistent private index is namespace `mira-company-test`, instance `mira-knowledge`, with organization folders and a filter on every search. It was created and read back with the public endpoint off.
+  - **Ingestion:** uploads are queued at registration. 33 existing versions in 2 organizations were backfilled.
+  - **Deployment:** company-test was deployed as Product Echo `61d0aa27` with the binding and verified.
+  - **Production has no binding.**
+  - **Tests:** Product 70/70, knowledge 16/16, workerd discovery and evidence 20/20, typecheck.
+  - **No further RAG optimization, scoring or evaluation.** Commands: `node scripts/knowledge-index.mjs status | backfill`.
+- **Integrated document production: minimum remaining work.** Product already runs Think → proposal → approved Writer → published draft → content review → formal review. Judge review, finding decisions, revision and re-review run only in the Studio case engine (`src/studio/api.ts` `judge`, `revise`), which Product already reaches through `engine()` in `src/product/api.ts`. Remaining work:
+  1. **Judge a draft.** Add `POST /orgs/<org>/versions/<v>/judge`. It maps a draft (its `runId` and the conversation case) to the case engine's review of that Writer run, under the same access re-check and paid confirmation as production. Findings appear on the draft page.
+  2. **Decide findings and revise.** Add `POST /orgs/<org>/versions/<v>/revise`, which passes per-finding decisions bound to the findings digest to the engine's `revise`. The succeeded revision is published as the **next version of the same draft document**; `publishDraft` currently creates one draft per proposal run.
+  3. **Re-review** the revision through the same Judge route (`reviewMode: closure`).
+  4. **Draft page UI** (`#/d/<v>`): a Judge card, findings with accept, reject or defer, a revise action and a link to the new version.
+  5. **Run one real CRA task end to end on company-test** with RAG on: a sim-kestrel visit follow-up letter, using Think, the paid Writer, Judge, revision and re-review. Inspect the DOCX. This needs a product-think plus paid-Writer deployment within the owner's spending envelope.
+
+  Carried quality items: the SIM-WREN Round 1 findings (false negatives in the text check, Writer completeness, DOCX tables and line breaks). Product-to-Judge evidence-reference handoff is not needed for v1, because the Judge already receives the Writer run's staged sources.
+- **Deferred, unchanged:** the `workspace.test.mjs` failure, inline-only citations for text files, and the Q06 and Q07 answer gaps.
+- **Not pushed.** Local `develop` is ahead of `origin/develop`.
+
+## Earlier (2026-12-10, end of day): kr-sol-1 closed, Knowledge RAG not adopted as default
 
 - **kr-sol-1 completed and assessed.** All 24 scored Sol answers were blind-scored against the key: arm A (metadata discovery) **11.25/12**, arm B (hybrid AI Search) **11.42/12**. There were no material errors and every answer was acceptable. Hybrid retrieval added 14% cost and 10% latency without a material quality gain. Decision: keep Knowledge RAG default-off and re-evaluate only on a corpus where metadata discovery misses documents. [Assessment](experiments/kr-sol-1-execution.md#assessment-and-closure-2026-12-10)
 - **Code change:** `1bba1e5`. Think request and booking counts now apply per conversation; the shared experiment ledger bounds spend only. The old behaviour had stopped a cohort at 10 requests.

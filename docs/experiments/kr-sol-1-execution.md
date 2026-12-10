@@ -388,6 +388,8 @@ node runs/kr-sol-1/converse.mjs run A2
 
 **kr-sol-1 is closed.** Echo restored, all spend settled ($0.805638), AI Search deleted.
 
+**Owner correction (2026-12-10, later).** The assessment and scores stand. The default-off clause is reversed: Knowledge RAG is on by default in company-test, using a persistent index, and its contribution is to be observed as the corpus and workflows grow. Production activation remains separate. No further standalone RAG evaluation. [ADR-88](../decisions/adr-088-knowledge-rag-default-on-in-development-and-testing.md)
+
 ### Closure and cleanup
 
 ```
