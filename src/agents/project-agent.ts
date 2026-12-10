@@ -257,12 +257,14 @@ export class ProjectAgent extends Think<Env> {
 
   /** ADR-82: what the native compaction function returns while native-context compaction is in progress (see native-context.ts). */
   #pendingCompaction: PendingCompaction = null;
+  /** F4 (residual): whether the turn that offered #pendingCompaction may still publish it (rechecked inside the native callback). */
+  #pendingLive: () => boolean = () => false;
   /** ADR-82: the current turn's admitted messages, for the conversation search provider. Set when the turn's history is built. */
   #turnAdmitted: { runId: string; admitted: Admitted } | null = null;
 
   /** ADR-82: the native compaction function only stores a summary Mira already produced; `compactAfter` and overflow recovery stay unset. */
   configureSession(session: Parameters<Think<Env>["configureSession"]>[0]) {
-    return session.onCompaction(async () => this.#pendingCompaction);
+    return session.onCompaction(async () => (this.#pendingCompaction && this.#pendingLive() ? this.#pendingCompaction : null));
   }
 
   /** ADR-82 / ADR-83: Product cases declare the working-memory and conversation-search blocks; Studio and Timeline cases declare none. */
@@ -394,9 +396,11 @@ export class ProjectAgent extends Think<Env> {
         const native = await productHistory({ session: this.session, sql: this.#sql(), runId: row.run_id, leafId: config.userMessageId, admitted,
           budgetChars: Math.floor(profile.maxInputTokensPerCall * 2 * HISTORY_INPUT_SHARE), truncationStep: this.truncationStep, model: ctx.model,
           maxInputTokens: profile.maxInputTokensPerCall, maxOutputTokens: profile.maxOutputTokens, providerOptions: { openai: { ...WORKSPACE_OPENAI_OPTIONS } },
-          pending: (result) => { this.#pendingCompaction = result; },
+          pending: (result, live) => { this.#pendingCompaction = result; this.#pendingLive = live; },
           // F3: the turn's cancellation and the booked request's absolute deadline (Think's turn timeout is not installed yet here).
-          signal: AbortSignal.any([...(ctx.abortSignal ? [ctx.abortSignal] : []), AbortSignal.timeout(this.#checkDocumentTurn(row))]) });
+          signal: AbortSignal.any([...(ctx.abortSignal ? [ctx.abortSignal] : []), AbortSignal.timeout(this.#checkDocumentTurn(row))]),
+          // F4 (residual): the booked request is still this turn's, unsettled and within its deadline.
+          active: () => { try { return this.#bound().run_id === row.run_id && !this.#row("run_id = ?", row.run_id)?.settle_kind; } catch { return false; } } });
         messages.push(...native.messages);
         if (native.omitted) context = "\nEarlier exchanges fell outside the current context window. If an omitted decision or objective matters, ask the user to restate that detail.";
       }

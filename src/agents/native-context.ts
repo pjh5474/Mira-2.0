@@ -107,8 +107,8 @@ async function readHistory(session: ContextSession, sql: SqlStorage, leafId: str
  * booked request and is never retried) and stored with the native `session.compact()`, plus Mira's provenance record.
  */
 async function compactHistory(a: { session: ContextSession; sql: SqlStorage; runId: string; leafId: string; older: HistoryItem[]; model: LanguageModel;
-  maxInputTokens: number; maxOutputTokens: number; providerOptions: Record<string, Record<string, unknown>>; pending: (result: PendingCompaction) => void;
-  signal: AbortSignal }): Promise<HistoryItem> {
+  maxInputTokens: number; maxOutputTokens: number; providerOptions: Record<string, Record<string, unknown>>; pending: (result: PendingCompaction, live: () => boolean) => void;
+  signal: AbortSignal; active: () => boolean }): Promise<HistoryItem> {
   // F3: the summary call carries the turn's cancellation and the booked request's absolute deadline (it runs before Think's own turn
   // timeout exists); an abort reaches the in-flight provider request, whose usage then stays unknown (never a guessed zero).
   if (a.signal.aborted) throw new Error("the turn was cancelled or its deadline passed");
@@ -131,12 +131,19 @@ async function compactHistory(a: { session: ContextSession; sql: SqlStorage; run
   const from = ids[0];
   const to = ids.at(-1);
   if (!from || !to) throw new Error("nothing to compact");
-  a.pending({ fromMessageId: from, toMessageId: to, summary });
+  // F4 (residual): the publication is fenced at the native write. The turn must still be live (not cancelled, not past its deadline) and
+  // its booked request still active: before the summary is offered, inside the native compaction callback (the caller checks `live`),
+  // and again immediately before Mira records the overlay's provenance. An overlay stored by an interrupted publication stays
+  // unrecorded, so readHistory never uses it (`unverified`: the existing originals' fallback with its notice).
+  const live = () => !a.signal.aborted && a.active();
+  if (!live()) throw new Error("the turn ended before the summary was published");
+  a.pending({ fromMessageId: from, toMessageId: to, summary }, live);
   try {
     if (!await a.session.compact(a.leafId)) throw new Error("the session did not store the compaction");
-  } finally { a.pending(null); }
+  } finally { a.pending(null, () => false); }
   const record = (await a.session.getCompactions()).filter((c) => c.toMessageId === to && c.summary === summary).at(-1);
   if (!record) throw new Error("compaction record unavailable");
+  if (!live()) throw new Error("the turn ended during publication; the stored overlay stays unverified");
   a.sql.exec("INSERT OR REPLACE INTO think_compaction (id, run_id, runs, ids, at) VALUES (?,?,?,?,?)", record.id, a.runId, JSON.stringify(runs), JSON.stringify(ids), Date.now());
   return { kind: "summary", runs, ids, messages: [summaryMessage(`${COMPACTION_PREFIX}${record.id}`, runs, summary)] };
 }
@@ -147,7 +154,7 @@ async function compactHistory(a: { session: ContextSession; sql: SqlStorage; run
  */
 export async function productHistory(a: { session: ContextSession; sql: SqlStorage; runId: string; leafId: string; admitted: Admitted; budgetChars: number;
   truncationStep: number; model: LanguageModel; maxInputTokens: number; maxOutputTokens: number; providerOptions: Record<string, Record<string, unknown>>;
-  pending: (result: PendingCompaction) => void; signal: AbortSignal }) {
+  pending: (result: PendingCompaction, live: () => boolean) => void; signal: AbortSignal; active: () => boolean }) {
   const { items, unverified } = await readHistory(a.session, a.sql, a.leafId, a.admitted);
   let used = 0;
   let cut = items.length;

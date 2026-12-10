@@ -334,7 +334,23 @@ export class ThinkTestAgent extends ProjectAgent {
   #deadlineAtTurnMs: number | null = null;
   /** F3: when the next turn starts (before compaction), leave only remainingMs of the booked request's absolute deadline. */
   testDeadlineAtTurnStart(remainingMs: number) { this.#deadlineAtTurnMs = remainingMs; }
+  #cancelAtCompactWrite: "before" | "after" | null = null;
+  /** F4 (residual): cancel the next turn's submission at the native compaction write (just before or just after session.compact). */
+  testCancelAtCompactWrite(phase: "before" | "after") { this.#cancelAtCompactWrite = phase; }
   async beforeTurn(ctx: Parameters<ProjectAgent["beforeTurn"]>[0]) {
+    if (this.#cancelAtCompactWrite) {
+      const phase = this.#cancelAtCompactWrite, session = this.session as unknown as { compact(leaf: string): Promise<unknown> }, original = session.compact.bind(session);
+      const row = this.ctx.storage.sql.exec<{ submission_id: string }>("SELECT submission_id FROM think_req WHERE request_id = ? OR submission_id = ?", ctx.requestId ?? "", ctx.requestId ?? "").toArray()[0];
+      const cancel = () => this.cancelSubmission(row?.submission_id ?? ctx.requestId ?? "", "test: cancelled at the compaction write");
+      this.#cancelAtCompactWrite = null;
+      session.compact = async (leaf: string) => {
+        delete (session as { compact?: unknown }).compact;
+        if (phase === "before") { await cancel(); return original(leaf); }
+        const stored = await original(leaf);
+        await cancel();
+        return stored;
+      };
+    }
     if (this.#deadlineAtTurnMs !== null) {
       this.ctx.storage.sql.exec("UPDATE think_req SET created_at = ? WHERE request_id = ?", Date.now() - workspaceProfile(this.env).durationMs + this.#deadlineAtTurnMs, ctx.requestId ?? "");
       this.#deadlineAtTurnMs = null;

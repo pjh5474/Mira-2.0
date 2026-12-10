@@ -167,6 +167,27 @@ test("F4: a nonempty summary stopped by its output-token limit is never publishe
   assert.equal(await c.h.agent(c.id, "testCompactions"), 1, "a complete, metered summary is published");
 });
 
+test("F4: a summary whose turn is cancelled at the native compaction write, after successful inference and usage accounting, never becomes verified context", async (t) => {
+  for (const phase of ["before", "after"]) {
+    const c = await conversation(t);
+    await needsCompaction(c, `F4W${phase}`);
+    await c.h.agent(c.id, "testCancelAtCompactWrite", phase);
+    await c.h.reset();
+    await c.h.script([text(`F4W-SUMMARY-${phase}: the objective is X.`), text(`F4W-REPLY-${phase}`)]);
+    const a = await c.h.agent(c.id, "ask", `F4W-NEXT-${phase}`, `F4W-${phase}`, "workspace");
+    assert.equal(a.accepted, true, JSON.stringify(a));
+    await settled(c, a.thinkRunId, `F4W-${phase}`);
+    const record = await c.record(a.thinkRunId);
+    assert.equal(record.calls[0].state, "usage", `${phase}: the summary call completed and its usage was recorded`);
+    assert.equal(await c.h.agent(c.id, "testCompactions"), phase === "after" ? 1 : 0, `${phase}: the native callback ${phase === "after" ? "had already stored" : "declined to store"} the overlay`);
+    // The next turn: the interrupted publication is never used as context; the existing originals' fallback and notice apply.
+    const next = await c.turn(`F4W-AFTER-${phase}`, [text(`F4W-NEXT-SUMMARY-${phase}`), text(`F4W-NEXT-REPLY-${phase}`)]);
+    for (let i = 0; i < next.calls.length; i++) assert.ok(!next.input(i).includes(`F4W-SUMMARY-${phase}`), `${phase}: the interrupted summary never reaches the model`);
+    if (phase === "after") assert.match(next.input(next.calls.length - 1), /Earlier exchanges fell outside the current context window/, "the unverified overlay's fallback notice");
+    await c.h.stop();
+  }
+});
+
 test("ADR-82 N2: a recorded overlay is used only while every turn it covers is admitted; otherwise the original messages are read by id instead", async (t) => {
   const c = await conversation(t);
   const one = await c.turn("N2V-OBJECTIVE", [text("N2V-REPLY-1")]);
