@@ -454,3 +454,9 @@ The milestone is accepted for progression. Working-memory writes were exercised,
   - Asynchronous registration.
   - Bounded concurrent indexing, with per-item status and per-item recovery.
   - Metadata discovery and Original Reader access that stay available whether or not indexing has finished.
+
+## kr-sol-1 assessment limitations (2026-12-10)
+
+- **Mixed candidate.** The smoke, A1 and the first half of B1 ran on `8db32d4`; the rest ran on `1bba1e5`, a change to request admission only. Two refused questions were re-asked in fresh conversations. [Assessment](experiments/kr-sol-1-execution.md#assessment-and-closure-2026-12-10)
+- **Unresolved test failure.** One unidentified failure in `scripts/think-rt/workspace.test.mjs` after the admission change. Not investigated; Timeline deadline errors appeared in its output.
+- **Citation capture.** Text files read with `read` produce inline references, not resolvable `[ev-]` citations (Q05, and the register in Q11).

@@ -342,6 +342,52 @@ node runs/kr-sol-1/converse.mjs run A2
 
 **Recorded for later.** `scripts/think-rt/workspace.test.mjs` had 1 failure after the admission change that was not identified (the run was stopped on the owner's instruction; Timeline deadline errors appeared in its output).
 
+### Assessment and closure (2026-12-10)
+
+**Method.** Six independent scorers, one per question, scored the 24 blinded packets against `evaluator/key.json` and the corpus before the arms were revealed. Each answer was scored 0–2 on correctness, completeness, applicability, version selection, grounding and absence of material errors, for a total out of 12. Scores are in `runs/kr-sol-1/analysis/scores.json`. The scorers for Q11 and Q14 reported that a console parse error showed them other questions' key entries; each scored only its own question.
+
+| Question | A1 | A2 | B1 | B2 |
+| --- | --- | --- | --- | --- |
+| Q02 Sponsor deviation notification | 12 | 12 | 12 | 12 |
+| Q05 visit window (protocol v3.0) | 11 | 11 | 11 | 11 |
+| Q06 MVR deadline | 11 | 11 | 11 | 11 |
+| Q07 issue management section | 11 | 11 | **12** | 11 |
+| Q11 current MVR template | **10** | 11 | 11 | 11 |
+| Q14 IRB deadline | 12 | 12 | 12 | 12 |
+
+**Aggregates.**
+- Arm A: mean 11.25/12. Arm B: mean 11.42/12.
+- Correctness, applicability, version selection and absence of material errors were 2.00 in both arms.
+- Completeness: A 1.58, B 1.75. Grounding: 1.67 in both.
+- All 24 answers were acceptable to a CRA; there were no material errors and no distractor was used (KST-118, superseded V2.0).
+- Replications agree: 5 of 6 questions scored the same in all four runs, and each arm's two replications are within 0.17.
+
+**Did hybrid retrieval materially improve answers?** No.
+- The +0.17 difference comes from one answer each way: Q07 B1 (12, the only answer that found the stale §4.3.5 reference and explained the renumbering) and Q11 A1 (10, version-claim source not named).
+- Hybrid search surfaced extra documents in 8 of 12 B answers, but only Q07 B1 turned that into a fuller answer. Q07 B2 had similar hybrid help and scored 11.
+- Arm B cost 14% more ($0.0347 against $0.0304) and took 10% longer (29.1 s against 26.4 s) per answer.
+
+**Q05 missing citations.** All four answers are correct and give file, section and line references inline. They were read through `read` of the project's text files, so they never become resolvable `[ev-]` evidence citations. This is a citation-capture gap in both arms, unrelated to retrieval.
+
+**Q07 and Q11 effort.**
+- Q07: arm B opened 4–5 documents against 2, at $0.047–0.051 against $0.030–0.034. The extra reading paid off once (B1).
+- Q11 B2: cost $0.053 with the same tool count as the other runs. The recorded evidence does not separate where the extra tokens went.
+
+**Common gaps, independent of retrieval.**
+- Q06: no answer says the medical-device 7-day rule doesn't apply.
+- Q07: the renumbering explanation is usually incomplete.
+- Q11: the controlled-document register is cited only inline, never as resolvable evidence.
+
+**Decision.** Do not adopt Knowledge RAG as a default on this evidence. Metadata discovery plus the Reader already reaches about 11.3/12 on this 18-document corpus, and hybrid retrieval added cost and latency without a material quality gain. Keep the implementation (default off) and re-evaluate only on a larger corpus where metadata discovery actually misses documents.
+
+**Limitations.**
+- The candidate changed during the run: `8db32d4`, then `1bba1e5` (admission only).
+- There are two replacement conversations.
+- One unidentified Studio failure in `scripts/think-rt/workspace.test.mjs` is not investigated.
+- The small corpus, 6 questions × 2 replications, and per-question scorers (no inter-rater check).
+
+**kr-sol-1 is closed.** Echo restored, all spend settled ($0.805638), AI Search deleted.
+
 ### Closure and cleanup
 
 ```

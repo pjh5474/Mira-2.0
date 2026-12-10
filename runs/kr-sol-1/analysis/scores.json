@@ -1,0 +1,10 @@
+{"note":"Blinded scores by six independent scorers (one per question), each given only that question's 4 packets, its key entry and the corpus; arm mapping not available to them. Scale 0-2 on six dimensions, total /12. Scorers for Q11 and Q14 reported seeing other questions' key entries through a console parse error; each scored only its own question.",
+"scores":{
+"R-77324161":[2,2,2,2,2,2],"R-789ce95d":[2,2,2,2,2,2],"R-ee2b0f95":[2,2,2,2,2,2],"R-6623adb6":[2,2,2,2,2,2],
+"R-dbe82e0a":[2,2,2,2,1,2],"R-2ecdbdb5":[2,2,2,2,1,2],"R-99f468b7":[2,2,2,2,1,2],"R-0226abfd":[2,2,2,2,1,2],
+"R-69c8cd75":[2,1,2,2,2,2],"R-f193a21e":[2,1,2,2,2,2],"R-6b8c7b2b":[2,1,2,2,2,2],"R-b463d146":[2,1,2,2,2,2],
+"R-68085c1d":[2,1,2,2,2,2],"R-3313de14":[2,2,2,2,2,2],"R-3d16ecf9":[2,1,2,2,2,2],"R-544001fd":[2,1,2,2,2,2],
+"R-a560d2c3":[2,1,2,2,1,2],"R-aff2989f":[2,2,2,2,1,2],"R-41545c8f":[2,2,2,2,1,2],"R-4356c160":[2,2,2,2,1,2],
+"R-c043d10a":[2,2,2,2,2,2],"R-cd949ec8":[2,2,2,2,2,2],"R-7d34d579":[2,2,2,2,2,2],"R-bdd7c02f":[2,2,2,2,2,2]},
+"dimensions":["correctness","completeness","applicability","versionSelection","grounding","noMaterialErrors"],
+"materialErrors":0,"acceptableAll":true}
