@@ -87,6 +87,34 @@ test("F5: a reference unavailable when its reply was published stays unavailable
   assert.deepEqual(third.request.citations.map((x) => [x.reference, x.status, x.earlierTurn]), [["ev-0001", "resolved", true]]);
 });
 
+test("F5: an earlier read interrupted before its reference was assigned never takes an identifier a later reply published as unavailable", async (t) => {
+  const c = await conversation(t);
+  // Turn A reads; the Reader completes, but its evidence digest is held. Turn A is cancelled and finalized meanwhile.
+  await c.h.agent(c.id, "testHoldEvidenceDigest");
+  await c.h.script([use("openDocument", { versionId: SOP.versionId }), use("readDocument", { source: "document-01", page: 2 }), text("A-REPLY [ev-0001].")]);
+  const a = await c.h.agent(c.id, "ask", "Read the SOP.", "kA", "workspace");
+  assert.equal(a.accepted, true, JSON.stringify(a));
+  await c.h.until(async () => (await c.h.calls()).length === 2 || null);
+  await c.h.sleep(500);
+  await c.h.agent(c.id, "cancelSubmission", a.thinkRunId.replace(/^think-/, ""));
+  const cancelled = await c.h.until(async () => { const x = await c.h.agent(c.id, "workspaceRequest", "kA"); return x && x.state !== "in_progress" && !x.settling ? x : null; });
+  assert.notEqual(cancelled.state, "answered");
+  await c.h.reset();
+  // Turn B publishes a citation of ev-0001 while no reading has it.
+  const b = await c.turn("What is the clock?", [text("Probably 5 working days [ev-0001].")]);
+  assert.deepEqual(b.request.citations, [{ reference: "ev-0001", status: "unavailable", reason: "not_found" }]);
+  // The interrupted read's digest now completes: it must not assign ev-0001 (or any reference) to turn A's reading.
+  await c.h.agent(c.id, "testReleaseEvidenceDigest");
+  await c.h.sleep(1000);
+  assert.equal(await c.h.agent(c.id, "evidence", "ev-0001"), null, "the interrupted read received no reference");
+  assert.deepEqual((await c.h.agent(c.id, "workspaceRequest", "k1")).citations, [{ reference: "ev-0001", status: "unavailable", reason: "not_found" }],
+    "turn B's published citation stays unavailable");
+  // A later completed reading still gets the next reference and resolves normally.
+  const later = await c.turn("Read it now.", [use("openDocument", { versionId: SOP.versionId }), use("readDocument", { source: "document-01", page: 2 }), text("Confirmed [ev-0001].")]);
+  assert.equal(JSON.parse(later.outputs(2).at(-1)).evidenceReference, "ev-0001");
+  assert.deepEqual(later.request.citations.map((x) => [x.reference, x.status, x.earlierTurn]), [["ev-0001", "resolved", false]]);
+});
+
 test("G4: an outline selection and a page without text get no reference", async (t) => {
   const c = await conversation(t);
   await c.h.agent(c.id, "testProductReading", SOP.name, "", "PDF document", "Pages: 9");

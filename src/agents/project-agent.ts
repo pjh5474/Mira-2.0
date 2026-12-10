@@ -23,7 +23,7 @@ import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readP
 import { OPEN_TEXT_LIMIT, stageWorkspaceSource, stageWorkspaceSourcesChecked, workspaceCatalog, workspaceSnapshot, writeSourceCatalog, type WorkspaceSnapshot } from "../studio/think-sources";
 import { thinkModel } from "./think-model";
 import { ProcedureSpecialist, SPECIALIST_TABLE, consultProcedureTool, grantRefusal, specialistResult, type GrantDocument, type GrantRow, type SpecialistInput, type SpecialistRead } from "./procedure-specialist";
-import { citable, evidenceRecord, migrateEvidenceColumns, recordEvidence, replyCitations, type EvidenceSelection } from "./evidence-reference";
+import { citable, evidenceRecord, migrateEvidenceColumns, recordEvidence, replyCitations, textDigest, type EvidenceSelection } from "./evidence-reference";
 import { HISTORY_INPUT_SHARE, NATIVE_CONTEXT_TABLES, messageText, productContextBlocks, productContextTools, productHistory, readWorkingMemory, recordWorkingMemory, searchConversation, type Admitted, type PendingCompaction } from "./native-context";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
 
@@ -564,7 +564,8 @@ export class ProjectAgent extends Think<Env> {
           if ("error" in result) return result;
           const { reading, ordinal } = result;
           // G4: a conversation-unique reference on the selection's own Reader record (evidence-reference.ts).
-          const ref = citable(input, reading) ? await recordEvidence(this.#sql(), { runId: row.run_id, ordinal, origin: "turn", source, selection: input as EvidenceSelection, reading }) : null;
+          const ref = citable(input, reading) ? await recordEvidence(this.#sql(), { runId: row.run_id, ordinal, origin: "turn", source, selection: input as EvidenceSelection, reading,
+            admitted: () => !options.abortSignal?.aborted && this.#evidenceAdmitted(row), digest: (text) => this.evidenceDigest(text) }) : null;
           if (ref) excerpts.set(ref, { source, location: reading.location, text: reading.text, limitations: reading.limitations });
           return { name: source.name, sha256: source.sha256, reader: "mira-original-v1", ...reading, evidenceReference: ref };
         }
@@ -799,6 +800,11 @@ export class ProjectAgent extends Think<Env> {
   }
 
   /** ADR-84: the grant and the booked parent request a child callback names, or the refusal. Never reads ambient turn state. */
+  /** F5 (residual): a reading may receive an evidence reference only while its booked request is still active: unsettled and bound. */
+  #evidenceAdmitted(row: Row) {
+    return !!this.#row("run_id = ? AND state = 'submitted' AND settle_kind IS NULL", row.run_id) && this.#activeFor(this.activeTurn?.requestId)?.run_id === row.run_id;
+  }
+
   #grantFor(grantId: string, childRunId: string): { grant: GrantRow; row: Row } {
     const grant = this.#sql().exec<GrantRow>("SELECT * FROM think_specialist WHERE grant_id = ?", grantId).toArray()[0];
     const row = grant ? this.#row("run_id = ? AND state = 'submitted' AND settle_kind IS NULL", grant.run_id) : undefined;
@@ -840,7 +846,13 @@ export class ProjectAgent extends Think<Env> {
       // G4: the same kind of conversation-unique reference a readDocument reading gets, recorded as the specialist's.
       const text = result.reading.text;
       const evidenceReference = citable(input, result.reading) ? await recordEvidence(this.#sql(), { runId: row.run_id, ordinal: result.ordinal, origin: "specialist",
-        source: document, selection: input as EvidenceSelection, reading: result.reading }) : undefined;
+        source: document, selection: input as EvidenceSelection, reading: result.reading, admitted: () => {
+          // F5 (residual): the consultation must still be open: its grant (state, child, deadline) and its parent request still submitted
+          // and unsettled (#grantFor), and its abort not fired. The child's callback arrives over RPC, outside the parent turn's context.
+          try { if (this.#grantFor(grantId, childRunId).row.run_id !== row.run_id) return false; } catch { return false; }
+          const open = this.#grantAborts.get(grantId);
+          return !!open && !open.ctrl.signal.aborted;
+        }, digest: (t) => this.evidenceDigest(t) }) ?? undefined : undefined;
       if (evidenceReference) {
         const held = this.#specialistExcerpts.get(grantId) ?? new Map();
         held.set(evidenceReference, { documentId: document.documentId, location: result.reading.location, text, limitations: result.reading.limitations });
@@ -1014,6 +1026,9 @@ export class ProjectAgent extends Think<Env> {
       if (lane.holders === 0 && !lane.closed && this.#readLanes.get(row.run_id) === lane) this.#readLanes.delete(row.run_id);
     }
   }
+
+  /** The digest of a reading's text, computed before its evidence reference is assigned (a seam for the F5 lifecycle test). */
+  protected evidenceDigest(text: string): Promise<string> { return textDigest(text); }
 
   protected readBookedOriginal(request: DocumentReadRequest): Promise<TurnReadOutcome> {
     return this.env.DocumentAgent.getByName(`reader-${request.runId}`).readOriginalForTurn(request);

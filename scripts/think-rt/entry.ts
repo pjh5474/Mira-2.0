@@ -314,6 +314,19 @@ export class ThinkTestAgent extends ProjectAgent {
     return { ...dalReading(request), initializationMs: request.ordinal === 1 ? 12 : 0, stagingMs: 2, processingMs: 3 };
   }
   #productReadings = new Map<string, { location: string; text: string }>();
+  #digestHeld = false;
+  #digestRelease = false;
+  /** F5 (residual): the next evidence digest waits (polling, so workerd does not treat it as hung) until testReleaseEvidenceDigest. */
+  testHoldEvidenceDigest() { this.#digestHeld = true; this.#digestRelease = false; }
+  testReleaseEvidenceDigest() { this.#digestRelease = true; }
+  protected async evidenceDigest(text: string) {
+    if (this.#digestHeld) {
+      this.#digestHeld = false;
+      const until = Date.now() + 60_000;
+      while (!this.#digestRelease && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
+    }
+    return super.evidenceDigest(text);
+  }
   /** A scripted reading of a Product original (by file name and page or block) for the specialist tests. */
   testProductReading(name: string, selector: number, location: string, text: string) { this.#productReadings.set(`${name}:${selector}`, { location, text }); }
   testSpecialist(runId: string) { return this.ctx.storage.sql.exec("SELECT grant_id, child_run_id, state, outcome, calls, reads, documents FROM think_specialist WHERE run_id = ?", runId).toArray()[0] ?? null; }

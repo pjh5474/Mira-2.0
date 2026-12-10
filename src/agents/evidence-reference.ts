@@ -41,10 +41,15 @@ export function citable(selection: EvidenceSelection, reading: Reading) {
  * Gives the completed selection (run, ordinal) its conversation-unique reference and records what it cites. Called only after the
  * Reader returned the reading. The text digest is computed before the synchronous numbering and update, so no other reference can be
  * assigned in between.
+ *
+ * F5 (residual): `admitted` is rechecked after the digest, synchronously with the numbering and the update. A reading whose request was
+ * cancelled, expired or finalized (or whose specialist grant closed) while the digest was computed gets no reference (null), so an
+ * interrupted earlier read can never take an identifier that a later reply already published as unavailable.
  */
 export async function recordEvidence(sql: Sql, a: { runId: string; ordinal: number; origin: EvidenceOrigin;
-  source: { name: string; sha256: string; versionId?: string }; selection: EvidenceSelection; reading: Reading }) {
-  const textSha256 = await digest(a.reading.text);
+  source: { name: string; sha256: string; versionId?: string }; selection: EvidenceSelection; reading: Reading; admitted: () => boolean; digest?: (text: string) => Promise<string> }): Promise<string | null> {
+  const textSha256 = await (a.digest ?? digest)(a.reading.text);
+  if (!a.admitted()) return null;
   const last = sql.exec<{ n: number | null }>("SELECT MAX(CAST(substr(reference, 4) AS INTEGER)) n FROM think_reader WHERE reference IS NOT NULL").one().n ?? 0;
   const reference = `ev-${String(last + 1).padStart(4, "0")}`;
   sql.exec(`UPDATE think_reader SET reference=?, origin=?, document_name=?, version_id=?, sha256=?, selection=?, location=?, limitations=?, text_sha256=?,
