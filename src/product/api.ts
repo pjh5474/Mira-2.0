@@ -437,6 +437,16 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     const key = url.searchParams.get("key") ?? "";
     return deliver(await engine(env, url, caseId, "GET", `/ask/request-status?key=${encodeURIComponent(key)}`));
   }
+  // kr-sol-1 evaluation trace of the user's own conversation: tool calls with their exact inputs and each findDocuments result as identities
+  // (contentSearch, returned versions). Served only by the synthetic company-test environment while a Think experiment is deployed; Echo,
+  // company-dev and Production answer 404.
+  // The same gate serves a settled turn's full reply (trace/<think run id>) for blind scoring past the 4,000-character preview.
+  if (m === "GET" && sub === "trace" && (length === 5 || length === 6)) {
+    if (env.MIRA_ENV !== "company-test" || env.MIRA_ENV_INDICATOR !== "TEST" || !env.MIRA_THINK_EXPERIMENT_ID) return json({ error: "not found" }, 404);
+    if (length === 5) return deliver(await engine(env, url, caseId, "GET", "/ask/transcript?last=30"));
+    if (!/^think-[0-9a-f-]{36}$/.test(subId ?? "")) return json({ error: "not found" }, 404);
+    return deliver(await engine(env, url, caseId, "GET", `/ask/${subId}/reply`));
+  }
   if (startsExecution && subId && ID.proposal.test(subId) && length === 6) {
     // Execution approval is the user's own explicit act on one exact proposal (id and digest) AND the execution contract they were shown
     // (PF-08): template, inputs, required content, effective instructions, model, runtime and limits, by digest. A Think turn can never

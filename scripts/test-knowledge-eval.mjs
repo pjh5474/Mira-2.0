@@ -11,6 +11,8 @@ import { evaluationFlagProblems, knowledgeDeployConfig, knowledgeSearchProblems,
 import { classifyCalls, classifyTurn, replayMetadata } from "../runs/kr-sol-1/analyze.mjs";
 import { settingsProblems } from "../runs/kr-sol-1/index.mjs";
 import { knowledgeSearchStatus } from "../src/product/knowledge-search.ts";
+import { EXPERIMENT_CAPS_USD as RUNTIME_CAPS, envelopeCapReady, workspaceProfileReady } from "../src/runtime/think-accounting.ts";
+import { EXPERIMENT_CAPS_USD, modeVars, productConfigIssues } from "./lib/mode-vars.mjs";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
@@ -72,6 +74,24 @@ test("checker: the frozen settings and the private endpoint are enforced", () =>
 test("checker: an item that failed indexing is not ready", () => {
   const failed = items(4); failed[12] = { key: keys[12], status: "error", chunks_count: null, error: "vectorize_rate_limited" };
   assert.equal(check({ instanceConfig: config(), items: failed, verification: [own(keys[12])] }).report.ready, false);
+});
+
+// ---- Sol experiment cap (owner-approved 2026-12-10: $4.00 or $5.00) -------------------------------------------------------------------
+test("Sol experiment cap: $4.00 or $5.00 only, in the preset, the deploy check and the runtime; Luna unchanged", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(RUNTIME_CAPS)), JSON.parse(JSON.stringify(EXPERIMENT_CAPS_USD)), "runtime and preset agree");
+  const sol = (capUsd) => modeVars("think", { workspace: true, model: "openai/gpt-6.2-sol", unifiedBilling: true, capUsd, experimentId: "kr-sol-1" });
+  for (const cap of [4, 5]) {
+    const v = sol(cap);
+    assert.equal(Number(v.MIRA_THINK_EXPERIMENT_CAP_USD), cap);
+    assert.equal(envelopeCapReady(v), true);
+    assert.equal(workspaceProfileReady({ ...v, MIRA_THINK_TIMELINE_ENABLED: "false" }), true, `workspace stays enabled at $${cap}`);
+    assert.ok(!productConfigIssues("product-think", { ...v, MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false" }).some((x) => /experiment cap/.test(x)));
+  }
+  for (const cap of [3, 4.5, 6, 200]) {
+    assert.throws(() => sol(cap), /one of its experiment caps/);
+    assert.equal(envelopeCapReady({ MIRA_THINK_MODEL: "openai/gpt-6.2-sol", MIRA_THINK_EXPERIMENT_ID: "kr-sol-1", MIRA_THINK_EXPERIMENT_CAP_USD: String(cap) }), false);
+  }
+  assert.throws(() => modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "a", capUsd: 4, experimentId: "x" }), /one of its experiment caps/);
 });
 
 // ---- deployment option -----------------------------------------------------------------------------------------------------------------
@@ -155,7 +175,13 @@ test("analysis: calls are classified from the actual tool output", () => {
   assert.deepEqual(c.map((x) => x.kind), ["accepted", "rejected", "limit", "unexercised"]);
   assert.deepEqual(c[0].hybridOnly, ["v-sop21"]);
   assert.equal(c[1].replayExact, true); assert.equal(c[3].replayExact, true);
-  assert.deepEqual(classifyTurn(c, ["v-sop21"]), { class: "hybrid-contributed", contributed: ["v-sop21"] });
+  assert.deepEqual((({ class: k, contributed }) => ({ class: k, contributed }))(classifyTurn(c, ["v-sop21"])), { class: "hybrid-contributed", contributed: ["v-sop21"] });
+  // Promotion (pre-declared window 5): returned within 5 while the metadata replay ranked it lower.
+  const promo = { kind: "accepted", query: "q", returned: ["v1", "v2", "v3"], metadata: ["a", "b", "c", "d", "e", "f", "v3"], hybridOnly: ["v1", "v2"] };
+  const pt = classifyTurn([promo], ["v3"]);
+  assert.equal(pt.class, "hybrid-promoted");
+  assert.deepEqual(pt.ranks, [{ versionId: "v3", calls: [{ query: "q", returnedRank: 3, metadataRank: 7 }] }]);
+  assert.equal(classifyTurn([{ ...promo, metadata: ["v3"] }], ["v3"]).class, "hybrid-accepted-metadata-sufficient");
   assert.equal(classifyTurn(c, ["v-pmp"]).class, "hybrid-accepted-metadata-sufficient");
   assert.equal(classifyTurn([c[1]], []).class, "search-rejected");
   assert.equal(classifyTurn([c[2]], []).class, "metadata-fallback");

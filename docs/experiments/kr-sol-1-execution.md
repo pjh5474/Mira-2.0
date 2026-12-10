@@ -4,16 +4,17 @@
 
 ## Implementation candidate
 
-Both arms deploy the same recorded commit, the local `develop` HEAD that contains this runbook. It adds:
+Both arms deploy one recorded candidate. `runs/kr-sol-1/candidate.json` holds the git tree hashes of `src`, `wrangler.jsonc`, `package.json`, `package-lock.json`, `scripts/mode.mjs` and `scripts/lib`. `converse.mjs run` refuses a block if any of these differs from the record or has uncommitted changes. The candidate adds:
 
 | Change | Where | Effect |
 | --- | --- | --- |
 | Effective knowledge-search status | `src/product/knowledge-search.ts`, `src/studio/api.ts` (`thinkKnowledgeSearch`) | Reports the selection identities and whether the gate and binding make search effective. Shows no content. |
-| Evaluation trace | `src/agents/project-agent.ts` (`transcript`), `src/index.ts` (`GET /api/admin/think/<case>/transcript`) | Operator-only, and served only where `MIRA_ENV` is company-test with the `TEST` indicator. Returns tool inputs (queries) and each `findDocuments` result as `contentSearch` plus returned version IDs. |
+| Evaluation trace | `src/agents/project-agent.ts` (`transcript`), `src/product/api.ts` (`GET …/conversations/<id>/trace` and `…/trace/<think run>`) | The signed-in user's own conversation only, through the Product authorization and delivery fence. Served only on company-test with the `TEST` indicator **while a Think experiment is deployed**; Echo, company-dev and Production answer 404. Returns tool inputs (queries), each `findDocuments` result as `contentSearch` plus returned version IDs, and a settled turn's full reply past the 4,000-character preview. Operator routes still refuse Product cases. |
+| Sol experiment cap | `src/runtime/think-accounting.ts`, `scripts/lib/mode-vars.mjs` (`EXPERIMENT_CAPS_USD`) | Owner-approved 2026-12-10: Sol's experiment cap may be $4.00 or $5.00. Nothing else is accepted, Luna stays $0.30, and the request ($2.00) and case ($4.00) reservations are unchanged. The runtime gate, the preset and the deploy verification share one list. |
 | Deployment option | `scripts/mode.mjs`, `scripts/lib/mode-vars.mjs` | `product-think --knowledge-search <readiness.json>`, on company-test only. Accepts only a ready report for the same experiment. Writes a derived one-deploy config that holds the binding and the variable, then deletes it. Every deploy verifies the effective selection: exact for arm B, off for arm A and for Echo. |
 | Coverage checker | `scripts/knowledge-rag-readiness.mjs` | Adds the frozen settings, the namespace and the private-endpoint rule. Alternative coverage applies only when the service omits `chunks_count`: the item needs a verification search that returns its own key with text. A missing count alone is never enough. A count of 0 is never accepted. |
 | Harness | `runs/kr-sol-1/` | `plan.json` (frozen), plus registration, index lifecycle, runner, local Reader check, analysis and blind packets |
-| Tests | `scripts/test-knowledge-eval.mjs` (`npm run test:knowledge-eval`) | 15 offline cases |
+| Tests | `scripts/test-knowledge-eval.mjs` (16 cases), `scripts/test-product.mjs` (trace route gate), `scripts/think-rt/product-discovery.test.mjs` (trace contents in workerd) | Offline |
 
 Checked-in `wrangler.jsonc` still has neither the binding nor the variable. Without `--knowledge-search`, every deploy verifies that search is off.
 
@@ -22,11 +23,14 @@ Checked-in `wrangler.jsonc` still has neither the binding nor the variable. With
 | Check | Result |
 | --- | --- |
 | Typecheck | clean |
-| `test:knowledge-eval` | 15/15 |
-| `test:product` | 69/69 |
+| `test:knowledge-eval` | 16/16 |
+| `test:product` | 70/70 |
 | `test:think-safety` | 18/18 |
 | `test:unit` | 52/52 |
-| Product workerd suites (discovery, evidence, native context, specialist, staging) | 42/42 |
+| Product workerd suites (discovery, evidence, native context, specialist, staging) | 43/43, including the trace: exact queries, `hybrid` with returned versions, and a rejected candidate (`hybrid` in activity, `empty` in the output) |
+| `mode.mjs` end-to-end dry run, arm B, the exact Gate 3 command at $5 with a mock ready report | Passed: real login, target, secret and quiescence checks, then `wrangler --dry-run` listing the namespace binding and `MIRA_KNOWLEDGE_SEARCH`, cap 5. The derived config was removed. Nothing deployed. |
+| `mode.mjs` dry run, arm A `--continue-experiment` | Refused only because `experiment-kr-sol-1` does not exist yet (expected before the first deploy) |
+| Studio case list (Echo restoration refuses at 200) | 5 entries. Product conversations are not listed there. |
 | `wrangler deploy --dry-run` with a derived config | Lists `env.MIRA_KNOWLEDGE_INDEX` (AI Search Namespace) and `MIRA_KNOWLEDGE_SEARCH`; nothing uploaded |
 | Local Original Reader check, pinned image `sha256:0596fb35…` | All 14 PDF, DOCX and XLSX originals readable: every page, paragraph window, table and sheet returned text ([receipt](../../runs/kr-sol-1/reader-check.json)) |
 | Direct-text fixtures (K09, K11, K17, K18) | 1,309–3,023 bytes, under the 6,144-byte limit |
@@ -36,7 +40,9 @@ Checked-in `wrangler.jsonc` still has neither the binding nor the variable. With
 1. **Default domain.** Cloudflare refuses `default_domain_enabled: false` unless the instance has a custom domain (error 7096). The private state is therefore `public_endpoint_params.enabled: false`, no `public_endpoint_id` and no custom domain. `default_domain_enabled` is recorded but has no effect while the endpoint is disabled. The checker and `index.mjs` enforce this rule. The previous trial's "default domain enabled" observation was this same inert value.
 2. **Family titles.** The registry holds one title per document. A family is registered under its current version's title, so K01 and K02 are both titled "HCR-SOP-003-SMG-03 …". K02 keeps its own file name, effective date and change note.
 3. **Isolation.** Discovery reads all Company Knowledge in the organization. Registration therefore refuses an organization that already holds any.
-4. **Trace route.** Product conversations are not reachable through the Studio transcript route. The company-test-only admin route above preserves the queries and the `findDocuments` outputs.
+4. **Trace route.** Operator routes refuse Product cases (both transcript and request records). The trace is therefore a Product route for the user's own conversation, gated as above. The money record of each turn is the cohort ledger snapshot after it.
+5. **Item sync.** The API reference (read 2026-12-10) defines Sync Item as `PATCH …/items/<item>` with `{"next_action":"INDEX"}`, not a `/sync` path. Item logs are `GET …/items/<item>/logs`. `index.mjs` uses both.
+6. **Sol cap.** The Sol preset fixed the experiment cap at $4.00, which conflicted with the $5.00 R2 decision. The owner approved allowing $5.00 (see the table above).
 
 ## AI Search allowance (recalculated, worst case)
 
@@ -143,6 +149,8 @@ If the run stops at any point:
 | Before each turn | `converse.mjs run` | Cohort headroom ≥ $2.00. The conversation is untouched (no turn, no run). |
 | After each turn | `converse.mjs run` | Turn settled with known usage. Same deployment. Exactly one new cohort row. View, trace and request records preserved. |
 | Smoke | `converse.mjs run smoke` | A `findDocuments` output shows `contentSearch: "hybrid"` with returned versions. Otherwise stop before any scored turn. |
+| Each turn's trace | `converse.mjs run` | HTTP 200 with a transcript. Otherwise stop: retrieval cannot be classified. |
+| Candidate | `converse.mjs run` | Deployed paths equal `candidate.json` and are clean |
 | Index settings | `index.mjs readback` (pre-smoke, pre-b, closure) | Frozen settings unchanged, 18 items |
 
 ## Analysis
@@ -162,9 +170,15 @@ If the run stops at any point:
 | limit | the per-turn search allowance was used up |
 | unexercised | the call made no search |
 
-A turn is **hybrid-contributed** only when it opened a version that the accepted hybrid candidates surfaced and the metadata replay of the same query did not. The replay is checked for exactness on every call without accepted candidates.
+Turn classes for accepted calls, **declared before any run** with a rank window of 5:
 
-**Blind packets.** These contain only the question, reply, state and citations (reference, status, document, version, location). The arm mapping goes only to the sealed file.
+- **hybrid-contributed**: the turn opened a version that an accepted call returned and the metadata replay of the same query did not contain.
+- **hybrid-promoted**: the turn opened a version that an accepted call returned within the first 5, while the metadata replay ranked it below 5.
+- **hybrid-accepted-metadata-sufficient**: otherwise.
+
+Each opened version records its returned rank and its metadata-replay rank per accepted call. Hybrid candidate identities are inferred as returned minus replay; the tool output does not label them. The replay is checked for exactness on every call without accepted candidates.
+
+**Blind packets.** These contain only the question, reply, state and citations (reference, status, document, version, location). A reply truncated in the view is replaced by the preserved full reply. A packet without its full reply is marked `replyComplete: false` and is never scored as whole. The arm mapping goes only to the sealed file.
 
 ## Remaining prerequisites for approval
 
@@ -180,5 +194,9 @@ A turn is **hybrid-contributed** only when it opened a version that the accepted
 3. **Gate 3:**
    - approval of the five deployments (B, A, B, A, Echo);
    - approval of 25 paid Sol turns under the $5.00 cohort cap;
-   - the owner accepts correction 1, the private-endpoint rule.
+   - the owner accepts correction 1, the private-endpoint rule;
+   - **a smoke failure rule, declared before the smoke.** There is one smoke conversation, and its record is written once. Proposed:
+     - If Sol makes no `findDocuments` call with a non-empty query, allow one more smoke in a spare conversation. That is at most 1 extra Sol turn and 2 queries, keeping the total at 52 queries and $0.039, inside the $0.10 ceiling.
+     - Any `unavailable`, `empty` or rejected result stops the evaluation.
+     - The spare conversation is not prepared yet; it needs this approval.
 4. **Push** remains separate.

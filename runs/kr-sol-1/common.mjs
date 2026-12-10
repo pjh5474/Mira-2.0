@@ -1,6 +1,7 @@
 // kr-sol-1 shared helpers. Evidence files are written once (never overwritten) unless a step explicitly updates its own progress record.
 // Tokens are read from %USERPROFILE%\.mira\company-test\ exactly as scripts/mode.mjs reads them, held in memory and never printed.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -88,3 +89,22 @@ export async function cloudflare(method, path, body, headers = {}) {
   return { status: r.status, ok: r.status >= 200 && r.status < 300, json, ms: Math.round(performance.now() - t0), ...(json ? {} : { text: text.slice(0, 300) }) };
 }
 export const errorsOf = (r) => JSON.stringify(r.json?.errors ?? r.text ?? r.status).slice(0, 400);
+
+/**
+ * One recorded implementation candidate for both arms: candidate.json records the git tree hashes of everything a deploy is built from.
+ * A block refuses to run if any of those paths differs from the record or has uncommitted changes (mode.mjs deploys the working tree).
+ */
+export const CANDIDATE_PATHS = ["src", "wrangler.jsonc", "package.json", "package-lock.json", "scripts/mode.mjs", "scripts/lib"];
+export function candidateProblems() {
+  const git = (...args) => { const r = spawnSync("git", args, { encoding: "utf8" }); return r.status === 0 ? r.stdout.trim() : null; };
+  if (!hasEvidence("candidate.json")) return ["candidate.json is missing"];
+  const recorded = readEvidence("candidate.json").trees ?? {};
+  const out = [];
+  for (const path of CANDIDATE_PATHS) {
+    const tree = git("rev-parse", `HEAD:${path}`);
+    if (!tree || tree !== recorded[path]) out.push(`${path} differs from the recorded candidate`);
+  }
+  const dirty = git("status", "--porcelain", "--", ...CANDIDATE_PATHS);
+  if (dirty === null || dirty) out.push(`uncommitted changes in deployed paths: ${dirty ?? "git status failed"}`);
+  return out;
+}

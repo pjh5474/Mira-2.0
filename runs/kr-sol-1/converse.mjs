@@ -6,14 +6,14 @@
 // Before a block: the deployment is verified against the arm (Sol, Unified Billing, specialist off, originals on, $4 conversation ceiling,
 // kr-sol-1 cap $5 and $2 reservation, knowledge search exactly the readiness selection for B and off for A); the B2 deployment must be the
 // B1 deployment. Before each turn: cohort headroom for the $2 reservation, an untouched conversation. After each turn: the view, the
-// company-test trace (tool inputs and the findDocuments outline), the request records and a ledger snapshot are preserved.
+// company-test trace (tool inputs and the findDocuments outline), the full reply past the preview and a ledger snapshot are preserved.
 // Stop rules: budget refusal, a turn that does not finish or settle, unknown usage, another cohort request, a changed deployment, and for
 // the smoke anything but an accepted hybrid result. A settled turn that did not answer is preserved and reported, never replaced.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { app } from "../nf-live-3/ctl.mjs";
-import { deploymentSnapshot, hasEvidence, operator, plan, questions, readEvidence, writeEvidence } from "./common.mjs";
+import { candidateProblems, deploymentSnapshot, hasEvidence, operator, plan, questions, readEvidence, writeEvidence } from "./common.mjs";
 
 async function product(method, path, body, expected = 200) {
   const r = await app(method, path, body);
@@ -46,6 +46,8 @@ async function run(blockId) {
   const block = plan.blocks.find((b) => b.id === blockId);
   assert(block, `unknown block ${blockId}`);
   assert(!hasEvidence(`turns/${blockId}/record.json`), `Block ${blockId} already has a record; nothing is repeated`);
+  const candidate = candidateProblems();
+  assert.deepEqual(candidate, [], `Not the recorded implementation candidate; stop before any turn:\n  ${candidate.join("\n  ")}`);
   const order = plan.blocks.map((b) => b.id);
   for (const earlier of order.slice(0, order.indexOf(blockId))) assert(hasEvidence(`turns/${earlier}/record.json`), `Run ${earlier} first (ABBA order)`);
   if (blockId !== "smoke") assert(readEvidence("turns/smoke/record.json").passed === true, "The smoke must establish hybrid retrieval first");
@@ -82,15 +84,23 @@ async function run(blockId) {
     writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
     const view = await product("GET", path);
     writeEvidence(`turns/${blockId}/${slot.question}-view.json`, view);
-    const trace = await operator(`/api/admin/think/${slot.caseId}/transcript`);
-    writeEvidence(`turns/${blockId}/${slot.question}-trace.json`, trace);
-    writeEvidence(`turns/${blockId}/${slot.question}-requests.json`, await operator(`/api/admin/think/${slot.caseId}/requests`));
+    // Trace: the conversation's own company-test trace route (tool inputs and each findDocuments outline). Operator routes refuse Product
+    // cases; the run's money record is the cohort ledger snapshot taken after the turn.
+    const trace = await app("GET", `${path}/trace`);
+    writeEvidence(`turns/${blockId}/${slot.question}-trace.json`, { status: trace.status, body: trace.json });
+    const latest = view.turns?.at(-1);
+    if (latest?.replyTruncated) {
+      const full = await app("GET", `${path}/trace/${ask.json?.thinkRunId}`);
+      writeEvidence(`turns/${blockId}/${slot.question}-reply.json`, { status: full.status, body: full.json });
+      turn.fullReply = full.status === 200 && typeof full.json?.text === "string" && full.json.chars === latest.replyChars ? "preserved" : `unavailable (HTTP ${full.status})`;
+    }
     assert(ask.status === 202, `${label}: not accepted (HTTP ${ask.status}); stop`);
     assert(turn.final?.elapsedMs != null && turn.final.settling === false, `${label}: unfinished or unsettled; stop`);
     assert.equal(view.usage.think.unknownSpendRuns, 0, `${label}: unresolved usage; stop`);
     assert.equal(view.usage.think.active, 0, `${label}: unfinished execution; stop`);
+    assert(trace.status === 200 && Array.isArray(trace.json?.transcript), `${label}: trace unavailable (HTTP ${trace.status}); stop: retrieval cannot be classified`);
     turn.state = turn.final.state;
-    turn.discovery = discovery(trace.body?.transcript).map((t) => ({ input: t.input, output: t.output ?? null }));
+    turn.discovery = discovery(trace.json.transcript).map((t) => ({ input: t.input, output: t.output ?? null }));
     checked = await deploymentSnapshot(`${label}-after`, "product-think", selection);
     assert.equal(checked.version, before.version, "The deployment changed during the block; stop");
     assert.equal(checked.runs.length, before.runs.length + record.turns.length, "Another cohort request appeared; stop");

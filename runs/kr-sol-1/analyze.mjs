@@ -54,16 +54,32 @@ export function classifyCalls(calls, activity, snapshot) {
       : state === "limit" ? "limit" : state === "error" ? "error" : "fallback";
     // Replay fidelity: without accepted candidates the tool returns exactly the metadata ranking.
     const replayExact = state === "hybrid" ? null : JSON.stringify(returned) === JSON.stringify(metadata.slice(0, returned.length)) && returned.length === Math.min(metadata.length, 40);
-    return { query: query ?? null, includeHistory: includeHistory === true, contentSearch: state, activity: row, kind, returned, hybridOnly, replayExact };
+    return { query: query ?? null, includeHistory: includeHistory === true, contentSearch: state, activity: row, kind, returned, metadata: metadata.slice(0, 40), hybridOnly, replayExact };
   });
 }
 
-/** The turn's retrieval class, from its calls and the versions it opened. */
+/**
+ * Pre-declared before any run (2026-12-10): the rank window is the first 5 results of a findDocuments call. Hybrid candidate identities are
+ * inferred (returned minus the metadata replay of the same query); the tool output does not label them.
+ *   hybrid-contributed: an opened version that an accepted call returned and its metadata replay did not contain at all;
+ *   hybrid-promoted: an opened version that an accepted call returned within the first 5 while its metadata replay ranked it below 5;
+ *   hybrid-accepted-metadata-sufficient: otherwise, with at least one accepted call.
+ */
+export const RANK_WINDOW = 5;
+export function openedRanks(calls, opened) {
+  return opened.map((versionId) => ({ versionId, calls: calls.filter((c) => c.kind === "accepted").map((c) => {
+    const returned = c.returned.indexOf(versionId), metadata = c.metadata.indexOf(versionId);
+    return { query: c.query, returnedRank: returned < 0 ? null : returned + 1, metadataRank: metadata < 0 ? null : metadata + 1 };
+  }).filter((r) => r.returnedRank !== null) }));
+}
 export function classifyTurn(calls, opened) {
   const accepted = calls.filter((c) => c.kind === "accepted");
+  const ranks = openedRanks(calls, opened);
   const contributed = [...new Set(accepted.flatMap((c) => c.hybridOnly))].filter((v) => opened.includes(v));
-  if (contributed.length) return { class: "hybrid-contributed", contributed };
-  if (accepted.length) return { class: "hybrid-accepted-metadata-sufficient", contributed };
+  if (contributed.length) return { class: "hybrid-contributed", contributed, ranks };
+  const promoted = ranks.filter((o) => o.calls.some((r) => r.returnedRank <= RANK_WINDOW && (r.metadataRank ?? Infinity) > RANK_WINDOW)).map((o) => o.versionId);
+  if (promoted.length) return { class: "hybrid-promoted", contributed: promoted, ranks };
+  if (accepted.length) return { class: "hybrid-accepted-metadata-sufficient", contributed, ranks };
   for (const k of ["rejected", "empty", "fallback", "error"]) if (calls.some((c) => c.kind === k)) return { class: k === "fallback" || k === "error" ? "metadata-fallback" : `search-${k}`, contributed };
   if (calls.some((c) => c.kind === "limit")) return { class: "metadata-fallback", contributed };
   return { class: "unexercised", contributed };
@@ -113,7 +129,7 @@ function report() {
   const classes = Object.fromEntries([...new Set(b.map((x) => x.class))].map((k) => [k, b.filter((x) => x.class === k).length]));
   const fidelity = rows.flatMap((x) => x.calls).filter((c) => c.replayExact !== null);
   const out = {
-    note: "Product-level: every scheduled scored turn of each arm, including arm-B metadata fallback. Quality scores come from the blinded review, not from this file.",
+    note: "Product-level: every scheduled scored turn of each arm, including arm-B metadata fallback. Quality scores come from the blinded review, not from this file. Hybrid candidate identities are inferred as returned minus the metadata replay; the rank window (5) was declared before the run.",
     productLevel: { A: arm("A"), B: arm("B") },
     retrievalContribution: { bTurns: b.length, classes, workerSearchAttempts: b.reduce((n, x) => n + x.searchCalls, 0), limitCalls: b.reduce((n, x) => n + x.limitCalls, 0),
       byQuestion: Object.fromEntries([...new Set(b.map((x) => x.question))].map((q) => [q, b.filter((x) => x.question === q).map((x) => ({ block: x.block, class: x.class, contributed: x.contributed }))])) },
@@ -138,9 +154,12 @@ function blind(sealed) {
     for (const turn of record.turns) {
       const view = has(`turns/${block}/${turn.question}-view.json`) ? read(`turns/${block}/${turn.question}-view.json`) : null;
       const t = view?.turns?.[0];
+      // A truncated preview is replaced by the preserved full reply; a packet without its full reply is marked incomplete, never scored as whole.
+      const full = t?.replyTruncated && has(`turns/${block}/${turn.question}-reply.json`) ? read(`turns/${block}/${turn.question}-reply.json`) : null;
+      const fullText = full?.status === 200 && typeof full.body?.text === "string" && full.body.chars === t.replyChars ? full.body.text : null;
       const packetId = `R-${randomUUID().slice(0, 8)}`;
       packets.push({ packetId, questionId: turn.question, question: questions.find((q) => q.id === turn.question).text,
-        state: t?.state ?? "not preserved", reply: t?.reply ?? null, replyTruncated: t?.replyTruncated ?? null,
+        state: t?.state ?? "not preserved", reply: fullText ?? t?.reply ?? null, replyComplete: !t?.replyTruncated || fullText !== null,
         citations: (t?.citations ?? []).map(({ reference, status, documentName, versionId, location }) => ({ reference, status, documentName, versionId, location })) });
       mapping.push({ packetId, block, arm: record.arm, conversationId: turn.conversationId });
     }

@@ -34,6 +34,34 @@ const brief = (output, files, template) => ({ instructions: `Prepare ${output} f
 
 const VARS = { ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" };
 /** `resume`: reopen an existing conversation over the same persisted local state (a workerd restart); nothing is created or configured. */
+test("kr-sol-1 trace: the transcript keeps each findDocuments query and result as identities; a rejected candidate is hybrid in activity and empty in the output", async (t) => {
+  const scope = { ...tenant, orgId: `o-${v(22).slice(2)}`, projectId: `p-${v(23).slice(2)}` };
+  const planKey = `${DOCS.plan.versionId}-${createHash("sha256").update(DOCS.plan.text).digest("hex")}.md`;
+  const staleKey = `${DOCS.notes.versionId}-${"f".repeat(64)}.md`; // approved key whose digest the registry does not hold
+  const run = async (key, query) => {
+    const vars = { ...VARS, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", TEST_KNOWLEDGE_KEYS: JSON.stringify([key]),
+      MIRA_KNOWLEDGE_SEARCH: JSON.stringify({ orgId: scope.orgId, projectId: scope.projectId, experiment: "rt", instance: "synthetic-index", indexedKeys: [key] }) };
+    const c = await conversation(t, { vars, scope });
+    const { json } = await c.turn("Find it.", [use("findDocuments", { query }), { kind: "text", text: "Done." }]);
+    const tools = (await c.h.agent(c.id, "transcript", 30)).flatMap((m) => m.tools).filter((x) => x.name === "findDocuments");
+    const activity = (await c.history())[0].activity.filter((a) => a.tool === "knowledgeSearch");
+    return { json: json[0], tools, activity };
+  };
+  const accepted = await run(planKey, "buried timing clause");
+  assert.equal(accepted.tools.length, 1);
+  assert.equal(JSON.parse(accepted.tools[0].input).query, "buried timing clause");
+  assert.deepEqual(accepted.tools[0].output, { contentSearch: "hybrid", total: accepted.json.total, truncated: false, versionIds: accepted.json.documents.map((d) => d.versionId) });
+  assert.deepEqual(accepted.tools[0].output.versionIds, [DOCS.plan.versionId]);
+  assert.match(accepted.activity[0].detail, /^hybrid \d+ms$/);
+  assert.doesNotMatch(JSON.stringify(accepted.tools[0].output), /title|never expose|sha256/);
+  const rejected = await run(staleKey, "site visit notes");
+  assert.equal(rejected.json.contentSearch, "empty");
+  assert.equal(rejected.tools[0].output.contentSearch, "empty");
+  assert.match(rejected.activity[0].detail, /^hybrid \d+ms$/, "the search returned the candidate; the registry refused it");
+  assert.ok(!rejected.tools[0].output.versionIds.includes(DOCS.notes.versionId) || rejected.json.documents.some((d) => d.versionId === DOCS.notes.versionId),
+    "a refused candidate appears only if the metadata words match it");
+});
+
 async function conversation(t, { selected = [], persist, resume, vars = VARS, scope = tenant } = {}) {
   const h = await start(vars, persist);
   t.after(() => h.stop());
@@ -96,7 +124,10 @@ test("Knowledge RAG: existing discovery yields only approved registry metadata a
   assert.equal(json[2].contentSearch, "limit");
   assert.ok(json[2].documents.some((d) => d.versionId === DOCS.plan.versionId));
   assert.deepEqual((await c.h.ledger(c.id)).files, []);
-  assert.equal((await c.history())[0].activity.filter((activity) => activity.tool === "knowledgeSearch").length, 2);
+  const searches = (await c.history())[0].activity.filter((activity) => activity.tool === "knowledgeSearch");
+  assert.equal(searches.length, 2);
+  assert.match(searches[0].detail, /^hybrid \d+ms$/, "the Product view keeps the search state for the rejected-candidate distinction");
+  assert.match(searches[1].detail, /^unavailable \d+ms$/);
 });
 
 test("Scenario A: a Follow-up Letter without selected documents: Mira finds, opens and reads the sources and proposes with only the files the letter needs", async (t) => {

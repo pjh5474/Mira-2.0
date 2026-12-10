@@ -117,8 +117,9 @@ async function upload() {
     if (item.status === "error") {
       const logs = await cloudflare("GET", `${BASE}/items/${entry.itemId}/logs`);
       entry.firstError = { status: item.status, error: item.error ?? null, logs: logs.json?.result ?? logs.status };
-      const sync = await cloudflare("POST", `${BASE}/items/${entry.itemId}/sync`);
-      entry.syncStatus = sync.status;
+      // Sync Item (API reference, verified 2026-12-10): PATCH items/{item_id} with next_action INDEX; logs: GET items/{item_id}/logs.
+      const sync = await cloudflare("PATCH", `${BASE}/items/${entry.itemId}`, JSON.stringify({ next_action: "INDEX" }), { "content-type": "application/json" });
+      entry.syncStatus = sync.status; entry.syncError = sync.ok ? null : errorsOf(sync);
       writeEvidence("index/uploads.json", record, { update: true });
       assert(sync.ok, `item sync ${p.id}: HTTP ${sync.status} ${errorsOf(sync)}`);
       item = await poll(entry.itemId);

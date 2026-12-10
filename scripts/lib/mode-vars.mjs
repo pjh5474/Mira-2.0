@@ -170,8 +170,8 @@ export function modeVars(mode, opts = {}) {
     if (opts.documentProduction && !opts.workspace) throw new Error("--document-production requires --workspace");
     if (opts.extendedProfile && !opts.workspace) throw new Error("--extended-profile requires --workspace");
     if (opts.timeline && (!luna || Number(capUsd) !== 0.10)) throw new Error("--timeline requires Luna and an experiment cap of $0.10");
-    if (opts.workspace && (opts.timeline || !primary || Number(capUsd) !== primary.experimentUsd)) {
-      throw new Error(`--workspace requires a primary model (${Object.keys(PRIMARY_MODELS).join(", ")}), its experiment cap (${Object.entries(PRIMARY_MODELS).map(([m, r]) => `${m}: ${r.experimentUsd.toFixed(2)}`).join("; ")}) and Timeline disabled`);
+    if (opts.workspace && (opts.timeline || !primary || !EXPERIMENT_CAPS_USD[model].includes(Number(capUsd)))) {
+      throw new Error(`--workspace requires a primary model (${Object.keys(PRIMARY_MODELS).join(", ")}), one of its experiment caps (${Object.entries(EXPERIMENT_CAPS_USD).map(([m, caps]) => `${m}: ${caps.map((c) => c.toFixed(2)).join(" or ")}`).join("; ")}) and Timeline disabled`);
     }
     if (opts.unifiedBilling && !responses) throw new Error("--unified-billing applies only to OpenAI Responses models");
     if (opts.unifiedBilling && opts.byokAlias) throw new Error("choose one: --byok-alias <name> (BYOK) or --unified-billing (Cloudflare credits)");
@@ -195,6 +195,8 @@ export const PRIMARY_MODELS = Object.freeze({
   [LUNA_MODEL]: { requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 },
   [SOL_MODEL]: { requestUsd: 2.00, caseUsd: 4.00, experimentUsd: 4.00 }
 });
+/** Mirrors src/runtime/think-accounting.ts EXPERIMENT_CAPS_USD: Sol also allows $5.00 (owner-approved 2026-12-10 for kr-sol-1). */
+export const EXPERIMENT_CAPS_USD = Object.freeze({ [LUNA_MODEL]: [0.30], [SOL_MODEL]: [4.00, 5.00] });
 export const THINK_PROFILE = { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0 };
 export const THINK_TOOLS = ["listCaseFiles", "startUtility", "activate_skill"];
 
@@ -225,7 +227,7 @@ export function productConfigIssues(mode, v) {
   if (!primary) out.push("the workspace needs a primary Think model");
   else {
     const cap = Number(v.MIRA_THINK_EXPERIMENT_CAP_USD);
-    if (pilot ? !(cap >= primary.experimentUsd && cap <= PILOT_CAP_MAX_USD) : cap !== primary.experimentUsd) out.push(pilot ? "the pilot envelope cap is outside its bounds" : "Think experiment cap differs from the primary model's");
+    if (pilot ? !(cap >= primary.experimentUsd && cap <= PILOT_CAP_MAX_USD) : !EXPERIMENT_CAPS_USD[v.MIRA_THINK_MODEL].includes(cap)) out.push(pilot ? "the pilot envelope cap is outside its bounds" : "Think experiment cap is not one of the primary model's allowed caps");
     if (Number(v.MIRA_THINK_REQUEST_USD) !== primary.requestUsd || Number(v.MIRA_BUDGET_THINK_USD) !== primary.caseUsd) out.push("Think request or case budget differs from the primary model's");
   }
   if (mode === "product-think") { is("MIRA_RUNTIME", "echo"); is("MIRA_PAID_EXECUTION", "false"); }

@@ -273,16 +273,10 @@ export default {
       const refused = await operatorRefusal(env, { caseId: parts[3] }, json({ error: "not found" }, 404));
       if (refused) return refused;
       // RPC result types of the request record are deep; the admin routes treat them as JSON.
-      const agent = env.ProjectAgent.getByName(parts[3]) as unknown as { requests(): Promise<string[]>; requestRecord(id: string): Promise<unknown>; flushSettlements(): Promise<unknown>; reconcileRequest(a: { runId: string; costUsd: number; reason: string; evidence: string }): Promise<{ ok: boolean }>; transcript(last?: number): Promise<unknown> };
+      const agent = env.ProjectAgent.getByName(parts[3]) as unknown as { requests(): Promise<string[]>; requestRecord(id: string): Promise<unknown>; flushSettlements(): Promise<unknown>; reconcileRequest(a: { runId: string; costUsd: number; reason: string; evidence: string }): Promise<{ ok: boolean }> };
       if (req.method === "GET" && parts[4] === "requests") {
         const ids = await agent.requests();
         return json({ requests: await Promise.all(ids.map((id) => agent.requestRecord(id))) });
-      }
-      // kr-sol-1 evaluation trace: tool calls with their exact inputs and the findDocuments outline (contentSearch, returned versions). It
-      // contains prose (queries, clipped text), so it is served ONLY by the synthetic company-test environment, never Production or dev.
-      if (req.method === "GET" && parts[4] === "transcript" && !parts[5]) {
-        if (env.MIRA_ENV !== "company-test" || env.MIRA_ENV_INDICATOR !== "TEST") return json({ error: "not found" }, 404);
-        return json({ transcript: await agent.transcript(30) });
       }
       if (req.method === "POST" && parts[4] === "flush") return json(await agent.flushSettlements());
       if (req.method === "POST" && parts[4] === "reconcile") {

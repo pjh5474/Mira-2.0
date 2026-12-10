@@ -72,7 +72,7 @@ const { docxText, docxParts } = await import("../src/product/docx-text.ts");
 const { thinkCoexistenceRefusal, productionStartRefusal } = await import("../src/runtime/execution-policy.ts");
 
 const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
-const think = { asks: [], reconciled: [], onAsk: null, onEvidence: null };
+const think = { asks: [], reconciled: [], transcripts: [], onAsk: null, onEvidence: null };
 const writer = { started: [], records: new Map(), aborts: [], onStart: null, withdrawn: new Set(), withdrawCalls: [] };
 const env = {
   MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "true", MIRA_MODEL: "claude-sonnet-5-5", MIRA_JUDGE_ENABLED: "true",
@@ -88,6 +88,7 @@ const env = {
     },
     reconcileRequest: async (a) => { think.reconciled.push({ name, ...a }); return { ok: true, ledgers: { case: { ok: true }, experiment: { ok: true } } }; },
     workspaceHistory: async () => [], workspaceRequest: async () => null, approvals: async () => [],
+    transcript: async (last) => { think.transcripts.push({ name, last }); return [{ role: "user", text: "q", tools: [] }]; },
     proposalEvidenceScope: async () => { await think.onEvidence?.(); return { scope: {}, templateOnly: false }; }, requests: async () => [] }) },
   DocumentAgent: { getByName: (id) => ({
     status: async () => writer.records.get(id) ?? null, abort: async () => { writer.aborts.push(id); return true; },
@@ -365,6 +366,25 @@ await test("studio and operator credentials cannot read or act on a product case
   assert.equal((await call("POST", "/api/project/ask", { bearer: "admin-token", body: { study: caseId, text: "x" } })).status, 404);
   const list = await call("GET", "/api/studio/cases", { bearer: "studio-token" });
   assert.ok(!JSON.stringify(list.data).includes(caseId));
+});
+
+await test("kr-sol-1 trace: served for the user's own conversation only on company-test (TEST) during a Think experiment", async () => {
+  const trace = (as) => call("GET", app(`orgs/${orgA}/conversations/${conv}/trace`), { as });
+  assert.equal((await trace(U.craA)).status, 404, "not company-test");
+  Object.assign(env, { MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST" });
+  try {
+    assert.equal((await trace(U.craA)).status, 404, "no Think experiment deployed (Echo)");
+    env.MIRA_THINK_EXPERIMENT_ID = "kr-sol-1";
+    const r = await trace(U.craA);
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.deepEqual(r.data.transcript, [{ role: "user", text: "q", tools: [] }]);
+    assert.deepEqual(think.transcripts.at(-1), { name: caseId, last: 30 });
+    for (const who of ["craA2", "pm", "admin", "owner"]) assert.equal((await trace(U[who])).status, 404, who);
+    assert.equal((await call("GET", `/api/studio/cases/${caseId}/ask/transcript`, { bearer: "studio-token" })).status, 404, "never through Studio credentials");
+    // Full reply of a settled run only: an unknown run is refused by the Studio route (case ledger), a malformed ID before it.
+    assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${conv}/trace/think-${crypto.randomUUID()}`), { as: U.craA })).status, 404);
+    assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${conv}/trace/not-a-run`), { as: U.craA })).status, 404);
+  } finally { delete env.MIRA_ENV; delete env.MIRA_ENV_INDICATOR; delete env.MIRA_THINK_EXPERIMENT_ID; }
 });
 
 let proposal;
