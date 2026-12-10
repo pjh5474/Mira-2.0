@@ -68,6 +68,25 @@ test("G4: a citable selection gets a conversation-unique reference on its Reader
   assert.equal(await c.h.agent(c.id, "evidence", "source-01-part-01.txt"), null, "a turn-local file name never resolves");
 });
 
+test("F5: a reference unavailable when its reply was published stays unavailable after a later reading takes that identifier; earlier readings still resolve", async (t) => {
+  const c = await conversation(t);
+  // Turn 1 cites ev-0001 before any reading exists (e.g. a guessed identifier).
+  const first = await c.turn("What is the clock?", [text("Probably 5 working days [ev-0001].")]);
+  assert.deepEqual(first.request.citations, [{ reference: "ev-0001", status: "unavailable", reason: "not_found" }]);
+  // Turn 2 reads: its reading receives ev-0001.
+  const second = await c.turn("Read the SOP.", [use("openDocument", { versionId: SOP.versionId }), use("readDocument", { source: "document-01", page: 2 }), text("Confirmed [ev-0001].")]);
+  assert.equal(JSON.parse(second.outputs(2).at(-1)).evidenceReference, "ev-0001");
+  assert.deepEqual(second.request.citations.map((x) => [x.reference, x.status, x.earlierTurn]), [["ev-0001", "resolved", false]]);
+  // Turn 1's citation is bound to what existed when it was published: it does not silently become a citation of turn 2's reading.
+  const again = await c.h.agent(c.id, "workspaceRequest", "k1");
+  assert.deepEqual(again.citations, [{ reference: "ev-0001", status: "unavailable", reason: "not_found" }]);
+  const shown = (await c.h.agent(c.id, "workspaceHistory")).find((x) => x.runId === first.runId);
+  assert.deepEqual(shown.citations, [{ reference: "ev-0001", status: "unavailable", reason: "not_found" }]);
+  // A later reply still resolves a legitimate earlier reading, as an earlier turn's.
+  const third = await c.turn("And again?", [text("As read before [ev-0001].")]);
+  assert.deepEqual(third.request.citations.map((x) => [x.reference, x.status, x.earlierTurn]), [["ev-0001", "resolved", true]]);
+});
+
 test("G4: an outline selection and a page without text get no reference", async (t) => {
   const c = await conversation(t);
   await c.h.agent(c.id, "testProductReading", SOP.name, "", "PDF document", "Pages: 9");

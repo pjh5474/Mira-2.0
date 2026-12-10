@@ -77,15 +77,25 @@ export type Citation =
   | { reference: string; status: "resolved"; documentName: string; versionId: string | null; location: string; limitations: string | null;
       origin: EvidenceOrigin; earlierTurn: boolean }
   | { reference: string; status: "unavailable"; reason: "not_found" | "turn_local" };
+/** When a booked request was admitted (think_req.created_at), or undefined when it has no record here. */
+const bookedAt = (sql: Sql, runId: string) => sql.exec<{ created_at: number }>("SELECT created_at FROM think_req WHERE run_id = ?", runId).toArray()[0]?.created_at;
+/**
+ * F5: a reply may cite only what was available when it was published: readings of its own request, or of a request booked before it.
+ * A reference that did not resolve then can never resolve later to a reading of a later turn (one request runs at a time, so a later
+ * request is booked after this one). The existing run identity orders them; no other publication metadata is needed.
+ */
 export function replyCitations(sql: Sql, runId: string, reply: string | undefined | null): Citation[] {
   if (!reply) return [];
+  const own = bookedAt(sql, runId);
+  const available = (r: EvidenceRecord) => r.runId === runId || (own !== undefined && (bookedAt(sql, r.runId) ?? Infinity) < own);
   const seen = new Set<string>();
   const out: Citation[] = [];
   for (const [match] of reply.matchAll(IN_TEXT)) {
     if (seen.has(match) || out.length >= 40) continue;
     seen.add(match);
     if (!EVIDENCE_REFERENCE.test(match)) { out.push({ reference: match, status: "unavailable", reason: "turn_local" }); continue; }
-    const r = evidenceRecord(sql, match);
+    const found = evidenceRecord(sql, match);
+    const r = found && available(found) ? found : null;
     out.push(r ? { reference: match, status: "resolved", documentName: r.documentName, versionId: r.versionId, location: r.location, limitations: r.limitations,
       origin: r.origin, earlierTurn: r.runId !== runId } : { reference: match, status: "unavailable", reason: "not_found" });
   }
