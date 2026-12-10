@@ -31,6 +31,22 @@ The following are on local `develop` and have not been pushed:
 - the live evaluation;
 - push approval (outgoing range `1cb5136..develop`). No push, paid call, Cloudflare call, deployment, Production change or dependency installation was made.
 
+**Owner decision (2026-12-10, evaluation readiness):** the readiness report, the xlsx correction and the cleanup are accepted.
+- **Priority:** security remediation, then live evaluation. No new capability, broad investigation, refactor or UI redesign before evaluation.
+- **Paused:** every affected operation stays paused until the owner provides the recorded checklist results (no credential values). A clean browser profile and independently established evaluation credentials are required.
+- **Approved in principle, not for execution yet:** a normal push to `origin/develop` and a minimal deployment to `mira-company-test`. No force-push, history rewrite or Production deployment. After remediation, present the final commit identity and the exact company-test configuration for execution approval.
+- **Budgets unchanged:** $0.30 native foundation (the enforced cohort ceiling), $0.05 conversion and $0.10 AI Search.
+- **Evaluation order:** retrieval first, model-free, with synthetic data and bounded conversion, indexing and query. The model-based A-versus-C comparison is considered only after those results.
+- **Next checkpoint:** actual evaluation results.
+
+**Outgoing range verified (2026-12-10):** `git ls-remote` confirms remote `develop` is at `1cb5136`. The complete range `1cb5136..2341f3f` is five commits (`934deea`, `8b62bb2`, `bb0326d`, `7af6810`, `2341f3f`), all fast-forward, with no remote commits missing locally.
+- The bearer and profile files appear only as deletions; they were already on the remote before this range.
+- No added line matches a credential pattern.
+- `evals/knowledge-retrieval/evaluator/key.json` is the synthetic, evaluator-only retrieval key, not the sealed letter-comparison key.
+- Any commit added after this (including the record of this decision) changes the final identity, so the range is re-verified at execution time.
+- **Spend guard:** AI Gateway Policies replaced Spend Limits on 2026-12-04. Use whichever blocking budget control the company-test gateway offers; it is not a blocker ([checklist §3](research/mira-dev-credential-remediation.md#3-an-evaluation-environment-unaffected-by-the-exposure)).
+- **`evaluator/key.json`:** approved for GitHub. It stays excluded from model-facing inputs, searchable knowledge, specialist context and production workspaces. Only the offline scorer reads it, and the corpus manifest does not list it.
+
 ## Earlier start here (2026-12-10): native foundation N1–N3 and Slice 4 implemented locally
 
 All of this is on local `develop` and has not been pushed:

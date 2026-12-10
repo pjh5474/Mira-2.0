@@ -45,6 +45,8 @@ An environment counts as unaffected when every check below holds after §1:
 
 **Second guard on spend.** On the evaluation gateway, add an **AI Gateway spend limit**, for example $0.50 per day, blocking. It is eventually consistent, so it backs up Mira's in-code ceilings ($0.10 per request, $0.30 per cohort); it does not replace them.
 
+*Update (2026-12-10):* AI Gateway [Policies](https://developers.cloudflare.com/ai-gateway/features/policies/) replaced Spend Limits on 2026-12-04 ([changelog](https://developers.cloudflare.com/changelog/post/2026-12-04-policies/)). Existing spend-limit rules keep working, and the Spend limits page now carries a deprecation banner. A Policies budget is a `limit` with `amount` in USD and `period: daily`; daily windows reset at 00:00 UTC. For the whole gateway, use the actor `company:all` and resource `{}`. Going over the budget returns `429`. A budget can be exceeded slightly, and changes take up to 15 minutes to apply. **Owner decision:** use whichever blocking budget control the `mira-test-gateway` dashboard offers. It is not a deployment blocker. The in-code ceilings stay the primary enforcement, and the $0.30 cohort ceiling is unchanged.
+
 **Local `wrangler dev` is not a substitute.** On native Windows, `wrangler dev` refuses containers ([development notes](../development.md)), so the Reader would not run. A WSL distribution would make it possible, but installing one needs owner approval.
 
 ## 4. Repository cleanup and the history decision
