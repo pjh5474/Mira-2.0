@@ -1,0 +1,95 @@
+{
+  "at": "2026-12-10T10:18:04.952Z",
+  "orgId": "o-22c58508-b3bc-4cf5-a27e-099569b18fec",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "checks": [
+    {
+      "name": "signed-in identity is a TEST user linked to the evaluation organization",
+      "ok": true,
+      "detail": {
+        "role": null
+      }
+    },
+    {
+      "name": "the evaluation organization has exactly one member, its owner",
+      "ok": false,
+      "detail": {
+        "status": 200,
+        "count": 1
+      }
+    },
+    {
+      "name": "Company Knowledge holds exactly the 10 registered families and is managed by the owner",
+      "ok": true,
+      "detail": {
+        "families": 10
+      }
+    },
+    {
+      "name": "the project lists exactly the 26 prepared conversations",
+      "ok": true,
+      "detail": {
+        "listed": 26
+      }
+    },
+    {
+      "name": "titles are neutral (no arm, block or question)",
+      "ok": true,
+      "detail": [
+        "kr-sol-1 conversation 26",
+        "kr-sol-1 conversation 25",
+        "kr-sol-1 conversation 24"
+      ]
+    },
+    {
+      "name": "every conversation has its own case",
+      "ok": true
+    },
+    {
+      "name": "every conversation is empty: no turn, no preselected source, no Think run",
+      "ok": true,
+      "detail": {
+        "empty": 26
+      }
+    },
+    {
+      "name": "conversation not reachable through another organization (o-69ea39ff…)",
+      "ok": true,
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "name": "the other organization's Company Knowledge does not contain the evaluation corpus",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "families": 0
+      }
+    },
+    {
+      "name": "Studio and operator credentials are refused for a Product case",
+      "ok": true,
+      "detail": {
+        "studio": 404,
+        "requests": 404,
+        "ledger": 404
+      }
+    },
+    {
+      "name": "the Studio case list does not contain the evaluation cases",
+      "ok": true,
+      "detail": {
+        "studioCases": 5
+      }
+    },
+    {
+      "name": "the trace route is not served under Echo",
+      "ok": true,
+      "detail": {
+        "status": 404
+      }
+    }
+  ],
+  "allPassed": false
+}

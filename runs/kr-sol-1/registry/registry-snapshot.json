@@ -1,0 +1,342 @@
+{
+  "at": "2026-12-10T10:16:34.959Z",
+  "project": {
+    "id": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+    "name": "KST-204 (kr-sol-1 synthetic)",
+    "protocol": "KST-204",
+    "blinded": false,
+    "restrictBySite": false
+  },
+  "knowledge": [
+    {
+      "id": "d-ec7c6f86-7add-49a0-9799-8ab85383770d",
+      "kind": "working_file",
+      "title": "Controlled document register (extract)",
+      "applicability": "company: navigation aid, not requirements",
+      "retired": false,
+      "createdAt": 1796897780987,
+      "versions": [
+        {
+          "id": "v-814343ad-9c08-45dc-af25-4644f858bdc9",
+          "seq": 1,
+          "name": "controlled-document-register.txt",
+          "size": 2684,
+          "sha256": "636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda",
+          "effectiveFrom": "2037-01-05",
+          "note": "",
+          "createdAt": 1796897780987
+        }
+      ]
+    },
+    {
+      "id": "d-bfd85400-bbf4-4305-ab75-232f8df1503c",
+      "kind": "sop",
+      "title": "HCR-MD-SOP-003-SMG-03 Regular Monitoring Visit (Medical Device)",
+      "applicability": "MD (medical device) projects only",
+      "retired": false,
+      "createdAt": 1796897776739,
+      "versions": [
+        {
+          "id": "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0",
+          "seq": 1,
+          "name": "HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf",
+          "size": 68142,
+          "sha256": "ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1",
+          "effectiveFrom": "2036-06-01",
+          "note": "",
+          "createdAt": 1796897776739
+        }
+      ]
+    },
+    {
+      "id": "d-0e2ca10a-1743-4a0d-b042-306312b03983",
+      "kind": "sop",
+      "title": "HCR-SOP-001-SOS SOP on SOP",
+      "applicability": "company-wide: numbering; internal SOP noncompliance",
+      "retired": false,
+      "createdAt": 1796897778842,
+      "versions": [
+        {
+          "id": "v-a47667e3-5b97-428e-92e0-e336cd1826a7",
+          "seq": 1,
+          "name": "HCR_SOP_001_SOS_V3.0_20360115.pdf",
+          "size": 84024,
+          "sha256": "02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d",
+          "effectiveFrom": "2036-01-15",
+          "note": "SOP deviation procedure strengthened",
+          "createdAt": 1796897778842
+        }
+      ]
+    },
+    {
+      "id": "d-5f5625f8-3128-455a-8b35-2ad6cc67f722",
+      "kind": "sop",
+      "title": "HCR-SOP-002-PMG Project Management",
+      "applicability": "CR projects: PMP, issue management, CAPA decision, closure",
+      "retired": false,
+      "createdAt": 1796897777826,
+      "versions": [
+        {
+          "id": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a",
+          "seq": 1,
+          "name": "HCR_SOP_002_PMG_V3.0_20360115.pdf",
+          "size": 116106,
+          "sha256": "e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0",
+          "effectiveFrom": "2036-01-15",
+          "note": "issue level criteria and approval path revised",
+          "createdAt": 1796897777826
+        }
+      ]
+    },
+    {
+      "id": "d-176c5583-e5d5-4d2a-9b57-f25c4503512a",
+      "kind": "sop",
+      "title": "HCR-SOP-003-SMG-03 Regular Monitoring Visit",
+      "applicability": "CR (drug) projects: regular monitoring visits",
+      "retired": false,
+      "createdAt": 1796897773717,
+      "versions": [
+        {
+          "id": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+          "seq": 2,
+          "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+          "size": 137591,
+          "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+          "effectiveFrom": "2036-01-15",
+          "note": "number change; follow-up letter timing clarified; deviation log timing added",
+          "createdAt": 1796897775704
+        },
+        {
+          "id": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+          "seq": 1,
+          "name": "HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+          "size": 2620,
+          "sha256": "200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0",
+          "effectiveFrom": "2035-02-24",
+          "note": "superseded by V2.1 on 2036-01-15",
+          "createdAt": 1796897773717
+        }
+      ]
+    },
+    {
+      "id": "d-96e71088-c758-40a2-b85b-45815426702a",
+      "kind": "sop",
+      "title": "HCR-SOP-007-GN-06 Quality Management",
+      "applicability": "company-wide: QC visits, findings, corrective action plans",
+      "retired": false,
+      "createdAt": 1796897780015,
+      "versions": [
+        {
+          "id": "v-14665bcd-9cd0-473f-bc13-e422e93810a5",
+          "seq": 1,
+          "name": "HCR_SOP_007_GN_06_V2.1_20360115.pdf",
+          "size": 86897,
+          "sha256": "6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203",
+          "effectiveFrom": "2036-01-15",
+          "note": "typo corrections",
+          "createdAt": 1796897780015
+        }
+      ]
+    },
+    {
+      "id": "d-e59c0721-370a-4773-98db-caa8a37fcd87",
+      "kind": "template",
+      "title": "T_007_06_02 Corrective and Preventive Actions",
+      "applicability": "governed by HCR-SOP-007-GN-06 and HCR-SOP-002-PMG",
+      "retired": false,
+      "createdAt": 1796897785776,
+      "versions": [
+        {
+          "id": "v-38a1746a-31c3-46a0-9840-b2da41b9205c",
+          "seq": 1,
+          "name": "T_007_06_02_CAPA_V2.1.docx",
+          "size": 4907,
+          "sha256": "95574170f0986492196c02300ea56872cfb1864fc49cf63d7315d9ae206a1df5",
+          "effectiveFrom": "2036-01-15",
+          "note": "",
+          "createdAt": 1796897785776
+        }
+      ]
+    },
+    {
+      "id": "d-60a665b7-b291-423d-8120-a1a2de17ddc7",
+      "kind": "template",
+      "title": "T_CR_003_03_01 Regular Monitoring Visit Report",
+      "applicability": "governed by HCR-SOP-003-SMG-03",
+      "retired": false,
+      "createdAt": 1796897781910,
+      "versions": [
+        {
+          "id": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+          "seq": 2,
+          "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+          "size": 8533,
+          "sha256": "2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff",
+          "effectiveFrom": "2036-01-15",
+          "note": "",
+          "createdAt": 1796897782837
+        },
+        {
+          "id": "v-f198af14-062e-4625-8671-cb7746e12478",
+          "seq": 1,
+          "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx",
+          "size": 8478,
+          "sha256": "ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3",
+          "effectiveFrom": "2035-02-24",
+          "note": "superseded 2036-01-15; do not use for new reports",
+          "createdAt": 1796897781910
+        }
+      ]
+    },
+    {
+      "id": "d-19ac22b5-c45e-4e98-906a-5ce302600f25",
+      "kind": "template",
+      "title": "T_CR_003_03_02 Protocol Deviation Log",
+      "applicability": "governed by HCR-SOP-003-SMG-03",
+      "retired": false,
+      "createdAt": 1796897783849,
+      "versions": [
+        {
+          "id": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2",
+          "seq": 1,
+          "name": "T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx",
+          "size": 8295,
+          "sha256": "07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d",
+          "effectiveFrom": "2036-01-15",
+          "note": "",
+          "createdAt": 1796897783849
+        }
+      ]
+    },
+    {
+      "id": "d-f662ea1d-36bb-49f7-a0a0-e632c13f9eb1",
+      "kind": "template",
+      "title": "T_CR_003_03_04 Regular Monitoring Visit Follow-up Letter",
+      "applicability": "site-facing; governed by HCR-SOP-003-SMG-03",
+      "retired": false,
+      "createdAt": 1796897784810,
+      "versions": [
+        {
+          "id": "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+          "seq": 1,
+          "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+          "size": 5212,
+          "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+          "effectiveFrom": "2036-01-15",
+          "note": "",
+          "createdAt": 1796897784810
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "d-1fddc209-abdb-4e8e-9018-682efccd9754",
+      "title": "KS-07 RMV-04 visit worksheet",
+      "kind": "source",
+      "scope": "project",
+      "site_id": null,
+      "blinded": false,
+      "created_at": 1796897791784,
+      "shared_at": null,
+      "version": {
+        "id": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+        "name": "ks07-rmv04-visit-worksheet.txt",
+        "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+        "size": 3023,
+        "seq": 1
+      },
+      "assessment": null
+    },
+    {
+      "id": "d-ad427125-92a6-4245-87d1-70b735aba501",
+      "title": "KS-07 correspondence extract",
+      "kind": "source",
+      "scope": "project",
+      "site_id": null,
+      "blinded": false,
+      "created_at": 1796897790680,
+      "shared_at": null,
+      "version": {
+        "id": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+        "name": "ks07-correspondence.txt",
+        "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+        "size": 1309,
+        "seq": 1
+      },
+      "assessment": null
+    },
+    {
+      "id": "d-79f07a18-73dc-458b-b66d-a6bb7d493976",
+      "title": "Marlow University Hospital IRB Policy IRB-PD-04",
+      "kind": "source",
+      "scope": "project",
+      "site_id": null,
+      "blinded": false,
+      "created_at": 1796897789748,
+      "shared_at": null,
+      "version": {
+        "id": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+        "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+        "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+        "size": 50312,
+        "seq": 1
+      },
+      "assessment": null
+    },
+    {
+      "id": "d-d27fff86-960a-47ca-b429-146d07698b24",
+      "title": "KST-204 Protocol v3.0 excerpt",
+      "kind": "source",
+      "scope": "project",
+      "site_id": null,
+      "blinded": false,
+      "created_at": 1796897788768,
+      "shared_at": null,
+      "version": {
+        "id": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+        "name": "kst204-protocol-v3.0-excerpt.txt",
+        "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+        "size": 1659,
+        "seq": 1
+      },
+      "assessment": null
+    },
+    {
+      "id": "d-44cbc0bc-9ff4-432f-8aa6-0120b66840bb",
+      "title": "KST-118 Project Management Plan incl. Monitoring Plan",
+      "kind": "source",
+      "scope": "project",
+      "site_id": null,
+      "blinded": false,
+      "created_at": 1796897787762,
+      "shared_at": null,
+      "version": {
+        "id": "v-650b06bf-cd42-4001-ab72-5e2973a055d4",
+        "name": "KST-118_Project_Management_Plan_v1.1.docx",
+        "sha256": "ab18dc5601f90ba493564b1621731307c3cc6a271fa5480d1a3eade7cbdafba1",
+        "size": 2295,
+        "seq": 1
+      },
+      "assessment": null
+    },
+    {
+      "id": "d-fc674955-a004-4d18-8510-4021237106de",
+      "title": "KST-204 Project Management Plan incl. Monitoring Plan",
+      "kind": "source",
+      "scope": "project",
+      "site_id": null,
+      "blinded": false,
+      "created_at": 1796897786778,
+      "shared_at": null,
+      "version": {
+        "id": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+        "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+        "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+        "size": 46522,
+        "seq": 1
+      },
+      "assessment": null
+    }
+  ]
+}

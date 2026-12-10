@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-10T10:16:07.666Z",
+  "name": "kr-sol-1 evaluation (synthetic)",
+  "orgId": "o-22c58508-b3bc-4cf5-a27e-099569b18fec",
+  "ownerInvitation": "i-0530ae20-59c5-4560-952a-496e92686449",
+  "userId": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+  "otherOrganizations": [
+    "o-69ea39ff-11c7-4843-91d3-6445f5c5ced1"
+  ],
+  "accept": {
+    "status": 200
+  },
+  "readBack": {
+    "organization": {
+      "id": "o-22c58508-b3bc-4cf5-a27e-099569b18fec",
+      "name": "kr-sol-1 evaluation (synthetic)"
+    },
+    "knowledgeStatus": 200,
+    "knowledgeDocuments": 0,
+    "manage": true,
+    "projectsStatus": 404,
+    "projects": null
+  }
+}
