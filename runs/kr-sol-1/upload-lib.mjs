@@ -118,7 +118,7 @@ export function combineItems({ planned, first, readback, second }) {
 /**
  * Dashboard reconciliation (2026-12-10): the owner uploaded the items after K05 through the Cloudflare dashboard, under their index keys.
  * Every approved fixture must be in the instance exactly once, completed with chunks, with the approved key, the local bytes' sha256 (in the
- * key), MD5 (the item checksum) and size; items recorded by the script must keep their recorded item ids; nothing else may be there.
+ * key) and size; items recorded by the script must keep their recorded item ids; nothing else may be there.
  * Retries: ours come from our records (dashboard items: none); the service's own are read from each item's logs and reported apart.
  */
 export function reconcileItems({ planned, recorded, live, logsById, local }) {
@@ -132,7 +132,8 @@ export function reconcileItems({ planned, recorded, live, logsById, local }) {
     if (found.length !== 1) { problems.push(`${p.id}: ${found.length} items with the approved key`); continue; }
     const it = found[0], rec = recorded.find((r) => r.id === p.id), l = local[p.id];
     if (digestOf(it.key) !== l?.sha256) problems.push(`${p.id}: digest differs from the local fixture`);
-    if (it.checksum !== l?.md5) problems.push(`${p.id}: checksum ${it.checksum} differs from the local MD5`);
+    // The item checksum is not documented and is not the MD5, SHA-1 or SHA-256 of the bytes, the key or the name (checked 2026-12-10 on
+    // K01, uploaded byte-verified by the script): it is recorded, never compared. Content identity rests on the sha256 in the key and the size.
     if (it.file_size !== p.size) problems.push(`${p.id}: size ${it.file_size} differs from ${p.size}`);
     if (it.status !== "completed" || !(Number.isInteger(it.chunks_count) && it.chunks_count > 0)) problems.push(`${p.id}: not completed with chunks (${it.status}, ${it.chunks_count})`);
     if (rec && rec.itemId !== it.id) problems.push(`${p.id}: item id differs from the recorded upload`);

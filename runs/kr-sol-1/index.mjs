@@ -5,7 +5,7 @@
 //                                                    fails stops the run (no exclusion after upload)
 //   node runs/kr-sol-1/index.mjs upload --confirm --resume   after an interrupted upload: reads back the recorded items (identity, digest,
 //                                                    completed), uploads only the rest into index/uploads-2.json, writes index/items.json
-//   node runs/kr-sol-1/index.mjs reconcile           read-only, after dashboard uploads: every approved item once, digest, MD5, size,
+//   node runs/kr-sol-1/index.mjs reconcile           read-only, after dashboard uploads: every approved item once, digest, size,
 //                                                    completed, recorded ids kept, nothing extra; writes reconcile.json and items.json
 //   node runs/kr-sol-1/index.mjs verify  --confirm   only for completed items whose chunks_count the service omitted: one search per item
 //   node runs/kr-sol-1/index.mjs probe   --confirm   at most 6 neutral operator searches (response shape, latency, approved keys only)
@@ -222,6 +222,15 @@ async function resume() {
  */
 async function reconcile() {
   assert(!hasEvidence("index/items.json"), "The combined item list was already written");
+  // The first reconcile.json compared the item checksum with the local MD5, a wrong assumption (all 18 differed, the script's byte-verified
+  // uploads included). It is kept; one corrected run writes reconcile-2.json, only if checksum mismatches were its only problems.
+  let file = "index/reconcile.json";
+  if (hasEvidence(file)) {
+    const prior = readEvidence(file);
+    assert(prior.problems.length && prior.problems.every((x) => /checksum .* differs from the local MD5/.test(x)), "The reconciliation was already recorded");
+    assert(!hasEvidence("index/reconcile-2.json"), "The corrected reconciliation was already recorded");
+    file = "index/reconcile-2.json";
+  }
   const first = readEvidence("index/uploads.json"), second = readEvidence("index/uploads-2.json"), readback = readEvidence("index/resume-readback.json");
   assert.deepEqual(readback.problems, [], "The resume read-back did not pass");
   const s = await instanceStats();
@@ -234,16 +243,17 @@ async function reconcile() {
   for (const i of live) logsById[i.id] = await logsOf(i.id);
   const all = planned();
   const local = Object.fromEntries(all.map((p) => { const b = fixtureBytes(manifest.find((d) => d.id === p.id));
-    return [p.id, { sha256: createHash("sha256").update(b).digest("hex"), md5: createHash("md5").update(b).digest("hex") }]; }));
+    return [p.id, { sha256: createHash("sha256").update(b).digest("hex") }]; }));
   const recorded = [
     ...first.items.map((e) => ({ id: e.id, itemId: e.itemId, retriesUsed: e.syncStatus !== undefined ? 1 : 0, firstError: e.firstError ?? null, source: "uploads.json + index/resume-readback.json" })),
     ...second.items.map((e) => ({ id: e.id, itemId: e.itemId, retriesUsed: e.syncStatus !== undefined ? 1 : 0, firstError: e.firstError ?? null, source: "index/uploads-2.json" }))];
   const r = reconcileItems({ planned: all, recorded, live, logsById, local });
-  writeEvidence("index/reconcile.json", { at: new Date().toISOString(), stats: { ...s, engine: undefined }, total: live.length, problems: r.problems,
+  writeEvidence(file, { at: new Date().toISOString(), ...(file.endsWith("-2.json") ? { supersedes: { file: "index/reconcile.json",
+    reason: "the item checksum is undocumented and is not a content MD5; it is recorded, not compared" } } : {}), stats: { ...s, engine: undefined }, total: live.length, problems: r.problems,
     note: "Resume stopped by the owner after K05 (11:13:02); the owner uploaded the remaining items through the dashboard under their index keys",
     items: r.items ?? live.map((i) => ({ key: i.key, status: i.status, chunks_count: i.chunks_count ?? null })) });
   assert.deepEqual(r.problems, [], `Reconciliation refused: ${r.problems.join("; ")}`);
-  writeEvidence("index/items.json", { at: new Date().toISOString(), sources: ["index/uploads.json", "index/resume-readback.json", "index/uploads-2.json", "index/reconcile.json"], items: r.items });
+  writeEvidence("index/items.json", { at: new Date().toISOString(), sources: ["index/uploads.json", "index/resume-readback.json", "index/uploads-2.json", file], items: r.items });
   log(`reconciled ${r.items.length} items: ${r.items.filter((i) => i.source.startsWith("dashboard")).length} from the dashboard; service-side errors ${r.items.reduce((a, i) => a + i.serviceLog.errors.length, 0)}`);
 }
 
