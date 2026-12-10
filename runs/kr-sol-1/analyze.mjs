@@ -85,9 +85,19 @@ export function classifyTurn(calls, opened) {
   return { class: "unexercised", contributed };
 }
 
-function turnRow(block, arm, turn, snapshot) {
-  const view = read(`turns/${block}/${turn.question}-view.json`);
-  const trace = read(`turns/${block}/${turn.question}-trace.json`).body?.transcript ?? [];
+/** A block's executed turns: accepted turns of record.json, then those of its continuation record-2.json (files suffixed -2). */
+function blockTurns(block) {
+  const out = [], refused = [];
+  if (!has(`turns/${block}/record.json`)) return { arm: null, turns: out, refused };
+  const first = read(`turns/${block}/record.json`);
+  for (const t of first.turns) (t.ask?.status === 202 ? out.push({ turn: t, base: t.question }) : refused.push({ block, question: t.question, reason: t.ask?.body?.reason ?? `HTTP ${t.ask?.status}` }));
+  if (has(`turns/${block}/record-2.json`)) for (const t of read(`turns/${block}/record-2.json`).turns) out.push({ turn: t, base: `${t.question}-2`, continued: true });
+  return { arm: first.arm, turns: out, refused };
+}
+
+function turnRow(block, arm, turn, snapshot, base = turn.question) {
+  const view = read(`turns/${block}/${base}-view.json`);
+  const trace = read(`turns/${block}/${base}-trace.json`).body?.transcript ?? [];
   const t = view.turns[0] ?? {};
   const activity = t.activity ?? [];
   const calls = classifyCalls(trace.flatMap((m) => m.tools ?? []).filter((x) => x.name === "findDocuments"), activity, snapshot);
@@ -107,13 +117,13 @@ function turnRow(block, arm, turn, snapshot) {
 
 function report() {
   const snapshot = read("registry/registry-snapshot.json");
-  const rows = [], attempts = [];
+  const rows = [], attempts = [], refusals = [];
   for (const block of ["A1", "B1", "B2", "A2"]) {
-    if (!has(`turns/${block}/record.json`)) continue;
-    const record = read(`turns/${block}/record.json`);
-    for (const turn of record.turns) {
-      if (!has(`turns/${block}/${turn.question}-view.json`)) { attempts.push({ block, question: turn.question, reason: "no preserved view" }); continue; }
-      const row = turnRow(block, record.arm, turn, snapshot);
+    const bt = blockTurns(block);
+    refusals.push(...bt.refused);
+    for (const { turn, base, continued } of bt.turns) {
+      if (!has(`turns/${block}/${base}-view.json`)) { attempts.push({ block, question: turn.question, reason: "no preserved view" }); continue; }
+      const row = { ...turnRow(block, bt.arm, turn, snapshot, base), ...(continued ? { continued: true } : {}) };
       rows.push(row);
       if (row.state !== "answered") attempts.push({ block, question: turn.question, reason: `state ${row.state}` });
     }
@@ -134,7 +144,10 @@ function report() {
     retrievalContribution: { bTurns: b.length, classes, workerSearchAttempts: b.reduce((n, x) => n + x.searchCalls, 0), limitCalls: b.reduce((n, x) => n + x.limitCalls, 0),
       byQuestion: Object.fromEntries([...new Set(b.map((x) => x.question))].map((q) => [q, b.filter((x) => x.question === q).map((x) => ({ block: x.block, class: x.class, contributed: x.contributed }))])) },
     replayFidelity: { checkedCalls: fidelity.length, exact: fidelity.filter((c) => c.replayExact).length },
-    failedOrIncomplete: attempts, turns: rows,
+    failedOrIncomplete: attempts, admissionRefusals: refusals,
+    deviations: ["B1-Q05 and B2-Q06 were refused by the cohort request limit (no run, no spend) and re-asked in fresh conversations",
+      "B1 Q05, Q07, Q14, B2 and A2 ran on the corrected candidate (candidate-2.json): the smoke, A1 and B1 Q06, Q11, Q02 ran on 8db32d4"],
+    turns: rows,
   };
   mkdirSync(new URL("analysis/", here), { recursive: true });
   writeFileSync(new URL("analysis/report.json", here), JSON.stringify(out, null, 2) + "\n", { flag: "wx" });
@@ -150,12 +163,13 @@ function blind(sealed) {
   const questions = JSON.parse(readFileSync(new URL("../../evals/knowledge-retrieval/questions.json", import.meta.url), "utf8")).questions;
   const packets = [], mapping = [];
   for (const block of ["A1", "B1", "B2", "A2"]) {
-    const record = read(`turns/${block}/record.json`);
-    for (const turn of record.turns) {
-      const view = has(`turns/${block}/${turn.question}-view.json`) ? read(`turns/${block}/${turn.question}-view.json`) : null;
+    const bt = blockTurns(block);
+    const record = { arm: bt.arm };
+    for (const { turn, base } of bt.turns) {
+      const view = has(`turns/${block}/${base}-view.json`) ? read(`turns/${block}/${base}-view.json`) : null;
       const t = view?.turns?.[0];
       // A truncated preview is replaced by the preserved full reply; a packet without its full reply is marked incomplete, never scored as whole.
-      const full = t?.replyTruncated && has(`turns/${block}/${turn.question}-reply.json`) ? read(`turns/${block}/${turn.question}-reply.json`) : null;
+      const full = t?.replyTruncated && has(`turns/${block}/${base}-reply.json`) ? read(`turns/${block}/${base}-reply.json`) : null;
       const fullText = full?.status === 200 && typeof full.body?.text === "string" && full.body.chars === t.replyChars ? full.body.text : null;
       const packetId = `R-${randomUUID().slice(0, 8)}`;
       packets.push({ packetId, questionId: turn.question, question: questions.find((q) => q.id === turn.question).text,

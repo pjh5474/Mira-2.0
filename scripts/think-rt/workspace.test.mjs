@@ -593,7 +593,8 @@ test("private Studio preserves case context, original sources and a settled work
   await h.agent(id, "testResetAcks", second.thinkRunId);
   assert.equal((await request(route(path))).status, 404);
   assert.equal((await submit(path, followup, "fixed-second-request")).thinkRunId, second.thinkRunId);
-  assert.match((await submit(other, "Third request", "third", 403)).reason, /request_limit/);
+  // The conversation's own request limit applies; another conversation's requests are not counted against it (kr-sol-1, 2026-12-10).
+  assert.match((await submit(path, "Third request", "third", 403)).reason, /request_limit/);
   assert.equal((await h.calls()).length, firstCalls.length + 3);
 });
 
@@ -1462,25 +1463,23 @@ test("zero-dispatch releases return execution slots while active, dispatched and
     }
   }
   assert.equal((await h.calls()).length, 0);
+  // Slots are counted per conversation (the shared experiment ledger bounds spend only, kr-sol-1 2026-12-10): the two zero-dispatch releases
+  // returned their slots, a dispatched run and an unknown-usage run occupy them, and another conversation is not refused by this one's count.
   const other = `/cases/${(await create("Second synthetic case")).id}`;
-  const third = `/cases/${(await create("Third synthetic case")).id}`;
   await h.script([{ kind: "text", text: "Verified zero spend after dispatch.", usage: { p: 0, c: 0 }, delayMs: 1200 },
-    { kind: "text", text: "Unknown spend after dispatch.", terminal: "none", delayMs: 1200 }]);
+    { kind: "text", text: "Unknown spend after dispatch.", terminal: "none", delayMs: 1200 },
+    { kind: "text", text: "Another conversation is admitted.", usage: { p: 0, c: 0 } }]);
   const one = await submit(path, "Dispatch the first execution slot.");
   await h.until(async () => (await h.calls()).length === 1);
-  const concurrent = await Promise.all([other, third].map(async (candidate) => {
-    const response = await request(`${candidate}/ask`, "POST", { task: "workspace", text: "Compete for the remaining slot.", key: "concurrent" });
-    return { status: response.status, result: await response.json(), path: candidate };
-  }));
-  assert.deepEqual(concurrent.map((value) => value.status).sort(), [202, 403]);
-  assert.match(concurrent.find((value) => value.status === 403).result.reason, /request_limit/);
-  const admitted = concurrent.find((value) => value.status === 202);
   assert.equal((await finish(path, one)).occupiesSlot, true);
-  const unknown = await finish(admitted.path, admitted.result);
+  const two = await submit(path, "Dispatch the second execution slot.", "second");
+  const unknown = await finish(path, two);
   assert.equal(unknown.state, "uncertain_usage");
   assert.equal(unknown.occupiesSlot, true);
-  assert.match((await submit(concurrent.find((value) => value.status === 403).path, "A third execution after settlement", "finished", 403)).reason, /request_limit/);
-  assert.equal((await h.calls()).length, 2);
+  assert.match((await submit(path, "A third execution after settlement", "finished", 403)).reason, /request_limit/);
+  const elsewhere = await submit(other, "A first request in another conversation.", "elsewhere");
+  assert.equal((await finish(other, elsewhere)).state, "answered");
+  assert.equal((await h.calls()).length, 3);
 });
 
 test("Studio resolves an interrupted POST across reload, reusing the original key and dispatching once", async (t) => {

@@ -51,7 +51,15 @@ const discovery = (transcript) => (transcript ?? []).flatMap((m) => m.tools ?? [
 async function run(blockId, flags = []) {
   const block = blockId === SPARE ? { id: SPARE, arm: "B", scored: false } : plan.blocks.find((b) => b.id === blockId);
   assert(block, `unknown block ${blockId}`);
-  assert(!hasEvidence(`turns/${blockId}/record.json`), `Block ${blockId} already has a record; nothing is repeated`);
+  // --continue (owner, 2026-12-10, after the cohort request-limit halt): a block whose record stopped early continues in record-2.json.
+  // Answered turns are never repeated; a refused slot gets a fresh conversation; the original record stays unchanged.
+  const cont = flags.includes("--continue") && hasEvidence(`turns/${blockId}/record.json`);
+  const recFile = cont ? `turns/${blockId}/record-2.json` : `turns/${blockId}/record.json`, sfx = cont ? "-2" : "";
+  if (cont) {
+    const first = readEvidence(`turns/${blockId}/record.json`);
+    assert(!first.endedAt, `Block ${blockId} completed; nothing to continue`);
+    assert(!hasEvidence(recFile), `Block ${blockId} was already continued`);
+  } else assert(!hasEvidence(`turns/${blockId}/record.json`), `Block ${blockId} already has a record; nothing is repeated (a stopped block continues with --continue)`);
   const candidate = candidateProblems();
   assert.deepEqual(candidate, [], `Not the recorded implementation candidate; stop before any turn:\n  ${candidate.join("\n  ")}`);
   const order = plan.blocks.map((b) => b.id);
@@ -80,14 +88,38 @@ async function run(blockId, flags = []) {
     const e = effectiveExposure(readEvidence("index/exposure.json"), hasEvidence("index/exposure-2.json") ? readEvidence("index/exposure-2.json") : null);
     assert.equal(e.verdict, "passed", `Arm B needs a passed exposure check (effective ${e.verdict})`);
   }
-  const before = await deploymentSnapshot(`${blockId}-before`, "product-think", selection);
-  if (blockId === "B2") assert.equal(before.version, readEvidence("turns/B1/record.json").deployment, "B2 must run on the B1 deployment");
+  const before = await deploymentSnapshot(`${blockId}${cont ? "-cont" : ""}-before`, "product-think", selection);
+  const b1 = hasEvidence("turns/B1/record-2.json") ? readEvidence("turns/B1/record-2.json") : readEvidence("turns/B1/record.json");
+  if (blockId === "B2") assert.equal(before.version, b1.deployment, "B2 must run on the B1 deployment (the B1 continuation's, when continued)");
   if (blockId === SPARE) assert.equal(before.version, readEvidence("turns/smoke/record.json").deployment, "The spare smoke runs on the smoke deployment");
-  const record = { block: blockId, arm: block.arm, deployment: before.version, startedAt: new Date().toISOString(), turns: [] };
-  writeEvidence(`turns/${blockId}/record.json`, record);
+  const record = { block: blockId, arm: block.arm, deployment: before.version, startedAt: new Date().toISOString(), turns: [],
+    ...(cont ? { continues: `turns/${blockId}/record.json`, deviation: "continued after the cohort request-limit halt, on the corrected candidate (candidate-2.json)" } : {}) };
+  writeEvidence(recFile, record);
+  let slots = conversations.filter((c) => c.block === blockId);
+  if (cont) {
+    const first = readEvidence(`turns/${blockId}/record.json`).turns;
+    const done = new Set(first.filter((t) => t.ask?.status === 202).map((t) => t.question));
+    const refused = new Set(first.filter((t) => t.ask?.status !== 202).map((t) => t.question));
+    const replacements = hasEvidence("conversations-2.json") ? readEvidence("conversations-2.json") : { replaces: [] };
+    if (!hasEvidence("conversations-2.json")) writeEvidence("conversations-2.json", replacements);
+    const { projectId } = readEvidence("registry/registry.json");
+    const next = [];
+    for (const slot of slots.filter((x) => !done.has(x.question))) {
+      if (!refused.has(slot.question)) { next.push(slot); continue; }
+      const n = conversations.length + replacements.replaces.length + 1;
+      const { conversationId } = await product("POST", `orgs/${orgId}/projects/${projectId}/conversations`, { title: `kr-sol-1 conversation ${String(n).padStart(2, "0")}`, versionIds: [] }, 201);
+      const view = await product("GET", `orgs/${orgId}/conversations/${conversationId}`);
+      assert(view.turns.length === 0 && view.sources.length === 0 && view.usage.think.runs === 0, "A new conversation must be empty");
+      const fresh = { ...slot, conversationId, caseId: view.conversation.caseId, replaces: slot.conversationId };
+      replacements.replaces.push(fresh);
+      writeEvidence("conversations-2.json", replacements, { update: true });
+      next.push(fresh);
+    }
+    slots = next;
+  }
   let checked = before;
-  for (const slot of conversations.filter((c) => c.block === blockId)) {
-    const label = `${blockId}-${slot.question}`;
+  for (const slot of slots) {
+    const label = `${blockId}-${slot.question}${sfx}`;
     assert(plan.cohortCapUsd - checked.settledUsd >= plan.requestReservationUsd, "Insufficient cohort headroom for the $2 reservation");
     const path = `orgs/${orgId}/conversations/${slot.conversationId}`;
     const pre = await product("GET", path);
@@ -95,7 +127,7 @@ async function run(blockId, flags = []) {
     const text = slot.question === "smoke" ? plan.smoke : textOf(slot.question);
     const turn = { label, question: slot.question, conversationId: slot.conversationId, caseId: slot.caseId, key: `kr-${label}-${randomUUID().slice(0, 8)}`, startedAt: new Date().toISOString() };
     record.turns.push(turn);
-    writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+    writeEvidence(recFile, record, { update: true });
     const ask = await app("POST", `${path}/ask`, { key: turn.key, text });
     turn.ask = { status: ask.status, body: ask.json };
     if (ask.status === 202) {
@@ -108,17 +140,17 @@ async function run(blockId, flags = []) {
       } while (Date.now() < deadline);
     }
     turn.endedAt = new Date().toISOString();
-    writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+    writeEvidence(recFile, record, { update: true });
     const view = await product("GET", path);
-    writeEvidence(`turns/${blockId}/${slot.question}-view.json`, view);
+    writeEvidence(`turns/${blockId}/${slot.question}${sfx}-view.json`, view);
     // Trace: the conversation's own company-test trace route (tool inputs and each findDocuments outline). Operator routes refuse Product
     // cases; the run's money record is the cohort ledger snapshot taken after the turn.
     const trace = await app("GET", `${path}/trace`);
-    writeEvidence(`turns/${blockId}/${slot.question}-trace.json`, { status: trace.status, body: trace.json });
+    writeEvidence(`turns/${blockId}/${slot.question}${sfx}-trace.json`, { status: trace.status, body: trace.json });
     const latest = view.turns?.at(-1);
     if (latest?.replyTruncated) {
       const full = await app("GET", `${path}/trace/${ask.json?.thinkRunId}`);
-      writeEvidence(`turns/${blockId}/${slot.question}-reply.json`, { status: full.status, body: full.json });
+      writeEvidence(`turns/${blockId}/${slot.question}${sfx}-reply.json`, { status: full.status, body: full.json });
       turn.fullReply = full.status === 200 && typeof full.json?.text === "string" && full.json.chars === latest.replyChars ? "preserved" : `unavailable (HTTP ${full.status})`;
     }
     assert(ask.status === 202, `${label}: not accepted (HTTP ${ask.status}); stop`);
@@ -132,7 +164,7 @@ async function run(blockId, flags = []) {
     assert.equal(checked.version, before.version, "The deployment changed during the block; stop");
     assert.equal(checked.runs.length, before.runs.length + record.turns.length, "Another cohort request appeared; stop");
     assert(checked.runs.some((r) => r.runId === turn.final.runId), `${label}: not in the cohort ledger`);
-    writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+    writeEvidence(recFile, record, { update: true });
     console.log(`${label}: ${turn.state}, ${turn.final.elapsedMs} ms, contentSearch ${turn.discovery.map((d) => d.output?.contentSearch ?? "-").join(",") || "no call"}`);
   }
   if (blockId === "smoke" || blockId === SPARE) {
@@ -141,7 +173,7 @@ async function run(blockId, flags = []) {
     assert(record.passed, "Smoke failed: no findDocuments call returned registry-accepted hybrid candidates. Stop before any scored turn.");
   }
   record.endedAt = new Date().toISOString();
-  writeEvidence(`turns/${blockId}/record.json`, record, { update: true });
+  writeEvidence(recFile, record, { update: true });
 }
 
 /**

@@ -107,8 +107,10 @@ export const errorsOf = (r) => JSON.stringify(r.json?.errors ?? r.text ?? r.stat
 export const CANDIDATE_PATHS = ["src", "wrangler.jsonc", "package.json", "package-lock.json", "scripts/mode.mjs", "scripts/lib"];
 export function candidateProblems() {
   const git = (...args) => { const r = spawnSync("git", args, { encoding: "utf8" }); return r.status === 0 ? r.stdout.trim() : null; };
-  if (!hasEvidence("candidate.json")) return ["candidate.json is missing"];
-  const recorded = readEvidence("candidate.json").trees ?? {};
+  // candidate-2.json (2026-12-10): the admission correction after the cohort request-limit halt; the remaining turns run on it.
+  const file = hasEvidence("candidate-2.json") ? "candidate-2.json" : "candidate.json";
+  if (!hasEvidence(file)) return ["candidate.json is missing"];
+  const recorded = readEvidence(file).trees ?? {};
   const out = [];
   for (const path of CANDIDATE_PATHS) {
     const tree = git("rev-parse", `HEAD:${path}`);
