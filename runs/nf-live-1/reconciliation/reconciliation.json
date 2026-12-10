@@ -1,0 +1,144 @@
+{
+  "gateway": {
+    "timestamp": "2026-12-10T06:11:31.245Z",
+    "logId": "01M9F983SD9XHDT226WGFD2WF6",
+    "requestId": "01a25e94-0f29-74a2-b03f-15fde71cf42c",
+    "gateway": "mira-test-gateway",
+    "agentRole": "think",
+    "environment": "company-test",
+    "worker": "mira-company-test",
+    "model": "openai/gpt-6-luna",
+    "outcome": "auth_failed",
+    "httpStatus": 401,
+    "wholesale": false,
+    "tokens": "0/0",
+    "costUsd": 0,
+    "retries": 0
+  },
+  "request": {
+    "caseId": "case-588bf2c7-9745-434e-b5aa-6b4eb6fbecdc",
+    "runId": "think-c8dd5943-f22c-40b1-9c62-9d4835739dd4",
+    "costUsd": 0
+  },
+  "evidence": "AI Gateway log 01M9F983SD9XHDT226WGFD2WF6 (request 01a25e94-0f29-74a2-b03f-15fde71cf42c, mira-test-gateway, 2026-12-10T06:11:31.245Z): openai/gpt-6-luna, role think, env company-test, worker mira-company-test, auth_failed HTTP 401, wholesale false, 0/0 tokens, $0, 0 retries. Unique: the only unsettled Product run in company-test and the only run of experiment-nf-live-1 (1 invocation, error, reserved 06:11:30.522Z, terminal ~06:11:31.72Z). Cause: deployed with --byok-alias default (no Unified Billing fallback).",
+  "result": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "kind": "think",
+      "ledgers": {
+        "experiment": {
+          "ok": true,
+          "applied": true,
+          "record": {
+            "at": 1796886442164,
+            "by": "operator",
+            "reason": "Gateway log shows the single invocation was rejected before the provider (auth_failed 401, 0 tokens, $0). Owner-approved $0 reconciliation 2026-12-10.",
+            "evidence": "AI Gateway log 01M9F983SD9XHDT226WGFD2WF6 (request 01a25e94-0f29-74a2-b03f-15fde71cf42c, mira-test-gateway, 2026-12-10T06:11:31.245Z): openai/gpt-6-luna, role think, env company-test, worker mira-company-test, auth_failed HTTP 401, wholesale false, 0/0 tokens, $0, 0 retries. Unique: the only unsettled Product run in company-test and the only run of experiment-nf-live-1 (1 invocation, error, reserved 06:11:30.522Z, terminal ~06:11:31.72Z). Cause: deployed with --byok-alias default (no Unified Billing fallback).",
+            "costUsd": 0,
+            "previous": {
+              "spentUsd": 0.1,
+              "reservedUsd": 0.1,
+              "settled": true,
+              "unreconciled": true,
+              "uncertain": true,
+              "outcome": "error"
+            },
+            "next": {
+              "spentUsd": 0,
+              "settled": true,
+              "unreconciled": false,
+              "uncertain": false
+            }
+          }
+        },
+        "case": {
+          "ok": true,
+          "applied": true,
+          "record": {
+            "at": 1796886442231,
+            "by": "operator",
+            "reason": "Gateway log shows the single invocation was rejected before the provider (auth_failed 401, 0 tokens, $0). Owner-approved $0 reconciliation 2026-12-10.",
+            "evidence": "AI Gateway log 01M9F983SD9XHDT226WGFD2WF6 (request 01a25e94-0f29-74a2-b03f-15fde71cf42c, mira-test-gateway, 2026-12-10T06:11:31.245Z): openai/gpt-6-luna, role think, env company-test, worker mira-company-test, auth_failed HTTP 401, wholesale false, 0/0 tokens, $0, 0 retries. Unique: the only unsettled Product run in company-test and the only run of experiment-nf-live-1 (1 invocation, error, reserved 06:11:30.522Z, terminal ~06:11:31.72Z). Cause: deployed with --byok-alias default (no Unified Billing fallback).",
+            "costUsd": 0,
+            "previous": {
+              "spentUsd": 0.1,
+              "reservedUsd": 0.1,
+              "settled": true,
+              "unreconciled": true,
+              "uncertain": true,
+              "outcome": "error"
+            },
+            "next": {
+              "spentUsd": 0,
+              "settled": true,
+              "unreconciled": false,
+              "uncertain": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "after": {
+    "at": "2026-12-10T07:07:22.617Z",
+    "activity": {
+      "status": 200,
+      "body": {
+        "complete": true,
+        "cases": 2,
+        "active": [],
+        "problems": [],
+        "organizations": 1,
+        "persistedSchema": {
+          "organizationStore": 7
+        }
+      }
+    },
+    "experiment": {
+      "status": 200,
+      "body": {
+        "id": "experiment-nf-live-1",
+        "protectedCase": false,
+        "runs": [
+          {
+            "runId": "think-c8dd5943-f22c-40b1-9c62-9d4835739dd4",
+            "role": "think",
+            "label": "request:think-c8dd5943-f22c-40b1-9c62-9d4835739dd4",
+            "startedAt": 1796883090522,
+            "reservedUsd": 0.1,
+            "spentUsd": 0,
+            "settled": true,
+            "unreconciled": false,
+            "outcome": "error",
+            "note": "1 invocation(s) without established usage (error)",
+            "uncertain": false,
+            "reconciliations": [
+              {
+                "at": 1796886442164,
+                "by": "operator",
+                "reason": "Gateway log shows the single invocation was rejected before the provider (auth_failed 401, 0 tokens, $0). Owner-approved $0 reconciliation 2026-12-10.",
+                "evidence": "AI Gateway log 01M9F983SD9XHDT226WGFD2WF6 (request 01a25e94-0f29-74a2-b03f-15fde71cf42c, mira-test-gateway, 2026-12-10T06:11:31.245Z): openai/gpt-6-luna, role think, env company-test, worker mira-company-test, auth_failed HTTP 401, wholesale false, 0/0 tokens, $0, 0 retries. Unique: the only unsettled Product run in company-test and the only run of experiment-nf-live-1 (1 invocation, error, reserved 06:11:30.522Z, terminal ~06:11:31.72Z). Cause: deployed with --byok-alias default (no Unified Billing fallback).",
+                "costUsd": 0,
+                "previous": {
+                  "spentUsd": 0.1,
+                  "reservedUsd": 0.1,
+                  "settled": true,
+                  "unreconciled": true,
+                  "uncertain": true,
+                  "outcome": "error"
+                },
+                "next": {
+                  "spentUsd": 0,
+                  "settled": true,
+                  "unreconciled": false,
+                  "uncertain": false
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

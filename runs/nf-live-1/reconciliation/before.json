@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-10T07:07:19.924Z",
+  "activity": {
+    "status": 200,
+    "body": {
+      "complete": true,
+      "cases": 2,
+      "active": [
+        {
+          "orgId": "o-69ea39ff-11c7-4843-91d3-6445f5c5ced1",
+          "caseId": "case-588bf2c7-9745-434e-b5aa-6b4eb6fbecdc",
+          "runId": "think-c8dd5943-f22c-40b1-9c62-9d4835739dd4",
+          "role": "think",
+          "state": "unknown_spend"
+        }
+      ],
+      "problems": [],
+      "organizations": 1,
+      "persistedSchema": {
+        "organizationStore": 7
+      }
+    }
+  },
+  "experiment": {
+    "status": 200,
+    "body": {
+      "id": "experiment-nf-live-1",
+      "protectedCase": false,
+      "runs": [
+        {
+          "runId": "think-c8dd5943-f22c-40b1-9c62-9d4835739dd4",
+          "role": "think",
+          "label": "request:think-c8dd5943-f22c-40b1-9c62-9d4835739dd4",
+          "startedAt": 1796883090522,
+          "reservedUsd": 0.1,
+          "spentUsd": 0.1,
+          "settled": true,
+          "unreconciled": true,
+          "outcome": "error",
+          "note": "1 invocation(s) without established usage (error)",
+          "uncertain": true
+        }
+      ]
+    }
+  }
+}
