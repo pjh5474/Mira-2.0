@@ -51,13 +51,13 @@ Checked-in `wrangler.jsonc` still has neither the binding nor the variable. With
 | Worker: ≤2 per arm-B turn × 13 turns (smoke + 12 scored), +2 if the spare smoke runs | ≤28 | ≤$0.021 |
 | Operator probes (neutral) | ≤6 | ≤$0.0045 |
 | Alternative coverage: one per item, if all 18 omit `chunks_count` | ≤18 | ≤$0.0135 |
-| Exposure check: the unauthenticated REST search, plus one search per issued public hostname (budgeted as queries, see below) | ≤3 | ≤$0.00225 |
-| **Queries total** | **≤55** | **≤$0.041** |
+| Exposure check: a dedicated authenticated control (only if no probe or verification search returned approved text), the unauthenticated REST search, one search per issued public hostname (budgeted as queries, see below) | ≤4 | ≤$0.003 |
+| **Queries total** | **≤56** | **≤$0.042** |
 | Ingestion: 18 files, about 60K tokens, once (trigram leaves the token count unchanged) | | ≤$0.05 |
 | Storage: a few MB for under a day | | <$0.001 |
-| **Worst case** | | **≤$0.092, inside the $0.10 ceiling** |
+| **Worst case** | | **≤$0.093, inside the $0.10 ceiling** |
 
-AI Search billing began on 2026-12-01. Each month includes 1,000 semantic, vector and hybrid queries, 5M ingestion tokens and 10 GB-month of storage, so this usage is $0 if the account has not used them up; the owner checks Billable Usage before Gate 2. The pricing page does not say whether a request refused for missing credentials counts as a query. Each exposure request is therefore counted against the allowance as if it were billed. The authenticated and unauthenticated item lists are not queries. `index.mjs` refuses a 7th probe or a 19th verification query. The Worker books at most 2 searches per turn. The $0.10 ceiling is operational, not enforced by Mira.
+AI Search billing began on 2026-12-01. Each month includes 1,000 semantic, vector and hybrid queries, 5M ingestion tokens and 10 GB-month of storage, so this usage is $0 if the account has not used them up; the owner checks Billable Usage before Gate 2. The pricing page does not say whether a request refused for missing credentials counts as a query. The live calibration shows the API gateway refuses such a request before any resource lookup, so it probably never reaches AI Search. This is not documented, so each exposure request is counted against the allowance as if it were billed. The authenticated and unauthenticated item lists are not queries. `index.mjs` refuses a 7th probe or a 19th verification query. The Worker books at most 2 searches per turn. The $0.10 ceiling is operational, not enforced by Mira.
 
 The run stops and reports if:
 
@@ -110,24 +110,26 @@ The surfaces:
 
 | Surface | Request | Denied only if |
 | --- | --- | --- |
-| REST search | The exact request of a probe that returned approved content with a token (the positive control), sent without a token | HTTP 400, 401 or 403 with a Cloudflare authentication error (9106, 9109, 10000, 10001) and no results |
+| REST search | The exact request of an authenticated search that returned approved text (the positive control), sent without a token | No results, and exactly one of the known authentication refusals: 401 with 10000 (documented for AI Search), or 400 with 9106 (observed live, see below) |
 | REST item list (keys carry version IDs and digests) | `GET …/items` without a token; the authenticated list is the control | Same rule |
 | Instance public endpoint and its default domain | `POST https://<public_endpoint_id>.search.ai.cloudflare.com/search`, only if Cloudflare issued an identifier | 404 with 60003, 60004 or 60018, or 401 with 60008 (documented disabled responses) |
 | Namespace public endpoint | `POST https://ns-<id>.search.ai.cloudflare.com/search`, only if issued | Same rule |
 
+- **Refusal calibration (free, read-only, 2026-12-10).** Two GET requests without credentials went to the AI Search REST API: the namespace list, and the item list of the not-yet-created instance. Both returned HTTP 400 with 9106, "Missing X-Auth-Key, X-Auth-Email or Authorization headers", with no result. They created nothing and are not queries. That shape, plus the documented 401/10000, are the only accepted denials. Any other status or code is inconclusive. [Calibration](../../runs/kr-sol-1/calibration/unauthenticated-api.json)
+- **Positive control.** The control is the first probe that returned approved text. If there is none, the first verification search that returned its own key with text is used. If there is still none, one dedicated authenticated search on an approved item's title is run, counted as an exposure query. Without a control, the REST surfaces are inconclusive.
 - **When no hostname is probed.** Cloudflare generates a public hostname only the first time an endpoint is enabled, and never rotates it. If the authenticated read-back shows no identifier and the endpoint disabled, no default or public hostname exists to answer. The check records that surface as **not-issued** and does not probe an invented URL.
 - **Custom domains.** Any custom domain is treated as exposure.
 - **Never denial.** A malformed request, a missing instance, a wrong hostname (60002), a rate limit, a DNS or network failure, an empty 200, or a missing control is inconclusive.
 - **Verdict.** The verdict is **passed** only if every surface is denied or not-issued. **Exposed** stops the run for cleanup. **Unverified** means not passed. `receipt` produces no readiness file, and arm B refuses to run, without a passed verdict.
 - **Evidence.** The evidence keeps only statuses, error codes and whether content was present, never content.
 
-The classifiers are tested offline (`test:knowledge-eval`, 18 cases). The command was also run end to end against a stubbed Cloudflare in eight scenarios:
+The classifiers are tested offline (`test:knowledge-eval`, 18 cases). The command was also run end to end against a stubbed Cloudflare (`runs/kr-sol-1/exposure-stub.mjs`) in twelve scenarios:
 
 | Scenarios | Verdict |
 | --- | --- |
-| Private; issued but disabled | passed |
+| Private; instance or namespace hostname issued but disabled; control from a verification search; dedicated control | passed |
 | Open REST search; open item list; open public hostname | exposed |
-| DNS failure; malformed request; no positive control | unverified |
+| DNS failure; malformed request; uncalibrated refusal (403/9109); no control obtainable | unverified |
 
 The receipt refused readiness on an unverified verdict.
 

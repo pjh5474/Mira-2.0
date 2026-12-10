@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { evaluationFlagProblems, knowledgeDeployConfig, knowledgeSearchProblems, knowledgeSearchValue, knowledgeStatusProblems, violations } from "./lib/mode-vars.mjs";
 import { classifyCalls, classifyTurn, replayMetadata } from "../runs/kr-sol-1/analyze.mjs";
-import { carriesContent, classifyPublic, classifyRest, exposureVerdict, issuedEndpoint, searchBody, settingsProblems } from "../runs/kr-sol-1/index.mjs";
+import { carriesContent, classifyPublic, classifyRest, exposureVerdict, issuedEndpoint, refusalShapes, searchBody, settingsProblems } from "../runs/kr-sol-1/index.mjs";
 import { knowledgeSearchStatus } from "../src/product/knowledge-search.ts";
 import { EXPERIMENT_CAPS_USD as RUNTIME_CAPS, envelopeCapReady, workspaceProfileReady } from "../src/runtime/think-accounting.ts";
 import { EXPERIMENT_CAPS_USD, evaluationCapProblems, modeVars, productConfigIssues } from "./lib/mode-vars.mjs";
@@ -106,8 +106,14 @@ test("Sol experiment cap: $5.00 only for product-think on company-test (TEST), o
 test("exposure: only an explicit authentication refusal with no content is denial; malformed, unknown or failed requests stay inconclusive", () => {
   const ok = { ok: true };
   const r = (status, json) => ({ status, json });
-  assert.equal(classifyRest(r(401, { success: false, errors: [{ code: 10000, message: "Authentication error" }] }), ok).class, "denied");
-  assert.equal(classifyRest(r(400, { success: false, errors: [{ code: 9106, message: "Missing X-Auth-Key" }] }), ok).class, "denied");
+  // The live calibration (2026-12-10) observed 400/9106 for credential-less requests; the AI Search docs document 401/10000.
+  const shapes = refusalShapes(JSON.parse(readFileSync(new URL("../runs/kr-sol-1/calibration/unauthenticated-api.json", import.meta.url), "utf8")));
+  assert.deepEqual(shapes, [{ status: 401, code: 10000 }, { status: 400, code: 9106 }, { status: 400, code: 9106 }]);
+  assert.equal(classifyRest(r(401, { success: false, errors: [{ code: 10000, message: "Authentication error" }] }), ok, shapes).class, "denied");
+  assert.equal(classifyRest(r(400, { success: false, errors: [{ code: 9106, message: "Missing X-Auth-Key, X-Auth-Email or Authorization headers" }] }), ok, shapes).class, "denied");
+  assert.equal(classifyRest(r(400, { success: false, errors: [{ code: 9106 }] }), ok).class, "inconclusive", "an uncalibrated shape is not denial");
+  assert.equal(classifyRest(r(403, { success: false, errors: [{ code: 10000 }] }), ok, shapes).class, "inconclusive", "status and code must both match");
+  assert.equal(classifyRest(r(400, { success: false, errors: [{ code: 9106 }, { code: 7001 }] }), ok, shapes).class, "inconclusive", "a mixed error list is not a clean refusal");
   // Content without credentials is exposure whatever the status says.
   assert.equal(classifyRest(r(200, { success: true, result: { chunks: [{ id: "c", text: "SOP text", item: { key: "k" } }] } }), ok).class, "exposed");
   assert.equal(classifyRest(r(200, { success: true, result: [{ key: "v-1-abc.pdf", status: "completed" }] }), ok).class, "exposed", "item metadata");
