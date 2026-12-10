@@ -2299,7 +2299,23 @@ await test("Continuous pilot preset: monthly envelope, owner cap, reuse across r
   assert.equal(freshEnvelopeRequired("product-pilot"), false); assert.equal(freshEnvelopeRequired("product-echo"), false);
   assert.equal(freshEnvelopeRequired("product-live"), true); assert.equal(freshEnvelopeRequired("product-think"), true);
   // ADR-84 specialist: off unless product-think names it; every other product preset disables it; evaluation flags only on company-test.
-  const { evaluationFlagProblems } = await import("./lib/mode-vars.mjs");
+  const { evaluationFlagProblems, experimentAdmissionProblems } = await import("./lib/mode-vars.mjs");
+  // F1 (residual): a fresh experiment id never bypasses unresolved accounting, and a new experiment needs its explicit authorization.
+  {
+    const v = { MIRA_THINK_EXPERIMENT_ID: "nf-live-2", MIRA_THINK_EXPERIMENT_CAP_USD: "0.30" };
+    const quiet = { active: [], unreconciled: [] }, owed = { active: [], unreconciled: ["experiment nf-live-1 / think 2fd9d4b3"] };
+    const ok = ["--experiment", "nf-live-2", "--cap-usd", "0.30", "--authorize-experiment", "nf-live-2@0.30"];
+    assert.deepEqual(experimentAdmissionProblems("product-think", v, ok, quiet), []);
+    const blocked = experimentAdmissionProblems("product-think", v, ok, owed);
+    assert.equal(blocked.length, 1); assert.match(blocked[0], /unreconciled usage[^]*nf-live-1/, "a fresh id with unresolved usage is refused");
+    assert.match(experimentAdmissionProblems("product-think", v, [...ok, "--continue-experiment"], owed)[0], /unreconciled/, "continuation too");
+    assert.match(experimentAdmissionProblems("product-live", v, ok, owed)[0], /unreconciled/);
+    for (const auth of [[], ["--authorize-experiment"], ["--authorize-experiment", "nf-live-2@3"], ["--authorize-experiment", "nf-live-3@0.30"]])
+      assert.equal(experimentAdmissionProblems("product-think", v, ["--experiment", "nf-live-2", ...auth], quiet).length, 1, JSON.stringify(auth));
+    assert.deepEqual(experimentAdmissionProblems("product-think", v, ["--continue-experiment"], quiet), [], "an existing cohort is governed by continuationProblems");
+    assert.deepEqual(experimentAdmissionProblems("product-echo", v, [], owed), [], "Echo restoration is never blocked");
+    assert.deepEqual(experimentAdmissionProblems("product-pilot", v, [], owed), [], "the pilot envelope keeps its own quiescence check");
+  }
   const th = { experimentId: "nf-live-1", capUsd: "0.30", byokAlias: "default" };
   assert.equal(modeVars("product-think", th).MIRA_THINK_SPECIALIST_ENABLED, "false");
   assert.equal(modeVars("product-think", { ...th, specialist: true }).MIRA_THINK_SPECIALIST_ENABLED, "true");

@@ -29,7 +29,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { accountingRuns, billingProblems, classifyTarget, continuationProblems, emergencyEcho, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
+import { accountingRuns, billingProblems, experimentAdmissionProblems, classifyTarget, continuationProblems, emergencyEcho, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
 const [cmd, ...flags] = process.argv.slice(2);
 const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
@@ -207,7 +207,10 @@ else if (cmd === "live") {
   if (timeline || workspace) {
     const current = await get("/api/studio/status");
     if (current.runtime !== "echo" || current.thinkEnabled !== false || current.paidExecution !== false) throw new Error("start the document experiment from verified echo");
-    if ((await activeRuns(current, state)).active.length) throw new Error("open accounting blocks document experiment activation");
+    const open = await activeRuns(current, state);
+    if (open.active.length) throw new Error("open accounting blocks document experiment activation");
+    // F1 (residual): a fresh document experiment id never bypasses unresolved accounting either.
+    if (open.unreconciled.length) throw new Error(`unreconciled usage must be reconciled before an experiment is activated: ${open.unreconciled.join("; ")}`);
     if ((await ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID}`, true)).runs.length) throw new Error("use a fresh document experiment id");
   } else if (productActive(state).active.length) throw new Error("open Product accounting blocks the mode change");
   const version = deploy(vars);
@@ -243,6 +246,8 @@ else if (cmd === "live") {
   if (LIVE_MODES.has(cmd) && current.modelCredentialsConfigured !== true) { console.error("the paid Writer's model credentials are not configured; nothing deployed"); process.exit(1); }
   const open = await activeRuns(current, state);
   if (open.active.length) { console.error(`open accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
+  const admission = experimentAdmissionProblems(cmd, vars, process.argv, open);
+  if (admission.length) { console.error(`experiment admission refused; nothing deployed:\n  ${admission.join("\n  ")}`); process.exit(1); }
   if (flags.includes("--continue-experiment")) {
     // Evaluation-only (company-test, product-think): a later arm of the same cohort, under the same experiment cap. Only a quiescent envelope.
     // F1: an existing cohort only, under its admitted model, cap and per-request reservation (the runtime reservation enforces the same).

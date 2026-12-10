@@ -25,6 +25,23 @@ export const PILOT_ENVELOPE = /^pilot-\d{4}-(0[1-9]|1[0-2])$/;
 export const PILOT_CAP_MAX_USD = 200;
 /** Experiment presets need an envelope id that has never been used; a pilot envelope is deliberately reused across release deploys. */
 export const freshEnvelopeRequired = (mode) => mode !== "product-echo" && mode !== "product-pilot";
+/**
+ * F1 (residual): admission of an experiment envelope (product-think, product-live). `open` is the environment's unsettled-run check
+ * (mode.mjs activeRuns: every case ledger, the deployed experiment and Product activity). Unreconciled usage anywhere refuses activation, so
+ * a replacement experiment id never bypasses unresolved accounting. A NEW experiment (not --continue-experiment) also needs the owner's
+ * explicit authorization naming that experiment and its budget: --authorize-experiment <id>@<capUsd>, equal to --experiment and --cap-usd.
+ */
+export function experimentAdmissionProblems(cmd, vars, argv, open) {
+  if (!freshEnvelopeRequired(cmd)) return [];
+  const out = [];
+  if (open.unreconciled.length) out.push(`unreconciled usage must be reconciled before an experiment is activated: ${open.unreconciled.join("; ")}`);
+  if (!argv.includes("--continue-experiment")) {
+    const k = argv.indexOf("--authorize-experiment"), given = k >= 0 ? argv[k + 1] ?? "" : undefined;
+    const want = `${vars.MIRA_THINK_EXPERIMENT_ID}@${vars.MIRA_THINK_EXPERIMENT_CAP_USD}`;
+    if (given !== want) out.push(`a new experiment needs the owner's explicit authorization of it and its budget: --authorize-experiment ${want}${given === undefined ? "" : ` (given ${given || "nothing"})`}`);
+  }
+  return out;
+}
 /** Evaluation-only flags (--specialist, --continue-experiment): product-think on company-test only, never Production or company-dev. */
 export function evaluationFlagProblems(t, cmd, flags) {
   const used = ["--specialist", "--continue-experiment"].filter((f) => flags.includes(f));
