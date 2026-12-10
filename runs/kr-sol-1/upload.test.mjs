@@ -166,3 +166,11 @@ test("dashboard reconciliation: every approved item once, digest, size, complete
   assert.match(bad((l) => l, { local: { ...local, K07: { ...local.K07, sha256: "0".repeat(64) } } }), /digest/);
   assert.equal(reconcileItems({ planned, recorded, live: live.slice(1), logsById, local }).items, null, "no list on a problem");
 });
+
+test("privacy: created_by and modified_by never reach a persisted read-back", async () => {
+  const { withoutPersonal } = await import("./common.mjs");
+  const cfg = { success: true, result: { id: "kr-sol-1", created_by: "a@b.example", modified_by: "a@b.example", keyword_tokenizer: "trigram", nested: [{ created_by: "x@y.example", k: 1 }] } };
+  const out = withoutPersonal(cfg);
+  assert.doesNotMatch(JSON.stringify(out), /@|created_by|modified_by/);
+  assert.equal(out.result.keyword_tokenizer, "trigram"); assert.equal(out.result.nested[0].k, 1);
+});

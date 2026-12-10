@@ -80,12 +80,22 @@ export async function deploymentSnapshot(label, mode, knowledgeSearch) {
 /** Cloudflare REST for the dedicated AI Search namespace (token: %USERPROFILE%\.mira\company-test\eval-api-token, AI Search Edit and Run). */
 export const ACCOUNT = target.account;
 export const API = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}`;
+/**
+ * Privacy (owner approval 2026-12-10): AI Search settings carry created_by and modified_by, the account's email address. They are removed
+ * from every Cloudflare response before anything can read or persist it, so no evidence file holds them.
+ */
+export const PERSONAL_FIELDS = new Set(["created_by", "modified_by"]);
+export function withoutPersonal(v) {
+  if (Array.isArray(v)) return v.map(withoutPersonal);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => !PERSONAL_FIELDS.has(k)).map(([k, x]) => [k, withoutPersonal(x)]));
+  return v;
+}
 export async function cloudflare(method, path, body, headers = {}) {
   const token = readFileSync(join(homedir(), ".mira", "company-test", "eval-api-token"), "utf8").trim();
   const t0 = performance.now();
   const r = await fetch(API + path, { method, headers: { authorization: `Bearer ${token}`, ...headers }, body, signal: AbortSignal.timeout(60_000) });
   const text = await r.text();
-  let json = null; try { json = JSON.parse(text); } catch { /* not JSON */ }
+  let json = null; try { json = withoutPersonal(JSON.parse(text)); } catch { /* not JSON */ }
   return { status: r.status, ok: r.status >= 200 && r.status < 300, json, ms: Math.round(performance.now() - t0), ...(json ? {} : { text: text.slice(0, 300) }) };
 }
 export const errorsOf = (r) => JSON.stringify(r.json?.errors ?? r.text ?? r.status).slice(0, 400);

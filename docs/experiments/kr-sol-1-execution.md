@@ -231,6 +231,31 @@ The service's `checksum` is undocumented and is not a content hash, so it is rec
 
 This is recorded as an [operational limitation](../limitations.md#knowledge-rag-ingestion-latency-observed-in-kr-sol-1-gate-2-2026-12-10-company-test).
 
+### Privacy remediation (owner approval 2026-12-10)
+
+The AI Search settings read-back carries `created_by` and `modified_by`, which hold the account's email address. It was persisted in `index/created.json`, `index/receipt.json` and `index/readback-pre-smoke.json`.
+
+- **Redaction.** The value was replaced with `<redacted>` in those three files. Nothing else changed: no other line differs between any old and new commit, and messages, authors and dates are the same.
+- **History.** Only the local, unpushed commits from `145cfeb` onwards were rewritten. The parent `72c6082` and candidate `8db32d4` are unchanged.
+- **Tooling.** `cloudflare()` in `runs/kr-sol-1/common.mjs` now removes both fields from every response, so no later read-back can persist them.
+- **Checks after the rewrite.**
+  - `candidateProblems()` returns none.
+  - The sanitized receipt reproduces `index/readiness.json` exactly (READY).
+  - No `kr-sol-1` file in the rewritten commits contains the address.
+  - No email addresses, names, local paths, IP addresses, phone numbers or token values remain in `runs/kr-sol-1`.
+- **Outside this remediation.** `runs/knowledge-retrieval/2026-12-10/ai-search/search-record.json` holds the same fields and address. It was added in `e619df9`, which is already on `origin/develop`, so it is left unchanged. Remote history is not rewritten.
+
+Old and new evidence commits (full hashes):
+
+| Old | New |
+| --- | --- |
+| `145cfeb75adcb52c6578470e40d06f390f67e318` | `2ad6bc3cec0cf60507c49fd5976d090bbcaeec3e` |
+| `6dd98606221874c14c263b9427a9c320233263e6` | `f276d96901df7256d6819a5113ac3438b7bddb02` |
+| `7818c86f65ddb3d00dd0145af92a0ba27710740e` | `c7ee1746fcaee7c730cbc9e2006d69e8524c5870` |
+| `048ab4bd15ebc84585f54508c2da51458a755e0a` | `60b43cc1239354833516b5604cff63aa36f6c3bc` |
+| `e47ffb30d23e324a56e56a4c427396aef9d047c6` | `b5d3f8f4154eeda8de60e8071fbfc2a771ebd2da` |
+| `6fdb65a30e8b1ba974f097bf96d62e00ceafc6b5` | `42036027872abf5728975c4420ee2ab2fe31713c` |
+
 ### Gate 3: deployments and paid Sol turns (cohort cap $5.00, conversation $4.00, reservation $2.00)
 
 Before each deploy, run the same command with `--dry-run` in place of `--confirm`.
