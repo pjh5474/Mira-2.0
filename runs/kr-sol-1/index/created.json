@@ -1,0 +1,69 @@
+{
+  "at": "2026-12-10T10:34:31.014Z",
+  "namespace": "mira-eval-kr-sol-1",
+  "instance": "kr-sol-1",
+  "namespaceCreate": 201,
+  "instanceCreate": 201,
+  "instanceConfig": {
+    "id": "kr-sol-1",
+    "engine_version": 3,
+    "enable": true,
+    "type": null,
+    "source": null,
+    "source_params": null,
+    "ai_gateway_id": "default",
+    "token_id": null,
+    "cache": false,
+    "cache_threshold": "close_enough",
+    "cache_ttl": 172800,
+    "summarization": false,
+    "rewrite_query": false,
+    "reranking": false,
+    "index_method": {
+      "vector": true,
+      "keyword": true
+    },
+    "hybrid_search_enabled": true,
+    "fusion_method": "rrf",
+    "indexing_options": {
+      "keyword_tokenizer": "trigram",
+      "use_ocr": false,
+      "file_summary": false
+    },
+    "retrieval_options": {
+      "keyword_match_mode": "and"
+    },
+    "summarization_model": "",
+    "embedding_model": "@cf/qwen/qwen3-embedding-0.6b",
+    "rewrite_model": "",
+    "ai_search_model": "",
+    "reranking_model": "",
+    "system_prompt_ai_search": null,
+    "system_prompt_index_summarization": null,
+    "system_prompt_rewrite_query": null,
+    "chunk": true,
+    "chunk_size": 1024,
+    "chunk_overlap": 10,
+    "score_threshold": 0.4,
+    "max_num_results": 20,
+    "public_endpoint_id": null,
+    "public_endpoint_params": {
+      "enabled": false,
+      "default_domain_enabled": true,
+      "custom_domains": null
+    },
+    "paused": false,
+    "status": "waiting",
+    "metadata": null,
+    "custom_metadata": null,
+    "sync_interval": 86400,
+    "created_at": "2026-12-10T10:34:38.000Z",
+    "created_by": "<redacted>",
+    "modified_at": "2026-12-10T10:34:38.000Z",
+    "modified_by": "<redacted>",
+    "last_activity": null,
+    "namespace": "mira-eval-kr-sol-1",
+    "search_for_agents": null
+  },
+  "settingsProblems": []
+}

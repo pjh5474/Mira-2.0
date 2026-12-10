@@ -1,0 +1,196 @@
+{
+  "note": "Observation only (no further sync) of the one permitted K02 retry after upload stopped on a stale poll",
+  "polls": [
+    {
+      "at": "2026-12-10T10:43:34.100Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:43:44.508Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:43:54.766Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:44:05.292Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:44:15.688Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:44:26.091Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:44:36.470Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:44:46.763Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:44:57.375Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:45:08.349Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:45:19.069Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:45:29.651Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:45:40.161Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:45:50.768Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:46:01.068Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:46:11.489Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:46:22.246Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:46:32.691Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:46:43.089Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:46:53.595Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:47:03.878Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:47:14.523Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:47:25.318Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:47:35.632Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:47:46.064Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:47:56.349Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:48:06.776Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:48:17.202Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:48:27.527Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:48:37.910Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:48:48.353Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:48:58.703Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:49:08.982Z",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "at": "2026-12-10T10:49:19.446Z",
+      "status": "completed",
+      "chunks_count": 1
+    }
+  ],
+  "final": {
+    "status": "completed",
+    "error": null,
+    "chunks_count": 1
+  },
+  "logs": [
+    {
+      "action": "reindexed",
+      "errorType": null,
+      "message": "File reindexed successfully",
+      "chunkCount": 1,
+      "timestamp": "2026-12-10T10:49:03.992Z"
+    },
+    {
+      "action": "error",
+      "errorType": "vectorize_rate_limited",
+      "message": "Vectorize rate limit exceeded",
+      "chunkCount": null,
+      "timestamp": "2026-12-10T10:42:52.627Z"
+    }
+  ]
+}

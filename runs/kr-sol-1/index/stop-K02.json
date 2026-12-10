@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-10T10:43:15.768Z",
+  "k02": {
+    "status": "running",
+    "error": null,
+    "chunks_count": 1,
+    "next_action": null
+  },
+  "k02Logs": [
+    {
+      "action": "error",
+      "errorType": "vectorize_rate_limited",
+      "message": "Vectorize rate limit exceeded",
+      "timestamp": "2026-12-10T10:42:52.627Z"
+    }
+  ],
+  "stats": {
+    "last_activity": "2026-12-10T10:43:04.000Z",
+    "file_embed_errors": {},
+    "queued": 0,
+    "running": 1,
+    "completed": 1,
+    "error": 0,
+    "skipped": 0,
+    "outdated": 0,
+    "engine": {
+      "vectorize": {
+        "vectorsCount": 3,
+        "dimensions": 1024
+      },
+      "r2": {
+        "payloadSizeBytes": 0,
+        "metadataSizeBytes": 0,
+        "objectCount": 0
+      }
+    }
+  },
+  "items": [
+    {
+      "key": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-2",
+      "status": "running",
+      "chunks_count": 1
+    },
+    {
+      "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-6",
+      "status": "completed",
+      "chunks_count": 3
+    }
+  ]
+}

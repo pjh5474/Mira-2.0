@@ -1,0 +1,41 @@
+{
+  "at": "2026-12-10T10:34:49.484Z",
+  "items": [
+    {
+      "id": "K01",
+      "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+      "uploadStatus": 200,
+      "itemId": "d5f9f33f83324f30af0856329e661cb0",
+      "status": "completed",
+      "chunks_count": 3,
+      "file_size": 137591
+    },
+    {
+      "id": "K02",
+      "key": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0.docx",
+      "uploadStatus": 200,
+      "itemId": "d09050ae45c24af4bbffe4803839388f",
+      "firstError": {
+        "status": "error",
+        "error": "vectorize_rate_limited",
+        "logs": [
+          {
+            "timestamp": "2026-12-10T10:42:52.627Z",
+            "action": "error",
+            "message": "Vectorize rate limit exceeded",
+            "fileKey": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0.docx",
+            "chunkCount": null,
+            "processingTimeMs": 100775,
+            "errorType": "vectorize_rate_limited",
+            "errorMessage": null
+          }
+        ]
+      },
+      "syncStatus": 200,
+      "syncError": null,
+      "status": "error",
+      "chunks_count": null,
+      "file_size": 2620
+    }
+  ]
+}
