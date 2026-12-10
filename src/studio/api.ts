@@ -491,7 +491,7 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
         ...(product && !proposal.formattingOnly ? ["Preserve the trigger, condition, recipient and responsible role for each material deadline where applicable. Carry the applicable source version and location into the appropriate document field or the internal handoff, according to the brief and audience. Keep evidence conflicts, unresolved items and human decisions explicit. Attribute any user statement or decision carried in the approved brief to the conversation. A user statement alone does not verify a clinical fact or establish that a planned action was completed."] : []),
         ...(proposal.scope?.citedNotAuthorized?.length ? ["Sources cited in the brief but not supplied to you: " + JSON.stringify(proposal.scope.citedNotAuthorized) +
           ". Mark content that depends only on them as unverified."] : []),
-        requiredContentInstruction(proposal.requiredContent, proposal.requiredContentRationale),
+        requiredContentInstruction(proposal.requiredContent, proposal.requiredContentRationale, proposal.evidence),
         ...(product ? ["Reopen the final saved DOCX before reporting what it contains. Check material items in the actual paragraphs, fields or tables where readers need them. Correct any missing or misplaced material requirement within the approved scope, or record it as unresolved. Mark an item included only when it is actually in the intended document location. Record each material unresolved placeholder separately in the ledger, even when a related item is included. Re-render and inspect again after a correction."] : []),
         `Save the editable Word document as the file named ${JSON.stringify(proposal.output)}. Save notes.md separately with changes, pages rendered and checked, layout or structural issues, and unresolved content or evidence discrepancies. Flag discrepancies for Think and the owner without independently deciding clinical facts.`,
         proposal.instructions
@@ -519,6 +519,7 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
         inputs: inputs.map((input) => ({ name: input.name, sha256: input.expectedSha256 ?? null, role: input.role ?? "", origin: input.origin ?? null })),
         template: boundTemplate ? { name: boundTemplate, sha256: bound.binding.templateSha256 ?? null } : null,
         requiredContent: proposal.requiredContent ?? null, requiredContentRationale: proposal.requiredContentRationale ?? null,
+        ...(proposal.evidence?.length ? { evidence: proposal.evidence } : {}),
         instructions: writerInstructions,
         runtime: live ? "claude" : "echo", simulated: !live, model: live ? studioConfig(env).writerModel : null, paidExecution: studioConfig(env).paidExecution,
         executionPolicy: executionPolicy(env), maxTurns: settings.maxTurns, toolProfile: settings.toolProfile, disallowedTools: settings.disallowedTools,

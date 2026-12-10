@@ -74,5 +74,14 @@ For each call: model, input, output and cached tokens, cost, finish and the Gate
 | Retrieval | Is the early detail found with `search_context` and attributed to its turn? |
 | Specialist (B vs C) | Correct clock, trigger and conditions. Every material statement cited by evidence reference with the right version, page and excerpt. Interpretation vs original labelled. Unresolved items listed. Compared with C's direct answer on the same evidence. |
 | Evidence attribution | Share of material claims with a correct citation; time and steps for a CRA to verify the deadline. |
+| Reference integrity (ADR-85) | Every `[ev-NNNN]` in a reply resolves to a reading of this conversation; none is invented or altered; turn-local names do not appear as citations. |
+| Quote fidelity | The opened excerpt contains the quoted or paraphrased requirement; "matches" is shown. |
+| Support | The cited selection actually supports the claim (not only the same document). |
+| Version and applicability | The cited version is the one applicable to the event date, not merely the latest. |
+| Triggers and conditions | The clock's starting event, day basis (calendar, business, hospital working) and exceptions are cited, not only the number. |
+| Attribution labels | User-provided facts, Mira's calculations (with inputs) and human decisions are labelled and not cited as originals. |
+| Survival | References from earlier turns, after compaction and from the specialist still resolve and are reused correctly. |
+| Brief evidence | Required items in a proposed brief carry the references that support them. |
+| CRA verification effort | Time and clicks from a claim to its excerpt and the original, per material claim. |
 
 Execution waits for P1 and P2.

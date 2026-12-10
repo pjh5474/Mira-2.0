@@ -5,6 +5,7 @@
 - Reader (original PDF, DOCX, XLSX for Think): Core Cloudflare runtime verified (SIM-DAL recovery); used by product conversations with an organization re-check (independently verified).
 - Agent-driven knowledge discovery (Project documents and Company Knowledge): Product (branch `slice-2`, [ADR-70](../decisions/adr-070-slice-2-agent-driven-knowledge-discovery-and-product-think.md)). [Independent review](../reviews/2026-12-05-adr-70-independent-review.md) of `ada6648`: CONDITIONAL PASS; the two material findings (P1 confidentiality across Think and Writer, P2 repeated openings) were corrected in `74e5465`, and the [closure verification](../reviews/2026-12-05-adr-70-closure-verification.md) closed P1 and both original P2 cases. A residual (retry after a failed staging record) is corrected with developer verification only and must be independently closed before operational use with blinded material. No real model has run it yet (the synthetic Think and Writer evaluation is separately authorized). Not deployed.
 - Product-specific Think instructions: Product (branch `slice-2`, ADR-70), same verification status. Studio keeps its own prompt.
+- Evidence references and claim-level citations (G3–G5): Product, local `develop`, offline only ([ADR-85](../decisions/adr-085-persistent-evidence-references-and-citations.md)). Not deployed; no real model has cited yet.
 
 **Decisions.** [ADR-51](../decisions/adr-051-unified-capability-direction-think-as-clinical-and-project.md) (Think as project intelligence), [ADR-46](../decisions/adr-046-configurable-primary-agent-model.md) (GPT-6-Luna default), [ADR-29](../decisions/adr-029-prebuilt-document-reader-on-the-existing-container-binding.md) and [ADR-44](../decisions/adr-044-one-execution-boundary-in-the-reader.md) (Reader), [ADR-58](../decisions/adr-058-product-foundation-approval-and-slice-1-design-owner.md) §4–§5 (scope integrity, revocation, lifecycle), [ADR-66](../decisions/adr-066-final-pf-03-result-boundary-corrections-2026-12-05.md) and [ADR-67](../decisions/adr-067-complete-the-pf-03-simplification-2026-12-05.md) (result boundary), [ADR-69](../decisions/adr-069-slice-2-increment-2-formal-review-requests-and-queues-and.md) decision 1 (direction), [ADR-70](../decisions/adr-070-slice-2-agent-driven-knowledge-discovery-and-product-think.md) (discovery as built).
 
@@ -52,6 +53,16 @@ Each Product conversation retains its own native Think session through its stabl
 
 CRA scenarios (scripted-model runtime tests, `scripts/think-rt/product-discovery.test.mjs`): (A) "prepare the follow-up letter for visit 2" with nothing selected: search, open the visit notes, SOP and company template, read, propose with those three files; (B) "what should I prepare for the next visit?": the user's selected Monitoring Plan plus the notes Mira found, a reply, no Writer run; (C) the same conversation turns to "is this a protocol deviation? prepare the report": Mira finds the protocol, the deviation SOP and the deviation form, proposes with four files (not the Monitoring Plan); a version opened after the brief was saved leaves it unchanged. These tests script the model's choices; they verify the mechanics, not the agent's judgement.
 
+### Evidence references and citations (as built, ADR-85, offline)
+
+- Every original selection that Think or the specialist reads gets a conversation-unique reference `ev-NNNN`, recorded on its `think_reader` row with the version, digest, selection, location, limitations and a digest of the returned text.
+- Think is told to cite claim by claim (`[ev-0007]`) and to label user-provided facts, its own calculations and human decisions.
+- Each turn's reply carries resolved citations. A reference that does not resolve (invented, from another conversation, or a turn-local `source-XX-part-NN.txt`) is shown as unavailable, never resolved to something else.
+- Opening a citation re-reads the exact pinned version through the Reader under live authorization (`GET …/conversations/<c>/evidence/<ref>`). It costs no model call and no turn allowance, and is audited as `document.evidence_excerpt`. The panel says whether the new extraction matches what was read; a current version is never substituted.
+- An approved brief keeps the references of its required items (`requiredContent[].evidence`) as version-pinned identities through execution and review. The formal document stays clean.
+
+Screenshots (local preview, labelled simulation): [reply with citation chips](evidence-citations/citations-1-reply.png), [expanded excerpt](evidence-citations/citations-2-excerpt.png), [extraction differs](evidence-citations/citations-3-differs.png), [unavailable references](evidence-citations/citations-4-unavailable.png).
+
 ## How it works
 
 - API: `conversation()` in `src/product/api.ts` (ask, ask-status, production, runs abort, delete, view) and the `deliver` fence: access is checked again immediately before any response leaves the Worker.
@@ -67,6 +78,7 @@ CRA scenarios (scripted-model runtime tests, `scripts/think-rt/product-discovery
 | `#/p/<p>/monitoring` (`monitoringTab`) | "내 대화 (나만 볼 수 있음)" list with "잠김" pill and reason; lock explanation | `GET /orgs/<org>/projects/<p>/conversations` | `assistant.use` (others see "이 역할은 Assistant를 사용할 수 없습니다.") |
 | | "새 대화": title, optional project document checkboxes (drafts excluded) and Company Knowledge checkboxes ("Mira가 ... 필요한 문서를 찾아 읽습니다 ... (선택 사항)"), "대화 시작" (works with nothing selected) | `POST /orgs/<org>/projects/<p>/conversations` `{title, versionIds}` (0–60) → navigates to `#/c/<id>` | `assistant.use` |
 | `#/c/<c>` (`conversationView`) | header "비공개 대화"; "연결된 문서 N개 (최대 60개)" (`sourcesCard`): title, file name, 프로젝트 / 회사 지식, `v<seq>`, "내가 선택" or "Mira가 찾음", with the note that connected is not read; usage line; turn cards (time, state, request, reply, "연 문서" / "읽은 문서", notice) | `GET /orgs/<org>/conversations/<c>` (`sources[]`: `versionId, name, title, version, domain, origin, addedAt`; `turns[].activity`, `turns[].sources[].consulted`) | owner only |
+| | reply citations (`CitedAnswer`, `citations.tsx`): numbered chips, unresolved chips dashed with `?`; "근거 N개 · 확인할 수 없는 표시 M개" list with name, `v<seq>`, location, "Mira가 읽음" / "절차 전문가가 읽음"; expand: excerpt, "읽을 때의 제한", match or differs notice, "원본 열기 (vN)" with "원본 파일은 해당 위치로 바로 이동하지 않습니다" | `turns[].citations`; `GET /orgs/<org>/conversations/<c>/evidence/<ref>` | owner |
 | | message box and "보내기" | `POST /orgs/<org>/conversations/<c>/ask` `{text, key}` | owner |
 | | "대화 삭제" (confirmation dialog) | `DELETE /orgs/<org>/conversations/<c>` | owner |
 | | proposal cards (see [Document production](document-production.md#frontend-integration)) | | owner |
@@ -77,7 +89,7 @@ CRA scenarios (scripted-model runtime tests, `scripts/think-rt/product-discovery
 
 ## Usage
 
-Deployed product: open a project › Monitoring, start a conversation (selecting documents is optional) and ask for the work; Mira finds and opens what it needs. Local preview: as **CRA**, open "2차 방문 후속 서한 (문서 선택 없이 시작)": its three sources were connected through the real discovery path and show "Mira가 찾음" with versions; its single turn is a **labelled simulation** (no model ran). New conversations can be started with or without documents, but Think is stubbed, so messages get no real replies.
+Deployed product: open a project › Monitoring, start a conversation (selecting documents is optional) and ask for the work; Mira finds and opens what it needs. Local preview: as **CRA**, open "2차 방문 후속 서한 (문서 선택 없이 시작)": its three sources were connected through the real discovery path and show "Mira가 찾음" with versions; its single turn is a **labelled simulation** (no model ran). New conversations can be started with or without documents, but Think is stubbed, so messages get no real replies. "[시뮬레이션] 동의서 버전 일탈 보고 기한 (근거 표시)" shows citations: two simulated replies cite references recorded by the real module over two synthetic DOCX originals; the excerpt is re-read by a labelled stand-in (the Product DOCX text view, not the Reader container), and one record is deliberately altered to show "differs" and two references to show "unavailable".
 
 ## Requirements for a redesign
 

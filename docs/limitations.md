@@ -410,3 +410,13 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **Audit-retry residual not independently closed.** A failed staging record now forces a retry to stage and record again (corrected after `f646a2a`, developer verified); its independent closure is required before operational use with blinded clinical material.
 - **A user cannot add a document to a running conversation directly.** They ask Mira, which opens it.
 - **Draft sharing is conservatively restricted (ADR-70 P1).** A draft keeps the site and blinding restrictions of every source connected when its brief was saved, not only the Writer files. A conversation that opened another site's document yields drafts that cannot be shared; one that opened a blinded document yields blinded drafts. Draft sharing is outside the private synthetic evaluation unless its sharing contract is independently verified.
+
+## Evidence references and citations (2026-12-10; local `develop`, offline only, ADR-85)
+
+- **No real model has cited yet.** Claim-level citation quality is instruction-level: support, quote fidelity, attribution and the (user-provided), (calculation) and (decision by <role>) labels are unproven until the live evaluation.
+- **Excerpt latency is unmeasured.** Each opened citation re-reads the original in a one-shot Reader container, with no cache. Container start-up may take seconds. Measure in a real container before adding caching. The local preview uses the Product DOCX text view as a labelled stand-in Reader.
+- **Earlier replies are not upgraded.** References exist only for readings after this change. Turn-local `source-XX-part-NN.txt` names in earlier or later replies show as unavailable.
+- **Location is the Reader's string.** "Page 4" or "Body blocks 3–end" is shown as recorded, in English. Opening the original does not jump to the location.
+- **A changed Reader can disagree with history.** If the Reader's output for the same selection changes, the panel says the new extraction differs and shows the new text. The historical text is not stored, only its digest.
+- **Attribution is labels only (G6).** No separate structure for interpretation, calculation, user statements or human decisions.
+- **A brief's evidence must be among its files.** A required item cannot cite a document the Writer will not receive.

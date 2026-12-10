@@ -7,11 +7,12 @@ import type { ConversationSource, ConversationTurn, ConversationView, Proposal }
 import { TERMS, dateTime, productionState, sourceDomain, sourceOrigin, turnStatus, usageText } from "@/lib/presentation";
 import { StatusBadge, TechnicalDetail } from "@/components/status";
 import { ProductionCard } from "./production-card";
+import { CitedAnswer } from "./citations";
 
 const opened = (t: ConversationTurn) => [...new Set((t.activity ?? []).filter((a) => a.tool === "openDocument" && a.ok && a.detail).map((a) => a.detail!))];
 const read = (t: ConversationTurn) => (t.sources ?? []).filter((s) => s.consulted).map((s) => s.name);
 
-function Turn({ t }: { t: ConversationTurn }) {
+function Turn({ t, conversationId, versions }: { t: ConversationTurn; conversationId: string; versions: ConversationSource[] }) {
   const st = turnStatus(t.state);
   const o = opened(t), r = read(t);
   return (
@@ -26,7 +27,7 @@ function Turn({ t }: { t: ConversationTurn }) {
           <span className="text-xs font-semibold text-primary">Mira</span>
           {t.state !== "answered" ? <StatusBadge value={st} icon={t.state === "in_progress" ? "spinner" : undefined} /> : null}
         </div>
-        {t.reply ? <div className="whitespace-pre-wrap text-(length:--text-document) leading-relaxed">{t.reply}</div> : null}
+        {t.reply ? <CitedAnswer text={t.reply} citations={t.citations ?? []} turnId={t.runId} conversationId={conversationId} versions={versions} /> : null}
         {t.replyTruncated ? <p className="text-xs text-muted-foreground">답변의 일부만 표시됩니다.</p> : null}
         {t.notice && t.state !== "answered" ? <p className="text-muted-foreground">{t.notice}</p> : null}
         {o.length || r.length ? (
@@ -51,7 +52,7 @@ export function Thread({ v }: { v: ConversationView }) {
   const cards = (ps: Proposal[]) => ps.map((p) => <ProductionCard key={p.proposalId ?? p.runId} p={p} conversationId={v.conversation.id} sources={v.sources} />);
   return (
     <div className="space-y-6">
-      {v.turns.map((t) => <Fragment key={t.runId}><Turn t={t} />{cards(byTurn.get(t.runId) ?? [])}</Fragment>)}
+      {v.turns.map((t) => <Fragment key={t.runId}><Turn t={t} conversationId={v.conversation.id} versions={v.sources} />{cards(byTurn.get(t.runId) ?? [])}</Fragment>)}
       {cards(orphans)}
     </div>
   );

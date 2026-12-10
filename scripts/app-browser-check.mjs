@@ -1270,6 +1270,43 @@ try {
   check("untrusted text is shown literally, never as markup", await js_(`(() => { const p = document.querySelector('[data-testid="untrusted"]'); return p.textContent.includes("<script>alert(2)</script>") && !p.querySelector("img,script,a"); })()`));
   await collect();
 
+  // G3/G4: claim-level citations (the citation fixture: real evidence records and excerpt route, simulated turns and excerpt reader).
+  await viewport(1280, 1000);
+  await go(BASE + "/preview/as/cra%40preview.test", 1200);
+  await go(conv("근거 표시"), 2000);
+  await until(`document.querySelectorAll('section[aria-label="이 답변의 근거"]').length === 2`);
+  const chips = await js_(`[...document.querySelectorAll("main button[aria-describedby^='cite-']")].map((b) => b.textContent)`);
+  check("citations: the reply's references are numbered chips, unresolved ones marked with ?", JSON.stringify(chips) === JSON.stringify(["1", "2", "3", "4?", "5?", "1", "2"]), JSON.stringify(chips));
+  check("citations: each reply lists its sources with document, version and location; unavailable ones are counted separately",
+    await until(`${has("근거 3개")} && ${has("확인할 수 없는 표시 2개")} && ${has("syn-101-protocol-v3-section-10.docx")} && ${has("v1 · Body blocks 3–4 · Mira가 읽음")} && ${has("절차 전문가가 읽음")}`));
+  check("citations: a reference read in an earlier turn is resolved to the same selection and marked as such", await js_(has("이전 답변에서 읽음")));
+  check("citations: no run, grant or storage identifier is shown", !/preview-cited|think-|grant|org\/o-|ev-\d{4}/.test(await text()));
+  const scrollTo = (t, block = "start") => js_(`[...document.querySelectorAll("main p, main div, main section")].find((e) => e.textContent.startsWith(${JSON.stringify(t)}))?.scrollIntoView({ block: ${JSON.stringify(block)} })`);
+  await scrollTo("[로컬 미리보기 시뮬레이션: 모델이");
+  await sleep(300);
+  await shot("citations-1-reply");
+  await js_(`[...document.querySelectorAll("main button[aria-describedby^='cite-']")][1].click()`);
+  check("citations: a chip opens its entry and the excerpt is re-read from the pinned original and matches the recorded reading",
+    await until(`${has("6.2 An important deviation")} && ${has("Mira가 인용할 때 읽은 내용과 일치합니다")}`));
+  check("citations: the original opens through the authorized content route of that exact version, with no claim of jumping to the location",
+    await js_(`(() => { const a = [...document.querySelectorAll("main a")].find((x) => x.textContent.startsWith("원본 열기")); return !!a && /\\/versions\\/v-[0-9a-f-]+\\/content$/.test(a.getAttribute("href")); })()`) &&
+    await js_(has("해당 위치로 바로 이동하지 않습니다")));
+  await shot("citations-2-excerpt");
+  const evidenceCalls = requests.filter((r) => r.url.includes("/evidence/"));
+  check("citations: the excerpt is fetched only when opened, once, with GET", evidenceCalls.length === 1 && evidenceCalls[0].method === "GET", JSON.stringify(evidenceCalls.map((r) => r.url.split("/").pop())));
+  await js_(`[...document.querySelectorAll("main button[aria-describedby^='cite-']")][5].click()`);
+  check("citations: a re-extraction that differs from the recorded reading is flagged, not presented as the cited text", await until(has("추출 결과가 인용 당시와 다릅니다")));
+  await scrollTo("[로컬 미리보기 시뮬레이션] 일탈 기록");
+  await sleep(300);
+  await shot("citations-3-differs");
+  await js_(`document.querySelector("main button[aria-describedby^='cite-']:nth-of-type(4)")?.scrollIntoView({ block: "center" })`);
+  check("citations: unknown and legacy references are shown as unavailable, never linked", await js_(`${has("이 대화의 읽기 기록에 없는 근거 표시입니다")} && ${has("이전 방식의 근거 표시입니다")}`));
+  await js_(`[...document.querySelectorAll('section[aria-label="이 답변의 근거"]')][0].scrollIntoView({ block: "end" })`);
+  await sleep(300);
+  await shot("citations-4-unavailable");
+  await viewport(1280, 860);
+  await collect();
+
   // An old /app-next bookmark opens the same screen under /app, query kept; a reload stays there.
   await go(BASE + "/app-next/reviews?from=bookmark");
   check("browser: an /app-next deep link lands on the same screen under /app with its query",

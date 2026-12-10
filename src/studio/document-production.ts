@@ -62,6 +62,8 @@ export type ProductionProposal = Omit<ProductionInput, "files"> & {
    * set, not from the Writer files. Part of the hashed content: approving the proposal approves this scope; later discovery cannot change it.
    */
   context?: { name: string; key: string; sha256: string }[];
+  /** G5: the exact identity of each evidence reference in requiredContent, resolved at save time. Hashed only when present. */
+  evidence?: import("./required-content").EvidenceIdentity[];
   sha256: string;
 };
 

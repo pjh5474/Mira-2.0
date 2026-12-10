@@ -23,6 +23,7 @@ import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readP
 import { OPEN_TEXT_LIMIT, stageWorkspaceSource, stageWorkspaceSourcesChecked, workspaceCatalog, workspaceSnapshot, writeSourceCatalog, type WorkspaceSnapshot } from "../studio/think-sources";
 import { thinkModel } from "./think-model";
 import { ProcedureSpecialist, SPECIALIST_TABLE, consultProcedureTool, grantRefusal, specialistResult, type GrantDocument, type GrantRow, type SpecialistInput, type SpecialistRead } from "./procedure-specialist";
+import { citable, evidenceRecord, migrateEvidenceColumns, recordEvidence, replyCitations, type EvidenceSelection } from "./evidence-reference";
 import { HISTORY_INPUT_SHARE, NATIVE_CONTEXT_TABLES, messageText, productContextBlocks, productContextTools, productHistory, readWorkingMemory, recordWorkingMemory, searchConversation, type Admitted, type PendingCompaction } from "./native-context";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
 
@@ -67,6 +68,7 @@ const PRODUCT_INSTRUCTIONS = [
   "Clarification only prepares the task. Production and revision require a separate approval. Do not present a later message or proposal as altering, withdrawing or superseding a proposal that is already available for approval.",
   "Answer questions, prepare monitoring work and assess issues in the conversation; produce a document only when the user wants one. For a Word document, use proposeDocument with only the files this document needs (its template, the evidence the specialist must verify, the applicable procedure); the user reviews and approves the brief before anything runs. For an editable workbook, use buildWorkbook.",
   "Finish with a source-linked reply that names the documents and versions you used and what remains open. Leave steps for the final reply.",
+  "Cite claim by claim. Each original selection you or the specialist read returns an evidenceReference such as ev-0007; it identifies that exact version, location and text for the whole conversation, including later turns. Put it in square brackets directly after each material statement it supports, for example [ev-0007], and only for a statement that selection actually supports. Never invent or alter a reference. Mark a fact the user told you as (user-provided), your own arithmetic as (calculation) with its inputs, and a decision made by a person as (decision by <role>); these are not documentary evidence.",
   "Keep your working_memory current with set_context: the user's preferences and working methods, the current objective, material clarifications with their turn references, evidence references (document, version, location; not quotations) and open questions and decisions. Correct notes that become wrong. Your notes are not evidence, verification, approval or a human decision. To recover an earlier part of this conversation that is no longer shown, use search_context on conversation_search.",
   "Do not approve, sign, submit or send anything, and do not treat a prior answer or a draft as original evidence."
 ].join("\n");
@@ -422,6 +424,7 @@ export class ProjectAgent extends Think<Env> {
             "The user's original request is staged for the specialist as context; your brief, once the owner approves it, governs. " +
             "List what the document must contain in requiredContent, each with a basis: owner_reserved only for decisions the owner alone makes (signature, issuance, approval); " +
             "to_resolve_from_sources for any value you have not verified yourself, naming the staged sources the specialist should check; specified for a value you verified, with its citation in value or reason. " +
+            "Put the evidence references (ev-0007) that support an item in its evidence list; their documents must be in files. " +
             "Never mark an item owner_reserved because you could not inspect a source: the specialist can open every staged file. " +
             "A specified item needs its exact value; name in sources only files in files. If nothing specific is required, give an empty requiredContent with requiredContentRationale saying why (product conversations require one or the other).",
           inputSchema: ProductionInput,
@@ -492,11 +495,24 @@ export class ProjectAgent extends Think<Env> {
             } catch {
               return { error: "request_unavailable", detail: "The original request could not be stored with its digest. Nothing was saved." };
             }
+            // G5: required items may cite this conversation's evidence references. Each is resolved now to its exact identity, which the
+            // proposal (and so its digest and the approved contract) carries; a reference that does not resolve, or whose document the
+            // Writer is not given, refuses the brief so it is never approved with a pointer nobody can check.
+            const cited = [...new Set((authorized.requiredContent ?? []).flatMap((item) => item.evidence ?? []))];
+            const evidence = [];
+            for (const reference of cited) {
+              const record = evidenceRecord(this.#sql(), reference);
+              if (!record) return { error: "evidence_reference_unknown", detail: `Not saved. ${reference} is not an evidence reference of this conversation. Use only references returned by readDocument or the specialist.` };
+              if (!files.some((file) => file.sha256 === record.sha256 && file.name === record.documentName)) {
+                return { error: "evidence_not_given", detail: `Not saved. ${reference} cites ${record.documentName}, which the Writer is not given. Add it to files or remove the reference.` };
+              }
+              evidence.push({ reference, name: record.documentName, versionId: record.versionId, sha256: record.sha256, location: record.location });
+            }
             const designated = designatedFiles.map((file) => ({ name: file!.name, sha256: file!.sha256, role: file!.role }));
             // ADR-70 P1: a product brief records every source connected so far (selected and opened, this turn's catalog), so the draft keeps
             // their access restrictions even when the Writer receives fewer files.
             const context = product ? config.sources!.files.map((f) => ({ name: f.name, key: f.key, sha256: f.sha256 })) : undefined;
-            const saved = await ledger.proposeDocument(row.run_id, authorized, files, priorDraft, scope, { designated, request, binding: bound.binding, ...(context ? { context } : {}) });
+            const saved = await ledger.proposeDocument(row.run_id, authorized, files, priorDraft, scope, { designated, request, binding: bound.binding, ...(context ? { context } : {}), ...(evidence.length ? { evidence } : {}) });
             return "proposalId" in saved ? { ...saved, ...PENDING_PROPOSAL, inputScope } : saved;
           }
         });
@@ -541,9 +557,8 @@ export class ProjectAgent extends Think<Env> {
           const result = await this.#readForTurn(row, input, source, options.abortSignal);
           if ("error" in result) return result;
           const { reading, ordinal } = result;
-          const selected = input.page || input.block || input.table || input.range;
-          const ref = selected && reading.text.trim() && reading.text !== "No text layer content on this page."
-            ? `source-${input.source.slice(-2)}-part-${String(ordinal).padStart(2, "0")}.txt` : null;
+          // G4: a conversation-unique reference on the selection's own Reader record (evidence-reference.ts).
+          const ref = citable(input, reading) ? await recordEvidence(this.#sql(), { runId: row.run_id, ordinal, origin: "turn", source, selection: input as EvidenceSelection, reading }) : null;
           if (ref) excerpts.set(ref, { source, location: reading.location, text: reading.text, limitations: reading.limitations });
           return { name: source.name, sha256: source.sha256, reader: "mira-original-v1", ...reading, evidenceReference: ref };
         }
@@ -789,11 +804,10 @@ export class ProjectAgent extends Think<Env> {
     try {
       const result = await this.#readForTurn(row, input, document, undefined, undefined, () => this.#grantFor(grantId, childRunId).row);
       if ("error" in result) return result;
-      // The same evidence reference a readDocument reading of this selection would get.
-      const selected = input.page || input.block || input.table || input.range;
+      // G4: the same kind of conversation-unique reference a readDocument reading gets, recorded as the specialist's.
       const text = result.reading.text;
-      const evidenceReference = selected && text.trim() && text !== "No text layer content on this page."
-        ? `source-${input.source.slice(-2)}-part-${String(result.ordinal).padStart(2, "0")}.txt` : undefined;
+      const evidenceReference = citable(input, result.reading) ? await recordEvidence(this.#sql(), { runId: row.run_id, ordinal: result.ordinal, origin: "specialist",
+        source: document, selection: input as EvidenceSelection, reading: result.reading }) : undefined;
       if (evidenceReference) {
         const held = this.#specialistExcerpts.get(grantId) ?? new Map();
         held.set(evidenceReference, { documentId: document.documentId, location: result.reading.location, text, limitations: result.reading.limitations });
@@ -1034,6 +1048,7 @@ export class ProjectAgent extends Think<Env> {
       s.exec(SPECIALIST_TABLE); // ADR-84
       s.exec("CREATE TABLE IF NOT EXISTS think_inspected (run_id TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(run_id, source))");
       s.exec("CREATE TABLE IF NOT EXISTS think_reader (run_id TEXT NOT NULL, ordinal INTEGER NOT NULL, source TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, initialization_ms INTEGER, staging_ms INTEGER, processing_ms INTEGER, failure TEXT, PRIMARY KEY(run_id, ordinal))");
+      migrateEvidenceColumns(s); // G4: evidence references on the Reader record
       // Columns added for the Responses route; tables created by earlier versions are migrated in place (new columns default to "not reported").
       const have = s.exec<{ name: string }>("PRAGMA table_info(think_call)").toArray().map((c) => c.name);
       for (const [col, def] of [["cached_tok", "INTEGER NOT NULL DEFAULT 0"], ["write_tok", "INTEGER"], ["usage_raw", "TEXT"]] as const) if (!have.includes(col)) s.exec(`ALTER TABLE think_call ADD COLUMN ${col} ${def}`);
@@ -1618,6 +1633,11 @@ export class ProjectAgent extends Think<Env> {
     return Promise.all(rows.sort((a, b) => a.created_at - b.created_at).map((row) => this.#workspaceTurn(row)));
   }
 
+  /** G4: one evidence reference's record, for the trusted excerpt route (it re-reads the pinned original under the user's own authorization). */
+  async evidence(reference: string) {
+    return evidenceRecord(this.#sql(), reference);
+  }
+
   async workspaceRequest(key: string) {
     const row = this.#row("idem_key = ?", key);
     return taskOf(row) === "workspace" ? this.#workspaceTurn(row!) : null;
@@ -1657,6 +1677,7 @@ export class ProjectAgent extends Think<Env> {
       settling, occupiesSlot: current.settle_kind !== "release" || settling,
       ...(config.skillDraft ? { skillDraft: true } : {}),
       reply: status?.reply, replyChars: status?.replyChars, replyTruncated: status?.replyTruncated, artifact: status?.artifact,
+      citations: replyCitations(this.#sql(), row.run_id, status?.reply),
       activity: activity.map((event) => ({ tool: event.tool, ok: !!event.ok,
         detail: sources.find((file) => event.detail && (file.alias === event.detail || file.documentId === event.detail || file.versionId === event.detail))?.name ?? event.detail })),
       sources: sources.map((source) => ({ ...source, consulted: activity.some((event) => event.ok &&

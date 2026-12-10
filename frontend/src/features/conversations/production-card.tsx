@@ -45,7 +45,12 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
-function RequiredContent({ items }: { items: { item: string; basis: string; value?: string; sources?: string[] }[] }) {
+function RequiredContent({ items, evidence = [], sources = [] }: { items: NonNullable<Proposal["requiredContent"]>; evidence?: Proposal["evidence"]; sources?: ConversationSource[] }) {
+  const cited = (refs: string[] = []) => refs.map((ref) => {
+    const e = evidence?.find((x) => x.reference === ref);
+    const v = e?.versionId ? sources.find((s) => s.versionId === e.versionId)?.version : undefined;
+    return e ? `${e.name}${v ? ` v${v}` : ""} · ${e.location}` : "확인할 수 없는 근거";
+  });
   return (
     <table className="w-full text-left">
       <thead className="text-xs text-muted-foreground"><tr className="border-b"><th className="py-1 pr-2 font-normal">항목</th><th className="py-1 pr-2 font-normal">근거</th><th className="py-1 font-normal">값 · 자료</th></tr></thead>
@@ -53,7 +58,8 @@ function RequiredContent({ items }: { items: { item: string; basis: string; valu
         <tr key={i} className="border-b align-top last:border-b-0">
           <td className="py-1.5 pr-2">{r.item}</td>
           <td className="py-1.5 pr-2 whitespace-nowrap"><span title={r.basis}>{requiredContentBasis(r.basis).label}</span></td>
-          <td className="py-1.5 text-muted-foreground">{[r.value, (r.sources ?? []).join(", ")].filter(Boolean).join(" · ") || "—"}</td>
+          <td className="py-1.5 text-muted-foreground">{[r.value, (r.sources ?? []).join(", ")].filter(Boolean).join(" · ") || "—"}
+            {r.evidence?.length ? <ul className="mt-0.5 text-xs">{cited(r.evidence).map((t, k) => <li key={k}>근거: {t}</li>)}</ul> : null}</td>
         </tr>
       ))}</tbody>
     </table>
@@ -207,7 +213,7 @@ export function ProductionCard({ p, conversationId, sources }: { p: Proposal; co
       </div> : null}
       {p.requiredContent?.length ? <div>
         <h4 className="text-xs font-medium text-muted-foreground">{TERMS.requiredContent}</h4>
-        <RequiredContent items={p.requiredContent} />
+        <RequiredContent items={p.requiredContent} evidence={p.evidence} sources={sources} />
       </div> : null}
     </div>
   );

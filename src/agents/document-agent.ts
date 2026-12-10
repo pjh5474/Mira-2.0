@@ -537,6 +537,35 @@ export class DocumentAgent extends DurableObject<Env> {
     }
   }
 
+  /**
+   * G3/G4: a user's own request to see the excerpt behind one citation. A one-shot reader object (`evidence-<uuid>`) re-reads the cited
+   * selection from the pinned registry version under that user's own authorization: it never touches a turn's reader, its booking, its
+   * read allowance or any model call, and it reopens no execution contract. Authorization is the user's view of the version (as for
+   * opening the document) plus access to the conversation the citation belongs to, checked before the reader starts and at each later
+   * step through #readScopedOriginal's recheck. The reader is stopped when the selection ends.
+   */
+  async readEvidenceExcerpt(req: { orgId: string; userId: string; conversationId: string; caseId: string; versionId: string; sha256: string;
+    sourceName: string; input: ReadDocumentInput }): Promise<DocumentReadResult> {
+    if (!/^evidence-[0-9a-f-]{36}$/.test(this.ctx.id.name ?? "") || !originalsEnabled(this.env) || !workspaceProfileReady(this.env)) throw new Error("excerpt reading is not enabled");
+    if (!/^case-[0-9a-f-]{36}$/.test(req.caseId) || !/^[0-9a-f]{64}$/.test(req.sha256)) throw new Error("invalid excerpt request");
+    const org = this.env.MiraOrganization.getByName(req.orgId);
+    const recheck = async () => {
+      const [conversation, version] = await Promise.all([org.conversationAccess(req.userId, req.conversationId, "assistant.use"), org.readVersion(req.userId, req.versionId, "view")]);
+      if (!conversation.ok || !version.ok) throw new Error("the original is not available to this user");
+      if (version.sha256 !== req.sha256) throw new Error("the registered version does not match the citation");
+    };
+    try {
+      return await this.#readScopedOriginal({ caseId: req.caseId, sourceName: req.sourceName, sha256: req.sha256, ordinal: 1,
+        deadlineAt: Date.now() + Math.min(workspaceProfile(this.env).durationMs, ORIGINAL_INIT_MS + 2 * ORIGINAL_PROCESS_MS), input: req.input }, async () => {
+        await recheck();
+        const version = await org.readVersion(req.userId, req.versionId, "view");
+        return version.ok && version.sha256 === req.sha256 ? { key: version.key, size: version.size, sha256: version.sha256 } : undefined;
+      }, `org/${req.orgId}/`, { started: false }, recheck);
+    } finally {
+      await this.#stopReader().catch(() => undefined);
+    }
+  }
+
   async stopOriginalReader(runId: string) {
     if (this.ctx.id.name !== `reader-${runId}` || !/^think-[0-9a-f-]{36}$/.test(runId)) throw new Error("reader identity mismatch");
     await this.#stopReader();

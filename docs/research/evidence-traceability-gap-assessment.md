@@ -1,5 +1,7 @@
 # User-facing evidence traceability: what exists, the gaps, and the smallest closing steps
 
+**Status (2026-12-10, later):** accepted by the owner. G3, G4 and G5 are implemented offline as [ADR-85](../decisions/adr-085-persistent-evidence-references-and-citations.md). G1 and G2 are accepted as instruction-level, not proven semantic correctness. G6 is limited to reply labels.
+
 **Date:** 2026-12-10. **Requirement:** the owner's "User-facing Evidence Traceability" direction.
 - Material claims keep their exact source version, location, original excerpt, conditions and triggers, and any interpretation or calculation.
 - This holds across Knowledge, Reader, Main Think, specialists, Memory, briefs, Writer and Judge, and survives delegation, continuation, compaction, memory and production.

@@ -9,6 +9,8 @@ import { Readable } from "node:stream";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, generateKeyPairSync, createSign, randomBytes } from "node:crypto";
 import { syntheticDocx } from "./lib/synthetic-docx.mjs";
+import { evidenceRecord, migrateEvidenceColumns, recordEvidence, replyCitations } from "../src/agents/evidence-reference.ts";
+import { docxParts } from "../src/product/docx-text.ts";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -75,6 +77,10 @@ const instances = (Cls, storage) => { const m = new Map(); return { getByName: (
 // ADR-70: the preview cannot run Think. A seeded conversation shows what discovery leaves behind (versions Mira connected through the REAL
 // store and case paths) with one SIMULATED turn record, labelled as simulated in its reply; no model chose anything.
 const simulatedTurns = new Map();
+// G3/G4 (--fixtures): per case, the think_reader evidence rows of a simulated conversation, recorded and resolved by the REAL
+// evidence-reference module; and the stand-in for the one-shot excerpt reader (see citationConversation).
+const evidenceDbs = new Map();
+const evidenceReader = { read: null };
 // --fixtures: an in-process Writer stand-in (the same record-map stub as scripts/test-product.mjs). It never runs anything: a start is only
 // recorded, and the fixture code below sets each run's record to the state it illustrates. Nothing leaves the process.
 const writer = { started: [], records: new Map() };
@@ -95,8 +101,9 @@ const env = {
   ProjectAgent: { getByName: (name) => ({
     ask: async () => ({ accepted: false, reason: "The assistant is not available in the local preview (product-echo)." }),
     workspaceHistory: async () => simulatedTurns.get(name) ?? [], workspaceRequest: async () => null, approvals: async () => [], requests: async () => [],
-    proposalEvidenceScope: async () => ({ scope: {}, templateOnly: false }) }) },
-  DocumentAgent: { getByName: (id) => FIXTURES ? fixtureWriter(id) : ({ status: async () => null, abort: async () => false, userAbort: async () => ({ aborted: false, state: "unknown" }),
+    proposalEvidenceScope: async () => ({ scope: {}, templateOnly: false }),
+    evidence: async (ref) => evidenceDbs.has(name) ? evidenceRecord(evidenceDbs.get(name), ref) : null }) },
+  DocumentAgent: { getByName: (id) => id.startsWith("evidence-") && evidenceReader.read ? { readEvidenceExcerpt: evidenceReader.read } : FIXTURES ? fixtureWriter(id) : ({ status: async () => null, abort: async () => false, userAbort: async () => ({ aborted: false, state: "unknown" }),
     writerImage: async () => null, withdrawDispatch: async () => ({ state: "withdrawn" }), startStudio: async () => ({ status: "refused", error: "no Writer in the local preview" }) }) }
 };
 // The Static Assets binding, as the Worker sees it: the Vite build in frontend/dist (npm run app:build), exact paths only (html_handling
@@ -174,6 +181,7 @@ async function seed() {
   await local("POST", org(`documents/${documentId}/share`), { as: "cra@preview.test" });
   await local("POST", org(`versions/${versionId}/review-requests`), { as: "cra@preview.test", body: { scope: "Check the letter against SOP-MON-01 and the visit notes." } });
   await discoveryConversation(store, craId, projectId, org);
+  if (FIXTURES) await citationConversation(store, craId, projectId, org, put, orgId);
   if (FIXTURES) await seedFixtures({ org, ids, store, projectId, notes, inst1: inst.institutionId ?? inst.id, inst2: inst2.institutionId ?? inst2.id });
   return { orgId };
 }
@@ -336,6 +344,86 @@ async function seedFixtures({ org, ids, store, projectId, notes, inst1, inst2 })
   // OWN-01: this draft also carries the run's rendering (local LibreOffice); the seeded and attention drafts deliberately have none.
   await finish(gcase, gRun, [await rendered(gRun, await art(gRun, "site-01-dispensing-summary.docx", gBytes), gBytes)]);
   await view(gcid); // publication in the Product conversation view, as after a real run
+}
+
+/**
+ * G3/G4 (--fixtures): claim-level citations. Two synthetic DOCX originals are registered through the real upload routes and connected to a
+ * conversation. The evidence rows are recorded by the real evidence-reference module (as ProjectAgent records a Reader selection) and the
+ * turns' citations are resolved by its replyCitations; the excerpt route is the real Product route with its real authorization and audit.
+ * Simulated: the turns themselves (no model ran) and the excerpt reader, which takes the DOCX body text from the Product DOCX text view
+ * in place of the container Reader (no container runs locally). One citation's recorded digest is deliberately altered to show the
+ * "re-extraction differs" state, and the reply contains one unknown and one legacy reference to show the unavailable states.
+ */
+async function citationConversation(store, craId, projectId, org, put, orgId) {
+  const sop = ["SOP-DEV-02 Protocol deviation handling (synthetic)", "Version 4.0, effective 2026-10-01. Applies to all SYN studies.",
+    "6.1 The CRA records every protocol deviation in the deviation log within 5 working days of becoming aware of it.",
+    "6.2 An important deviation that affects subject safety or data integrity is reported to the sponsor within 1 business day of awareness.",
+    "6.3 Awareness is the date the CRA first confirms the deviation at the site or in source documents, not the date it occurred.",
+    "6.4 If the IRB requires reporting, the site reports within the IRB's own timeline; the CRA verifies and files the acknowledgement."];
+  const protocol = ["SYN-101 Clinical Study Protocol v3.0 (synthetic) - Section 10", "10.1 Informed consent must be obtained using the IRB-approved ICF version before any study procedure.",
+    "10.2 Use of a superseded ICF version is an important protocol deviation. Re-consent the subject with the current version at the next visit.",
+    "10.3 Consent deviations are reported to the sponsor according to the CRO's deviation SOP."];
+  const up = async (path, name, lines, q, as) => { await put(path, name, syntheticDocx(lines), q, as); };
+  await up("knowledge", "sop-dev-02-deviation-handling.docx", sop, { kind: "sop", title: "SOP-DEV-02 Protocol deviation handling", applicability: "all SYN studies", effectiveFrom: "2026-10-01" }, "admin@preview.test");
+  await up(`projects/${projectId}/documents`, "syn-101-protocol-v3-section-10.docx", protocol, { title: "SYN-101 Protocol v3.0 section 10" }, "pm@preview.test");
+  const catalog = (await local("GET", org(`projects/${projectId}/documents`), { as: "cra@preview.test" })).documents;
+  const knowledge = (await local("GET", org("knowledge"), { as: "cra@preview.test" }));
+  const all = [...catalog, ...knowledge.documents.map((d) => ({ title: d.title, version: d.versions[0] }))];
+  const sopV = all.find((d) => /^SOP-DEV-02/.test(d.title)).version.id, protV = all.find((d) => /^SYN-101 Protocol v3/.test(d.title)).version.id;
+  const { conversationId } = await local("POST", org(`projects/${projectId}/conversations`), { as: "cra@preview.test",
+    body: { title: "[시뮬레이션] 동의서 버전 일탈 보고 기한 (근거 표시)", versionIds: [protV, sopV] } });
+  const caseId = (await store.conversationAccess(craId, conversationId)).conversation.caseId;
+
+  // The Reader's DOCX block selection ("Body blocks N–end", up to 12 blocks), here built from the Product DOCX text view of the same bytes.
+  const blocksOf = async (versionId, userId) => {
+    const v = await store.readVersion(userId, versionId, "view");
+    if (!v.ok) throw new Error(v.error);
+    const obj = await MIRA_FILES.get(v.key);
+    const body = (await docxParts(new Uint8Array(await obj.arrayBuffer()))).parts.find((x) => x.part === "body").text.split("\n").filter((l) => l.trim());
+    return { v, body };
+  };
+  const reading = (body, block) => {
+    const end = Math.min(body.length, block + 1);
+    return { location: `Body blocks ${block}–${end}`, text: body.slice(block - 1, end).map((t, i) => `Block ${block + i}: ${t}`).join("\n"),
+      limitations: "Local preview: DOCX body text from the Product text view standing in for the container Reader; locations use body block order." };
+  };
+  evidenceReader.read = async (req) => {
+    const { v, body } = await blocksOf(req.versionId, req.userId);
+    if (v.sha256 !== req.sha256) throw new Error("the registered version does not match the citation");
+    return { ...reading(body, req.input.block), initializationMs: 0, stagingMs: 0, processingMs: 0 };
+  };
+
+  const db = new DatabaseSync(":memory:");
+  const sql = { exec(q, ...args) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...args).map((r) => ({ ...r })) : (st.run(...args), []);
+    return { toArray: () => rows, one: () => rows[0] }; } };
+  sql.exec("CREATE TABLE think_reader (run_id TEXT NOT NULL, ordinal INTEGER NOT NULL, source TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, initialization_ms INTEGER, staging_ms INTEGER, processing_ms INTEGER, failure TEXT, PRIMARY KEY(run_id, ordinal))");
+  migrateEvidenceColumns(sql);
+  evidenceDbs.set(caseId, sql);
+  const docs = { protocol: await blocksOf(protV, craId), sop: await blocksOf(sopV, craId) };
+  const cite = async (runId, ordinal, origin, key, versionId, name, block) => {
+    sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at, finished_at) VALUES (?,?,?,?,?)", runId, ordinal, `document-0${key === "protocol" ? 1 : 2}`, Date.now(), Date.now());
+    return recordEvidence(sql, { runId, ordinal, origin, source: { name, sha256: docs[key].v.sha256, versionId }, selection: { source: `document-0${key === "protocol" ? 1 : 2}`, block },
+      reading: reading(docs[key].body, block) });
+  };
+  const t1 = "preview-cited-1", t2 = "preview-cited-2";
+  const e1 = await cite(t1, 1, "turn", "protocol", protV, "syn-101-protocol-v3-section-10.docx", 3);
+  const e2 = await cite(t1, 2, "specialist", "sop", sopV, "sop-dev-02-deviation-handling.docx", 4);
+  const e3 = await cite(t1, 3, "specialist", "sop", sopV, "sop-dev-02-deviation-handling.docx", 5);
+  const e4 = await cite(t2, 1, "turn", "sop", sopV, "sop-dev-02-deviation-handling.docx", 3);
+  sql.exec("UPDATE think_reader SET text_sha256 = ? WHERE reference = ?", "0".repeat(64), e4); // simulated parser change, see above
+  const reply1 = `[로컬 미리보기 시뮬레이션: 모델이 실행되지 않았습니다. 근거 기록과 표시는 실제 코드로 처리됩니다.]
+
+01-003 대상자에게 이전 버전 동의서를 사용한 것은 중요한 프로토콜 일탈입니다 [${e1}].
+스폰서 보고 기한은 인지한 날부터 1 영업일입니다 [${e2}]. 인지일은 일탈이 발생한 날이 아니라 CRA가 기관이나 근거 문서에서 처음 확인한 날입니다 [${e3}].
+CRA가 2026-11-20에 확인했다고 하셨으므로(user-provided), 보고 기한은 2026-11-21입니다(calculation: 2026-11-20 + 1 영업일).
+IRB 보고 기한은 별도 문서에서 확인되지 않았습니다 [ev-0099]. 이전 방식 표시 [source-01-part-02.txt]는 연결하지 않습니다.`;
+  const reply2 = `[로컬 미리보기 시뮬레이션] 일탈 기록 기한도 확인했습니다. 일탈 로그 기록은 인지 후 5 영업일 이내입니다 [${e4}]. 스폰서 보고는 앞에서 확인한 대로 1 영업일입니다 [${e2}].`;
+  const now = Date.now();
+  simulatedTurns.set(caseId, [
+    { runId: t1, createdAt: now - 120000, state: "answered", request: "01-003 대상자 동의서 버전 일탈은 언제까지 보고해야 하나요?", reply: reply1, citations: replyCitations(sql, t1, reply1),
+      activity: [], sources: [{ name: "syn-101-protocol-v3-section-10.docx", consulted: true }, { name: "sop-dev-02-deviation-handling.docx", consulted: true }] },
+    { runId: t2, createdAt: now - 30000, state: "answered", request: "일탈 로그에는 언제까지 기록해야 하나요?", reply: reply2, citations: replyCitations(sql, t2, reply2),
+      activity: [], sources: [{ name: "sop-dev-02-deviation-handling.docx", consulted: true }] }]);
 }
 
 /**

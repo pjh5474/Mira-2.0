@@ -46,6 +46,17 @@ export interface ConversationTurn {
   activity?: { tool: string; ok: boolean; detail: string | null }[];
   /** The turn's catalog; consulted=true is a document Mira actually read in this turn. */
   sources?: { name: string; consulted: boolean }[];
+  /** G3: the references cited in the reply, resolved by the server (never built from raw identifiers here). */
+  citations?: Citation[];
+}
+/** One cited selection: resolved to a document, exact version and location, or visibly unavailable. */
+export type Citation =
+  | { reference: string; status: "resolved"; documentName: string; versionId: string | null; location: string; limitations: string | null; origin: "turn" | "specialist"; earlierTurn: boolean }
+  | { reference: string; status: "unavailable"; reason: "not_found" | "turn_local" };
+/** GET conversations/<id>/evidence/<reference>: the excerpt re-read from the pinned original. */
+export interface EvidenceExcerpt {
+  reference: string; documentName: string; versionId: string; location: string; limitations: string | null; origin: "turn" | "specialist";
+  name: string; sha256: string; excerpt: string; excerptTruncated: boolean; extractionLimitations: string; matchesCitation: boolean; reader: string; readMs: number;
 }
 export interface ConversationSource { name: string; title?: string; version: number; versionId: string; domain: "project" | "company"; origin: "user" | "agent" }
 
@@ -68,7 +79,9 @@ export type DraftState = "draft" | "blocked" | "unavailable" | "pending" | "runn
 export interface Proposal {
   proposalId?: string; runId: string; sha256: string; output: string; instructions: string; state: ProposalState; retryable?: boolean;
   productionRunId: string | null; cancellable: boolean; files?: { name: string }[];
-  requiredContent?: { item: string; basis: string; value?: string; sources?: string[] }[];
+  requiredContent?: { item: string; basis: string; value?: string; sources?: string[]; evidence?: string[] }[];
+  /** G5: each evidence reference of the brief, resolved to its exact version and location when the brief was saved. */
+  evidence?: { reference: string; name: string; versionId: string | null; sha256: string; location: string }[];
   draft: { state: DraftState; versionId?: string; documentId?: string; blockingConflicts?: { text: string | null; note?: string } } | null;
   execution: Execution | null;
 }

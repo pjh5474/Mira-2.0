@@ -424,10 +424,10 @@ test("original-only Studio workflow verifies Korean evidence, typed dates, paire
   const tracker = {
     sheets: [{ name: "개시 추적", columns: [{ header: "할 일" }, { header: "목표일" }, { header: "근거" }],
       rows: [["교육기록 확인", { date: "2036-06-17" }, { evidence: [1] }]] }],
-    evidence: [{ source: "source-03-part-01.txt", quote: "B2 [text]: 교육기록 미확인" }]
+    evidence: [{ source: "ev-0004", quote: "B2 [text]: 교육기록 미확인" }]
   };
   await h.script([use("readDocument", { source: "document-03", sheet: "개시대장", range: "A2:G2" }),
-    use("buildWorkbook", { ...tracker, evidence: [{ ...tracker.evidence[0], source: "source-02-part-02.txt" }] }),
+    use("buildWorkbook", { ...tracker, evidence: [{ ...tracker.evidence[0], source: "ev-0002" }] }), // a reference of the previous turn: its text is not re-read in this turn
     use("buildWorkbook", tracker), { kind: "text", text: "Workbook ready. [Download](sandbox:/workspace/workbook.xlsx)" }]);
   const second = await submit(path, "Create an editable tracker for the items in your previous brief.");
   const secondTurn = await finish(path, second);

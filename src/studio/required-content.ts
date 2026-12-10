@@ -22,9 +22,17 @@ export const RequiredItem = z.strictObject({
   basis: RequiredBasis,
   sources: z.array(z.string().min(1).max(180)).max(40).optional(),
   value: z.string().max(2000).optional(),
-  reason: z.string().max(500).optional()
+  reason: z.string().max(500).optional(),
+  /**
+   * G5: the conversation's evidence references (ev-0007) that support this item. They are separate from `sources` (staged file names,
+   * which keep their staging and approval semantics). When the brief is saved each reference is resolved to its exact identity
+   * (ProductionProposal.evidence); an unknown reference, or one whose document the Writer is not given, refuses the proposal.
+   */
+  evidence: z.array(z.string().regex(/^ev-\d{4,6}$/)).max(8).optional()
 });
 export type RequiredItem = z.infer<typeof RequiredItem>;
+/** G5: one evidence reference of an approved brief, resolved when the brief was saved: the exact version, digest and location. */
+export type EvidenceIdentity = { reference: string; name: string; versionId: string | null; sha256: string; location: string };
 export const RequiredContent = z.array(RequiredItem).max(40);
 
 const Report = z.object({
@@ -246,8 +254,11 @@ export function assessRequiredContent(contract: RequiredItem[] | undefined, repo
 }
 
 /** The Writer rule added to the platform's instruction wrapper (Worker-only; no Skill change). */
-export function requiredContentInstruction(contract: RequiredItem[] | undefined, rationale?: string | null): string {
+export function requiredContentInstruction(contract: RequiredItem[] | undefined, rationale?: string | null, evidence?: EvidenceIdentity[]): string {
   return [
+    // G5: only when the brief cites evidence references, so earlier contracts keep their exact instruction text and digest.
+    ...(evidence?.length ? ["Evidence references in required items point to where the planner read the original: " +
+      evidence.map((e) => `${e.reference} = ${e.name}, ${e.location}`).join("; ") + ". They are pointers for your own check in the staged originals, not verification."] : []),
     `Required content. ${contract?.length ? "The approved proposal lists required items: " + JSON.stringify(contract) + "." : "The proposal lists no required items" +
       (rationale?.trim() ? ` (stated reason: ${JSON.stringify(rationale.trim())})` : "") + "; still report every field the template or brief requires."}`,
     "Basis rules: owner_reserved items are decisions only the owner makes (for example signature, issuance, approval): leave them as visible placeholders and say so. " +

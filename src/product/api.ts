@@ -11,6 +11,7 @@ import { productionResult, proposalIdOf } from "../studio/document-production";
 import { assessRequiredContent } from "../studio/required-content";
 import { provenNotExecuted, type CaseRun } from "../studio/ledger-core";
 import { sha256Hex } from "../runtime/workspace";
+import { EVIDENCE_REFERENCE, textDigest } from "../agents/evidence-reference";
 import { environmentIndicator } from "../runtime/environment";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
@@ -290,7 +291,7 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
     if (ID.review.test(a ?? "") && b === "withdraw" && p.length === 5 && m === "POST") return out(await org.withdrawReview(userId, a!));
   }
   if (section === "documents" && ID.doc.test(a ?? "") && b === "share" && p.length === 5 && m === "POST") return out(await org.shareDraft(userId, a!));
-  if (section === "conversations" && ID.conversation.test(a ?? "")) return conversation(req, env, url, org, userId, a!, b, c2, p.length);
+  if (section === "conversations" && ID.conversation.test(a ?? "")) return conversation(req, env, url, org, orgId, userId, a!, b, c2, p.length);
   return json({ error: "not found" }, 404);
 }
 
@@ -393,7 +394,7 @@ function engine(env: Env, url: URL, caseId: string, method: string, path: string
     env, target, { productCase: caseId, ...ctx });
 }
 
-async function conversation(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, userId: string,
+async function conversation(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string,
   conversationId: string, sub: string | undefined, subId: string | undefined, length: number): Promise<Response> {
   const m = req.method;
   if (m === "DELETE" && length === 4) {
@@ -463,6 +464,7 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
       return deliver(res);
     }
   }
+  if (m === "GET" && sub === "evidence" && length === 6) return deliver(await evidenceExcerpt(env, org, orgId, userId, conversationId, caseId, subId ?? ""));
   if (m === "GET" && length === 4) {
     const ledger = env.CaseLedger.getByName(caseId);
     const [historyRes, proposalsRes] = await Promise.all([engine(env, url, caseId, "GET", "/ask/history"), engine(env, url, caseId, "GET", "/document-production")]);
@@ -523,6 +525,40 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     return json(body());
   }
   return json({ error: "not found" }, 404);
+}
+
+/**
+ * G3/G4: the excerpt behind one citation of this conversation, re-read on demand from the pinned original (no stored copy). The record comes
+ * from the conversation's own agent; the user must be able to view that exact registry version now (site, blinding, revocation). The
+ * reading runs in a one-shot reader under the user's authorization (DocumentAgent.readEvidenceExcerpt): no Think turn, read allowance or
+ * model call is involved. `matchesCitation` says whether the new extraction equals the text Mira read (by digest); a difference means the
+ * parser output changed, never that another version was used. Audited as an excerpt view of the version.
+ */
+async function evidenceExcerpt(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string,
+  conversationId: string, caseId: string, reference: string): Promise<Response> {
+  if (!EVIDENCE_REFERENCE.test(reference)) return json({ error: "not a citation of this conversation", reason: "invalid" }, 404);
+  const record = await env.ProjectAgent.getByName(caseId).evidence(reference).catch(() => null);
+  if (!record) return json({ error: "this citation has no record in this conversation", reason: "not_found" }, 404);
+  const base = { reference, documentName: record.documentName, versionId: record.versionId, location: record.location, limitations: record.limitations, origin: record.origin };
+  if (!record.versionId) return json({ ...base, error: "this citation is not linked to a registered document version", reason: "not_registered" }, 404);
+  const version = await org.readVersion(userId, record.versionId, "view");
+  if (!version.ok) return json({ ...base, error: "you cannot open this document version", reason: "inaccessible" }, version.status === 404 ? 404 : 403);
+  if (version.sha256 !== record.sha256) return json({ ...base, error: "the registered version does not match the citation", reason: "mismatch" }, 409);
+  const started = Date.now();
+  let reading;
+  try {
+    reading = await env.DocumentAgent.getByName(`evidence-${crypto.randomUUID()}`).readEvidenceExcerpt({ orgId, userId, conversationId, caseId,
+      versionId: record.versionId, sha256: record.sha256, sourceName: version.name, input: record.selection as never });
+  } catch (e) {
+    return json({ ...base, error: "the excerpt could not be read from the original now", reason: "reader_unavailable", detail: String((e as Error).message).slice(0, 180) }, 503);
+  }
+  const matchesCitation = reading.location === record.location && await textDigest(reading.text) === record.textSha256;
+  const issued = await org.issue(userId, record.versionId, "view", record.sha256, "excerpt");
+  if (!issued.ok) return out(issued);
+  const EXCERPT_CHARS = 6000;
+  return json({ ...base, name: version.name, sha256: record.sha256, excerpt: reading.text.slice(0, EXCERPT_CHARS), excerptTruncated: reading.text.length > EXCERPT_CHARS,
+    extractionLimitations: reading.limitations, matchesCitation, reader: record.reader, readMs: Date.now() - started,
+    timing: { initializationMs: reading.initializationMs, stagingMs: reading.stagingMs, processingMs: reading.processingMs } });
 }
 
 /** The text of a Writer's blocking-conflicts report (owner-facing; digest-checked, bounded), or null when it cannot be read. */

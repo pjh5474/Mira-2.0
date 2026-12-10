@@ -140,7 +140,7 @@ export const WorkspaceWorkbookInput = z.strictObject({
       z.strictObject({ evidence: z.array(z.number().int().min(1).max(16)).min(1).max(8) })
     ])).max(10)).min(1).max(30)
   })).min(1).max(3),
-  evidence: z.array(z.strictObject({ source: z.string().regex(/^source-[0-9]{2}(?:-part-[0-9]{2})?\.txt$/), quote: label(350) })).min(1).max(16)
+  evidence: z.array(z.strictObject({ source: z.string().regex(/^(?:source-[0-9]{2}(?:-part-[0-9]{2})?\.txt|ev-[0-9]{4,6})$/), quote: label(350) })).min(1).max(16)
 });
 type WorkspaceWorkbook = z.infer<typeof WorkspaceWorkbookInput>;
 export type WorkbookExcerpt = { source: WorkspaceSource; location: string; text: string; limitations: string };

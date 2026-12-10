@@ -498,7 +498,7 @@ const { modeVars } = await import("./lib/mode-vars.mjs");
 const { readFile } = await import("node:fs/promises");
 const probeHashes = (await Promise.all(["read-original.py", "reader-launch.py", "reader-requirements.txt", "reader-system.txt"]
   .map(async (n) => sha(await readFile(new URL(`../src/runtime/${n}`, import.meta.url)))))).join("\n");
-function productReader(caseIdForTurn) {
+function productReader(caseIdForTurn, name) {
   const runId = `think-${crypto.randomUUID()}`;
   const store = new Map(), starts = [], staged = [];
   const isParser = (c) => c[0] === "/usr/bin/timeout";
@@ -515,7 +515,7 @@ function productReader(caseIdForTurn) {
     }
   };
   const kv = { get: async (k) => structuredClone(store.get(k)), put: async (k, v) => store.set(k, structuredClone(v)) };
-  const ctx = { id: { name: `reader-${runId}`, toString: () => "a".repeat(64) }, container, exports: {}, waitUntil() {},
+  const ctx = { id: { name: name ?? `reader-${runId}`, toString: () => "a".repeat(64) }, container, exports: {}, waitUntil() {},
     storage: { ...kv, transaction: (fn) => fn(kv) } };
   const think = modeVars("think", { workspace: true, model: "openai/gpt-6-luna", byokAlias: "stub", capUsd: 0.30, experimentId: "test" });
   const renv = { ...env, ...think, MIRA_THINK_ORIGINALS_ENABLED: "true" };
@@ -526,7 +526,7 @@ function productReader(caseIdForTurn) {
   let ordinal = 0;
   const read = (file, input) => agent.readOriginalForTurn({ caseId: caseIdForTurn, runId, sourceName: file.name, sha256: file.sha256, ordinal: ++ordinal,
     deadlineAt: Date.now() + 30_000, input });
-  return { read, starts, staged };
+  return { read, starts, staged, agent, container };
 }
 globalThis.__wp = await import("../src/runtime/think-accounting.ts");
 
@@ -546,6 +546,62 @@ await test("reader: a product conversation reads its exact authorized registry o
   assert.equal(out.reading?.text, "synthetic cell text");
   assert.equal(starts.length, 1); assert.equal(starts[0].enableInternet, false);
   assert.ok(staged.some((b) => b.equals(Buffer.from("synthetic xlsx bytes"))), "the exact registry bytes were staged");
+});
+
+await test("G3/G4: a citation's excerpt is re-read from its exact registry version under the user's own authorization, outside any Think turn", async () => {
+  const files = (await env.CaseLedger.getByName(readerCase).view()).files;
+  const xlsx = files.find((f) => f.name === "site-a-log.xlsx");
+  const record = (over = {}) => ({ reference: "ev-0001", runId: "think-x", origin: "turn", documentName: xlsx.name, versionId: logXlsx.versionId, sha256: xlsx.sha256,
+    selection: { source: "document-02", sheet: "Log", range: "A1:B2" }, location: "Sheet Log!A1:B2", limitations: "values only", textSha256: sha("synthetic cell text"),
+    textChars: 19, reader: "mira-original-v1", ...over });
+  let current = record();
+  const readers = [];
+  const origProject = env.ProjectAgent.getByName, origDoc = env.DocumentAgent.getByName;
+  env.ProjectAgent.getByName = (n) => ({ ...origProject(n), evidence: async (ref) => n === readerCase && ref === current.reference ? current : null });
+  env.DocumentAgent.getByName = (n) => { if (!n.startsWith("evidence-")) return origDoc(n); const r = productReader(readerCase, n); readers.push(r); return r.agent; };
+  const route = (ref) => app(`orgs/${orgA}/conversations/${readerConv}/evidence/${ref}`);
+  try {
+    const runsBefore = (await env.CaseLedger.getByName(readerCase).view()).runs.length;
+    const ok = await call("GET", route("ev-0001"), { as: U.craA2 });
+    assert.equal(ok.status, 200, JSON.stringify(ok.data));
+    assert.deepEqual([ok.data.excerpt, ok.data.matchesCitation, ok.data.location, ok.data.versionId, ok.data.name], ["synthetic cell text", true, "Sheet Log!A1:B2", logXlsx.versionId, xlsx.name]);
+    assert.ok(!JSON.stringify(ok.data).includes("think-x") && !JSON.stringify(ok.data).includes(xlsx.key), "no run identifier or storage key reaches the user");
+    assert.equal(readers.length, 1); assert.equal(readers[0].starts.length, 1); assert.equal(readers[0].starts[0].enableInternet, false);
+    assert.ok(readers[0].staged.some((b) => b.equals(Buffer.from("synthetic xlsx bytes"))), "the exact registry bytes of that version were read");
+    assert.equal(readers[0].container.running, false, "the one-shot reader is stopped after the selection");
+    assert.equal((await env.CaseLedger.getByName(readerCase).view()).runs.length, runsBefore, "no run, booking or model execution is created");
+    assert.ok((await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events.some((e) => e.action === "document.evidence_excerpt" && e.target === logXlsx.versionId), "the excerpt view is audited");
+    // The recorded text differs from the new extraction: reported, never silently presented as the cited text.
+    current = record({ textSha256: "0".repeat(64) });
+    assert.equal((await call("GET", route("ev-0001"), { as: U.craA2 })).data.matchesCitation, false);
+    // Unknown, malformed and turn-local references never resolve; nothing is read.
+    const n = readers.length;
+    for (const [ref, reason] of [["ev-0042", "not_found"], ["source-01-part-01.txt", undefined], ["ev-1", undefined]]) {
+      const r = await call("GET", route(ref), { as: U.craA2 });
+      assert.equal(r.status, 404, ref); if (reason) assert.equal(r.data.reason, reason);
+    }
+    // A selection without a registered version (a Studio upload) is not offered as a registry citation.
+    current = record({ versionId: null });
+    assert.equal((await call("GET", route("ev-0001"), { as: U.craA2 })).data.reason, "not_registered");
+    // Another member cannot use this private conversation's citations.
+    current = record();
+    assert.equal((await call("GET", route("ev-0001"), { as: U.craA })).status, 404);
+    // The citation names a digest that is not the registered version's: refused before reading.
+    current = record({ sha256: "c".repeat(64) });
+    assert.equal((await call("GET", route("ev-0001"), { as: U.craA2 })).data.reason, "mismatch");
+    assert.equal(readers.length, n, "no refused request reached a reader");
+    // Revoked unblinding or site access: the conversation is refused, and so is the excerpt.
+    current = record();
+    await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA2, on: false } });
+    assert.notEqual((await call("GET", route("ev-0001"), { as: U.craA2 })).status, 200);
+    await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA2, on: true } });
+    assert.equal(readers.length, n);
+    // A turn's reader (reader-<runId>) never serves a user excerpt: only a one-shot evidence-<uuid> object does.
+    const turnReader = productReader(readerCase);
+    await assert.rejects(turnReader.agent.readEvidenceExcerpt({ orgId: orgA, userId: id.craA2, conversationId: readerConv, caseId: readerCase, versionId: logXlsx.versionId,
+      sha256: xlsx.sha256, sourceName: xlsx.name, input: current.selection }), /not enabled/);
+    assert.equal(turnReader.starts.length, 0);
+  } finally { env.ProjectAgent.getByName = origProject; env.DocumentAgent.getByName = origDoc; }
 });
 
 await test("reader: refused before any container start for non-sources, revoked site access, revoked unblinding and locked conversations", async () => {
