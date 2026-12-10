@@ -10,7 +10,17 @@ Use [feature documentation](docs/features/README.md) for current product behavio
 
 ## Development principles (owner, 2026-12-10)
 
-Mira exists to help CRAs do their work accurately and quickly. Measure progress by what users can accomplish, document quality, reasoning accuracy, usability and time saved, not by test counts, safeguards or reports. These principles take precedence over conflicting wording in AGENTS.md.
+**Primary principle: development velocity.** Minimize the elapsed time to implement, test, evaluate and deliver useful capabilities, not API spend. Never trade hours of development time for insignificant compute cost.
+- Parallelize independent work.
+- Get feedback from real execution early.
+- Prefer direct execution and existing tools over new tooling.
+- Cut plans, reports, approval cycles and intermediate milestones that add nothing.
+- Defer non-blocking issues to keep momentum.
+- Weigh implementation, execution and maintenance time and the owner's time.
+
+Always ask whether a simpler, faster approach is reliable enough. Security, clinical data integrity, authorization and essential correctness stay mandatory, implemented in proportion to the actual risk and environment.
+
+Mira exists to help CRAs do their work accurately and quickly. Measure progress by what users can accomplish, document quality, reasoning accuracy, usability and time saved, not by test counts, safeguards or process sophistication. These principles take precedence over conflicting wording in AGENTS.md.
 
 - **Environments.** Keep production-grade restrictions out of authorized synthetic evaluations on company-test: no hardcoded request limits or overlapping budget layers. Measure usage rather than gate admission, and respect the owner's spending envelope. Keep authentication, authorization, blinding, document integrity, confidentiality, production isolation and meaningful runaway protection.
 - **Native first.** Prefer reuse, then simplification, then removal of restrictions, then minimal extension. Write custom code only when it is justified. Don't build custom orchestration, retry or evaluation frameworks when the platform already provides them: the Dashboard indexed 13 documents in 9 minutes, against 5 in 38 by the custom sequential script.
