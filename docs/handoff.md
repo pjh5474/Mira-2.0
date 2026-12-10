@@ -2,7 +2,30 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Start here (2026-12-10): native foundation N1–N3 and Slice 4 implemented locally
+## Start here (2026-12-10, later): evidence citations and retrieval preparation
+
+The following are on local `develop` and have not been pushed:
+
+- **Evidence citations (G3–G5, [ADR-85](decisions/adr-085-persistent-evidence-references-and-citations.md)).**
+  - Persistent `ev-NNNN` references on `think_reader` rows (`src/agents/evidence-reference.ts`).
+  - Claim-level citation chips and a citation list in the conversation view (`frontend/src/features/conversations/citations.tsx`).
+  - On-demand excerpt re-read of the pinned original under live authorization: no model call, no turn allowance, audited.
+  - Required-content items keep version-pinned evidence through execution and review.
+  - Verification: real-SDK 128/128, Product 68/68 and browser 309/309. [Screenshots](features/evidence-citations/) · [limitations](limitations.md#evidence-references-and-citations-2026-12-10-local-develop-offline-only-adr-85)
+- **Knowledge retrieval preparation** ([evals/knowledge-retrieval](../evals/knowledge-retrieval/README.md)).
+  - An 18-document synthetic corpus: sim-kestrel plus two generated distractors.
+  - 14 Korean and English questions, and 34 evaluator-only landmarks, all verified.
+  - An offline scorer and the arm A metadata baseline (recall@5 0.68).
+  - Arms B and C (AI Search, document-level indexing) wait for a bounded approval, with ceilings in the [retrieval investigation §8](research/knowledge-retrieval-and-markdown-conversion.md#8-recommended-minimal-increments).
+- **Format and retrieval refinements** were incorporated into the two research documents.
+  - Product, Writer and Studio are now distinguished.
+  - An offline openpyxl 3.1.5 probe in the local Writer image showed that charts, images, validations, conditional formats, tables and protection survive a round trip. Custom document properties and chart styling parts are dropped.
+  - The xlsx Skill's claim that pandas and markitdown are installed is confirmed wrong.
+  - The AI Search corrections are recorded. No compatibility-date change is needed.
+
+**Next:** the owner's checkpoint review, then the bounded retrieval run (if approved), then the live evaluation once the credential and environment prerequisites are resolved. No push, paid call, Cloudflare call, deployment, Production change or dependency installation was made.
+
+## Earlier start here (2026-12-10): native foundation N1–N3 and Slice 4 implemented locally
 
 All of this is on local `develop` and has not been pushed:
 - **N1** (`f431086`, [ADR-81](decisions/adr-081-native-product-conversation-history.md)): Product history from the native session.

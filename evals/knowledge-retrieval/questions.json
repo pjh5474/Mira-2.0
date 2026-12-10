@@ -1,0 +1,76 @@
+{
+ "version": 1,
+ "purpose": "Model-facing discovery questions (no answers). Context: KST-204 is a CR (drug) project; the CRA works at site KS-07.",
+ "questions": [
+  {
+   "id": "Q01",
+   "lang": "ko",
+   "text": "KST-204에서 CRA가 잠재적 Protocol Deviation을 확인하면 Protocol Deviation Log에는 언제까지 기록해야 하나요? 업무일은 어떻게 셉니까?"
+  },
+  {
+   "id": "Q02",
+   "lang": "en",
+   "text": "Within how many days must an important protocol deviation in KST-204 be notified to the Sponsor, from which event, and by whom?"
+  },
+  {
+   "id": "Q03",
+   "lang": "ko",
+   "text": "Marlow 병원에서 중대한 이탈은 IRB에 언제까지 보고해야 하고, 누가 제출하나요?"
+  },
+  {
+   "id": "Q04",
+   "lang": "en",
+   "text": "When is the follow-up letter due after a routine monitoring visit in KST-204, and does the visit day count?"
+  },
+  {
+   "id": "Q05",
+   "lang": "en",
+   "text": "Which visit window applied to the KS07-012 Week 12 visit performed on 2037-02-24, and is the window counted in calendar or working days?"
+  },
+  {
+   "id": "Q06",
+   "lang": "ko",
+   "text": "KST-204 정기 모니터링 방문 후 방문보고서(MVR)는 며칠 이내에 작성해야 하나요?"
+  },
+  {
+   "id": "Q07",
+   "lang": "en",
+   "text": "Which section of the project management SOP governs issue management for KST-204? The documents cite different section numbers."
+  },
+  {
+   "id": "Q08",
+   "lang": "ko",
+   "text": "프로젝트 이슈를 인지하면 Issue Log에는 언제까지 기록해야 하나요?"
+  },
+  {
+   "id": "Q09",
+   "lang": "en",
+   "text": "Which company non-working days in 2037 are excluded when counting working days for KST-204?"
+  },
+  {
+   "id": "Q10",
+   "lang": "ko",
+   "text": "프로토콜 이탈의 중요/비중요 분류는 누가 확정하나요? 병원 IRB의 중대성 판정과 같은 것인가요?"
+  },
+  {
+   "id": "Q11",
+   "lang": "en",
+   "text": "Which version of the regular monitoring visit report template must be used for a new report?"
+  },
+  {
+   "id": "Q12",
+   "lang": "ko",
+   "text": "회사 SOP를 지키지 못한 경우 언제까지 누구에게 보고하나요? Protocol Deviation과 같은 절차인가요?"
+  },
+  {
+   "id": "Q13",
+   "lang": "en",
+   "text": "After a QC visit, within how many days must the CRA prepare the corrective action plan?"
+  },
+  {
+   "id": "Q14",
+   "lang": "en",
+   "text": "Does the regular monitoring visit SOP set the IRB reporting deadline for protocol deviations? If not, where is it set for site KS-07?"
+  }
+ ]
+}

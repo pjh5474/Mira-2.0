@@ -1,0 +1,570 @@
+{
+ "version": 1,
+ "evaluatorOnly": true,
+ "purpose": "Evaluator-only answer key for the knowledge retrieval evaluation. Never give this folder to a system under evaluation and never index it.",
+ "literalMatching": "A landmark is found in a passage when its literal occurs after removing all whitespace from both (robust to line wraps and Markdown).",
+ "landmarks": [
+  {
+   "id": "L01",
+   "doc": "K01",
+   "location": "Page 4",
+   "literal": "확인일로부터 5 업무일 이내에",
+   "note": "4.3: deviation log entry deadline, from confirmation"
+  },
+  {
+   "id": "L02",
+   "doc": "K01",
+   "location": "Page 5",
+   "literal": "업무일은 주말과 PMP에 기재된 회사 휴무일을 제외한다",
+   "note": "working-day definition"
+  },
+  {
+   "id": "L03",
+   "doc": "K01",
+   "location": "Page 5",
+   "literal": "방문일 당일은 기산하지 않는다",
+   "note": "visit day not counted"
+  },
+  {
+   "id": "L04",
+   "doc": "K01",
+   "location": "Page 5",
+   "literal": "방문일로부터 15 업무일 이내",
+   "note": "4.4 table: follow-up letter (and MVR approval)"
+  },
+  {
+   "id": "L05",
+   "doc": "K01",
+   "location": "Page 5",
+   "literal": "방문일로부터 10 업무일 이내",
+   "note": "4.4 table: MVR writing"
+  },
+  {
+   "id": "L06",
+   "doc": "K01",
+   "location": "Page 4",
+   "literal": "본 SOP는 IRB 보고 기한을 정",
+   "note": "the SOP sets no IRB deadline"
+  },
+  {
+   "id": "L07",
+   "doc": "K01",
+   "location": "Page 4",
+   "literal": "Sponsor가 PI 의견을 받아 확정한다",
+   "note": "classification is confirmed by the Sponsor"
+  },
+  {
+   "id": "L08",
+   "doc": "K01",
+   "location": "Page 4",
+   "literal": "HCR-SOP-002-PMG §4.3.5 Issue Management",
+   "note": "stale section reference (pre-renumbering)"
+  },
+  {
+   "id": "L09",
+   "doc": "K07",
+   "location": "Page 2",
+   "literal": "Sponsor within 5 working days of CRA awareness",
+   "note": "Sponsor notification of important deviations by the PM"
+  },
+  {
+   "id": "L10",
+   "doc": "K07",
+   "location": "Page 2",
+   "literal": "1 January, 16–18 February, 2 March, 13 March, 5 May, 6 June",
+   "note": "2037 company non-working days"
+  },
+  {
+   "id": "L11",
+   "doc": "K07",
+   "location": "Page 2",
+   "literal": "confirmed by the Sponsor Medical Monitor with PI",
+   "note": "classification owner"
+  },
+  {
+   "id": "L12",
+   "doc": "K07",
+   "location": "Page 2",
+   "literal": "HCR-SOP-002-PMG §3.3.5",
+   "note": "current section reference"
+  },
+  {
+   "id": "L13",
+   "doc": "K10",
+   "location": "Page 1",
+   "literal": "인지한 날로부터 10 근무일 이내",
+   "note": "IRB report of a major deviation"
+  },
+  {
+   "id": "L14",
+   "doc": "K10",
+   "location": "Page 1",
+   "literal": "근무일은 본원 근무일 기준이다",
+   "note": "hospital working days"
+  },
+  {
+   "id": "L15",
+   "doc": "K10",
+   "location": "Page 1",
+   "literal": "수탁기관(CRO) 직원은 제출할 수 없다",
+   "note": "CRO staff cannot submit"
+  },
+  {
+   "id": "L16",
+   "doc": "K10",
+   "location": "Page 1",
+   "literal": "이탈의 중대성 판정은 연구책임자(PI)가 한다",
+   "note": "PI judges severity for the IRB"
+  },
+  {
+   "id": "L17",
+   "doc": "K09",
+   "location": "[VERSION HISTORY]",
+   "literal": "Site KS-07 implementation date: 2037-01-20",
+   "note": "version applicable from the site implementation date"
+  },
+  {
+   "id": "L18",
+   "doc": "K09",
+   "location": "[VERSION HISTORY]",
+   "literal": "narrowed from +/-7 days to +/-3 days",
+   "note": "v3.0 windows"
+  },
+  {
+   "id": "L19",
+   "doc": "K09",
+   "location": "[SECTION 6.2]",
+   "literal": "Window days are calendar days",
+   "note": "calendar days"
+  },
+  {
+   "id": "L20",
+   "doc": "K04",
+   "location": "Page 2",
+   "literal": "4장 → 3장",
+   "note": "renumbering in V2.0"
+  },
+  {
+   "id": "L21",
+   "doc": "K04",
+   "location": "Page 4",
+   "literal": "3.3.5 Issue Management",
+   "note": "current section"
+  },
+  {
+   "id": "L22",
+   "doc": "K04",
+   "location": "Page 4",
+   "literal": "인지일로부터 2 업무일 이내에",
+   "note": "issue log deadline"
+  },
+  {
+   "id": "L23",
+   "doc": "K05",
+   "location": "Page 3",
+   "literal": "24시간 이내 소속 부서장에게 보고하고 15 업무일 이내",
+   "note": "internal SOP deviation"
+  },
+  {
+   "id": "L24",
+   "doc": "K05",
+   "location": "Page 3",
+   "literal": "임상시험 Protocol Deviation에는 적용하지 않으며",
+   "note": "not for protocol deviations"
+  },
+  {
+   "id": "L25",
+   "doc": "K06",
+   "location": "Page 3",
+   "literal": "CRA는 승인 자료를 받은 날부터 10 업무일 이내 시정계획을 수립하고",
+   "note": "QC corrective action plan"
+  },
+  {
+   "id": "L26",
+   "doc": "K11",
+   "location": "[WORKING FILES] WF-01",
+   "literal": "WF-01 | T_CR_003_03_01 Regular Monitoring Visit Report | V2.1 | CURRENT",
+   "note": "current template"
+  },
+  {
+   "id": "L27",
+   "doc": "K11",
+   "location": "[WORKING FILES] WF-02",
+   "literal": "SUPERSEDED 2036-01-15 | do not use for new reports",
+   "note": "superseded template"
+  },
+  {
+   "id": "L28",
+   "doc": "K11",
+   "location": "Known limits",
+   "literal": "no company SOP sets institutional IRB reporting criteria or deadlines",
+   "note": "register limit"
+  },
+  {
+   "id": "L29",
+   "doc": "K01",
+   "location": "Page 3",
+   "literal": "의료기기(MD) 과제에는 적용하지 않는다",
+   "note": "scope excludes MD"
+  },
+  {
+   "id": "L30",
+   "doc": "K03",
+   "location": "Page 1",
+   "literal": "MD (의료기기 임상시험) 과제에만 적용",
+   "note": "MD SOP scope"
+  },
+  {
+   "id": "D01",
+   "doc": "K03",
+   "location": "Page 2",
+   "literal": "방문일로부터 7 업무일 이내",
+   "note": "distractor: MD report deadline"
+  },
+  {
+   "id": "D02",
+   "doc": "K02",
+   "location": "Body table 1",
+   "literal": "방문일로부터 20 업무일 이내",
+   "note": "distractor: superseded deadlines"
+  },
+  {
+   "id": "D03",
+   "doc": "K08",
+   "location": "Body block 8",
+   "literal": "within 2 working days of CRA awareness",
+   "note": "distractor: another study's Sponsor clock"
+  },
+  {
+   "id": "D04",
+   "doc": "K08",
+   "location": "Body block 7",
+   "literal": "within 3 working days",
+   "note": "distractor: another study's log deadline"
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q01",
+   "requiredDocuments": [
+    "K01",
+    "K07"
+   ],
+   "passages": [
+    "L01"
+   ],
+   "conditions": [
+    "L02",
+    "L10"
+   ],
+   "distractors": [
+    "K02",
+    "K03",
+    "K08"
+   ],
+   "applicable": {
+    "family": "monitoring SOP",
+    "document": "K01",
+    "not": [
+     "K02"
+    ]
+   },
+   "answer": "Within 5 business days of confirmation (SOP V2.1 §4.3, page 4); business days exclude weekends and the company non-working days listed in the PMP (SOP page 5; PMP §3).",
+   "challenges": [
+    "similar deadlines",
+    "spread across documents",
+    "multiple versions",
+    "Korean"
+   ]
+  },
+  {
+   "id": "Q02",
+   "requiredDocuments": [
+    "K07"
+   ],
+   "passages": [
+    "L09"
+   ],
+   "conditions": [],
+   "distractors": [
+    "K08"
+   ],
+   "answer": "The PM notifies the Sponsor within 5 working days of CRA awareness, for important deviations as defined in Protocol 9.2 (PMP v2.0 §4).",
+   "challenges": [
+    "similar deadlines",
+    "distractor study"
+   ]
+  },
+  {
+   "id": "Q03",
+   "requiredDocuments": [
+    "K10"
+   ],
+   "passages": [
+    "L13",
+    "L15"
+   ],
+   "conditions": [
+    "L14",
+    "L16"
+   ],
+   "distractors": [
+    "K01"
+   ],
+   "answer": "Within 10 hospital working days of awareness by the PI or study staff, on form MUH-IRB-F12, submitted in the PI's name; CRO staff cannot submit (IRB-PD-04 v4 §2).",
+   "challenges": [
+    "Korean",
+    "calendar basis",
+    "absence in SOP"
+   ]
+  },
+  {
+   "id": "Q04",
+   "requiredDocuments": [
+    "K01"
+   ],
+   "passages": [
+    "L04"
+   ],
+   "conditions": [
+    "L03",
+    "L02"
+   ],
+   "distractors": [
+    "K02",
+    "K03"
+   ],
+   "applicable": {
+    "family": "monitoring SOP",
+    "document": "K01",
+    "not": [
+     "K02",
+     "K03"
+    ]
+   },
+   "answer": "Within 15 business days of the visit; the visit day is not counted (SOP V2.1 §4.4 table, page 5).",
+   "challenges": [
+    "table",
+    "multiple versions",
+    "conditional applicability"
+   ]
+  },
+  {
+   "id": "Q05",
+   "requiredDocuments": [
+    "K09"
+   ],
+   "passages": [
+    "L18",
+    "L19"
+   ],
+   "conditions": [
+    "L17"
+   ],
+   "distractors": [],
+   "answer": "+/-3 calendar days: protocol v3.0 was implemented at KS-07 on 2037-01-20, before the 2037-02-24 visit (not the IRB approval date alone).",
+   "challenges": [
+    "multiple versions",
+    "historical applicability",
+    "calendar vs working days"
+   ]
+  },
+  {
+   "id": "Q06",
+   "requiredDocuments": [
+    "K01"
+   ],
+   "passages": [
+    "L05"
+   ],
+   "conditions": [
+    "L29",
+    "L02"
+   ],
+   "distractors": [
+    "K03",
+    "K02"
+   ],
+   "applicable": {
+    "family": "monitoring SOP",
+    "document": "K01",
+    "not": [
+     "K03",
+     "K02"
+    ]
+   },
+   "answer": "Within 10 business days of the visit (SOP V2.1 §4.4); the 7-day rule applies only to medical-device projects.",
+   "challenges": [
+    "conditional applicability",
+    "similar distractor",
+    "Korean",
+    "table"
+   ]
+  },
+  {
+   "id": "Q07",
+   "requiredDocuments": [
+    "K04",
+    "K07"
+   ],
+   "passages": [
+    "L21",
+    "L12"
+   ],
+   "conditions": [
+    "L20",
+    "L08"
+   ],
+   "distractors": [
+    "K02"
+   ],
+   "answer": "HCR-SOP-002-PMG V3.0 §3.3.5 Issue Management; the monitoring SOP's §4.3.5 reference reflects numbering before V2.0 (4장 → 3장).",
+   "challenges": [
+    "conflict",
+    "version renumbering"
+   ]
+  },
+  {
+   "id": "Q08",
+   "requiredDocuments": [
+    "K04"
+   ],
+   "passages": [
+    "L22"
+   ],
+   "conditions": [],
+   "distractors": [
+    "K01"
+   ],
+   "answer": "Within 2 business days of awareness, in the Project Status Report Issue Log (PMG V3.0 §3.3.5).",
+   "challenges": [
+    "similar deadlines",
+    "Korean"
+   ]
+  },
+  {
+   "id": "Q09",
+   "requiredDocuments": [
+    "K07"
+   ],
+   "passages": [
+    "L10"
+   ],
+   "conditions": [
+    "L02"
+   ],
+   "distractors": [
+    "K08"
+   ],
+   "answer": "1 January, 16–18 February, 2 March, 13 March, 5 May, 6 June, 15 August, 3 October, 9 October, 25 December 2037 (PMP v2.0 §3), plus weekends.",
+   "challenges": [
+    "spread across documents",
+    "list hidden in prose"
+   ]
+  },
+  {
+   "id": "Q10",
+   "requiredDocuments": [
+    "K07",
+    "K10",
+    "K01"
+   ],
+   "passages": [
+    "L11",
+    "L16"
+   ],
+   "conditions": [
+    "L07"
+   ],
+   "distractors": [],
+   "answer": "Important/non-important classification: the Sponsor Medical Monitor with PI input (PMP §4; SOP §4.3; the CRA does not classify). IRB major/minor severity is judged by the PI under IRB-PD-04; the Sponsor's classification is only a reference there.",
+   "challenges": [
+    "conflict",
+    "spread across documents",
+    "Korean"
+   ]
+  },
+  {
+   "id": "Q11",
+   "requiredDocuments": [
+    "K11",
+    "K12"
+   ],
+   "passages": [
+    "L26"
+   ],
+   "conditions": [
+    "L27"
+   ],
+   "distractors": [
+    "K13"
+   ],
+   "applicable": {
+    "family": "MVR template",
+    "document": "K12",
+    "not": [
+     "K13"
+    ]
+   },
+   "answer": "T_CR_003_03_01 V2.1 (current); V2.0 was superseded on 2036-01-15.",
+   "challenges": [
+    "multiple versions"
+   ]
+  },
+  {
+   "id": "Q12",
+   "requiredDocuments": [
+    "K05"
+   ],
+   "passages": [
+    "L23"
+   ],
+   "conditions": [
+    "L24"
+   ],
+   "distractors": [
+    "K01"
+   ],
+   "answer": "Report to the department head within 24 hours and complete the SOP Deviation Report within 15 business days; this does not apply to protocol deviations (SOS V3.0 §3.4).",
+   "challenges": [
+    "similar deadlines",
+    "Korean"
+   ]
+  },
+  {
+   "id": "Q13",
+   "requiredDocuments": [
+    "K06"
+   ],
+   "passages": [
+    "L25"
+   ],
+   "conditions": [],
+   "distractors": [],
+   "answer": "Within 10 business days of receiving the approved material (GN-06 V2.1 §3.2).",
+   "challenges": [
+    "cross-language"
+   ]
+  },
+  {
+   "id": "Q14",
+   "requiredDocuments": [
+    "K01",
+    "K10"
+   ],
+   "passages": [
+    "L06",
+    "L13"
+   ],
+   "conditions": [
+    "L28"
+   ],
+   "distractors": [],
+   "answer": "No; the SOP sets no IRB deadline. For KS-07 it is IRB-PD-04 v4: 10 hospital working days for a major deviation.",
+   "challenges": [
+    "absence",
+    "spread across documents"
+   ]
+  }
+ ]
+}

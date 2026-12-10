@@ -48,12 +48,12 @@ So the gap is **passage-level discovery across many documents**, not evidence re
 
 | Aspect | Documented behaviour | Relevance to Mira |
 | --- | --- | --- |
-| Interface | Bindings `ai_search` (instance) or `ai_search_namespaces`. `search()` is **search-only**; `chatCompletions()` also generates. REST equivalents exist. Compatibility date 2026-03-27 or later. | Use `search()` only. Generation stays with Think. Requires a compatibility-date change, which is a separate decision. |
+| Interface | Bindings `ai_search` (instance) or `ai_search_namespaces`. `search()` is **search-only**; `chatCompletions()` also generates. REST equivalents exist. Compatibility date 2026-03-27 or later. | Use `search()` only. Generation stays with Think. **No compatibility-date change is needed:** Mira's Worker already uses `2026-11-06` (`wrangler.jsonc`). |
 | Retrieval | Hybrid (vector plus BM25) by default. `match_threshold` 0.4. `max_num_results` up to 50 (default 10). Optional `context_expansion` up to 3 chunks, query rewrite (off) and reranking `@cf/baai/bge-reranker-base` (off). | Suitable for "find the clause about deviation reporting deadlines". |
 | Result identity | Each chunk carries `id`, `score`, `text`, `item.key` (file path), `item.timestamp` and `item.metadata` (custom fields). **No page number and no character offsets** are documented. | Location must come from Mira (§5). |
 | Sources | Built-in storage (Items API, indexed immediately), R2 bucket (scheduled sync, by default every 24 h, configurable down to 15 min, manual job at most every 30 s), website or D1. | R2 sync introduces index lag. Built-in upload gives immediate, explicit control. |
-| Conversion and OCR | Uses Markdown conversion. OCR is available (`indexing_options.use_ocr`, off by default; changing it reindexes everything). | The first OCR route that needs no new code, for discovery only. |
-| Limits | PDF 4 MiB without OCR and 10 MiB with OCR; other converted formats 4 MiB. Oversized files are skipped and logged. Up to 500K files per instance with hybrid search. 5 custom metadata fields; filters match the first 64 bytes of strings. | The 4 MiB limit excludes some protocols. Larger files need splitting or stay Reader-only. |
+| Conversion and OCR | Uses Markdown conversion. OCR is available (`indexing_options.use_ocr`, off by default; changing it reindexes everything). | The first OCR route that needs no new code, **for discovery only**. OCR is an instance-wide setting, and switching it re-indexes the whole instance. An OCR-derived passage is never verified evidence or a user-facing citation: the Reader has no OCR, so a scanned page cannot be confirmed in the original (§5). |
+| Limits | PDF 4 MiB without OCR and 10 MiB with OCR; other converted formats 4 MiB. Oversized files are skipped and logged. Up to 500K files per instance with hybrid search. 5 custom metadata fields; filters match the first 64 bytes of strings. | The 4 MiB limit excludes some protocols. Larger files need splitting or stay Reader-only. Oversized, failed, missing and not-yet-indexed documents must be listed by Mira (from the index's item status against the registry), never hidden: **absence from retrieval is not absence of a requirement.** |
 | Filtering | `folder` and `timestamp` built-in, plus custom fields from R2 `x-amz-meta-*` or upload metadata. Operators `$eq $ne $in $nin $lt $lte $gt $gte`. The binding page shows a different operator syntax, to be verified. | Scope filters are set by Worker code (§6). |
 | Isolation | Namespaces group instances. **Instance per tenant is the recommended strong isolation** ("one tenant can never retrieve another tenant's documents"). A shared instance with folder filters is the simpler option. | Instance per organization. |
 | Public endpoint | Unauthenticated `/search`, `/chat/completions` and `/mcp` on `*.search.ai.cloudflare.com`, enabled from the dashboard. Every instance "includes a built-in MCP endpoint". | Must stay **disabled**. Verify the instance setting and `default_domain_enabled`. |
@@ -76,8 +76,8 @@ AI Search is likely to improve discovery of **passages** in large collections of
 ## 5. Evidence location and citation feasibility
 
 A retrieved chunk is **a pointer, not evidence**. The smallest reliable link from a chunk to a Reader location:
-- **Index per version.** The object key encodes the registry version, for example `org/<org>/v/<versionId>.pdf`. Custom metadata (5 fields at most) carries `version_id`, `project`, `scope` (project or organization), `kind` and `site`. `item.key` then resolves to an exact registry version.
-- **Location from the page structure.** For PDFs, conversion emits per-page sections (E2 observed `Page N` headings; this needs confirming in AI Search chunks). The page can then be inferred from the chunk text only if page markers survive chunking. If they don't, the fallback is to **index one object per page** (`.../v/<versionId>/p0042.md`, produced by the Reader or by `toMarkdown` per page). The key then carries the page. This is the "smallest source-aligned representation", and it is the main design decision to test.
+- **Index per version.** The object key encodes the registry version, for example `org/<org>/v/<versionId>.pdf`, so the version identity comes from the key and needs no metadata field. The five custom fields at most are `project`, `scope` (project or organization), `kind`, `site` and `status` (current or superseded). `item.key` resolves to an exact registry version.
+- **Native document-level indexing first.** The first trial indexes whole documents. For PDFs, conversion emits per-page sections (E2 observed `Page N` headings; this needs confirming in AI Search chunks), so the page may be recoverable from the chunk text. Page-aligned objects (`.../v/<versionId>/p0042.md`) or other source-aligned units are evaluated **only if** the trial shows a retrieval or location gap that justifies them.
 - **Verification.** Mira then opens that version and reads that page or table through the Reader under live authorization. Only the Reader text becomes an evidence reference and a citation. A chunk that cannot be confirmed in the original is discarded.
 - **XLSX and DOCX.** Index only as orientation, by sheet or by DOCX block range. Citations always come from Reader cells and blocks (E2: XLSX conversion is unsuitable as evidence).
 
@@ -86,7 +86,8 @@ A retrieved chunk is **a pointer, not evidence**. The smallest reliable link fro
 - **Instance per organization** in a dedicated namespace, created by trusted provisioning, never by the model. No public endpoint, `default_domain_enabled = false`, and no MCP exposure.
 - **Scope is set by Worker code.** The retrieval adapter builds the filter from the conversation's authorized context (project ID and organization scope). The model supplies only the query text. Blinded documents are not indexed at all, or are indexed in a separate instance only for authorized roles. Folder filters are a convenience; authorization is not delegated to them.
 - **Reauthorize every hit.** Map `item.key` to `versionId`. Then apply `OrganizationStore.agentAccess`, the conversation scope, blinding, the version's current status (retired or superseded) and the parent grant (for a specialist) before any chunk text reaches the model. An indexed document is not an authorized or applicable document.
-- **Version lifecycle.** Append a new object for a new version and delete the object of a revoked or withdrawn document. A retired version stays indexed only if history search is wanted, filtered by a `status` field. With R2 sync, deletions take effect only at the next sync. Built-in storage with explicit upload and delete gives immediate control and is preferred for clinical material.
+- **Latest is not applicable.** The latest version is not necessarily the one that applied to a historical clinical event (a visit, a consent or a deviation date). Retrieval may surface superseded versions on purpose. Choosing the applicable version stays with the registry's effective dates and Think's reading of the originals, as in the protocol v3.0 site-implementation case of the evaluation corpus.
+- **Version lifecycle.** Append a new object for a new version and delete the object of a revoked or withdrawn document. A retired or superseded version stays indexed only if history search is wanted, filtered by the `status` field above. With R2 sync, deletions take effect only at the next sync. Built-in storage with explicit upload and delete gives immediate control and is preferred for clinical material.
 - **Data handling.** Indexing copies content (Markdown, embeddings) into AI Search storage. Retention, deletion on case purge and residency need an owner decision before any real material is indexed.
 - **Revocation.** Revocation stays enforced by Mira's reauthorization at query time. Index removal is hygiene, not the control.
 
@@ -99,22 +100,23 @@ A retrieved chunk is **a pointer, not evidence**. The smallest reliable link fro
 
 ## 8. Recommended minimal increments
 
-1. **Offline preparation (authorized now, no calls).**
-   - A synthetic clinical corpus of about 12 documents:
-     - tagged and untagged text PDFs, a multi-page table PDF, a scanned PDF image, a mixed PDF;
-     - Korean and English SOP, PMP, protocol and monitoring plan, a DOCX and an XLSX;
-     - a landmark manifest per document in the E2 style: literals, conditions, footnotes, dates and their page or cell locations;
-     - 15 discovery questions with known answer locations.
-   - An offline scorer for landmark fidelity and for discovery recall@k against the manifest.
-   - A retrieval adapter design (below), stubbed behind the existing `findDocuments` contract.
-2. **Bounded conversion run (needs approval, under $0.05):** `toMarkdown` on the synthetic corpus without images. Score fidelity against the manifest and against the Reader's output for the same locations.
+1. **Offline preparation: done (2026-12-10), [evals/knowledge-retrieval](../../evals/knowledge-retrieval/README.md).**
+   - The corpus reuses the synthetic sim-kestrel company knowledge set in place (Korean PDF SOPs, project plan, IRB policy, protocol excerpt, register, DOCX/XLSX templates in two versions, site records) and adds two generated distractors: a superseded SOP and another study's plan. That is 18 documents.
+   - 14 Korean and English questions cover tables, similar deadlines, calendar vs business days, conditional applicability, version history, conflicts, cross-document answers, distractors and absence.
+   - 34 evaluator-only landmarks, verified against the reference extraction (34/34).
+   - The scorer covers document recall@k, applicable version, passage and condition recall, location accuracy, distractor passages, citation precision, Reader reads, cost and latency.
+   - Arm A baseline (metadata discovery, offline): required-document recall@5 0.68, all required in top 5 0.57, passage recall 0.
+   - Not yet covered: a scanned PDF and an OCR case. Add one synthetic scanned page with the bounded run.
+2. **Bounded conversion run (needs approval):**
+   - `toMarkdown` over the 16 convertible corpus files without images: the TXT files need no conversion.
+   - Score landmark fidelity (`verify` against the Markdown) and compare with the Reader's reading at the same locations.
+   - Documents are "free for most format conversions"; ceiling **$0.05**.
 3. **Bounded AI Search trial (needs approval):**
-   - One instance in a dedicated non-Production namespace, built-in storage, public endpoint off.
-   - Index the synthetic corpus twice: per document and per page.
-   - Run the 15 questions with `search()` (hybrid, then with reranking). Measure recall@5, page-location accuracy and latency.
-   - Compare against metadata discovery.
-   - Expected cost is within the included allowance, which is about $0. OCR on the one scanned fixture only.
-   - Delete the instance after the run.
+   - **Setup:** one instance in a dedicated non-Production namespace, built-in storage, **document-level indexing only**. Public endpoint and default domain off. OCR off; a separate OCR instance only if a scanned fixture is added.
+   - **Arm B:** the 14 questions with `search()`, hybrid, then with reranking: about 28 queries.
+   - **Arm C:** each top hit is mapped to its document and opened with the Reader locally against the same files; citations come from the Reader text only.
+   - **Scoring and cleanup:** score with `knowledge-retrieval-score.mjs`, record oversized, failed or unindexed items, then delete the instance.
+   - **Cost:** about 30K ingestion tokens and 28 queries, within the included allowance (about $0). Ceiling **$0.10**, with no change to existing configuration.
 4. **Decision point:** adopt only if retrieval materially improves location of requirements over metadata discovery and the Reader confirms the located passages.
 
 **Adapter shape (if adopted).**
@@ -131,7 +133,7 @@ A retrieved chunk is **a pointer, not evidence**. The smallest reliable link fro
 | `OrganizationStore` (`discoverDocuments`, `agentAccess`, `attachSource`, audit) | Scope and reauthorization |
 | Registry `versionId` and `sha256` | Index keys and metadata |
 | Reader (`read-original.py`, `#readForTurn`) | Evidence |
-| Evidence references (`source-XX-part-NN.txt`) | Citations |
+| Persistent evidence references (`ev-NNNN` on `think_reader`, ADR-85) | Citations: an AI Search hit becomes evidence only through a Reader selection with its own reference |
 | `think-sources.ts` catalog | Sources available to the turn |
 | `findDocuments` / `openDocument` tools | Tool surface |
 | Request records | Counting |
@@ -142,6 +144,6 @@ A retrieved chunk is **a pointer, not evidence**. The smallest reliable link fro
 1. Approve the bounded `toMarkdown` run (§8.2) and the AI Search trial (§8.3), each with a spend ceiling and a non-Production namespace.
 2. Choose built-in storage or R2 sync, and per-document or per-page indexing (after the trial).
 3. Decide data handling: whether converted copies of company and project documents may be held in AI Search storage, with retention and purge rules.
-4. Approve the compatibility-date change the AI Search binding requires (2026-03-27 or later) as a separate, reviewed change.
+4. (Resolved: the Worker's compatibility date `2026-11-06` already satisfies the AI Search binding's minimum, so no change is needed. Adding the binding itself is a separate reviewed configuration change.)
 5. Set the retrieval budget: queries per request and a monthly ceiling.
 6. Decide how blinded documents are handled in the index.

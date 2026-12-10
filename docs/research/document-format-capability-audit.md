@@ -54,7 +54,12 @@ Columns 1–15 follow the owner's dimensions: Upload, Metadata/versions, Text, S
 | PPTX | ● upload | ● | — Think | — | — | ◐ LibreOffice preview of outputs | n/a | — | ○ Writer | ○ | — | — | — | — | ● |
 | EML / MSG | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
-**By environment.** All ● entries are Studio-implemented. Product has the same Reader path for PDF, DOCX and XLSX originals (ADR-70), but Product production is DOCX-only. Live evaluation exists for:
+**By environment.** Three layers must not be conflated:
+- **Product production** is DOCX-only: `proposeDocument` accepts only a `.docx` output. Product reads PDF, DOCX and XLSX originals through the same Reader as Studio (ADR-70).
+- **The Writer** (Studio tasks, and Product production through it) is a general agent in a container with LibreOffice, openpyxl, python-docx and the Skills. It can already create or edit XLSX, PDF and other files. No Mira code path verifies those outputs, except DOCX.
+- **Studio workbook generation** (`buildWorkbook`, `buildTimelineWorkbook`) is a deterministic Think tool that creates *new* workbooks with a verified Sources sheet. It is not workbook editing.
+
+All ● entries are Studio-implemented. Live evaluation exists for:
 - DOCX production and review (Writer comparison, V2-A/B, the Judge);
 - Think originals reading on synthetic PDF, DOCX and XLSX (E1 and E3 workspace evaluations);
 - Cloudflare `toMarkdown` on one fixture each of Korean PDF, DOCX and XLSX (E2).
@@ -87,27 +92,42 @@ Production availability follows the deployed flags. Originals and the specialist
 | Number and date formats | ◐ (the cell type is reported; the display format is not) |
 | Merged cells, conditional formatting, data validation, named ranges, protection, charts, filters, tables, comments | — not reported ("Formats, charts and comments are not rendered") |
 
-**Editing an existing workbook (Writer, openpyxl), library behaviour, unverified in Mira:**
+**Editing an existing workbook (Writer, openpyxl 3.1.5): offline probe, 2026-12-10.**
 
-| Feature | openpyxl load and save | Status in Mira |
+Method: a load, append-one-row and save round trip inside the local Writer image (`mira-agent-writer:5dbaa8f`, `--network none`). It was run on three workbooks:
+- an openpyxl-authored workbook with a bar chart, a PNG image, a list validation, a conditional format, a merged header, a defined name, a table, a comment, sheet protection and a formula;
+- the same workbook rewritten by LibreOffice Calc in the image, so the parts are not openpyxl's own;
+- the synthetic Protocol Deviation Log template (`T_CR_003_03_02 V2.1`: 2 sheets, 5 validations, merged header cells).
+
+| Feature | Result of the round trip | Note |
 | --- | --- | --- |
-| Sheets, order, formulas, styles, number formats, merged cells | Preserved | Unverified |
-| Cached values | **Dropped** for formulas on save, so the file needs recalculation | The Skill's `recalc.py` (LibreOffice) covers it. Unverified |
-| Conditional formatting, data validation, defined names, sheet protection, autofilter, tables | Generally preserved | Unverified |
-| Charts, images | **Lost** unless re-created | Not handled |
-| Pivot tables, slicers, external links | Partially preserved or lost | Not handled |
-| Macros (XLSM) | Lost unless `keep_vba=True`, and XLSM uploads are refused | Not handled |
+| Sheets, order, merged cells, formulas, validations, conditional formats, defined names, tables, protection, comments | **Preserved** in all three | Counts and ranges identical |
+| Charts and images | **Preserved** (1 chart, 1 image before and after, in both the openpyxl- and the LibreOffice-written file) | The earlier assumption that they are lost was wrong for these cases |
+| Chart styling parts (`chartN` `style`/`colors`), custom document properties (`docProps/custom.xml`) | **Dropped** from the LibreOffice-written file | Chart appearance may revert to defaults; custom properties holding document numbers or classification would be lost |
+| Comment shapes (VML) and shared strings | Rewritten in openpyxl's form | Content preserved |
+| Cached formula values | Dropped on save (openpyxl behaviour) | Needs recalculation (`recalc.py` with LibreOffice) before review |
+| Append position | `max_row` follows the validation range (row 200), so a naive append lands on row 201 | Find the last data row by content |
+| Pivot tables, slicers, external links, shapes, macros (XLSM) | Not probed | Real Excel-authored files need a check; XLSM uploads are refused |
+
+**Sources of the remaining uncertainty.** Excel-authored workbooks were not available offline. The probe shows what to verify, not that every workbook survives.
+
+**Skill discrepancy: confirmed.** In the image, `pandas` and `markitdown` are not importable and the `markitdown` command is missing. The xlsx Skill says they are preinstalled and tells the agent not to install them. Correct the Skill to the image (openpyxl and LibreOffice), or add the packages to the image as a reviewed dependency change. Correcting the Skill is the smaller step.
 
 **CRA workflows.** Protocol Deviation Logs, Issue and Action Logs, Enrollment and Screening Logs, site trackers, payment trackers and monitoring schedules are all **append or update rows in an existing controlled workbook**. That is exactly the missing path.
 
-The smallest safe approach is not general workbook editing. It is a **row-level update operation**: append rows or set cells in a named sheet, matched by header. It would run in the Writer container with openpyxl, followed by a deterministic **workbook preservation check** that compares the original and output. The check covers:
-- sheet list and order;
-- formulas outside the touched rows;
-- merged ranges, validations, conditional formats, defined names and protection;
-- that only the declared rows or cells changed;
-- recalculation results.
+**Approach: agent-driven editing with proportionate verification, before any row-update engine.**
+1. **Writer harness and Skill first.** The Writer can already edit a workbook with openpyxl under the xlsx Skill. Correct the Skill (above) and add workbook-update guidance: find the last data row by content, keep validations and formats, recalculate, and do not rewrite untouched sheets.
+2. **Proportionate preservation check.** A deterministic `verify-xlsx.py`, sibling of `verify-docx.py`, compares the original and the output. It checks:
+   - sheet list and order;
+   - formulas outside the touched rows;
+   - merged ranges, validations, conditional formats, defined names, protection, charts and images;
+   - the package parts that disappeared (as in the probe above);
+   - that only the declared rows or cells changed.
 
-It would be bound to the template like the DOCX verifier. Data reconciliation (comparing two exports) is a read-and-report task that the Reader plus a workbook output already supports.
+   It is bound to the template like the DOCX verifier.
+3. **A dedicated row-update operation** (append or set cells, matched by header) only if Writer runs show that agent editing is unreliable on CRA logs.
+
+Data reconciliation (comparing two exports) is a read-and-report task that the Reader plus a workbook output already supports.
 
 ## 5. HWP and HWPX assessment
 
@@ -118,7 +138,7 @@ Mira has **no HWP or HWPX path**: uploads are refused, and no parser or renderer
 | Read-only extraction, HWPX | HWPX is OWPML: a ZIP of XML (sections, paragraphs, tables). Parsing needs only `zipfile` and `lxml`, both already in the Reader. | **Smallest practical step:** a Reader mode for HWPX giving the section, paragraph and table outline, with locations as section, paragraph or table indices, like the DOCX block model. No new dependency. |
 | Read-only extraction, HWP 5.x | A binary OLE compound file. `pyhwp` (AGPL) or `olefile` with a custom record parser; `hwp5txt` text-only. | License (AGPL) and maintenance risk. Prefer asking institutions for HWPX or PDF exports. **Evaluate later.** |
 | Visual rendering | No mature open-source renderer. LibreOffice reads HWP 5 via an import filter of limited fidelity, and HWPX poorly. | **Not currently required.** Use the institution's PDF export for visual evidence. |
-| Creation or template editing | Editing HWPX XML is possible in principle. There is no validator or renderer, so the outcome cannot be verified, and conversion to DOCX does not preserve the institutional template. | **Not currently required.** Produce DOCX, or the IRB-provided form filled by a person, until a verifiable path exists. |
+| Creation or template editing | Editing HWPX XML is possible in principle. There is no validator or renderer, so the outcome cannot be verified, and conversion to DOCX does not preserve the institutional template. | **Deferred, not unnecessary.** Korean institutions require HWP/HWPX forms, so this is a real later need. Until a verifiable path exists, produce DOCX, or have a person fill the IRB-provided form. Read-only HWPX comes first. |
 | Signatures and protected regions | No verification path. | Treat as human-only. |
 
 ## 6. Other formats
@@ -135,11 +155,11 @@ Mira has **no HWP or HWPX path**: uploads are refused, and no parser or renderer
 
 ## 7. Evidence traceability by format
 
-Reuse the existing evidence reference (`source-XX-part-NN.txt`: version, digest, location, text, limitations) and the steps in the [evidence traceability assessment](evidence-traceability-gap-assessment.md). Only the location vocabulary is format-specific:
+Reuse the persistent evidence reference (`ev-NNNN` on the `think_reader` row: version, digest, location, selection, text digest, limitations; ADR-85) and the steps in the [evidence traceability assessment](evidence-traceability-gap-assessment.md). Only the location vocabulary is format-specific:
 
 | Format | Location today | Needed addition |
 | --- | --- | --- |
-| DOCX | Body block N and table N, with merge aliases | Headers, footers and footnotes, if a workflow needs them |
+| DOCX | Body block N and table N, with merge aliases | Headers and footers (document number, version and effective date often live there), footnotes and endnotes (conditions and exceptions), and tracked revisions and comments (draft or review state). Each would be a separate Reader location kind; the Reader reports today that they are omitted. |
 | PDF | Page N and detected table N | Region coordinates only if visual review requires them. Page plus quote is sufficient for citation. |
 | XLSX | `Sheet!A1:B2` with typed cells | None for citation. Row identity for log updates (§4). |
 | HWPX | — | Section, paragraph and table indices (new Reader mode) |
@@ -164,17 +184,26 @@ Reuse the existing evidence reference (`source-XX-part-NN.txt`: version, digest,
 | 5 | Scanned PDF and OCR | **Implement missing capability** after the retrieval decision | Common clinical evidence; decide the OCR route once |
 | 6 | PDF table structure and Markdown representation | **Adopt available capability** (`toMarkdown`) as a complement for tagged and text PDFs, per E2 | E2 positive for the tested PDF; keep the Reader for locations |
 | 7 | HWPX read-only Reader mode | **Implement missing capability**, small | Korean IRB forms; no dependency needed |
-| 8 | HWP 5 binary, HWP rendering or editing | **Evaluate later** / **Not currently required** | License and fidelity risk; no verification path |
-| 9 | Xlsx Skill says pandas and markitdown are preinstalled, but the image lacks them | **Verify existing** | The Writer may attempt `pip install` at run time |
+| 8 | HWP 5 binary reading; HWP/HWPX rendering, creation and editing | **Evaluate later** / **Deferred** | License and fidelity risk; no verification path yet; a real need for Korean institutional forms |
+| 9 | Xlsx Skill says pandas and markitdown are preinstalled, but the image lacks them | **Fix existing** (confirmed offline 2026-12-10) | The Writer may attempt `pip install` at run time; correct the Skill text |
 | 10 | DOC/XLS conversion representation, EML/MSG, images, PPTX reading | **Evaluate later** | No confirmed workflow yet |
 
 ## 10. Minimum increments
 
 1. **XLSX log update (offline):**
-   - Synthetic Protocol Deviation Log and Issue Log templates with validations, conditional formats, merged headers, defined names and protection.
-   - The Writer appends rows through a scripted openpyxl operation, and `verify-xlsx.py` checks preservation and the declared changes.
+   - Correct the xlsx Skill's library statement and add workbook-update guidance.
+   - Synthetic Protocol Deviation Log and Issue Log templates with validations, conditional formats, merged headers, defined names, protection, a chart and custom document properties.
+   - The Writer agent updates rows under the Skill, and `verify-xlsx.py` checks preservation (including dropped package parts) and the declared changes. A scripted row-update operation only if agent editing proves unreliable.
    - Studio first; Product `proposeDocument` accepts `.xlsx` only after the verifier exists.
    - Then one live Writer run under a separate spend approval.
 2. **Reader text and CSV (offline):** line-range reading of larger TXT and MD, and a CSV/TSV mode with row and column locations. Workerd and Product tests.
 3. **HWPX read-only (offline):** a synthetic HWPX form fixture, outline, paragraph and table locations, and evidence references.
 4. **OCR route decision:** follows the [knowledge retrieval investigation](knowledge-retrieval-and-markdown-conversion.md) and its bounded `toMarkdown` and AI Search evaluation.
+
+**Owner decision (2026-12-10).** These are recorded as high-value **later** capabilities, not part of the current increment:
+- XLSX workbook editing and template preservation (item 1, Skill and Writer harness first);
+- read-only HWPX (item 3);
+- scanned PDF and OCR (item 4);
+- direct CSV reading and removal of the 6 KiB direct-text limit (item 2).
+
+Broad format expansion is not started. Evidence references (`ev-NNNN`, ADR-85) apply to every new Reader mode without change: only the location vocabulary in §7 is format-specific.
