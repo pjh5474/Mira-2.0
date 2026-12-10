@@ -1,5 +1,7 @@
 # Slice 4 joined procedural specialist
 
+**Status (2026-12-10):** approved and implemented offline under [ADR-84](../decisions/adr-084-joined-procedural-specialist.md), behind a flag that is off everywhere. Recovery after eviction remains unverified. Activation and paid evaluation are separate decisions. The original proposal follows.
+
 **Implementation proposal for owner approval.** Add one optional, Product-only consultation for a bounded SOP/PMP or procedure question, including issue management, conditional deadlines and deviation reporting. Main Think owns the task, evidence synthesis and all user interaction. Use one joined, read-only child with terminal event delivery, using the installed `agents` 0.34.1 and Think 0.24.0. Keep the adapter reusable through approved Skill selection. The offline probe confirmed native dispatch, a distinct child request, no ambient parent turn on RPC, explicit binding and sequential replay with one synthetic read. [Probe](specialist-consultation-and-context-enrichment.md#explicit-parent-binding-probe) · [ADR-78](../decisions/adr-078-clinical-intelligence-progressive-integration.md) · [Cloudflare sub-agents](https://developers.cloudflare.com/agents/agent-class/sub-agents/)
 
 ## Minimum adapter

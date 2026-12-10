@@ -15,11 +15,23 @@ export const TIMELINE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "
 export const TIMELINE_PROFILE = { maxSteps: 10, maxOutputTokens: 3072, reasoningEffort: "low", maxRetries: 0, durationMs: 120_000, maxInputTokensPerCall: 32_000 } as const;
 export const WORKSPACE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", "read_skill_resource", "buildWorkbook"] as const;
 const SKILL_DRAFT_TOOLS = ["activate_skill", "read_skill_resource", "proposeSkill"] as const;
-/** `product` (ADR-70): a product conversation turn also searches and opens the organization's knowledge (findDocuments, openDocument). */
 /** ADR-82 / ADR-83: Think's native context tools, offered only in Product conversations (eligible conversation search and working memory). */
 export const PRODUCT_CONTEXT_TOOLS = ["search_context", "set_context"] as const;
-export const workspaceTools = (originals: boolean, skillDraft = false, production = false, product = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
-  : [...WORKSPACE_TOOLS, ...(product ? ["findDocuments", "openDocument", ...PRODUCT_CONTEXT_TOOLS] : []), ...(originals ? ["readDocument"] : []), ...(production ? ["proposeDocument", "getDocumentProduction"] : [])];
+/** Slice 4 (ADR-84): the joined procedural specialist. The parent offers `consultProcedure`; the child's requests may name only `readProcedure`. */
+export const SPECIALIST_CHILD_TOOLS = ["readProcedure"] as const;
+/**
+ * Local ceilings of one consultation inside the parent's own limits: child inference calls and original reads it may use, and the parent
+ * calls kept free for Main Think's synthesis after it returns. At most one consultation per booked request.
+ */
+export const SPECIALIST_LIMITS = { childCalls: 3, reads: 2, synthesisCalls: 2, questionChars: 2000, findingChars: 6000, documents: 4 } as const;
+export const specialistEnabled = (env: Env) => (env as Env & { MIRA_THINK_SPECIALIST_ENABLED?: string }).MIRA_THINK_SPECIALIST_ENABLED === "true";
+/**
+ * `product` (ADR-70): a product conversation turn also searches and opens the organization's knowledge (findDocuments, openDocument).
+ * `specialist` (ADR-84): a Product turn with originals may also consult the procedural specialist.
+ */
+export const workspaceTools = (originals: boolean, skillDraft = false, production = false, product = false, specialist = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
+  : [...WORKSPACE_TOOLS, ...(product ? ["findDocuments", "openDocument", ...PRODUCT_CONTEXT_TOOLS] : []), ...(originals ? ["readDocument"] : []), ...(production ? ["proposeDocument", "getDocumentProduction"] : []),
+    ...(product && originals && specialist ? ["consultProcedure"] : [])];
 export const originalsEnabled = (env: Env) => (env as Env & { MIRA_THINK_ORIGINALS_ENABLED?: string }).MIRA_THINK_ORIGINALS_ENABLED === "true";
 export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOriginalReads: ORIGINAL_READS_PER_TURN,
   maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;

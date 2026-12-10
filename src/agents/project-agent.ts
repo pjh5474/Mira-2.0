@@ -1,12 +1,10 @@
 import { Think, action, skills } from "@cloudflare/think";
-import { createOpenAI } from "@ai-sdk/openai";
-import { createAI } from "agents/models/ai-sdk";
 import type { ModelMessage, ToolSet, UIMessage } from "ai";
 import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -23,6 +21,8 @@ import { executionPolicy, workerVersion } from "../runtime/execution-policy";
 import { checkStagedSet, mergeProposalFiles, REQUEST_NAME, resolveProductionBinding, type ProposalFile } from "../studio/output-binding";
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { OPEN_TEXT_LIMIT, stageWorkspaceSource, stageWorkspaceSourcesChecked, workspaceCatalog, workspaceSnapshot, writeSourceCatalog, type WorkspaceSnapshot } from "../studio/think-sources";
+import { thinkModel } from "./think-model";
+import { ProcedureSpecialist, SPECIALIST_TABLE, consultProcedureTool, grantRefusal, specialistResult, type GrantDocument, type GrantRow, type SpecialistInput, type SpecialistRead } from "./procedure-specialist";
 import { HISTORY_INPUT_SHARE, NATIVE_CONTEXT_TABLES, messageText, productContextBlocks, productContextTools, productHistory, readWorkingMemory, recordWorkingMemory, searchConversation, type Admitted, type PendingCompaction } from "./native-context";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
 
@@ -146,20 +146,7 @@ export class ProjectAgent extends Think<Env> {
    * Workers AI ids are passed as strings: Think builds its provider on `getAIBinding()` (metered `run`). The Luna route is a vendor Responses model sent through
    * AI Gateway by `createAI`; it can only reach the provider through the SAME metered binding (`fetch`), never the raw one. No other model is ever returned.
    */
-  getModel() {
-    const id = this.#modelId();
-    const vendor = thinkVendorModel(id);
-    if (thinkRoute(id) !== "openai-responses" || !vendor) return id;
-    // BYOK sends the configured alias and forbids Unified Billing fallback; Unified Billing sends neither (checkResponsesRequest enforces both shapes).
-    const unified = thinkBilling(this.env as ThinkGateEnv) === "unified";
-    const ai = createAI({
-      binding: this.getAIBinding(), id: this.env.AI_GATEWAY_ID || "unconfigured", skipCache: true, ...(unified ? {} : { byokAlias: this.env.MIRA_THINK_BYOK_ALIAS || "unconfigured" }),
-      retries: { maxAttempts: 1 }, metadata: { agent_role: "think", env: this.env.MIRA_ENV || "dev" }
-    });
-    // apiKey is a placeholder the gateway path strips (createAI removes the vendor credential header); payload logging is disabled with the
-    // documented -payload header (createAI's collectLog maps to a different header).
-    return ai(createOpenAI({ apiKey: "unused", headers: { "cf-aig-collect-log-payload": "false", ...(unified ? {} : { "cf-aig-no-wholesale": "true" }) } }).responses(vendor));
-  }
+  getModel() { return thinkModel(this.env, this.#modelId(), this.getAIBinding()); }
 
   getSystemPrompt() { return INSTRUCTIONS; }
 
@@ -244,7 +231,7 @@ export class ProjectAgent extends Think<Env> {
         timeout: { totalMs: this.#checkDocumentTurn(row) },
         providerOptions: { openai: { reasoningEffort: TIMELINE_PROFILE.reasoningEffort, reasoningSummary: null, store: false, include: ["reasoning.encrypted_content"] } },
         sendReasoning: false,
-        activeTools: interactive ? workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row)) : [...TIMELINE_TOOLS],
+        activeTools: interactive ? workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row)) : [...TIMELINE_TOOLS],
         instructions: ctx.system.replace(INSTRUCTIONS, drafting ? SKILL_DRAFT_INSTRUCTIONS : interactive ? this.#product(row) ? PRODUCT_INSTRUCTIONS : WORKSPACE_INSTRUCTIONS : TIMELINE_INSTRUCTIONS).replace(/^- You can inspect and edit the agent workspace using the available file tools\.\n?/m, "") + (tools.context ?? ""),
         tools: { ...native, ...tools.publish }
       };
@@ -561,6 +548,9 @@ export class ProjectAgent extends Think<Env> {
           return { name: source.name, sha256: source.sha256, reader: "mira-original-v1", ...reading, evidenceReference: ref };
         }
       });
+      // Slice 4 (ADR-84): the optional joined procedural specialist, off unless MIRA_THINK_SPECIALIST_ENABLED.
+      if (product && this.#specialist(row)) publish.consultProcedure = consultProcedureTool((input, toolCallId, signal) =>
+        this.#consult(row, product.tenant, sources, input, toolCallId, signal));
       return { messages, context, publish };
     }
     const sources = await stageTimeline(this.env, this.workspace, this.name, row.run_id);
@@ -705,6 +695,99 @@ export class ProjectAgent extends Think<Env> {
       !!(JSON.parse(row.config) as WorkspaceConfig).sources?.inputPrefix?.startsWith("org/");
   }
 
+  /** ADR-84: a Product turn with originals may consult the procedural specialist when it is enabled. */
+  #specialist(row: Row) {
+    return this.#product(row) && this.#originals(row) && specialistEnabled(this.env);
+  }
+
+  /**
+   * ADR-84: one joined consultation. The grant is recorded before native dispatch and closed when the child ends (and when the parent
+   * settles). Each child callback is checked against it, and metered and read as this booked request (specialistFetch, specialistRead).
+   */
+  async #consult(row: Row, tenant: { orgId: string; projectId: string; userId: string; conversationId: string }, sources: ReturnType<typeof workspaceCatalog>,
+    input: { question: string; documentIds: string[] }, toolCallId: string, signal?: AbortSignal) {
+    if (signal?.aborted || this.#bound().run_id !== row.run_id || this.#calls(row.run_id).some((call) => call.state !== "usage")) throw new Error("consultation is not admitted");
+    if (this.#sql().exec("SELECT 1 FROM think_specialist WHERE run_id = ?", row.run_id).toArray().length) return { error: "consultation_used", detail: "The specialist can be consulted once per message." };
+    const documents: GrantDocument[] = [];
+    // The booked catalog grows during the turn (openDocument), so the version identity comes from the current record.
+    const booked = JSON.parse((this.#row("run_id = ?", row.run_id) ?? row).config) as WorkspaceConfig;
+    for (const id of new Set(input.documentIds)) {
+      const source = sources.find((item) => item.documentId === id);
+      if (!source) return { error: "document_not_open", detail: `${id} is not an original open in this turn. Open it first; the specialist cannot open documents.` };
+      const file = booked.sources?.files.find((f) => f.sha256 === source.sha256 && f.name === source.name);
+      documents.push({ documentId: id, name: source.name, sha256: source.sha256, ...(file?.versionId ? { versionId: file.versionId } : {}) });
+    }
+    const profile = workspaceProfile(this.env);
+    const reads = this.#sql().exec<{ n: number }>("SELECT COUNT(*) n FROM think_reader WHERE run_id = ?", row.run_id).one().n;
+    if (this.#calls(row.run_id).length + SPECIALIST_LIMITS.childCalls + SPECIALIST_LIMITS.synthesisCalls > profile.maxSteps || reads + SPECIALIST_LIMITS.reads > profile.maxOriginalReads) {
+      return { error: "consultation_capacity", detail: "Not enough of this message's limits remain for a consultation and your answer. Continue without it." };
+    }
+    const deadlineAt = row.created_at + profile.durationMs;
+    const grant = crypto.randomUUID();
+    const childRunId = `specialist-${row.run_id}`;
+    this.#sql().exec("INSERT INTO think_specialist (grant_id, run_id, child_run_id, tool_call_id, model, documents, deadline_at, state, at) VALUES (?,?,?,?,?,?,?,?,?)",
+      grant, row.run_id, childRunId, toolCallId, row.model, JSON.stringify(documents), deadlineAt, "open", Date.now());
+    const childInput: SpecialistInput = { question: input.question, grant, caseId: this.name, childRunId, model: row.model, deadlineAt, documents };
+    let result: { status: string; summary?: string; error?: string };
+    try {
+      result = await this.runAgentTool(ProcedureSpecialist, { input: childInput, runId: childRunId, parentToolCallId: toolCallId, signal,
+        eventDelivery: "terminal", inputPreview: "Procedural specialist consultation" });
+    } catch (error) {
+      result = { status: "error", error: (error as Error).message };
+    } finally {
+      this.#sql().exec("UPDATE think_specialist SET state = 'closed' WHERE grant_id = ?", grant);
+    }
+    // The child's error stays in the operator record only (bounded); Main Think gets the status.
+    this.#sql().exec("UPDATE think_specialist SET outcome = ? WHERE grant_id = ?", result.error ? `${result.status}: ${result.error.slice(0, 240)}` : result.status, grant);
+    const performed = JSON.parse(this.#sql().exec<{ reads: string }>("SELECT reads FROM think_specialist WHERE grant_id = ?", grant).one().reads) as SpecialistRead[];
+    await this.env.MiraOrganization.getByName(tenant.orgId).record(tenant.userId, "conversation.specialist_consulted", tenant.projectId, tenant.conversationId,
+      { runId: row.run_id, childRunId, status: result.status, calls: this.#sql().exec<{ calls: number }>("SELECT calls FROM think_specialist WHERE grant_id = ?", grant).one().calls,
+        reads: performed.map(({ versionId, sha256, location }) => ({ versionId, sha256, location })) })
+      .catch(() => { throw new Error("the consultation could not be recorded"); });
+    return specialistResult(result, performed);
+  }
+
+  /** ADR-84: the grant and the booked parent request a child callback names, or the refusal. Never reads ambient turn state. */
+  #grantFor(grantId: string, childRunId: string): { grant: GrantRow; row: Row } {
+    const grant = this.#sql().exec<GrantRow>("SELECT * FROM think_specialist WHERE grant_id = ?", grantId).toArray()[0];
+    const row = grant ? this.#row("run_id = ? AND state = 'submitted' AND settle_kind IS NULL", grant.run_id) : undefined;
+    const refusal = grantRefusal(grant, { childRunId, now: Date.now(), activeRunId: row?.run_id });
+    if (refusal || !grant || !row) throw new Error(`specialist refused: ${refusal ?? "no active request"}`);
+    return { grant, row };
+  }
+
+  /** ADR-84: a child inference request, admitted and metered as an invocation of the booked parent request (one shared reservation). */
+  async specialistFetch(grantId: string, childRunId: string, url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<Response> {
+    const { grant, row } = this.#grantFor(grantId, childRunId);
+    if (grant.calls >= SPECIALIST_LIMITS.childCalls) throw new Error("inference refused: specialist call limit reached");
+    this.#sql().exec("UPDATE think_specialist SET calls = calls + 1 WHERE grant_id = ?", grantId);
+    return this.#invokeFetch(super.getAIBinding() as unknown as Raw, url, init, row);
+  }
+
+  #specialistReads = new Map<string, number>();
+  /** ADR-84: a child read of a granted original, through this request's Reader lane, ordinals and read allowance. */
+  async specialistRead(grantId: string, childRunId: string, raw: unknown) {
+    const { grant, row } = this.#grantFor(grantId, childRunId);
+    const parsed = ReadDocumentInput.safeParse(raw);
+    if (!parsed.success) return { error: "invalid selection" };
+    const input = parsed.data;
+    const document = (JSON.parse(grant.documents) as GrantDocument[]).find((d) => d.documentId === input.source);
+    if (!document) return { error: "document is outside this consultation" };
+    const reserved = this.#specialistReads.get(grantId) ?? 0;
+    if ((JSON.parse(grant.reads) as SpecialistRead[]).length + reserved >= SPECIALIST_LIMITS.reads) return { error: "specialist read limit reached" };
+    this.#specialistReads.set(grantId, reserved + 1);
+    try {
+      const result = await this.#readForTurn(row, input, document, undefined, undefined, () => this.#grantFor(grantId, childRunId).row);
+      if ("error" in result) return result;
+      const read: SpecialistRead = { ...document, location: result.reading.location, ordinal: result.ordinal };
+      this.#sql().exec("UPDATE think_specialist SET reads = json_insert(reads, '$[#]', json(?)) WHERE grant_id = ?", JSON.stringify(read), grantId);
+      return { name: document.name, versionId: document.versionId, sha256: document.sha256, ...result.reading };
+    } finally {
+      const left = (this.#specialistReads.get(grantId) ?? 1) - 1;
+      if (left > 0) this.#specialistReads.set(grantId, left); else this.#specialistReads.delete(grantId);
+    }
+  }
+
   #production(row: Row) {
     return taskOf(row) === "workspace" && documentProductionEnabled(this.env) &&
       (JSON.parse(row.config) as WorkspaceConfig).documentProduction === true;
@@ -751,7 +834,7 @@ export class ProjectAgent extends Think<Env> {
   }
 
   async #readForTurn(row: Row, input: DocumentReadRequest["input"], source: { name: string; sha256: string },
-    signal?: AbortSignal, productionProposalId?: string) {
+    signal?: AbortSignal, productionProposalId?: string, bound: () => Row = () => this.#bound()) {
     const sql = this.#sql();
     const profile = workspaceProfile(this.env);
     // The durable request record is the single source of the turn deadline.
@@ -766,7 +849,7 @@ export class ProjectAgent extends Think<Env> {
     const admission = (): "ok" | "deadline" | "turn_ended" => {
       if (Date.now() >= deadlineAt) return "deadline";
       try {
-        return !signal?.aborted && this.#bound().run_id === row.run_id && this.#originals(row) &&
+        return !signal?.aborted && bound().run_id === row.run_id && this.#originals(row) &&
           !this.#calls(row.run_id).some((call) => call.state !== "usage") ? "ok" : "turn_ended";
       } catch { return Date.now() >= deadlineAt ? "deadline" : "turn_ended"; }
     };
@@ -928,6 +1011,7 @@ export class ProjectAgent extends Think<Env> {
       s.exec("CREATE TABLE IF NOT EXISTS think_activity (id INTEGER PRIMARY KEY, run_id TEXT NOT NULL, tool TEXT NOT NULL, detail TEXT, ok INTEGER NOT NULL)");
       // Successful source inspections, separate from the 40-row user-facing activity log. One row per inspected source.
       for (const ddl of NATIVE_CONTEXT_TABLES) s.exec(ddl); // ADR-82 / ADR-83
+      s.exec(SPECIALIST_TABLE); // ADR-84
       s.exec("CREATE TABLE IF NOT EXISTS think_inspected (run_id TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(run_id, source))");
       s.exec("CREATE TABLE IF NOT EXISTS think_reader (run_id TEXT NOT NULL, ordinal INTEGER NOT NULL, source TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, initialization_ms INTEGER, staging_ms INTEGER, processing_ms INTEGER, failure TEXT, PRIMARY KEY(run_id, ordinal))");
       // Columns added for the Responses route; tables created by earlier versions are migrated in place (new columns default to "not reported").
@@ -1016,6 +1100,14 @@ export class ProjectAgent extends Think<Env> {
     return row ?? refuse("no booked request is bound to this turn");
   }
 
+  /** ADR-84: the same mode and turn checks as #bound() for a request named explicitly by a validated specialist grant. */
+  #boundTo(row: Row): Row {
+    const mode = this.unavailableReason();
+    if (mode) throw new Error(`inference refused: ${mode}`);
+    this.#checkDocumentTurn(row);
+    return row;
+  }
+
   #checkDocumentTurn(row: Row): number {
     const enabled = taskOf(row) === "workspace" ? workspaceProfileReady(this.env) : timelineEnabled(this.env) && !workspaceFlag(this.env);
     if (!enabled || this.#modelId() !== row.model || row.exp_name !== `experiment-${this.env.MIRA_THINK_EXPERIMENT_ID}` || this.unavailableReason()) {
@@ -1071,13 +1163,14 @@ export class ProjectAgent extends Think<Env> {
   }
 
   /** The Responses route. The outbound request is checked as it is about to be sent (see think-responses.ts); usage comes from the provider's terminal event, never from the SDK's summary. */
-  async #invokeFetch(real: Raw, url: unknown, init: RequestInit | undefined): Promise<Response> {
-    const row = this.#bound();
+  async #invokeFetch(real: Raw, url: unknown, init: RequestInit | undefined, child?: Row): Promise<Response> {
+    // ADR-84: a specialist request names its booked parent request explicitly (checked against its grant); the same checks follow.
+    const row = child ? this.#boundTo(child) : this.#bound();
     if (thinkRoute(row.model) !== "openai-responses") throw new Error("inference refused: this model has no Responses route");
     if (typeof real.fetch !== "function") throw new Error("inference refused: the AI binding has no fetch");
     const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "", billing: thinkBilling(this.env as ThinkGateEnv) ?? undefined,
       timeline: taskOf(row) === "timeline", workspace: taskOf(row) === "workspace", originals: this.#originals(row),
-      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row), product: this.#product(row),
+      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row), product: this.#product(row), specialist: this.#specialist(row), child: !!child,
       workspaceProfile: taskOf(row) === "workspace" ? workspaceProfile(this.env) : undefined });
     if (!chk.ok) throw new Error(`inference refused: ${chk.reason}`);
     const setCall = this.#dispatch(row, row.model, chk.body, chk.shape as unknown as Record<string, unknown>);
@@ -1105,6 +1198,8 @@ export class ProjectAgent extends Think<Env> {
   #finalize(runId: string, outcome: string, note?: string): boolean {
     const row = this.#row("run_id = ?", runId);
     if (!row || row.settle_kind) return false;
+    // ADR-84: a consultation never outlives its parent request; later callbacks are refused.
+    this.#sql().exec("UPDATE think_specialist SET state = 'closed' WHERE run_id = ?", runId);
     const f: Final = finalCost(row.model, this.#calls(runId).map(({ n, state, inTok, outTok, cachedTok, writeTok }) => ({ n, state, inTok, outTok, cachedTok, writeTok })));
     const why = f.kind === "release" ? note ?? f.why : f.known ? note ?? null : [note, f.why].filter(Boolean).join("; ");
     this.#sql().exec("UPDATE think_req SET settle_kind = ?, outcome = ?, cost_usd = ?, cost_known = ?, in_tok = ?, out_tok = ?, why = ?, terminal_at = ?, settled_version = ? WHERE run_id = ?",
@@ -1253,7 +1348,7 @@ export class ProjectAgent extends Think<Env> {
         if (missing.length) return await refuse(`designated files are no longer in the case: ${missing.slice(0, 5).join(", ")}`, true, true);
         const sources = designated.length ? { ...snapshot, designated } : snapshot;
         // ADR-70: a product turn books the discovery tools with its on-demand catalog.
-        const activeTools = snapshot.onDemand ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction, true) : config.activeTools;
+        const activeTools = snapshot.onDemand ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction, true, specialistEnabled(this.env)) : config.activeTools;
         s.exec("UPDATE think_req SET config = ? WHERE run_id = ?", JSON.stringify({ ...config, ...(productCase ? PRODUCT_REQUEST_LIMITS : {}), activeTools, sources }), runId);
       }
       if (this.#row("run_id = ?", runId)?.settle_kind) return { accepted: false as const, reason: "the request expired before submission" };
@@ -1281,7 +1376,7 @@ export class ProjectAgent extends Think<Env> {
     const row = this.#activeFor(ctx.requestId ?? this.activeTurn?.requestId);
     if (!row || taskOf(row) !== "workspace") return;
     const drafting = (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true;
-    const allowed = workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row));
+    const allowed = workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row));
     if (!allowed.includes(ctx.toolName)) return;
     const fields = ctx.input as { name?: unknown; path?: unknown; source?: unknown; versionId?: unknown } | undefined;
     const relativePath = (path: unknown) => typeof path === "string" ? canonicalSourcePath(timelineRoot(row.run_id), path) ?? "" : "";

@@ -295,7 +295,21 @@ export class ThinkTestAgent extends ProjectAgent {
     if (!source || request.caseId !== this.name) throw new Error("test reader scope mismatch");
     const object = await this.env.MIRA_FILES.get(source.key);
     if (!object || await sha256Hex(new Uint8Array(await object.arrayBuffer())) !== request.sha256) throw new Error("test original differs");
+    const scripted = this.#productReadings.get(`${request.sourceName}:${request.input.page ?? request.input.block ?? ""}`);
+    if (scripted) return { location: scripted.location, text: scripted.text, limitations: "Scripted test reading; no parser was invoked.", truncated: false, initializationMs: 0, stagingMs: 1, processingMs: 1 };
     return { ...dalReading(request), initializationMs: request.ordinal === 1 ? 12 : 0, stagingMs: 2, processingMs: 3 };
+  }
+  #productReadings = new Map<string, { location: string; text: string }>();
+  /** A scripted reading of a Product original (by file name and page or block) for the specialist tests. */
+  testProductReading(name: string, selector: number, location: string, text: string) { this.#productReadings.set(`${name}:${selector}`, { location, text }); }
+  testSpecialist(runId: string) { return this.ctx.storage.sql.exec("SELECT grant_id, child_run_id, state, outcome, calls, reads, documents FROM think_specialist WHERE run_id = ?", runId).toArray()[0] ?? null; }
+  /** A child callback replayed from outside the consultation (late, forged or mismatched); returns the refusal or the result. */
+  async testSpecialistCallback(kind: "fetch" | "read", grant: string, childRunId: string) {
+    try {
+      const r = kind === "fetch" ? await this.specialistFetch(grant, childRunId, "https://gateway.ai.cloudflare.com/x", { method: "POST", headers: {}, body: "{}" })
+        : await this.specialistRead(grant, childRunId, { source: "document-01", page: 2 });
+      return { accepted: true, result: r instanceof Response ? r.status : r };
+    } catch (error) { return { accepted: false, refused: (error as Error).message }; }
   }
   protected async stopBookedOriginal(runId: string) { this.#stoppedReaders.add(runId); /* The local test has no container; each run has its own reader. */ }
   #probe: "run" | "fetch" | undefined;
@@ -356,7 +370,10 @@ export class ThinkTestAgent extends ProjectAgent {
   /** The model the SDK would use, as seen from outside: a string id (Workers AI) or a LanguageModel descriptor (Responses route). */
   testModelKind() { const m = this.getModel(); return typeof m === "string" ? m : `${(m as { provider?: string }).provider}:${(m as { modelId?: string }).modelId}`; }
 }
+// The SDK resolves a sub-agent's root by constructor name (ctx.exports[name]); production's class is ProjectAgent, bound under that name.
+Object.defineProperty(ThinkTestAgent, "name", { value: "ProjectAgent" });
 export { ThinkTestAgent as ProjectAgent };
+export { ProcedureSpecialist } from "../../src/agents/procedure-specialist";
 
 /** Responses-route options on text/tool steps: `cached` input tokens, `terminal` (completed|incomplete|failed|none = the stream just ends|dup = the terminal event twice), `reasoning` tokens, `total` (override), `usageRaw` (replace the usage object). `http` = the gateway answers with that status. */
 type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null; delayMs?: number; cached?: number; terminal?: string; reasoning?: number; total?: number; usageRaw?: unknown }

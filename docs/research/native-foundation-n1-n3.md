@@ -71,4 +71,4 @@ Metered `getAIBinding()` with one booked model per request, per-call admission, 
 
 ## Specialist adapter (Slice 4)
 
-No code change in this step. The [adapter proposal](clinical-specialist-product-adapter.md) is unchanged, uses `runAgentTool` (agent-as-tool) rather than the deprecated `subAgent()`, and does not depend on N1. The child receives a bounded question and leased originals, never the parent projection. It is the next independent increment.
+Implemented offline under [ADR-84](../decisions/adr-084-joined-procedural-specialist.md) (2026-12-10), off by default. The [adapter proposal](clinical-specialist-product-adapter.md) uses `runAgentTool` (agent-as-tool) rather than the deprecated `subAgent()` and does not depend on N1. The child receives a bounded question and granted originals, never the parent projection.
