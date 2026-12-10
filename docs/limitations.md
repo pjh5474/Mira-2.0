@@ -436,3 +436,21 @@ The milestone is accepted for progression. Working-memory writes were exercised,
 | Deployment and evaluation operations | The original Sol conversation kept the $2.00 default and refused turn 2 after a nonzero first-turn cost. The continuation passed with the $4.00 override checked from deployed status before the first paid request. Keep `budget.perCaseUsd` in the effective deployment checks. |
 
 [nf-live-2 assessment](experiments/nf-live-2-assessment-and-sol-plan.md) · [nf-live-3 results](experiments/nf-live-3-results.md)
+
+## Knowledge RAG ingestion latency (observed in kr-sol-1 Gate 2, 2026-12-10, company-test)
+
+**This is an operational limitation of AI Search ingestion.** The sequential ingestion used in kr-sol-1 is acceptable for this one finite evaluation. It is not the intended production ingestion architecture. [Evidence and run record](experiments/kr-sol-1-execution.md#gate-2-outcome-2026-12-10)
+
+- **Observed in Gate 2.**
+  - 18 synthetic fixtures, 638,609 bytes in total, 1,309 to 137,591 bytes each.
+  - Each item took about 5 to 8 minutes from upload to indexing, regardless of size: a 2.6 KB item took as long as a 137 KB one.
+  - Uploaded one at a time with polling, 5 items took about 38 minutes, including a stop caused by a script defect.
+  - The owner uploaded the other 13 at once through the dashboard (11:11:25–27). The service processed up to 10 concurrently, queued the rest, and finished all 13 by 11:20:40: about 9.3 minutes.
+- **Rate limits are routine and the service recovers on its own.**
+  - 6 of 18 items logged `vectorize_rate_limited`: K02, plus 5 of the 13 concurrent dashboard items.
+  - Every one completed without a client retry; K02 also received the evaluation's one authorized retry.
+  - A client that treats the first error state as final, or reads it straight after a retry, can report a failure that the service is still recovering from.
+- **Direction for future Knowledge ingestion (not implemented or benchmarked).**
+  - Asynchronous registration.
+  - Bounded concurrent indexing, with per-item status and per-item recovery.
+  - Metadata discovery and Original Reader access that stay available whether or not indexing has finished.

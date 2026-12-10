@@ -1,0 +1,43 @@
+{
+  "probes": 6,
+  "verification": 0,
+  "exposure": 1,
+  "log": [
+    {
+      "kind": "probes",
+      "at": "2026-12-10T11:23:31.287Z",
+      "query": "quality control visit findings"
+    },
+    {
+      "kind": "probes",
+      "at": "2026-12-10T11:23:33.995Z",
+      "query": "SOP numbering rules"
+    },
+    {
+      "kind": "probes",
+      "at": "2026-12-10T11:23:35.569Z",
+      "query": "corrective and preventive action form"
+    },
+    {
+      "kind": "probes",
+      "at": "2026-12-10T11:23:37.240Z",
+      "query": "controlled document register"
+    },
+    {
+      "kind": "probes",
+      "at": "2026-12-10T11:23:38.605Z",
+      "query": "hospital IRB policy"
+    },
+    {
+      "kind": "probes",
+      "at": "2026-12-10T11:23:39.904Z",
+      "query": "project management plan approval"
+    },
+    {
+      "kind": "exposure",
+      "at": "2026-12-10T11:23:45.628Z",
+      "query": "quality control visit findings",
+      "surface": "rest-search-unauthenticated"
+    }
+  ]
+}

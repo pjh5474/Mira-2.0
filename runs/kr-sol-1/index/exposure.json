@@ -1,0 +1,90 @@
+{
+  "at": "2026-12-10T11:23:45.627Z",
+  "refusalShapes": [
+    {
+      "status": 401,
+      "code": 10000
+    },
+    {
+      "status": 400,
+      "code": 9106
+    },
+    {
+      "status": 400,
+      "code": 9106
+    }
+  ],
+  "control": {
+    "source": "probe",
+    "query": "quality control visit findings"
+  },
+  "checks": [
+    {
+      "surface": "rest-search-unauthenticated",
+      "response": {
+        "status": 400,
+        "codes": [
+          9106
+        ],
+        "content": false,
+        "contentType": "application/json",
+        "bytes": 141
+      },
+      "class": "denied",
+      "reason": "HTTP 400, authentication refusal 9106"
+    },
+    {
+      "surface": "rest-items-unauthenticated",
+      "response": {
+        "status": 400,
+        "codes": [
+          9106
+        ],
+        "content": false,
+        "contentType": "application/json",
+        "bytes": 141
+      },
+      "class": "denied",
+      "reason": "HTTP 400, authentication refusal 9106"
+    },
+    {
+      "surface": "public-endpoint-instance",
+      "class": "not-issued",
+      "reason": "no public endpoint identifier was ever issued, so no default or public hostname exists"
+    },
+    {
+      "surface": "public-endpoint-namespace",
+      "class": "not-issued",
+      "reason": "no public endpoint identifier was ever issued, so no default or public hostname exists"
+    }
+  ],
+  "endpoints": {
+    "instance": {
+      "known": true,
+      "id": null,
+      "enabled": false,
+      "customDomains": [],
+      "defaultDomainEnabled": true
+    },
+    "namespace": {
+      "known": true,
+      "id": null,
+      "enabled": false,
+      "customDomains": [],
+      "defaultDomainEnabled": null
+    }
+  },
+  "verdict": "passed",
+  "summary": {
+    "denied": [
+      "rest-search-unauthenticated",
+      "rest-items-unauthenticated"
+    ],
+    "not-issued": [
+      "public-endpoint-instance",
+      "public-endpoint-namespace"
+    ],
+    "inconclusive": [],
+    "exposed": []
+  }
+}

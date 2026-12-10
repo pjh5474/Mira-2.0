@@ -169,6 +169,68 @@ Upload stopped after K02 (`145cfeb`): K02's first attempt hit `vectorize_rate_li
   - `uploads.json` and the stop records stay unchanged.
 - **Tests:** `node --test runs/kr-sol-1/upload.test.mjs`, 10 tests, including K02's halt replayed and resume end to end against `upload-stub.mjs`.
 
+### Gate 2 outcome (2026-12-10)
+
+**READY.**
+- `index/readiness.json`: settings verified, all 18 items covered by `chunks_count`, 0 verification queries needed.
+- Exposure verdict **passed** (`index/exposure.json`):
+  - REST search and REST item list, unauthenticated: **observed denial** (400/9106).
+  - Instance and namespace public endpoints: **not issued** (from the authenticated read-back; endpoint disabled). Recorded apart from the observed denials, per owner decision 1.
+- Pre-smoke read-back (`index/readback-pre-smoke.json`): settings unchanged, 18 items.
+- **Queries used:** 7 of 56 (probes 6, verification 0, exposure 1). The 6 probes returned only approved keys, all with text.
+- **Ingestion:** about 0.64 MB.
+
+**How the 18 items were indexed:**
+
+| Items | Path | Record |
+| --- | --- | --- |
+| K01, K02 | Script, before the stale-poll halt (`145cfeb`) | `uploads.json`, K02 stop records |
+| K01, K02 read back; K03–K05 | `upload --resume` (`6dd9860`) | `resume-readback.json`, `uploads-2.json` |
+| K06–K18 | Owner's dashboard upload under the index keys prepared from the sha256-verified fixtures; the resume was stopped after K05 completed and never sent K06 | `reconcile.json` (kept: wrong checksum assumption), `reconcile-2.json`, `items.json` |
+
+Reconciliation (read-only) checks:
+- every approved key exactly once and nothing else;
+- the sha256 in the key matches the local bytes;
+- exact size;
+- completed with chunks;
+- recorded item IDs kept.
+
+The service's `checksum` is undocumented and is not a content hash, so it is recorded but not compared.
+
+**Retries:**
+- Ours: one, on K02 (authorized).
+- The service's own recoveries from `vectorize_rate_limited`: K02, K09, K11, K12, K15, K16.
+
+**Per item** (bytes, chunks, upload created → indexed, from `items.json`):
+
+| Item | Bytes | Chunks | Created → indexed (UTC) | Path |
+| --- | --- | --- | --- | --- |
+| K01 | 137,591 | 3 | 10:34:50 → 10:40:28 | script |
+| K02 | 2,620 | 1 | 10:40:40 → 10:49:04 (rate limited; one retry) | script |
+| K03 | 68,142 | 1 | 10:55:16 → 11:00:40 | script (resume) |
+| K04 | 116,106 | 2 | 11:01:05 → 11:05:49 | script (resume) |
+| K05 | 84,024 | 1 | 11:06:14 → 11:12:58 | script (resume) |
+| K06 | 86,897 | 1 | 11:11:26 → 11:16:50 | dashboard |
+| K07 | 46,522 | 1 | 11:11:27 → 11:17:20 | dashboard |
+| K08 | 2,295 | 1 | 11:11:25 → 11:17:20 | dashboard |
+| K09 | 1,659 | 1 | 11:11:27 → 11:20:12 (rate limited, service recovered) | dashboard |
+| K10 | 50,312 | 1 | 11:11:26 → 11:17:19 | dashboard |
+| K11 | 2,684 | 1 | 11:11:26 → 11:20:34 (rate limited, service recovered) | dashboard |
+| K12 | 8,533 | 3 | 11:11:27 → 11:20:12 (rate limited, service recovered) | dashboard |
+| K13 | 8,478 | 2 | 11:11:27 → 11:20:37 | dashboard |
+| K14 | 8,295 | 3 | 11:11:25 → 11:20:40 | dashboard |
+| K15 | 5,212 | 1 | 11:11:26 → 11:20:23 (rate limited, service recovered) | dashboard |
+| K16 | 4,907 | 1 | 11:11:25 → 11:20:22 (rate limited, service recovered) | dashboard |
+| K17 | 1,309 | 1 | 11:11:25 → 11:20:11 | dashboard |
+| K18 | 3,023 | 1 | 11:11:25 → 11:17:04 | dashboard |
+
+**Throughput:**
+- Sequential script: 5 items in about 38 minutes, wall clock including the halt.
+- Concurrent dashboard upload: 13 items in about 9.3 minutes.
+- Gate 2 overall: 10:34:39 → 11:23:54, about 49 minutes.
+
+This is recorded as an [operational limitation](../limitations.md#knowledge-rag-ingestion-latency-observed-in-kr-sol-1-gate-2-2026-12-10-company-test).
+
 ### Gate 3: deployments and paid Sol turns (cohort cap $5.00, conversation $4.00, reservation $2.00)
 
 Before each deploy, run the same command with `--dry-run` in place of `--confirm`.

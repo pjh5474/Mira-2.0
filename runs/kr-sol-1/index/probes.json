@@ -1,0 +1,576 @@
+[
+  {
+    "query": "quality control visit findings",
+    "status": 200,
+    "ms": 2705,
+    "shape": [
+      "query_kind",
+      "search_query",
+      "chunks",
+      "hybrid_meta"
+    ],
+    "hits": [
+      {
+        "key": "v-814343ad-9c08-45dc-af25-4644f858bdc9-636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda.txt",
+        "score": 1,
+        "textChars": 2683
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.537878787878788,
+        "textChars": 2649
+      },
+      {
+        "key": "v-14665bcd-9cd0-473f-bc13-e422e93810a5-6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203.pdf",
+        "score": 0.5292033235581622,
+        "textChars": 1848
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.5208032708032708,
+        "textChars": 2820
+      },
+      {
+        "key": "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0-ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1.pdf",
+        "score": 0.5126657196969697,
+        "textChars": 1399
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.5047785547785548,
+        "textChars": 2507
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.49713039485766763,
+        "textChars": 2507
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.4897105382180009,
+        "textChars": 672
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.48250891265597146,
+        "textChars": 2187
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.47551602986385594,
+        "textChars": 1911
+      },
+      {
+        "key": "v-4347dfa3-976b-4966-b412-d1b751bdc573-f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038.docx",
+        "score": 0.4687229437229437,
+        "textChars": 593
+      },
+      {
+        "key": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0.docx",
+        "score": 0.4557028619528619,
+        "textChars": 890
+      },
+      {
+        "key": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be-3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493.txt",
+        "score": 0.44946035699460357,
+        "textChars": 3022
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.4433865683865684,
+        "textChars": 3272
+      },
+      {
+        "key": "v-a47667e3-5b97-428e-92e0-e336cd1826a7-02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d.pdf",
+        "score": 0.4374747474747475,
+        "textChars": 1691
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.43171850079744817,
+        "textChars": 3425
+      },
+      {
+        "key": "v-38a1746a-31c3-46a0-9840-b2da41b9205c-95574170f0986492196c02300ea56872cfb1864fc49cf63d7315d9ae206a1df5.docx",
+        "score": 0.42611176702085796,
+        "textChars": 531
+      },
+      {
+        "key": "v-34422a2a-045c-4593-9b6e-f2acb8adda20-4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654.pdf",
+        "score": 0.42064879564879565,
+        "textChars": 1228
+      }
+    ],
+    "unapproved": 0
+  },
+  {
+    "query": "SOP numbering rules",
+    "status": 200,
+    "ms": 1572,
+    "shape": [
+      "query_kind",
+      "search_query",
+      "chunks",
+      "hybrid_meta"
+    ],
+    "hits": [
+      {
+        "key": "v-a47667e3-5b97-428e-92e0-e336cd1826a7-02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d.pdf",
+        "score": 0.63562685,
+        "textChars": 1691
+      },
+      {
+        "key": "v-814343ad-9c08-45dc-af25-4644f858bdc9-636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda.txt",
+        "score": 0.53587234,
+        "textChars": 2683
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.46127576,
+        "textChars": 2649
+      },
+      {
+        "key": "v-14665bcd-9cd0-473f-bc13-e422e93810a5-6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203.pdf",
+        "score": 0.46034685,
+        "textChars": 1848
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.45847127,
+        "textChars": 3425
+      },
+      {
+        "key": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a-e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0.pdf",
+        "score": 0.45725775,
+        "textChars": 859
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.4449996,
+        "textChars": 877
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.44355798,
+        "textChars": 2820
+      },
+      {
+        "key": "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0-ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1.pdf",
+        "score": 0.4410363,
+        "textChars": 1399
+      },
+      {
+        "key": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a-e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0.pdf",
+        "score": 0.43597165,
+        "textChars": 2251
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.43267414,
+        "textChars": 1911
+      },
+      {
+        "key": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0.docx",
+        "score": 0.42716727,
+        "textChars": 890
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.42519242,
+        "textChars": 3272
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.417723,
+        "textChars": 512
+      },
+      {
+        "key": "v-4347dfa3-976b-4966-b412-d1b751bdc573-f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038.docx",
+        "score": 0.41603988,
+        "textChars": 593
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.41145873,
+        "textChars": 2507
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.40806714,
+        "textChars": 2507
+      }
+    ],
+    "unapproved": 0
+  },
+  {
+    "query": "corrective and preventive action form",
+    "status": 200,
+    "ms": 1670,
+    "shape": [
+      "query_kind",
+      "search_query",
+      "chunks",
+      "hybrid_meta"
+    ],
+    "hits": [
+      {
+        "key": "v-38a1746a-31c3-46a0-9840-b2da41b9205c-95574170f0986492196c02300ea56872cfb1864fc49cf63d7315d9ae206a1df5.docx",
+        "score": 0.5070557,
+        "textChars": 531
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.48736137,
+        "textChars": 2649
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.46812388,
+        "textChars": 2820
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.44799036,
+        "textChars": 3272
+      },
+      {
+        "key": "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0-ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1.pdf",
+        "score": 0.4445404,
+        "textChars": 1399
+      },
+      {
+        "key": "v-a47667e3-5b97-428e-92e0-e336cd1826a7-02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d.pdf",
+        "score": 0.42948666,
+        "textChars": 1691
+      },
+      {
+        "key": "v-814343ad-9c08-45dc-af25-4644f858bdc9-636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda.txt",
+        "score": 0.41173032,
+        "textChars": 2683
+      },
+      {
+        "key": "v-14665bcd-9cd0-473f-bc13-e422e93810a5-6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203.pdf",
+        "score": 0.406672,
+        "textChars": 1848
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.4017113,
+        "textChars": 672
+      }
+    ],
+    "unapproved": 0
+  },
+  {
+    "query": "controlled document register",
+    "status": 200,
+    "ms": 1362,
+    "shape": [
+      "query_kind",
+      "search_query",
+      "chunks",
+      "hybrid_meta"
+    ],
+    "hits": [
+      {
+        "key": "v-814343ad-9c08-45dc-af25-4644f858bdc9-636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda.txt",
+        "score": 1,
+        "textChars": 2683
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.4919354838709677,
+        "textChars": 672
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.4841269841269841,
+        "textChars": 2649
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.4765625,
+        "textChars": 2820
+      },
+      {
+        "key": "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0-ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1.pdf",
+        "score": 0.46923076923076923,
+        "textChars": 1399
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.4621212121212121,
+        "textChars": 2507
+      },
+      {
+        "key": "v-4347dfa3-976b-4966-b412-d1b751bdc573-f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038.docx",
+        "score": 0.4552238805970149,
+        "textChars": 593
+      },
+      {
+        "key": "v-a47667e3-5b97-428e-92e0-e336cd1826a7-02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d.pdf",
+        "score": 0.44852941176470584,
+        "textChars": 1691
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.44202898550724634,
+        "textChars": 2507
+      },
+      {
+        "key": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a-e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0.pdf",
+        "score": 0.43571428571428567,
+        "textChars": 859
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.4295774647887324,
+        "textChars": 3425
+      },
+      {
+        "key": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be-3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493.txt",
+        "score": 0.42361111111111105,
+        "textChars": 3022
+      },
+      {
+        "key": "v-14665bcd-9cd0-473f-bc13-e422e93810a5-6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203.pdf",
+        "score": 0.41780821917808214,
+        "textChars": 1848
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.41216216216216217,
+        "textChars": 512
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.4066666666666667,
+        "textChars": 2187
+      },
+      {
+        "key": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e-7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8.txt",
+        "score": 0.4013157894736842,
+        "textChars": 1308
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.3961038961038961,
+        "textChars": 3272
+      },
+      {
+        "key": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0.docx",
+        "score": 0.39102564102564097,
+        "textChars": 890
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.38607594936708856,
+        "textChars": 1911
+      }
+    ],
+    "unapproved": 0
+  },
+  {
+    "query": "hospital IRB policy",
+    "status": 200,
+    "ms": 1295,
+    "shape": [
+      "query_kind",
+      "search_query",
+      "chunks",
+      "hybrid_meta"
+    ],
+    "hits": [
+      {
+        "key": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e-7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8.txt",
+        "score": 1,
+        "textChars": 1308
+      },
+      {
+        "key": "v-34422a2a-045c-4593-9b6e-f2acb8adda20-4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654.pdf",
+        "score": 0.9997398543184182,
+        "textChars": 1228
+      },
+      {
+        "key": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be-3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493.txt",
+        "score": 0.9684979838709676,
+        "textChars": 3022
+      },
+      {
+        "key": "v-814343ad-9c08-45dc-af25-4644f858bdc9-636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda.txt",
+        "score": 0.9638282732447817,
+        "textChars": 2683
+      },
+      {
+        "key": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76-bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07.pdf",
+        "score": 0.8845876322319446,
+        "textChars": 2995
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.49193548387096764,
+        "textChars": 3272
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.4767990074441687,
+        "textChars": 2507
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.469574780058651,
+        "textChars": 2507
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.4625662012518054,
+        "textChars": 672
+      },
+      {
+        "key": "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0-ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1.pdf",
+        "score": 0.4491584852734922,
+        "textChars": 1399
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.4427419354838709,
+        "textChars": 3425
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.4365061335756474,
+        "textChars": 2649
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.4304435483870967,
+        "textChars": 877
+      },
+      {
+        "key": "v-a47667e3-5b97-428e-92e0-e336cd1826a7-02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d.pdf",
+        "score": 0.4245470614228899,
+        "textChars": 1691
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.41880993897122926,
+        "textChars": 1911
+      },
+      {
+        "key": "v-4347dfa3-976b-4966-b412-d1b751bdc573-f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038.docx",
+        "score": 0.4132258064516129,
+        "textChars": 593
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.40249266862170086,
+        "textChars": 2820
+      },
+      {
+        "key": "v-14665bcd-9cd0-473f-bc13-e422e93810a5-6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203.pdf",
+        "score": 0.3973325062034739,
+        "textChars": 1848
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.39230298080849324,
+        "textChars": 2187
+      },
+      {
+        "key": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0.docx",
+        "score": 0.3873991935483871,
+        "textChars": 890
+      }
+    ],
+    "unapproved": 0
+  },
+  {
+    "query": "project management plan approval",
+    "status": 200,
+    "ms": 1992,
+    "shape": [
+      "query_kind",
+      "search_query",
+      "chunks",
+      "hybrid_meta"
+    ],
+    "hits": [
+      {
+        "key": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a-e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0.pdf",
+        "score": 1,
+        "textChars": 2251
+      },
+      {
+        "key": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76-bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07.pdf",
+        "score": 0.9682539682539681,
+        "textChars": 2995
+      },
+      {
+        "key": "v-814343ad-9c08-45dc-af25-4644f858bdc9-636045e71f49df6700c0b80a2b2887cfe519284e650c8acd80035e39869cdbda.txt",
+        "score": 0.9471593644679827,
+        "textChars": 2683
+      },
+      {
+        "key": "v-b45511aa-5c72-4b8a-b07c-2174b1b5d09a-e2a3075e15f0fe5d521f88d90dc9e4b7e6a929d91eaf9f7b067591809f51a8a0.pdf",
+        "score": 0.4919354838709677,
+        "textChars": 859
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.4765625,
+        "textChars": 512
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.4765625,
+        "textChars": 1911
+      },
+      {
+        "key": "v-f198af14-062e-4625-8671-cb7746e12478-ca44a796a1c231edfa032c5ca58056f2dfbcb245d99b886239fafbfe414b49f3.docx",
+        "score": 0.46923076923076923,
+        "textChars": 2649
+      },
+      {
+        "key": "v-14665bcd-9cd0-473f-bc13-e422e93810a5-6eadb33b552ee5192a7778896a9e8ee3deff7c5d32358d671f1c0c7f092a3203.pdf",
+        "score": 0.4621212121212121,
+        "textChars": 1848
+      },
+      {
+        "key": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69-63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479.pdf",
+        "score": 0.44852941176470584,
+        "textChars": 2187
+      },
+      {
+        "key": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268-2f120630dbca6ae079a66685dbce256e1ed7a4cc0a5c67a6b9a20d6f24c956ff.docx",
+        "score": 0.44202898550724634,
+        "textChars": 2820
+      },
+      {
+        "key": "v-a47667e3-5b97-428e-92e0-e336cd1826a7-02c654e6933bb911a7d4c38aafae787611e9aa05834a5dddb4ac2e89184c728d.pdf",
+        "score": 0.43571428571428567,
+        "textChars": 1691
+      },
+      {
+        "key": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e-7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8.txt",
+        "score": 0.4295774647887324,
+        "textChars": 1308
+      },
+      {
+        "key": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1-200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0.docx",
+        "score": 0.42361111111111105,
+        "textChars": 890
+      },
+      {
+        "key": "v-42d349c7-b12f-42e3-b647-b4aaf9740fe2-07bd1e0b6f831489ca797d294e436c495e1777f72b645fc63cec51ac9c94f04d.xlsx",
+        "score": 0.41780821917808214,
+        "textChars": 3272
+      },
+      {
+        "key": "v-dd822968-a6f6-4cb4-a7ac-4fbf441c55e0-ee38b2403d3d944e0a7a571d863b70663b39664a2b2ec961350b9c40f28c1ce1.pdf",
+        "score": 0.41216216216216217,
+        "textChars": 1399
+      }
+    ],
+    "unapproved": 0
+  }
+]
