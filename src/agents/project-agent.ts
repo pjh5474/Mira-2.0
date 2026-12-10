@@ -26,6 +26,7 @@ import { ProcedureSpecialist, SPECIALIST_TABLE, consultProcedureTool, grantRefus
 import { citable, evidenceRecord, migrateEvidenceColumns, recordEvidence, replyCitations, textDigest, type EvidenceSelection } from "./evidence-reference";
 import { HISTORY_INPUT_SHARE, NATIVE_CONTEXT_TABLES, messageText, productContextBlocks, productContextTools, productHistory, readWorkingMemory, recordWorkingMemory, searchConversation, type Admitted, type PendingCompaction } from "./native-context";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
+import { knowledgeSearchConfig, MAX_KNOWLEDGE_SEARCHES, searchKnowledge, type KnowledgeCandidate } from "../product/knowledge-search";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
@@ -597,6 +598,7 @@ export class ProjectAgent extends Think<Env> {
     const snapshot = config.sources!;
     const store = () => this.env.MiraOrganization.getByName(tenant.orgId);
     const admitted = (signal?: AbortSignal) => this.#bound().run_id === row.run_id && !signal?.aborted && !this.#calls(row.run_id).some((call) => call.state !== "usage");
+    const searchConfig = knowledgeSearchConfig(this.env, tenant);
     const opened = new Map<string, number>();
     // ADR-70 P2: one opening per version per turn. A repeated or concurrent call for the same version shares the opening in progress (or its
     // result), so a version gets exactly one catalog entry and path; a failed opening is forgotten, so it can be retried.
@@ -683,10 +685,33 @@ export class ProjectAgent extends Think<Env> {
         inputSchema: z.strictObject({ query: z.string().max(200).optional(), includeHistory: z.boolean().optional() }),
         execute: async (input, options) => {
           if (!admitted(options.abortSignal)) throw new Error("document discovery is not admitted");
-          const r = await store().discoverDocuments(tenant.userId, tenant.conversationId, input).catch(() => null);
+          let candidates: KnowledgeCandidate[] = [];
+          let contentSearch: string | undefined;
+          const query = input.query?.trim();
+          if (searchConfig && query) {
+            const gate = await store().agentAccess(tenant.userId, tenant.conversationId, { purpose: "think.discover" }).catch(() => null);
+            if (!gate?.ok) return { error: "discovery_refused", detail: "Product discovery authorization could not be established." };
+            if (!admitted(options.abortSignal)) throw new Error("document discovery is not admitted");
+            const remaining = this.#checkDocumentTurn(row);
+            const used = this.#sql().exec<{ n: number }>("SELECT COUNT(*) AS n FROM think_activity WHERE run_id = ? AND tool = 'knowledgeSearch'", row.run_id).one().n;
+            contentSearch = this.env.MIRA_KNOWLEDGE_INDEX ? "limit" : "unavailable";
+            if (this.env.MIRA_KNOWLEDGE_INDEX && used < MAX_KNOWLEDGE_SEARCHES) {
+              const attempt = this.#sql().exec<{ id: number }>("INSERT INTO think_activity (run_id, tool, detail, ok) VALUES (?, 'knowledgeSearch', 'started', 0) RETURNING id", row.run_id).one();
+              const signal = AbortSignal.any([...(options.abortSignal ? [options.abortSignal] : []), AbortSignal.timeout(remaining)]);
+              const result = await searchKnowledge(this.env.MIRA_KNOWLEDGE_INDEX, searchConfig, query, signal);
+              candidates = result.candidates;
+              contentSearch = result.state;
+              this.#sql().exec("UPDATE think_activity SET detail = ?, ok = ? WHERE id = ?", `${result.state} ${result.ms}ms`, result.state === "unavailable" ? 0 : 1, attempt.id);
+              if (!admitted(signal)) throw new Error("document discovery is not admitted");
+            }
+          }
+          const r = await store().discoverDocuments(tenant.userId, tenant.conversationId, input, candidates).catch(() => null);
           if (!r) return { error: "discovery_unavailable", detail: "The catalog could not be searched." };
           if (!r.ok) return { error: "discovery_refused", detail: r.error };
+          if (searchConfig && !admitted(options.abortSignal)) throw new Error("document discovery is not admitted");
+          if (contentSearch === "hybrid" && !r.acceptedSearchCandidates) contentSearch = "empty";
           return { documents: r.documents, total: r.total, truncated: r.truncated, connectedVersions: r.connectedCount, conversationLimit: r.limit,
+            ...(contentSearch ? { contentSearch } : {}),
             note: "Catalog metadata only: nothing here is open or evidence until you open and read it." };
         }
       }),

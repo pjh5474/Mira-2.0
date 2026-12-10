@@ -1,0 +1,84 @@
+{
+  "conversation": {
+    "id": "c-62eb8877-505d-48ed-9f0b-9fe068f4a94b",
+    "projectId": "p-11881062-5fec-4d7c-8de0-e4aaf9986b47",
+    "caseId": "case-e009c06e-3eb8-4c84-9f0f-543421632ade",
+    "title": "nf-live-3 A (rerun): site 01 visit 2 follow-up"
+  },
+  "sources": [
+    {
+      "versionId": "v-efa4b504-8a8f-4c4b-a4a0-07d6b6fcd85b",
+      "name": "visit-2-notes.md",
+      "role": "reference",
+      "origin": "user",
+      "addedAt": 1796892810149,
+      "version": 1,
+      "title": "Visit 2 notes (site 01)",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-fcb07065-6fc7-4a90-8be3-df582b183563",
+      "name": "sop-mon-01-follow-up.md",
+      "role": "reference",
+      "origin": "user",
+      "addedAt": 1796892810149,
+      "version": 1,
+      "title": "SOP-MON-01 Monitoring follow-up",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-febfc8f6-5572-4bc3-87f8-758ac15cbd41",
+      "name": "sop-dev-02-deviation-handling.pdf",
+      "role": "reference",
+      "origin": "user",
+      "addedAt": 1796892810149,
+      "version": 1,
+      "title": "SOP-DEV-02 Protocol deviation handling",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-1b1e7370-af2b-4bb7-9ebf-86884e694093",
+      "name": "syn-101-protocol-v3-section-10.docx",
+      "role": "reference",
+      "origin": "user",
+      "addedAt": 1796892810149,
+      "version": 1,
+      "title": "SYN-101 Protocol v3.0 section 10",
+      "domain": "project"
+    },
+    {
+      "versionId": "v-81c9ffab-fb1a-49f2-9e05-79c6dfa82577",
+      "name": "site-01-email-thread.docx",
+      "role": "reference",
+      "origin": "user",
+      "addedAt": 1796892810149,
+      "version": 1,
+      "title": "Site 01 email thread since visit 2 (synthetic, DOCX)",
+      "domain": "project"
+    }
+  ],
+  "turns": [],
+  "proposals": [],
+  "usage": {
+    "think": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "writer": {
+      "runs": 0,
+      "executed": 0,
+      "active": 0,
+      "reservedUsd": 0,
+      "settledUsd": 0,
+      "unknownSpendRuns": 0,
+      "reconciledRuns": 0
+    },
+    "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+  },
+  "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

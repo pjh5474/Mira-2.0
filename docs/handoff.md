@@ -2,12 +2,22 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-10, newest): nf-live-3 arm A continuation (Sol)
+## Resume here (2026-12-10, newest): Knowledge RAG implemented locally
 
-- **Accepted (`0431052`):** [nf-live-3 results](experiments/nf-live-3-results.md). Sol C1, B1 and A1 answered. A2 was refused by the conversation ceiling (`MIRA_BUDGET_TASK_USD` left at $2.00).
-- **Approved plan, not yet executed:** rerun arm A only, with `--writer-case-usd 4` and the email thread as a DOCX original.
-- **Next:** follow the [arm A continuation handoff](experiments/nf-live-3-arm-a-continuation.md): owner decisions, verified facts, remaining steps and exact commands.
-- **Current state:** company-test is in verified Product Echo. Deployment and paid execution still need explicit owner approval.
+- **Native Foundation accepted for progression** under [ADR-87](decisions/adr-087-native-foundation-acceptance-and-knowledge-rag-planning.md). The owner accepted the original `0431052` results and the six-turn Sol continuation. The original C1, B1 and A1 answered, and A2 was refused by the conversation ceiling. All failed, stopped and successful evidence is preserved. [nf-live-3 results](experiments/nf-live-3-results.md)
+- **Continuation completed:** all six Sol turns answered and settled for $0.149204. The deployed $4.00 conversation ceiling was verified before turn 1. The cohort ceiling and reservation held at $4.00 and $2.00. Turn 5 read the synthetic DOCX through Original Reader and cited the coordinator’s message. [Arm A results](experiments/nf-live-3-results.md#arm-a-continuation-2026-12-10) · [Recorded deviations](experiments/nf-live-3-arm-a-continuation.md)
+- **Current state:** Last verified company-test state is Product Echo `8aea67b4`, with $0.262334 settled for the cohort, no active runs and no unresolved usage. Working memory was exercised with no independent effect established. Compaction, session search and specialist delegation remain unverified. These accepted limits do not block progression or warrant a separate rerun. [Carry-forward product issues](limitations.md#native-foundation-carry-forward-issues-2026-12-10)
+- **Knowledge RAG local implementation:** `findDocuments` can add native hybrid candidates projected through the live registry. Metadata remains the default and fallback, and the Reader remains the evidence path. Typecheck, Product 69/69, focused workerd 19/19 and offline index-readiness checks passed. [Implementation record](research/knowledge-rag-integration-plan.md#as-built-and-verified-offline) · [Paired Sol prerequisites](../evals/knowledge-retrieval/paired-sol.md)
+
+### Next session checklist
+
+The Knowledge RAG implementation, evaluation preparation and continuation receipts are in the local `develop` working tree. Use that working tree when resuming because `HEAD` does not include the increment. Both optional RAG settings are absent from the checked-in deployment configuration. The last verified company-test mode is Product Echo. Provisioning, indexing, deployment, paid runs and push await separate owner authorization.
+
+1. **Prepare the approved synthetic corpus.** Freeze the six question pairs and match registry versions, digests, permissions, applicability and Reader limits across arms. Use the [paired procedure](../evals/knowledge-retrieval/paired-sol.md), including the registry-map and index-receipt formats. Keep independent scoring materials outside the workspace.
+2. **Verify index readiness before enabling hybrid search.** Check that the private company-test instance has both the public endpoint and default domain off. Run `node scripts/knowledge-rag-readiness.mjs <registry.json> <index-receipt.json>` and retain the coverage report. An incomplete or unsafe receipt must yield no `workerConfig`. After approval, smoke-test the actual `MIRA_KNOWLEDGE_INDEX` binding using search only and check its response shape. [As-built limits](research/knowledge-rag-integration-plan.md#source-boundaries-and-dependencies)
+3. **Run the comparison only after the effective settings pass.** Arm A leaves `MIRA_KNOWLEDGE_SEARCH` unset. Arm B uses the emitted inventory, with hybrid search and reranking off. Verify Sol, Original Reader, specialist off, and the approved effective conversation ceiling, cohort ceiling and request reservation before the first paid turn. Keep AI Search usage within its separately approved bounds. Preserve both arms’ evidence, verify Echo restoration and confirm index cleanup.
+
+For local rechecks, use `npm run typecheck`, `npm run test:product`, and `node --test --test-timeout=180000 scripts/think-rt/product-discovery.test.mjs scripts/think-rt/product-evidence.test.mjs`. Native Foundation is closed, and its carry-forward issues remain assigned to their existing workstreams.
 
 The sections below are earlier history.
 

@@ -7,6 +7,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
+import type { KnowledgeCandidate } from "./knowledge-search";
 
 export const SCHEMA_VERSION = 7;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
@@ -686,32 +687,47 @@ export class OrganizationStore extends DurableObject<Env> {
    * company documents). Metadata only: returning an entry grants no access to its content and is not evidence; nothing is attached or
    * audited here. `connected` marks the versions already sources of this conversation.
    */
-  async discoverDocuments(actor: string, conversationId: string, opts: { query?: string; includeHistory?: boolean } = {}) {
+  async discoverDocuments(actor: string, conversationId: string, opts: { query?: string; includeHistory?: boolean } = {}, candidates: KnowledgeCandidate[] = []) {
     const gate = await this.agentAccess(actor, conversationId, { purpose: "think.discover" });
     if (!gate.ok) return { ok: false as const, status: 409 as const, error: gate.reason };
     const c = this.#one<{ project_id: string }>("SELECT project_id FROM conversations WHERE id = ?", conversationId)!;
     const connected = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId).map((x) => x.version_id));
     const words = String(opts.query ?? "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
-    const found: { score: number; at: number; entry: Record<string, unknown> }[] = [];
+    type Entry = { versionId: string; title: string; name: string; domain: "company" | "project"; kind: string; site: string | null;
+      version: number; current: boolean; registered: string; effectiveFrom?: string | null; applicability?: string; changeNote?: string;
+      retired?: boolean; blinded?: boolean; connected: boolean };
+    const found: { score: number; at: number; entry: Entry }[] = [];
+    const byId = new Map(candidates.slice(0, 20).map((candidate) => [candidate.versionId, candidate.sha256]));
+    const hybrid = new Map<string, Entry>();
     for (const doc of this.#sql("SELECT * FROM documents WHERE (project_id = ? OR scope = 'organization') AND kind <> 'draft'", c.project_id)) {
       const company = doc.scope === "organization";
       if (company && doc.retired_at && !opts.includeHistory) continue;
       const versions = this.#sql("SELECT * FROM versions WHERE document_id = ? ORDER BY seq DESC", doc.id as string);
       for (const [i, version] of (opts.includeHistory ? versions : versions.slice(0, 1)).entries()) {
-        if (!this.#usableSource(actor, c.project_id, version.id as string)) continue;
+        const versionId = version.id as string;
+        if (!this.#usableSource(actor, c.project_id, versionId)) continue;
         const site = doc.site_id ? this.#one<{ site_number: string }>("SELECT site_number FROM sites WHERE id = ?", doc.site_id as string)?.site_number ?? null : null;
-        const entry = { versionId: version.id, title: doc.title, name: version.name, domain: company ? "company" : "project", kind: doc.kind, site,
-          version: version.seq, current: i === 0, registered: new Date(Number(version.created_at)).toISOString().slice(0, 10),
-          ...(company ? { effectiveFrom: version.effective_from ?? null, applicability: doc.applicability ?? "", changeNote: version.change_note ?? "", retired: !!doc.retired_at } : {}),
-          ...(doc.blinded ? { blinded: true } : {}), connected: connected.has(version.id as string) };
+        const entry: Entry = { versionId, title: doc.title as string, name: version.name as string, domain: company ? "company" : "project", kind: doc.kind as string, site,
+          version: version.seq as number, current: i === 0, registered: new Date(Number(version.created_at)).toISOString().slice(0, 10),
+          ...(company ? { effectiveFrom: (version.effective_from as string | null) ?? null, applicability: (doc.applicability as string | null) ?? "",
+            changeNote: (version.change_note as string | null) ?? "", retired: !!doc.retired_at } : {}),
+          ...(doc.blinded ? { blinded: true } : {}), connected: connected.has(versionId) };
         const hay = [doc.title, version.name, doc.kind, doc.applicability, version.change_note, site ? `site ${site}` : ""].join(" ").toLowerCase();
         const score = words.filter((w) => hay.includes(w)).length;
-        if (words.length && !score) continue;
-        found.push({ score, at: Number(version.created_at), entry });
+        if (byId.get(versionId) === version.sha256 && !doc.blinded && !doc.retired_at && !doc.owner_user_id &&
+          (doc.scope === "project" || company)) hybrid.set(versionId, entry);
+        if (!words.length || score) found.push({ score, at: Number(version.created_at), entry });
       }
     }
     found.sort((x, y) => y.score - x.score || y.at - x.at);
-    return { ok: true as const, documents: found.slice(0, DISCOVERY_RESULTS).map((f) => f.entry), total: found.length, truncated: found.length > DISCOVERY_RESULTS,
+    const ranked = [...byId.keys()].flatMap((id) => hybrid.has(id) ? [hybrid.get(id)!] : []);
+    const merged = new Map<string, Entry>();
+    for (let i = 0; i < Math.max(found.length, ranked.length); i++) {
+      for (const entry of [found[i]?.entry, ranked[i]]) if (entry && !merged.has(entry.versionId)) merged.set(entry.versionId, entry);
+    }
+    const total = merged.size;
+    return { ok: true as const, documents: [...merged.values()].slice(0, DISCOVERY_RESULTS), total, truncated: total > DISCOVERY_RESULTS,
+      ...(candidates.length ? { acceptedSearchCandidates: ranked.length } : {}),
       connectedCount: connected.size, limit: CONVERSATION_SOURCES };
   }
 

@@ -1910,6 +1910,31 @@ await test("Slice 2 review queues: newer closed or unreadable requests never hid
 });
 
 // ---- ADR-70: agent-driven knowledge discovery ------------------------------------------------------------------------------------------
+await test("Knowledge RAG candidates use the current registry, digest, project, scope and history rules", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const created = await store.createConversation(id.craA2, P1, "synthetic search", [], `case-${crypto.randomUUID()}`);
+  assert.equal(created.ok, true);
+  const cid = created.conversationId;
+  const raw = (id) => store.ctx.storage.sql.exec("SELECT sha256 FROM versions WHERE id = ?", id).toArray()[0].sha256;
+  const candidate = (versionId) => ({ versionId, sha256: raw(versionId) });
+  const foreign = await call("PUT", app(`orgs/${orgA}/projects/${P2}/documents?name=foreign-search.md`), { as: U.pm, raw: NOTES_A });
+  assert.equal(foreign.status, 201);
+  const current = candidate(sop.v2);
+  const prior = candidate(sop.versionId);
+  const search = (candidates, includeHistory = false) => store.discoverDocuments(id.craA2, cid, { query: "buried clause", includeHistory }, candidates);
+  const requested = [prior, candidate(docs.notesA.versionId), candidate(docs.notesB.versionId), candidate(foreign.data.versionId), current];
+  assert.deepEqual((await search(requested)).documents.map((d) => d.versionId), [sop.v2]);
+  assert.deepEqual((await search(requested, true)).documents.map((d) => d.versionId), [sop.versionId, sop.v2]);
+  assert.deepEqual((await search([{ ...current, sha256: "0".repeat(64) }, { ...current, versionId: `v-${crypto.randomUUID()}` }])).documents, []);
+  assert.equal((await search([current])).documents[0].effectiveFrom, "2027-01-01");
+  assert.equal((await store.conversationAccess(id.craA2, cid, "assistant.use")).sources.length, 0);
+  assert.equal((await store.retireKnowledge(id.admin, sop.documentId, true)).ok, true);
+  try { assert.deepEqual((await search([current, prior], true)).documents, []); }
+  finally { assert.equal((await store.retireKnowledge(id.admin, sop.documentId, false)).ok, true); }
+  assert.equal((await store.deleteConversation(id.craA2, cid)).ok, true);
+  assert.equal((await search([current])).ok, false);
+});
+
 await test("ADR-70 discovery: empty start; the catalog is metadata only (no content, no attachment); opening connects versions append-only; history on request", async () => {
   const store = env.MiraOrganization.getByName(orgA), raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
   const r = await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA2, body: { title: "empty start", versionIds: [] } });

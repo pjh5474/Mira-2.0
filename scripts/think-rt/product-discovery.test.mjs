@@ -34,14 +34,14 @@ const brief = (output, files, template) => ({ instructions: `Prepare ${output} f
 
 const VARS = { ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" };
 /** `resume`: reopen an existing conversation over the same persisted local state (a workerd restart); nothing is created or configured. */
-async function conversation(t, { selected = [], persist, resume } = {}) {
-  const h = await start(VARS, persist);
+async function conversation(t, { selected = [], persist, resume, vars = VARS, scope = tenant } = {}) {
+  const h = await start(vars, persist);
   t.after(() => h.stop());
   const id = resume?.id ?? `case-${crypto.randomUUID()}`;
   if (!resume) {
-    await h.post(`/t/org-case/${id}`, { tenant });
+    await h.post(`/t/org-case/${id}`, { tenant: scope });
     for (const d of selected) assert.deepEqual(await h.post(`/t/org-file/${id}`, { ...d, origin: "user" }), { ok: true });
-    await h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: null, catalog: Object.values(DOCS) }] });
+    await h.post(`/t/org/${scope.orgId}?m=configure`, { args: [{ refuseFrom: null, catalog: Object.values(DOCS) }] });
   }
   let turns = resume?.turns ?? 0;
   const turn = async (text, steps) => {
@@ -75,6 +75,29 @@ async function conversation(t, { selected = [], persist, resume } = {}) {
   return { h, id, turn, ended, turns: () => turns, org: () => h.post(`/t/org/o-1?m=calls`, { args: [] }), proposals: () => h.post(`/t/ledger-proposals/${id}`, {}),
     history: () => h.agent(id, "workspaceHistory") };
 }
+
+test("Knowledge RAG: existing discovery yields only approved registry metadata and falls back after errors and quota", async (t) => {
+  const scope = { ...tenant, orgId: `o-${v(20).slice(2)}`, projectId: `p-${v(21).slice(2)}` };
+  const planKey = `${DOCS.plan.versionId}-${createHash("sha256").update(DOCS.plan.text).digest("hex")}.md`;
+  const vars = { ...VARS, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST",
+    MIRA_KNOWLEDGE_SEARCH: JSON.stringify({ orgId: scope.orgId, projectId: scope.projectId, experiment: "rt", instance: "synthetic-index", indexedKeys: [planKey] }),
+    TEST_KNOWLEDGE_KEYS: JSON.stringify([planKey, planKey, `${DOCS.notes.versionId}-${"f".repeat(64)}.md`]) };
+  const c = await conversation(t, { vars, scope });
+  const { json } = await c.turn("Find the plan.", [
+    use("findDocuments", { query: "buried timing clause" }),
+    use("findDocuments", { query: "offline route" }),
+    use("findDocuments", { query: "Monitoring Plan" }),
+    { kind: "text", text: "Discovery results received." },
+  ]);
+  assert.equal(json[0].contentSearch, "hybrid");
+  assert.deepEqual(json[0].documents.map((d) => d.versionId), [DOCS.plan.versionId]);
+  assert.doesNotMatch(JSON.stringify(json[0]), /never expose|sha256|scoring_details/);
+  assert.equal(json[1].contentSearch, "unavailable");
+  assert.equal(json[2].contentSearch, "limit");
+  assert.ok(json[2].documents.some((d) => d.versionId === DOCS.plan.versionId));
+  assert.deepEqual((await c.h.ledger(c.id)).files, []);
+  assert.equal((await c.history())[0].activity.filter((activity) => activity.tool === "knowledgeSearch").length, 2);
+});
 
 test("Scenario A: a Follow-up Letter without selected documents: Mira finds, opens and reads the sources and proposes with only the files the letter needs", async (t) => {
   const c = await conversation(t);

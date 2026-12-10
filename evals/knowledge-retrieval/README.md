@@ -70,3 +70,7 @@ node scripts/knowledge-retrieval-score.mjs score runs/<arm>.json                
 | Cost | $0 |
 
 These numbers measure document discovery by metadata only. A passage recall of 0 is by construction and is **not** evidence that retrieval improves the system; only the agentic A-versus-C comparison can show that. They say nothing about clinical correctness.
+
+## Paired Sol comparison
+
+The [paired evaluation procedure](paired-sol.md) reuses the synthetic corpus and model-facing questions, with an offline registry digest and index coverage check before a separately authorized company-test run.

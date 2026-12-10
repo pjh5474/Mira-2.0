@@ -100,13 +100,14 @@ export class FakeOrganization extends DurableObject<Env> {
     await this.#push({ call: "recordAgentUse", kind: use.kind, keys: use.sources.map((s) => s.key) });
     return { recorded: use.sources.length };
   }
-  async discoverDocuments(_userId: string, _conversationId: string, opts: { query?: string; includeHistory?: boolean }) {
+  async discoverDocuments(_userId: string, _conversationId: string, opts: { query?: string; includeHistory?: boolean }, candidates: { versionId: string; sha256: string }[] = []) {
     await this.#push({ call: "discoverDocuments", ...opts });
     const catalog = (await this.ctx.storage.get<(CatalogEntry & Connected)[]>("catalog")) ?? [];
     const words = String(opts.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-    const documents = catalog.filter((e) => !words.length || words.some((w) => `${e.title} ${e.name}`.toLowerCase().includes(w)))
+    const accepted = catalog.filter((e) => candidates.some((candidate) => candidate.versionId === e.versionId && candidate.sha256 === e.sha256));
+    const documents = catalog.filter((e) => accepted.includes(e) || !words.length || words.some((w) => `${e.title} ${e.name}`.toLowerCase().includes(w)))
       .map((e) => ({ versionId: e.versionId, title: e.title, name: e.name, domain: e.domain ?? "project", kind: e.kind ?? "source", version: 1, current: true }));
-    return { ok: true as const, documents, total: documents.length, truncated: false, connectedCount: 0, limit: 60 };
+    return { ok: true as const, documents, total: documents.length, truncated: false, connectedCount: 0, limit: 60, acceptedSearchCandidates: accepted.length };
   }
   async attachSource(_userId: string, _conversationId: string, versionId: string) {
     const n = ((await this.ctx.storage.get<number>("n")) ?? 0) + 1;
@@ -169,6 +170,19 @@ export class FakeDocumentAgent extends DurableObject<Env> {
 }
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
+  constructor(ctx: DurableObjectState, env: Env & { TEST_KNOWLEDGE_KEYS?: string }) {
+    const keys: string[] = env.TEST_KNOWLEDGE_KEYS ? JSON.parse(env.TEST_KNOWLEDGE_KEYS) : [];
+    super(ctx, keys.length ? { ...env, MIRA_KNOWLEDGE_INDEX: {
+      get: (name) => ({ search: async ({ query, ai_search_options: options }) => {
+        if (name !== "synthetic-index" || options?.retrieval?.retrieval_type !== "hybrid" || options.retrieval.metadata_only !== true ||
+          options.reranking?.enabled !== false || options.query_rewrite?.enabled !== false || options.cache?.enabled !== false || query === "offline route") {
+          throw new Error("synthetic search unavailable");
+        }
+        return { search_query: query ?? "", chunks: keys.map((key) => ({ id: key, type: "text", score: 1, text: "never expose this snippet", item: { key } })) };
+      } }),
+    } } : env);
+  }
+
   /**
    * ADR-82 test setup: a native overlay over `fromId`..`toId` with Mira's provenance record (`ids`, `runs`), as #compact stores one. A
    * record listing a message id that is not admitted makes the overlay unverifiable, so the next turn must bypass it.

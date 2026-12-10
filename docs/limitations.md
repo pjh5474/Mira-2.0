@@ -402,7 +402,7 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **One real-model run, not formally scored.** The company smoke tests and SIM-WREN Round 1 exercised discovery, opening, reading and proposal with live GPT-6.2 Sol. In Round 1 the owner observed automatic project-scoped source discovery and selection. Formal rubric scoring of source choice, applicability and versions is incomplete. The source trail of that run is not yet recorded from the owner's Product view, and one run does not establish reliability. [Round 1 record](experiments/sim-wren-eval-1-results.md)
 - **SIM-WREN Round 1 open findings (2026-12-07).** The draft-assessment text check reported visible content as not found in six groups, one of them a verbatim false negative. Writer content completeness and DOCX table and line-break layout are also open. None is corrected. [Detail](experiments/sim-wren-eval-1-results.md#8-confirmed-improvement-opportunities-recorded-not-implemented)
 - **Scope: Project documents and Company Knowledge.** Institution Knowledge, operational records (contact logs, tasks, issues) and Mira's own drafts are not discoverable. Legitimately issued Mira documents must be registered again to become project knowledge (lifecycle integration deferred).
-- **Metadata search only.** `findDocuments` matches words in titles, file names, kinds, sites, applicability and change notes; no content search, ranking model or synonyms. At most 40 results per search.
+- **Metadata search by default.** `findDocuments` matches words in titles, file names, kinds, sites, applicability and change notes. At most 40 results per search. The local Knowledge RAG increment can add registry-validated AI Search hits in a configured synthetic company-test project. Live binding, lifecycle operations and CRA effectiveness remain unverified. [Implementation and evaluation](research/knowledge-rag-integration-plan.md)
 - **Per-turn limits.** A turn opens at most 8 text sources (16,000 bytes) and 16 model steps (standard profile); originals use the Reader's per-turn read limit. Broad tasks may need a follow-up message.
 - **Up to ten requests per conversation, bounded by money first.** A product conversation and its evaluation run allow ten Think requests (owner, 2026-12-05; Studio keeps two), but the $0.10 per-request reservation and the $0.30 conversation and evaluation-run ceilings are unchanged, so ten are reached only while turns cost about $0.02 or less; otherwise a request is refused for budget. The Writer budget still sets aside two requests' worth of Think reservation per case (`THINK_REQUESTS_PER_CASE`); later Think requests compete with Writer spending for the remaining case budget.
 - **60 connected versions per conversation.** At the limit Mira is told it cannot connect more; nothing is replaced. A new conversation starts empty.
@@ -411,12 +411,28 @@ All three changes are locally exercised in the real Think SDK test worker, inclu
 - **A user cannot add a document to a running conversation directly.** They ask Mira, which opens it.
 - **Draft sharing is conservatively restricted (ADR-70 P1).** A draft keeps the site and blinding restrictions of every source connected when its brief was saved, not only the Writer files. A conversation that opened another site's document yields drafts that cannot be shared; one that opened a blinded document yields blinded drafts. Draft sharing is outside the private synthetic evaluation unless its sharing contract is independently verified.
 
-## Evidence references and citations (2026-12-10; local `develop`, offline only, ADR-85)
+<a id="evidence-references-and-citations-2026-12-10-local-develop-offline-only-adr-85"></a>
 
-- **No real model has cited yet.** Claim-level citation quality is instruction-level: support, quote fidelity, attribution and the (user-provided), (calculation) and (decision by <role>) labels are unproven until the live evaluation.
+## Evidence references and citations (ADR-85)
+
+- **Live synthetic sample.** All seven distinct references cited during the `nf-live-3` Sol continuation resolved. The inspected deadline, protocol and correspondence claims were grounded and quote fidelity was observed. Broader citation quality, including human-decision labels, remains unevaluated. [Run results](experiments/nf-live-3-results.md#arm-a-continuation-2026-12-10)
 - **Excerpt latency is unmeasured.** Each opened citation re-reads the original in a one-shot Reader container, with no cache. Container start-up may take seconds. Measure in a real container before adding caching. The local preview uses the Product DOCX text view as a labelled stand-in Reader.
 - **Earlier replies are not upgraded.** References exist only for readings after this change. Turn-local `source-XX-part-NN.txt` names in earlier or later replies show as unavailable.
 - **Location is the Reader's string.** "Page 4" or "Body blocks 3–end" is shown as recorded, in English. Opening the original does not jump to the location.
 - **A changed Reader can disagree with history.** If the Reader's output for the same selection changes, the panel says the new extraction differs and shows the new text. The historical text is not stored, only its digest.
 - **Attribution is labels only (G6).** No separate structure for interpretation, calculation, user statements or human decisions.
 - **A brief's evidence must be among its files.** A required item cannot cite a document the Writer will not receive.
+
+## Native Foundation carry-forward issues (2026-12-10)
+
+The milestone is accepted for progression. Working-memory writes were exercised, with their independent effect unverified. Compaction, session search and specialist delegation remain unverified. These are accepted limits. The issues below belong to existing workstreams and have no separate corrective cycle. [ADR-87](decisions/adr-087-native-foundation-acceptance-and-knowledge-rag-planning.md)
+
+| Workstream | Observed issue |
+| --- | --- |
+| Product frontend and conversation presentation | Turn 6 supplied a Markdown deadline table. Product displayed its pipe syntax and emphasis markers as text while rendering inline citation chips. |
+| Conversation and source intake | The 4,000-character message limit prevented sending the full synthetic email thread. Its 9,540-byte Markdown copy also exceeded the 6,144-byte direct-text source limit. The approved DOCX replacement reached Original Reader. |
+| Conversation continuity | When nf-live-2 turn 2 failed, the user's clarification and that turn's memory write were excluded by the settled, answered eligibility rule. Later replies lacked the clarification, and the user received no specific restatement cue. |
+| Source reading and evidence attribution | Three direct `read` events were unsuccessful in the Sol continuation. Direct Markdown evidence was attributed by file and line, outside the `ev-` references assigned to successful original selections. |
+| Deployment and evaluation operations | The original Sol conversation kept the $2.00 default and refused turn 2 after a nonzero first-turn cost. The continuation passed with the $4.00 override checked from deployed status before the first paid request. Keep `budget.perCaseUsd` in the effective deployment checks. |
+
+[nf-live-2 assessment](experiments/nf-live-2-assessment-and-sol-plan.md) · [nf-live-3 results](experiments/nf-live-3-results.md)
