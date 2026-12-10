@@ -85,3 +85,48 @@ For each call: model, input, output and cached tokens, cost, finish and the Gate
 | CRA verification effort | Time and clicks from a claim to its excerpt and the original, per material claim. |
 
 Execution waits for P1 and P2.
+
+## nf-live-2 execution plan (2026-12-10, awaiting owner approval)
+
+nf-live-1 is closed: turn 1 failed on a BYOK configuration error and was reconciled at $0 ([handoff](../handoff.md)). nf-live-2 repeats the inputs, rubric and comparison above without change, on candidate `a3d4b83` (F1–F6 closed by independent Codex verification).
+
+**Configuration** (verified by `--dry-run`, 2026-12-10):
+- company-test only; `openai/gpt-6-luna`; Unified Billing.
+- Cohort ceiling $0.30, per-request reservation $0.10, case ceiling $0.30.
+- Writer and Judge on Echo: runtime echo, paid execution off.
+- Specialist off, except for the arm B deployment.
+
+**Preflight (done 2026-12-10, read-only):**
+- company-test is in verified Echo (version `0d342556`, no experiment deployed, no active Product run).
+- The predecessor `nf-live-1` is reconciled and quiescent.
+- The dry run passed every check: account and login pin, secret names, Echo, predecessor, numeric authorization, Unified Billing.
+- Baseline snapshot: `runs/nf-live-2/ledger-preflight.json`.
+
+**Harness.** `runs/nf-live-2/` is a copy of the nf-live-1 driver with the same conversations. Only the titles, the output folder and two guards differ:
+- it stops when a turn ends with unresolved usage or no terminal state;
+- it refuses to overwrite an existing arm folder.
+
+`ledger.mjs` saves a read-only accounting snapshot after each arm.
+
+**Order.** C, then B, then A. The two single-turn comparison arms run first, so the six-turn arm A cannot exhaust the shared ceiling before the specialist comparison. Each arm has its own conversation, folder and recorded deployment version.
+
+| Step | Command (company-test only) | Check |
+|---|---|---|
+| 1 | `node scripts/mode.mjs product-think --env company-test --profile company --confirm --experiment nf-live-2 --cap-usd 0.30 --authorize-experiment nf-live-2@0.3 --predecessor-experiment nf-live-1 --model openai/gpt-6-luna --unified-billing` | verified: experiment nf-live-2, Luna, unified, specialist disabled |
+| 2 | `node runs/nf-live-2/drive.mjs` (temporary Chrome profile); owner signs in to Access | — |
+| 3 | `node runs/nf-live-2/converse.mjs C`, then `node runs/nf-live-2/ledger.mjs after-c` | no unresolved run |
+| 4 | dry run, then step 1's command with `--continue-experiment --specialist` instead of `--authorize-experiment …` and `--predecessor-experiment …` | verified: same cohort identity, specialist ENABLED |
+| 5 | `converse.mjs B`, then `ledger.mjs after-b` | no unresolved run |
+| 6 | step 1's command with `--continue-experiment` only (control) | verified: specialist disabled |
+| 7 | `converse.mjs A`, then `ledger.mjs after-a` | — |
+| 8 | `node scripts/mode.mjs product-echo --env company-test --profile company`, then `ledger.mjs final`; `POST /quit` to the driver (the profile is deleted) | verified Product Echo, specialist disabled |
+
+**Stop rules.**
+- Unresolved usage, a non-terminal turn or a budget refusal ends the evaluation. No retry and no budget change.
+- Go to step 8, then report. Reconciliation of unresolved usage needs its own owner approval.
+
+**Evidence.**
+- Per arm: conversation views, screenshots and `record.json` (per-turn state, latency, citations and activity).
+- Ledger snapshots, which give per-request cost from the experiment ledger.
+- Per-call tokens and Gateway log IDs are stored in Mira's call records, but the existing operator routes do not expose them for Product cases. Per-call detail therefore comes from the Gateway log, read by the owner.
+- Everything is kept, including failures.

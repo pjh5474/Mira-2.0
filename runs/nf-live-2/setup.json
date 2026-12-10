@@ -1,0 +1,31 @@
+{
+ "org": "o-69ea39ff-11c7-4843-91d3-6445f5c5ced1",
+ "project": "p-21b0568c-b2e3-436b-8265-98bb22d641d5",
+ "docs": [
+  {
+   "title": "SYN-101 Protocol v3.0 section 10",
+   "versionId": "v-25ae79ca-8766-4241-a0e2-ea0663a79b06",
+   "name": "syn-101-protocol-v3-section-10.docx"
+  },
+  {
+   "title": "SOP-DEV-02 Protocol deviation handling",
+   "versionId": "v-3922c39f-1b0c-4a9a-a166-1c3e12943968",
+   "name": "sop-dev-02-deviation-handling.pdf"
+  },
+  {
+   "title": "SOP-MON-01 Monitoring follow-up",
+   "versionId": "v-5d006fd3-0402-43cf-9fd5-de54e7a8fc20",
+   "name": "sop-mon-01-follow-up.md"
+  },
+  {
+   "title": "SYN-101 Monitoring Plan v1.0",
+   "versionId": "v-d92a1069-88f0-4373-9528-8ed4871de01b",
+   "name": "monitoring-plan.md"
+  },
+  {
+   "title": "Visit 2 notes (site 01)",
+   "versionId": "v-2f80066b-e628-40ac-b82b-2f8d9186da1b",
+   "name": "visit-2-notes.md"
+  }
+ ]
+}
