@@ -2,11 +2,15 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Start here (2026-12-08): Clinical Intelligence & Agent Collaboration, phase 1
+## Start here (2026-12-10): native foundation N1–N3
+
+The owner accepted the [native capability audit](research/native-think-capability-audit.md) as a living reference and approved N1. N1 is implemented and locally exercised on `develop` under [ADR-81](decisions/adr-081-native-product-conversation-history.md): Product Think history now comes from the native session, filtered to settled answered booked requests, without the UI preview or the four-exchange limit. Typecheck, unit, shim, Product (67), accounting, Think safety, S3 contracts, E1 verification and preservation, and the full real-SDK workerd suite (116) passed. The four new or changed N1 tests fail on the previous code. N2 (explicit in-turn compaction and an eligibility-filtered `search_context`) and N3 (one bounded `working_memory` block committed only on settled answered turns) are scoped in [native foundation N1–N3](research/native-foundation-n1-n3.md) and await owner approval. The audit carries the 2026-12-10 corrections. The Slice 4 adapter is unchanged and is the next independent increment. No paid call, deployment or Production change.
+
+## Clinical Intelligence & Agent Collaboration, phase 1 (2026-12-08)
 
 The [daily report for 2026-12-08](daily/2026-12-08.md) records the release, Writer comparison, DOCX evaluations, evidence recovery, Clinical Intelligence work and recorded spend.
 
-Continue from the [Clinical Intelligence checkpoint](research/clinical-intelligence-handoff-2026-12-08.md#slice-2-and-native-capability-checkpoint). Slices 1 and 3 are accepted within their offline scope. Slice 2's controlled-template verifier and Writer guidance were exercised offline under [ADR-80](decisions/adr-080-controlled-template-verification-applicability.md). Owner review is pending for the [native-context recommendation](research/native-think-context-reconciliation.md) and the [bounded Slice 4 Product adapter](research/clinical-specialist-product-adapter.md). The [two-run Studio Judge plan](research/clinical-intelligence-judge-baseline-plan.md) is accepted in principle and awaits separate execution approval. Security remediation is a separate owner workstream. [Remediation checklist](research/mira-dev-credential-remediation.md)
+Continue from the [Clinical Intelligence checkpoint](research/clinical-intelligence-handoff-2026-12-08.md#slice-2-and-native-capability-checkpoint). Slices 1 and 3 are accepted within their offline scope. Slice 2's controlled-template verifier and Writer guidance were exercised offline under [ADR-80](decisions/adr-080-controlled-template-verification-applicability.md). The [native-context recommendation](research/native-think-context-reconciliation.md) is implemented as N1 (ADR-81, 2026-12-10). The [bounded Slice 4 Product adapter](research/clinical-specialist-product-adapter.md) is to continue independently. The [two-run Studio Judge plan](research/clinical-intelligence-judge-baseline-plan.md) is accepted in principle and awaits separate execution approval. Security remediation is a separate owner workstream. [Remediation checklist](research/mira-dev-credential-remediation.md)
 
 ## Start here: consolidated baseline on `slice-2` (2026-12-07)
 

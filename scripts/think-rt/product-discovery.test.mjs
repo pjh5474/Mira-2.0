@@ -5,6 +5,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { start } from "./harness.mjs";
 import { modeVars } from "../lib/mode-vars.mjs";
 
@@ -29,14 +32,18 @@ const use = (name, args) => ({ kind: "tool", name, args });
 const brief = (output, files, template) => ({ instructions: `Prepare ${output} from the inspected sources.`, output, files, template, previousProposal: null,
   requiredContent: [], requiredContentRationale: "A synthetic scripted brief; the scripted test checks inputs, not content." });
 
-async function conversation(t, { selected = [] } = {}) {
-  const h = await start({ ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" });
+const VARS = { ...modeVars("think", mode), AI_GATEWAY_ID: "gw-rt", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "true" };
+/** `resume`: reopen an existing conversation over the same persisted local state (a workerd restart); nothing is created or configured. */
+async function conversation(t, { selected = [], persist, resume } = {}) {
+  const h = await start(VARS, persist);
   t.after(() => h.stop());
-  const id = `case-${crypto.randomUUID()}`;
-  await h.post(`/t/org-case/${id}`, { tenant });
-  for (const d of selected) assert.deepEqual(await h.post(`/t/org-file/${id}`, { ...d, origin: "user" }), { ok: true });
-  await h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: null, catalog: Object.values(DOCS) }] });
-  let turns = 0;
+  const id = resume?.id ?? `case-${crypto.randomUUID()}`;
+  if (!resume) {
+    await h.post(`/t/org-case/${id}`, { tenant });
+    for (const d of selected) assert.deepEqual(await h.post(`/t/org-file/${id}`, { ...d, origin: "user" }), { ok: true });
+    await h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: null, catalog: Object.values(DOCS) }] });
+  }
+  let turns = resume?.turns ?? 0;
   const turn = async (text, steps) => {
     const before = (await h.calls()).length;
     await h.script(steps);
@@ -47,7 +54,25 @@ async function conversation(t, { selected = [] } = {}) {
     const outputs = calls.at(-1).inputs.body.input.filter((i) => i.type === "function_call_output").map((i) => i.output);
     return { calls, outputs, json: outputs.map((o) => { try { return JSON.parse(o); } catch { return o; } }) };
   };
-  return { h, id, turn, org: () => h.post(`/t/org/o-1?m=calls`, { args: [] }), proposals: () => h.post(`/t/ledger-proposals/${id}`, {}),
+  /**
+   * A turn without known usage (a provider failure or a missing usage report). Its terminal state is returned before and after the
+   * operator reconciliation that the budget requires before this conversation accepts another request (PF-06).
+   */
+  const ended = async (text, steps) => {
+    await h.script(steps);
+    const key = `k${++turns}`;
+    const a = await h.agent(id, "ask", text, key, "workspace");
+    assert.equal(a.accepted, true, JSON.stringify(a));
+    const before = await h.until(async () => { const r = await h.agent(id, "workspaceRequest", key); return r && r.state !== "in_progress" && !r.settling ? r : null; });
+    await h.script([{ kind: "text", text: "must not be used" }]);
+    const blocked = await h.agent(id, "ask", "blocked", `${key}-blocked`, "workspace");
+    assert.equal(blocked.accepted, false, "unknown usage blocks the conversation until it is reconciled");
+    await h.reset();
+    const reconciled = await h.agent(id, "reconcileRequest", { runId: a.thinkRunId, costUsd: 0.001, reason: "synthetic operator reconciliation for N1", evidence: "local scripted provider log" });
+    assert.equal(reconciled.ok, true, JSON.stringify(reconciled));
+    return { before, after: await h.agent(id, "workspaceRequest", key) };
+  };
+  return { h, id, turn, ended, turns: () => turns, org: () => h.post(`/t/org/o-1?m=calls`, { args: [] }), proposals: () => h.post(`/t/ledger-proposals/${id}`, {}),
     history: () => h.agent(id, "workspaceHistory") };
 }
 
@@ -206,7 +231,8 @@ test("Slice 3: evidence-first clarification retains several attributed turns for
     { kind: "text", text: "That proposal still has its original scope and approval." }
   ]);
   const next = JSON.stringify(amendment.calls[0].inputs.body.input);
-  assert.ok(!next.includes(audience), "the multi-exchange history is confined to preparation before the first approvable proposal");
+  // ADR-81: history continues after a proposal is approvable; the proposal's authority is fixed by its digest, not by what the model sees.
+  assert.ok(next.includes(audience) && next.includes(disposition), "native history continues after the first approvable proposal");
   assert.equal(amendment.json[0].error, "prior_draft_unavailable");
   assert.deepEqual(await c.proposals(), [saved]);
 
@@ -271,14 +297,83 @@ test("Product request limits: a product conversation takes more than two Think r
   for (const text of questions) await c.turn(text, [{ kind: "text", text: "ok", usage: { p: 400, c: 20 } }]);
   const last = (await c.h.calls()).at(-1).inputs.body;
   const lastInput = JSON.stringify(last.input);
-  assert.ok(!lastInput.includes(questions[0]));
-  assert.ok(questions.slice(1).every((text) => lastInput.includes(text)));
-  assert.match(lastInput, /Earlier exchanges fell outside the current context window/);
+  // ADR-81: no fixed exchange count. Every eligible exchange that fits the input share is replayed.
+  assert.ok(questions.every((text) => lastInput.includes(text)));
+  assert.doesNotMatch(lastInput, /Earlier exchanges fell outside the current context window/);
   const runs = (await c.h.ledger(c.id)).runs.filter((r) => r.role === "think");
   assert.equal(runs.length, questions.length);
   assert.ok(runs.every((r) => r.reservedUsd === 0.1 || r.settled), "the per-request reservation is unchanged");
   const turns = await c.history();
   assert.equal(turns.length, questions.length);
+});
+
+const userTexts = (input) => input.filter((m) => m.role === "user").map((m) => JSON.stringify(m));
+
+test("ADR-81 N1: Product history is read from the native session: early clarification, attribution and full replies past the preview survive; failed turns and tool payloads do not, and unknown usage blocks until reconciled; a restart keeps it; a revocation stops the turn before the provider", async (t) => {
+  const persist = mkdtempSync(join(tmpdir(), "think-rt-n1-"));
+  const c = await conversation(t, { persist });
+  const long = `N1-LONG-START ${"A narrative sentence without source quotations. ".repeat(160)}N1-LONG-END`;
+  assert.ok(long.length > 4000 && long.length < 10_000, "longer than the UI preview, shorter than Think's older-text cap");
+  const first = await c.turn("N1-OBJECTIVE: prepare the site 01 consent follow-up.", [
+    use("openDocument", { versionId: DOCS.notes.versionId }), use("read", { path: "source-01.txt" }), { kind: "text", text: long }]);
+  assert.match(first.outputs[1], /subject 0105 signed ICF version 2/);
+  await c.turn("N1-CLARIFICATION: the audience is the internal PM.", [{ kind: "text", text: "N1-REPLY-2" }]);
+  const failed = await c.ended("N1-FAILED-REQUEST", [{ kind: "error", message: "synthetic provider failure" }]);
+  assert.notEqual(failed.after.state, "answered");
+  const unknown = await c.ended("N1-UNKNOWN-REQUEST", [{ kind: "text", text: "N1-UNKNOWN-REPLY", usage: null }]);
+  assert.equal(unknown.before.state, "uncertain_usage");
+  for (const n of [5, 6, 7]) await c.turn(`N1-Q${n}`, [{ kind: "text", text: `N1-REPLY-${n}` }]);
+  const [one] = await c.history();
+  const check = (input, label) => {
+    const text = JSON.stringify(input);
+    for (const marker of ["N1-OBJECTIVE", "N1-CLARIFICATION", "N1-LONG-END", "N1-REPLY-2", "N1-Q5", "N1-Q7"]) assert.ok(text.includes(marker), `${label}: ${marker} is replayed`);
+    assert.ok(text.indexOf("N1-OBJECTIVE") < text.indexOf("N1-CLARIFICATION") && text.indexOf("N1-CLARIFICATION") < text.indexOf("N1-Q7"), `${label}: order`);
+    assert.ok(text.includes(`User message from turn ${one.runId}`), `${label}: user attribution`);
+    assert.match(text, new RegExp(`Previously consulted versions.{0,300}${DOCS.notes.versionId}`), `${label}: source-version pointer`);
+    // Unknown usage blocks the conversation until an operator reconciles it; a reconciled answered reply is settled and eligible
+    // (the pre-existing rule). A failed turn never is.
+    assert.ok(text.includes("N1-UNKNOWN-REPLY"), `${label}: reconciled answered reply`);
+    for (const absent of ["N1-FAILED-REQUEST", "synthetic provider failure", "signed ICF version 2", "[Earlier response shortened", "fell outside"]) {
+      assert.ok(!text.includes(absent), `${label}: ${absent} must not reach the provider`);
+    }
+    assert.equal(input.filter((m) => m.type === "function_call" || m.type === "function_call_output").length, 0, `${label}: no historical tool calls or results`);
+  };
+  const eighth = await c.turn("N1-Q8", [{ kind: "text", text: "N1-REPLY-8" }]);
+  check(eighth.calls[0].inputs.body.input, "before restart");
+  assert.equal(userTexts(eighth.calls[0].inputs.body.input).length, 7, "six admitted exchanges and the current request");
+  await c.h.stop();
+
+  const r = await conversation(t, { persist, resume: { id: c.id, turns: c.turns() } });
+  const ninth = await r.turn("N1-Q9", [{ kind: "text", text: "N1-REPLY-9" }]);
+  check(ninth.calls[0].inputs.body.input, "after restart");
+  assert.ok(JSON.stringify(ninth.calls[0].inputs.body.input).includes("N1-REPLY-8"));
+
+  const access = (await r.org()).filter((x) => x.call === "agentAccess").length;
+  await r.h.post(`/t/org/o-1?m=configure`, { args: [{ refuseFrom: access + 1 }] });
+  const before = (await r.h.calls()).length;
+  await r.h.script([{ kind: "text", text: "must not be used" }]);
+  const refused = await r.h.agent(r.id, "ask", "N1-AFTER-REVOCATION", "k-revoked", "workspace");
+  assert.equal(refused.accepted, true, JSON.stringify(refused));
+  await r.h.until(async () => (await r.org()).filter((x) => x.call === "agentAccess").length > access);
+  await r.h.sleep(2000);
+  assert.equal((await r.h.calls()).length, before, "a revoked conversation reaches no provider, so no earlier text is replayed");
+});
+
+test("ADR-81 N1: older replies get Think's native read-time truncation, and exchanges beyond the input share are dropped whole with a notice", async (t) => {
+  const c = await conversation(t);
+  const big = `N1-BIG-START ${"x".repeat(12_000)} N1-BIG-END`;
+  await c.turn("N1-B1", [{ kind: "text", text: big }]);
+  for (const n of [2, 3, 4, 5, 6]) await c.turn(`N1-B${n}`, [{ kind: "text", text: `ok ${n}` }]);
+  const seventh = JSON.stringify((await c.turn("N1-B7", [{ kind: "text", text: "ok 7" }])).calls[0].inputs.body.input);
+  // Six exchanges and the request: 13 messages, so Think keeps 4 + (13 - 4) % 8 = 5 at full fidelity and caps older text at 10,000 characters.
+  assert.ok(seventh.includes("N1-BIG-START") && !seventh.includes("N1-BIG-END") && /\[truncated \d+ chars\]/.test(seventh), "native truncation of an older long reply");
+  const huge = (n) => `N1-HUGE-${n} ${"y".repeat(15_000)}`;
+  await c.turn("N1-B8", [{ kind: "text", text: huge(8) }]);
+  await c.turn("N1-B9", [{ kind: "text", text: huge(9) }]);
+  const tenth = JSON.stringify((await c.turn("N1-B10", [{ kind: "text", text: "ok 10" }])).calls[0].inputs.body.input);
+  assert.ok(tenth.includes("N1-HUGE-9") && tenth.includes("N1-B9"));
+  assert.ok(!tenth.includes("N1-BIG-START") && !tenth.includes("N1-B1\\n") && !tenth.includes("N1-B1\""), "the oldest exchange no longer fits the share");
+  assert.match(tenth, /Earlier exchanges fell outside the current context window/);
 });
 
 test("ADR-70 P2 residual: when the staging record fails after the text reached the workspace, a retry stages and records again before reporting the path", async (t) => {

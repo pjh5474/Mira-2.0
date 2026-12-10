@@ -1,6 +1,6 @@
 # Native Think and Agents SDK capability audit
 
-**Audit date:** 2026-12-08. **Tree:** `develop` at `2d812ca`. **Status:** reference for owner review. This audit does not authorize implementation, a dependency upgrade, a deployment, or a paid model call.
+**Audit date:** 2026-12-08. **Tree:** `develop` at `2d812ca`. **Status:** accepted by the owner on 2026-12-10 as a living architectural reference, with adjustments. Corrections from that review are marked "(corrected 2026-12-10)". N1 is implemented under [ADR-81](../decisions/adr-081-native-product-conversation-history.md); N2 and N3 are scoped in [native foundation N1–N3](native-foundation-n1-n3.md). This audit does not itself authorize implementation, a dependency upgrade, a deployment, or a paid model call.
 
 Installed and verified with `npm ls`:
 
@@ -47,13 +47,13 @@ Think 0.24.0 splits storage policy from prompt policy.
 | Durable agent identity | `Agent` / `getByName`. Product uses `env.ProjectAgent.getByName(caseId)`. | One Durable Object per conversation case. | 1 |
 | Session identity | Default session key is empty inside that object. `new ThinkSession(this.sessions.session(), …)` at startup. | Product does not select another session per turn. | 1 |
 | Message persistence and hydration | Session append plus `this.messages`. `hydrationByteBudget` defaults to 32 MiB and never deletes storage. | Inherited. Product also keeps its own request, usage, and acknowledgement rows. | 2 |
-| Native history selection | `_assembleModelMessages` reads the active path, repairs the provider transcript, and truncates at read time. Recent full-fidelity window is 4 messages (`MODEL_RECENT_WINDOW`). `truncationStep` defaults to 8, so the full-fidelity span grows up to 11 messages between cuts. | Document turns replace this with `messages: tools.messages` in `beforeTurn`. | 5 |
+| Native history selection | `_assembleModelMessages` reads the active path, repairs the provider transcript, and truncates at read time. Recent full-fidelity window is 4 messages (`MODEL_RECENT_WINDOW`). `truncationStep` defaults to 8, so the full-fidelity span grows up to 11 messages between cuts. | Document turns replace this with `messages: tools.messages` in `beforeTurn`. Since N1, Product reads that text from the canonical session (`historyBatches`, leaf path, overlays applied), admits only booked-request messages, and applies native `truncateOlderMessages` and `convertToModelMessages`. `_assembleModelMessages` itself stays bypassed: it is private and has no eligibility hook. (corrected 2026-12-10) | 2 for Product; 5 for Studio |
 | Read-time truncation | Default, non-destructive. `truncationStep = Infinity` turns it off. | Bypassed on document turns because the override never passes the assembled history. Still applies to any turn that does not override `messages`. | 4 on document turns |
 | Automatic and explicit compaction | `onCompaction` + `compactAfter`, or `session.compact()`. Non-destructive: summaries are overlays. `contextOverflow.reactive` / `.proactive` are off unless set. `defaultContextOverflowClassifier` is opt-in. | `configureSession` and `contextOverflow` are left at defaults, so no compactor runs. | 4, and currently also 3 because no policy is configured |
 | Context-overflow recovery | Requires a compactor and `classifyChatError`. A reactive retry reruns the turn. | Unset. An overflow ends through Mira's terminal recovery copy. | 4 |
-| Full-text session search | `session.search(query, { limit })`. | Not called from Product or Studio. | 3 |
+| Full-text session search | `session.search(query, { limit })`: FTS5 over every text part of every message, failed turns included. Storage search only. The model-accessible native route is a context block with a `search()` provider, for which Think adds `search_context`. (corrected 2026-12-10) | Not called. N2 proposes an eligibility-filtered `search_context` provider. | 3 |
 | Context blocks and providers | `configureContext`, `this.context.*`. | Not overridden. The document path appends its own reminder string onto `instructions` and also calls `this.context.reminder()`. | 3 for blocks; 2 for the default reminder |
-| Writable agent memory | A block without a read-only provider. The model gets `set_context`. | Not declared. | 3 |
+| Writable agent memory | A block without a read-only provider. The model gets `set_context`. The default SQLite provider writes immediately, even from a turn that later fails. | Not declared. N3 proposes one bounded block with a settle-on-success provider. | 3 |
 | Cached system prompt | Frozen prompt is stored automatically. | `getSystemPrompt()` returns Mira instructions. `beforeTurn` then string-replaces them. `skipCache: true` is set on the Gateway model. | 4 for provider cache; 2 for Think's own frozen prompt |
 | Branching and regeneration | Session tree, `getBranches`, regeneration that answers the parent and omits the sibling. | Not exposed in Product. | 3 |
 | Isolation, deletion, export | Separate object names isolate sessions. `clearMessages` / `deleteMessages` exist. | Isolation is the case object plus Product authorization. There is no product export of the raw Think transcript as the clinical record. | 2 |
@@ -73,7 +73,8 @@ The four-message native window is not Mira's four-exchange clarification window.
 | Agent Skills | `getSkills()`: `skills.manifest`, `skills.workspace`, `skills.r2`. Catalog reloads each turn. First source wins. | Code manifests plus, when the workspace flag is on, approved revisions from `CaseLedger.skillRevisions()`. `activate_skill` is on the ordinary allowlist. | 1 |
 | On-demand skill activation and resources | Native skill tools and workspace files. | Used for clinical and document skills. Drafting uses a custom `proposeSkill` tool instead of letting the model write the skill tree freely. | 2 |
 | Skill script execution | `getSkillScriptRunner()`, marked experimental in the installed types. | Not overridden. Shell execution is not enabled on the Think workspace. | 4 |
-| Prompt caching | Stable prefix from stepped truncation and the frozen prompt. AI Gateway can cache when `skipCache` is false. | `skipCache: true`. Document turns also rebuild `messages`, so the provider prefix changes whenever the custom selection changes. | 4 |
+| Gateway response caching | AI Gateway can replay a stored response when `skipCache` is false. | `skipCache: true` under the standing Gateway attestation. (corrected 2026-12-10: separated from provider prompt caching) | 4 |
+| Provider prompt caching | Provider-side prefix reuse, independent of the Gateway cache. Stepped truncation and the frozen prompt keep the prefix stable. | Not disabled by `skipCache`. Usage records the provider's cached input tokens (`cachedTok`). N1 keeps history chronological and truncation stepped, so the prefix changes only when exchanges drop or a step cuts. | 2 |
 | Tool discovery | `getTools()`, `activeTools`, MCP auto-merge when `includeMcpTools` is true (the default). | Explicit allowlists: `ACTIVE_TOOLS`, `TIMELINE_TOOLS`, `workspaceTools(...)`. No MCP servers are connected, so the default merge adds nothing. | 4 |
 
 `THINK_PROFILE.maxRetries` is 0. Think forwards that to the AI SDK call. There is no hidden model retry on the ordinary profile.
@@ -109,7 +110,7 @@ Against [ADR-79](../decisions/adr-079-pre-approval-clarification-continuity.md) 
 
 ### E. Specialist collaboration
 
-Installed on `Agent` in agents 0.34.1: `subAgent(cls, name)`, `abortSubAgent`, `deleteSubAgent`. Think also documents child `chat()`, joined and detached turns, and agent-as-tool streaming. A child is a separate Durable Object with its own session. Hooks around delegation exist on the agent-tool path in `agents/chat` (progress, cancellation, recovery classification). Mira's workerd probe already required an explicit parent-request identity because a child does not inherit the parent's authorization.
+Installed on `Agent` in agents 0.34.1: `subAgent(cls, name)` (marked `@deprecated` in favor of `this.dynamicAgents.get()`; corrected 2026-12-10), `abortSubAgent`, `deleteSubAgent`, and the agent-as-tool path `runAgentTool(cls, { input, signal, detached?, eventDelivery? })`, `agentTool(...)`, `cancelAgentTool`, `onAgentToolStart` / `onAgentToolFinish` and `maxConcurrentAgentTools`. `subAgent` / `dynamicAgents` return an RPC stub to a child facet. `runAgentTool` runs a chat-capable child turn on such a facet, with run identity, events and recovery. The Slice 4 adapter uses `runAgentTool`. Think also documents child `chat()`, joined and detached turns, and agent-as-tool streaming. A child is a separate Durable Object with its own session. Hooks around delegation exist on the agent-tool path in `agents/chat` (progress, cancellation, recovery classification). Mira's workerd probe already required an explicit parent-request identity because a child does not inherit the parent's authorization.
 
 | Capability | Installed | Mira | Status |
 | --- | --- | --- | --- |
@@ -152,7 +153,7 @@ Replacing Product polling with `useAgent` would be a frontend migration. It does
 | SDK `maxRetries` | Per-turn `TurnConfig.maxRetries`. | Set to 0 on Think profiles. | 4 |
 | Cancellation | `cancelSubmission`, abort signals, `activeTurn`. | Booked-request cancellation and the document-turn checks in `#checkDocumentTurn`. | 1 |
 | Message concurrency | Default `"queue"`. | Inherited. | 1 |
-| Lifecycle hooks | `beforeTurn`, `beforeStep`, `beforeToolCall`, `afterToolCall`, `onStepEnd`, `onChunk`, `onChatResponse`, `onChatError`. | `beforeTurn` and `beforeStep` only. `beforeStep` rewrites invalid workbook tool errors and clears tools on the last workspace step. | 2 |
+| Lifecycle hooks | `beforeTurn`, `beforeStep`, `beforeToolCall`, `afterToolCall`, `onStepEnd`, `onChunk`, `onChatResponse`, `onChatError`. | (corrected 2026-12-10) `beforeTurn` sets profile, tools and eligible history. `beforeStep` rewrites invalid workbook tool errors and clears tools on the last workspace step. `beforeToolCall` registers in-flight source inspections. `afterToolCall` records tool activity and finishes inspections. `onChatResponse` finalizes and settles the bound request. `onChatError` finalizes it as an error. `authorizeAction` validates `startUtility`. `onStepEnd`, `onChunk` and `authorizeTurn` are not overridden. | 1 |
 | Tracing and diagnostics | `storeMessages`, `storeTools`, `agents/observability`, diagnostics channels. OTel is a dependency of `agents`. | No subscriber in Mira. Gateway payload logging is explicitly off. | 4 for payload traces; 8 for whether Workers traces already emit chat spans in deployment |
 | Execution records | Think submissions and the action ledger. | Mira SQL for requests, calls, usage, acknowledgements, and artifacts. Usage comes from the provider terminal event. Missing usage is unknown spend. | 1 for Mira's ledger; 2 for Think submissions |
 | On-start degradation | `getOnStartDegradations()` after a failed hydration or similar. | Not surfaced in Product status. | 3 |
@@ -251,8 +252,8 @@ Each item is a composition of an installed capability and a boundary Mira alread
 | Change | Disposition |
 | --- | --- |
 | Eligibility projection over native session text, preview kept for UI only | Enable after verification. This is the reconciliation prototype, not a new design. |
-| `configureSession` compaction and `contextOverflow` | Leave disabled until a compactor is booked on `getAIBinding`, sees only eligible input, and has a tested recovery path. |
-| Writable `set_context` memory | Evaluate later. A read-only block written by Mira is the smaller first memory, and only after the history projection is stable. |
+| `configureSession` compaction and `contextOverflow` | N2 (owner, 2026-12-10: a core capability). Explicit, threshold-triggered `session.compact()` inside the booked turn, with `onCompaction` only. Leave `compactAfter`, `contextOverflow.proactive` (it rebuilds the head from the raw session mid-turn) and `.reactive` off. [Scope](native-foundation-n1-n3.md#n2-minimum-scope-compaction-and-eligible-session-retrieval) |
+| Writable `set_context` memory | N3 (owner, 2026-12-10: a core capability, not to be replaced by read-only context). One bounded, conversation-scoped block, with writes committed only on a settled answered turn. [Scope](native-foundation-n1-n3.md#n3-minimum-scope-writable-working-memory) |
 | Specialist child agent | Enable after verification of the existing adapter proposal. Do not add a general delegation framework. |
 | `skipCache: true` | Keep until the history prefix is stable, then measure cache safety under the current gateway attestation. |
 | Tool allowlists, readonly workspace, no shell, no Code Mode, no MCP, no browser | Leave disabled. |

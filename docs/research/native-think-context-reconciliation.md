@@ -1,6 +1,6 @@
 # Native Think context reconciliation
 
-**Proposed for owner approval.** Investigated locally on `develop` at `ba05d42` with the accepted Slice 3 changes present. Installed packages are `agents` 0.34.1 and `@cloudflare/think` 0.24.0. This investigation leaves the core conversation path in place. [ADR-50](../decisions/adr-050-native-capability-first-and-capability-based-architecture.md) · [ADR-79](../decisions/adr-079-pre-approval-clarification-continuity.md)
+**Implemented for Product as N1 ([ADR-81](../decisions/adr-081-native-product-conversation-history.md), 2026-12-10); kept as the investigation record.** Originally proposed for owner approval. Investigated locally on `develop` at `ba05d42` with the accepted Slice 3 changes present. Installed packages are `agents` 0.34.1 and `@cloudflare/think` 0.24.0. This investigation leaves the core conversation path in place. [ADR-50](../decisions/adr-050-native-capability-first-and-capability-based-architecture.md) · [ADR-79](../decisions/adr-079-pre-approval-clarification-continuity.md)
 
 ## What persists today
 

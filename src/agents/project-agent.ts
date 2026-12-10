@@ -2,7 +2,8 @@ import { Think, action, skills } from "@cloudflare/think";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAI } from "agents/models/ai-sdk";
 import type { ModelMessage, ToolSet, UIMessage } from "ai";
-import { tool } from "ai";
+import { convertToModelMessages, tool } from "ai";
+import { truncateOlderMessages } from "agents/chat";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
@@ -27,8 +28,14 @@ import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSele
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
 const STALE_REQUEST_MS = 10 * 60_000;
-const CLARIFICATION_HISTORY_EXCHANGES = 4;
-const CLARIFICATION_HISTORY_CHARS = 12_000;
+/** ADR-81: share of the per-call input ceiling (admission counts two characters per token) that Product history may use. */
+const HISTORY_INPUT_SHARE = 0.25;
+/** Think 0.24's stepped read-time truncation window (`MODEL_RECENT_WINDOW` = 4 plus the `truncationStep` remainder); the SDK does not export it. */
+const nativeKeepRecent = (count: number, step: number) =>
+  count <= 4 ? 4 : step === Number.POSITIVE_INFINITY ? count : 4 + (count - 4) % (Number.isFinite(step) ? Math.max(1, Math.floor(step)) : 1);
+/** An earlier reply that relied on a source missing from the current authorized catalog is not replayed. */
+const WITHHELD_REPLY = "[Earlier reply withheld: a source it relied on is not available in this conversation now. Reopen current sources instead.]";
+type AdmittedMessage = { runId: string; role: "user" | "assistant"; pointers?: { name: string; versionId?: string }[]; withheld?: boolean };
 const timelineEnabled = (env: Env) => (env as Env & { MIRA_THINK_TIMELINE_ENABLED?: string }).MIRA_THINK_TIMELINE_ENABLED === "true";
 type ThinkTask = "timeline" | "workspace";
 type WorkspaceConfig = { userMessageId: string; requestText?: string; sources?: WorkspaceSnapshot; skillDraft?: boolean; documentProduction?: boolean };
@@ -262,7 +269,46 @@ export class ProjectAgent extends Think<Env> {
   }
 
   #workspaceRequestText(config: WorkspaceConfig) {
-    return config.requestText ?? messageText(this.messages.find((m) => m.id === config.userMessageId && m.role === "user")).slice(0, 4000);
+    return config.requestText ?? messageText(this.messages.find((m) => m.id === config.userMessageId && m.role === "user"));
+  }
+
+  /**
+   * ADR-81 (N1): Product history from the canonical native session. The SDK reads the active path ending at the booked user message,
+   * newest first, with any compaction overlays applied. Only messages bound to an admitted booked request are projected, as their text
+   * (no tool payloads, reasoning or files); an overlay has no booked request and is skipped. Whole exchanges are kept, newest first,
+   * within a share of the per-call input ceiling. Think's own read-time truncation and model-message conversion then shape the result.
+   */
+  async #nativeHistory(leafId: string, admitted: Map<string, AdmittedMessage>, budgetChars: number) {
+    const exchanges: UIMessage[][] = [];
+    let reply: { runId: string; message: UIMessage } | undefined;
+    let used = 0;
+    let omitted = false;
+    walk: for await (const batch of this.session.historyBatches({ leafId, newestFirst: true })) {
+      for (const message of batch) {
+        const entry = admitted.get(message.id);
+        if (!entry || message.role !== entry.role) continue;
+        const text = messageText(message as UIMessage);
+        if (entry.role === "assistant") {
+          const body = entry.withheld ? WITHHELD_REPLY : text + (entry.pointers?.length
+            ? "\nPreviously consulted versions (reopen in this turn if relevant): " + JSON.stringify(entry.pointers) : "");
+          reply = { runId: entry.runId, message: { id: message.id, role: "assistant", parts: [{ type: "text", text: body }] } };
+          continue;
+        }
+        // A user message is admitted only with its own settled reply on the same path.
+        if (reply?.runId !== entry.runId) continue;
+        const user: UIMessage = { id: message.id, role: "user", parts: [{ type: "text", text: `User message from turn ${entry.runId}:\n${text}` }] };
+        const size = messageText(user).length + messageText(reply.message).length;
+        if (used + size > budgetChars) { omitted = true; break walk; }
+        used += size;
+        exchanges.push([user, reply.message]);
+        reply = undefined;
+      }
+    }
+    const history = exchanges.reverse().flat();
+    // The current request follows the history, so the native full-fidelity window counts it.
+    const keepRecent = nativeKeepRecent(history.length + 1, this.truncationStep) - 1;
+    const truncated = truncateOlderMessages(history, { keepRecent, toolOutputs: false }) as UIMessage[];
+    return { messages: await convertToModelMessages(truncated), omitted };
   }
 
   async #documentTools(row: Row, ctx: TurnCtx): Promise<{ messages: ModelMessage[]; publish: ToolSet; context?: string }> {
@@ -324,39 +370,36 @@ export class ProjectAgent extends Think<Env> {
       await record(staging.staged);
       const sources = staging.catalog;
       let context: string | undefined;
-      // Multi-exchange clarification is scoped to preparation. Once a proposal is approvable,
-      // keep the previous history policy and leave the existing proposal and approval untouched.
+      // ADR-79's clarification guidance for proposeDocument stays scoped to preparation before the first approvable proposal. History
+      // itself no longer depends on it (ADR-81): an approvable proposal stays bound to its digest whatever the conversation says later.
       const clarify = product && !(await ledger.documentProposals()).some((proposal) => readyProposal(product.state, proposal));
       const earlier = this.#sql().exec<Row>(`SELECT * FROM think_req WHERE rowid < (SELECT rowid FROM think_req WHERE run_id = ?) AND settle_kind = 'settle'
         AND cost_known = 1 AND exp_ack = 1 AND case_ack = 1 AND submission_id IS NOT NULL
         AND json_extract(config, '$.task') = 'workspace' AND json_extract(config, '$.skillDraft') IS NOT 1
         AND (outcome = 'answered' OR continuation_limit IS NOT NULL)
         ORDER BY created_at DESC, rowid DESC`, row.run_id).toArray();
-      let historyChars = 0;
+      // ADR-81 (N1): native message id -> the settled booked request it belongs to. Only these messages can reach the model.
+      const admitted = new Map<string, AdmittedMessage>();
       for (const previous of earlier) {
         const turn = await this.#workspaceTurn(previous);
         if (!turn.request) continue;
         if (turn.state === "answered" && turn.reply) {
-          if (!clarify) {
+          if (!product) {
+            // Studio keeps its one-exchange context (outside ADR-81).
             messages.push({ role: "user", content: turn.request }, { role: "assistant", content: turn.reply });
             break;
           }
-          const pointers = turn.sources.filter((source) => source.consulted && sources.some((current) =>
-            current.versionId === source.versionId && current.sha256 === source.sha256))
-            .map(({ name, versionId }) => ({ name, versionId }));
-          const user = `User message from turn ${previous.run_id}:\n${turn.request}`;
-          const reply = turn.reply + (turn.replyTruncated ? "\n[Earlier response shortened for context.]" : "") +
-            (pointers.length ? "\nPreviously consulted versions (reopen in this turn if relevant): " + JSON.stringify(pointers) : "");
-          if (messages.length === 2 * CLARIFICATION_HISTORY_EXCHANGES || historyChars + user.length + reply.length > CLARIFICATION_HISTORY_CHARS) {
-            context = "\nEarlier exchanges fell outside the current context window. If an omitted decision or objective matters, ask the user to restate that detail.";
-            break;
-          }
-          messages.unshift({ role: "user", content: user }, { role: "assistant", content: reply });
-          historyChars += user.length + reply.length;
+          const submission = await this.inspectSubmission(previous.submission_id!);
+          if (submission?.submissionId !== previous.submission_id || submission.status !== "completed" || !submission.messageId) continue;
+          const consulted = turn.sources.filter((source) => source.consulted);
+          const live = (source: { versionId?: string; sha256: string }) => sources.some((current) => current.versionId === source.versionId && current.sha256 === source.sha256);
+          const pointers = consulted.filter(live).map(({ name, versionId }) => ({ name, versionId }));
+          admitted.set((JSON.parse(previous.config) as WorkspaceConfig).userMessageId, { runId: previous.run_id, role: "user" });
+          admitted.set(submission.messageId, { runId: previous.run_id, role: "assistant", pointers, withheld: !consulted.every(live) });
           continue;
         }
         if (turn.state !== "partial_completion" || !turn.artifact) continue;
-        if (messages.length) break;
+        if (messages.length || admitted.size) break;
         const ledger = await this.env.CaseLedger.getByName(this.name).view();
         if (!ledger.runs.some((entry) => entry.runId === previous.run_id && entry.role === "think" && entry.task === "clinical-workspace" && entry.settled && !entry.unreconciled && !entry.uncertain)) continue;
         const stored = await readPublishedWorkbook(this.env.MIRA_FILES, this.name, previous.run_id, turn.artifact).catch(() => null);
@@ -370,7 +413,12 @@ export class ProjectAgent extends Think<Env> {
           + JSON.stringify({ workbook: turn.artifact.downloadPath, sha256: turn.artifact.sha256, sourcesConsulted: references });
         break;
       }
-      if (clarify) request.content = [{ type: "text", text: `Current user message from turn ${row.run_id}:` },
+      if (admitted.size) {
+        const native = await this.#nativeHistory(config.userMessageId, admitted, Math.floor(workspaceProfile(this.env).maxInputTokensPerCall * 2 * HISTORY_INPUT_SHARE));
+        messages.push(...native.messages);
+        if (native.omitted) context = "\nEarlier exchanges fell outside the current context window. If an omitted decision or objective matters, ask the user to restate that detail.";
+      }
+      if (product) request.content = [{ type: "text", text: `Current user message from turn ${row.run_id}:` },
         ...(typeof request.content === "string" ? [{ type: "text", text: request.content } as const] : request.content)];
       messages.push(request);
       const excerpts = new Map<string, WorkbookExcerpt>();
