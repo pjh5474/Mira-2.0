@@ -243,7 +243,7 @@ The AI Search settings read-back carries `created_by` and `modified_by`, which h
   - The sanitized receipt reproduces `index/readiness.json` exactly (READY).
   - No `kr-sol-1` file in the rewritten commits contains the address.
   - No email addresses, names, local paths, IP addresses, phone numbers or token values remain in `runs/kr-sol-1`.
-- **Outside this remediation.** `runs/knowledge-retrieval/2026-12-10/ai-search/search-record.json` holds the same fields and address. It was added in `e619df9`, which is already on `origin/develop`, so it is left unchanged. Remote history is not rewritten.
+- **Outside this remediation.** `runs/knowledge-retrieval/2026-12-10/ai-search/search-record.json` holds the same fields and address. It was added in `e619df9`, which is already on `origin/develop`. On the owner's decision, a new local commit redacts both fields in the current file. The historical remote copies (`e619df9` and its descendants on `origin/develop`) still contain the address. Remote history is not rewritten and nothing is pushed.
 
 Old and new evidence commits (full hashes):
 
