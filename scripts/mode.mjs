@@ -29,7 +29,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { accountingRuns, billingProblems, experimentAdmissionProblems, classifyTarget, continuationProblems, emergencyEcho, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
+import { accountingRuns, billingProblems, experimentAdmissionProblems, predecessorArg, classifyTarget, continuationProblems, emergencyEcho, evaluationFlagProblems, freshEnvelopeRequired, LIVE_MODES, localTarget, loginProblems, missingSecrets, modelProblems, modeVars, openRuns, parseJsonc, productConfigIssues, PRODUCT_MODES, resolveTarget, targetCompatibility, TARGETS, tokenPaths, verifyMode, wranglerArgs } from "./lib/mode-vars.mjs";
 
 const [cmd, ...flags] = process.argv.slice(2);
 const resolved = resolveTarget(cmd, flags, { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) });
@@ -246,7 +246,10 @@ else if (cmd === "live") {
   if (LIVE_MODES.has(cmd) && current.modelCredentialsConfigured !== true) { console.error("the paid Writer's model credentials are not configured; nothing deployed"); process.exit(1); }
   const open = await activeRuns(current, state);
   if (open.active.length) { console.error(`open accounting blocks the mode change:\n  ${open.active.join("\n  ")}`); process.exit(1); }
-  const admission = experimentAdmissionProblems(cmd, vars, process.argv, open);
+  // F1 (residual): the named predecessor's ledger, read even though Echo cleared the deployed experiment id (accountingRuns fails closed).
+  const named = predecessorArg(process.argv);
+  const predecessor = named && named !== "none" && /^[a-z0-9-]{1,30}$/.test(named) ? await ledger(`experiment-${named}`, true) : null;
+  const admission = experimentAdmissionProblems(cmd, vars, process.argv, open, { status: current, predecessor });
   if (admission.length) { console.error(`experiment admission refused; nothing deployed:\n  ${admission.join("\n  ")}`); process.exit(1); }
   if (flags.includes("--continue-experiment")) {
     // Evaluation-only (company-test, product-think): a later arm of the same cohort, under the same experiment cap. Only a quiescent envelope.

@@ -2300,21 +2300,44 @@ await test("Continuous pilot preset: monthly envelope, owner cap, reuse across r
   assert.equal(freshEnvelopeRequired("product-live"), true); assert.equal(freshEnvelopeRequired("product-think"), true);
   // ADR-84 specialist: off unless product-think names it; every other product preset disables it; evaluation flags only on company-test.
   const { evaluationFlagProblems, experimentAdmissionProblems } = await import("./lib/mode-vars.mjs");
-  // F1 (residual): a fresh experiment id never bypasses unresolved accounting, and a new experiment needs its explicit authorization.
+  // F1 (residual): a fresh experiment id never bypasses unresolved accounting; a new experiment needs its explicit authorization, verified
+  // Echo, and an explicitly named predecessor whose ledger exists and is quiescent.
   {
+    const { predecessorProblems } = await import("./lib/mode-vars.mjs");
     const v = { MIRA_THINK_EXPERIMENT_ID: "nf-live-2", MIRA_THINK_EXPERIMENT_CAP_USD: "0.30" };
     const quiet = { active: [], unreconciled: [] }, owed = { active: [], unreconciled: ["experiment nf-live-1 / think 2fd9d4b3"] };
-    const ok = ["--experiment", "nf-live-2", "--cap-usd", "0.30", "--authorize-experiment", "nf-live-2@0.30"];
-    assert.deepEqual(experimentAdmissionProblems("product-think", v, ok, quiet), []);
-    const blocked = experimentAdmissionProblems("product-think", v, ok, owed);
+    const echo = { runtime: "echo", paidExecution: false, thinkEnabled: false, thinkExperiment: null };
+    const run = (over = {}) => ({ runId: "think-c8dd5943-f22c-40b1-9c62-9d4835739dd4", role: "think", settled: true, unreconciled: false, uncertain: false, reservedUsd: 0.1, spentUsd: 0, ...over });
+    const nf1 = (runs = [run()], exists = true) => ({ id: "experiment-nf-live-1", exists, runs });
+    const ctx = { status: echo, predecessor: nf1() };
+    const ok = ["--experiment", "nf-live-2", "--cap-usd", "0.30", "--authorize-experiment", "nf-live-2@0.3", "--predecessor-experiment", "nf-live-1"];
+    assert.deepEqual(experimentAdmissionProblems("product-think", v, ok, quiet, ctx), [], "nf-live-2 from Echo after the reconciled nf-live-1; 0.3 authorizes 0.30");
+    const blocked = experimentAdmissionProblems("product-think", v, ok, owed, ctx);
     assert.equal(blocked.length, 1); assert.match(blocked[0], /unreconciled usage[^]*nf-live-1/, "a fresh id with unresolved usage is refused");
-    assert.match(experimentAdmissionProblems("product-think", v, [...ok, "--continue-experiment"], owed)[0], /unreconciled/, "continuation too");
-    assert.match(experimentAdmissionProblems("product-live", v, ok, owed)[0], /unreconciled/);
-    for (const auth of [[], ["--authorize-experiment"], ["--authorize-experiment", "nf-live-2@3"], ["--authorize-experiment", "nf-live-3@0.30"]])
-      assert.equal(experimentAdmissionProblems("product-think", v, ["--experiment", "nf-live-2", ...auth], quiet).length, 1, JSON.stringify(auth));
+    assert.match(experimentAdmissionProblems("product-think", v, [...ok, "--continue-experiment"], owed, ctx)[0], /unreconciled/, "continuation too");
+    assert.match(experimentAdmissionProblems("product-live", v, ok, owed, ctx)[0], /unreconciled/);
+    const without = (flag) => { const i = ok.indexOf(flag); return [...ok.slice(0, i), ...ok.slice(i + 2)]; };
+    for (const auth of [[], ["--authorize-experiment"], ["--authorize-experiment", "nf-live-2@3"], ["--authorize-experiment", "nf-live-3@0.30"], ["--authorize-experiment", "nf-live-2@0.3x"]])
+      assert.equal(experimentAdmissionProblems("product-think", v, [...without("--authorize-experiment"), ...auth], quiet, ctx).length, 1, JSON.stringify(auth));
     assert.deepEqual(experimentAdmissionProblems("product-think", v, ["--continue-experiment"], quiet), [], "an existing cohort is governed by continuationProblems");
     assert.deepEqual(experimentAdmissionProblems("product-echo", v, [], owed), [], "Echo restoration is never blocked");
     assert.deepEqual(experimentAdmissionProblems("product-pilot", v, [], owed), [], "the pilot envelope keeps its own quiescence check");
+    // Verified Echo only.
+    for (const status of [null, { ...echo, thinkEnabled: true, thinkExperiment: { id: "nf-live-1", capUsd: 0.3 } }, { ...echo, runtime: "claude", paidExecution: true }])
+      assert.match(predecessorProblems(v, ok, status, nf1()).join(), /verified Echo/);
+    // The predecessor must be named explicitly ("none" declares an independent experiment), differ, exist, be well-formed and quiescent.
+    assert.match(predecessorProblems(v, without("--predecessor-experiment"), echo, null).join(), /--predecessor-experiment/);
+    assert.deepEqual(predecessorProblems(v, [...without("--predecessor-experiment"), "--predecessor-experiment", "none"], echo, null), [], "an independent experiment");
+    assert.match(predecessorProblems({ ...v }, [...without("--predecessor-experiment"), "--predecessor-experiment", "nf-live-2"], echo, null).join(), /different/);
+    assert.match(predecessorProblems(v, ok, echo, null).join(), /was not read/);
+    assert.match(predecessorProblems(v, ok, echo, nf1([], false)).join(), /does not exist/);
+    assert.match(predecessorProblems(v, ok, echo, nf1([])).join(), /records no run/);
+    assert.match(predecessorProblems(v, ok, echo, nf1([run({ settled: false })])).join(), /still open/);
+    // The reported split state after Echo restoration: the case ledger's entry is settled (so the unsettled-run check, which no longer
+    // reads the cleared experiment id, reports nothing) while the predecessor's experiment ledger still holds unknown spend.
+    const split = experimentAdmissionProblems("product-think", v, ok, quiet, { status: echo, predecessor: nf1([run({ spentUsd: 0.1, unreconciled: true, uncertain: true })]) });
+    assert.equal(split.length, 1); assert.match(split[0], /predecessor nf-live-1: run .* has unresolved spend/, "the case/experiment split is refused after Echo");
+    assert.match(predecessorProblems(v, ok, echo, nf1([run({ spentUsd: undefined })])).join(), /unresolved spend/, "inconsistent (no settled amount)");
   }
   const th = { experimentId: "nf-live-1", capUsd: "0.30", byokAlias: "default" };
   assert.equal(modeVars("product-think", th).MIRA_THINK_SPECIALIST_ENABLED, "false");

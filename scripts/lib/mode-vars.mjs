@@ -31,14 +31,46 @@ export const freshEnvelopeRequired = (mode) => mode !== "product-echo" && mode !
  * a replacement experiment id never bypasses unresolved accounting. A NEW experiment (not --continue-experiment) also needs the owner's
  * explicit authorization naming that experiment and its budget: --authorize-experiment <id>@<capUsd>, equal to --experiment and --cap-usd.
  */
-export function experimentAdmissionProblems(cmd, vars, argv, open) {
+export function experimentAdmissionProblems(cmd, vars, argv, open, ctx = {}) {
   if (!freshEnvelopeRequired(cmd)) return [];
   const out = [];
   if (open.unreconciled.length) out.push(`unreconciled usage must be reconciled before an experiment is activated: ${open.unreconciled.join("; ")}`);
   if (!argv.includes("--continue-experiment")) {
+    // The authorization names the experiment and its budget; the amount is compared as a number (0.3 and 0.30 are the same budget).
     const k = argv.indexOf("--authorize-experiment"), given = k >= 0 ? argv[k + 1] ?? "" : undefined;
-    const want = `${vars.MIRA_THINK_EXPERIMENT_ID}@${vars.MIRA_THINK_EXPERIMENT_CAP_USD}`;
-    if (given !== want) out.push(`a new experiment needs the owner's explicit authorization of it and its budget: --authorize-experiment ${want}${given === undefined ? "" : ` (given ${given || "nothing"})`}`);
+    const at = (given ?? "").lastIndexOf("@"), givenId = at > 0 ? given.slice(0, at) : null, givenCap = at > 0 ? given.slice(at + 1) : "";
+    const cap = Number(vars.MIRA_THINK_EXPERIMENT_CAP_USD);
+    if (givenId !== vars.MIRA_THINK_EXPERIMENT_ID || !/^\d+(\.\d+)?$/.test(givenCap) || Number(givenCap) !== cap || !Number.isFinite(cap)) {
+      out.push(`a new experiment needs the owner's explicit authorization of it and its budget: --authorize-experiment ${vars.MIRA_THINK_EXPERIMENT_ID}@${vars.MIRA_THINK_EXPERIMENT_CAP_USD}${given === undefined ? "" : ` (given ${given || "nothing"})`}`);
+    }
+    out.push(...predecessorProblems(vars, argv, ctx.status, ctx.predecessor));
+  }
+  return out;
+}
+
+/** The experiment a new one replaces (--predecessor-experiment <id>), "none" for an independent experiment, or undefined when not named. */
+export const predecessorArg = (argv) => { const k = argv.indexOf("--predecessor-experiment"); return k >= 0 ? argv[k + 1] ?? "" : undefined; };
+/**
+ * F1 (residual): a new experiment is activated only from verified Echo, and only with its predecessor named explicitly. Echo clears the
+ * deployed experiment id, so the unsettled-run check no longer reads that ledger: the named predecessor's ledger is read here instead and
+ * must exist, be well-formed and quiescent (no open run, no unknown or unreconciled spend). "none" declares an independent experiment.
+ * `status` is the deployment status before the change; `predecessor` is mode.mjs's ledger view ({ id, exists, runs }) or null.
+ */
+export function predecessorProblems(vars, argv, status, predecessor) {
+  const out = [];
+  if (!status || status.runtime !== "echo" || status.paidExecution !== false || status.thinkEnabled !== false || status.thinkExperiment !== null)
+    out.push("a new experiment is activated only from verified Echo (restore product-echo first; no experiment may be deployed)");
+  const named = predecessorArg(argv);
+  if (named === undefined || named === "") return [...out, "name the experiment this one replaces: --predecessor-experiment <id> (or none for an independent experiment)"];
+  if (named === "none") return out;
+  if (named === vars.MIRA_THINK_EXPERIMENT_ID) return [...out, "the predecessor must be a different experiment"];
+  if (!predecessor || predecessor.id !== `experiment-${named}`) return [...out, `the predecessor ledger experiment-${named} was not read`];
+  if (!predecessor.exists) return [...out, `the predecessor ledger experiment-${named} does not exist`];
+  const runs = predecessor.runs;
+  if (!Array.isArray(runs) || !runs.length) return [...out, `the predecessor experiment-${named} records no run; name none for an independent experiment`];
+  for (const r of runs) {
+    if (!r.settled) out.push(`predecessor ${named}: run ${String(r.runId).slice(-8)} is still open`);
+    else if (r.unreconciled || r.uncertain || !Number.isFinite(r.spentUsd)) out.push(`predecessor ${named}: run ${String(r.runId).slice(-8)} has unresolved spend`);
   }
   return out;
 }

@@ -37,6 +37,8 @@ Also: `d5fc8e5` makes company Think presets refuse `--byok-alias` and require `-
 
 **Paused:** company-test evaluation intake, any rerun, deployment, push and paid calls, until the independent Codex closure verification and a separate owner approval.
 
+**Next evaluation (when approved):** from verified product-echo, `node scripts/mode.mjs product-think --env company-test --profile company --confirm --experiment nf-live-2 --cap-usd 0.30 --authorize-experiment nf-live-2@0.3 --predecessor-experiment nf-live-1 --model openai/gpt-6-luna --unified-billing`. nf-live-1 stays closed.
+
 ## Start here (2026-12-10, later): evidence citations and retrieval preparation
 
 The following are on local `develop` and have not been pushed:

@@ -62,7 +62,7 @@ Already present: the Worker `mira-dev`, R2 `mira-files-dev`, Durable Object migr
    - the owner signs in at `/app` with exactly that email and accepts the invitation;
    - in the UI, the owner invites synthetic members, creates a project with a PM, and the PM creates sites and assignments.
 9. **Assistant (separate authorization):**
-   - `node scripts/mode.mjs product-think --confirm --experiment <id> --cap-usd <n> --authorize-experiment <id>@<n> --model <primary> (--byok-alias <name> | --unified-billing)` (F1: refused while any usage is unreconciled): Think, the original reader and the proposal tool, a simulated Writer, `per-role`;
+   - `node scripts/mode.mjs product-think --confirm --experiment <id> --cap-usd <n> --authorize-experiment <id>@<n> --predecessor-experiment <id|none> --model <primary> (--byok-alias <name> | --unified-billing)` (F1: only from verified Echo; refused while any usage, or the named predecessor's ledger, is unresolved): Think, the original reader and the proposal tool, a simulated Writer, `per-role`;
    - a paid Writer is `product-live` (additionally `--writer-run-usd` and `--writer-case-usd`), a further separate authorization;
    - each Writer start shows its execution contract and needs the user's confirmation of that exact contract;
    - restore with `node scripts/mode.mjs product-echo` and confirm with `mode:status`.
