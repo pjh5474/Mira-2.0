@@ -2,6 +2,15 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-10, newest): nf-live-3 arm A continuation (Sol)
+
+- **Accepted (`0431052`):** [nf-live-3 results](experiments/nf-live-3-results.md). Sol C1, B1 and A1 answered. A2 was refused by the conversation ceiling (`MIRA_BUDGET_TASK_USD` left at $2.00).
+- **Approved plan, not yet executed:** rerun arm A only, with `--writer-case-usd 4` and the email thread as a DOCX original.
+- **Next:** follow the [arm A continuation handoff](experiments/nf-live-3-arm-a-continuation.md): owner decisions, verified facts, remaining steps and exact commands.
+- **Current state:** company-test is in verified Product Echo. Deployment and paid execution still need explicit owner approval.
+
+The sections below are earlier history.
+
 ## Start here (2026-12-10, latest): F1–F6 corrections await independent closure verification
 
 The Codex NO-GO for `95156cc` was accepted. Six focused corrections are committed on local `develop` (`0ed94c7..e0ae6ca`, not pushed). Each has a regression test that fails without its fix.
