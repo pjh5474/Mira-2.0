@@ -318,14 +318,24 @@ export class ThinkTestAgent extends ProjectAgent {
   #digestRelease = false;
   /** F5 (residual): the next evidence digest waits (polling, so workerd does not treat it as hung) until testReleaseEvidenceDigest. */
   testHoldEvidenceDigest() { this.#digestHeld = true; this.#digestRelease = false; }
-  testReleaseEvidenceDigest() { this.#digestRelease = true; }
+  #expireAtDigestEnd: string | null = null;
+  /**
+   * Releases the held digest. With `expireRunId` (F5 residual), the booked request is moved past its absolute deadline synchronously as
+   * the digest completes: no timer can run between the expiry and the assignment check, and the request is not finalized.
+   */
+  testReleaseEvidenceDigest(expireRunId?: string) { this.#expireAtDigestEnd = expireRunId ?? null; this.#digestRelease = true; }
   protected async evidenceDigest(text: string) {
     if (this.#digestHeld) {
       this.#digestHeld = false;
       const until = Date.now() + 60_000;
       while (!this.#digestRelease && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
     }
-    return super.evidenceDigest(text);
+    const value = await super.evidenceDigest(text);
+    if (this.#expireAtDigestEnd) {
+      this.ctx.storage.sql.exec("UPDATE think_req SET created_at = ? WHERE run_id = ?", Date.now() - workspaceProfile(this.env).durationMs - 1000, this.#expireAtDigestEnd);
+      this.#expireAtDigestEnd = null;
+    }
+    return value;
   }
   /** A scripted reading of a Product original (by file name and page or block) for the specialist tests. */
   testProductReading(name: string, selector: number, location: string, text: string) { this.#productReadings.set(`${name}:${selector}`, { location, text }); }

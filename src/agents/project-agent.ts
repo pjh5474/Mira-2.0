@@ -802,7 +802,11 @@ export class ProjectAgent extends Think<Env> {
   /** ADR-84: the grant and the booked parent request a child callback names, or the refusal. Never reads ambient turn state. */
   /** F5 (residual): a reading may receive an evidence reference only while its booked request is still active: unsettled and bound. */
   #evidenceAdmitted(row: Row) {
-    return !!this.#row("run_id = ? AND state = 'submitted' AND settle_kind IS NULL", row.run_id) && this.#activeFor(this.activeTurn?.requestId)?.run_id === row.run_id;
+    // F5 (residual): the deadline-aware request check (#bound -> #checkDocumentTurn): a reading whose digest finishes after the booked
+    // request's absolute deadline gets no reference, even while the request is not yet finalized.
+    let bound: Row;
+    try { bound = this.#bound(); } catch { return false; }
+    return bound.run_id === row.run_id && !!this.#row("run_id = ? AND state = 'submitted' AND settle_kind IS NULL", row.run_id);
   }
 
   #grantFor(grantId: string, childRunId: string): { grant: GrantRow; row: Row } {

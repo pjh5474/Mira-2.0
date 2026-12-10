@@ -115,6 +115,25 @@ test("F5: an earlier read interrupted before its reference was assigned never ta
   assert.deepEqual(later.request.citations.map((x) => [x.reference, x.status, x.earlierTurn]), [["ev-0001", "resolved", false]]);
 });
 
+test("F5: a Reader result completed before the deadline gets no reference when its digest finishes after the booked request's absolute deadline", async (t) => {
+  const c = await conversation(t);
+  await c.h.agent(c.id, "testHoldEvidenceDigest");
+  await c.h.script([use("openDocument", { versionId: SOP.versionId }), use("readDocument", { source: "document-01", page: 2 }), text("REPLY [ev-0001].")]);
+  const a = await c.h.agent(c.id, "ask", "Read the SOP.", "kD", "workspace");
+  assert.equal(a.accepted, true, JSON.stringify(a));
+  await c.h.until(async () => (await c.h.calls()).length === 2 || null);
+  await c.h.sleep(500); // the Reader completes (scripted, ~20 ms); its digest is held
+  const pending = await c.h.agent(c.id, "workspaceRequest", "kD");
+  assert.equal(pending.state, "in_progress", "the request is not finalized: only its absolute deadline has passed");
+  await c.h.agent(c.id, "testReleaseEvidenceDigest", a.thinkRunId);
+  const done = await c.h.until(async () => { const x = await c.h.agent(c.id, "workspaceRequest", "kD"); return x && x.state !== "in_progress" && !x.settling ? x : null; });
+  const [read] = await c.h.agent(c.id, "testReadResults");
+  assert.equal(read.output.evidenceReference, null, "the reading completed but received no reference after the deadline");
+  assert.equal(await c.h.agent(c.id, "evidence", "ev-0001"), null, "no reference is recorded");
+  assert.deepEqual(done.citations, [], "nothing to cite");
+  assert.equal((await c.h.calls()).length, 2, "and no model step after the deadline");
+});
+
 test("G4: an outline selection and a page without text get no reference", async (t) => {
   const c = await conversation(t);
   await c.h.agent(c.id, "testProductReading", SOP.name, "", "PDF document", "Pages: 9");
