@@ -2,6 +2,41 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Start here (2026-12-10, latest): F1–F6 corrections await independent closure verification
+
+The Codex NO-GO for `95156cc` was accepted. Six focused corrections are committed on local `develop` (`0ed94c7..e0ae6ca`, not pushed). Each has a regression test that fails without its fix.
+
+| Finding | Correction | Regression |
+|---|---|---|
+| F1 immutable budget | The first reservation binds the experiment ledger's model, cap and request reservation (`ledger-core.ts` `envelopeProblem`). `--continue-experiment` requires an existing, quiescent ledger with matching identity (`mode-vars.mjs` `continuationProblems`). Monthly pilot envelopes are exempt (`ad2bf6b`). | `test-think-accounting.mjs` "F1" (Luna to Sol refused); `test-product.mjs` continuation cases |
+| F2 dispatch authorization | `#authorizeDispatch` rechecks Product access (`think.dispatch`), the booked row, the grant, the deadline and cancellation immediately before every Main Think, compaction and specialist provider call. A request already accepted by the provider cannot be recalled. | `product-discovery` "F2", `product-specialist` "F2" |
+| F3 cancellation and deadline | Compaction carries the turn abort plus the absolute deadline. Specialist requests carry a per-grant controller (parent cancel, consultation end, deadline). The child forwards its abort over RPC. Unknown usage stays unknown, with no retries. | `product-native-context` "F3" ×2, `product-specialist` "F3" ×2 |
+| F4 incomplete summary | An overlay is published only after `finishReason` "stop" and exactly one new call with state "usage", finish "completed". Otherwise the existing fallback applies. | `product-native-context` "F4" (output-limit summary) |
+| F5 citation identity | A reply resolves only to readings of its own request or an earlier-booked one (`evidence-reference.ts` `replyCitations`). No new metadata and no historical rewrite. | `product-evidence` "F5" |
+| F6 specialist state | Runtime admission requires the switch AND the trusted company-test identity (`MIRA_ENV`, `MIRA_ENV_INDICATOR=TEST`). Studio status reports `thinkSpecialistEnabled` (effective) and `thinkSpecialistConfigured`. Verification checks it in every mode. | `test-product.mjs` "F6", `product-specialist` "F6" |
+
+Also: `d5fc8e5` makes company Think presets refuse `--byok-alias` and require `--unified-billing` (ADR-74). [ADR-85](decisions/adr-085-persistent-evidence-references-and-citations.md) now states that automatic Product-to-Judge evidence handoff is not implemented.
+
+**Verification (local, offline):** typecheck; real-SDK think-rt 137/137, think-responses 19/19, accounting 14/14, think-safety 18/18, Product 68/68, unit 52/52.
+
+**Remaining limitations:**
+- The accepted specialist eviction limitation stands.
+- workerd in the harness does not deliver a caller abort to the fake provider. The F3 tests therefore assert Mira's own records (prompt terminal state "error", unknown cost, no further dispatch), not the fake provider observing the abort.
+- Pre-F1 experiment ledgers that already have runs cannot be continued (`envelope_identity_unrecorded`). Use a new experiment id.
+
+**Live evaluation status (owner assessment, 2026-12-10):**
+- **Native Foundation is unevaluated.** `nf-live-1` turn 1 (`think-c8dd5943-…`, created 06:11:29.692Z) ended with unknown usage, and turn 2 was refused (`unreconciled_usage`).
+  - Root cause: the deployment used `--byok-alias default` (copied from the personal mira-dev recipe) instead of `--unified-billing`. That sent `cf-aig-byok-alias` plus `cf-aig-no-wholesale`, which disables the Unified Billing fallback. The Gateway log shows auth_failed 401, wholesale false, 0 tokens, $0.
+  - The smallest correction is to redeploy with `--unified-billing`, which is now enforced by the tool. The owner should also confirm mira-test-gateway has no stored OpenAI key under alias `default` (it would take precedence) and that Require provider credentials is off.
+  - $0 reconciliation waits for the owner to correlate the Gateway log (timestamp, log id, metadata) with that run.
+- **Retrieval** is accepted as a feasibility diagnostic only.
+  - Evidence is preserved, unmodified, in `runs/knowledge-retrieval/`: conversion 14/14 files and 28/28 landmarks; AI Search hybrid recall@5 0.83 against metadata 0.68.
+  - K13, K15 and K16 were not indexed (vectorize_rate_limited). The instance ran with default_domain_enabled true, a deviation.
+  - The AI Search plus original Reader arm was not run. Reranking stays disabled.
+  - Future trials must verify the effective configuration and indexing coverage before querying.
+
+**Paused:** company-test evaluation intake, any rerun, deployment, push and paid calls, until the independent Codex closure verification and a separate owner approval.
+
 ## Start here (2026-12-10, later): evidence citations and retrieval preparation
 
 The following are on local `develop` and have not been pushed:

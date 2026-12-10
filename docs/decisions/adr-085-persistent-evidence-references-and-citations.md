@@ -40,7 +40,9 @@
 - `RequiredItem.evidence` is an optional list of up to 8 references. `RequiredItem.sources` keeps its file-name meaning.
 - At `proposeDocument`, each reference is resolved against the conversation's records. The cited document must be among the proposal's files by name and digest; otherwise the proposal is refused (`evidence_reference_unknown`, `evidence_not_given`).
 - Resolved identities `{reference, name, versionId, sha256, location}` are stored on the proposal and included in its hash only when present. They are carried into the execution contract.
-- The Writer gets a pointer line only when evidence exists. The Judge receives the same contract.
+- The Writer gets a pointer line only when evidence exists.
+- **Judge scope (clarified 2026-12-10, Codex review of `95156cc`).** The evidence identities are part of the execution contract, so a Studio Judge run that inherits a Writer's instructions sees them. Automatic handoff of the evidence contract from a Product run to a Judge is **not implemented**: the reachable Product review path is human review. Product-to-Judge integration is separate work.
+- **Reply citations are bound to publication (F5, 2026-12-10).** A reply's reference resolves only to a reading by its own request or by a request booked before it. A reference that was unavailable when the reply was published stays unavailable, even if a later reading receives that identifier.
 - The formal document is not changed: references stay in the production record, not in the output.
 
 **Attribution (G6).** Only the reply labels above. No new structure.
