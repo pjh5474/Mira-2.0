@@ -16,3 +16,9 @@ frontend/dist/
 runs/evidence-recovery/
 # Raw Writer session traces stay out of tracked Git (hashes are in the evidence manifests)
 runs/sim-kestrel/**/trace/
+
+# Personal development bearers and the headless browser profile stay local only (owner remediation checklist step 5, 2026-12-10).
+# Untracked from this commit on; the earlier commits that contain them remain in history (history decision is separate).
+/runs/.admin-token
+/runs/.studio-token
+/runs/company-knowledge/build/edge-profile/
