@@ -1,0 +1,12 @@
+{
+ "ok": true,
+ "documentId": "d-5dba559b-dc69-4a2a-aaff-7fe5a53a05b8",
+ "versionId": "v-bd6f4ff2-9409-4c59-ba57-87da899565dc",
+ "title": "Site 01 통화 녹음 2026-12-11 (합성) (전사)",
+ "name": "site01-call-20261211-synthetic.transcript.txt",
+ "segments": 11,
+ "durationSec": 77.963,
+ "costUsd": 0.002166,
+ "model": "xai/grok-stt",
+ "diarize": true
+}

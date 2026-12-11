@@ -1,0 +1,675 @@
+{
+ "ok": true,
+ "records": [
+  {
+   "id": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+   "kind": "contact_log",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "method": "phone",
+    "contactDate": "2026-12-11",
+    "subject": "KST-204 Site 01 통화: MV1 일정, 교정 증명서, SAE 후속보고 및 eCRF 쿼리",
+    "direction": "outgoing",
+    "categories": [
+     "site_visit",
+     "documents",
+     "safety",
+     "edc_query"
+    ],
+    "responsibleCra": "박지원",
+    "sites": [
+     "01 한빛대학교병원"
+    ],
+    "mentionedSites": [],
+    "participants": [
+     {
+      "name": "박지원",
+      "role": "CRA"
+     },
+     {
+      "name": "김수진",
+      "role": "CRC",
+      "organization": "한빛대학교병원"
+     },
+     {
+      "name": "Sponsor medical monitor",
+      "role": "Sponsor medical monitor"
+     }
+    ],
+    "items": [
+     {
+      "type": "reported",
+      "text": "MV1은 2027-01-19(화)로 확정됐다고 CRC가 알림.",
+      "evidence": [
+       "ev-0002"
+      ],
+      "reportedBy": "김수진 CRC"
+     },
+     {
+      "type": "unresolved",
+      "text": "CRC 보고상 원심분리기 교정 증명서 미수령. 업체가 1월 15일까지 송부하겠다고 했으나 실제 수령 미확인.",
+      "evidence": [
+       "ev-0004"
+      ]
+     },
+     {
+      "type": "action",
+      "text": "CRC가 전한 업체의 원심분리기 교정 증명서 송부 약속.",
+      "evidence": [
+       "ev-0004"
+      ],
+      "assignment": "assigned",
+      "owner": "업체",
+      "due": "1월 15일까지",
+      "followsUp": 1
+     },
+     {
+      "type": "unresolved",
+      "text": "Sponsor medical monitor에 따르면 대상자 0104 SAE 후속보고 미제출 상태. 제출·접수 근거 미확인.",
+      "evidence": [
+       "ev-0003"
+      ],
+      "reviewFlag": "safety"
+     },
+     {
+      "type": "action",
+      "text": "기관이 SAE 후속보고서를 제출하도록 챙기겠다고 CRA가 답함. 실제 기관 제출자 미명시.",
+      "evidence": [
+       "ev-0003"
+      ],
+      "assignment": "assigned",
+      "owner": "박지원 CRA",
+      "due": "1월 22일까지",
+      "followsUp": 3,
+      "reviewFlag": "safety"
+     },
+     {
+      "type": "reported",
+      "text": "CRA는 eCRF 쿼리 세 건의 이번 주 내 해결을 요청했고 CRC는 두 건을 해결했다고 보고함. 시스템 상태 미확인.",
+      "evidence": [
+       "ev-0003",
+       "ev-0001"
+      ],
+      "reportedBy": "김수진 CRC 및 박지원 CRA"
+     },
+     {
+      "type": "unresolved",
+      "text": "남은 eCRF 쿼리 한 건은 CRC에 따르면 PI 확인이 필요함.",
+      "evidence": [
+       "ev-0001"
+      ]
+     },
+     {
+      "type": "action",
+      "text": "PI 확인 결과와 남은 쿼리의 EDC 종결 상태 확인을 제안. CRA 요청 시점은 '이번 주 안에'였으나 담당자의 수락은 확인되지 않음.",
+      "evidence": [
+       "ev-0003",
+       "ev-0001"
+      ],
+      "assignment": "proposed",
+      "followsUp": 6
+     },
+     {
+      "type": "reported",
+      "text": "이번 달 새로운 이상반응은 없었다고 CRC가 보고함. 안전성 원자료 확인은 아님.",
+      "evidence": [
+       "ev-0001"
+      ],
+      "reportedBy": "김수진 CRC"
+     }
+    ],
+    "limitations": "통화일은 사용자 제공. 1월 15일과 22일의 연도는 발화에 명시되지 않음. 전사본은 발언 근거이며, 방문 일정표, 증명서 수령, 안전성 보고 접수 및 EDC 상태는 독립 검증하지 않음."
+   },
+   "edited": false,
+   "state": null,
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "ev-0002",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:00:00.2-00:00:22.2 · CRA 박지원 (CRA 확인), CRC 김수진 (CRA 확인) · lines 1-3",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 0.2,
+      "end": 22.2
+     }
+    },
+    {
+     "reference": "ev-0004",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:00:26.9-00:00:38.5 · CRA 박지원 (CRA 확인), CRC 김수진 (CRA 확인) · lines 5-7",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 26.9,
+      "end": 38.5
+     }
+    },
+    {
+     "reference": "ev-0003",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:00:40.3-00:01:04.1 · Sponsor medical monitor (CRA 확인), CRA 박지원 (CRA 확인) · lines 8-9",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 40.3,
+      "end": 64.1
+     }
+    },
+    {
+     "reference": "ev-0001",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:01:05.8-00:01:16.3 · CRC 김수진 (CRA 확인) · lines 10-11",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 65.8,
+      "end": 76.3
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "name": "site01-call-20261211-synthetic.transcript.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-45ef3a92-cb0b-4ff3-b14d-919cf3bb16ba",
+   "proposedBy": null,
+   "proposedAt": 1796972867570,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-47c33242-f5ca-4298-8fc6-e7cce7ed021a",
+   "kind": "issue",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 01 대상자 0104 SAE 후속보고 제출 대기",
+    "sites": [
+     "01 한빛대학교병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "SAE 후속보고가 아직 미제출이라고 알리고 기관에 1월 22일까지 제출하도록 요청함.",
+      "evidence": [
+       "rec-47c33242-f5ca-4298-8fc6-e7cce7ed021a:ev-0003"
+      ],
+      "reportedBy": "Sponsor medical monitor"
+     },
+     {
+      "type": "unresolved",
+      "text": "실제 제출·접수와 적용 절차상 기한 미확인.",
+      "evidence": [
+       "rec-47c33242-f5ca-4298-8fc6-e7cce7ed021a:ev-0003"
+      ]
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+      "item": 3,
+      "digest": "48c436fe1eea0345"
+     }
+    ],
+    "category": "safety",
+    "description": "Sponsor medical monitor와 제출 및 접수 상태를 우선 확인할 안전성 추적 건. 통화상 요청 기한을 공식 보고기한으로 간주하지 않음.",
+    "state": "open",
+    "subjects": [
+     "0104"
+    ],
+    "identifiedDate": "2026-12-11",
+    "reviewFlag": "safety"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-47c33242-f5ca-4298-8fc6-e7cce7ed021a:ev-0003",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:00:40.3-00:01:04.1 · Sponsor medical monitor (CRA 확인), CRA 박지원 (CRA 확인) · lines 8-9",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 40.3,
+      "end": 64.1
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "name": "site01-call-20261211-synthetic.transcript.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-45ef3a92-cb0b-4ff3-b14d-919cf3bb16ba",
+   "proposedBy": null,
+   "proposedAt": 1796972871525,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+      "kind": "contact_log",
+      "title": "KST-204 Site 01 통화: MV1 일정, 교정 증명서, SAE 후속보고 및 eCRF 쿼리",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 3,
+     "type": "unresolved",
+     "text": "Sponsor medical monitor에 따르면 대상자 0104 SAE 후속보고 미제출 상태. 제출·접수 근거 미확인.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-8148bd77-bc4b-47ee-beb6-5f2e793b85e3",
+   "kind": "action",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 01 남은 eCRF 쿼리 1건 PI 확인 및 종결 확인",
+    "sites": [
+     "01 한빛대학교병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "CRC가 두 건 해결 및 한 건 PI 확인 필요를 보고함.",
+      "evidence": [
+       "rec-8148bd77-bc4b-47ee-beb6-5f2e793b85e3:ev-0001"
+      ],
+      "reportedBy": "김수진 CRC"
+     },
+     {
+      "type": "reported",
+      "text": "세 건을 이번 주 안에 해결하도록 요청함. 담당자 수락은 확인되지 않음.",
+      "evidence": [
+       "rec-8148bd77-bc4b-47ee-beb6-5f2e793b85e3:ev-0003"
+      ],
+      "reportedBy": "박지원 CRA"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+      "item": 7,
+      "digest": "4966f01ad996e55b"
+     }
+    ],
+    "description": "PI 확인 결과 및 EDC 종결 상태 확인을 제안. '이번 주 안에'는 원 요청 표현이며 확정된 조치 기한으로 등록하지 않음.",
+    "assignment": "proposed",
+    "state": "open"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-8148bd77-bc4b-47ee-beb6-5f2e793b85e3:ev-0001",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:01:05.8-00:01:16.3 · CRC 김수진 (CRA 확인) · lines 10-11",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 65.8,
+      "end": 76.3
+     }
+    },
+    {
+     "reference": "rec-8148bd77-bc4b-47ee-beb6-5f2e793b85e3:ev-0003",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:00:40.3-00:01:04.1 · Sponsor medical monitor (CRA 확인), CRA 박지원 (CRA 확인) · lines 8-9",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 40.3,
+      "end": 64.1
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "name": "site01-call-20261211-synthetic.transcript.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-45ef3a92-cb0b-4ff3-b14d-919cf3bb16ba",
+   "proposedBy": null,
+   "proposedAt": 1796972881500,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+      "kind": "contact_log",
+      "title": "KST-204 Site 01 통화: MV1 일정, 교정 증명서, SAE 후속보고 및 eCRF 쿼리",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 7,
+     "type": "action",
+     "text": "PI 확인 결과와 남은 쿼리의 EDC 종결 상태 확인을 제안. CRA 요청 시점은 '이번 주 안에'였으나 담당자의 수락은 확인되지 않음.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-445afd01-4dd7-4a6d-aeac-3ca6fde364ab",
+   "kind": "action",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 01 원심분리기 교정 증명서 송부 추적",
+    "sites": [
+     "01 한빛대학교병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "증명서 미수령이며 업체가 1월 15일까지 보내기로 했다고 보고함.",
+      "evidence": [
+       "rec-445afd01-4dd7-4a6d-aeac-3ca6fde364ab:ev-0004"
+      ],
+      "reportedBy": "김수진 CRC"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+      "item": 2,
+      "digest": "ac4e17e413530f07"
+     }
+    ],
+    "description": "업체의 송부 약속을 추적하고 실제 수령 여부를 확인. 약속은 CRC 전언이며 연도는 발화에 없음.",
+    "assignment": "assigned",
+    "owner": "업체",
+    "due": "1월 15일까지",
+    "state": "open"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-445afd01-4dd7-4a6d-aeac-3ca6fde364ab:ev-0004",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:00:26.9-00:00:38.5 · CRA 박지원 (CRA 확인), CRC 김수진 (CRA 확인) · lines 5-7",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 26.9,
+      "end": 38.5
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "name": "site01-call-20261211-synthetic.transcript.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-45ef3a92-cb0b-4ff3-b14d-919cf3bb16ba",
+   "proposedBy": null,
+   "proposedAt": 1796972881519,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+      "kind": "contact_log",
+      "title": "KST-204 Site 01 통화: MV1 일정, 교정 증명서, SAE 후속보고 및 eCRF 쿼리",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 2,
+     "type": "action",
+     "text": "CRC가 전한 업체의 원심분리기 교정 증명서 송부 약속.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-93de77e2-b4ae-4984-8fda-7e2bf0369625",
+   "kind": "action",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "대상자 0104 SAE 후속보고 제출 후속관리",
+    "sites": [
+     "01 한빛대학교병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "기관이 1월 22일까지 제출하도록 챙기겠다고 답함.",
+      "evidence": [
+       "rec-93de77e2-b4ae-4984-8fda-7e2bf0369625:ev-0003"
+      ],
+      "reportedBy": "박지원 CRA"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+      "item": 4,
+      "digest": "df44dfe9e7bbf750"
+     }
+    ],
+    "description": "기관 제출을 챙기고 제출·접수 근거를 확인. 실제 제출 담당자와 적용 절차상 기한은 미확인.",
+    "assignment": "assigned",
+    "owner": "박지원 CRA",
+    "due": "1월 22일까지",
+    "state": "open",
+    "issue": "rec-47c33242-f5ca-4298-8fc6-e7cce7ed021a"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-93de77e2-b4ae-4984-8fda-7e2bf0369625:ev-0003",
+     "documentName": "site01-call-20261211-synthetic.transcript.txt",
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "location": "00:00:40.3-00:01:04.1 · Sponsor medical monitor (CRA 확인), CRA 박지원 (CRA 확인) · lines 8-9",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+      "start": 40.3,
+      "end": 64.1
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+     "name": "site01-call-20261211-synthetic.transcript.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-45ef3a92-cb0b-4ff3-b14d-919cf3bb16ba",
+   "proposedBy": null,
+   "proposedAt": 1796972881524,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+      "kind": "contact_log",
+      "title": "KST-204 Site 01 통화: MV1 일정, 교정 증명서, SAE 후속보고 및 eCRF 쿼리",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 4,
+     "type": "action",
+     "text": "기관이 SAE 후속보고서를 제출하도록 챙기겠다고 CRA가 답함. 실제 기관 제출자 미명시.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  }
+ ]
+}

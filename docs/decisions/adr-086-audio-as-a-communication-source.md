@@ -2,6 +2,13 @@
 
 **Status.** Accepted as product direction and future planning only (owner, 2026-12-10). No implementation, deployment, paid inference or development cycle is authorized. The Native Foundation corrections and the live-evaluation priority are unchanged.
 
+**Implemented (owner-directed slice, 2026-12-11, company-test only).** Prerecorded upload and transcription as a Contact Log input, live-checked in [au-live-1](../runs/au-live-1/RESULTS.md):
+- A recording is a project or site document (mp3, m4a, wav, ogg, webm, flac). It is not indexed, cannot be a conversation source, task upload or company knowledge, and is used through its transcript.
+- One STT call per transcription: `xai/grok-stt` (diarization, word timestamps, up to 100 key terms; `@cf/openai/whisper-large-v3-turbo` supported, without diarization) through the AI binding and Gateway (no cache, no payload log), at most 25 MB. Booked per audio minute on the pilot envelope: reserved for 180 minutes, settled from the provider-reported duration; a failed call counts the whole reservation as unknown until reconciled.
+- The transcript is a new source document **derived from the audio** (same project, site and blinding), one `[start-end] speaker: text` segment per line, with provenance in version metadata (audio version and digest, model, parameters, duration, cost). Speaker labels are numbered hints. A CRA correction is a new version with fixed time stamps and editable text and speaker labels; the audio and earlier versions stay.
+- Citations use `citeText` unchanged; on a transcript the reader is `mira-transcript-lines-v1`, the location gives the time span and speaker labels, and the selection keeps the audio version and span, so the record and the reply citation can play the recording at the cited place.
+- Real recordings still need recording, processing and retention authorization; xAI processing through Cloudflare Unified Billing was used for synthetic audio only.
+
 **Research.** [Audio intelligence feasibility report](../research/mira-audio-intelligence-feasibility.md) (2026-12-10), with the review in [§ Review of the research report](#review-of-the-research-report) below.
 
 ## Decision

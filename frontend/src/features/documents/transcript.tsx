@@ -140,12 +140,13 @@ export function TranscriptPage() {
               </section>
               {edit && speakers.length ? (
                 <section className="space-y-2 rounded-md border p-3 text-sm">
-                  <h2 className="font-medium">화자 이름 바꾸기 <span className="text-xs font-normal text-muted-foreground">(확인한 경우에만. 예: "CRC (CRA 확인)")</span></h2>
+                  <h2 className="font-medium">화자 이름 바꾸기 <span className="text-xs font-normal text-muted-foreground">(확인한 경우에만. 예: "CRC (CRA 확인)". 화자가 잘못 나뉜 구간은 아래 구간별 화자 칸에서 고치세요.)</span></h2>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {speakers.map((sp) => <SpeakerRename key={sp} label={sp} onRename={(v) => rename(sp, v)} />)}
                   </div>
                 </section>
               ) : null}
+              {edit ? <datalist id="transcript-speakers">{speakers.map((sp) => <option key={sp} value={sp} />)}</datalist> : null}
               <ol className="space-y-1">
                 {(edit ?? t.segments).map((s, i) => (
                   <li key={i} className="grid grid-cols-[auto_1fr] gap-2 rounded-md px-1 py-1 hover:bg-accent/50">
@@ -153,7 +154,10 @@ export function TranscriptPage() {
                       <Play className="mt-0.5 size-3" />{clock(s.start)}
                     </button>
                     <div className="min-w-0 text-sm">
-                      {s.speaker ? <span className="mr-1 text-xs font-medium text-muted-foreground">{s.speaker}</span> : null}
+                      {edit ? (
+                        <Input list="transcript-speakers" value={s.speaker ?? ""} maxLength={60} aria-label={`${clock(s.start)} 구간 화자`} placeholder="화자"
+                          className="mb-1 h-7 w-64 text-xs" onChange={(e) => { const v = e.target.value.replace(/[:[\]\n]/g, ""); setEdit((x) => x?.map((y, j) => (j === i ? { ...y, speaker: v || null } : y)) ?? null); }} />
+                      ) : s.speaker ? <span className="mr-1 text-xs font-medium text-muted-foreground">{s.speaker}</span> : null}
                       {edit ? (
                         <Textarea rows={Math.min(4, Math.ceil(s.text.length / 80) || 1)} value={s.text} aria-label={`${clock(s.start)} 구간 내용`}
                           onChange={(e) => setEdit((x) => x?.map((y, j) => (j === i ? { ...y, text: e.target.value } : y)) ?? null)} />

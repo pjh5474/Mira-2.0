@@ -1,0 +1,16 @@
+{
+ "docs": {
+  "./site01-call-20261211-synthetic.wav": {
+   "ok": true,
+   "documentId": "d-74e8a080-c6dc-41d7-9f3a-82500f10babd",
+   "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+   "name": "site01-call-20261211-synthetic.wav",
+   "sha256": "98ac2eb180f549c5cef723e143e70941cae51fb223f646e6abfa0d3e99c57063",
+   "size": 2494854
+  }
+ },
+ "au": {
+  "conversationId": "c-45ef3a92-cb0b-4ff3-b14d-919cf3bb16ba",
+  "lastKey": "cl-1796972836403"
+ }
+}

@@ -1,0 +1,125 @@
+{
+ "ok": true,
+ "documentId": "d-5dba559b-dc69-4a2a-aaff-7fe5a53a05b8",
+ "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+ "title": "Site 01 통화 녹음 2026-12-11 (합성) (전사)",
+ "versionId": "v-bd6f4ff2-9409-4c59-ba57-87da899565dc",
+ "seq": 1,
+ "latest": true,
+ "name": "site01-call-20261211-synthetic.transcript.txt",
+ "sha256": "538e221ece139e0a5f7d2dd1bb2650cfb9862eb83b48d347cab7e41f3309f7ba",
+ "size": 1228,
+ "audioReadable": true,
+ "transcript": {
+  "model": "xai/grok-stt",
+  "params": {
+   "language": "ko",
+   "diarize": true,
+   "keyterms": [
+    "KST-204",
+    "MV1",
+    "CRA",
+    "CRC",
+    "calibration certificate",
+    "SAE",
+    "follow-up",
+    "eCRF",
+    "query",
+    "PI",
+    "한빛대학교병원",
+    "원심분리기"
+   ]
+  },
+  "runId": "stt-6a4aac23-cfc4-44d4-8500-8cf25d2a3de1",
+  "durationSec": 77.963,
+  "detectedLanguage": "ko",
+  "costUsd": 0.002166,
+  "segments": 11,
+  "speakers": 2,
+  "createdAt": 1796972811513,
+  "processingMs": 4340,
+  "audio": {
+   "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+   "name": "site01-call-20261211-synthetic.wav",
+   "sha256": "98ac2eb180f549c5cef723e143e70941cae51fb223f646e6abfa0d3e99c57063"
+  },
+  "reviewed": false
+ },
+ "history": [
+  {
+   "versionId": "v-bd6f4ff2-9409-4c59-ba57-87da899565dc",
+   "seq": 1,
+   "at": 1796972811521,
+   "by": null,
+   "note": null
+  }
+ ],
+ "segments": [
+  {
+   "start": 0.2,
+   "end": 9.9,
+   "speaker": "화자 1",
+   "text": "안녕하세요. KST-204 담당 CRA 박지원입니다. 다음 MV 한 방문 일정 확인차 연락드렸습니다."
+  },
+  {
+   "start": 11.5,
+   "end": 15.8,
+   "speaker": "화자 2",
+   "text": "네, 한빛대학교병원 김수진 씨아어씨입니다."
+  },
+  {
+   "start": 17,
+   "end": 22.2,
+   "speaker": "화자 2",
+   "text": "MV1은 2027년 1월 19일 화요일로 확정됐습니다."
+  },
+  {
+   "start": 24,
+   "end": 26.8,
+   "speaker": "화자 1",
+   "text": "좋습니다. 지난번 말씀하신"
+  },
+  {
+   "start": 26.9,
+   "end": 30.5,
+   "speaker": "화자 2",
+   "text": "원심분리기 calibration certificate는 받으셨나요?"
+  },
+  {
+   "start": 32.2,
+   "end": 33.7,
+   "speaker": "화자 2",
+   "text": "아직 못 받았습니다."
+  },
+  {
+   "start": 34.8,
+   "end": 38.5,
+   "speaker": "화자 2",
+   "text": "업체에서 1월 15일까지 보내준다고 했어요."
+  },
+  {
+   "start": 40.3,
+   "end": 52.2,
+   "speaker": "화자 1",
+   "text": "This is the sponsor medical monitor. For subject 0104, the SAE follow-up report is still pending. Please make sure the site submits it by January 22nd."
+  },
+  {
+   "start": 53.8,
+   "end": 64.1,
+   "speaker": "화자 1",
+   "text": "네, SAE 팔로업 보고서는 1월 22일까지 제출되도록 하겠습니다. eCRF query 세 건도 이번 주 안에 해결 부탁드립니다."
+  },
+  {
+   "start": 65.8,
+   "end": 71.8,
+   "speaker": "화자 2",
+   "text": "eCRF query는 두 건 해결했고, 한 건은 PI 확인이 필요합니다."
+  },
+  {
+   "start": 73,
+   "end": 76.3,
+   "speaker": "화자 2",
+   "text": "이번 달에 새로운 이상 반응은 없었습니다."
+  }
+ ]
+}
