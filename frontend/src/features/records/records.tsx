@@ -15,8 +15,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useProjectOverview } from "@/features/documents/data";
 import { Evidence } from "./evidence";
 import { ITEM_TYPES, METHODS, useConversationRecords, useDecideRecord, useProjectRecords,
-  type ContactLogContent, type ContactLogRecord, type OpContent, type OperationalRecord, type RecordFilter, type RecordItem } from "./data";
-import { Brief, History, KIND_LABEL, OpBody, OpEditor, SimilarNotice, STATE_LABEL, UpdateChange } from "./operational";
+  type ContactLogContent, type ContactLogRecord, type OpContent, type OperationalRecord, type OpRecord, type OwnerChoice, type RecordFilter, type RecordItem } from "./data";
+import { Brief, Due, History, KIND_LABEL, OpBody, OpEditor, SimilarNotice, STATE_LABEL, UpdateChange } from "./operational";
 
 export const METHOD_LABEL: Record<string, string> = { phone: "전화", email: "이메일", meeting: "회의", site_visit: "기관 방문", remote_visit: "원격 방문", message: "메시지", other: "기타", unknown: "방법 미기재" };
 const ITEM: Record<RecordItem["type"], { label: string; hint: string; cls: string }> = {
@@ -36,7 +36,9 @@ export function RecordBody({ record }: { record: OperationalRecord }) {
 
 function ContactLogBody({ record }: { record: ContactLogRecord }) {
   const c = record.content;
-  const groups = ITEM_TYPES.map((t) => [t, c.items.filter((i) => i.type === t)] as const).filter(([, items]) => items.length);
+  // Items keep their position in the approved log (the index item links use); the tracked records show their CURRENT state.
+  const groups = ITEM_TYPES.map((t) => [t, c.items.map((i, idx) => ({ ...i, idx })).filter((i) => i.type === t)] as const).filter(([, items]) => items.length);
+  const tracked = new Map((record.links?.items ?? []).map((x) => [x.item, x.records]));
   return (
     <div className="space-y-3 text-sm">
       <dl className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[7rem_1fr]">
@@ -58,16 +60,19 @@ function ContactLogBody({ record }: { record: ContactLogRecord }) {
                 {i.reportedBy ? <span className="text-xs text-muted-foreground"> — {i.reportedBy}</span> : null}
                 {i.occurredDate ? <span className="text-xs text-muted-foreground"> · 발생일 {i.occurredDate}</span> : null}
                 {i.verifiedAgainst ? <span className="text-xs text-muted-foreground"> (대조: {i.verifiedAgainst})</span> : null}
-                {type === "action" ? <span className="text-xs text-muted-foreground"> · {i.assignment === "proposed" ? "Mira 제안 (합의된 조치 아님)" : i.assignment === "assigned" ? "원문상 배정" : "배정 여부 미지정"} · 담당 {i.owner || "미기재"} · 기한 {i.due || "미기재"}
+                {type === "action" ? <span className="text-xs text-muted-foreground"> · {i.assignment === "proposed" ? "Mira 제안 (합의된 조치 아님)" : i.assignment === "assigned" ? "원문상 배정" : "배정 여부 미지정"} · 담당 {i.owner || "미기재"} · 기한 <Due due={i.due} dueDate={i.dueDate} />
                   {i.followsUp != null && c.items[i.followsUp] ? <> · 후속 대상: “{c.items[i.followsUp].text.slice(0, 40)}{c.items[i.followsUp].text.length > 40 ? "…" : ""}”</> : null}</span> : null}
                 {i.reviewFlag ? <StatusBadge className="ml-1" value={{ label: FLAG[i.reviewFlag] ?? "검토 필요", tone: "warning" }} /> : null}
                 <Evidence record={record} refs={i.evidence} />
+                {tracked.get(i.idx)?.length ? <span className="block text-xs"><span className="text-muted-foreground">추적 기록(현재 상태): </span>{tracked.get(i.idx)!.map((x) => <Brief key={x.id} x={x} />)}</span> : null}
               </li>
             ))}
           </ul>
         </section>
       ))}
       {c.limitations ? <p className="text-xs text-muted-foreground">한계: {c.limitations}</p> : null}
+      {record.status === "approved" ? <p className="text-xs text-muted-foreground">이 연락에서 기록된 후속 조치 {c.items.filter((i) => i.type === "action").length}건 · 미해결 {c.items.filter((i) => i.type === "unresolved").length}건
+        (연락 당시 기록, 바뀌지 않음) · 현재 열린 추적 기록 {record.links?.openLinked ?? 0}건</p> : null}
       {record.links?.related.length ? <p className="text-xs"><span className="text-muted-foreground">이 기록에서 이어진 이슈·조치·결정: </span>{record.links.related.map((x) => <Brief key={x.id} x={x} />)}</p> : null}
     </div>
   );
@@ -128,8 +133,14 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
   const primary = new Set([...(record.suggestedSites?.selected ?? []), ...candidates]);
   const personal = record.sources.filter((s) => s.visibility === "personal");
   const needsChoice = !suggested;
+  const op = record.kind !== "contact_log" ? record : null;
+  // The CRA's link choices: undefined keeps the proposal's, null / [] removes, a value replaces (the server checks each).
+  const [issue, setIssue] = useState<string | null | undefined>(undefined);
+  const [tracks, setTracks] = useState<{ record: string; item: number }[] | undefined>(undefined);
+  const [owner, setOwner] = useState<OwnerChoice | undefined>(undefined);
   const approve = () => decide.mutate({ id: record.id, action: "approve", ...(editing ? { content: editing } : {}),
-    ...(!update && (needsChoice || site) ? { scope: site ? "site" : "project", ...(site ? { siteId: site } : {}) } : {}), siteIds: linked, acknowledgePrivateSources: ack });
+    ...(!update && (needsChoice || site) ? { scope: site ? "site" : "project", ...(site ? { siteId: site } : {}) } : {}), siteIds: linked, acknowledgePrivateSources: ack,
+    ...(issue !== undefined ? { issue } : {}), ...(tracks !== undefined ? { tracks } : {}), ...(owner ? { owner } : {}) });
   return (
     <div className="space-y-3">
       {record.kind !== "contact_log" ? <SimilarNotice record={record} /> : null}
@@ -167,6 +178,7 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
           </select>
           {suggested?.scope === "site" ? <span className="text-muted-foreground">근거가 기관 자료라 이 기관으로 제한됩니다.</span> : null}
         </label>}
+        {op ? <LinkChoices record={op} projectId={projectId} issue={issue} setIssue={setIssue} tracks={tracks} setTracks={setTracks} owner={owner} setOwner={setOwner} /> : null}
         {personal.length ? (
           <Notice tone="warning" title="다른 구성원은 근거를 열 수 없습니다">
             <p>{personal.map((s) => s.name).join(", ")}은(는) 이 대화의 작업 업로드라 나만 열 수 있습니다. 자동으로 공유되지 않습니다. 근거까지 공유하려면 문서 화면에서 프로젝트 또는 기관 문서로 등록한 뒤 다시 기록을 요청하세요.</p>
@@ -185,6 +197,68 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
   );
 }
 
+/**
+ * Links and owner on an operational proposal, each the CRA's to keep, remove or replace before approval: the linked issue (an action can be
+ * approved without a pending or rejected issue), the Contact Log items it follows up, and the owner link (never set by Mira).
+ */
+function LinkChoices({ record, projectId, issue, setIssue, tracks, setTracks, owner, setOwner }: { record: OpRecord; projectId: string;
+  issue: string | null | undefined; setIssue: (v: string | null | undefined) => void; tracks: { record: string; item: number }[] | undefined;
+  setTracks: (v: { record: string; item: number }[] | undefined) => void; owner: OwnerChoice | undefined; setOwner: (v: OwnerChoice | undefined) => void }) {
+  const ov = useProjectOverview(projectId);
+  const linksIssue = record.kind === "action" || record.kind === "decision";
+  const openIssues = useProjectRecords(projectId, { siteIds: [], methods: [], status: "approved", kinds: ["issue"], open: true });
+  const issues = (openIssues.data?.pages.flatMap((p) => p.records) ?? []) as OpRecord[];
+  const current = issue === undefined ? record.content.issue ?? null : issue;
+  const currentBrief = current ? record.links?.issue ?? issues.find((i) => i.id === current)?.content : null;
+  const pending = record.content.issue && issue === undefined && !issues.some((i) => i.id === record.content.issue);
+  const shownTracks = tracks ?? (record.tracked ?? []).map((t) => ({ record: t.log.id, item: t.item }));
+  const ownable = record.kind !== "decision";
+  const proposedAction = record.kind === "action" && record.content.assignment === "proposed";
+  const ownerValue = owner ? (owner.member ?? (owner.external ? "external" : "")) : "";
+  return (
+    <div className="space-y-1 border-t pt-1">
+      {linksIssue ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>관련 이슈</span>
+          <select aria-label="관련 이슈" className="max-w-80 rounded-md border bg-background px-1 py-0.5" value={issue === undefined ? "__keep" : issue ?? ""} onChange={(e) => setIssue(e.target.value === "__keep" ? undefined : e.target.value || null)}>
+            {record.content.issue ? <option value="__keep">제안대로 유지{currentBrief && "title" in currentBrief ? `: ${currentBrief.title}` : ""}</option> : <option value="__keep">연결 없음(제안대로)</option>}
+            <option value="">연결 해제</option>
+            {issues.filter((i) => i.id !== record.content.issue).map((i) => <option key={i.id} value={i.id}>{i.content.title}</option>)}
+          </select>
+          {pending ? <span className="text-status-warning">연결된 이슈가 아직 승인되지 않았거나 반려되었습니다. 이슈를 먼저 승인하거나, 연결을 해제하고 이 기록만 승인할 수 있습니다.</span> : null}
+        </div>
+      ) : null}
+      {shownTracks.length ? (
+        <div className="space-y-0.5">
+          <span>후속 대상 연락 기록 항목</span>
+          {shownTracks.map((t) => {
+            const info = record.tracked?.find((x) => x.log.id === t.record && x.item === t.item);
+            return <div key={`${t.record}:${t.item}`} className="flex flex-wrap items-center gap-2 pl-2">
+              <span>{info ? `${info.log.title} · 항목 ${t.item + 1}` : `항목 ${t.item + 1}`}{info?.text ? <span className="text-muted-foreground"> “{info.text.slice(0, 50)}”</span> : null}</span>
+              {info && info.log.status !== "approved" ? <span className="text-status-warning">연락 기록을 먼저 승인하세요</span> : null}
+              {info?.changed ? <span className="text-status-warning">항목이 수정됨</span> : null}
+              <Button size="xs" variant="ghost" onClick={() => setTracks(shownTracks.filter((x) => x !== t))}>연결 해제</Button>
+            </div>;
+          })}
+        </div>
+      ) : null}
+      {ownable ? (
+        <label className="flex flex-wrap items-center gap-2">담당자 연결
+          <select aria-label="담당자 연결" className="rounded-md border bg-background px-1 py-0.5" disabled={proposedAction} value={owner ? ownerValue : "__keep"}
+            onChange={(e) => setOwner(e.target.value === "__keep" ? undefined : { member: e.target.value.startsWith("u-") ? e.target.value : null, external: e.target.value === "external" })}>
+            <option value="__keep">{isUpdate(record) ? "기존 기록의 연결 유지" : "연결 없음"}{record.content.owner ? ` · 원문 “${record.content.owner}”` : ""}</option>
+            <option value="">연결 없음</option>
+            <option value="external">외부 담당자(Mira 사용자 아님)</option>
+            {(ov.data?.team ?? []).map((m) => <option key={m.user_id} value={m.user_id}>{m.name ?? m.email}</option>)}
+          </select>
+          <span className="text-muted-foreground">{proposedAction ? "Mira 제안 조치는 담당자가 없습니다." : "원문의 담당 표기는 그대로 남습니다. 이름이 비슷해도 자동 연결하지 않습니다."}</span>
+        </label>
+      ) : null}
+    </div>
+  );
+}
+const isUpdate = (r: OpRecord) => !!r.targetId;
+
 /** The conversation's Contact Log proposals and decided records, below the thread. */
 export function ConversationRecords({ conversationId, projectId, pending }: { conversationId: string; projectId: string; pending: boolean }) {
   const q = useConversationRecords(conversationId, pending);
@@ -200,7 +274,7 @@ export function ConversationRecords({ conversationId, projectId, pending }: { co
             <StatusBadge value={r.status === "proposed" ? { label: "제안 · 승인 전", tone: "info" } : r.status === "approved" || r.status === "applied" ? { label: `승인됨${r.edited ? " · 수정 후" : ""}`, tone: "success" } : { label: "반려", tone: "neutral" }} />
           </header>
           {r.status === "proposed" ? <ProposalCard record={r} conversationId={conversationId} projectId={projectId} /> : <RecordBody record={r} />}
-          {r.status === "approved" || r.status === "applied" ? <p className="mt-2 text-xs text-muted-foreground">{dateTime(r.decidedAt)} 승인{r.status === "applied" ? " · 기존 기록에 반영됨" : ` · 열람 범위 ${r.site ?? "프로젝트 전체"}`}{r.blinded ? " · 눈가림" : ""} · <Link className="text-primary hover:underline" to={`/p/${projectId}/${r.kind === "contact_log" ? "communications" : "issues"}`}>{r.kind === "contact_log" ? "커뮤니케이션" : "이슈·조치"}에서 보기</Link></p> : null}
+          {r.status === "approved" || r.status === "applied" ? <p className="mt-2 text-xs text-muted-foreground">{dateTime(r.decidedAt)} 승인{r.status === "applied" ? " · 기존 기록에 반영됨" : ` · 열람 범위 ${r.site ?? "프로젝트 전체"}`}{r.blinded ? " · 눈가림" : ""} · <Link className="text-primary hover:underline" to={`/p/${projectId}/${r.kind === "contact_log" ? "communications" : r.kind === "milestone" ? "timeline" : "issues"}`}>{r.kind === "contact_log" ? "커뮤니케이션" : r.kind === "milestone" ? "타임라인" : "이슈·조치"}에서 보기</Link></p> : null}
         </article>
       ))}
     </section>
@@ -261,7 +335,7 @@ export function CommunicationsPage() {
             <>
               <ul className="divide-y rounded-md border">
                 {records.map((r) => {
-                  const actions = r.content.items.filter((i) => i.type === "action").length, unresolved = r.content.items.filter((i) => i.type === "unresolved").length;
+                  const actions = r.content.items.filter((i) => i.type === "action").length, unresolved = r.content.items.filter((i) => i.type === "unresolved").length, openLinked = r.links?.openLinked ?? 0;
                   const flagged = r.content.items.some((i) => i.reviewFlag);
                   return (
                     <li key={r.id}>
@@ -271,8 +345,8 @@ export function CommunicationsPage() {
                         <span className="text-xs">{METHOD_LABEL[r.content.method]}</span>
                         <span className="min-w-0 font-medium break-words">{r.content.subject}</span>
                         <span className="text-xs text-muted-foreground">{r.sites.length ? r.sites.map((x) => x.label).join(", ") : "과제 전체"}</span>
-                        {actions ? <StatusBadge value={{ label: `후속 조치 ${actions}`, tone: "info" }} /> : null}
-                        {unresolved ? <StatusBadge value={{ label: `미해결 ${unresolved}`, tone: "warning" }} /> : null}
+                        {actions || unresolved ? <span className="text-xs text-muted-foreground">기록 당시 후속 조치 {actions} · 미해결 {unresolved}</span> : null}
+                        {openLinked ? <StatusBadge value={{ label: `열린 추적 기록 ${openLinked}`, tone: "info" }} /> : null}
                         {flagged ? <StatusBadge value={{ label: "검토 표시", tone: "warning" }} /> : null}
                       </button>
                       {open === r.id ? (

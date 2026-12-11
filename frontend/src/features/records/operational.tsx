@@ -14,12 +14,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useProjectOverview } from "@/features/documents/data";
 import { Evidence } from "./evidence";
-import { FACT_TYPES, useProjectRecords, useRecordHistory, type Fact, type OpContent, type OpRecord, type RecordBrief, type RecordFilter } from "./data";
+import { FACT_TYPES, useAssignOwner, useProjectRecords, useRecordHistory, type Fact, type OpContent, type OpRecord, type RecordBrief, type RecordFilter } from "./data";
 
-export const KIND_LABEL: Record<string, string> = { contact_log: "연락 기록", issue: "이슈", action: "조치", decision: "결정" };
+export const KIND_LABEL: Record<string, string> = { contact_log: "연락 기록", issue: "이슈", action: "조치", decision: "결정", milestone: "마일스톤" };
 export const STATE_LABEL: Record<string, string> = { open: "열림", monitoring: "모니터링 중", resolved: "해결됨", closed: "종료", done: "완료", cancelled: "취소",
-  active: "유효", superseded: "대체됨", reversed: "번복됨" };
-const STATES: Record<string, string[]> = { issue: ["open", "monitoring", "resolved", "closed"], action: ["open", "done", "cancelled"], decision: ["active", "superseded", "reversed"] };
+  active: "유효", superseded: "대체됨", reversed: "번복됨", planned: "예정", in_progress: "진행 중" };
+const STATES: Record<string, string[]> = { issue: ["open", "monitoring", "resolved", "closed"], action: ["open", "done", "cancelled"], decision: ["active", "superseded", "reversed"],
+  milestone: ["planned", "in_progress", "done", "cancelled"] };
+export const MILESTONE_CATEGORY_LABEL: Record<string, string> = { contract: "계약", startup: "착수", regulatory: "규제", irb: "IRB", site_activation: "기관 개시", site_visit: "기관 방문",
+  enrollment: "등록", reporting: "보고", data_management: "데이터 관리", closeout: "종료", other: "기타" };
+/** A deadline: the stated wording, its calendar date when the source established one, or "날짜 미확정" when only wording exists. */
+export function Due({ due, dueDate }: { due?: string | null; dueDate?: string | null }) {
+  if (!due) return <span className="text-muted-foreground">미기재</span>;
+  const iso = dueDate ?? (/^\d{4}-\d{2}-\d{2}$/.test(due.trim()) ? due.trim() : null);
+  return <>{due}{iso ? (iso !== due ? <span className="text-muted-foreground"> ({iso})</span> : null) : <span className="text-status-warning"> · 날짜 미확정</span>}</>;
+}
 const CLOSED = new Set(["resolved", "closed", "done", "cancelled", "superseded", "reversed"]);
 export const CATEGORY_LABEL: Record<string, string> = { deviation: "프로토콜 일탈", safety: "안전성", consent: "동의", data_quality: "데이터 품질", investigational_product: "임상시험용 의약품",
   regulatory: "규제·IRB", site_process: "기관 절차", other: "기타" };
@@ -39,10 +48,12 @@ export function Brief({ x }: { x: RecordBrief }) {
 function fields(kind: string, c: OpContent): [string, React.ReactNode][] {
   const none = <span className="text-muted-foreground">원문에 없음</span>;
   const v = (x: string | null | undefined) => x || none;
+  if (kind === "milestone") return [["수준", c.level === "study" ? "과제 전체" : "기관"], ["분류", MILESTONE_CATEGORY_LABEL[c.category ?? ""] ?? c.category], ...(c.visitType ? [["방문 유형", c.visitType] as [string, React.ReactNode]] : []),
+    ["최초 계획일", v(c.plannedDate)], ["변경 계획일", c.revisedPlannedDate ? <>{c.revisedPlannedDate}{c.revisionReason ? <span className="text-muted-foreground"> · {c.revisionReason}</span> : null}</> : "—"], ["실제일", c.actualDate || "—"]];
   if (kind === "issue") return [["분류", CATEGORY_LABEL[c.category ?? ""] ?? c.category], ["대상자", c.subjects?.length ? c.subjects.join(", ") : "—"], ["발생일", v(c.occurredDate)],
     ["인지일", v(c.identifiedDate)], ["해결일", c.resolvedDate || "—"], ...(c.resolution ? [["해결 내용", c.resolution] as [string, React.ReactNode]] : [])];
   if (kind === "action") return [["배정", c.assignment === "proposed" ? <span className="text-status-warning">Mira 제안 · 합의된 조치 아님</span> : "원문상 배정"],
-    ["담당", c.owner || <span className="text-muted-foreground">미기재</span>], ["기한", c.due ? <>{c.due}{c.dueDate && c.dueDate !== c.due ? <span className="text-muted-foreground"> ({c.dueDate})</span> : null}</> : <span className="text-muted-foreground">미기재</span>], ["완료일", c.completedDate || "—"]];
+    ["기한", <Due due={c.due} dueDate={c.dueDate} />], ["완료일", c.completedDate || "—"]];
   return [["결정 내용", c.decision], ["결정한 사람", v(c.decidedBy)], ["결정일", v(c.decidedDate)]];
 }
 
@@ -56,6 +67,10 @@ export function OpBody({ record, content = record.content }: { record: OpRecord;
         <dt className="text-muted-foreground">상태</dt><dd><StatusBadge value={{ label: STATE_LABEL[c.state] ?? c.state, tone: stateTone(c.state) }} />
           {c.stateEvidence.length ? <span className="ml-1 text-muted-foreground">근거<Evidence record={record} refs={c.stateEvidence} /></span> : null}</dd>
         {fields(record.kind, c).map(([k, val]) => <Fragment key={k} k={k} v={val} />)}
+        {record.kind !== "decision" ? <><dt className="text-muted-foreground">담당</dt><dd><Owner record={record} content={c} /></dd></> : null}
+        {record.tracked?.length ? <><dt className="text-muted-foreground">후속 대상</dt><dd className="space-y-0.5">{record.tracked.map((t) => (
+          <p key={`${t.log.id}:${t.item}`}>연락 기록 · {t.log.title} · 항목 {t.item + 1}{t.text ? <span className="text-muted-foreground"> “{t.text.slice(0, 60)}{t.text.length > 60 ? "…" : ""}”</span> : null}
+            {t.log.status !== "approved" ? <span className="text-status-warning"> · 연락 기록 승인 전</span> : null}{t.changed ? <span className="text-status-warning"> · 항목이 수정됨: 다시 연결 필요</span> : null}</p>))}</dd></> : null}
         <dt className="text-muted-foreground">관련 기관</dt>
         <dd>{record.sites?.length ? record.sites.map((x) => x.label).join(", ") : c.sites.length ? <span>{c.sites.join(", ")} <span className="text-muted-foreground">(원문 표기)</span></span> : "과제 전체(특정 기관 없음)"}</dd>
         {record.links?.issue ? <><dt className="text-muted-foreground">관련 이슈</dt><dd><Brief x={record.links.issue} /></dd></> : null}
@@ -80,6 +95,36 @@ export function OpBody({ record, content = record.content }: { record: OpRecord;
       ))}
       {c.limitations ? <p className="text-xs text-muted-foreground">한계: {c.limitations}</p> : null}
     </div>
+  );
+}
+/**
+ * The owner in one of four visible states: a linked project member, a confirmed external person, stated in the source but not linked, or
+ * unassigned. On an approved record a CRA with approval rights links or changes it (a new revision; the stated wording stays).
+ */
+function Owner({ record, content }: { record: OpRecord; content: OpContent }) {
+  const ov = useProjectOverview(record.projectId);
+  const assign = useAssignOwner(record.projectId);
+  const [edit, setEdit] = useState(false);
+  const stated = content.owner ? <span>{content.owner} <span className="text-muted-foreground">(원문 표기)</span></span> : null;
+  const state = content.ownerMember ? <span><span className="font-medium">{record.ownerName ?? "구성원"}</span> <span className="text-muted-foreground">· 구성원 연결</span>{content.owner ? <span className="text-muted-foreground"> · 원문 “{content.owner}”</span> : null}</span>
+    : content.ownerExternal ? <span>{content.owner ?? "외부 담당자"} <span className="text-muted-foreground">· 외부 담당자(Mira 사용자 아님)</span></span>
+    : stated ? <span>{stated} <span className="text-status-warning">· 구성원 연결 없음</span></span>
+    : <span className="text-muted-foreground">{record.kind === "action" && content.assignment === "proposed" ? "미지정 (Mira 제안 조치)" : "미지정"}</span>;
+  const can = record.status === "approved" && !!ov.data?.me.actions.includes("record.approve") && !(record.kind === "action" && content.assignment === "proposed");
+  if (!edit) return <>{state}{can ? <Button size="xs" variant="ghost" className="ml-1" onClick={() => setEdit(true)}>담당자 연결</Button> : null}</>;
+  const choose = (v: string) => assign.mutate({ id: record.id, revision: record.revision, member: v.startsWith("u-") ? v : null, external: v === "external" }, { onSuccess: () => setEdit(false) });
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <select aria-label="담당자" className="rounded-md border bg-background px-1 py-0.5" disabled={assign.isPending}
+        value={content.ownerMember ?? (content.ownerExternal ? "external" : "")} onChange={(e) => choose(e.target.value)}>
+        <option value="">연결 없음{content.owner ? ` (원문 “${content.owner}” 유지)` : ""}</option>
+        <option value="external">외부 담당자(Mira 사용자 아님)</option>
+        {(ov.data?.team ?? []).map((m) => <option key={m.user_id} value={m.user_id}>{m.name ?? m.email}</option>)}
+      </select>
+      <Button size="xs" variant="ghost" onClick={() => setEdit(false)}>닫기</Button>
+      <span className="text-muted-foreground">이름이 비슷해도 자동으로 연결하지 않습니다. 이전 담당은 개정 이력에 남습니다.</span>
+      {assign.isError ? <ErrorMessage error={assign.error} /> : null}
+    </span>
   );
 }
 function Fragment({ k, v }: { k: string; v: React.ReactNode }) {
@@ -111,8 +156,10 @@ export function OpEditor({ kind, value, onChange }: { kind: string; value: OpCon
               <option value="assigned">원문상 배정</option><option value="proposed">Mira 제안</option>
             </select>
           </label>
-          {text("담당", "owner")}{text("기한", "due")}{text("완료일", "completedDate")}
+          {text("담당(원문)", "owner")}{text("기한(원문)", "due")}{text("기한 날짜(YYYY-MM-DD)", "dueDate")}{text("완료일", "completedDate")}
         </> : null}
+        {kind === "milestone" ? <>{text("최초 계획일", "plannedDate")}{text("변경 계획일", "revisedPlannedDate")}{text("실제일", "actualDate")}{text("담당(원문)", "owner")}</> : null}
+        {kind === "issue" ? text("담당(원문)", "owner") : null}
         {kind === "decision" ? <>{text("결정한 사람", "decidedBy")}{text("결정일", "decidedDate")}</> : null}
       </div>
       {CLOSED.has(value.state) && !value.stateEvidence.length ? <p className="text-xs text-status-warning">종료 상태는 근거가 필요합니다. 근거가 있는 제안을 Mira에게 다시 요청하세요.</p> : null}
@@ -135,7 +182,7 @@ export function OpEditor({ kind, value, onChange }: { kind: string; value: OpCon
 }
 
 const DIFF_FIELDS: [keyof OpContent, string][] = [["title", "제목"], ["state", "상태"], ["description", "설명"], ["decision", "결정 내용"], ["assignment", "배정"], ["owner", "담당"],
-  ["due", "기한"], ["completedDate", "완료일"], ["resolvedDate", "해결일"], ["resolution", "해결 내용"], ["identifiedDate", "인지일"], ["occurredDate", "발생일"], ["decidedDate", "결정일"]];
+  ["due", "기한"], ["dueDate", "기한 날짜"], ["plannedDate", "최초 계획일"], ["revisedPlannedDate", "변경 계획일"], ["revisionReason", "변경 사유"], ["actualDate", "실제일"], ["completedDate", "완료일"], ["resolvedDate", "해결일"], ["resolution", "해결 내용"], ["identifiedDate", "인지일"], ["occurredDate", "발생일"], ["decidedDate", "결정일"]];
 const show = (k: keyof OpContent, v: unknown) => (v == null || v === "" ? "—" : k === "state" ? STATE_LABEL[String(v)] ?? String(v) : k === "assignment" ? (v === "proposed" ? "Mira 제안" : "원문상 배정") : String(v));
 
 /** An update proposal: what changes against the current revision, and why. */
@@ -189,7 +236,7 @@ export function History({ record }: { record: OpRecord }) {
 export function IssuesPage() {
   const { projectId = "" } = useParams();
   const ov = useProjectOverview(projectId);
-  const [kind, setKind] = useState<"issue" | "action" | "decision">("issue");
+  const [kind, setKind] = useState<"issue" | "action" | "decision" | "milestone">("issue");
   const [draft, setDraft] = useState<RecordFilter>({ siteIds: [], methods: [], status: "approved", open: true });
   const [applied, setApplied] = useState<RecordFilter>(draft);
   const q = useProjectRecords(projectId, { ...applied, kinds: [kind] });
@@ -204,7 +251,7 @@ export function IssuesPage() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6">
           <div role="tablist" className="flex gap-1">
-            {(["issue", "action", "decision"] as const).map((k) => (
+            {(["issue", "action", "decision", "milestone"] as const).map((k) => (
               <Button key={k} role="tab" aria-selected={kind === k} size="sm" variant={kind === k ? "default" : "outline"} onClick={() => { setKind(k); setOpenId(null); }}>{KIND_LABEL[k]}</Button>
             ))}
           </div>
@@ -215,6 +262,7 @@ export function IssuesPage() {
                 <option value="open">진행 중</option><option value="all">전체(종료 포함)</option><option value="proposed">내 승인 대기 제안</option><option value="rejected">내가 반려한 제안</option>
               </select>
               {kind === "action" ? <label className="flex items-center gap-1 text-xs">기한<Input type="date" className="h-8 w-36" value={draft.dueBefore ?? ""} onChange={(e) => set({ dueBefore: e.target.value || undefined })} />까지</label> : null}
+              {kind !== "decision" ? <label className="flex items-center gap-1 text-xs"><Checkbox checked={draft.owner === "me"} onCheckedChange={(v) => set({ owner: v === true ? "me" : undefined })} />내 담당만</label> : null}
               <Input className="h-8 w-56" placeholder="제목, 대상자, 담당…" value={draft.query ?? ""} onChange={(e) => set({ query: e.target.value })} />
               <Button size="sm" type="submit"><Search />찾기</Button>
             </div>
@@ -241,7 +289,8 @@ export function IssuesPage() {
                       <StatusBadge value={{ label: STATE_LABEL[r.content.state] ?? r.content.state, tone: stateTone(r.content.state) }} />
                       <span className="min-w-0 font-medium break-words">{r.content.title}</span>
                       {kind === "issue" && r.content.category ? <span className="text-xs">{CATEGORY_LABEL[r.content.category]}</span> : null}
-                      {kind === "action" ? <span className="text-xs text-muted-foreground">{r.content.assignment === "proposed" ? "Mira 제안" : `담당 ${r.content.owner || "미기재"}`} · 기한 {r.content.due || "미기재"}</span> : null}
+                      {kind === "action" ? <span className="text-xs text-muted-foreground">{r.content.assignment === "proposed" ? "Mira 제안" : `담당 ${r.ownerName ?? r.content.owner ?? "미기재"}`} · 기한 <Due due={r.content.due} dueDate={r.content.dueDate} /></span> : null}
+                      {kind === "milestone" ? <span className="text-xs text-muted-foreground">{MILESTONE_CATEGORY_LABEL[r.content.category ?? ""] ?? ""}{r.content.visitType ? ` ${r.content.visitType}` : ""} · 계획 {r.content.plannedDate ?? "—"}{r.content.revisedPlannedDate ? ` → ${r.content.revisedPlannedDate}` : ""}{r.content.actualDate ? ` · 실제 ${r.content.actualDate}` : ""}</span> : null}
                       {kind === "decision" && r.content.decidedDate ? <span className="text-xs text-muted-foreground">{r.content.decidedDate}</span> : null}
                       <span className="text-xs text-muted-foreground">{r.sites.length ? r.sites.map((x) => x.label).join(", ") : "과제 전체"}</span>
                       {r.content.reviewFlag ? <StatusBadge value={{ label: "검토 표시", tone: "warning" }} /> : null}

@@ -8,7 +8,7 @@ import { useOrg } from "@/app/org";
 export const METHODS = ["phone", "email", "meeting", "site_visit", "remote_visit", "message", "other", "unknown"] as const;
 export const ITEM_TYPES = ["reported", "verified", "interpretation", "decision", "unresolved", "action"] as const;
 export type RecordItem = { type: (typeof ITEM_TYPES)[number]; text: string; evidence: string[]; reportedBy?: string | null; verifiedAgainst?: string | null; occurredDate?: string | null;
-  assignment?: "assigned" | "proposed" | null; owner?: string | null; due?: string | null; followsUp?: number | null; reviewFlag?: "safety" | "deviation" | "consent" | "privacy" | "other" | null };
+  assignment?: "assigned" | "proposed" | null; owner?: string | null; due?: string | null; dueDate?: string | null; followsUp?: number | null; reviewFlag?: "safety" | "deviation" | "consent" | "privacy" | "other" | null };
 export type ContactLogContent = { method: (typeof METHODS)[number]; contactDate?: string | null; recordedDate?: string | null; subject: string; sites: string[]; mentionedSites?: string[];
   participants: { name: string; role?: string | null; organization?: string | null }[]; items: RecordItem[]; limitations?: string | null };
 export type RecordSource = { versionId: string; name: string; visibility: "personal" | "project" | "site" | "company"; site: string | null; blinded: boolean; taskUpload?: boolean };
@@ -18,7 +18,9 @@ export type Fact = { type: (typeof FACT_TYPES)[number]; text: string; evidence: 
 export type OpContent = { title: string; sites: string[]; mentionedSites?: string[]; facts: Fact[]; stateEvidence: string[]; limitations?: string | null; state: string;
   category?: string; description?: string; subjects?: string[]; occurredDate?: string | null; identifiedDate?: string | null; resolvedDate?: string | null; resolution?: string | null;
   reviewFlag?: string | null; assignment?: "assigned" | "proposed"; owner?: string | null; due?: string | null; dueDate?: string | null; completedDate?: string | null; issue?: string | null;
-  decision?: string; decidedBy?: string | null; decidedDate?: string | null };
+  decision?: string; decidedBy?: string | null; decidedDate?: string | null;
+  ownerMember?: string | null; ownerExternal?: boolean; tracks?: { record: string; item: number; digest?: string }[];
+  level?: "study" | "site"; visitType?: string | null; plannedDate?: string | null; revisedPlannedDate?: string | null; revisionReason?: string | null; actualDate?: string | null };
 export type RecordBrief = { id: string; kind: string; title: string; status: string; state: string | null };
 type RecordBase = {
   id: string; status: "proposed" | "approved" | "rejected" | "applied"; projectId: string; scope: "project" | "site" | null; siteId: string | null; site: string | null;
@@ -26,15 +28,18 @@ type RecordBase = {
   evidence: { reference: string; documentName: string; versionId: string; location: string; available: boolean; record?: string | null }[];
   sources: (RecordSource & { recordId?: string })[]; proposedAt: number; decidedAt: number | null; decisionNote: string | null; approvedBy: string | null;
   suggestedScope?: { scope: "project" } | { scope: "site"; siteId: string } | null; suggestedSites?: { selected: string[]; candidates: string[] };
-  links?: { issue: RecordBrief | null; related: RecordBrief[]; sources: RecordBrief[] } | null;
+  links?: { issue: RecordBrief | null; related: RecordBrief[]; sources: RecordBrief[]; items?: { item: number; records: RecordBrief[] }[]; openLinked?: number } | null;
+  ownerName?: string | null; tracked?: { log: RecordBrief; item: number; type: string | null; text: string | null; changed: boolean }[];
   targetId?: string; change?: string | null; baseRevision?: number; similar?: { id: string; title: string; state: string | null; date: string | null }[];
 };
 export type ContactLogRecord = RecordBase & { kind: "contact_log"; content: ContactLogContent };
-export type OpRecord = RecordBase & { kind: "issue" | "action" | "decision"; content: OpContent; target?: { content: OpContent; revision: number; state: string | null; scope: string; site: string | null } };
+export type OpRecord = RecordBase & { kind: "issue" | "action" | "decision" | "milestone"; content: OpContent; target?: { content: OpContent; revision: number; state: string | null; scope: string; site: string | null } };
 export type OperationalRecord = ContactLogRecord | OpRecord;
-export type Decision = { action: "approve" | "reject"; content?: ContactLogContent | OpContent; scope?: "project" | "site"; siteId?: string; siteIds?: string[]; note?: string; acknowledgePrivateSources?: boolean };
+export type Decision = { action: "approve" | "reject"; content?: ContactLogContent | OpContent; scope?: "project" | "site"; siteId?: string; siteIds?: string[]; note?: string; acknowledgePrivateSources?: boolean;
+  owner?: OwnerChoice; issue?: string | null; tracks?: { record: string; item: number }[] };
+export type OwnerChoice = { member: string | null; external: boolean };
 export type RecordFilter = { siteIds: string[]; from?: string; to?: string; methods: string[]; status: "approved" | "proposed" | "rejected"; query?: string;
-  kinds?: string[]; states?: string[]; open?: boolean; dueBefore?: string };
+  kinds?: string[]; states?: string[]; open?: boolean; dueBefore?: string; owner?: string };
 export type Revision = { revision: number; content: ContactLogContent | OpContent; decidedBy: string | null; decidedAt: number; change: string | null };
 
 const enc = encodeURIComponent;
@@ -62,6 +67,7 @@ export function useProjectRecords(projectId: string, f: RecordFilter) {
   for (const x of f.states ?? []) params.append("state", x);
   if (f.open) params.set("open", "1");
   if (f.dueBefore) params.set("dueBefore", f.dueBefore);
+  if (f.owner) params.set("owner", f.owner);
   return useInfiniteQuery({
     queryKey: orgKey(orgId, "project", projectId, "records", params.toString()),
     initialPageParam: "",
@@ -95,4 +101,56 @@ export function useRecordHistory(recordId: string, enabled: boolean) {
     queryKey: orgKey(orgId, "record", recordId, "history"), enabled,
     queryFn: () => api<{ revisions: Revision[] }>(orgPath(orgId, `records/${enc(recordId)}/history`)).then((r) => r.revisions)
   });
+}
+
+/** The CRA links, changes or removes an approved record's owner (a new revision; the stated owner wording stays). */
+export function useAssignOwner(projectId: string) {
+  const { orgId } = useOrg();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...v }: OwnerChoice & { id: string; revision: number }) => api<{ revision: number }>(orgPath(orgId, `records/${enc(id)}/owner`), { method: "POST", json: v }),
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: orgKey(orgId, "project", projectId) }), qc.invalidateQueries({ queryKey: orgKey(orgId, "record") })])
+  });
+}
+
+/** One approved record (a Timeline entry opens the authoritative record). */
+export function useRecord(recordId: string, enabled: boolean) {
+  const { orgId } = useOrg();
+  return useQuery({ queryKey: orgKey(orgId, "record", recordId), enabled, queryFn: () => api<{ record: OperationalRecord }>(orgPath(orgId, `records/${enc(recordId)}`)).then((r) => r.record) });
+}
+
+export type TimelineRecordRef = { id: string; kind: string; title: string; state: string | null; revision: number; sites: { id: string; label: string | null }[];
+  level: string | null; category: string | null; visitType: string | null; plannedDate: string | null; revisedPlannedDate: string | null; actualDate: string | null;
+  due: string | null; dueDate: string | null; method: string | null; assignment: string | null; owner: string | null; ownerMember: string | null; ownerName: string | null; ownerExternal: boolean };
+export type TimelineEntry = { date: string; key: string } & ({ type: "record"; dateKind: string; record: TimelineRecordRef }
+  | { type: "document"; event: "registered" | "reviewed"; at: number; document: { id: string; title: string; versionId: string; name: string; seq: number; site: string | null } });
+export type TimelineFilter = { siteIds: string[]; includeStudy?: boolean; from?: string; to?: string; types: string[]; states: string[]; owner?: string; order: "asc" | "desc" };
+export type TimelineSummary = { today: string; sites: { id: string; label: string }[]; counts: { siteId: string | null; kind: string; open: number; overdue: number }[]; milestones: TimelineRecordRef[] };
+
+/** The Timeline: one filtered page at a time (server-side filters and cursor). */
+export function useTimeline(projectId: string, f: TimelineFilter, enabled = true) {
+  const { orgId } = useOrg();
+  const params = new URLSearchParams();
+  for (const id of f.siteIds) params.append("siteId", id);
+  if (f.includeStudy) params.set("includeStudy", "1");
+  if (f.from) params.set("from", f.from);
+  if (f.to) params.set("to", f.to);
+  for (const t of f.types) params.append("type", t);
+  for (const x of f.states) params.append("state", x);
+  if (f.owner) params.set("owner", f.owner);
+  params.set("order", f.order);
+  return useInfiniteQuery({
+    queryKey: orgKey(orgId, "project", projectId, "timeline", params.toString()), enabled,
+    initialPageParam: "",
+    queryFn: ({ pageParam }) => api<{ entries: TimelineEntry[]; next: string | null }>(orgPath(orgId, `projects/${enc(projectId)}/timeline?${params}${pageParam ? `&cursor=${enc(pageParam)}` : ""}`)),
+    getNextPageParam: (last) => last.next ?? undefined
+  });
+}
+
+export function useTimelineSummary(projectId: string, siteIds: string[] = []) {
+  const { orgId } = useOrg();
+  const params = new URLSearchParams();
+  for (const id of siteIds) params.append("siteId", id);
+  return useQuery({ queryKey: orgKey(orgId, "project", projectId, "timeline-summary", params.toString()),
+    queryFn: () => api<TimelineSummary>(orgPath(orgId, `projects/${enc(projectId)}/timeline/summary?${params}`)) });
 }

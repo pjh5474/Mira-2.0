@@ -40,6 +40,7 @@ const router = createBrowserRouter([
     { path: "p/:projectId/team", lazy: page(() => import("@/features/team/team-page"), "TeamPage") },
     { path: "p/:projectId/communications", lazy: page(() => import("@/features/records/records"), "CommunicationsPage") },
     { path: "p/:projectId/issues", lazy: page(() => import("@/features/records/operational"), "IssuesPage") },
+    { path: "p/:projectId/timeline", lazy: page(() => import("@/features/records/timeline"), "TimelinePage") },
     { path: "admin/members", lazy: page(() => import("@/features/admin/members-page"), "MembersPage") },
     { path: "admin/usage", lazy: page(() => import("@/features/admin/usage-page"), "UsagePage") },
     { path: "admin/audit", lazy: page(() => import("@/features/admin/audit-page"), "AuditPage") },

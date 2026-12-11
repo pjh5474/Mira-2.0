@@ -182,7 +182,7 @@ export const ORG_ROLE: Record<string, string> = { owner: "Owner", admin: "Admin"
 export const PROJECT_ACTION: Record<string, string> = {
   "doc.read": "문서 보기", "doc.register": "문서 등록", "assistant.use": "Mira 사용", "execution.approve": "문서 작성 실행 승인", "draft.review": "초안 검토 보기",
   "draft.export": "초안 내보내기", "draft.share": "초안 공유·검토 요청", "draft.approve": "공식 검토 결정", "project.members": "팀 관리", "site.manage": "기관 추가",
-  "site.assign": "기관 배정", "record.approve": "기록 승인(연락·이슈·조치·결정)", "audit.read": "프로젝트 감사 기록", "usage.read": "프로젝트 사용량"
+  "site.assign": "기관 배정", "record.approve": "기록 승인(연락·이슈·조치·결정·마일스톤)", "audit.read": "프로젝트 감사 기록", "usage.read": "프로젝트 사용량"
 };
 /** Run roles in usage records. */
 export const RUN_ROLE: Record<string, string> = { think: "Mira (Think)", assistant: "Mira (Assistant)", writer: "문서 작성 (Writer)" };
@@ -197,7 +197,7 @@ const AUDIT: Record<string, string> = {
   "knowledge.register": "회사 지식 등록", "knowledge.version": "회사 지식 새 버전", "knowledge.retire": "회사 지식 폐기", "knowledge.restore": "회사 지식 다시 사용",
   "conversation.create": "대화 시작", "conversation.delete": "대화 삭제", "conversation.delete_work": "대화 삭제에 따른 작업 취소", "conversation.locked": "대화 잠김",
   "conversation.source_attached": "대화 자료 연결",
-  "record.proposed": "기록 제안", "record.approved": "기록 승인", "record.rejected": "기록 제안 반려", "record.agent_read": "Mira 기록 조회", "record.updated": "기록 개정 승인",
+  "record.proposed": "기록 제안", "record.approved": "기록 승인", "record.rejected": "기록 제안 반려", "record.agent_read": "Mira 기록 조회", "record.updated": "기록 개정 승인", "record.owner_changed": "기록 담당자 연결 변경",
   "think.open": "Mira 자료 열람", "think.discover": "Mira 자료 찾기", "think.stage": "Mira 자료 준비",
   "execution.approve": "문서 작성 실행 승인", "execution.admitted": "문서 작성 시작 허용", "execution.refused": "문서 작성 거부", "execution.abort": "문서 작성 중단",
   "execution.duplicate": "중복 실행 요청", "execution.confirmation_required": "실행 조건 재확인 요구",
