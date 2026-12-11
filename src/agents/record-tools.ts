@@ -11,7 +11,8 @@ import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { evidenceRecord, recordEvidence, type EvidenceSelection } from "./evidence-reference";
 import { locateQuote, readLines, sourceText, TEXT_READER_ID, TEXT_SOURCE } from "../runtime/text-lines";
-import { CONTACT_METHODS, ContactLogContent, referencesOf, type RecordEvidence } from "../product/communication-record";
+import { CONTACT_METHODS, ContactLogContent, type RecordEvidence } from "../product/communication-record";
+import { mapRefs, ProposeAction, ProposeDecision, ProposeIssue, RECORD_KINDS, recordRefs } from "../product/operational-records";
 import type { CaseFile } from "../studio/ledger-core";
 
 type Sql = Pick<SqlStorage, "exec">;
@@ -30,12 +31,37 @@ export type RecordToolDeps = {
   onCited?: (reference: string, cited: { source: { name: string; sha256: string }; location: string; text: string; limitations: string }) => void;
 };
 
-export const RECORD_TOOLS = ["citeText", "proposeContactLog", "findRecords"] as const;
+export const RECORD_TOOLS = ["citeText", "proposeContactLog", "findRecords", "proposeIssue", "proposeAction", "proposeDecision"] as const;
 
-export const RECORD_CONTEXT = "\nCommunication records: to log a call, meeting, email, message or visit contact, open the note and cite each passage you rely on with citeText (quote it exactly; it returns an ev- reference). Save the record with proposeContactLog. Keep the item types distinct: reported (what someone said; name who), verified (only when checked against a named record you cited), interpretation (a reading, yours or the author's), decision (agreed by the parties), unresolved, action. An open question or problem is an unresolved item even when someone will follow it up: keep the unresolved item and add the follow-up as a separate action whose followsUp is that item's index. Every action says whether the source assigns it (assigned: owner and due exactly as stated, null when the source does not state them) or you suggest it (proposed: no owner, no due date). Never invent an owner or a deadline. List in sites only the sites the contact is materially about; put sites mentioned in passing or of uncertain relevance in mentionedSites. Never present a reported statement as verified. Leave dates, participants and method null or unknown when the source does not state them, and flag possible safety, deviation, consent or privacy matters for review. A proposal is not a record until the CRA approves it. Approved Contact Logs are shared project knowledge: use findRecords for earlier communications, commitments and open items at a site. They are CRA-approved accounts of what was communicated, not proof of the facts.";
+export const RECORD_CONTEXT = "\nCommunication records: to log a call, meeting, email, message or visit contact, open the note and cite each passage you rely on with citeText (quote it exactly; it returns an ev- reference). Save the record with proposeContactLog. Keep the item types distinct: reported (what someone said; name who), verified (only when checked against a named record you cited), interpretation (a reading, yours or the author's), decision (agreed by the parties), unresolved, action. An open question or problem is an unresolved item even when someone will follow it up: keep the unresolved item and add the follow-up as a separate action whose followsUp is that item's index. Every action says whether the source assigns it (assigned: owner and due exactly as stated, null when the source does not state them) or you suggest it (proposed: no owner, no due date). Never invent an owner or a deadline. List in sites only the sites the contact is materially about; put sites mentioned in passing or of uncertain relevance in mentionedSites. Never present a reported statement as verified. Leave dates, participants and method null or unknown when the source does not state them, and flag possible safety, deviation, consent or privacy matters for review. A proposal is not a record until the CRA approves it. Approved Contact Logs are shared project knowledge: use findRecords for earlier communications, commitments and open items at a site. They are CRA-approved accounts of what was communicated, not proof of the facts. Issues, actions and decisions: propose them with proposeIssue, proposeAction and proposeDecision when a communication or document raises a problem to track, a task someone must do, or a decision the parties made. First search with findRecords (kinds issue, action, decision; open) for an existing record about the same matter: if one exists, propose an UPDATE (updates: its recordId, the whole new content, change: what changed) instead of a new record. Rest every fact on evidence: an ev- reference you cited in this conversation, or rec-<id>:ev-NNNN copied from an approved record found with findRecords (no need to reopen the note). Closing a record (an action done or cancelled, an issue resolved or closed) needs stateEvidence that shows it. An action is assigned only when a source states who took it on; otherwise it is proposed, with no owner and no due date. Never invent owners or deadlines. A decision is what the parties decided, never your own recommendation. Link actions and decisions to their issue (issue: recordId). An unresolved question inside a Contact Log stays there; an issue tracks a problem that needs follow-up across contacts.";
 
 export function recordTools(d: RecordToolDeps): ToolSet {
   const store = () => d.env.MiraOrganization.getByName(d.tenant.orgId);
+  // Issues, actions and decisions: one implementation, three schemas. Bare ev- references are this conversation's citations (resolved
+  // here); rec-<id>:ev-NNNN references are borrowed from approved records and resolved by the store under the user's authorization.
+  const operational = (kind: "issue" | "action" | "decision", schema: typeof ProposeIssue | typeof ProposeAction | typeof ProposeDecision, description: string) => tool({
+    description,
+    inputSchema: schema as typeof ProposeIssue,
+    execute: async (input, options) => {
+      if (!d.admitted(options.abortSignal)) throw new Error("record proposal is not admitted");
+      const { updates, change, ...content } = input as typeof input & { updates?: string | null; change?: string | null };
+      const evidence: RecordEvidence[] = [];
+      for (const reference of recordRefs(kind, content as never).filter((x) => !x.includes(":"))) {
+        const r = evidenceRecord(d.sql, reference);
+        if (!r) return { error: "evidence_reference_unknown", detail: `Not saved. ${reference} is not an evidence reference of this conversation (borrowed ones are written rec-<id>:ev-NNNN).` };
+        if (!r.versionId) return { error: "evidence_not_registered", detail: `Not saved. ${reference} does not cite a registered document version.` };
+        evidence.push({ reference, versionId: r.versionId, sha256: r.sha256, documentName: r.documentName, location: r.location, selection: r.selection as Record<string, unknown>,
+          textSha256: r.textSha256, reader: r.reader });
+      }
+      const saved = await store().proposeRecord(d.tenant.userId, d.tenant.conversationId, { kind, content, evidence, runId: d.runId, updates: updates ?? null, change: change ?? null })
+        .catch(() => ({ ok: false as const, error: "the record could not be saved" }));
+      if (!saved.ok || !("recordId" in saved)) return { error: "not_saved", detail: "error" in saved ? saved.error : "the record could not be saved" };
+      return { recordId: saved.recordId, status: "proposed", ...(updates ? { updates } : {}), sources: saved.sources.map((s) => ({ name: s.name, visibility: s.visibility, site: s.site })),
+        ...(saved.similar.length ? { similarExisting: saved.similar } : {}),
+        note: (updates ? "Update proposed. The CRA approves it as the record's next revision." : "Proposed. The CRA approves, edits or rejects it in this conversation.") +
+          (saved.similar.length ? " Approved open records with similar titles exist (similarExisting): if one is the same matter, tell the user and propose an update of it instead." : "") };
+    }
+  });
   return {
     citeText: tool({
       description: "Cite a passage of a connected text source (a .txt or .md note, message or transcript you opened; path from openDocument such as source-03.txt). Give the exact passage as quote (a sentence or a few lines). Returns the evidence reference (ev-NNNN), its line location and the cited lines. Use it for every statement you put into a record.",
@@ -81,7 +107,7 @@ export function recordTools(d: RecordToolDeps): ToolSet {
       execute: async (content, options) => {
         if (!d.admitted(options.abortSignal)) throw new Error("record proposal is not admitted");
         const evidence: RecordEvidence[] = [];
-        for (const reference of referencesOf(content)) {
+        for (const reference of recordRefs("contact_log", content)) {
           const r = evidenceRecord(d.sql, reference);
           if (!r) return { error: "evidence_reference_unknown", detail: `Not saved. ${reference} is not an evidence reference of this conversation.` };
           if (!r.versionId) return { error: "evidence_not_registered", detail: `Not saved. ${reference} does not cite a registered document version.` };
@@ -97,22 +123,34 @@ export function recordTools(d: RecordToolDeps): ToolSet {
             (personal.length ? " It cites a source only this user can open (a task upload): say so, because other members would not be able to open that evidence." : "") };
       }
     }),
+    proposeIssue: operational("issue", ProposeIssue, "Propose an ISSUE for the CRA to approve: a problem to track across contacts (a possible deviation, safety matter, consent problem, data or pharmacy issue). With updates: <recordId>, propose the new revision of an existing issue (state changes such as resolved need stateEvidence)."),
+    proposeAction: operational("action", ProposeAction, "Propose an ACTION for the CRA to approve: a task someone must do. assigned only when a source states who took it on (owner and due exactly as stated, else null); proposed when it is your suggestion (no owner, no due date). Link it to its issue. With updates: <recordId>, propose the new revision (done or cancelled need stateEvidence and completedDate as stated)."),
+    proposeDecision: operational("decision", ProposeDecision, "Propose a DECISION record for the CRA to approve: what the parties decided, as a source states it (never your own recommendation). Link it to its issue. With updates: <recordId>, propose the new revision (for example superseded)."),
     findRecords: tool({
-      description: "Search the project's APPROVED communication records (Contact Logs from any conversation in this project that the user may read). Filter by sites (site numbers or institution names), contact-date range (YYYY-MM-DD), methods and words (a topic, a person, a commitment). Returns at most 10 records, newest contact first: dates, method, participants, reported statements, decisions, unresolved items and follow-up actions, with their cited sources. Narrow the filters rather than paging through everything.",
+      description: "Search the project's APPROVED records that the user may read, from any conversation: Contact Logs (default), issues, actions and decisions (kinds). Filter by sites (site numbers or institution names), date range (YYYY-MM-DD; contact date, issue awareness date, action due date, decision date), methods (contact logs), states, open (not closed), dueBefore (actions) and words. Returns at most 10 records, newest first, with their content, links and citations as rec-<id>:ev-NNNN references you can cite in proposals. Narrow the filters rather than paging through everything.",
       inputSchema: z.strictObject({ query: z.string().max(200).optional(), sites: z.array(z.string().max(120)).max(20).optional(),
         from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-        methods: z.array(z.enum(CONTACT_METHODS)).max(8).optional() }),
+        methods: z.array(z.enum(CONTACT_METHODS)).max(8).optional(), kinds: z.array(z.enum(RECORD_KINDS)).max(4).optional(),
+        states: z.array(z.string().regex(/^[a-z_]{2,20}$/)).max(8).optional(), open: z.boolean().optional(), dueBefore: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
       execute: async (input, options) => {
         if (!d.admitted(options.abortSignal)) throw new Error("record search is not admitted");
         const r = await store().agentRecords(d.tenant.userId, d.tenant.conversationId, { ...input, limit: 10 }).catch(() => null);
         if (!r || !r.ok || !("records" in r)) return { error: "records_unavailable", detail: "The records could not be searched." };
-        return { records: r.records.map((x) => ({ recordId: x.id, approvedAt: x.decidedAt ? new Date(x.decidedAt).toISOString().slice(0, 10) : null, approvedBy: x.approvedBy,
-          concernsSites: x.sites.map((s) => s.label), ...x.content, evidence: x.evidence.map((e) => ({ reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location })) })),
+        // Every reference is returned qualified (rec-<id>:ev-NNNN), so it can be cited from this conversation without colliding with its own ev- references.
+        const q = (id: string) => (ref: string) => (ref.includes(":") ? ref : `${id}:${ref}`);
+        return { records: r.records.map((x) => ({ recordId: x.id, kind: x.kind, revision: x.revision, approvedAt: x.decidedAt ? new Date(x.decidedAt).toISOString().slice(0, 10) : null, approvedBy: x.approvedBy,
+          concernsSites: x.sites.map((s) => s.label), ...qualifyContent(x.kind, x.content, q(x.id)),
+          ...(x.links ? { links: { issue: x.links.issue, related: x.links.related, sources: x.links.sources } } : {}),
+          evidence: x.evidence.map((e) => ({ reference: q(x.id)(e.reference), documentName: e.documentName, versionId: e.versionId, location: e.location })) })),
           ...("more" in r ? { more: r.more } : {}),
-          note: "CRA-approved accounts of communications. Reported items remain what someone said, not verified facts; contactDate is when it was communicated, occurredDate when the event itself happened. Refer to a record by its contact date and subject. To rely on a source passage, open its versionId and read it; ev- references in records belong to the conversation that cited them and cannot be cited here." };
+          note: "CRA-approved records. Reported facts remain what someone said, not verified facts; contactDate is when it was communicated, occurredDate when the event itself happened. Refer to a record by its date and subject or title. Cite a record's evidence in your proposals with the rec-<id>:ev-NNNN references shown; to quote a passage yourself, open its versionId and use citeText." };
       }
     })
   };
+}
+
+function qualifyContent(kind: string, content: unknown, fn: (ref: string) => string) {
+  try { return mapRefs(kind, content as never, fn) as Record<string, unknown>; } catch { return content as Record<string, unknown>; }
 }
 
 async function sha256(bytes: Uint8Array<ArrayBuffer>) {

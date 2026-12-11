@@ -2,6 +2,7 @@
 // resolved to Mira's own user id; every decision about organization content is made by that organization's store (organization.ts),
 // re-checked on every request (a pinned version or an old conversation never carries access forward). The Studio and operator tokens do
 // not open this API, and this API reaches the case engine only through handleStudio's internal product-case path, after authorization.
+import { OREF, RECORD_KINDS } from "./operational-records";
 import { accessConfig, verifyAccessToken, type AccessIdentity } from "./access";
 import { docxParts } from "./docx-text";
 import { KNOWLEDGE_KINDS, type DocumentMeta, type KnowledgeKind, type KnowledgeMeta } from "./organization";
@@ -181,7 +182,9 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       const status = q.get("status");
       const r = await org.listRecords(userId, projectId, { siteIds: q.getAll("siteId").filter((x) => ID.site.test(x)).slice(0, 100), from: date(q.get("from")), to: date(q.get("to")),
         methods: q.getAll("method").filter((x) => /^[a-z_]{2,20}$/.test(x)).slice(0, 8), by: ID.user.test(q.get("by") ?? "") ? q.get("by")! : undefined,
-        query: (q.get("q") ?? "").slice(0, 200), status: status === "proposed" || status === "rejected" ? status : "approved", cursor, limit: Number(q.get("limit")) || 50 });
+        query: (q.get("q") ?? "").slice(0, 200), status: status === "proposed" || status === "rejected" ? status : "approved", cursor, limit: Number(q.get("limit")) || 50,
+        kinds: q.getAll("kind").filter((x) => (RECORD_KINDS as readonly string[]).includes(x)), states: q.getAll("state").filter((x) => /^[a-z_]{2,20}$/.test(x)).slice(0, 8),
+        open: q.get("open") === "1", dueBefore: date(q.get("dueBefore")) });
       if (!r.ok || !("records" in r)) return out(r as never);
       return json({ records: r.records, next: r.next ? btoa(JSON.stringify(r.next)) : null });
     }
@@ -326,7 +329,8 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
         blinded: x.blinded === true, note: typeof x.note === "string" ? x.note : undefined, acknowledgePrivateSources: x.acknowledgePrivateSources === true });
       return r.ok ? json(r) : json(r, r.status);
     }
-    if (b === "evidence" && p.length === 6 && m === "GET") return recordExcerpt(env, org, userId, a!, c2 ?? "");
+    if (b === "evidence" && p.length === 6 && m === "GET") return recordExcerpt(env, org, userId, a!, decodeURIComponent(c2 ?? ""));
+    if (b === "history" && p.length === 5 && m === "GET") return out(await org.recordHistory(userId, a!));
   }
   return json({ error: "not found" }, 404);
 }
@@ -654,7 +658,7 @@ async function verifiedText(env: Env, v: { key: string; size: number; sha256: st
  * the version (their excerpts are read in the citing conversation).
  */
 async function recordExcerpt(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, userId: string, recordId: string, reference: string) {
-  if (!EVIDENCE_REFERENCE.test(reference)) return json({ error: "not found" }, 404);
+  if (!OREF.test(reference)) return json({ error: "not found" }, 404);
   const r = await org.recordEvidence(userId, recordId, reference);
   if (!r.ok || !("evidence" in r)) return json({ error: "not found" }, 404);
   const e = r.evidence as unknown as RecordEvidence;

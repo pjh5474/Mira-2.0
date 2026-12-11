@@ -39,7 +39,7 @@ export const specialistEnabled = (env: Env) => specialistConfigured(env)
  */
 export const workspaceTools = (originals: boolean, skillDraft = false, production = false, product = false, specialist = false, largeDocuments = false, records = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
   : [...WORKSPACE_TOOLS, ...(product ? ["findDocuments", "openDocument", ...PRODUCT_CONTEXT_TOOLS] : []), ...(originals ? ["readDocument", ...(largeDocuments ? ["extractDocument"] : [])] : []), ...(production ? ["proposeDocument", "getDocumentProduction"] : []),
-    ...(product && originals && specialist ? ["consultProcedure"] : []), ...(product && records ? ["citeText", "proposeContactLog", "findRecords"] : [])];
+    ...(product && originals && specialist ? ["consultProcedure"] : []), ...(product && records ? ["citeText", "proposeContactLog", "findRecords", "proposeIssue", "proposeAction", "proposeDecision"] : [])];
 export const originalsEnabled = (env: Env) => (env as Env & { MIRA_THINK_ORIGINALS_ENABLED?: string }).MIRA_THINK_ORIGINALS_ENABLED === "true";
 export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOriginalReads: ORIGINAL_READS_PER_TURN,
   maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
