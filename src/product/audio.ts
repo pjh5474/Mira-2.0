@@ -135,13 +135,16 @@ export async function processRecording(env: E, org: Org, orgId: string, versionI
   const text = `녹음 "${job.title}"의 전사본으로 연락 기록을 제안해 줘. 연락일: ${job.contactDate ?? "확인되지 않음(원문에 없으면 비워 둬)"}. ${sites} `
     + `프로젝트 기관(번호 기관명): ${job.projectSites.join(", ") || "없음"}. 기관을 확인하려고 다른 기관의 문서를 열거나 인용하지 마(인용한 근거가 기록의 열람 범위를 정해). `
     + "후속 조치가 필요한 내용은 이슈·조치·결정으로 제안해 줘. 먼저 describeRecording으로 이 녹음의 짧은 제목과 관련 기관(핵심·언급 구분)을 기록해 줘.";
-  const started = await startConversation(env, org, orgId, job.userId, job.projectId, `${job.title} 연락 기록`.slice(0, 160), [transcript], text);
+  // The analysis conversation is recorded on the recording BEFORE its turn is submitted (and the turn's request key derives from it), so an
+  // interrupted invocation never starts a second conversation or paid turn on replay: the recording is no longer queued.
+  const started = await startConversation(env, org, orgId, job.userId, job.projectId, `${job.title} 연락 기록`.slice(0, 160), [transcript], text,
+    { beforeAsk: (conversationId) => org.recordingAnalyzing(versionId, conversationId), key: (conversationId) => `rec-${conversationId}` });
   if (!started.ok) { await org.failRecording(versionId, `transcribed; proposals could not be started: ${started.error}`); return; }
-  await org.recordingAnalyzing(versionId, started.conversationId);
 }
 
 /** A conversation with the given sources and a first request, exactly as the product route creates one (ledger, sources, ask). */
-export async function startConversation(env: Env, org: Org, orgId: string, userId: string, projectId: string, title: string, versionIds: string[], text: string) {
+export async function startConversation(env: Env, org: Org, orgId: string, userId: string, projectId: string, title: string, versionIds: string[], text: string,
+  opts: { beforeAsk?: (conversationId: string) => Promise<unknown>; key?: (conversationId: string) => string } = {}) {
   const caseId = `case-${crypto.randomUUID()}`;
   const r = await org.createConversation(userId, projectId, title, versionIds, caseId);
   if (!r.ok) return { ok: false as const, error: (r as unknown as { error: string }).error };
@@ -157,9 +160,10 @@ export async function startConversation(env: Env, org: Org, orgId: string, userI
     await org.deleteConversation(userId, c.conversationId);
     return { ok: false as const, error: `the conversation could not be prepared (${(e as Error).message})` };
   }
+  if (opts.beforeAsk) await opts.beforeAsk(c.conversationId);
   const target = new URL(`/api/studio/cases/${caseId}/ask`, "https://mira.internal");
   const res = await handleStudio(new Request(target, { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text, key: `rec-${crypto.randomUUID()}`.slice(0, 80), task: "workspace" }) }), env, target, { productCase: caseId });
+    body: JSON.stringify({ text, key: (opts.key?.(c.conversationId) ?? `rec-${crypto.randomUUID()}`).slice(0, 80), task: "workspace" }) }), env, target, { productCase: caseId });
   await org.touchConversation(c.conversationId);
   if (!res.ok) return { ok: false as const, error: `the request was not accepted (${res.status})`, conversationId: c.conversationId };
   return { ok: true as const, conversationId: c.conversationId };

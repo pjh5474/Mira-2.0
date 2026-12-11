@@ -3242,6 +3242,9 @@ await test("Recordings through Communications and conversations (ADR-86): queued
     const put = (as, qs, bytes) => call("PUT", app(`orgs/${orgA}/projects/${P1}/recordings?${new URLSearchParams(qs)}`), { as, raw: bytes });
     const list = async (as, qs = "") => (await call("GET", app(`orgs/${orgA}/projects/${P1}/recordings${qs}`), { as })).data.recordings ?? [];
     const asks = think.asks.length;
+    // Codex F7 (pilot.4): the analysis conversation is recorded on the recording before its turn is submitted (no duplicate on replay).
+    let atAsk = null;
+    think.onAsk = async () => { atAsk = store.ctx.storage.sql.exec("SELECT status, conversation_id FROM recordings WHERE status != 'failed' ORDER BY updated_at DESC LIMIT 1").toArray()[0]; };
     const up = await put(U.craA, [["name", "call-1210.wav"], ["siteMode", "auto"], ["contactDate", "2026-12-10"]], new Uint8Array([1, 2, 3, 4, 5]));
     assert.equal(up.status, 201, JSON.stringify(up.data)); assert.equal(up.data.status, "queued");
     const vid = up.data.versionId;
@@ -3252,6 +3255,8 @@ await test("Recordings through Communications and conversations (ADR-86): queued
     assert.equal(calls.length, 1);
     [r] = await list(U.craA);
     assert.equal(r.status, "analyzing"); assert.ok(r.transcript?.versionId); assert.ok(r.conversationId);
+    think.onAsk = null;
+    assert.deepEqual(atAsk, { status: "analyzing", conversation_id: r.conversationId }, "persisted before the turn was submitted");
     const ask = think.asks.slice(asks).at(-1);
     assert.match(ask.text, /describeRecording/); assert.match(ask.text, /2026-12-10/); assert.match(ask.text, /핵심 기관과 언급만 된 기관/);
     assert.match(ask.text, /프로젝트 기관\(번호 기관명\): 01 Synthetic Hospital One, 02/, ask.text);
@@ -3292,6 +3297,26 @@ await test("Recordings through Communications and conversations (ADR-86): queued
     assert.equal(ar.status, "transcribed"); assert.equal(ar.originConversationId, conv); assert.equal(ar.access, "private");
     const cv = (await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA })).data;
     assert.ok(cv.sources.some((s) => s.versionId === ar.transcript.versionId), "the transcript is connected to its conversation");
+    // Codex F7: a transcription still running when the alarm finds no queued work gets a later check at its expiry; once lost, it fails
+    // and its reservation is flagged uncertain (a retry is not a silent second paid run).
+    {
+      const st = await put(U.craA, [["name", "stuck.wav"], ["siteMode", "study"], ["analyze", "false"]], new Uint8Array([7, 7, 7]));
+      const at = Date.now() - 5 * 60_000;
+      store.ctx.storage.sql.exec("UPDATE recordings SET status = 'transcribing', updated_at = ? WHERE version_id = ?", at, st.data.versionId);
+      const X = env.CaseLedger.getByName("experiment-pilot-2026-12");
+      assert.ok((await X.reserve({ runId: "stt-lost", role: "utility", label: `transcription:${st.data.versionId}`, fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31 })).ok);
+      store.ctx.storage.alarms.length = 0;
+      await store.alarm();
+      assert.equal(store.ctx.storage.alarms.at(-1), at + 20 * 60_000 + 1000, "a check is scheduled at the expiry");
+      store.ctx.storage.sql.exec("UPDATE recordings SET updated_at = ? WHERE version_id = ?", Date.now() - 21 * 60_000, st.data.versionId);
+      await store.alarm();
+      const lost = (await list(U.craA)).find((x) => x.versionId === st.data.versionId);
+      assert.equal(lost.status, "failed"); assert.match(lost.error, /unknown until reconciled/);
+      const run = (await X.view()).runs.find((x) => x.runId === "stt-lost");
+      assert.ok(run.uncertain && !run.settled, JSON.stringify(run));
+      await X.settle("stt-lost", { costUsd: null, started: true, outcome: "failed", uncertain: true });
+      assert.equal((await X.reconcile({ runId: "stt-lost", costUsd: 0, reason: "test: synthetic lost run", evidence: "synthetic fixture, no provider call", runActive: false })).ok, true);
+    }
     // Failure and retry.
     env.AI = { run: async () => { calls.push({}); throw new Error("provider down"); } };
     const bad = await put(U.craA, [["name", "x.wav"], ["siteMode", "study"], ["analyze", "false"]], new Uint8Array([4, 4, 4]));

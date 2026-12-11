@@ -219,6 +219,9 @@ export type EnrichResult = { kind: "note" | "qa"; id: string; revision: number; 
   infoType?: string | null; sites?: string[]; meta?: unknown };
 type RecordSource = { versionId: string; recordId?: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
 
+/** A transcription still marked running after this long belonged to a lost invocation. */
+const STALE_TRANSCRIPTION_MS = 20 * 60_000;
+
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
 
@@ -889,7 +892,7 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#ensureRecording(actor, versionId, "uploaded");
     const r = this.#one("SELECT status, transcript_version_id, updated_at FROM recordings WHERE version_id = ?", versionId)!;
     if (r.transcript_version_id) return fail(409, "this recording is already transcribed");
-    if (r.status === "transcribing" && Number(r.updated_at) > Date.now() - 20 * 60_000) return fail(409, "this recording is being transcribed");
+    if (r.status === "transcribing" && Number(r.updated_at) > Date.now() - STALE_TRANSCRIPTION_MS) return fail(409, "this recording is being transcribed");
     this.#sql("UPDATE recordings SET status = 'transcribing', attempts = attempts + 1, error = NULL, updated_at = ? WHERE version_id = ?", Date.now(), versionId);
     return { ok: true as const };
   }
@@ -938,8 +941,19 @@ export class OrganizationStore extends DurableObject<Env> {
     const { processRecording } = await import("./audio");
     const org = await this.info();
     if (!org) return;
-    // A transcription left running past 20 minutes (a lost invocation) is failed so it can be retried; its booked cost stays.
-    this.#sql("UPDATE recordings SET status = 'failed', error = 'processing was interrupted; retry', updated_at = ? WHERE status = 'transcribing' AND updated_at < ?", Date.now(), Date.now() - 20 * 60_000);
+    // A transcription left running past 20 minutes (a lost invocation) is failed. The provider may have processed (and billed) it: its
+    // ledger reservation is flagged uncertain, so a retry is refused until an operator reconciles it (never a silent second paid run).
+    const lost = this.#sql<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'transcribing' AND updated_at < ?", Date.now() - STALE_TRANSCRIPTION_MS);
+    if (lost.length) {
+      this.#sql("UPDATE recordings SET status = 'failed', error = 'processing was interrupted; its cost is unknown until reconciled', updated_at = ? WHERE status = 'transcribing' AND updated_at < ?",
+        Date.now(), Date.now() - STALE_TRANSCRIPTION_MS);
+      const xid = (this.env as { MIRA_THINK_EXPERIMENT_ID?: string }).MIRA_THINK_EXPERIMENT_ID;
+      if (xid) {
+        const X = this.env.CaseLedger.getByName(`experiment-${xid}`);
+        const open = ((await X.view().catch(() => null))?.runs ?? []).filter((r) => !r.settled);
+        for (const l of lost) for (const r of open.filter((r) => r.label === `transcription:${l.version_id}`)) await X.markUncertain(r.runId, "transcription interrupted (lost invocation)");
+      }
+    }
     // Organizational enrichment of notes and Q&A (lightweight models; never blocks or changes access). Failures leave neutral metadata.
     const pending = await this.pendingEnrichment();
     if (pending.length) {
@@ -949,7 +963,15 @@ export class OrganizationStore extends DurableObject<Env> {
     }
     for (let i = 0; i < 5; i++) {
       const next = this.#one<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'queued' ORDER BY updated_at LIMIT 1");
-      if (!next) { if ((await this.pendingEnrichment(1)).length) await this.ctx.storage.setAlarm(Date.now() + 1000); return; }
+      if (!next) {
+        if ((await this.pendingEnrichment(1)).length) await this.ctx.storage.setAlarm(Date.now() + 1000);
+        else {
+          // A transcription still running (or lost) is checked again when it would expire, so it can never stay 'transcribing' unseen.
+          const t = this.#one<{ at: number }>("SELECT MIN(updated_at) AS at FROM recordings WHERE status = 'transcribing'");
+          if (t?.at) await this.ctx.storage.setAlarm(Number(t.at) + STALE_TRANSCRIPTION_MS + 1000);
+        }
+        return;
+      }
       try { await processRecording(this.env, this as never, String(org.id), next.version_id); }
       catch (e) { await this.failRecording(next.version_id, `processing failed: ${String((e as Error).message)}`); }
     }
