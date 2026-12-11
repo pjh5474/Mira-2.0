@@ -27,7 +27,8 @@ export type RecordBrief = { id: string; kind: string; title: string; status: str
 type RecordBase = {
   id: string; status: "proposed" | "approved" | "rejected" | "applied"; projectId: string; scope: "project" | "site" | null; siteId: string | null; site: string | null;
   blinded: boolean; sites: { id: string; label: string | null }[]; edited: boolean; conversationId?: string; proposedBy: string | null; state: string | null; revision: number;
-  evidence: { reference: string; documentName: string; versionId: string; location: string; available: boolean; record?: string | null }[];
+  evidence: { reference: string; documentName: string; versionId: string; location: string; available: boolean; record?: string | null;
+    audio?: { versionId: string; start: number; end: number; title: string | null } }[];
   sources: (RecordSource & { recordId?: string })[]; proposedAt: number; decidedAt: number | null; decisionNote: string | null; approvedBy: string | null;
   suggestedScope?: { scope: "project" } | { scope: "site"; siteId: string } | null; suggestedSites?: { selected: string[]; candidates: string[] };
   links?: { issue: RecordBrief | null; related: RecordBrief[]; sources: RecordBrief[]; items?: { item: number; records: RecordBrief[] }[]; openLinked?: number } | null;

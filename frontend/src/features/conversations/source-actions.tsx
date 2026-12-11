@@ -9,7 +9,8 @@ import { api, orgPath, uploadFile } from "@/lib/api";
 import type { ConversationSource, ConversationView } from "@/lib/contracts";
 import { useOrg } from "@/app/org";
 import { orgKey } from "@/app/query-client";
-import { ErrorMessage } from "@/components/status";
+import { ErrorMessage, Notice } from "@/components/status";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { StartingDocuments } from "./attachments";
 
@@ -60,8 +61,10 @@ export function SourceActions({ v }: { v: ConversationView }) {
   const file = useRef<HTMLInputElement>(null);
   const taskFile = useRef<HTMLInputElement>(null);
   const [taskKind, setTaskKind] = useState<"source" | "template">("source");
+  const [recTitle, setRecTitle] = useState("");
   const taskUpload = useMutation({
-    mutationFn: (f: File) => uploadFile(orgPath(orgId, `conversations/${enc(cid)}/uploads`), f, { kind: taskKind }),
+    mutationFn: (f: File) => uploadFile<{ status?: string }>(orgPath(orgId, `conversations/${enc(cid)}/uploads`), f, { kind: taskKind, ...(recTitle.trim() ? { title: recTitle.trim() } : {}) }),
+    onSuccess: (r) => { if (r.status) setRecTitle(""); },
     onSettled: () => qc.invalidateQueries({ queryKey: orgKey(orgId, "conversation", cid) })
   });
   const [pick, setPick] = useState("");
@@ -81,14 +84,16 @@ export function SourceActions({ v }: { v: ConversationView }) {
       <input ref={file} type="file" accept=".docx,.pdf,.md,.txt" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
       <Button size="sm" variant="ghost" disabled={register.isPending || work.isPending} onClick={() => file.current?.click()}><Upload />기존 문서 업로드해서 검토</Button>
       <p className="text-xs text-muted-foreground">업로드한 문서는 이 대화에만 연결되고(프로젝트 문서로 등록되지 않음), 검토·수정은 그 사본(v1)에서 시작합니다. 원본은 바뀌지 않습니다.</p>
-      <input ref={taskFile} type="file" accept=".docx,.pdf,.md,.txt,.xlsx" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) taskUpload.mutate(f); e.target.value = ""; }} />
+      <input ref={taskFile} type="file" accept=".docx,.pdf,.md,.txt,.xlsx,.mp3,.m4a,.wav,.ogg,.webm,.flac" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) taskUpload.mutate(f); e.target.value = ""; }} />
       <div className="flex items-center gap-1.5">
         <select aria-label="이 대화 전용 파일의 종류" className="rounded-md border bg-background px-1.5 py-1 text-xs" value={taskKind} onChange={(e) => setTaskKind(e.target.value as "source" | "template")}>
           <option value="source">자료</option><option value="template">양식</option>
         </select>
         <Button size="sm" variant="ghost" disabled={taskUpload.isPending} onClick={() => taskFile.current?.click()}><Upload />이 대화에서만 쓸 파일 추가</Button>
       </div>
-      <p className="text-xs text-muted-foreground">이 대화 전용 파일은 프로젝트 문서나 회사 지식에 등록되지 않고 검색 색인에도 들어가지 않습니다.</p>
+      <Input value={recTitle} onChange={(e) => setRecTitle(e.target.value)} maxLength={120} placeholder="녹음 제목 (녹음을 올릴 때, 선택)" aria-label="녹음 제목" className="h-7 text-xs" />
+      <p className="text-xs text-muted-foreground">이 대화 전용 파일은 프로젝트 문서나 회사 지식에 등록되지 않고 검색 색인에도 들어가지 않습니다. 녹음은 나만 볼 수 있는 녹음으로 저장되어 자동 전사된 뒤 전사본이 이 대화에 연결됩니다(커뮤니케이션 › 녹음에서 진행 상태 확인, 공유는 직접 확정).</p>
+      {taskUpload.data && (taskUpload.data as { status?: string }).status ? <Notice tone="info">녹음을 올렸습니다. 전사가 끝나면 전사본이 이 대화에 연결됩니다. 그 뒤 "이 녹음으로 연락 기록을 만들어 줘"처럼 요청하세요.</Notice> : null}
       {connect.error ?? work.error ?? register.error ?? taskUpload.error ? <ErrorMessage error={connect.error ?? work.error ?? register.error ?? taskUpload.error} /> : null}
     </div>
   );

@@ -21,7 +21,7 @@ function sqlStorage() {
   const db = new DatabaseSync(":memory:");
   let depth = 0;
   const sql = { exec(q, ...args) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...args).map((r) => ({ ...r })) : (st.run(...args), []); return { toArray: () => rows }; } };
-  return { sql, transactionSync(fn) { const sp = `sp${depth++}`; db.exec(`SAVEPOINT ${sp}`); try { const r = fn(); db.exec(`RELEASE ${sp}`); return r; } catch (e) { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); throw e; } finally { depth--; } } };
+  return { sql, alarms: [], async setAlarm(t) { this.alarms.push(t); }, transactionSync(fn) { const sp = `sp${depth++}`; db.exec(`SAVEPOINT ${sp}`); try { const r = fn(); db.exec(`RELEASE ${sp}`); return r; } catch (e) { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); throw e; } finally { depth--; } } };
 }
 function kvStorage() {
   const m = new Map();
@@ -1200,10 +1200,10 @@ async function ownershipScenario() {
   const raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
   const before = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const contents = raw("SELECT id, content FROM records ORDER BY id");
-  raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
+  raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: store.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 12);
+  assert.equal(await reopened.storedSchema(), 13);
   const after = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const key = (r) => `${r.record_id}|${r.date_kind}|${r.date}`;
   assert.deepEqual(after.map(key), before.map(key), "the backfill rebuilds the same date index from the approved records");
@@ -1524,10 +1524,10 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
     ["conversation_sources", "origin"], ["conversation_sources", "added_at"], ["versions", "parent_version_id"], ["documents", "final_version_id"],
     ["conversation_sources", "excluded"], ["conversation_sources", "required"], ["conversation_sources", "task_role"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
-  raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
+  raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 12);
+  assert.equal(await reopened.storedSchema(), 13);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -1586,7 +1586,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 12);
+  assert.equal(inv.data.persistedSchema.organizationStore, 13);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -2223,12 +2223,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 12 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 13 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(12)), []);
+  assert.deepEqual(targetCompatibility(here, inv(13)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(13)).some((i) => /schema 13/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(14)).some((i) => /schema 14/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
@@ -3207,6 +3207,76 @@ await test("My Actions: my linked open records across projects (overdue first), 
   const b = await mw(U.craB);
   assert.ok(![...b.mine, ...b.unlinked, ...b.proposals].some((r) => [...ids, pending.recordId].includes(r.id)), "another site's CRA sees none of them");
   await store.decideRecord(id.craA, pending.recordId, { action: "reject" });
+});
+
+await test("Recordings through Communications and conversations (ADR-86): queued, transcribed once in the background, proposals prepared in a conversation, suggested sites and AI titles never override the user, private until access is confirmed, no duplicate paid runs", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const calls = [];
+  const stt = { result: { language: "Korean", duration: 30, words: [{ text: "MV1", start: 0.1, end: 0.4, speaker: 0 }, { text: "일정", start: 0.5, end: 0.9, speaker: 0 }, { text: "확인했습니다.", start: 1.0, end: 1.6, speaker: 1 }] } };
+  const saved = { ...env };
+  Object.assign(env, { MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", MIRA_PAID_EXECUTION: "true", MIRA_THINK_EXPERIMENT_ID: "pilot-2026-12", MIRA_THINK_EXPERIMENT_CAP_USD: "15", AI_GATEWAY_ID: "g",
+    AI: { run: async (model, input) => { calls.push({ model, input }); return stt; } } });
+  try {
+    const put = (as, qs, bytes) => call("PUT", app(`orgs/${orgA}/projects/${P1}/recordings?${new URLSearchParams(qs)}`), { as, raw: bytes });
+    const list = async (as, qs = "") => (await call("GET", app(`orgs/${orgA}/projects/${P1}/recordings${qs}`), { as })).data.recordings ?? [];
+    const asks = think.asks.length;
+    const up = await put(U.craA, [["name", "call-1210.wav"], ["siteMode", "auto"], ["contactDate", "2026-12-10"]], new Uint8Array([1, 2, 3, 4, 5]));
+    assert.equal(up.status, 201, JSON.stringify(up.data)); assert.equal(up.data.status, "queued");
+    const vid = up.data.versionId;
+    let [r] = await list(U.craA);
+    assert.equal(r.versionId, vid); assert.equal(r.access, "private"); assert.equal(r.siteMode, "auto"); assert.equal(r.title, "call-1210"); assert.equal(r.titleSource, "file");
+    assert.ok(!(await list(U.craA2)).some((x) => x.versionId === vid), "a private recording is the uploader's only");
+    await store.alarm();
+    assert.equal(calls.length, 1);
+    [r] = await list(U.craA);
+    assert.equal(r.status, "analyzing"); assert.ok(r.transcript?.versionId); assert.ok(r.conversationId);
+    const ask = think.asks.slice(asks).at(-1);
+    assert.match(ask.text, /describeRecording/); assert.match(ask.text, /2026-12-10/); assert.match(ask.text, /핵심 기관과 언급만 된 기관/);
+    // Think's description: a title (the user gave none) and suggested sites; suggestions only.
+    const dsc = await store.describeRecording(id.craA, r.conversationId, { title: "Site 01 MV1 일정 통화", sites: ["site 01"], mentionedSites: ["site 02"] });
+    assert.equal(dsc.titleApplied, true);
+    [r] = await list(U.craA);
+    assert.equal(r.title, "Site 01 MV1 일정 통화"); assert.equal(r.titleSource, "ai"); assert.deepEqual(r.suggested.selected, [sA]); assert.deepEqual(r.suggested.candidates, [sB]);
+    assert.deepEqual(r.sites, [], "suggestions are not confirmed sites");
+    // The user's title and sites; a later suggestion never overwrites the user's title. No model call.
+    assert.equal((await call("POST", app(`orgs/${orgA}/recordings/${vid}`), { as: U.craA, body: { title: "한빛 MV1 일정 확인 통화", siteMode: "sites", siteIds: [sA] } })).status, 200);
+    assert.equal((await store.describeRecording(id.craA, r.conversationId, { title: "다른 제목", sites: [], mentionedSites: [] })).titleApplied, false);
+    [r] = await list(U.craA, `?q=${encodeURIComponent("한빛 mv1")}`);
+    assert.equal(r.title, "한빛 MV1 일정 확인 통화"); assert.equal(r.titleSource, "user"); assert.deepEqual(r.sites.map((s) => s.id), [sA]);
+    assert.equal(calls.length, 1);
+    // Access: confirmed to site 01; then site 01's other CRA sees it (and its transcript), site 02 does not.
+    assert.equal((await call("POST", app(`orgs/${orgA}/recordings/${vid}/access`), { as: U.craA2, body: { scope: "site", siteId: sA } })).status, 404, "only the uploader");
+    assert.equal((await call("POST", app(`orgs/${orgA}/recordings/${vid}/access`), { as: U.craA, body: { scope: "site", siteId: sA } })).status, 200);
+    assert.ok((await list(U.craA2, `?site=${sA}`)).some((x) => x.versionId === vid));
+    assert.equal((await call("GET", app(`orgs/${orgA}/versions/${r.transcript.versionId}/transcript`), { as: U.craA2 })).data.recording.title, "한빛 MV1 일정 확인 통화");
+    assert.ok(!(await list(U.craB)).some((x) => x.versionId === vid));
+    // No second paid transcription: the Documents action refuses, the same bytes are a duplicate, new proposals reuse the transcript.
+    assert.equal((await call("POST", app(`orgs/${orgA}/versions/${vid}/transcribe`), { as: U.craA, body: {} })).status, 409);
+    const dup = await put(U.craA, [["name", "again.wav"], ["access", "site"], ["accessSite", sA], ["site", sA]], new Uint8Array([1, 2, 3, 4, 5]));
+    assert.equal(dup.data.status, "duplicate"); assert.equal(dup.data.duplicateOf, vid);
+    assert.equal((await call("POST", app(`orgs/${orgA}/recordings/${vid}/retry`), { as: U.craA, body: { mode: "analyze" } })).status, 200);
+    await store.alarm();
+    assert.equal(calls.length, 1, "proposals again from the existing transcript");
+    const [again] = (await list(U.craA)).filter((x) => x.versionId === vid);
+    assert.equal(again.status, "analyzing"); assert.notEqual(again.conversationId, r.conversationId);
+    // A conversation attachment: a private recording of that conversation; its transcript joins the conversation; listed in Communications.
+    const conv = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "att", versionIds: [] } })).data.conversationId;
+    const att = await call("PUT", app(`orgs/${orgA}/conversations/${conv}/uploads?${new URLSearchParams({ name: "memo.m4a", kind: "source" })}`), { as: U.craA, raw: new Uint8Array([9, 8, 7]) });
+    assert.equal(att.status, 201, JSON.stringify(att.data)); assert.equal(att.data.status, "queued");
+    await store.alarm();
+    assert.equal(calls.length, 2);
+    const ar = (await list(U.craA)).find((x) => x.versionId === att.data.versionId);
+    assert.equal(ar.status, "transcribed"); assert.equal(ar.originConversationId, conv); assert.equal(ar.access, "private");
+    const cv = (await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA })).data;
+    assert.ok(cv.sources.some((s) => s.versionId === ar.transcript.versionId), "the transcript is connected to its conversation");
+    // Failure and retry.
+    env.AI = { run: async () => { calls.push({}); throw new Error("provider down"); } };
+    const bad = await put(U.craA, [["name", "x.wav"], ["siteMode", "study"], ["analyze", "false"]], new Uint8Array([4, 4, 4]));
+    await store.alarm();
+    const br = (await list(U.craA)).find((x) => x.versionId === bad.data.versionId);
+    assert.equal(br.status, "failed"); assert.match(br.error, /unknown until reconciled/);
+    assert.equal((await call("POST", app(`orgs/${orgA}/recordings/${bad.data.versionId}/retry`), { as: U.craA, body: {} })).status, 200);
+  } finally { for (const k of Object.keys(env)) if (!(k in saved)) delete env[k]; Object.assign(env, saved); }
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

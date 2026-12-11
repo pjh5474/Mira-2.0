@@ -9,6 +9,17 @@
 - Citations use `citeText` unchanged; on a transcript the reader is `mira-transcript-lines-v1`, the location gives the time span and speaker labels, and the selection keeps the audio version and span, so the record and the reply citation can play the recording at the cited place.
 - Real recordings still need recording, processing and retention authorization; xAI processing through Cloudflare Unified Billing was used for synthetic audio only.
 
+**Direct Communications workflow (owner, 2026-12-11; schema 13).** Audio is a shared Mira capability, chat-first but not chat-only. One `recordings` row per audio version holds the display title (separate from the file name and the immutable recording; user titles are never replaced by Mira's), the stated contact date, the relevant sites (association, never access), Mira's suggested sites (material vs mentioned) and the processing state.
+- Entry points: Communications › 녹음 (project, or a site's view with `?site=`), a conversation attachment (always the uploader's private recording; its transcript joins that conversation), and the Documents action. All use one transcription path.
+- Access is chosen separately: one site, project-wide, or private to the uploader until confirmed (the default when Mira is to find the sites). Confirming widens the recording and its transcripts together, by the uploader only.
+- The organization store's alarm processes queued recordings: one paid transcription per recording (a claim refuses a second; identical bytes are marked duplicate; a run lost for 20 minutes fails and can be retried), then, when asked, a conversation whose Think turn proposes the Contact Log and related records and calls `describeRecording` (title and suggested sites). Re-preparing proposals reuses the transcript. Nothing is approved automatically.
+
+## Future extensions (recorded 2026-12-11)
+
+Not implemented; they reuse the recording, transcription and accounting path above. Audio submitted as **source evidence** (a recorded call or meeting: third-party speech, transcribed, cited, never obeyed) is distinct from audio submitted as **a user's instruction**; recorded speech is never treated as an instruction to Mira.
+1. **Meeting Minutes.** From an uploaded recording or a future Teams transcript: attendees, agenda, discussion, decisions, action items, open questions, with timestamp evidence; drafted, reviewed and revised in the Document Workspace with company templates; approved actions and decisions linked to project records.
+2. **Voice Instructions.** Push-to-talk in the Conversation UI: the user's own spoken request is transcribed and sent to Think as typed text would be, with the same authorization, execution and approval requirements. No separate Voice Agent.
+
 **Research.** [Audio intelligence feasibility report](../research/mira-audio-intelligence-feasibility.md) (2026-12-10), with the review in [§ Review of the research report](#review-of-the-research-report) below.
 
 ## Decision

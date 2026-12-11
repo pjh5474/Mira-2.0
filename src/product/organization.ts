@@ -14,7 +14,7 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -138,6 +138,16 @@ const MIGRATIONS: string[][] = [[
   "INSERT OR IGNORE INTO record_dates (record_id, date_kind, date) SELECT id, 'revised', substr(trim(json_extract(content, '$.revisedPlannedDate')), 1, 10) FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'milestone' AND trim(json_extract(content, '$.revisedPlannedDate')) GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'",
   "INSERT OR IGNORE INTO record_dates (record_id, date_kind, date) SELECT id, 'actual', substr(trim(json_extract(content, '$.actualDate')), 1, 10) FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'milestone' AND trim(json_extract(content, '$.actualDate')) GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'",
   "INSERT OR IGNORE INTO record_dates (record_id, date_kind, date) SELECT id, 'due', v FROM (SELECT id, COALESCE(substr(trim(json_extract(content, '$.dueDate')), 1, 10), CASE WHEN trim(json_extract(content, '$.due')) GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' THEN trim(json_extract(content, '$.due')) END) AS v FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'action') WHERE v GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'"
+], [
+  // v13 (additive, recordings: ADR-86 direct Communications workflow). One row per registered audio version: the display title (separate
+  // from the file name and the immutable recording), the stated contact date, the relevant sites the user chose (site association, not
+  // access) and Mira's suggestions, the processing state (queued, transcribing, transcribed, analyzing, failed, duplicate; 'uploaded' =
+  // registered without automatic processing), and links to its transcript and to the conversation that prepares its proposals. The
+  // backfill registers existing project and site recordings (and their transcripts) without changing them.
+  "CREATE TABLE recordings (version_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, title TEXT NOT NULL, title_source TEXT NOT NULL, contact_date TEXT, site_mode TEXT NOT NULL, site_ids TEXT NOT NULL DEFAULT '[]', suggested TEXT, analyze INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, transcript_version_id TEXT, conversation_id TEXT, origin_conversation_id TEXT, options TEXT, duplicate_of TEXT, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+  "CREATE INDEX recordings_project ON recordings(project_id, created_at)",
+  "CREATE INDEX recordings_status ON recordings(status, updated_at)",
+  "INSERT OR IGNORE INTO recordings (version_id, project_id, title, title_source, site_mode, site_ids, status, transcript_version_id, created_by, created_at, updated_at) SELECT a.id, d.project_id, d.title, 'user', CASE WHEN d.scope = 'site' THEN 'sites' ELSE 'study' END, CASE WHEN d.scope = 'site' THEN json_array(d.site_id) ELSE '[]' END, CASE WHEN EXISTS (SELECT 1 FROM versions t WHERE json_extract(t.meta, '$.transcript.audio.versionId') = a.id) THEN 'transcribed' ELSE 'uploaded' END, (SELECT t.id FROM versions t WHERE json_extract(t.meta, '$.transcript.audio.versionId') = a.id ORDER BY t.seq DESC LIMIT 1), a.created_by, a.created_at, a.created_at FROM versions a JOIN documents d ON d.id = a.document_id WHERE d.scope IN ('project', 'site') AND (lower(a.name) LIKE '%.mp3' OR lower(a.name) LIKE '%.m4a' OR lower(a.name) LIKE '%.wav' OR lower(a.name) LIKE '%.ogg' OR lower(a.name) LIKE '%.webm' OR lower(a.name) LIKE '%.flac')"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -609,12 +619,19 @@ export class OrganizationStore extends DurableObject<Env> {
   async audioForTranscription(actor: string, versionId: string) {
     const r = this.#canRead(actor, versionId);
     if (!r || !AUDIO_NAME.test(String(r.version.name))) return NOT_FOUND;
-    if (r.doc.scope !== "project" && r.doc.scope !== "site") return fail(400, "only project or site audio documents can be transcribed");
     const projectId = String(r.doc.project_id);
-    const meta: DocumentMeta = { title: String(r.doc.title), kind: "source", scope: r.doc.scope as "project" | "site", siteId: (r.doc.site_id as string | null) ?? null, blinded: !!r.doc.blinded };
-    const allowed = await this.canRegister(actor, projectId, meta);
-    if (!allowed.ok) return allowed;
-    return { ok: true as const, projectId, meta, name: String(r.version.name), sha256: String(r.version.sha256), size: Number(r.version.size), key: String(r.version.r2_key) };
+    const scope = String(r.doc.scope);
+    if (scope !== "project" && scope !== "site" && !(scope === "user" && r.doc.owner_user_id === actor && r.doc.kind === "source")) return fail(400, "only project, site or your own private recordings can be transcribed");
+    const meta = { title: String(r.doc.title), kind: "source" as const, scope: scope as "project" | "site" | "user", siteId: (r.doc.site_id as string | null) ?? null, blinded: !!r.doc.blinded };
+    if (scope === "user") {
+      const a = this.#requireProject(actor, projectId, "doc.register");
+      if (!a) return NOT_FOUND;
+      if (a === "denied") return DENIED;
+    } else {
+      const allowed = await this.canRegister(actor, projectId, meta as DocumentMeta);
+      if (!allowed.ok) return allowed;
+    }
+    return { ok: true as const, projectId, meta, documentId: String(r.doc.id), name: String(r.version.name), sha256: String(r.version.sha256), size: Number(r.version.size), key: String(r.version.r2_key) };
   }
   /** Registers a transcript as a new source document derived from the audio version (same scope, site and blinding). */
   async registerTranscript(actor: string, audioVersionId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, transcript: Record<string, unknown>) {
@@ -622,13 +639,16 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!a.ok) return a;
     const org = await this.info();
     if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}` || !TRANSCRIPT_NAME.test(v.name)) return fail(400, "storage key does not match the registry identity");
+    if (this.#one("SELECT transcript_version_id FROM recordings WHERE version_id = ? AND transcript_version_id IS NOT NULL", audioVersionId)) return fail(409, "this recording is already transcribed");
     const title = `${a.meta.title} (전사)`.slice(0, 200), now = Date.now();
     this.ctx.storage.transactionSync(() => {
-      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, NULL, 'project', 'source', ?, ?, ?, ?)",
-        documentId, a.projectId, a.meta.scope, a.meta.siteId ?? null, title, a.meta.blinded ? 1 : 0, actor, now);
+      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, ?, 'project', 'source', ?, ?, ?, ?)",
+        documentId, a.projectId, a.meta.scope, a.meta.siteId ?? null, a.meta.scope === "user" ? actor : null, title, a.meta.blinded ? 1 : 0, actor, now);
       this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)",
         versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now, JSON.stringify([audioVersionId]),
         JSON.stringify({ transcript: { ...transcript, audio: { versionId: audioVersionId, name: a.name, sha256: a.sha256 }, reviewed: false } }));
+      this.#ensureRecording(actor, audioVersionId, "uploaded");
+      this.#sql("UPDATE recordings SET transcript_version_id = ?, status = CASE WHEN status = 'transcribing' THEN 'transcribed' ELSE status END, error = NULL, updated_at = ? WHERE version_id = ?", versionId, now, audioVersionId);
     });
     this.#audit(actor, "transcript.created", a.projectId, documentId, { versionId, audioVersionId, audioSha256: a.sha256, sha256: v.sha256, model: transcript.model });
     return { ok: true as const, documentId, versionId, title };
@@ -644,7 +664,8 @@ export class OrganizationStore extends DurableObject<Env> {
       .map((h) => ({ versionId: h.id, seq: h.seq, at: h.created_at, by: this.#one<{ name: string }>("SELECT name FROM members WHERE user_id = ?", h.created_by)?.name ?? null, note: h.change_note }));
     return { ok: true as const, documentId: String(r.doc.id), projectId: String(r.doc.project_id), title: String(r.doc.title), versionId, seq: Number(r.version.seq), latest: latest.id === versionId,
       name: String(r.version.name), sha256: String(r.version.sha256), size: Number(r.version.size), key: String(r.version.r2_key),
-      audioReadable: !!this.#canRead(actor, meta.audio.versionId), transcript: meta, history };
+      audioReadable: !!this.#canRead(actor, meta.audio.versionId), transcript: meta, history,
+      recording: this.#recordingBrief(String(meta.audio.versionId)) };
   }
   /** A CRA correction: a new version of the transcript document (the previous versions and the audio stay as registered). */
   async addTranscriptVersion(actor: string, baseVersionId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, note: string) {
@@ -664,8 +685,228 @@ export class OrganizationStore extends DurableObject<Env> {
       return true;
     });
     if (!ok) return fail(409, "a newer version of this transcript exists: open it and correct that one");
+    this.#sql("UPDATE recordings SET transcript_version_id = ?, updated_at = ? WHERE version_id = ?", versionId, now, String(base.transcript.audio.versionId));
     this.#audit(actor, "transcript.corrected", base.projectId, base.documentId, { versionId, from: baseVersionId, sha256: v.sha256 });
     return { ok: true as const, documentId: base.documentId, versionId, seq: base.seq + 1 };
+  }
+
+  // ---- recordings: the direct Communications workflow (ADR-86) -------------------------------------------------------------------------
+
+  /** The recording row of a registered audio version, created on first use (Documents uploads made before the row existed). */
+  #ensureRecording(actor: string, versionId: string, status: string) {
+    if (this.#one("SELECT 1 FROM recordings WHERE version_id = ?", versionId)) return;
+    const r = this.#one<{ project_id: string; title: string; scope: string; site_id: string | null; created_at: number }>(
+      "SELECT d.project_id, d.title, d.scope, d.site_id, v.created_at FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
+    if (!r) return;
+    this.#sql("INSERT INTO recordings (version_id, project_id, title, title_source, site_mode, site_ids, status, created_by, created_at, updated_at) VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?, ?)",
+      versionId, r.project_id, r.title, r.scope === "site" ? "sites" : "study", JSON.stringify(r.site_id ? [r.site_id] : []), status, actor, r.created_at, Date.now());
+  }
+  #recordingBrief(versionId: string) {
+    const r = this.#one("SELECT title, title_source, contact_date, site_mode, site_ids, suggested FROM recordings WHERE version_id = ?", versionId);
+    if (!r) return null;
+    const sites = (JSON.parse(String(r.site_ids)) as string[]).map((id) => ({ id, label: this.#siteLabel(id) }));
+    return { versionId, title: String(r.title), titleSource: String(r.title_source), contactDate: (r.contact_date as string | null) ?? null, siteMode: String(r.site_mode), sites,
+      suggested: r.suggested ? JSON.parse(String(r.suggested)) as unknown : null };
+  }
+  async canRecord(actor: string, projectId: string) {
+    const a = this.#requireProject(actor, projectId, "doc.register");
+    return !a ? NOT_FOUND : a === "denied" ? DENIED : { ok: true as const };
+  }
+  /** The recording titles behind audio versions (display only; access is decided by the caller). */
+  #recordingTitle(versionId: string) { return this.#one<{ title: string }>("SELECT title FROM recordings WHERE version_id = ?", versionId)?.title ?? null; }
+
+  /**
+   * A recording uploaded through Communications or attached in a conversation. Access (who may open it) is chosen separately from the
+   * relevant sites (association): one site, project-wide, or private to the uploader until confirmed (the default when Mira is asked to
+   * find the sites, and always for a conversation attachment). The row is queued; the store's alarm transcribes it, then optionally starts
+   * a conversation that prepares proposals. Nothing is approved automatically.
+   */
+  async registerRecording(actor: string, projectId: string, documentId: string, versionId: string, o: { access: "site" | "project" | "private"; accessSite?: string | null;
+    siteMode: "sites" | "study" | "auto"; siteIds: string[]; title?: string | null; contactDate?: string | null; analyze: boolean; keyterms?: string[]; originConversationId?: string | null },
+    v: { name: string; sha256: string; size: number; key: string }) {
+    const a = this.#requireProject(actor, projectId, "doc.register");
+    if (!a) return NOT_FOUND;
+    if (a === "denied") return DENIED;
+    if (!AUDIO_NAME.test(v.name)) return fail(400, "not a recording");
+    const known = new Set(this.#sql<{ id: string }>("SELECT id FROM sites WHERE project_id = ?", projectId).map((x) => x.id));
+    if (o.siteIds.some((s) => !known.has(s)) || (o.accessSite && !known.has(o.accessSite))) return fail(400, "unknown site");
+    if (o.access !== "private") {
+      const allowed = await this.canRegister(actor, projectId, { title: "", kind: "source", scope: o.access === "site" ? "site" : "project", siteId: o.accessSite ?? null, blinded: false });
+      if (!allowed.ok) return allowed;
+    }
+    if (o.originConversationId) {
+      const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", o.originConversationId);
+      if (!c || c.user_id !== actor || c.project_id !== projectId) return NOT_FOUND;
+    }
+    const org = await this.info();
+    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
+    const now = Date.now(), title = (o.title ?? "").trim().slice(0, 120);
+    const scope = o.access === "private" ? "user" : o.access;
+    const dup = this.#sql<{ version_id: string }>("SELECT r.version_id FROM recordings r JOIN versions v ON v.id = r.version_id WHERE r.project_id = ? AND v.sha256 = ? AND r.status <> 'failed'", projectId, v.sha256)
+      .find((x) => this.#canRead(actor, x.version_id));
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, ?, 'project', 'source', ?, 0, ?, ?)",
+        documentId, projectId, scope, scope === "site" ? o.accessSite! : o.siteIds.length === 1 ? o.siteIds[0]! : null, scope === "user" ? actor : null, title || v.name, actor, now);
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)", versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now);
+      this.#sql(`INSERT INTO recordings (version_id, project_id, title, title_source, contact_date, site_mode, site_ids, analyze, status, origin_conversation_id, options, duplicate_of, created_by, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, versionId, projectId, title || v.name.replace(/\.[^.]+$/, ""), title ? "user" : "file", o.contactDate ?? null, o.siteMode,
+        JSON.stringify(o.siteIds), o.analyze ? 1 : 0, dup ? "duplicate" : "queued", o.originConversationId ?? null, JSON.stringify({ keyterms: o.keyterms ?? [] }), dup?.version_id ?? null, actor, now, now);
+    });
+    this.#audit(actor, "recording.register", projectId, documentId, { versionId, access: o.access, siteMode: o.siteMode, sites: o.siteIds, sha256: v.sha256, duplicateOf: dup?.version_id ?? null });
+    if (!dup) await this.ctx.storage.setAlarm(Date.now());
+    return { ok: true as const, documentId, versionId, status: dup ? "duplicate" : "queued", duplicateOf: dup?.version_id ?? null };
+  }
+
+  /** The recordings the reader can open (their audio version), newest first, filtered and paged in SQL then checked per row. */
+  async listRecordings(actor: string, projectId: string, f: { siteIds?: string[]; statuses?: string[]; query?: string; cursor?: { at: number; id: string } | null; limit?: number }) {
+    if (!this.#project(projectId) || !this.#member(projectId, actor)) return NOT_FOUND;
+    const limit = Math.max(1, Math.min(f.limit ?? 30, 100));
+    const where = ["r.project_id = ?"], args: SqlStorageValue[] = [projectId];
+    if (f.statuses?.length) { where.push(`r.status IN (${f.statuses.map(() => "?").join(",")})`); args.push(...f.statuses); }
+    if (f.siteIds?.length) { where.push(`EXISTS (SELECT 1 FROM json_each(r.site_ids) j WHERE j.value IN (${f.siteIds.map(() => "?").join(",")}))`); args.push(...f.siteIds); }
+    for (const t of (f.query ?? "").toLowerCase().split(/\s+/).filter((x) => x.length > 1).slice(0, 6)) { where.push("instr(lower(r.title || ' ' || v.name), ?) > 0"); args.push(t); }
+    const out: Record<string, unknown>[] = [];
+    let cursor = f.cursor ?? null, more = false;
+    for (let round = 0; round < 10 && out.length < limit; round++) {
+      const w = [...where], a = [...args];
+      if (cursor) { w.push("(r.created_at, r.version_id) < (?, ?)"); a.push(cursor.at, cursor.id); }
+      const rows = this.#sql(`SELECT r.*, v.name, v.size, v.sha256, d.scope, d.site_id AS access_site FROM recordings r JOIN versions v ON v.id = r.version_id JOIN documents d ON d.id = v.document_id
+        WHERE ${w.join(" AND ")} ORDER BY r.created_at DESC, r.version_id DESC LIMIT ?`, ...a, limit + 1);
+      more = rows.length > limit;
+      for (const r of rows.slice(0, limit)) {
+        cursor = { at: Number(r.created_at), id: String(r.version_id) };
+        if (!this.#canRead(actor, String(r.version_id))) continue;
+        out.push(this.#recordingView(actor, r));
+        if (out.length >= limit) break;
+      }
+      if (!more) break;
+    }
+    return { ok: true as const, recordings: out, next: more || out.length >= limit ? cursor : null };
+  }
+  #recordingView(actor: string, r: Row) {
+    const tv = r.transcript_version_id ? this.#one<{ meta: string | null; seq: number }>("SELECT meta, seq FROM versions WHERE id = ?", String(r.transcript_version_id)) : undefined;
+    const tm = tv?.meta ? (JSON.parse(tv.meta) as { transcript?: { reviewed?: boolean; durationSec?: number | null; costUsd?: number | null; speakers?: number } }).transcript : undefined;
+    const conv = r.conversation_id ? this.#one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ? AND status != 'deleted'", String(r.conversation_id)) : undefined;
+    const pending = r.conversation_id && conv?.user_id === actor ? Number(this.#one<{ n: number }>("SELECT COUNT(*) AS n FROM records WHERE conversation_id = ? AND status = 'proposed'", String(r.conversation_id))?.n ?? 0) : null;
+    const name = (u: unknown) => (u ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null : null);
+    return { versionId: String(r.version_id), name: String(r.name), size: Number(r.size), sha256: String(r.sha256), title: String(r.title), titleSource: String(r.title_source),
+      contactDate: (r.contact_date as string | null) ?? null, siteMode: String(r.site_mode),
+      sites: (JSON.parse(String(r.site_ids)) as string[]).map((id) => ({ id, label: this.#siteLabel(id) })), suggested: r.suggested ? JSON.parse(String(r.suggested)) as unknown : null,
+      access: r.scope === "user" ? "private" : String(r.scope), accessSite: r.access_site && r.scope === "site" ? { id: String(r.access_site), label: this.#siteLabel(String(r.access_site)) } : null,
+      status: String(r.status), error: (r.error as string | null) ?? null, analyze: !!r.analyze, duplicateOf: (r.duplicate_of as string | null) ?? null,
+      transcript: r.transcript_version_id ? { versionId: String(r.transcript_version_id), seq: tv?.seq ?? 1, reviewed: !!tm?.reviewed, durationSec: tm?.durationSec ?? null, speakers: tm?.speakers ?? null } : null,
+      conversationId: conv?.user_id === actor ? String(r.conversation_id) : null, pendingProposals: pending,
+      originConversationId: r.created_by === actor ? (r.origin_conversation_id as string | null) ?? null : null,
+      mine: r.created_by === actor, createdBy: name(r.created_by), createdAt: Number(r.created_at), updatedAt: Number(r.updated_at) };
+  }
+  /** Title, contact date and relevant sites (association only; never access). By the uploader or a member who may register documents there. */
+  async updateRecording(actor: string, versionId: string, x: { title?: string; contactDate?: string | null; siteMode?: "sites" | "study" | "auto"; siteIds?: string[] }) {
+    const r = this.#one("SELECT * FROM recordings WHERE version_id = ?", versionId);
+    if (!r || !this.#canRead(actor, versionId)) return NOT_FOUND;
+    const a = this.#requireProject(actor, String(r.project_id), "doc.register");
+    if (!a || a === "denied") return DENIED;
+    const known = new Set(this.#sql<{ id: string }>("SELECT id FROM sites WHERE project_id = ?", String(r.project_id)).map((s) => s.id));
+    if (x.siteIds?.some((s) => !known.has(s))) return fail(400, "unknown site");
+    const title = x.title === undefined ? undefined : x.title.trim().slice(0, 120);
+    if (title === "") return fail(400, "a title cannot be empty");
+    this.#sql(`UPDATE recordings SET title = COALESCE(?, title), title_source = CASE WHEN ? IS NULL THEN title_source ELSE 'user' END, contact_date = CASE WHEN ? THEN ? ELSE contact_date END,
+      site_mode = COALESCE(?, site_mode), site_ids = COALESCE(?, site_ids), updated_at = ? WHERE version_id = ?`, title ?? null, title ?? null, x.contactDate !== undefined ? 1 : 0, x.contactDate ?? null,
+      x.siteMode ?? null, x.siteIds ? JSON.stringify(x.siteIds) : null, Date.now(), versionId);
+    this.#audit(actor, "recording.update", String(r.project_id), versionId, { title: title ?? undefined, contactDate: x.contactDate, siteMode: x.siteMode, sites: x.siteIds });
+    return { ok: true as const };
+  }
+  /** Who may open a private recording (and its transcript) from now on: one site or project-wide. Only the uploader; never narrowed back. */
+  async confirmRecordingAccess(actor: string, versionId: string, x: { scope: "site" | "project"; siteId?: string | null }) {
+    const r = this.#one("SELECT r.project_id, d.id AS doc_id, d.scope, d.owner_user_id, d.blinded FROM recordings r JOIN versions v ON v.id = r.version_id JOIN documents d ON d.id = v.document_id WHERE r.version_id = ?", versionId);
+    if (!r || r.owner_user_id !== actor || r.scope !== "user") return NOT_FOUND;
+    const allowed = await this.canRegister(actor, String(r.project_id), { title: "", kind: "source", scope: x.scope, siteId: x.siteId ?? null, blinded: !!r.blinded });
+    if (!allowed.ok) return allowed;
+    const docs = [String(r.doc_id), ...this.#sql<{ document_id: string }>("SELECT DISTINCT document_id FROM versions WHERE json_extract(meta, '$.transcript.audio.versionId') = ?", versionId).map((d) => d.document_id)];
+    this.ctx.storage.transactionSync(() => {
+      for (const d of docs) this.#sql("UPDATE documents SET scope = ?, site_id = ?, owner_user_id = NULL WHERE id = ? AND scope = 'user'", x.scope, x.scope === "site" ? x.siteId! : null, d);
+      this.#sql("UPDATE recordings SET updated_at = ? WHERE version_id = ?", Date.now(), versionId);
+    });
+    this.#audit(actor, "recording.access_confirmed", String(r.project_id), versionId, { scope: x.scope, siteId: x.siteId ?? null, documents: docs });
+    return { ok: true as const };
+  }
+  /** Retry a failed step, or prepare proposals again from the existing transcript (a new conversation; never a new transcription). */
+  async retryRecording(actor: string, versionId: string, mode: "process" | "analyze") {
+    const r = this.#one("SELECT * FROM recordings WHERE version_id = ?", versionId);
+    if (!r || !this.#canRead(actor, versionId)) return NOT_FOUND;
+    if (r.created_by !== actor) return fail(403, "only the uploader can restart processing");
+    if (mode === "process" && !["failed", "uploaded"].includes(String(r.status))) return fail(409, `the recording is ${r.status}`);
+    if (mode === "analyze" && !r.transcript_version_id) return fail(409, "transcribe the recording first");
+    if (mode === "analyze" && r.status === "queued") return fail(409, "already queued");
+    this.#sql("UPDATE recordings SET status = 'queued', analyze = CASE WHEN ? THEN 1 ELSE analyze END, conversation_id = CASE WHEN ? THEN NULL ELSE conversation_id END, error = NULL, updated_at = ? WHERE version_id = ?",
+      mode === "analyze" ? 1 : 0, mode === "analyze" ? 1 : 0, Date.now(), versionId);
+    await this.ctx.storage.setAlarm(Date.now());
+    return { ok: true as const };
+  }
+  /**
+   * Claim a recording for transcription (one paid run per recording): queued, uploaded or failed -> transcribing. Refused while another
+   * run holds it or once a transcript exists. A transcription left 'transcribing' for 20 minutes is treated as failed (its cost stays booked).
+   */
+  async claimTranscription(actor: string, versionId: string) {
+    if (!this.#canRead(actor, versionId)) return NOT_FOUND;
+    this.#ensureRecording(actor, versionId, "uploaded");
+    const r = this.#one("SELECT status, transcript_version_id, updated_at FROM recordings WHERE version_id = ?", versionId)!;
+    if (r.transcript_version_id) return fail(409, "this recording is already transcribed");
+    if (r.status === "transcribing" && Number(r.updated_at) > Date.now() - 20 * 60_000) return fail(409, "this recording is being transcribed");
+    this.#sql("UPDATE recordings SET status = 'transcribing', attempts = attempts + 1, error = NULL, updated_at = ? WHERE version_id = ?", Date.now(), versionId);
+    return { ok: true as const };
+  }
+  async failRecording(versionId: string, error: string) {
+    this.#sql("UPDATE recordings SET status = 'failed', error = ?, updated_at = ? WHERE version_id = ?", error.slice(0, 300), Date.now(), versionId);
+  }
+  /** Internal (the alarm): the job of one queued recording, with what the pipeline needs. */
+  async recordingJob(versionId: string) {
+    const r = this.#one("SELECT * FROM recordings WHERE version_id = ?", versionId);
+    if (!r) return null;
+    const c = r.origin_conversation_id ? this.#one<{ case_id: string }>("SELECT case_id FROM conversations WHERE id = ? AND status != 'deleted'", String(r.origin_conversation_id)) : undefined;
+    return { versionId, projectId: String(r.project_id), userId: String(r.created_by), status: String(r.status), title: String(r.title), titleSource: String(r.title_source),
+      contactDate: (r.contact_date as string | null) ?? null, siteMode: String(r.site_mode), sites: (JSON.parse(String(r.site_ids)) as string[]).map((id) => this.#siteLabel(id) ?? id),
+      analyze: !!r.analyze, transcriptVersionId: (r.transcript_version_id as string | null) ?? null, originConversation: c ? { id: String(r.origin_conversation_id), caseId: c.case_id } : null,
+      keyterms: (JSON.parse(String(r.options ?? "{}")) as { keyterms?: string[] }).keyterms ?? [] };
+  }
+  async recordingAnalyzing(versionId: string, conversationId: string | null) {
+    this.#sql("UPDATE recordings SET status = 'analyzing', conversation_id = COALESCE(?, conversation_id), updated_at = ? WHERE version_id = ?", conversationId, Date.now(), versionId);
+  }
+  async recordingTranscribed(versionId: string) {
+    this.#sql("UPDATE recordings SET status = 'transcribed', updated_at = ? WHERE version_id = ? AND status IN ('queued', 'transcribing')", Date.now(), versionId);
+  }
+  /**
+   * Think's description of a recording it analyzed (describeRecording): a short title, only when the user gave none, and suggested sites
+   * (materially related vs mentioned). Suggestions only: the user confirms sites, and access never changes here.
+   */
+  async describeRecording(actor: string, conversationId: string, d: { title?: string | null; sites: string[]; mentionedSites: string[] }) {
+    const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ?", conversationId);
+    if (!c || c.user_id !== actor) return NOT_FOUND;
+    const sources = this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ? AND excluded = 0", conversationId).map((x) => x.version_id);
+    const rec = this.#sql<{ version_id: string; title_source: string }>(`SELECT version_id, title_source FROM recordings WHERE transcript_version_id IN (${sources.map(() => "?").join(",") || "NULL"})
+      OR version_id IN (SELECT json_extract(meta, '$.transcript.audio.versionId') FROM versions WHERE id IN (${sources.map(() => "?").join(",") || "NULL"}))`, ...sources, ...sources);
+    if (rec.length !== 1) return fail(400, rec.length ? "this conversation has several recordings: describe them in your reply" : "this conversation has no recording transcript");
+    const s = this.#suggestedSites(c.project_id, { sites: d.sites, mentionedSites: d.mentionedSites } as unknown as AnyContent, []);
+    const title = (d.title ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const applyTitle = !!title && rec[0]!.title_source !== "user";
+    this.#sql("UPDATE recordings SET suggested = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END, updated_at = ? WHERE version_id = ?",
+      JSON.stringify({ selected: s.selected, candidates: s.candidates }), applyTitle ? 1 : 0, title, applyTitle ? 1 : 0, Date.now(), rec[0]!.version_id);
+    return { ok: true as const, titleApplied: applyTitle, suggested: s };
+  }
+
+  /** Background processing of queued recordings (transcription, then optional analysis), one at a time; reschedules itself while work remains. */
+  async alarm() {
+    const { processRecording } = await import("./audio");
+    const org = await this.info();
+    if (!org) return;
+    // A transcription left running past 20 minutes (a lost invocation) is failed so it can be retried; its booked cost stays.
+    this.#sql("UPDATE recordings SET status = 'failed', error = 'processing was interrupted; retry', updated_at = ? WHERE status = 'transcribing' AND updated_at < ?", Date.now(), Date.now() - 20 * 60_000);
+    for (let i = 0; i < 5; i++) {
+      const next = this.#one<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'queued' ORDER BY updated_at LIMIT 1");
+      if (!next) return;
+      try { await processRecording(this.env, this as never, String(org.id), next.version_id); }
+      catch (e) { await this.failRecording(next.version_id, `processing failed: ${String((e as Error).message)}`); }
+    }
+    await this.ctx.storage.setAlarm(Date.now() + 1000);
   }
 
   async listDocuments(actor: string, projectId: string) {
@@ -1278,7 +1519,7 @@ export class OrganizationStore extends DurableObject<Env> {
       evidence: evidence.map((e) => {
         const audio = (e.selection as { audio?: { versionId: string; start: number; end: number } } | undefined)?.audio;
         return { reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location, available: !!this.#canRead(actor, e.versionId), record: e.record ?? null,
-          ...(audio && this.#canRead(actor, audio.versionId) ? { audio: { versionId: audio.versionId, start: audio.start, end: audio.end } } : {}) };
+          ...(audio && this.#canRead(actor, audio.versionId) ? { audio: { versionId: audio.versionId, start: audio.start, end: audio.end, title: this.#recordingTitle(audio.versionId) } } : {}) };
       }),
       sources: forOwner ? sources : sources.map(({ versionId, recordId, name, visibility, site, blinded }) => ({ versionId, recordId, name, visibility, site, blinded })),
       ...(forOwner ? { conversationId: r.conversation_id as string } : {}),

@@ -23,7 +23,7 @@ const enc = encodeURIComponent;
 interface Segment { start: number; end: number; speaker: string | null; text: string }
 interface TranscriptView {
   documentId: string; projectId: string; title: string; versionId: string; seq: number; latest: boolean; name: string; sha256: string; size: number;
-  audioReadable: boolean; transcript: TranscriptMeta; history: { versionId: string; seq: number; at: number; by: string | null; note: string | null }[]; segments: Segment[];
+  audioReadable: boolean; transcript: TranscriptMeta; recording: { versionId: string; title: string; titleSource: string; contactDate: string | null; sites: { id: string; label: string | null }[] } | null; history: { versionId: string; seq: number; at: number; by: string | null; note: string | null }[]; segments: Segment[];
 }
 
 /** 전사 (one STT run, booked per audio minute). Offered on a registered recording to members who may register documents there. */
@@ -103,7 +103,7 @@ export function TranscriptPage() {
   const rename = (from: string, to: string) => setEdit((e) => e?.map((s) => (s.speaker === from ? { ...s, speaker: to } : s)) ?? null);
   return (
     <div className="flex h-full flex-col">
-      <PageHeader crumbs={[{ label: "문서", to: `/p/${projectId}/documents` }, { label: "전사본" }]} title={t?.title ?? "전사본"}
+      <PageHeader crumbs={[{ label: "커뮤니케이션", to: `/p/${projectId}/communications?tab=recordings` }, { label: "전사본" }]} title={t?.recording?.title ?? t?.title ?? "전사본"}
         meta={t ? <>
           <span>v{t.seq}{t.latest ? "" : " (최신 아님)"}</span>
           <StatusBadge value={t.transcript.reviewed ? { label: "CRA 검토·수정됨", tone: "success" } : { label: "자동 전사 (검토 전)", tone: "warning" }} />
@@ -121,6 +121,7 @@ export function TranscriptPage() {
                 자동 전사는 녹음을 옮겨 적은 것이며 사실의 증명이 아닙니다. 인식 오류(용어, 숫자, 부정 표현)가 있을 수 있으니 녹음과 대조해 고치세요.
                 화자 번호는 목소리 구분 결과일 뿐 신원이 아닙니다. 누구인지 확인한 경우에만 이름이나 역할로 바꾸세요.
               </Notice>
+              {t.recording ? <RecordingTitle projectId={projectId} rec={t.recording} /> : null}
               <section className="space-y-2 rounded-md border p-3 text-xs">
                 {t.audioReadable ? <AudioPlayer versionId={t.transcript.audio.versionId} seek={seek} until={until} /> : <p className="text-status-warning">원본 녹음을 볼 권한이 없습니다.</p>}
                 <dl className="grid gap-x-4 gap-y-1 text-muted-foreground sm:grid-cols-2">
@@ -183,6 +184,26 @@ export function TranscriptPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The display title and contact date of the recording (separate from the file name; changing them calls no model). */
+function RecordingTitle({ projectId, rec }: { projectId: string; rec: NonNullable<TranscriptView["recording"]> }) {
+  const { orgId } = useOrg();
+  const qc = useQueryClient();
+  const [title, setTitle] = useState(rec.title), [date, setDate] = useState(rec.contactDate ?? "");
+  const save = useMutation({ mutationFn: () => api(orgPath(orgId, `recordings/${enc(rec.versionId)}`), { method: "POST", json: { title, contactDate: date || null } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["org", orgId] }) });
+  const changed = title.trim() !== rec.title || (date || null) !== rec.contactDate;
+  return (
+    <section className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-muted-foreground">녹음 제목{rec.titleSource === "ai" ? " (Mira 제안)" : ""}</span>
+      <Input className="h-8 w-80" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label="녹음 제목" />
+      <label className="flex items-center gap-1 text-muted-foreground">연락일<Input type="date" className="h-8 w-36" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+      <Button size="xs" variant="outline" disabled={!changed || !title.trim() || save.isPending} onClick={() => save.mutate()}>저장</Button>
+      <span className="text-muted-foreground">관련 기관 {rec.sites.map((s) => s.label).join(", ") || "미정"} · <Link className="text-primary hover:underline" to={`/p/${projectId}/communications?tab=recordings`}>녹음 목록에서 수정</Link></span>
+      {save.isError ? <ErrorMessage error={save.error} /> : null}
+    </section>
   );
 }
 

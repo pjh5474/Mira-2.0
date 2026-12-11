@@ -45,12 +45,12 @@ export function AudioPlayer({ versionId, seek, until, className }: { versionId: 
 }
 
 /** "Listen at the cited place": loads the recording on demand and plays the cited span. */
-export function AudioClip({ audio }: { audio: { versionId: string; start: number; end: number } }) {
+export function AudioClip({ audio }: { audio: { versionId: string; start: number; end: number; title?: string | null } }) {
   const [on, setOn] = useState<{ at: number; n: number } | null>(null);
   return (
     <span className="block space-y-1">
       <Button type="button" size="xs" variant="outline" onClick={() => setOn({ at: audio.start, n: (on?.n ?? 0) + 1 })}>
-        <Play />녹음 듣기 {clock(audio.start)}–{clock(audio.end)}
+        <Play />{audio.title ? `${audio.title} · ` : ""}녹음 듣기 {clock(audio.start)}–{clock(audio.end)}
       </Button>
       {on ? <AudioPlayer versionId={audio.versionId} seek={on} until={audio.end} /> : null}
     </span>

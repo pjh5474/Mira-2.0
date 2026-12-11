@@ -2,7 +2,7 @@
 // approval) and the project's Communications section (approved records the reader may see). Item types stay visibly distinct: reported,
 // verified, interpretation, decision, unresolved, action. Approval does not make a reported statement true.
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ChevronRight, ListChecks, Lock, MessageSquareText, Phone, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dateTime } from "@/lib/presentation";
@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useProjectOverview } from "@/features/documents/data";
 import { Evidence } from "./evidence";
+import { RecordingsPanel } from "./recordings";
 import { CONTACT_CATEGORIES, ITEM_TYPES, METHODS, useConversationRecords, useDecideRecord, useProjectRecords,
   type ContactLogContent, type ContactLogRecord, type OpContent, type OperationalRecord, type OpRecord, type OwnerChoice, type RecordFilter, type RecordItem } from "./data";
 import { Brief, Due, History, KIND_LABEL, OpBody, OpEditor, SimilarNotice, STATE_LABEL, UpdateChange } from "./operational";
@@ -313,12 +314,23 @@ export function CommunicationsPage() {
   const records = (q.data?.pages.flatMap((p) => p.records) ?? []) as ContactLogRecord[];
   const set = (patch: Partial<RecordFilter>) => setDraft((d) => ({ ...d, ...patch }));
   const sites = ov.data?.sites ?? [];
+  // ?tab=recordings opens the recordings; ?site=<id> is a site's Communications view (recording uploads preselect that site).
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "recordings" ? "recordings" : "logs";
+  const presetSite = params.get("site");
   return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: name, to: `/p/${projectId}/overview` }, { label: "커뮤니케이션" }]} title="커뮤니케이션"
-        meta={<span>연락 기록 · 내가 볼 수 있는 범위만 표시</span>} />
+        meta={<span>연락 기록과 녹음 · 내가 볼 수 있는 범위만 표시{presetSite ? ` · 기관 ${sites.find((s) => s.id === presetSite)?.site_number ?? ""}` : ""}</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6">
+          <div role="tablist" className="flex gap-1">
+            {([["logs", "연락 기록"], ["recordings", "녹음"]] as const).map(([k, l]) => (
+              <Button key={k} role="tab" aria-selected={tab === k} size="sm" variant={tab === k ? "default" : "outline"}
+                onClick={() => { const n = new URLSearchParams(params); if (k === "logs") n.delete("tab"); else n.set("tab", k); setParams(n); }}>{l}</Button>
+            ))}
+          </div>
+          {tab === "recordings" ? (ov.data ? <RecordingsPanel projectId={projectId} sites={sites} presetSite={presetSite} /> : <Loading />) : <>
           <form className="space-y-2 rounded-md border p-3 text-sm" onSubmit={(e) => { e.preventDefault(); setApplied(draft); setOpen(null); }}>
             <div className="flex flex-wrap items-center gap-2">
               <select aria-label="상태" className="h-8 rounded-md border bg-background px-2" value={draft.status} onChange={(e) => set({ status: e.target.value as RecordFilter["status"] })}>
@@ -390,6 +402,7 @@ export function CommunicationsPage() {
             </>
           )}
           <TechnicalDetail summary="이 화면에 대해"><p>대화에서 제안되고 CRA가 승인한 연락 기록입니다. 기관 배정과 눈가림 권한에 따라 볼 수 있는 기록만 서버에서 골라 50건씩 가져옵니다. <MessageSquareText aria-hidden className="inline size-3" /></p></TechnicalDetail>
+          </>}
         </div>
       </div>
     </div>

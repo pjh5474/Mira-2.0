@@ -209,6 +209,15 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return json({ entries: r.entries, next: r.next ? btoa(JSON.stringify(r.next)) : null });
     }
     if (b === "documents" && p.length === 5 && m === "PUT") return upload(req, env, url, org, orgId, userId, projectId);
+    // ADR-86 direct Communications workflow: upload a recording (queued for transcription and, optionally, proposals); list recordings.
+    if (b === "recordings" && p.length === 5 && m === "PUT") return uploadRecording(req, env, url, org, orgId, userId, projectId, null);
+    if (b === "recordings" && p.length === 5 && m === "GET") {
+      const q = url.searchParams, c = q.get("cursor");
+      let cursor: { at: number; id: string } | null = null;
+      try { cursor = c ? JSON.parse(c) as { at: number; id: string } : null; } catch { return json({ error: "invalid cursor" }, 400); }
+      return out(await org.listRecordings(userId, projectId, { siteIds: q.getAll("site").filter((x) => ID.site.test(x)), statuses: q.getAll("status").filter((x) => /^[a-z]{3,12}$/.test(x)),
+        query: q.get("q") ?? undefined, cursor, limit: Number(q.get("limit") ?? 30) || 30 }));
+    }
     if (b === "conversations" && p.length === 5 && m === "GET") return out(await org.listConversations(userId, projectId));
     if (b === "conversations" && p.length === 5 && m === "POST") {
       const x = await body<{ title?: string; versionIds?: string[] }>();
@@ -236,6 +245,18 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   if (section === "sites" && ID.site.test(a ?? "") && b === "assignments" && p.length === 5 && m === "POST") {
     const x = await body<{ userId?: string; on?: boolean }>();
     return out(await org.assignSite(userId, a!, String(x?.userId ?? ""), x?.on !== false));
+  }
+  if (section === "recordings" && ID.version.test(a ?? "") && m === "POST") {
+    const x = (await body<Record<string, unknown>>()) ?? {};
+    if (p.length === 4) {
+      const sites = Array.isArray(x.siteIds) ? x.siteIds.map(String).filter((v) => ID.site.test(v)) : undefined;
+      const contactDate = x.contactDate === null ? null : typeof x.contactDate === "string" ? effectiveDate(x.contactDate) ?? undefined : undefined;
+      if (typeof x.contactDate === "string" && x.contactDate && !contactDate) return json({ error: "contactDate must be a date (YYYY-MM-DD)" }, 400);
+      return out(await org.updateRecording(userId, a!, { title: typeof x.title === "string" ? x.title : undefined, contactDate,
+        siteMode: x.siteMode === "study" || x.siteMode === "auto" || x.siteMode === "sites" ? x.siteMode : undefined, siteIds: sites }));
+    }
+    if (b === "access" && p.length === 5) return out(await org.confirmRecordingAccess(userId, a!, { scope: x.scope === "site" ? "site" : "project", siteId: typeof x.siteId === "string" && ID.site.test(x.siteId) ? x.siteId : null }));
+    if (b === "retry" && p.length === 5) return out(await org.retryRecording(userId, a!, x.mode === "analyze" ? "analyze" : "process"));
   }
   if (section === "versions" && ID.version.test(a ?? "")) {
     // ADR-86: transcribe a registered audio version; read a transcript with its provenance; correct it (a new transcript version).
@@ -461,6 +482,24 @@ async function store(req: Request, env: Env, url: URL, org: DurableObjectStub<im
   return json({ ...r, documentId, versionId, name, sha256, size: len }, 201);
 }
 
+/** A recording through Communications (or a conversation attachment): access, relevant sites, title and contact date as the user chose. */
+async function uploadRecording(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, projectId: string,
+  originConversationId: string | null) {
+  const q = url.searchParams;
+  if (!AUDIO_NAME.test(q.get("name") ?? "")) return json({ error: "a recording (mp3, m4a, wav, ogg, webm or flac) is required" }, 400);
+  const access = originConversationId ? "private" as const : q.get("access") === "site" ? "site" as const : q.get("access") === "project" ? "project" as const : "private" as const;
+  const accessSite = q.get("accessSite"), siteIds = q.getAll("site").filter((x) => ID.site.test(x));
+  if (access === "site" && !ID.site.test(accessSite ?? "")) return json({ error: "choose the site that may open the recording" }, 400);
+  const contactDate = q.get("contactDate") ? effectiveDate(q.get("contactDate")) : null;
+  if (contactDate === undefined) return json({ error: "contactDate must be a date (YYYY-MM-DD)" }, 400);
+  const siteMode = q.get("siteMode") === "study" ? "study" as const : q.get("siteMode") === "auto" || (!siteIds.length && !originConversationId) ? "auto" as const : "sites" as const;
+  const documentId = `d-${crypto.randomUUID()}`;
+  return store(req, env, url, org, orgId, () => org.canRecord(userId, projectId), documentId,
+    (versionId, v) => org.registerRecording(userId, projectId, documentId, versionId, { access, accessSite, siteMode, siteIds, title: q.get("title"), contactDate,
+      analyze: originConversationId ? false : q.get("analyze") !== "false", keyterms: q.getAll("keyterm").map((k) => k.trim()).filter((k) => k && k.length <= 50).slice(0, 100), originConversationId }, v),
+    false, false);
+}
+
 async function upload(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, projectId: string) {
   const q = url.searchParams;
   const name = q.get("name") ?? "";
@@ -576,7 +615,9 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
   }
   // A task-specific upload: connected to this conversation only, not registered in the project or the company knowledge, never indexed.
   if (m === "PUT" && sub === "uploads" && length === 5) {
-    if (AUDIO_NAME.test(url.searchParams.get("name") ?? "")) return deliver(json({ error: "register audio as a project or site document and transcribe it; a conversation uses the transcript" }, 400));
+    // A recording attached here is the uploader's private recording (never published), transcribed in the background; its transcript is
+    // then connected to this conversation. It also appears in the uploader's Communications recordings.
+    if (AUDIO_NAME.test(url.searchParams.get("name") ?? "")) return deliver(await uploadRecording(req, env, url, org, orgId, userId, projectId, conversationId));
     const documentId = `d-${crypto.randomUUID()}`;
     const kind = url.searchParams.get("kind") === "template" ? "template" as const : "source" as const;
     const res = await store(req, env, url, org, orgId, () => org.canRegisterTask(userId, conversationId), documentId,

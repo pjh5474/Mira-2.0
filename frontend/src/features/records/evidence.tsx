@@ -22,12 +22,12 @@ export function Evidence({ record, refs }: { record: OperationalRecord; refs: st
           </span>
         );
       })}
-      {open ? <ExcerptBox recordId={record.id} reference={open} /> : null}
+      {open ? <ExcerptBox recordId={record.id} reference={open} audioTitle={record.evidence.find((x) => x.reference === open)?.audio?.title ?? null} /> : null}
     </span>
   );
 }
 
-function ExcerptBox({ recordId, reference }: { recordId: string; reference: string }) {
+function ExcerptBox({ recordId, reference, audioTitle }: { recordId: string; reference: string; audioTitle: string | null }) {
   const q = useRecordExcerpt(recordId, reference, true);
   if (q.isPending) return <span className="block w-full text-xs text-muted-foreground">원문을 다시 읽는 중…</span>;
   if (q.isError) return <span className="block w-full text-xs text-status-warning">{q.error instanceof ApiError && q.error.reason === "inaccessible" ? "이 근거 문서를 볼 권한이 없습니다." : "원문을 가져오지 못했습니다."}</span>;
@@ -37,7 +37,7 @@ function ExcerptBox({ recordId, reference }: { recordId: string; reference: stri
       <span className="block text-xs text-muted-foreground">{x.documentName} · {x.location}</span>
       {x.excerpt ? <blockquote className="max-h-48 overflow-auto rounded-md border-l-2 border-primary/40 bg-muted/50 px-2 py-1 text-xs whitespace-pre-wrap">{x.excerpt}</blockquote>
         : <span className="block text-xs text-muted-foreground">{x.note}</span>}
-      {x.audio ? <AudioClip audio={x.audio} /> : null}
+      {x.audio ? <AudioClip audio={{ ...x.audio, title: audioTitle }} /> : null}
       {x.excerpt && x.matchesCitation === false ? <span className="block text-xs text-status-warning">다시 읽은 내용이 인용 당시와 다릅니다. 원본을 직접 확인하세요.</span> : null}
     </span>
   );
