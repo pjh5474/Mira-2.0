@@ -1205,6 +1205,25 @@ await test("Ownership, Contact Log item links, same-turn links with partial appr
   assert.deepEqual(raw("SELECT id, content FROM records ORDER BY id"), contents, "no record is rewritten");
 });
 
+await test("Routine Contact Logs: one cited item is enough; categories, direction and the responsible CRA are kept; the category filter runs in the store; subjects carry no citation markers", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const text = "2026-12-14 email from site 01 CRC: the IRB approval letter for protocol v1.1 was received today.";
+  const reg = (await upload(U.craA, "email-irb.txt", new TextEncoder().encode(text), { scope: "site", siteId: sA })).data;
+  const cid = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "routine", versionIds: [reg.versionId] } })).data.conversationId;
+  const ev = { reference: "ev-0001", versionId: reg.versionId, sha256: reg.sha256, documentName: "email-irb.txt", location: "line 1", selection: { source: "source-01.txt", lines: "1" }, textSha256: sha(text), reader: "mira-text-lines-v1" };
+  const r = await store.proposeRecord(id.craA, cid, { kind: "contact_log", runId: "t", evidence: [ev], content: { method: "email", direction: "incoming", categories: ["irb", "documents"], responsibleCra: "CRA Park",
+    contactDate: "2026-12-14", subject: "IRB approval letter received [ev-0001]", sites: ["site 01"], participants: [{ name: "CRC" }],
+    items: [{ type: "reported", text: "IRB approval letter for protocol v1.1 received.", evidence: ["ev-0001"], reportedBy: "CRC" }] } });
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal((await store.decideRecord(id.craA, r.recordId, { action: "approve" })).ok, true);
+  const seen = async (qs) => (await call("GET", app(`orgs/${orgA}/projects/${P1}/records?${qs}`), { as: U.pm })).data.records;
+  const irb = await seen("category=irb");
+  assert.deepEqual(irb.map((x) => x.id), [r.recordId], "only the IRB contact");
+  assert.equal(irb[0].content.subject, "IRB approval letter received");
+  assert.deepEqual([irb[0].content.direction, irb[0].content.categories, irb[0].content.responsibleCra], ["incoming", ["irb", "documents"], "CRA Park"]);
+  assert.equal((await seen("category=payment")).length, 0);
+});
+
 await test("revocation: removing a site assignment locks the conversation for good and hides derived drafts", async () => {
   assert.equal((await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA, on: false } })).status, 200);
   const v = await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA });

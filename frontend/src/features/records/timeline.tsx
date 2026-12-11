@@ -128,7 +128,7 @@ function Compare({ projectId }: { projectId: string }) {
   const [picked, setPicked] = useState<string[]>([]);
   const q = useTimelineSummary(projectId, picked);
   const sites = (ov.data?.sites ?? []).filter((s) => picked.includes(s.id));
-  const ms = (q.data?.milestones ?? []).filter((m) => m.sites.length);
+  const ms = (q.data?.milestones ?? []).filter((m) => m.sites.length && m.level !== "study");
   const groups = [...new Set(ms.map(label))];
   return (
     <div className="space-y-3">

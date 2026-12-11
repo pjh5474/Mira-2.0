@@ -161,7 +161,7 @@ export interface DocumentMeta { title: string; kind: "source" | "template"; scop
 
 /** Filters of the record query (all optional; applied in SQL after the reader's authorization). Dates are YYYY-MM-DD on contact_date. */
 export type RecordFilter = { status?: "approved" | "proposed" | "rejected"; siteIds?: string[]; from?: string; to?: string; methods?: string[]; by?: string; query?: string;
-  kinds?: string[]; states?: string[]; open?: boolean; dueBefore?: string; owner?: string; includeStudy?: boolean; cursor?: { date: string; id: string }; limit?: number };
+  kinds?: string[]; states?: string[]; open?: boolean; dueBefore?: string; owner?: string; includeStudy?: boolean; categories?: string[]; cursor?: { date: string; id: string }; limit?: number };
 export type TimelineFilter = { siteIds?: string[]; includeStudy?: boolean; from?: string; to?: string; types?: string[]; states?: string[]; owner?: string;
   order?: "asc" | "desc"; cursor?: { date: string; key: string }; limit?: number };
 /** Owner link set by the CRA: a project member, a confirmed external person, or neither (stated but unlinked, or unassigned). */
@@ -1149,7 +1149,12 @@ export class OrganizationStore extends DurableObject<Env> {
     const kind = p.kind;
     // Ownership links are the CRA's (never Mira's); item digests are the store's.
     const raw = p.content && typeof p.content === "object" ? { ...(p.content as Record<string, unknown>) } : p.content;
-    if (raw && typeof raw === "object") { delete (raw as Record<string, unknown>).ownerMember; delete (raw as Record<string, unknown>).ownerExternal; }
+    if (raw && typeof raw === "object") {
+      const o = raw as Record<string, unknown>;
+      delete o.ownerMember; delete o.ownerExternal;
+      // A subject or title is a plain label: citation markers belong to the items.
+      for (const k of ["subject", "title"]) if (typeof o[k] === "string") o[k] = (o[k] as string).replace(/\s*\[(?:rec-[0-9a-f-]{36}:)?ev-\d{4,6}\]/g, "").trim();
+    }
     const parsed = parseRecord(kind, raw);
     if (!parsed.ok) return fail(400, parsed.error);
     if (kind === "contact_log" && p.updates) return fail(400, "a Contact Log is an account of one contact: propose a new one instead of updating it");
@@ -1438,6 +1443,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (f.open) { where.push(`(r.state IS NULL OR r.state NOT IN (${INACTIVE_STATES.map(() => "?").join(",")}))`); args.push(...INACTIVE_STATES); }
     if (f.dueBefore) { where.push("r.due_date IS NOT NULL AND r.due_date <= ?"); args.push(f.dueBefore); }
     if (f.owner) { where.push("r.owner_member = ?"); args.push(f.owner); }
+    if (f.categories?.length) { where.push(`EXISTS (SELECT 1 FROM json_each(r.content, '$.categories') j WHERE j.value IN (${f.categories.map(() => "?").join(",")}))`); args.push(...f.categories); }
     if (f.siteIds?.length) {
       const any = `EXISTS (SELECT 1 FROM record_sites x WHERE x.record_id = r.id AND x.site_id IN (${f.siteIds.map(() => "?").join(",")}))`;
       where.push(f.includeStudy ? `(${any} OR NOT EXISTS (SELECT 1 FROM record_sites y WHERE y.record_id = r.id))` : any); args.push(...f.siteIds);

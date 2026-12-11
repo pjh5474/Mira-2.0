@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useProjectOverview } from "@/features/documents/data";
 import { Evidence } from "./evidence";
-import { ITEM_TYPES, METHODS, useConversationRecords, useDecideRecord, useProjectRecords,
+import { CONTACT_CATEGORIES, ITEM_TYPES, METHODS, useConversationRecords, useDecideRecord, useProjectRecords,
   type ContactLogContent, type ContactLogRecord, type OpContent, type OperationalRecord, type OpRecord, type OwnerChoice, type RecordFilter, type RecordItem } from "./data";
 import { Brief, Due, History, KIND_LABEL, OpBody, OpEditor, SimilarNotice, STATE_LABEL, UpdateChange } from "./operational";
 
@@ -27,6 +27,9 @@ const ITEM: Record<RecordItem["type"], { label: string; hint: string; cls: strin
   unresolved: { label: "미해결", hint: "답이 나지 않은 질문이나 문제", cls: "border-l-amber-500" },
   action: { label: "후속 조치", hint: "담당자와 기한(기재된 경우)", cls: "border-l-rose-500" }
 };
+export const CATEGORY: Record<string, string> = { irb: "IRB", contract: "계약", site_visit: "기관 방문", enrollment: "등록", edc_query: "EDC·쿼리", safety: "안전성", protocol_training: "계획서·교육",
+  payment: "연구비", cra_change: "CRA 변경", documents: "문서 송수신", investigational_product: "임상시험용 의약품", other: "기타" };
+const DIRECTION: Record<string, string> = { outgoing: "발신(우리가 연락)", incoming: "수신(상대가 연락)", both: "양방향" };
 const FLAG: Record<string, string> = { safety: "안전성 검토", deviation: "일탈 검토", consent: "동의 검토", privacy: "개인정보 검토", other: "검토 필요" };
 const VISIBILITY: Record<string, string> = { personal: "나만 열람(이 대화의 작업 업로드)", project: "프로젝트 구성원", site: "기관 배정 구성원", company: "회사 지식" };
 
@@ -42,7 +45,9 @@ function ContactLogBody({ record }: { record: ContactLogRecord }) {
   return (
     <div className="space-y-3 text-sm">
       <dl className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[7rem_1fr]">
-        <dt className="text-muted-foreground">연락 방법</dt><dd>{METHOD_LABEL[c.method] ?? c.method}</dd>
+        <dt className="text-muted-foreground">연락 방법</dt><dd>{METHOD_LABEL[c.method] ?? c.method}{c.direction ? <span className="text-muted-foreground"> · {DIRECTION[c.direction]}</span> : null}</dd>
+        {c.categories?.length ? <><dt className="text-muted-foreground">분류</dt><dd>{c.categories.map((x) => CATEGORY[x] ?? x).join(", ")}</dd></> : null}
+        {c.responsibleCra ? <><dt className="text-muted-foreground">담당 CRA(당시)</dt><dd>{c.responsibleCra}</dd></> : null}
         <dt className="text-muted-foreground">연락 일자</dt><dd>{c.contactDate || <span className="text-muted-foreground">원문에 없음</span>}</dd>
         <dt className="text-muted-foreground">기록 일자</dt><dd>{c.recordedDate || <span className="text-muted-foreground">원문에 없음</span>}</dd>
         <dt className="text-muted-foreground">관련 기관</dt>
@@ -91,6 +96,16 @@ function Editor({ value, onChange }: { value: ContactLogContent; onChange: (v: C
         </label>
         <label className="space-y-0.5 text-xs">연락 일자<Input value={value.contactDate ?? ""} onChange={(e) => set({ contactDate: e.target.value || null })} /></label>
         <label className="space-y-0.5 text-xs">기록 일자<Input value={value.recordedDate ?? ""} onChange={(e) => set({ recordedDate: e.target.value || null })} /></label>
+        <label className="space-y-0.5 text-xs">방향
+          <select className="block w-full rounded-md border bg-background px-2 py-1" value={value.direction ?? ""} onChange={(e) => set({ direction: (e.target.value || null) as ContactLogContent["direction"] })}>
+            <option value="">미기재</option>{Object.entries(DIRECTION).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </label>
+        <label className="space-y-0.5 text-xs">담당 CRA(당시, 원문)<Input value={value.responsibleCra ?? ""} onChange={(e) => set({ responsibleCra: e.target.value || null })} /></label>
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs"><span className="text-muted-foreground">분류</span>
+        {CONTACT_CATEGORIES.map((k) => <label key={k} className="flex items-center gap-1"><Checkbox checked={(value.categories ?? []).includes(k)}
+          onCheckedChange={(v) => set({ categories: v === true ? [...(value.categories ?? []), k] : (value.categories ?? []).filter((x) => x !== k) })} />{CATEGORY[k]}</label>)}
       </div>
       <label className="block space-y-0.5 text-xs">제목<Input value={value.subject} onChange={(e) => set({ subject: e.target.value })} /></label>
       <ul className="space-y-2">
@@ -317,6 +332,13 @@ export function CommunicationsPage() {
                   onCheckedChange={(v) => set({ methods: v === true ? [...draft.methods, m] : draft.methods.filter((x) => x !== m) })} />{METHOD_LABEL[m]}</label>
               ))}
             </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              <span className="text-muted-foreground">분류</span>
+              {CONTACT_CATEGORIES.map((k) => (
+                <label key={k} className="flex items-center gap-1"><Checkbox checked={(draft.categories ?? []).includes(k)}
+                  onCheckedChange={(v) => set({ categories: v === true ? [...(draft.categories ?? []), k] : (draft.categories ?? []).filter((x) => x !== k) })} />{CATEGORY[k]}</label>
+              ))}
+            </div>
             {sites.length ? (
               <details className="text-xs" open={draft.siteIds.length > 0}>
                 <summary className="cursor-pointer text-muted-foreground">기관 {draft.siteIds.length ? `${draft.siteIds.length}곳 선택` : "전체"}</summary>
@@ -342,7 +364,7 @@ export function CommunicationsPage() {
                       <button type="button" className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-left hover:bg-accent/50" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                         <ChevronRight aria-hidden className={cn("size-4 self-center text-muted-foreground transition-transform", open === r.id && "rotate-90")} />
                         <span className="text-xs text-muted-foreground">{r.content.contactDate ?? "일자 미기재"}</span>
-                        <span className="text-xs">{METHOD_LABEL[r.content.method]}</span>
+                        <span className="text-xs">{METHOD_LABEL[r.content.method]}{r.content.categories?.length ? ` · ${r.content.categories.map((x) => CATEGORY[x] ?? x).join(", ")}` : ""}</span>
                         <span className="min-w-0 font-medium break-words">{r.content.subject}</span>
                         <span className="text-xs text-muted-foreground">{r.sites.length ? r.sites.map((x) => x.label).join(", ") : "과제 전체"}</span>
                         {actions || unresolved ? <span className="text-xs text-muted-foreground">기록 당시 후속 조치 {actions} · 미해결 {unresolved}</span> : null}

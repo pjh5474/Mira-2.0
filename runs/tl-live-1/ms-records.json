@@ -1,0 +1,1324 @@
+{
+ "ok": true,
+ "records": [
+  {
+   "id": "rec-3bd8f8ff-2104-4e0a-ac4d-01016cbfc528",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "의뢰자 계약 체결",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 및 완료 2026-10-15.",
+      "evidence": [
+       "rec-3bd8f8ff-2104-4e0a-ac4d-01016cbfc528:ev-0003"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt 2줄"
+     }
+    ],
+    "stateEvidence": [
+     "rec-3bd8f8ff-2104-4e0a-ac4d-01016cbfc528:ev-0003"
+    ],
+    "tracks": [],
+    "category": "contract",
+    "level": "study",
+    "plannedDate": "2026-10-15",
+    "actualDate": "2026-10-15",
+    "state": "done"
+   },
+   "edited": false,
+   "state": "done",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-3bd8f8ff-2104-4e0a-ac4d-01016cbfc528:ev-0003",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 2-4",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969289163,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-25841868-f043-485a-a932-b9dec138d76d",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "첫 기관 개시 방문",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 2026-12-22",
+      "evidence": [
+       "rec-25841868-f043-485a-a932-b9dec138d76d:ev-0001"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt:7"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "site_visit",
+    "level": "study",
+    "visitType": "SIV",
+    "plannedDate": "2026-12-22",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-25841868-f043-485a-a932-b9dec138d76d:ev-0001",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 5-11",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969300681,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-5f03fc4f-1a92-4b61-ae17-2588bcd76220",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "최종 계획서 v1.0 확정",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 2026-11-10, 완료 2026-11-12",
+      "evidence": [
+       "rec-5f03fc4f-1a92-4b61-ae17-2588bcd76220:ev-0003"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt:4"
+     }
+    ],
+    "stateEvidence": [
+     "rec-5f03fc4f-1a92-4b61-ae17-2588bcd76220:ev-0003"
+    ],
+    "tracks": [],
+    "category": "startup",
+    "level": "study",
+    "plannedDate": "2026-11-10",
+    "actualDate": "2026-11-12",
+    "state": "done"
+   },
+   "edited": false,
+   "state": "done",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-5f03fc4f-1a92-4b61-ae17-2588bcd76220:ev-0003",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 2-4",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969300681,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-4cad5098-adf8-4765-ba5b-f5be04eff2a2",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "EDC 오픈",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 2026-12-15",
+      "evidence": [
+       "rec-4cad5098-adf8-4765-ba5b-f5be04eff2a2:ev-0001"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt:5"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "data_management",
+    "level": "study",
+    "plannedDate": "2026-12-15",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-4cad5098-adf8-4765-ba5b-f5be04eff2a2:ev-0001",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 5-11",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969300681,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-5629c51d-149b-4188-a1d4-42a2cf8bb5ad",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "착수 회의",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 및 완료 2026-10-28",
+      "evidence": [
+       "rec-5629c51d-149b-4188-a1d4-42a2cf8bb5ad:ev-0003"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt:3"
+     }
+    ],
+    "stateEvidence": [
+     "rec-5629c51d-149b-4188-a1d4-42a2cf8bb5ad:ev-0003"
+    ],
+    "tracks": [],
+    "category": "startup",
+    "level": "study",
+    "plannedDate": "2026-10-28",
+    "actualDate": "2026-10-28",
+    "state": "done"
+   },
+   "edited": false,
+   "state": "done",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-5629c51d-149b-4188-a1d4-42a2cf8bb5ad:ev-0003",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 2-4",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969300681,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-ed48058b-02c1-4fc8-a094-93f23e8d04d5",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "1차 정기 보고",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 2027-03-31",
+      "evidence": [
+       "rec-ed48058b-02c1-4fc8-a094-93f23e8d04d5:ev-0001"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt:9"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "reporting",
+    "level": "study",
+    "plannedDate": "2027-03-31",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-ed48058b-02c1-4fc8-a094-93f23e8d04d5:ev-0001",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 5-11",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969300685,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-e248a669-d60e-4153-8869-d381f062d40d",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "첫 대상자 등록(FPI)",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 2027-01-10",
+      "evidence": [
+       "rec-e248a669-d60e-4153-8869-d381f062d40d:ev-0001"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt:8"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "enrollment",
+    "level": "study",
+    "plannedDate": "2027-01-10",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-e248a669-d60e-4153-8869-d381f062d40d:ev-0001",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 5-11",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969300695,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-3e2a13b7-44f3-4d99-9205-4d0ffdb132d6",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "데이터베이스 잠금(DBL)",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 2027-12-15",
+      "evidence": [
+       "rec-3e2a13b7-44f3-4d99-9205-4d0ffdb132d6:ev-0001"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt:11"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "data_management",
+    "level": "study",
+    "plannedDate": "2027-12-15",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-3e2a13b7-44f3-4d99-9205-4d0ffdb132d6:ev-0001",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 5-11",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969300697,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-cad99614-8cfa-43a0-adac-74edaf410844",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "마지막 대상자 등록(LPI)",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "verified",
+      "text": "계획 2027-09-30",
+      "evidence": [
+       "rec-cad99614-8cfa-43a0-adac-74edaf410844:ev-0001"
+      ],
+      "verifiedAgainst": "study-schedule-kst204-v1.txt:10"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "enrollment",
+    "level": "study",
+    "plannedDate": "2027-09-30",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-cad99614-8cfa-43a0-adac-74edaf410844:ev-0001",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 5-11",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969300701,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "project"
+   },
+   "suggestedSites": {
+    "selected": [],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 01 기관 개시 방문",
+    "sites": [
+     "01"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "계획 2026-12-22 (3줄)",
+      "evidence": [
+       "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0:ev-0002"
+      ],
+      "reportedBy": "기관 방문 계획"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "site_visit",
+    "level": "site",
+    "visitType": "SIV",
+    "plannedDate": "2026-12-22",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0:ev-0002",
+     "documentName": "site01-visit-plan.txt",
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "location": "lines 2-5",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "name": "site01-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969311804,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-c1cf2750-374b-4ee6-90ab-607c18b449d6",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "첫 IRB 승인",
+    "sites": [],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "과제 계획 2026-12-05",
+      "evidence": [
+       "rec-c1cf2750-374b-4ee6-90ab-607c18b449d6:ev-0001"
+      ],
+      "reportedBy": "PM"
+     },
+     {
+      "type": "unresolved",
+      "text": "Site 01 계획 2026-12-03이 더 빠름. 정합성 확인 필요.",
+      "evidence": [
+       "rec-c1cf2750-374b-4ee6-90ab-607c18b449d6:ev-0001",
+       "rec-c1cf2750-374b-4ee6-90ab-607c18b449d6:ev-0002"
+      ]
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "irb",
+    "level": "study",
+    "plannedDate": "2026-12-05",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-c1cf2750-374b-4ee6-90ab-607c18b449d6:ev-0001",
+     "documentName": "study-schedule-kst204-v1.txt",
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "location": "lines 5-11",
+     "available": true,
+     "record": null
+    },
+    {
+     "reference": "rec-c1cf2750-374b-4ee6-90ab-607c18b449d6:ev-0002",
+     "documentName": "site01-visit-plan.txt",
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "location": "lines 2-5",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+     "name": "study-schedule-kst204-v1.txt",
+     "visibility": "project",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": false
+    },
+    {
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "name": "site01-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969311805,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-fccfe59e-3869-40b1-a0e3-adde8f06862f",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 02 IRB 초기 승인",
+    "sites": [
+     "02"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "계획 2026-12-10 (2줄)",
+      "evidence": [
+       "rec-fccfe59e-3869-40b1-a0e3-adde8f06862f:ev-0004"
+      ],
+      "reportedBy": "기관 방문 계획"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "irb",
+    "level": "site",
+    "plannedDate": "2026-12-10",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-fccfe59e-3869-40b1-a0e3-adde8f06862f:ev-0004",
+     "documentName": "site02-visit-plan.txt",
+     "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+     "location": "lines 2-4",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+     "name": "site02-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+     "site": "02 Gaon Medical Center",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969311809,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 01 1차 모니터링 방문",
+    "sites": [
+     "01"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "계획 2027-01-12 (4줄)",
+      "evidence": [
+       "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d:ev-0002"
+      ],
+      "reportedBy": "기관 방문 계획"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "site_visit",
+    "level": "site",
+    "visitType": "MV",
+    "plannedDate": "2027-01-12",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d:ev-0002",
+     "documentName": "site01-visit-plan.txt",
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "location": "lines 2-5",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "name": "site01-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969311813,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-6e2fcdb7-ed82-4322-9500-28f1fc1d5526",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 01 IRB 초기 승인",
+    "sites": [
+     "01"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "계획 2026-12-03 (2줄)",
+      "evidence": [
+       "rec-6e2fcdb7-ed82-4322-9500-28f1fc1d5526:ev-0002"
+      ],
+      "reportedBy": "기관 방문 계획"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "irb",
+    "level": "site",
+    "plannedDate": "2026-12-03",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-6e2fcdb7-ed82-4322-9500-28f1fc1d5526:ev-0002",
+     "documentName": "site01-visit-plan.txt",
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "location": "lines 2-5",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "name": "site01-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969311814,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-ab4c4a9a-089f-49fe-b201-826eeae2985f",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 01 2차 모니터링 방문",
+    "sites": [
+     "01"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "계획 2027-02-16 (5줄)",
+      "evidence": [
+       "rec-ab4c4a9a-089f-49fe-b201-826eeae2985f:ev-0002"
+      ],
+      "reportedBy": "기관 방문 계획"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "site_visit",
+    "level": "site",
+    "visitType": "MV",
+    "plannedDate": "2027-02-16",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-ab4c4a9a-089f-49fe-b201-826eeae2985f:ev-0002",
+     "documentName": "site01-visit-plan.txt",
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "location": "lines 2-5",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "name": "site01-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969311814,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-22eb6828-fed7-42fe-b4b5-374a0c9966cf",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 02 1차 모니터링 방문",
+    "sites": [
+     "02"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "계획 2027-02-02 (4줄)",
+      "evidence": [
+       "rec-22eb6828-fed7-42fe-b4b5-374a0c9966cf:ev-0004"
+      ],
+      "reportedBy": "기관 방문 계획"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "site_visit",
+    "level": "site",
+    "visitType": "MV",
+    "plannedDate": "2027-02-02",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-22eb6828-fed7-42fe-b4b5-374a0c9966cf:ev-0004",
+     "documentName": "site02-visit-plan.txt",
+     "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+     "location": "lines 2-4",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+     "name": "site02-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+     "site": "02 Gaon Medical Center",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969311816,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-a5470030-0b06-4f04-9fa7-7cc7d2442e0c",
+   "kind": "milestone",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "Site 02 기관 개시 방문",
+    "sites": [
+     "02"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "계획 2027-01-06 (3줄)",
+      "evidence": [
+       "rec-a5470030-0b06-4f04-9fa7-7cc7d2442e0c:ev-0004"
+      ],
+      "reportedBy": "기관 방문 계획"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [],
+    "category": "site_visit",
+    "level": "site",
+    "visitType": "SIV",
+    "plannedDate": "2027-01-06",
+    "state": "planned"
+   },
+   "edited": false,
+   "state": "planned",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-a5470030-0b06-4f04-9fa7-7cc7d2442e0c:ev-0004",
+     "documentName": "site02-visit-plan.txt",
+     "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+     "location": "lines 2-4",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+     "name": "site02-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+     "site": "02 Gaon Medical Center",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+   "proposedBy": null,
+   "proposedAt": 1796969311821,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  }
+ ]
+}

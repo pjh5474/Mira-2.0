@@ -95,24 +95,41 @@ They are new kinds in the same `records` table (schema 11), so they share the Co
 **Verified.** Product 78/78 (borrowing across site scope, no invented owners, closing evidence, stale and widening updates refused, update proposals not listed, history). Live check: [ia-live-1](../../runs/ia-live-1/RESULTS.md).
 
 **Not yet:**
-- owner identities: owners are names as stated, not members;
-- notifications and overdue views beyond the due-date filter;
-- semantic retrieval over records;
-- the Timeline itself.
+- notifications and a dedicated "My Actions" view (the owner filter and Timeline already answer "mine" and "overdue");
+- semantic retrieval over records.
 
-## Project Timeline (requirements recorded 2026-12-11; not built)
+## Ownership, Contact Log item links and partial approval (built 2026-12-11, company-test, schema 12)
 
-- **Sources:** study and site milestones, planned and actual visits, communications (approved Contact Logs), issues, actions and decisions, regulatory events and important document events.
-- **No duplication:** entries reference their authoritative records and are never copied into a separately maintained timeline.
-- **Views:**
-  - Project Overview: aggregated progress, major milestones and critical open items;
-  - Multi-site Timeline: selected sites as comparable swimlanes or a Gantt view;
-  - Site Timeline: one site's detailed chronology.
-- **Filters:** site, date range, event category, status and responsible CRA.
-- **Date kinds:** planned, actual, occurrence, awareness, recording, approval and deadline dates stay distinct.
-- **Scale:** indexed, site-scoped and date-ranged queries; server-side filtering with cursor pages; incremental detail loading; aggregation that respects authorization; virtualized rendering where lists get large.
-  - Think retrieves on demand: structured queries for structured conditions, semantic retrieval for narrative content.
-  - No new database, generic event framework or analytics layer.
+- **Owners.** The source's wording stays in `owner`. The CRA (never Mira) may link an owner to a project member or mark it as an external person; four visible states: linked member, external, stated but not linked, unassigned. A linked member must be able to read the record (site, blinding). No name matching. A change of owner is a new revision (history keeps every owner); a pending update proposed against the old revision is then refused (409). Updates keep the current owner link. `owner=me` filters lists and the Timeline.
+- **Item links (`tracks`).** An issue, action or decision may name the Contact Log items (action, unresolved or decision items) it follows up. The approved Contact Log is never rewritten: it shows, per item, the tracked records with their **current** state, and separates "recorded at the time" counts from "currently open tracked records" (only records the reader may open are counted). A link stores a digest of the item text, so a log edited before approval cannot leave a link on the wrong item.
+- **Same-turn proposals.** Links may point to a Contact Log or issue proposed in the same conversation (not another conversation's). Proposal id equals record id, so approval resolves them without rewriting. Each link must point to an approved, readable record when its record is approved; otherwise approval is refused with "approve it first, or remove the link". Links are explicit, never inferred from shared citations; citations stay separate.
+- **Independent approval.** At approval the CRA may keep, remove or replace the issue link and the item links (`issue: null`, `tracks: []`); rejecting an issue no longer forces rejecting a valid action.
+- **Deadlines.** `due` keeps the source's words; `dueDate` (YYYY-MM-DD) only when the source establishes a calendar date and only with `due`. Undated deadlines show "날짜 미확정" and never count as overdue. Existing records are not rewritten.
+
+## Project Timeline (built 2026-12-11, company-test, schema 12)
+
+- **Milestones** are a record kind (study or site level; contract, start-up, IRB, site activation, site visit SIV/MV/COV, enrollment, reporting, data management, close-out). `plannedDate` is the baseline and an update can never change it; a new plan goes in `revisedPlannedDate` (with the reason) and the history keeps each revision; `actualDate` only as a source states it (done needs `stateEvidence`). Think proposes them from registered plans or notes; the CRA approves.
+- **Index, not copies.** `record_dates` holds every dated facet of an approved record (planned, revised, actual, due, completed, occurred, identified, resolved, decided, contact, recorded), rebuilt with each approval or revision. A Timeline entry is a record reference plus a date kind; titles and states are read from the record. Shared document versions (registered) and approved formal reviews are events too; personal uploads, unshared drafts and company knowledge never appear. System times use the Korean calendar day.
+- **Views** (`/app/p/<id>/timeline`): Project Overview (study milestones with planned, revised, actual and variance; per-site open issues, open and overdue actions, next and last milestones), Site comparison (selected sites, milestones side by side), Activity history (project-wide or one site, optionally with study-level items).
+- **Filters and paging** run in the store: site, date range, type, state, owner, order; cursor pages. Records use the same authorization clause as every record list; document events are checked per version.
+
+**Verified.** Product 80/80 (owner links and history, item links and digests, same-turn and partial approval, baseline protection, Timeline authorization, paging without repeats or gaps, migration backfill over existing records). Live check: [tl-live-1](../../runs/tl-live-1/RESULTS.md).
+
+**Not yet:** rule-derived deadlines (for example report due N working days after a visit, with a holiday calendar), Gantt rendering, document effective dates, notifications.
+
+## Domain reference: a company Project Status Report (examined 2026-12-11)
+
+A real company status workbook was examined for structure only (no names, contacts or clinical details are recorded here or committed). It tracks: study timeline (planned, actual, first and second revised dates, comment), essential document versions (version, effective date, change type, summary), study team, site list, SAE log, IRB initial and continuing review (submission, review, result, notification, approval period, fees), site visits (plan and actual visit dates; report preparation, review request and approval dates against working-day targets; follow-up letter dates), contracts, enrollment by month, payments, protocol deviation log, Contact Log, Q&A log and Issue Log (issue date, site, level, description, responsible person, due date, resolved date, comments).
+
+What it means for Mira:
+- **Contact Log:** most entries are short routine communications (IRB, contracts, visits, enrollment, EDC queries, safety, protocol and training, payments, CRA changes, document delivery). Records therefore need only one cited item; `categories`, `direction` and `responsibleCra` (as stated) are optional fields, and Communications filters by category.
+- **Issues and actions:** the Issue Log fields map onto issue and action records (level ≈ category and review flag; responsible person ≈ owner with optional member link; due ≈ due/dueDate; resolved date ≈ resolvedDate/completedDate). Repeated communications update the existing record; a reported promise is not a resolution (closing needs `stateEvidence`).
+- **Timeline:** planned, revised and actual dates are first-class and distinct (built above).
+- **Project Q&A (future):** question date, site, category, channel, questioner, question, answer, answer date, answerer, channel. Approved Q&A should become project knowledge Think can find, with answer provenance, authority, applicable document version and scope; a historical answer is not assumed to apply universally.
+- **Monitoring (future):** visit report and follow-up letter deadlines are project-specific rules (for example 10, 15 and 20 working days with a holiday calendar), to be derived from authorized project documents and procedures, never global defaults; reports and letters stay in the Document Workspace.
+- **Other domains (future navigation and integrations):** document tracking, team, sites, SAE, IRB, contracts, enrollment, payments, deviations. Not built now.
+- **Integrations (direction unchanged, not built):** each external source feeds these same records and the Timeline through one path (register a version → Think cites it → CRA approves): SharePoint for plans, trackers and source workbooks (read-only, originals never changed); EDC for enrollment and query status; IRB Watch for IRB events; Email, Teams and Audio as Contact Log sources; MCP as an access route under the same authorization. Indexes and caches confer no access.
+- **Import (future):** reviewable imports of existing workbooks keep workbook identity, version, sheet and row/cell provenance; multi-communication monthly cells are split only with CRA review, never by silent inference; originals are never overwritten; exports can use company templates.
 
 **Decisions and research.** [ADR-53](../decisions/adr-053-product-design-track-alignment-and-target-entity-model.md) (epistemic states: approval does not make a claim true), [ADR-60](../decisions/adr-060-shared-product-foundation-and-cloudflare-account.md) §1 (operational records become context for drafting and review), plan [§7 Operational Records](../research/product-foundation-implementation-plan.md#7-knowledge-domains-and-shared-context), [CRA workflow opportunities](../research/cra-workflow-product-opportunities.md), the recorded [Communication Intelligence requirement](../architecture.md#future-product-requirement-recorded-only-owner-2026-11-27-communication-intelligence).
 
@@ -142,7 +159,7 @@ Responsibilities (intended): Think extracts and proposes; the CRA approves, edit
 | Portfolio (PM) | simple cross-project view from approved records only | plan §10 | Slice 3 (simple); analytics later |
 | Persistent Interactive Task Resolution | questions for the user that persist across sessions | plan §3 | Slice 3 |
 | Multi-user private conversations with a deletion contract | conversation purge before genuine multi-user use | plan §10, C4 | Slice 3 |
-| Timeline section | dated events and milestones | plan §2.2 | Later |
+| Timeline section | milestones (planned, revised, actual) and dated record and document events | plan §2.2 | Built on `develop` (company-test), above |
 | Living Status Report, Voice Memo to Work Record | from approved records | backlog (ADR-58 §1) | Backlog |
 | Communication Intelligence | emails, call transcripts, meeting records → decisions, requests, unresolved issues, evidence-linked follow-up | architecture (recorded only) | Later |
 

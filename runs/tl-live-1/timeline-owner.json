@@ -1,0 +1,71 @@
+{
+ "entries": [
+  {
+   "date": "2027-01-19",
+   "key": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d:revised",
+   "type": "record",
+   "dateKind": "revised",
+   "record": {
+    "id": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d",
+    "kind": "milestone",
+    "title": "Site 01 1차 모니터링 방문",
+    "state": "planned",
+    "revision": 2,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": "site",
+    "category": "site_visit",
+    "visitType": "MV",
+    "plannedDate": "2027-01-12",
+    "revisedPlannedDate": "2027-01-19",
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2027-01-12",
+   "key": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d:planned",
+   "type": "record",
+   "dateKind": "planned",
+   "record": {
+    "id": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d",
+    "kind": "milestone",
+    "title": "Site 01 1차 모니터링 방문",
+    "state": "planned",
+    "revision": 2,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": "site",
+    "category": "site_visit",
+    "visitType": "MV",
+    "plannedDate": "2027-01-12",
+    "revisedPlannedDate": "2027-01-19",
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  }
+ ],
+ "next": null
+}

@@ -184,7 +184,7 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
         methods: q.getAll("method").filter((x) => /^[a-z_]{2,20}$/.test(x)).slice(0, 8), by: ID.user.test(q.get("by") ?? "") ? q.get("by")! : undefined,
         query: (q.get("q") ?? "").slice(0, 200), status: status === "proposed" || status === "rejected" ? status : "approved", cursor, limit: Number(q.get("limit")) || 50,
         kinds: q.getAll("kind").filter((x) => (RECORD_KINDS as readonly string[]).includes(x)), states: q.getAll("state").filter((x) => /^[a-z_]{2,20}$/.test(x)).slice(0, 8),
-        open: q.get("open") === "1", dueBefore: date(q.get("dueBefore")), owner: q.get("owner") === "me" ? userId : ID.user.test(q.get("owner") ?? "") ? q.get("owner")! : undefined });
+        open: q.get("open") === "1", dueBefore: date(q.get("dueBefore")), categories: q.getAll("category").filter((x) => /^[a-z_]{2,30}$/.test(x)).slice(0, 12), owner: q.get("owner") === "me" ? userId : ID.user.test(q.get("owner") ?? "") ? q.get("owner")! : undefined });
       if (!r.ok || !("records" in r)) return out(r as never);
       return json({ records: r.records, next: r.next ? btoa(JSON.stringify(r.next)) : null });
     }

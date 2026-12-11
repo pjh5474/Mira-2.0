@@ -1,0 +1,103 @@
+{
+ "records": [
+  {
+   "id": "rec-c33000a2-bc3b-4872-9536-183259e00a42",
+   "kind": "action",
+   "status": "approved",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": "site",
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "site": "01 Hanbit University Hospital",
+   "blinded": false,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "content": {
+    "title": "Site 01 위임 기록 서명본 사본 이메일 송부",
+    "sites": [
+     "01 한빛대학교병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "CRC가 위임 기록 서명본 사본을 2026-12-30까지 이메일로 보내기로 함.",
+      "evidence": [
+       "rec-c33000a2-bc3b-4872-9536-183259e00a42:ev-0002"
+      ],
+      "reportedBy": "통화 메모"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-595ce563-0618-44fd-8c2d-1ae1029eaefc",
+      "item": 2,
+      "digest": "3424617fd831a33a"
+     }
+    ],
+    "description": "서명된 Delegation log 사본 이메일 송부. 실제 송부는 미확인.",
+    "assignment": "assigned",
+    "owner": "CRC",
+    "due": "2026-12-30까지",
+    "dueDate": "2026-12-30",
+    "state": "open",
+    "ownerExternal": true
+   },
+   "edited": true,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-c33000a2-bc3b-4872-9536-183259e00a42:ev-0002",
+     "documentName": "call-note-site01-1223.txt",
+     "versionId": "v-2e6a39fc-ccc0-46d7-a09e-9f51729ca38e",
+     "location": "line 5",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-2e6a39fc-ccc0-46d7-a09e-9f51729ca38e",
+     "name": "call-note-site01-1223.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    }
+   ],
+   "proposedBy": null,
+   "proposedAt": 1796969766761,
+   "decidedAt": 1796969811352,
+   "decisionNote": null,
+   "approvedBy": "CRA",
+   "links": {
+    "issue": null,
+    "related": [],
+    "items": [],
+    "openLinked": 0,
+    "sources": []
+   },
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-595ce563-0618-44fd-8c2d-1ae1029eaefc",
+      "kind": "contact_log",
+      "title": "Site 01 14:00–14:20 전화: SIV 완료 보고, MV1 변경 및 후속 조치 [ev-0005]",
+      "status": "approved",
+      "state": null
+     },
+     "item": 2,
+     "type": "action",
+     "text": "위임 기록(Delegation log) 서명본 사본을 이메일로 송부.",
+     "changed": false
+    }
+   ]
+  }
+ ],
+ "next": null
+}

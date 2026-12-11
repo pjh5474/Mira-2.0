@@ -1,0 +1,44 @@
+{
+ "docs": {
+  "./study-schedule-kst204-v1.txt": {
+   "ok": true,
+   "documentId": "d-b11f05e6-e409-4c62-9921-3e9938425157",
+   "versionId": "v-70a1abe2-f810-4b79-8097-ddebd6868875",
+   "name": "study-schedule-kst204-v1.txt",
+   "sha256": "804c8864e8893cae0be20b2470d4e770d94c516cdf6df003be637a2d2212bd54",
+   "size": 641
+  },
+  "./site01-visit-plan.txt": {
+   "ok": true,
+   "documentId": "d-903e7013-32f6-411c-878d-12a5497fe894",
+   "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+   "name": "site01-visit-plan.txt",
+   "sha256": "e1a91d8a0a33ac633fd451739dbfa3cfbdec34ae460508e62cd02934874f078a",
+   "size": 294
+  },
+  "./site02-visit-plan.txt": {
+   "ok": true,
+   "documentId": "d-5644592b-28b1-4d29-b4cf-6457b24ddf47",
+   "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+   "name": "site02-visit-plan.txt",
+   "sha256": "229a29f2e90f77b091217465b687be949724f1d05dd96fbd02ab9885384140f5",
+   "size": 234
+  },
+  "./call-note-site01-1223.txt": {
+   "ok": true,
+   "documentId": "d-58f32a80-abbd-4af2-8ff8-1bd915125448",
+   "versionId": "v-2e6a39fc-ccc0-46d7-a09e-9f51729ca38e",
+   "name": "call-note-site01-1223.txt",
+   "sha256": "7076edefc16845dfda54bca54394cd8e0cc0fc91bc0e9038126105a9254cd18d",
+   "size": 565
+  }
+ },
+ "ms": {
+  "conversationId": "c-a743a7d0-3b5f-4499-a3bd-5e2950be14a7",
+  "lastKey": "cl-1796969256176"
+ },
+ "fu": {
+  "conversationId": "c-e7187ca8-b8fb-4f4b-853c-c7f2af61c590",
+  "lastKey": "cl-1796969730049"
+ }
+}

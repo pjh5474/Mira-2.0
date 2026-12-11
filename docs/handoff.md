@@ -2,6 +2,19 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, night): ownership, item links, Project Timeline (schema 12)
+
+- **Built** (design: [Operational records](features/operational-records.md#ownership-contact-log-item-links-and-partial-approval-built-2026-12-11-company-test-schema-12)):
+  - CRA-set owner links (member, external, stated-only, unassigned), reassignment as revisions, `owner=me`;
+  - Contact Log item links (`tracks`, with item digests), current status per item and separate recorded/open counts;
+  - same-turn links resolved at approval; partial approval with keep/remove/replace of issue and item links;
+  - milestones (baseline `plannedDate` protected, `revisedPlannedDate`, `actualDate`), `record_dates` index, Timeline API and page (overview, site comparison, activity history);
+  - Contact Log `categories`, `direction`, `responsibleCra`, category filter; citation markers stripped from subjects and titles.
+- **Domain reference:** the company Project Status Report was read for structure only; findings in [Operational records](features/operational-records.md#domain-reference-a-company-project-status-report-examined-2026-12-11). Nothing from the workbook is committed.
+- **Live check** [tl-live-1](../runs/tl-live-1/RESULTS.md): 17 milestones from synthetic plans; one follow-up call gave a Contact Log, 2 milestone updates, 2 actions and 1 issue with correct item links and `dueDate`; partial approval refusals as designed. Deviation: the first schema-12 migration failed on Durable Object SQLite (compound SELECT limit); fixed and redeployed.
+- **company-test:** schema **12** (one-way). Deployment recorded in the commit after this one.
+- **Next:** Project Q&A as project knowledge; monitoring workflow deadlines from project procedures; notifications and My Actions.
+
 ## Resume here (2026-12-11, evening): Issues, Actions and Decisions built and live on company-test
 
 - **Contact Log improvements:**

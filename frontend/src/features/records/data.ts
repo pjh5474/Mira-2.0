@@ -9,7 +9,9 @@ export const METHODS = ["phone", "email", "meeting", "site_visit", "remote_visit
 export const ITEM_TYPES = ["reported", "verified", "interpretation", "decision", "unresolved", "action"] as const;
 export type RecordItem = { type: (typeof ITEM_TYPES)[number]; text: string; evidence: string[]; reportedBy?: string | null; verifiedAgainst?: string | null; occurredDate?: string | null;
   assignment?: "assigned" | "proposed" | null; owner?: string | null; due?: string | null; dueDate?: string | null; followsUp?: number | null; reviewFlag?: "safety" | "deviation" | "consent" | "privacy" | "other" | null };
-export type ContactLogContent = { method: (typeof METHODS)[number]; contactDate?: string | null; recordedDate?: string | null; subject: string; sites: string[]; mentionedSites?: string[];
+export const CONTACT_CATEGORIES = ["irb", "contract", "site_visit", "enrollment", "edc_query", "safety", "protocol_training", "payment", "cra_change", "documents", "investigational_product", "other"] as const;
+export type ContactLogContent = { method: (typeof METHODS)[number]; contactDate?: string | null; recordedDate?: string | null; subject: string;
+  direction?: "outgoing" | "incoming" | "both" | null; categories?: string[]; responsibleCra?: string | null; sites: string[]; mentionedSites?: string[];
   participants: { name: string; role?: string | null; organization?: string | null }[]; items: RecordItem[]; limitations?: string | null };
 export type RecordSource = { versionId: string; name: string; visibility: "personal" | "project" | "site" | "company"; site: string | null; blinded: boolean; taskUpload?: boolean };
 export const FACT_TYPES = ["reported", "verified", "interpretation", "unresolved"] as const;
@@ -39,7 +41,7 @@ export type Decision = { action: "approve" | "reject"; content?: ContactLogConte
   owner?: OwnerChoice; issue?: string | null; tracks?: { record: string; item: number }[] };
 export type OwnerChoice = { member: string | null; external: boolean };
 export type RecordFilter = { siteIds: string[]; from?: string; to?: string; methods: string[]; status: "approved" | "proposed" | "rejected"; query?: string;
-  kinds?: string[]; states?: string[]; open?: boolean; dueBefore?: string; owner?: string };
+  kinds?: string[]; states?: string[]; open?: boolean; dueBefore?: string; owner?: string; categories?: string[] };
 export type Revision = { revision: number; content: ContactLogContent | OpContent; decidedBy: string | null; decidedAt: number; change: string | null };
 
 const enc = encodeURIComponent;
@@ -68,6 +70,7 @@ export function useProjectRecords(projectId: string, f: RecordFilter) {
   if (f.open) params.set("open", "1");
   if (f.dueBefore) params.set("dueBefore", f.dueBefore);
   if (f.owner) params.set("owner", f.owner);
+  for (const c of f.categories ?? []) params.append("category", c);
   return useInfiniteQuery({
     queryKey: orgKey(orgId, "project", projectId, "records", params.toString()),
     initialPageParam: "",

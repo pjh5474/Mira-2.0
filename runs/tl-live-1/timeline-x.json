@@ -1,0 +1,137 @@
+{
+ "entries": [
+  {
+   "date": "2026-12-17",
+   "key": "rec-a097a121-6120-4a8c-9330-fd67d748ab45:due",
+   "type": "record",
+   "dateKind": "due",
+   "record": {
+    "id": "rec-a097a121-6120-4a8c-9330-fd67d748ab45",
+    "kind": "action",
+    "title": "S01-004 이탈 보고서 초안 작성",
+    "state": "done",
+    "revision": 2,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": null,
+    "category": null,
+    "visitType": null,
+    "plannedDate": null,
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": "2026-12-17",
+    "dueDate": null,
+    "method": null,
+    "assignment": "assigned",
+    "owner": "김수진 CRC",
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "key": "rec-a097a121-6120-4a8c-9330-fd67d748ab45:completed",
+   "type": "record",
+   "dateKind": "completed",
+   "record": {
+    "id": "rec-a097a121-6120-4a8c-9330-fd67d748ab45",
+    "kind": "action",
+    "title": "S01-004 이탈 보고서 초안 작성",
+    "state": "done",
+    "revision": 2,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": null,
+    "category": null,
+    "visitType": null,
+    "plannedDate": null,
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": "2026-12-17",
+    "dueDate": null,
+    "method": null,
+    "assignment": "assigned",
+    "owner": "김수진 CRC",
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "key": "rec-87c99d5a-7eb4-43d1-9d71-51fe58594a21:recorded",
+   "type": "record",
+   "dateKind": "recorded",
+   "record": {
+    "id": "rec-87c99d5a-7eb4-43d1-9d71-51fe58594a21",
+    "kind": "contact_log",
+    "title": "Site 01 전화(15:30–15:45): 재동의, Visit 5 이탈, 두통 및 약국 온도기록",
+    "state": null,
+    "revision": 1,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": null,
+    "category": null,
+    "visitType": null,
+    "plannedDate": null,
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": "phone",
+    "assignment": null,
+    "owner": null,
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "key": "rec-87c99d5a-7eb4-43d1-9d71-51fe58594a21:contact",
+   "type": "record",
+   "dateKind": "contact",
+   "record": {
+    "id": "rec-87c99d5a-7eb4-43d1-9d71-51fe58594a21",
+    "kind": "contact_log",
+    "title": "Site 01 전화(15:30–15:45): 재동의, Visit 5 이탈, 두통 및 약국 온도기록",
+    "state": null,
+    "revision": 1,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": null,
+    "category": null,
+    "visitType": null,
+    "plannedDate": null,
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": "phone",
+    "assignment": null,
+    "owner": null,
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  }
+ ],
+ "next": "eyJkYXRlIjoiMjAyNi0xMi0xNiIsImtleSI6InJlYy04N2M5OWQ1YS03ZWI0LTQzZDEtOWQ3MS01MWZlNTg1OTRhMjE6Y29udGFjdCJ9"
+}

@@ -1,0 +1,292 @@
+{
+ "entries": [
+  {
+   "date": "2026-12-22",
+   "key": "rec-25841868-f043-485a-a932-b9dec138d76d:planned",
+   "type": "record",
+   "dateKind": "planned",
+   "record": {
+    "id": "rec-25841868-f043-485a-a932-b9dec138d76d",
+    "kind": "milestone",
+    "title": "첫 기관 개시 방문",
+    "state": "planned",
+    "revision": 1,
+    "sites": [],
+    "level": "study",
+    "category": "site_visit",
+    "visitType": "SIV",
+    "plannedDate": "2026-12-22",
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2026-12-22",
+   "key": "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0:actual",
+   "type": "record",
+   "dateKind": "actual",
+   "record": {
+    "id": "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0",
+    "kind": "milestone",
+    "title": "Site 01 기관 개시 방문",
+    "state": "done",
+    "revision": 2,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": "site",
+    "category": "site_visit",
+    "visitType": "SIV",
+    "plannedDate": "2026-12-22",
+    "revisedPlannedDate": null,
+    "actualDate": "2026-12-22",
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2026-12-22",
+   "key": "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0:planned",
+   "type": "record",
+   "dateKind": "planned",
+   "record": {
+    "id": "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0",
+    "kind": "milestone",
+    "title": "Site 01 기관 개시 방문",
+    "state": "done",
+    "revision": 2,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": "site",
+    "category": "site_visit",
+    "visitType": "SIV",
+    "plannedDate": "2026-12-22",
+    "revisedPlannedDate": null,
+    "actualDate": "2026-12-22",
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "key": "rec-595ce563-0618-44fd-8c2d-1ae1029eaefc:contact",
+   "type": "record",
+   "dateKind": "contact",
+   "record": {
+    "id": "rec-595ce563-0618-44fd-8c2d-1ae1029eaefc",
+    "kind": "contact_log",
+    "title": "Site 01 14:00–14:20 전화: SIV 완료 보고, MV1 변경 및 후속 조치 [ev-0005]",
+    "state": null,
+    "revision": 1,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": null,
+    "category": null,
+    "visitType": null,
+    "plannedDate": null,
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": "phone",
+    "assignment": null,
+    "owner": null,
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "key": "rec-ebcefb10-0b28-4529-a7e3-5ab3be7c5c96:identified",
+   "type": "record",
+   "dateKind": "identified",
+   "record": {
+    "id": "rec-ebcefb10-0b28-4529-a7e3-5ab3be7c5c96",
+    "kind": "issue",
+    "title": "Site 01 약국 온도 기록계 교정 성적서 유효기간 미확인",
+    "state": "open",
+    "revision": 1,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": null,
+    "category": "investigational_product",
+    "visitType": null,
+    "plannedDate": null,
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2026-12-30",
+   "key": "rec-c33000a2-bc3b-4872-9536-183259e00a42:due",
+   "type": "record",
+   "dateKind": "due",
+   "record": {
+    "id": "rec-c33000a2-bc3b-4872-9536-183259e00a42",
+    "kind": "action",
+    "title": "Site 01 위임 기록 서명본 사본 이메일 송부",
+    "state": "open",
+    "revision": 1,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": null,
+    "category": null,
+    "visitType": null,
+    "plannedDate": null,
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": "2026-12-30까지",
+    "dueDate": "2026-12-30",
+    "method": null,
+    "assignment": "assigned",
+    "owner": "CRC",
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": true
+   }
+  },
+  {
+   "date": "2027-01-10",
+   "key": "rec-e248a669-d60e-4153-8869-d381f062d40d:planned",
+   "type": "record",
+   "dateKind": "planned",
+   "record": {
+    "id": "rec-e248a669-d60e-4153-8869-d381f062d40d",
+    "kind": "milestone",
+    "title": "첫 대상자 등록(FPI)",
+    "state": "planned",
+    "revision": 1,
+    "sites": [],
+    "level": "study",
+    "category": "enrollment",
+    "visitType": null,
+    "plannedDate": "2027-01-10",
+    "revisedPlannedDate": null,
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": null,
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2027-01-12",
+   "key": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d:planned",
+   "type": "record",
+   "dateKind": "planned",
+   "record": {
+    "id": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d",
+    "kind": "milestone",
+    "title": "Site 01 1차 모니터링 방문",
+    "state": "planned",
+    "revision": 2,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": "site",
+    "category": "site_visit",
+    "visitType": "MV",
+    "plannedDate": "2027-01-12",
+    "revisedPlannedDate": "2027-01-19",
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  },
+  {
+   "date": "2027-01-19",
+   "key": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d:revised",
+   "type": "record",
+   "dateKind": "revised",
+   "record": {
+    "id": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d",
+    "kind": "milestone",
+    "title": "Site 01 1차 모니터링 방문",
+    "state": "planned",
+    "revision": 2,
+    "sites": [
+     {
+      "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+      "label": "01 Hanbit University Hospital"
+     }
+    ],
+    "level": "site",
+    "category": "site_visit",
+    "visitType": "MV",
+    "plannedDate": "2027-01-12",
+    "revisedPlannedDate": "2027-01-19",
+    "actualDate": null,
+    "due": null,
+    "dueDate": null,
+    "method": null,
+    "assignment": null,
+    "owner": null,
+    "ownerMember": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+    "ownerName": null,
+    "ownerExternal": false
+   }
+  }
+ ],
+ "next": null
+}

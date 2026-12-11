@@ -1,0 +1,29 @@
+{
+ "ok": true,
+ "today": "2026-12-11",
+ "sites": [
+  {
+   "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "label": "01 Hanbit University Hospital"
+  },
+  {
+   "id": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+   "label": "02 Gaon Medical Center"
+  }
+ ],
+ "counts": [
+  {
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "kind": "action",
+   "open": 5,
+   "overdue": 0
+  },
+  {
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "kind": "issue",
+   "open": 5,
+   "overdue": 0
+  }
+ ],
+ "milestones": []
+}

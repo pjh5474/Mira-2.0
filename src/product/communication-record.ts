@@ -12,6 +12,8 @@ export const RECORD_KINDS = ["contact_log"] as const;
 export const CONTACT_METHODS = ["phone", "email", "meeting", "site_visit", "remote_visit", "message", "other", "unknown"] as const;
 export const ITEM_TYPES = ["reported", "verified", "interpretation", "decision", "unresolved", "action"] as const;
 export const REVIEW_FLAGS = ["safety", "deviation", "consent", "privacy", "other"] as const;
+/** Operational topics of routine CRA communications (a contact may touch several). */
+export const CONTACT_CATEGORIES = ["irb", "contract", "site_visit", "enrollment", "edc_query", "safety", "protocol_training", "payment", "cra_change", "documents", "investigational_product", "other"] as const;
 const ref = z.string().regex(/^ev-\d{4,6}$/);
 const text = (max: number) => z.string().trim().min(1).max(max);
 const opt = (max: number) => z.string().trim().max(max).nullable().optional();
@@ -20,7 +22,10 @@ export const ContactLogContent = z.strictObject({
   method: z.enum(CONTACT_METHODS),
   contactDate: opt(40).describe("When the contact happened, as the source states it (YYYY-MM-DD when known; null when the source does not say)."),
   recordedDate: opt(40).describe("When the note, message or transcript was written, as the source states it; null when it does not say."),
-  subject: text(200),
+  subject: text(200).describe("A short plain subject (no ev- references)."),
+  direction: z.enum(["outgoing", "incoming", "both"]).nullable().optional().describe("outgoing = the CRA or sponsor side contacted the site or party; incoming = they contacted us; both = a two-way exchange both started; null when unclear."),
+  categories: z.array(z.enum(CONTACT_CATEGORIES)).max(6).default([]).describe("The operational topics the contact covers (IRB, contract, site visit, enrollment, EDC query, safety, protocol or training, payment, CRA change, document delivery, investigational product, other). Routine contacts are records too."),
+  responsibleCra: opt(120).describe("The CRA responsible for the site at the time of the contact, ONLY as the source states it; null otherwise."),
   sites: z.array(text(120)).max(20).default([]).describe("The study sites the contact is materially ABOUT (its findings, decisions or actions concern them), as the source names them (site number and/or institution). Empty for a study-level contact."),
   mentionedSites: z.array(text(120)).max(20).default([]).describe("Sites only mentioned in passing (a scheduling comparison, an aside) or whose relevance is uncertain. They are offered to the CRA as optional associations, not preselected."),
   participants: z.array(z.strictObject({ name: text(120), role: opt(120), organization: opt(160) })).max(20),
@@ -64,7 +69,7 @@ export const isoDate = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{
 export type RecordEvidence = { reference: string; versionId: string; sha256: string; documentName: string; location: string;
   selection: Record<string, unknown>; textSha256: string; reader: string };
 
-export const recordText = (c: ContactLogContent) => [c.subject, ...c.sites, ...(c.mentionedSites ?? []), ...c.participants.map((p) => [p.name, p.role, p.organization].filter(Boolean).join(" ")),
+export const recordText = (c: ContactLogContent) => [c.subject, ...(c.categories ?? []), c.responsibleCra ?? "", ...c.sites, ...(c.mentionedSites ?? []), ...c.participants.map((p) => [p.name, p.role, p.organization].filter(Boolean).join(" ")),
   ...c.items.map((i) => [i.text, i.owner ?? "", i.reportedBy ?? ""].join(" "))].join("\n").toLowerCase();
 
 export function parseContent(kind: string, content: unknown): { ok: true; content: ContactLogContent } | { ok: false; error: string } {
