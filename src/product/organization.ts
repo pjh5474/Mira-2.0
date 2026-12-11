@@ -219,6 +219,8 @@ export type EnrichResult = { kind: "note" | "qa"; id: string; revision: number; 
   infoType?: string | null; sites?: string[]; meta?: unknown };
 type RecordSource = { versionId: string; recordId?: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
 
+/** The text of a note snapshot document (the same in preparation and registration). */
+export const noteSnapshotText = (title: string, body: string) => `# ${title}\n\n${body}\n`;
 /** A transcription still marked running after this long belonged to a lost invocation. */
 const STALE_TRANSCRIPTION_MS = 20 * 60_000;
 
@@ -1099,9 +1101,14 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, projectId: String(n.project_id), scope: String(n.scope), siteId: (n.site_id as string | null) ?? null, title: String(n.title), body: String(n.body), revision: Number(n.revision) };
   }
   /** The note snapshot document: the note's revision as a registered text version with the note's own visibility (personal stays personal). */
-  async registerNoteSnapshot(actor: string, noteId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }) {
+  async registerNoteSnapshot(actor: string, noteId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, expectedRevision: number) {
     const n = await this.noteForSnapshot(actor, noteId);
     if (!n.ok) return n;
+    // The bytes must be exactly the note as it is now, at the revision they were made from: an edit during storage is a conflict, never
+    // a snapshot registered under the wrong revision.
+    const now0 = new TextEncoder().encode(noteSnapshotText(n.title, n.body));
+    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", now0))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    if (n.revision !== expectedRevision || digest !== v.sha256 || now0.byteLength !== v.size) return fail(409, "the note changed while its snapshot was being prepared; try again");
     const org = await this.info();
     if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
     const scope = n.scope === "personal" ? "user" : n.scope, now = Date.now();

@@ -3419,6 +3419,23 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     assert.equal(prop.status, 201, JSON.stringify(prop.data));
     const snap = (await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U.craA })).data.documents.find((d) => d.version.id === prop.data.versionId);
     assert.equal(snap.scope, "site"); assert.equal(snap.site_id, sA);
+    // Codex F6 (pilot.4): an edit while the snapshot bytes are being stored is a conflict; no snapshot is registered under the wrong revision.
+    {
+      const realPut = MIRA_FILES.put;
+      let raced = null;
+      MIRA_FILES.put = async (key, v, o) => { if (!raced && /\/note-[^/]+-r\d+\.md$/.test(key)) { raced = key; MIRA_FILES.put = realPut; await post(`notes/${n1.data.note.id}`, U.craA, { body: "한빛병원 약국은 IP 확인을 오후 4시 이후에만 받아 줌." }); } return realPut(key, v, o); };
+      const versions = () => store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM versions WHERE json_extract(meta, '$.note.id') = ?", n1.data.note.id).toArray()[0].n;
+      const nv = versions();
+      const conflict = await post(`notes/${n1.data.note.id}/propose`, U.craA, {});
+      MIRA_FILES.put = realPut;
+      assert.ok(raced); assert.equal(conflict.status, 409, JSON.stringify(conflict.data));
+      assert.equal(versions(), nv, "nothing registered"); assert.equal(R2.has(raced), false, "the stored bytes are removed");
+      const again = await post(`notes/${n1.data.note.id}/propose`, U.craA, {});
+      assert.equal(again.status, 201);
+      const meta = JSON.parse(store.ctx.storage.sql.exec("SELECT meta FROM versions WHERE id = ?", again.data.versionId).toArray()[0].meta);
+      const rev = store.ctx.storage.sql.exec("SELECT revision, body FROM notes WHERE id = ?", n1.data.note.id).toArray()[0];
+      assert.equal(meta.note.revision, rev.revision); assert.match(new TextDecoder().decode(R2.get(store.ctx.storage.sql.exec("SELECT r2_key FROM versions WHERE id = ?", again.data.versionId).toArray()[0].r2_key).b), /오후 4시/);
+    }
 
     // Q&A: a direct question to the PM (no model call), answered, confirmed by the answerer, published.
     const before = calls.length;

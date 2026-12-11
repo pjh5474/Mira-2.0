@@ -5,7 +5,7 @@
 import { OREF, RECORD_KINDS } from "./operational-records";
 import { accessConfig, verifyAccessToken, type AccessIdentity } from "./access";
 import { docxParts } from "./docx-text";
-import { KNOWLEDGE_KINDS, type DocumentMeta, type KnowledgeKind, type KnowledgeMeta } from "./organization";
+import { KNOWLEDGE_KINDS, noteSnapshotText, type DocumentMeta, type KnowledgeKind, type KnowledgeMeta } from "./organization";
 import type { OrgRole, ProjectRole } from "./permissions";
 import { handleStudio, type ProductCaseContext } from "../studio/api";
 import { productionResult, proposalIdOf } from "../studio/document-production";
@@ -579,11 +579,11 @@ async function store(req: Request, env: Env, url: URL, org: DurableObjectStub<im
 async function proposeFromNote(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, noteId: string, request?: string) {
   const n = await org.noteForSnapshot(userId, noteId);
   if (!n.ok || !("body" in n)) return out(n as never);
-  const text = `# ${n.title}\n\n${n.body}\n`, data = new TextEncoder().encode(text);
+  const data = new TextEncoder().encode(noteSnapshotText(n.title, n.body));
   const documentId = `d-${crypto.randomUUID()}`, versionId = `v-${crypto.randomUUID()}`, name = `note-${noteId.slice(5, 13)}-r${n.revision}.md`;
   const key = `org/${orgId}/d/${documentId}/${versionId}/${name}`;
   await env.MIRA_FILES.put(key, data);
-  const reg = await org.registerNoteSnapshot(userId, noteId, documentId, versionId, { name, sha256: await sha256Hex(data), size: data.byteLength, key });
+  const reg = await org.registerNoteSnapshot(userId, noteId, documentId, versionId, { name, sha256: await sha256Hex(data), size: data.byteLength, key }, n.revision);
   if (!reg.ok) { await env.MIRA_FILES.delete(key); return out(reg as never); }
   const started = await startConversation(env, org, orgId, userId, n.projectId, `노트: ${n.title}`.slice(0, 160), [versionId],
     request?.trim() || "이 노트를 바탕으로 필요한 연락 기록, Q&A, 이슈·조치·결정을 제안해 줘. 노트는 비공식 메모이니 확인되지 않은 내용은 그렇게 표시하고, 기록할 것이 없으면 그렇다고 말해 줘.");
