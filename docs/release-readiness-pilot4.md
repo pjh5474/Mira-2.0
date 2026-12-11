@@ -20,6 +20,19 @@ Scope: `develop` after `v2.0.0-pilot.3` (25 commits, 95 files). company-test run
 ## Tests at release preparation
 Product 88/88 · think-rt Product subset 48/48 · accounting 14/14 · Markdown render 9/9 · backend and frontend type checks · app build. The full think-rt suite was last run at pilot.3 (142/143, one pre-existing failure); not re-run for this summary.
 
+## Candidate freeze and full regression (2026-12-11)
+
+**Candidate:** `9dfeb6fd0055d6e888294257a6fdc694d33a4a40` (`develop`, equal to `origin/develop`). It is frozen for the independent Codex review, with no features or refactoring during the review. Later commits change only docs. Paid live evaluations were not repeated. The release commit and tag follow the review findings. Production is unchanged.
+
+The full local regression ran once at the candidate, all offline:
+- **Passed (25 of 27):**
+  - backend and frontend type checks, the app build and the wrangler dry-run `check`;
+  - Product 88/88, unit 52/52, accounting 14/14, Markdown 9/9 and knowledge-eval 16/16;
+  - s3-contracts, dev-loop, utilities, selftest-shim, think-safety, utility-shim, shim, e1-preservation, verify:e1-evidence, think-responses, luna-compat, timeline-b, recover-reply and studio-client.
+- **think-rt 142/143:** the one failure is the pre-existing `zero-dispatch … request_limit` test. It is identical to the pilot.2 and pilot.3 baseline, so there is no regression.
+- **test:e1r 5/9:** "stop conditions", "emergency shutdown", "complete … run can pass" and "offline CLI report" fail. The same four fail at the `v2.0.0-pilot.3` tag, so this is also pre-existing and not a regression. It belongs to the historical E1-R evaluation tooling, which is not on the Product path, and is deferred.
+- **Not run:** the suites that need a deployment or the network (`studio-auth`, `studio-e2e`, `integration-echo`, `integration-utility`, `app:browser-check`).
+
 ## Limitations and open items
 - **Production:** still pre-fix for container lifecycle (inactive); pilot.3 and these changes are not deployed. Audio, Q&A, Notes, lightweight AI and Monitoring are enabled only where Operational Records are (company-test).
 - **Multi-user collaboration** (recipients, reviewers, confirmers other than the author) verified only in Product tests; owner planned it for the internal pilot.

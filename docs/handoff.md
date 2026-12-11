@@ -2,6 +2,17 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, freeze): pilot.4 candidate in independent review
+
+- **Candidate:** `9dfeb6f` on `develop`, frozen for the Codex review. The owner accepted the four improvements. Regression at the candidate: see [release readiness § Candidate freeze](release-readiness-pilot4.md#candidate-freeze-and-full-regression-2026-12-11).
+- **During review:** no features and no refactoring. Paid live evaluations are not repeated. The final release commit and tag wait for the independent findings. Production unchanged.
+- **After release:** follow the [post-pilot.4 roadmap](architecture.md#roadmap):
+  1. collaboration and UX validation;
+  2. IRB Watch integration, with the Protocol Deviation Report as the representative workflow, alongside deterministic XLSX/CSV exports and the Project Workbook;
+  3. contextual document generation from operational pages.
+
+  Microsoft 365 and EDC are deferred.
+
 ## Resume here (2026-12-11, final): release readiness since pilot.3 (schema 16)
 
 - **Summary:** [release readiness](release-readiness-pilot4.md): Audio, My Actions, Q&A, Notes, lightweight AI, Monitoring Intelligence, calendars; tests and verification status; limitations. Production unchanged; a Production deploy would migrate schema 12 → 16 and needs owner approval.

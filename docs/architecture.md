@@ -151,7 +151,34 @@ The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays t
 
 ### Roadmap
 
-**Current development sequence (owner, 2026-12-05, after the [independent product and architecture assessment](reviews/2026-12-05-independent-product-architecture-assessment.md)):** keep the architecture; prioritize practical agent intelligence and end-to-end CRA task completion over further workflow machinery.
+**After pilot.4 (owner, 2026-12-11).** First finish the pilot.4 independent review, the focused corrections and the release. Production stays unchanged unless the owner authorizes it. There is no new architecture planning cycle. The order is:
+1. **Collaboration and UX validation.** Run synthetic multi-user projects with CRA and PM roles and check the actual user journeys: human-to-human Q&A, sharing Mira answers and evidence for review, document review and approval, My Workspace and incoming requests, project and site authorization, shared and personal notes, moving between Conversations and structured workflows, multicenter use, and mobile note and audio input. Remove unnecessary steps, duplicated input and confusing UI. This is not a new evaluation milestone.
+2. **IRB Watch integration (ahead of Microsoft 365).** IRB Watch owns institution IRB information, forms, announcements, schedules and change tracking. Mira owns project context, reasoning, document workflows and operational records. Review both repositories first, then build the smallest integration that covers:
+   - site-to-institution mapping;
+   - rules and forms, and exact document versions;
+   - review schedules and submission deadlines;
+   - institution forms in Document Workspace;
+   - IRB activities in the timeline and actions.
+
+   IRB Watch's repository is not copied and there is no separate IRB reasoning agent. Provenance, applicability and source authorization are kept. The representative workflow is the institution-specific Protocol Deviation Report. An Issue is not assumed to be a confirmed deviation, the reporting decision stays with a person, and nothing is ever submitted to an IRB automatically.
+3. **Data export and reporting (in parallel with 2 where practical).**
+   - **XLSX and CSV exports** of timeline and milestones, Contact Logs, Issues, Actions and Decisions, Q&A, the visit tracker, My Actions and Notes (by visibility). An export can cover the selected records, the current filters or the whole authorized scope, never just the visible page.
+   - **A multi-sheet Project Workbook** with native dates and numbers, clear statuses and formatting.
+   - **Template-based reporting** into company and Sponsor templates, starting from the Project Status Report findings.
+
+   Exports are deterministic: no model call to serialize records. They keep project, site, personal-data and blinding authorization. They separate approved records from proposals, keep record references, and block formula injection. Genuinely large exports reuse the existing asynchronous processing. There are no new containers or export frameworks. Mira never fills in values it does not manage and never overwrites original templates.
+4. **Contextual document generation** from operational pages, chat-first but not chat-only. The user selects records, a document type and a recommended or other authorized template, and can add instructions. Project, site, records and sources are carried forward automatically, and Mira asks only for what it cannot establish. Candidate documents:
+   - Protocol Deviation Report, PD Log, CAPA and Note to File;
+   - MVR, Follow-up Letter and checklist;
+   - Contact Log and Meeting Minutes;
+   - Q&A Log;
+   - Project Status Report;
+   - IRB documents.
+
+   This reuses Think, Writer, Judge, revision and Document Workspace, with the visit MVR and FUL link as the reference implementation. Outputs stay in Document Workspace and are linked from their source records. Templates come from the existing registry, recommended by purpose, project, site and version, and the user can override the recommendation. Work starts with a few high-value document types, with no new framework or generation agent.
+5. **Deferred.** Microsoft 365 waits for company-level preparation: ADR-89 and the research stand, and nothing is implemented (no tenant, connector authentication, sync, Teams bot or indexing). EDC follows the vendor discussions. Meeting Minutes and Voice Instructions remain future extensions of Audio.
+
+**Earlier sequence (owner, 2026-12-05, after the [independent product and architecture assessment](reviews/2026-12-05-independent-product-architecture-assessment.md)):** keep the architecture; prioritize practical agent intelligence and end-to-end CRA task completion over further workflow machinery.
 
 1. Agent-driven Knowledge Discovery (Think finds and reads accessible Project and Company Knowledge; manual selection optional).
 2. Product-specific Think instructions.
