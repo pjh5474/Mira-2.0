@@ -67,6 +67,7 @@ export function useCollab<T = unknown>() {
   return useMutation({
     mutationFn: (x: { path: string; json: unknown }) => api<T>(orgPath(orgId, x.path), { method: "POST", json: x.json }),
     onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: orgKey(orgId, "notes") }), qc.invalidateQueries({ queryKey: orgKey(orgId, "qa") }),
-      qc.invalidateQueries({ queryKey: orgKey(orgId, "qa-thread") }), qc.invalidateQueries({ queryKey: orgKey(orgId, "my-work") })])
+      qc.invalidateQueries({ queryKey: orgKey(orgId, "qa-thread") }), qc.invalidateQueries({ queryKey: orgKey(orgId, "my-work") }),
+      qc.invalidateQueries({ queryKey: orgKey(orgId, "monitoring") }), qc.invalidateQueries({ queryKey: orgKey(orgId, "visit") })])
   });
 }

@@ -5,6 +5,7 @@
 // infrastructure, not dedicated infrastructure, and not by itself complete tenant security: the Worker routes, R2 key checks, agent-tool
 // scoping and Studio/operator guards are the other layers.
 import { AUDIO_NAME, TRANSCRIPT_NAME } from "../runtime/transcript";
+import { VISIT_EVENTS, rulesProblem, visitDeadlines, type MonitoringRules } from "./monitoring";
 import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES, SITE_LIMITED,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
@@ -14,7 +15,7 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
 
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -165,6 +166,14 @@ const MIGRATIONS: string[][] = [[
   "CREATE UNIQUE INDEX qa_posts_client ON qa_posts(client_id) WHERE client_id IS NOT NULL",
   "CREATE TABLE qa_participants (thread_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL, pending INTEGER NOT NULL DEFAULT 0, last_read_seq INTEGER NOT NULL DEFAULT 0, added_by TEXT NOT NULL, added_at INTEGER NOT NULL, PRIMARY KEY (thread_id, user_id))",
   "CREATE INDEX qa_participants_user ON qa_participants(user_id, pending)"
+], [
+  // v15 (additive, Monitoring Intelligence): the project's report deadline rules (set by a member, citing the governing document), the
+  // conversations started for a visit (preparation, post-visit, report), and the dated steps the CRA records (report submitted, approved,
+  // follow-up letter sent).
+  "CREATE TABLE monitoring_rules (project_id TEXT PRIMARY KEY, rules TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL)",
+  "CREATE TABLE visit_links (milestone_id TEXT NOT NULL, conversation_id TEXT NOT NULL, purpose TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (milestone_id, conversation_id))",
+  "CREATE TABLE visit_events (milestone_id TEXT NOT NULL, kind TEXT NOT NULL, date TEXT NOT NULL, note TEXT, by TEXT NOT NULL, at INTEGER NOT NULL)",
+  "CREATE INDEX visit_events_milestone ON visit_events(milestone_id, date)"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -1360,6 +1369,124 @@ export class OrganizationStore extends DurableObject<Env> {
         r.ok ? "done" : "failed", title ? 1 : 0, r.title ?? null, title ? 1 : 0, !u.has("category") && r.categories ? 1 : 0, r.categories?.[0] ?? null,
         !u.has("tags") && r.tags ? 1 : 0, JSON.stringify(r.tags ?? []), !u.has("sites") && r.sites?.length ? 1 : 0, JSON.stringify(r.sites ?? []), r.id);
     }
+  }
+
+  // ---- Monitoring Intelligence (owner direction 2026-12-11): visits are approved site-level visit milestones; their workspace gathers what
+  // the reader may already see (site records, Q&A, notes, recordings, earlier visits, documents made for the visit) and the report deadlines
+  // computed from the project's own monitoring rules. Preparation, post-visit records and report drafting are ordinary conversations
+  // linked to the visit; drafts, reviews and approvals stay in the Document Workspace.
+
+  #visitRow(actor: string, milestoneId: string) {
+    const r = this.#one("SELECT * FROM records WHERE id = ? AND kind = 'milestone' AND status = 'approved' AND target_id IS NULL", milestoneId);
+    if (!r || !this.#recordReadable(actor, r)) return null;
+    const c = JSON.parse(String(r.content)) as Record<string, unknown>;
+    if (c.level !== "site") return null;
+    return { r, c };
+  }
+  async monitoringRules(actor: string, projectId: string) {
+    if (!this.#member(projectId, actor)) return NOT_FOUND;
+    const row = this.#one<{ rules: string; set_by: string; set_at: number }>("SELECT rules, set_by, set_at FROM monitoring_rules WHERE project_id = ?", projectId);
+    return { ok: true as const, rules: row ? JSON.parse(row.rules) as MonitoringRules : null, setBy: row ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", row.set_by)?.name ?? null : null, setAt: row?.set_at ?? null };
+  }
+  /** The project's report deadlines, set by a member who may approve records, citing the governing document they come from. */
+  async setMonitoringRules(actor: string, projectId: string, rules: MonitoringRules) {
+    const a = this.#requireProject(actor, projectId, "record.approve");
+    if (!a) return NOT_FOUND;
+    if (a === "denied") return DENIED;
+    const p = rulesProblem(rules);
+    if (p) return fail(400, p);
+    this.#sql("INSERT INTO monitoring_rules (project_id, rules, set_by, set_at) VALUES (?, ?, ?, ?) ON CONFLICT(project_id) DO UPDATE SET rules = excluded.rules, set_by = excluded.set_by, set_at = excluded.set_at",
+      projectId, JSON.stringify(rules), actor, Date.now());
+    this.#audit(actor, "monitoring.rules", projectId, projectId, rules);
+    return { ok: true as const };
+  }
+  #visitEvents(milestoneId: string) {
+    return this.#sql<{ kind: string; date: string; note: string | null; by: string; at: number }>("SELECT kind, date, note, by, at FROM visit_events WHERE milestone_id = ? ORDER BY date, at", milestoneId)
+      .map((e) => ({ kind: e.kind, date: e.date, note: e.note, by: this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", e.by)?.name ?? null, at: e.at }));
+  }
+  #visitSummary(actor: string, r: Row, c: Record<string, unknown>, rules: MonitoringRules | null, asOf: string) {
+    const events = this.#visitEvents(String(r.id));
+    const actual = typeof c.actualDate === "string" ? c.actualDate : null;
+    const planned = (c.revisedPlannedDate as string | null) ?? (c.plannedDate as string | null) ?? null;
+    return { ...this.#timelineRecord(r), date: actual ?? planned, actualDate: actual, plannedDate: (c.plannedDate as string | null) ?? null, revisedPlannedDate: (c.revisedPlannedDate as string | null) ?? null,
+      phase: actual ? "after" : planned && planned < asOf ? "overdue_visit" : "upcoming", events, deadlines: visitDeadlines(actual, rules, events, asOf),
+      links: this.#sql<{ purpose: string; n: number }>("SELECT purpose, COUNT(*) AS n FROM visit_links WHERE milestone_id = ? GROUP BY purpose", String(r.id)) };
+  }
+  /** Visits (site-level visit milestones the reader may see) around the as-of date, with their report deadlines. */
+  async monitoringOverview(actor: string, projectId: string, f: { siteIds?: string[]; from?: string | null; to?: string | null } = {}) {
+    const w = this.#recordWhere(actor, projectId, { kinds: ["milestone"], siteIds: f.siteIds });
+    if (!w) return NOT_FOUND;
+    w.where.push("json_extract(r.content, '$.level') = 'site'", "(json_extract(r.content, '$.visitType') IN ('SIV', 'MV', 'COV') OR json_extract(r.content, '$.category') = 'site_visit')",
+      "json_extract(r.content, '$.state') <> 'cancelled'");
+    const asOf = this.#asOf(), rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
+    const rows = this.#sql(`SELECT r.* FROM records r WHERE ${w.where.join(" AND ")} ORDER BY COALESCE(json_extract(r.content, '$.actualDate'), json_extract(r.content, '$.revisedPlannedDate'), json_extract(r.content, '$.plannedDate')) LIMIT 300`, ...w.args);
+    const visits = rows.map((r) => this.#visitSummary(actor, r, JSON.parse(String(r.content)) as Record<string, unknown>, rules, asOf))
+      .filter((v) => (!f.from || !v.date || v.date >= f.from) && (!f.to || !v.date || v.date <= f.to));
+    return { ok: true as const, asOf, rules, visits, truncated: rows.length >= 300 };
+  }
+  /** One visit's workspace: the visit, its site's open work and communications, Q&A, notes, recordings, earlier visits and its own documents. */
+  async visitWorkspace(actor: string, milestoneId: string) {
+    const v = this.#visitRow(actor, milestoneId);
+    if (!v) return NOT_FOUND;
+    const projectId = String(v.r.project_id);
+    const siteIds = this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", milestoneId).map((s) => s.site_id);
+    const asOf = this.#asOf(), rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
+    const brief = (r: Row) => this.#timelineRecord(r);
+    const q = (f: RecordFilter, extra = "", limit = 30) => {
+      const w = this.#recordWhere(actor, projectId, { ...f, siteIds, includeStudy: f.includeStudy })!;
+      return this.#sql(`SELECT r.* FROM records r WHERE ${w.where.join(" AND ")} ${extra} LIMIT ?`, ...w.args, limit);
+    };
+    const open = q({ kinds: ["issue", "action"], open: true, includeStudy: true }, "ORDER BY r.due_date IS NULL, r.due_date", 60).map(brief);
+    const contacts = q({ kinds: ["contact_log"] }, "ORDER BY r.contact_date DESC", 10).map(brief);
+    const decisions = q({ kinds: ["decision"] }, "ORDER BY r.updated_at DESC", 10).map(brief);
+    const visits = q({ kinds: ["milestone"] }, "AND json_extract(r.content, '$.level') = 'site' ORDER BY COALESCE(json_extract(r.content, '$.actualDate'), json_extract(r.content, '$.revisedPlannedDate'), json_extract(r.content, '$.plannedDate'))", 30)
+      .map((r) => this.#visitSummary(actor, r, JSON.parse(String(r.content)) as Record<string, unknown>, rules, asOf));
+    const qa = await this.listQa(actor, projectId, { view: "published", siteIds, limit: 10 });
+    const notes = await this.listNotes(actor, { projectId, scopes: ["project", "site"], siteIds, limit: 10 });
+    const recordings = await this.listRecordings(actor, projectId, { siteIds, limit: 10 });
+    // Documents made for this visit: drafts produced in the visit's conversations (latest version, its newest formal review).
+    const conversations = this.#sql<{ conversation_id: string; purpose: string; created_at: number }>("SELECT conversation_id, purpose, created_at FROM visit_links WHERE milestone_id = ? ORDER BY created_at", milestoneId);
+    const documents = [];
+    for (const c of conversations) {
+      for (const d of this.#sql<{ id: string; title: string; created_at: number }>("SELECT DISTINCT d.id, d.title, d.created_at FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.conversation_id = ? AND d.kind = 'draft'", c.conversation_id)) {
+        const latest = this.#one<{ id: string; seq: number; name: string }>("SELECT id, seq, name FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", d.id)!;
+        if (!this.#canRead(actor, latest.id)) continue;
+        const review = this.#one<{ status: string; decided_at: number | null; created_at: number }>("SELECT status, decided_at, created_at FROM review_requests WHERE version_id = ? ORDER BY created_at DESC LIMIT 1", latest.id);
+        documents.push({ documentId: d.id, title: d.title, versionId: latest.id, seq: latest.seq, name: latest.name, purpose: c.purpose, review: review ? { status: review.status, requestedAt: review.created_at, decidedAt: review.decided_at } : null });
+      }
+    }
+    const mine = new Set(this.#sql<{ id: string }>("SELECT id FROM conversations WHERE user_id = ? AND status != 'deleted'", actor).map((x) => x.id));
+    return { ok: true as const, asOf, rules, visit: { ...this.#visitSummary(actor, v.r, v.c, rules, asOf), sites: siteIds.map((id) => ({ id, label: this.#siteLabel(id) })) },
+      open, contacts, decisions, visits: visits.filter((x) => x.id !== milestoneId), qa: qa.ok ? qa.threads : [], notes: notes.ok ? notes.notes : [], recordings: recordings.ok ? recordings.recordings : [],
+      documents, conversations: conversations.filter((c) => mine.has(c.conversation_id)).map((c) => ({ conversationId: c.conversation_id, purpose: c.purpose, createdAt: c.created_at })) };
+  }
+  /** Context for a visit conversation: what the Worker puts in its first request (registry facts, no document content). */
+  async visitContext(actor: string, milestoneId: string) {
+    const v = this.#visitRow(actor, milestoneId);
+    if (!v) return NOT_FOUND;
+    const projectId = String(v.r.project_id), siteIds = this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", milestoneId).map((s) => s.site_id);
+    const rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
+    return { ok: true as const, projectId, title: recordTitle("milestone", v.c as unknown as AnyContent), visitType: (v.c.visitType as string | null) ?? null, plannedDate: (v.c.plannedDate as string | null) ?? null,
+      revisedPlannedDate: (v.c.revisedPlannedDate as string | null) ?? null, actualDate: (v.c.actualDate as string | null) ?? null, sites: siteIds.map((id) => this.#siteLabel(id) ?? id), siteIds,
+      rules, deadlines: visitDeadlines((v.c.actualDate as string | null) ?? null, rules, this.#visitEvents(milestoneId), this.#asOf()) };
+  }
+  async linkVisitConversation(actor: string, milestoneId: string, conversationId: string, purpose: string) {
+    if (!this.#visitRow(actor, milestoneId)) return NOT_FOUND;
+    const c = this.#one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ?", conversationId);
+    if (!c || c.user_id !== actor) return NOT_FOUND;
+    this.#sql("INSERT OR IGNORE INTO visit_links (milestone_id, conversation_id, purpose, created_by, created_at) VALUES (?, ?, ?, ?, ?)", milestoneId, conversationId, purpose, actor, Date.now());
+    return { ok: true as const };
+  }
+  /** A dated step the CRA records for the visit (report submitted, approved, follow-up letter sent). Not a clinical record; editable by adding. */
+  async addVisitEvent(actor: string, milestoneId: string, x: { kind: string; date: string; note?: string | null }) {
+    const v = this.#visitRow(actor, milestoneId);
+    if (!v) return NOT_FOUND;
+    if (!projectAllows(this.#member(String(v.r.project_id), actor)?.role, "assistant.use")) return DENIED;
+    if (!(VISIT_EVENTS as readonly string[]).includes(x.kind) || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return fail(400, "an event kind and a date (YYYY-MM-DD) are required");
+    if (x.date > this.#asOf()) return fail(400, "a recorded step cannot be later than today");
+    this.#sql("INSERT INTO visit_events (milestone_id, kind, date, note, by, at) VALUES (?, ?, ?, ?, ?, ?)", milestoneId, x.kind, x.date, (x.note ?? "").slice(0, 300) || null, actor, Date.now());
+    this.#audit(actor, "visit.event", String(v.r.project_id), milestoneId, x);
+    return { ok: true as const };
   }
 
   async listDocuments(actor: string, projectId: string) {

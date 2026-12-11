@@ -258,6 +258,17 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return json({ entries: r.entries, next: r.next ? btoa(JSON.stringify(r.next)) : null });
     }
     if (b === "documents" && p.length === 5 && m === "PUT") return upload(req, env, url, org, orgId, userId, projectId);
+    // Monitoring Intelligence: visits with report deadlines; the project's monitoring rules (set by a member, citing their source).
+    if (b === "monitoring" && p.length === 5 && m === "GET") {
+      const q = url.searchParams;
+      return out(await org.monitoringOverview(userId, projectId, { siteIds: q.getAll("site").filter((x) => ID.site.test(x)), from: effectiveDate(q.get("from")) ?? null, to: effectiveDate(q.get("to")) ?? null }));
+    }
+    if (b === "monitoring" && p[5] === "rules" && p.length === 6 && m === "GET") return out(await org.monitoringRules(userId, projectId));
+    if (b === "monitoring" && p[5] === "rules" && p.length === 6 && m === "POST") return out(await org.setMonitoringRules(userId, projectId, ((await body<Record<string, unknown>>()) ?? {}) as never));
+    if (b === "monitoring" && p[5] === "find-rules" && p.length === 6 && m === "POST") {
+      const r = await startConversation(env, org, orgId, userId, projectId, "모니터링 보고 기한 찾기", [], RULES_REQUEST);
+      return r.ok ? json({ conversationId: r.conversationId }, 201) : json({ error: r.error }, 409);
+    }
     // Project Q&A: a direct question to members (no model call) or a question and answer recorded from elsewhere.
     if (b === "qa" && p.length === 5 && m === "POST") {
       const x = (await body<Record<string, unknown>>()) ?? {};
@@ -306,6 +317,12 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   if (section === "sites" && ID.site.test(a ?? "") && b === "assignments" && p.length === 5 && m === "POST") {
     const x = await body<{ userId?: string; on?: boolean }>();
     return out(await org.assignSite(userId, a!, String(x?.userId ?? ""), x?.on !== false));
+  }
+  if (section === "visits" && ID.record.test(a ?? "")) {
+    if (p.length === 4 && m === "GET") return out(await org.visitWorkspace(userId, a!));
+    const x = (await body<Record<string, unknown>>()) ?? {};
+    if (b === "events" && p.length === 5 && m === "POST") return out(await org.addVisitEvent(userId, a!, { kind: String(x.kind ?? ""), date: String(x.date ?? ""), note: typeof x.note === "string" ? x.note : null }));
+    if (b === "start" && p.length === 5 && m === "POST") return startVisitConversation(env, org, orgId, userId, a!, String(x.purpose ?? ""), typeof x.request === "string" ? x.request : undefined);
   }
   if (section === "recordings" && ID.version.test(a ?? "") && m === "POST") {
     const x = (await body<Record<string, unknown>>()) ?? {};
@@ -556,6 +573,37 @@ async function proposeFromNote(env: Env, org: DurableObjectStub<import("./organi
   const started = await startConversation(env, org, orgId, userId, n.projectId, `노트: ${n.title}`.slice(0, 160), [versionId],
     request?.trim() || "이 노트를 바탕으로 필요한 연락 기록, Q&A, 이슈·조치·결정을 제안해 줘. 노트는 비공식 메모이니 확인되지 않은 내용은 그렇게 표시하고, 기록할 것이 없으면 그렇다고 말해 줘.");
   return started.ok ? json({ conversationId: started.conversationId, versionId }, 201) : json({ error: started.error }, 409);
+}
+
+const RULES_REQUEST = "이 프로젝트의 모니터링 계획서(MP)와 PMP 등 적용 문서에서 방문 보고서(MVR) 초안 제출, 최종 보고서, 후속 서신(FUL) 송부 기한을 찾아 줘. 각 기한의 일수, 영업일인지 역일인지, 휴일 처리와 기산점을 원문 인용과 함께 정리하고, 문서에 없는 것은 없다고 말해 줘. 다른 회사의 일반 기준을 가정하지 마.";
+const VISIT_REQUESTS: Record<string, (v: { label: string; deadlines: string; actual: string | null }) => string> = {
+  prepare: (v) => `${v.label} 준비를 도와줘. 1) 적용되는 모니터링 계획서(MP)·계획서(Protocol)·SOP에서 이번 방문에 확인할 항목을 찾아 근거와 함께 정리하고, 2) 이 기관의 미해결 이슈·조치와 최근 연락 기록(findRecords), 게시된 Q&A(findProjectQa), 기관 노트(findNotes)를 확인해 방문 때 확인하거나 해결할 것과 다가오는 기한을 정리하고, 3) 이전 방문 보고서·후속 서신이 있으면 그 미결 사항을 이어서 확인해 줘. 결과는 방문 체크리스트로 정리하고, 회사 체크리스트 양식이 있으면 문서 초안 작성을 제안해 줘.`,
+  post_visit: (v) => `${v.label}을(를) 마쳤어(실제 방문일 ${v.actual ?? "미기록"}). 연결된 방문 메모·녹음 전사본·자료를 근거로 연락 기록, 이슈·조치·결정의 신규·업데이트, 마일스톤 실제 방문일 업데이트를 제안해 줘. 계획만 있고 실행 근거가 없는 것은 완료로 제안하지 마. 자료가 없으면 무엇이 필요한지 알려 줘.`,
+  report: (v) => `${v.label} 방문 보고서(MVR) 초안을 작성해 줘. 회사 MVR 양식과 모니터링 계획서를 찾아 쓰고, 이 방문의 연락 기록·이슈·조치·결정(findRecords), 방문 체크리스트, 이전 보고서를 근거로 해. ${v.deadlines} 초안은 문서 작성 제안으로 진행해 줘.`,
+  followup: (v) => `${v.label} 후속 서신(Follow-up Letter) 초안을 작성해 줘. 회사 양식을 쓰고, 방문에서 나온 미해결 이슈와 조치(담당자·기한 포함, findRecords)와 방문 보고서를 근거로 해. ${v.deadlines} 초안은 문서 작성 제안으로 진행해 줘.`
+};
+/** A conversation for one visit step, linked to the visit; its first request carries the visit's registry facts (no document reads needed for them). */
+async function startVisitConversation(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, milestoneId: string, purpose: string, request?: string) {
+  if (!VISIT_REQUESTS[purpose]) return json({ error: "purpose must be prepare, post_visit, report or followup" }, 400);
+  const v = await org.visitContext(userId, milestoneId);
+  if (!v.ok || !("sites" in v)) return out(v as never);
+  const date = v.actualDate ? `실제 ${v.actualDate}` : v.revisedPlannedDate ? `변경 예정 ${v.revisedPlannedDate} (원계획 ${v.plannedDate})` : `예정 ${v.plannedDate ?? "미정"}`;
+  const label = `기관 ${v.sites.join(", ")}의 ${v.visitType ?? ""} 방문 "${v.title}" (${date})`;
+  const step: Record<string, string> = { report_draft: "보고서 초안", report_final: "최종 보고서", followup_letter: "후속 서신" };
+  const deadlines = v.deadlines.length ? `프로젝트 규칙에 따른 기한: ${v.deadlines.map((d) => `${step[d.step]} ${d.due}`).join(", ")}.` : v.rules ? "" : "프로젝트 보고 기한 규칙이 아직 없으니 기한은 문서에서 확인해 줘.";
+  // Post-visit: the site's recordings transcribed since the visit (or its plan) are attached as sources.
+  let sources: string[] = [];
+  if (purpose === "post_visit") {
+    const ws = await org.visitWorkspace(userId, milestoneId);
+    const since = v.actualDate ?? v.revisedPlannedDate ?? v.plannedDate ?? "0000";
+    sources = ws.ok && "recordings" in ws ? (ws.recordings as { transcript: { versionId: string } | null; contactDate: string | null }[])
+      .filter((r) => r.transcript && (r.contactDate ?? "9999") >= since).map((r) => r.transcript!.versionId).slice(0, 5) : [];
+  }
+  const text = `${request?.trim() ? `${request.trim()}\n\n` : ""}${VISIT_REQUESTS[purpose]!({ label, deadlines, actual: v.actualDate })}`;
+  const started = await startConversation(env, org, orgId, userId, v.projectId, `${v.title} · ${({ prepare: "준비", post_visit: "방문 후 기록", report: "MVR", followup: "후속 서신" } as Record<string, string>)[purpose]}`.slice(0, 160), sources, text);
+  if (!started.ok) return json({ error: started.error }, 409);
+  await org.linkVisitConversation(userId, milestoneId, started.conversationId, purpose);
+  return json({ conversationId: started.conversationId, sources: sources.length }, 201);
 }
 
 /** "Ask Mira" from a Q&A thread: the participant's own new conversation with the question, the thread so far and its readable pinned sources. */

@@ -1200,10 +1200,10 @@ async function ownershipScenario() {
   const raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
   const before = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const contents = raw("SELECT id, content FROM records ORDER BY id");
-  raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
+  raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: store.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 14);
+  assert.equal(await reopened.storedSchema(), 15);
   const after = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const key = (r) => `${r.record_id}|${r.date_kind}|${r.date}`;
   assert.deepEqual(after.map(key), before.map(key), "the backfill rebuilds the same date index from the approved records");
@@ -1524,10 +1524,10 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
     ["conversation_sources", "origin"], ["conversation_sources", "added_at"], ["versions", "parent_version_id"], ["documents", "final_version_id"],
     ["conversation_sources", "excluded"], ["conversation_sources", "required"], ["conversation_sources", "task_role"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
-  raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
+  raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 14);
+  assert.equal(await reopened.storedSchema(), 15);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -1586,7 +1586,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 14);
+  assert.equal(inv.data.persistedSchema.organizationStore, 15);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -2223,12 +2223,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 14 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 15 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(14)), []);
+  assert.deepEqual(targetCompatibility(here, inv(15)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(15)).some((i) => /schema 15/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(16)).some((i) => /schema 16/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
@@ -3389,6 +3389,52 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     const t1v = lq.find((t) => t.id === T);
     assert.equal(t1v.category, "site_visit"); assert.deepEqual(t1v.sites.map((s) => s.id), [sA], "the user's sites are kept");
   } finally { for (const k of Object.keys(env)) if (!(k in saved)) delete env[k]; Object.assign(env, saved); }
+});
+
+await test("Monitoring: visits from site visit milestones, report deadlines only from the project's own rules (working days, holidays), recorded steps, the visit workspace within the reader's sites, and visit conversations", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const { addDays, workingDaysBetween } = await import("../src/product/monitoring.ts");
+  assert.equal(addDays("2026-12-24", 1, "working", ["2026-12-25"]), "2026-12-28", "weekend and holiday skipped");
+  assert.equal(addDays("2026-12-01", 10, "calendar"), "2026-12-11");
+  assert.equal(workingDaysBetween("2026-12-21", "2026-12-28", ["2026-12-25"]), 4);
+  // A completed MV at site 01 (approved milestone).
+  const conv = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "mv", versionIds: [docs.notesA.versionId] } })).data.conversationId;
+  const ev = { reference: "ev-0001", versionId: docs.notesA.versionId, sha256: docs.notesA.sha256, documentName: "visit-notes-01.md", location: "line 1", selection: { source: "source-01.txt", lines: "1" }, textSha256: "x", reader: "r" };
+  const mv = await store.proposeRecord(id.craA, conv, { kind: "milestone", runId: "mon", evidence: [ev], content: { title: "MV2 site 01", category: "site_visit", level: "site", visitType: "MV",
+    plannedDate: "2026-11-30", actualDate: "2026-12-01", state: "done", sites: ["site 01"], facts: [{ type: "reported", text: "Visit notes, site 01.", evidence: ["ev-0001"] }], stateEvidence: ["ev-0001"] } });
+  assert.ok(mv.ok, JSON.stringify(mv));
+  assert.equal((await store.decideRecord(id.craA, mv.recordId, { action: "approve" })).ok, true);
+  const M = mv.recordId;
+  // No rules: no deadlines are invented.
+  let ov = (await call("GET", app(`orgs/${orgA}/projects/${P1}/monitoring`), { as: U.craA })).data;
+  let v = ov.visits.find((x) => x.id === M);
+  assert.equal(v.phase, "after"); assert.deepEqual(v.deadlines, []);
+  const rules = { basis: "working", reportDraftDays: 10, reportFinalDays: 15, followUpLetterDays: 20, holidays: ["2026-12-25"],
+    source: { documentName: "MP v3", versionId: null, location: "§7.2", quote: "MVR draft within 10 working days of the visit" }, note: null };
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: { ...rules, reportDraftDays: 1.5 } })).status, 400);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: rules })).status, 200);
+  assert.equal((await call("POST", app(`orgs/${orgA}/visits/${M}/events`), { as: U.craA, body: { kind: "report_submitted", date: "2026-12-10" } })).status, 200);
+  assert.equal((await call("POST", app(`orgs/${orgA}/visits/${M}/events`), { as: U.craA, body: { kind: "followup_sent", date: "2099-01-01" } })).status, 400, "not later than today");
+  ov = (await call("GET", app(`orgs/${orgA}/projects/${P1}/monitoring`), { as: U.craA })).data;
+  v = ov.visits.find((x) => x.id === M);
+  const byStep = Object.fromEntries(v.deadlines.map((d) => [d.step, d]));
+  assert.equal(byStep.report_draft.due, addDays("2026-12-01", 10, "working", ["2026-12-25"])); assert.equal(byStep.report_draft.state, "done");
+  assert.equal(byStep.followup_letter.due, addDays("2026-12-01", 20, "working", ["2026-12-25"]));
+  // The workspace: the site's open work and the visit's own conversations; another site's member sees neither the visit nor its workspace.
+  const ws = (await call("GET", app(`orgs/${orgA}/visits/${M}`), { as: U.craA })).data;
+  assert.equal(ws.visit.id, M); assert.deepEqual(ws.visit.sites.map((s) => s.id), [sA]); assert.ok(Array.isArray(ws.open) && Array.isArray(ws.qa) && Array.isArray(ws.notes));
+  store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA2); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", sB, id.craA2);
+  assert.equal((await call("GET", app(`orgs/${orgA}/visits/${M}`), { as: U.craA2 })).status, 404);
+  assert.ok(!(await call("GET", app(`orgs/${orgA}/projects/${P1}/monitoring`), { as: U.craA2 })).data.visits.some((x) => x.id === M));
+  store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA2); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", sA, id.craA2);
+  const asks = think.asks.length;
+  const st = await call("POST", app(`orgs/${orgA}/visits/${M}/start`), { as: U.craA, body: { purpose: "report" } });
+  assert.equal(st.status, 201, JSON.stringify(st.data));
+  const ask = think.asks.slice(asks).at(-1);
+  assert.match(ask.text, /MVR/); assert.match(ask.text, new RegExp(`보고서 초안 ${byStep.report_draft.due}`)); assert.match(ask.text, /실제 2026-12-01/);
+  const ws2 = (await call("GET", app(`orgs/${orgA}/visits/${M}`), { as: U.craA })).data;
+  assert.deepEqual(ws2.conversations.map((c) => [c.conversationId, c.purpose]), [[st.data.conversationId, "report"]]);
+  assert.equal((await call("POST", app(`orgs/${orgA}/visits/${M}/start`), { as: U.craA, body: { purpose: "anything" } })).status, 400);
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import {
   BookOpen, Building2, Check, ChevronRight, FolderTree, X, ClipboardCheck, FileText, FolderKanban, Home, Info, Menu, MessageSquare, MessagesSquare,
-  PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Settings, Users, Wallet, Phone, CalendarClock, ListChecks, MessageCircleQuestion, NotebookPen } from "lucide-react";
+  PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Settings, Users, Wallet, Phone, CalendarClock, ListChecks, MessageCircleQuestion, NotebookPen, Stethoscope } from "lucide-react";
 import { ROLE } from "@/lib/presentation";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/app/org";
@@ -104,6 +104,7 @@ function ProjectGroup({ project, active }: { project: NavProject; active: boolea
         <Item to={`${base}/reviews`} end icon={ClipboardCheck} label="검토" collapsed={false} />
         <Item to={`${base}/communications`} end icon={Phone} label="커뮤니케이션" collapsed={false} />
         <Item to={`${base}/issues`} end icon={ListChecks} label="이슈·조치" collapsed={false} />
+        <Item to={`${base}/monitoring`} end icon={Stethoscope} label="모니터링" collapsed={false} />
         <Item to={`${base}/qa`} end icon={MessageCircleQuestion} label="Q&A" collapsed={false} />
         <Item to={`${base}/notes`} end icon={NotebookPen} label="노트" collapsed={false} />
         <Item to={`${base}/timeline`} end icon={CalendarClock} label="타임라인" collapsed={false} />
