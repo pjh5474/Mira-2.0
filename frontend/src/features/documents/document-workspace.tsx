@@ -21,6 +21,7 @@ import { AssessmentDetail, AssessmentSummary, flagged } from "./assessment";
 import { ContentReview, FormalReview } from "./review";
 import { ApiError } from "@/lib/api";
 import { exportHref, useDraftPreview, useProjectDocuments, useProjectOverview, useReviewText, useVersionMeta, useVersionReviews } from "./data";
+import { Compare, VersionPanel, useLifecycle } from "./lifecycle";
 
 export function DocumentRoute() {
   const { versionId = "" } = useParams();
@@ -102,9 +103,15 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
   const actions = ov?.me.actions ?? [];
   const canRead = actions.includes("draft.review") || actions.includes("draft.export");
   // The project in the address is only a hint: the page shows project context (name, role, permissions, scope) and reads the text only
-  // once the project's own authorized document list contains this exact version. Drafts are always version 1 and the list holds every
-  // document the caller may read, so a draft that is not there does not belong to this project (or is not readable).
-  const doc = list?.find((d) => d.version.id === versionId);
+  // once the project's own authorized document list contains this exact version, or (an earlier version of a working document; the list
+  // holds each document's latest version) the document's own server-checked version history places it in a listed document of this project.
+  const lifeQ = useLifecycle(versionId);
+  const life = useCurrentData(lifeQ);
+  const [cmp, setCmp] = useState<[string, string] | null>(null);
+  const listed = list?.find((d) => d.version.id === versionId);
+  const lifeV = life?.versions.find((x) => x.id === versionId);
+  const sameDoc = !listed && lifeV && life!.document.projectId === projectId ? list?.find((d) => d.id === life!.document.id) : undefined;
+  const doc = listed ?? (sameDoc && lifeV ? { ...sameDoc, version: { id: lifeV.id, seq: lifeV.seq, name: lifeV.name, sha256: lifeV.sha256, size: lifeV.size } } : undefined);
   const authorized = !!v && !!ov && !!doc && v.kind === "draft" && (!doc.version.sha256 || doc.version.sha256 === v.sha256);
   // OWN-01: the rendered view (LibreOffice PDF from the Writer's run, these exact bytes) is the primary view; the extracted text is the second
   // view, and the one shown when no rendering exists. Each is an audited review view, read only when shown.
@@ -154,7 +161,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
       <div className="mx-auto w-full max-w-(--document-max-width) p-6"><ErrorMessage error={overview.error ?? documents.error} /></div>
     </div>
   );
-  if (!v || !ov || !list) return <div className="p-6" data-access-check><Loading what="현재 접근 권한을 확인하는 중" /></div>;
+  if (!v || !ov || !list || (!listed && !life && !lifeQ.isError)) return <div className="p-6" data-access-check><Loading what="현재 접근 권한을 확인하는 중" /></div>;
   if (!doc) return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: "문서" }]} title="문서를 찾을 수 없습니다" />
@@ -188,6 +195,11 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
             onClick={() => document.getElementById(id!)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{label}</button>
         ))}
       </nav>
+      {life ? (
+        <Section id="panel-versions" title="버전 · Judge 검토 · 수정">
+          <VersionPanel versionId={versionId} projectId={projectId} life={life} compareWith={(a, b) => setCmp([a, b])} />
+        </Section>
+      ) : null}
       <Section id="panel-assessment" title={TERMS.requiredContentCheck}>
         <AssessmentSummary a={a} />
         <AssessmentDetail a={a} />
@@ -265,7 +277,13 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
               <span className="text-muted-foreground">{openRequest ? "검토 대기" : requests.length ? reviewStatus(requests[0]!.status).label : "요청 없음"}</span>
               <Button variant="link" size="sm" className="ml-auto h-auto px-0" onClick={() => show("panel-assessment")}>점검 결과 보기</Button>
             </div>
-            {canRead ? (
+            {life && canRead && life.versions.length > 1 && !cmp ? (
+              <Button variant="outline" size="sm" onClick={() => setCmp([lifeV?.parentVersionId ?? life.versions.find((x) => x.id !== versionId)!.id, versionId])}>
+                이전 버전과 비교
+              </Button>
+            ) : null}
+            {life && canRead && cmp ? <Compare life={life} a={cmp[0]} b={cmp[1]} onChange={(a, b) => setCmp([a, b])} onClose={() => setCmp(null)} /> : null}
+            {cmp ? null : canRead ? (
               <div role="group" aria-label="본문 보기 방식" className="inline-flex rounded-md border p-0.5 text-sm">
                 {([["preview", "문서 보기"], ["text", "추출된 텍스트"]] as const).map(([m, label]) => (
                   <button key={m} type="button" aria-pressed={(showText ? "text" : "preview") === m} disabled={m === "preview" && !!missing}
@@ -274,7 +292,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
                 ))}
               </div>
             ) : null}
-            {!canRead ? <Notice tone="info">이 역할로는 초안 본문을 볼 수 없습니다. 점검 결과와 검토 기록은 검토 패널에서 볼 수 있습니다.</Notice>
+            {cmp ? null : !canRead ? <Notice tone="info">이 역할로는 초안 본문을 볼 수 없습니다. 점검 결과와 검토 기록은 검토 패널에서 볼 수 있습니다.</Notice>
               : !showText ? (
                 preview.isError ? (
                   <Notice tone="danger" title="렌더링된 보기를 표시하지 않습니다.">
@@ -300,7 +318,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
                   {actions.includes("draft.export") ? " 원본은 DOCX 내보내기로 확인하세요 (기록됨)." : ""}
                 </p>
               </>}
-            {!canRead || !showText ? null
+            {cmp || !canRead || !showText ? null
               : text.isError ? <ErrorMessage error={text.error} />
               : mismatch ? <Notice tone="danger">받은 본문이 이 버전과 일치하지 않아 표시하지 않습니다. 새로 고친 뒤 다시 여세요.</Notice>
               : !body ? <Loading what="본문 불러오는 중" />

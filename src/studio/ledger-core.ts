@@ -57,7 +57,7 @@ export interface RevisionInputs {
   /** uploaded: the base is the case file an uploaded-document review examined; run: the base is a Writer or revision run's deliverables. */
   mode: "uploaded" | "run";
   /** decisions: per-finding owner decisions (selected-findings schema 2); legacy: applyIds/rejectIds (schema 1). */
-  schema: "decisions" | "legacy";
+  schema: "decisions" | "legacy" | "request";
   judgeRunId: string;
   findingsSha256: string;
   base: { name: string; sha256: string; key: string; origin: "case_file" | "run_artifact"; runId?: string }[];
@@ -172,9 +172,9 @@ export function productionBudgetRemaining(c: CaseState, limit: number, role: Rol
  * PF-08: the amount a Writer reservation would book now (the same rule as reserveRun for a Writer without a fixed limit or role cap), or
  * null when it would be refused for lack of budget. Shown in the execution contract and checked again inside the reservation.
  */
-export function writerReservationUsd(c: CaseState, limits: Limits): number | null {
+export function writerReservationUsd(c: CaseState, limits: Limits, role: Role = "writer"): number | null {
   if (limits.perRunUsd <= 0 || limits.perCaseUsd <= 0) return null;
-  const remaining = productionBudgetRemaining(c, limits.perCaseUsd, "writer");
+  const remaining = productionBudgetRemaining(c, limits.perCaseUsd, role);
   return remaining < limits.minStartUsd ? null : round(Math.min(limits.perRunUsd, remaining));
 }
 

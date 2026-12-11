@@ -9,7 +9,7 @@ import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PRO
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 import type { KnowledgeCandidate } from "./knowledge-search";
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 9;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -62,6 +62,20 @@ const MIGRATIONS: string[][] = [[
   // conversation was started; 'agent': opened by Mira during a turn. NULL (rows written before v7) means selected by the user.
   "ALTER TABLE conversation_sources ADD COLUMN origin TEXT",
   "ALTER TABLE conversation_sources ADD COLUMN added_at INTEGER"
+], [
+  // v8 (additive, Document Workspace): a working document's versions form a lineage (parent version) and the CRA designates one as final
+  // (a selection, never a lock). document_runs records, BEFORE dispatch, which document version a Judge or revision run concerns, so a
+  // review stays bound to the exact version it read and a revision is published as the next version with its actual parent.
+  "ALTER TABLE versions ADD COLUMN parent_version_id TEXT",
+  "ALTER TABLE documents ADD COLUMN final_version_id TEXT",
+  "CREATE TABLE document_runs (run_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, conversation_id TEXT NOT NULL, role TEXT NOT NULL, request TEXT, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)"
+], [
+  // v9 (additive, user-controlled sources): per conversation source, the user's exclusion (never staged, opened or reattached for this
+  // conversation's tasks), required reading (staged for every production and revision; Think must inspect it before proposing) and the
+  // user's template selection (task_role 'template': at most one per conversation; replaces Think's choice of template).
+  "ALTER TABLE conversation_sources ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE conversation_sources ADD COLUMN required INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE conversation_sources ADD COLUMN task_role TEXT"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -471,7 +485,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async listDocuments(actor: string, projectId: string) {
     if (!this.#project(projectId) || !this.#member(projectId, actor)) return NOT_FOUND;
     const rows = this.#sql<{ id: string; title: string; kind: string; scope: string; site_id: string | null; blinded: number; created_at: number; shared_at: number | null }>(
-      "SELECT id, title, kind, scope, site_id, blinded, created_at, shared_at FROM documents WHERE project_id = ? ORDER BY created_at DESC", projectId);
+      "SELECT id, title, kind, scope, site_id, blinded, created_at, shared_at FROM documents WHERE project_id = ? AND NOT (scope = 'user' AND kind <> 'draft') ORDER BY created_at DESC", projectId); // task uploads belong to their conversation only
     const out = [];
     for (const d of rows) {
       const latest = this.#one<{ id: string; name: string; sha256: string; size: number; seq: number; meta: string | null }>("SELECT id, name, sha256, size, seq, meta FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", d.id);
@@ -696,7 +710,8 @@ export class OrganizationStore extends DurableObject<Env> {
     const gate = await this.agentAccess(actor, conversationId, { purpose: "think.discover" });
     if (!gate.ok) return { ok: false as const, status: 409 as const, error: gate.reason };
     const c = this.#one<{ project_id: string }>("SELECT project_id FROM conversations WHERE id = ?", conversationId)!;
-    const connected = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId).map((x) => x.version_id));
+    const connected = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ? AND excluded = 0", conversationId).map((x) => x.version_id));
+    const excluded = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ? AND excluded = 1", conversationId).map((x) => x.version_id));
     const words = String(opts.query ?? "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
     type Entry = { versionId: string; title: string; name: string; domain: "company" | "project"; kind: string; site: string | null;
       version: number; current: boolean; registered: string; effectiveFrom?: string | null; applicability?: string; changeNote?: string;
@@ -704,13 +719,13 @@ export class OrganizationStore extends DurableObject<Env> {
     const found: { score: number; at: number; entry: Entry }[] = [];
     const byId = new Map(candidates.slice(0, 20).map((candidate) => [candidate.versionId, candidate.sha256]));
     const hybrid = new Map<string, Entry>();
-    for (const doc of this.#sql("SELECT * FROM documents WHERE (project_id = ? OR scope = 'organization') AND kind <> 'draft'", c.project_id)) {
+    for (const doc of this.#sql("SELECT * FROM documents WHERE (project_id = ? OR scope = 'organization') AND kind <> 'draft' AND scope <> 'user'", c.project_id)) { // task uploads: their own conversation only
       const company = doc.scope === "organization";
       if (company && doc.retired_at && !opts.includeHistory) continue;
       const versions = this.#sql("SELECT * FROM versions WHERE document_id = ? ORDER BY seq DESC", doc.id as string);
       for (const [i, version] of (opts.includeHistory ? versions : versions.slice(0, 1)).entries()) {
         const versionId = version.id as string;
-        if (!this.#usableSource(actor, c.project_id, versionId)) continue;
+        if (!this.#usableSource(actor, c.project_id, versionId) || excluded.has(versionId)) continue; // the user excluded it from this conversation
         const site = doc.site_id ? this.#one<{ site_number: string }>("SELECT site_number FROM sites WHERE id = ?", doc.site_id as string)?.site_number ?? null : null;
         const entry: Entry = { versionId, title: doc.title as string, name: version.name as string, domain: company ? "company" : "project", kind: doc.kind as string, site,
           version: version.seq as number, current: i === 0, registered: new Date(Number(version.created_at)).toISOString().slice(0, 10),
@@ -748,8 +763,9 @@ export class OrganizationStore extends DurableObject<Env> {
     const c = this.#one<{ project_id: string }>("SELECT project_id FROM conversations WHERE id = ?", conversationId)!;
     const r = this.#usableSource(actor, c.project_id, versionId);
     if (!r) return NOT_FOUND;
-    const rows = this.#sql<{ version_id: string; name: string; origin: string | null }>("SELECT version_id, name, origin FROM conversation_sources WHERE conversation_id = ?", conversationId);
+    const rows = this.#sql<{ version_id: string; name: string; origin: string | null; excluded: number }>("SELECT version_id, name, origin, excluded FROM conversation_sources WHERE conversation_id = ?", conversationId);
     const existing = rows.find((x) => x.version_id === versionId);
+    if (existing?.excluded) return fail(409, "the user excluded this document from this conversation; it is not used unless the user adds it again");
     if (existing) return { ok: true as const, attached: false, source: this.#sourceFile(r, existing.name, existing.origin === "agent" ? "agent" : "user") };
     if (rows.length >= CONVERSATION_SOURCES) {
       return fail(409, `this conversation already uses ${CONVERSATION_SOURCES} document versions, the limit; nothing was replaced. Continue with the connected documents or start a new conversation.`);
@@ -805,12 +821,26 @@ export class OrganizationStore extends DurableObject<Env> {
       return { ok: false as const, status: 409 as const, error: "conversation locked", reason: revoked };
     }
     if (action !== "assistant.use" && !projectAllows(this.#member(c.project_id, actor)!.role, action)) return DENIED;
-    const sources = this.#sql<{ version_id: string; name: string; role: string; origin: string | null; added_at: number | null; seq: number; title: string; scope: string }>(
-      `SELECT s.version_id, s.name, s.role, s.origin, s.added_at, v.seq, d.title, d.scope FROM conversation_sources s JOIN versions v ON v.id = s.version_id
+    const sources = this.#sql<{ version_id: string; name: string; role: string; origin: string | null; added_at: number | null; seq: number; title: string; scope: string;
+      excluded: number; required: number; task_role: string | null; document_id: string; latest: number; retired_at: number | null; applicability: string | null; kind: string }>(
+      `SELECT s.version_id, s.name, s.role, s.origin, s.added_at, s.excluded, s.required, s.task_role, v.seq, v.document_id, d.title, d.scope, d.kind, d.retired_at, d.applicability,
+       (SELECT MAX(seq) FROM versions x WHERE x.document_id = v.document_id) AS latest
+       FROM conversation_sources s JOIN versions v ON v.id = s.version_id
        JOIN documents d ON d.id = v.document_id WHERE s.conversation_id = ? ORDER BY s.added_at, s.rowid`, conversationId);
+    // Applicability and version conflicts (warnings, never refusals): a newer registered version, a retired company document, the same
+    // document connected at two versions, two templates in use, or an applicability statement the user should check against the task.
+    const active = sources.filter((s) => !s.excluded);
+    const templates = active.filter((s) => s.task_role === "template" || s.kind === "template");
+    const warningsOf = (s: (typeof sources)[number]) => s.excluded ? [] : [
+      ...(Number(s.latest) > Number(s.seq) ? [`a newer version (v${s.latest}) of this document is registered`] : []),
+      ...(s.retired_at ? ["this company document is retired"] : []),
+      ...(active.some((o) => o !== s && o.document_id === s.document_id) ? ["another version of the same document is also connected"] : []),
+      ...(templates.length > 1 && templates.includes(s) && !active.some((o) => o.task_role === "template") ? ["more than one template is connected; select the template for this document"] : []),
+      ...(s.applicability ? [`applicability: ${s.applicability.slice(0, 200)}`] : [])];
     return { ok: true as const, conversation: { id: c.id, projectId: c.project_id, caseId: c.case_id, title: c.title },
       sources: sources.map((s) => ({ versionId: s.version_id, name: s.name, role: s.role, origin: s.origin === "agent" ? "agent" as const : "user" as const,
-        addedAt: s.added_at, version: s.seq, title: s.title, domain: s.scope === "organization" ? "company" as const : "project" as const })),
+        addedAt: s.added_at, version: s.seq, title: s.title, domain: s.scope === "organization" ? "company" as const : s.scope === "user" ? "task" as const : "project" as const,
+        excluded: !!s.excluded, required: !!s.required, template: s.task_role === "template", latestVersion: Number(s.latest), warnings: warningsOf(s) })),
       execGen: Number(c.exec_gen) };
   }
 
@@ -839,9 +869,10 @@ export class OrganizationStore extends DurableObject<Env> {
     if (use.execGen !== undefined && use.execGen !== Number(c.exec_gen)) return { ok: false, reason: "execution authorization was withdrawn after this run was approved" };
     const versionIds: string[] = [];
     for (const source of use.sources ?? []) {
-      const v = this.#one<{ id: string }>(`SELECT v.id FROM versions v JOIN conversation_sources s ON s.version_id = v.id
+      const v = this.#one<{ id: string; excluded: number }>(`SELECT v.id, s.excluded FROM versions v JOIN conversation_sources s ON s.version_id = v.id
         WHERE s.conversation_id = ? AND v.r2_key = ? AND v.sha256 = ?`, conversationId, source.key, source.sha256);
       if (!v) return { ok: false, reason: "not a source version of this conversation" };
+      if (v.excluded) return { ok: false, reason: "the user excluded this source from this conversation" };
       versionIds.push(v.id);
     }
     if (use.audit) {
@@ -928,6 +959,189 @@ export class OrganizationStore extends DurableObject<Env> {
     });
     this.#audit(actor, "draft.publish", access.conversation.projectId, d.documentId, { versionId: d.versionId, runId: d.runId, sha256: d.sha256 });
     return { ok: true as const, documentId: d.documentId, versionId: d.versionId, existing: false };
+  }
+  /**
+   * The working document behind a draft version the actor can read: its generating run (null for an uploaded first version), conversation,
+   * digest, name and, for an uploaded first version, the conversation source it copies (the case file a Judge or revision stages). Or null.
+   */
+  async draftOrigin(actor: string, versionId: string) {
+    const r = this.#canRead(actor, versionId);
+    if (!r || r.doc.kind !== "draft" || !r.version.conversation_id) return null;
+    const meta = r.version.meta ? JSON.parse(String(r.version.meta)) as { origin?: string; uploadedFrom?: { versionId: string; name: string } } : {};
+    return { runId: (r.version.run_id as string | null) ?? null, conversationId: r.version.conversation_id as string, sha256: r.version.sha256 as string,
+      name: r.version.name as string, documentId: r.doc.id as string, ownerUserId: r.doc.owner_user_id as string | null,
+      uploadedFrom: meta.origin === "uploaded" ? meta.uploadedFrom ?? null : null };
+  }
+
+  /** Records, before dispatch, which version of which working document a Judge or revision run concerns (idempotent by run). */
+  async recordDocumentRun(actor: string, versionId: string, runId: string, role: "judge" | "revision", request: Record<string, unknown>) {
+    const r = this.#canRead(actor, versionId);
+    if (!r || r.doc.kind !== "draft" || r.doc.owner_user_id !== actor || !r.version.conversation_id) return NOT_FOUND;
+    this.#sql("INSERT INTO document_runs (run_id, document_id, version_id, conversation_id, role, request, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(run_id) DO NOTHING",
+      runId, r.doc.id as string, versionId, r.version.conversation_id as string, role, JSON.stringify(request ?? null).slice(0, 20000), actor, Date.now());
+    return { ok: true as const };
+  }
+
+  /**
+   * The user's control of one conversation source: exclude (or include again), required reading, and template selection (at most one per
+   * conversation; selecting another replaces it). Excluding clears required and template. Applies to tasks started from now on; earlier
+   * versions keep the sources they were made from. No approval step: the conversation owner decides.
+   */
+  async setSourceControl(actor: string, conversationId: string, versionId: string, x: { excluded?: boolean; required?: boolean; template?: boolean }) {
+    const access = await this.conversationAccess(actor, conversationId);
+    if (!access.ok) return access;
+    const row = this.#one<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
+    if (!row) return NOT_FOUND;
+    this.ctx.storage.transactionSync(() => {
+      if (x.excluded !== undefined) this.#sql(`UPDATE conversation_sources SET excluded = ?${x.excluded ? ", required = 0, task_role = NULL" : ""} WHERE conversation_id = ? AND version_id = ?`, x.excluded ? 1 : 0, conversationId, versionId);
+      if (x.required !== undefined) this.#sql("UPDATE conversation_sources SET required = ? WHERE conversation_id = ? AND version_id = ? AND excluded = 0", x.required ? 1 : 0, conversationId, versionId);
+      if (x.template === true) {
+        this.#sql("UPDATE conversation_sources SET task_role = NULL WHERE conversation_id = ? AND task_role = 'template'", conversationId);
+        this.#sql("UPDATE conversation_sources SET task_role = 'template', excluded = 0 WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
+      } else if (x.template === false) this.#sql("UPDATE conversation_sources SET task_role = NULL WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
+    });
+    this.#audit(actor, "conversation.source_control", access.conversation.projectId, conversationId, { versionId, ...x });
+    const after = await this.conversationAccess(actor, conversationId);
+    return after.ok ? { ok: true as const, sources: after.sources } : after;
+  }
+
+  /** The user's source controls of a conversation, for a Think turn's booking (owner-only, as every conversation operation). */
+  async sourceControls(actor: string, conversationId: string) {
+    const access = await this.conversationAccess(actor, conversationId);
+    return access.ok ? { ok: true as const, sources: access.sources.map((s) => ({ versionId: s.versionId, excluded: s.excluded, required: s.required, template: s.template, warnings: s.warnings })) }
+      : { ok: false as const };
+  }
+
+  /**
+   * A task-specific upload: a document for this conversation's task only (scope 'user', readable by its uploader alone, connected to this
+   * conversation). It is not registered in the project or the company knowledge and is never indexed for search.
+   */
+  async canRegisterTask(actor: string, conversationId: string) {
+    const access = await this.conversationAccess(actor, conversationId);
+    return access.ok ? { ok: true as const } : access;
+  }
+  async registerTaskDocument(actor: string, conversationId: string, documentId: string, versionId: string, kind: "source" | "template", v: { name: string; sha256: string; size: number; key: string }) {
+    const access = await this.conversationAccess(actor, conversationId);
+    if (!access.ok) return access;
+    const org = await this.info();
+    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
+    const projectId = access.conversation.projectId;
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, 'user', NULL, ?, 'project', ?, ?, 0, ?, ?)",
+        documentId, projectId, actor, kind, `${v.name} (this conversation only)`.slice(0, 200), actor, Date.now());
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)",
+        versionId, documentId, v.name, v.sha256, v.size, v.key, actor, Date.now());
+    });
+    this.#audit(actor, "document.task_upload", projectId, documentId, { versionId, conversationId, sha256: v.sha256, kind });
+    return { ok: true as const, documentId, versionId };
+  }
+
+  /** Removes a run binding the engine refused (nothing was admitted under it). */
+  async dropDocumentRun(actor: string, runId: string) {
+    this.#sql("DELETE FROM document_runs WHERE run_id = ? AND created_by = ?", runId, actor);
+  }
+
+  /**
+   * The Document Workspace view of one working document: every version the actor can read (number, parent, author or generating run,
+   * time, request, the runs that concern it) and the final designation. Older versions stay readable; nothing is overwritten.
+   */
+  async documentLifecycle(actor: string, versionId: string) {
+    const r = this.#canRead(actor, versionId);
+    if (!r || r.doc.kind !== "draft") return NOT_FOUND;
+    const documentId = r.doc.id as string;
+    const versions = this.#sql("SELECT * FROM versions WHERE document_id = ? ORDER BY seq", documentId).filter((v) => !!this.#canRead(actor, v.id as string)).map((v) => ({
+      id: v.id as string, seq: v.seq as number, name: v.name as string, sha256: v.sha256 as string, size: v.size as number, createdAt: v.created_at as number,
+      createdBy: v.created_by as string, parentVersionId: (v.parent_version_id as string | null) ?? null, runId: (v.run_id as string | null) ?? null,
+      metaJson: (v.meta as string | null) ?? null }));
+    const runs = this.#sql("SELECT run_id, version_id, role, request, created_at FROM document_runs WHERE document_id = ? ORDER BY created_at", documentId).map((x) => ({
+      runId: x.run_id as string, versionId: x.version_id as string, role: x.role as string, requestJson: (x.request as string | null) ?? null, createdAt: x.created_at as number }));
+    return { ok: true as const, document: { id: documentId, title: r.doc.title as string, ownerUserId: r.doc.owner_user_id as string | null, projectId: r.doc.project_id as string,
+      finalVersionId: (r.doc.final_version_id as string | null) ?? null }, conversationId: (r.version.conversation_id as string | null) ?? null, versions, runs };
+  }
+
+  /** Revision runs of a working document still awaiting publication (the Worker checks each run and publishes a succeeded one). */
+  async pendingRevisions(actor: string, documentId: string) {
+    return this.#sql("SELECT d.run_id, d.version_id, d.request FROM document_runs d LEFT JOIN versions v ON v.run_id = d.run_id WHERE d.document_id = ? AND d.role = 'revision' AND v.id IS NULL AND d.created_by = ?", documentId, actor)
+      .map((x) => ({ runId: x.run_id as string, parentVersionId: x.version_id as string, requestJson: (x.request as string | null) ?? null }));
+  }
+
+  /**
+   * Publishes a succeeded revision as the NEXT immutable version of the same working document, with its actual parent (idempotent by run).
+   * As the first draft: personal, derived from the parent's sources and every source staged for the run (all of the conversation's), and
+   * only under the execution authorization the run was admitted with (PF-03).
+   */
+  async publishRevision(actor: string, d: { runId: string; versionId: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: Record<string, unknown>; execGen?: number }) {
+    const existing = this.#one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", d.runId);
+    if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
+    const run = this.#one<{ document_id: string; version_id: string; conversation_id: string; created_by: string }>("SELECT * FROM document_runs WHERE run_id = ? AND role = 'revision'", d.runId);
+    if (!run || run.created_by !== actor) return NOT_FOUND;
+    const parent = this.#canRead(actor, run.version_id);
+    if (!parent || parent.doc.owner_user_id !== actor) return NOT_FOUND;
+    const access = await this.conversationAccess(actor, run.conversation_id);
+    if (!access.ok) return access;
+    const allowed = new Set([...access.sources.map((s) => s.versionId), ...(JSON.parse(String(parent.version.derived_from)) as string[])]);
+    if (d.derivedFrom.some((v) => !allowed.has(v))) return fail(400, "a revision derives only from its parent's and its conversation's sources");
+    const org = await this.info();
+    if (!org || d.key !== `org/${org.id}/d/${run.document_id}/${d.versionId}/${d.name}`) return fail(400, "storage key does not match the registry identity");
+    if (d.execGen === undefined || d.execGen !== Number(this.#one<{ exec_gen: number }>("SELECT exec_gen FROM conversations WHERE id = ?", run.conversation_id)?.exec_gen)) {
+      return fail(409, "execution authorization was withdrawn after this run was approved");
+    }
+    const derived = [...new Set([...(JSON.parse(String(parent.version.derived_from)) as string[]), ...d.derivedFrom])];
+    this.ctx.storage.transactionSync(() => {
+      const seq = Number(this.#one<{ n: number }>("SELECT MAX(seq) AS n FROM versions WHERE document_id = ?", run.document_id)?.n ?? 0) + 1;
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, run_id, conversation_id, meta, parent_version_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        d.versionId, run.document_id, seq, d.name, d.sha256, d.size, d.key, actor, Date.now(), JSON.stringify(derived), d.runId, run.conversation_id, JSON.stringify(d.meta), run.version_id);
+    });
+    this.#audit(actor, "draft.revision_publish", access.conversation.projectId, run.document_id, { versionId: d.versionId, parentVersionId: run.version_id, runId: d.runId, sha256: d.sha256 });
+    return { ok: true as const, documentId: run.document_id, versionId: d.versionId, existing: false };
+  }
+
+  /**
+   * An uploaded document enters the same lifecycle: its working document's first version is a byte copy (own key) of a source connected to
+   * the conversation; the registered original stays unchanged. Personal to the conversation owner, derived from that source.
+   */
+  async startUploadedDocument(actor: string, conversationId: string, d: { sourceVersionId: string; documentId: string; versionId: string; key: string; title: string }) {
+    const access = await this.conversationAccess(actor, conversationId, "execution.approve");
+    if (!access.ok) return access;
+    const source = access.sources.find((s) => s.versionId === d.sourceVersionId);
+    const src = source ? this.#canRead(actor, d.sourceVersionId) : null;
+    if (!source || !src) return fail(404, "connect the document to this conversation first");
+    const existing = this.#one<{ id: string; document_id: string }>("SELECT v.id, v.document_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE d.kind = 'draft' AND d.owner_user_id = ? AND v.conversation_id = ? AND v.seq = 1 AND v.meta LIKE ?",
+      actor, conversationId, `%"uploadedFrom":{"versionId":"${d.sourceVersionId}"%`);
+    if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
+    const org = await this.info();
+    const name = src.version.name as string;
+    if (!org || d.key !== `org/${org.id}/d/${d.documentId}/${d.versionId}/${name}`) return fail(400, "storage key does not match the registry identity");
+    const scope = this.#scopeOf(src.doc as never);
+    const meta = { origin: "uploaded", uploadedFrom: { versionId: d.sourceVersionId, name: source.name, sha256: src.version.sha256 }, notice: "Working copy of an uploaded document. The registered original is unchanged." };
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, 'user', ?, ?, 'project', 'draft', ?, ?, ?, ?)",
+        d.documentId, access.conversation.projectId, scope.kind === "site" ? scope.siteId : null, actor, d.title.slice(0, 200), src.doc.blinded ? 1 : 0, actor, Date.now());
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, run_id, conversation_id, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)",
+        d.versionId, d.documentId, name, src.version.sha256 as string, src.version.size as number, d.key, actor, Date.now(), JSON.stringify([d.sourceVersionId]), conversationId, JSON.stringify(meta));
+    });
+    this.#audit(actor, "draft.upload_start", access.conversation.projectId, d.documentId, { versionId: d.versionId, sourceVersionId: d.sourceVersionId });
+    return { ok: true as const, documentId: d.documentId, versionId: d.versionId, existing: false, sourceKey: src.version.r2_key as string, sha256: src.version.sha256 as string, size: src.version.size as number };
+  }
+
+  /** The CRA's final-version designation: a selection of one version of their working document, audited; later revisions stay possible. */
+  async setFinalVersion(actor: string, versionId: string, final: boolean) {
+    const r = this.#canRead(actor, versionId);
+    if (!r || r.doc.kind !== "draft" || r.doc.owner_user_id !== actor) return NOT_FOUND;
+    this.#sql("UPDATE documents SET final_version_id = ? WHERE id = ?", final ? versionId : null, r.doc.id as string);
+    this.#audit(actor, final ? "draft.final_designated" : "draft.final_cleared", r.doc.project_id as string, r.doc.id as string, { versionId, seq: r.version.seq });
+    return { ok: true as const };
+  }
+
+  /** User control of a conversation's sources (Sources panel): connect a readable project or Company Knowledge version. */
+  async connectSource(actor: string, conversationId: string, versionId: string) {
+    const access = await this.conversationAccess(actor, conversationId);
+    if (!access.ok) return access;
+    // A user adding a document back includes it again (an exclusion is the user's own choice, reversed only by the user).
+    this.#sql("UPDATE conversation_sources SET excluded = 0, origin = 'user' WHERE conversation_id = ? AND version_id = ? AND excluded = 1", conversationId, versionId);
+    const r = await this.attachSource(actor, conversationId, versionId);
+    if (r.ok && r.attached) this.#sql("UPDATE conversation_sources SET origin = 'user' WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
+    return r.ok ? { ...r, source: { ...r.source, origin: "user" as const } } : r;
   }
   async draftForRun(actor: string, runId: string) {
     const v = this.#one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", runId);

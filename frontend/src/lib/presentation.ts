@@ -94,6 +94,8 @@ export const sourceOrigin = (o?: string | null) => (o === "agent" ? "Mira가 찾
 export const sourceDomain = (d: string) => (d === "company" ? "회사 지식" : "프로젝트");
 
 export const usd = (n?: number | null) => (typeof n === "number" ? `$${n.toFixed(2)}` : "—");
+/** A per-conversation ceiling: none on company-test (the server reports no number). */
+export const caseLimit = (n?: number | null) => (typeof n === "number" && Number.isFinite(n) ? usd(n) : "제한 없음");
 export const minutes = (ms?: number) => (typeof ms === "number" ? `${Math.round(ms / 60000)}분` : "—");
 
 // ---- Errors --------------------------------------------------------------------------------------------------------------------------

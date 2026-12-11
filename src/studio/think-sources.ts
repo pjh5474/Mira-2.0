@@ -75,17 +75,27 @@ export type WorkspaceSource =Omit<ReturnType<typeof sourceAvailability>, "ackId"
 /** `designated`: case file names the user designated for this request (pinned with the snapshot's own entries). Absent without a designation. */
 export type WorkspaceSnapshot = { title: string; files: CaseFile[]; originals?: boolean; designated?: string[]; /** Product cases: the organization document prefix (absent: Studio uploads). */ inputPrefix?: string;
   /** Product cases (ADR-70): nothing is staged at turn start; Mira opens the sources the task needs (openDocument), within the turn limits. */
-  onDemand?: boolean };
+  onDemand?: boolean;
+  /** Product user source controls (2026-12-11): required reading, the user's template and applicability/version warnings, by file name. */
+  required?: string[]; template?: string; warnings?: Record<string, string[]>;
+  /** Large-document reading (company TEST, 2026-12-11): this turn opens and reads whole text documents (LARGE_TEXT_LIMIT). */
+  largeText?: boolean };
 /** Product turns (ADR-70): how the connected sources and the discovery tools are used. */
 export const PRODUCT_SOURCE_NOTE = "These are the documents connected to this conversation: selectedByUser marks the user's starting selection, openedByMira the ones you opened in earlier turns. Nothing is open in this turn yet. Call openDocument with a versionId to open a connected document or one found with findDocuments; it returns the path to read (text) or the documentId for readDocument (originals). Labels, names and catalog metadata identify documents; they are not evidence.";
 /** Per-turn limits on the text Mira opens in a product turn (the same budget a Studio turn stages). */
 export const OPEN_TEXT_LIMIT = { files: 8, bytes: 16000 } as const;
+/** The text a large-document turn may open: whole documents, bounded by what a turn can usefully hold, not by a 6 KB excerpt. */
+export const LARGE_TEXT_LIMIT = { file: 2_000_000, files: 40, bytes: 4_000_000 } as const;
+export const openTextLimit = (snapshot: Pick<WorkspaceSnapshot, "largeText">) => snapshot.largeText ? LARGE_TEXT_LIMIT : OPEN_TEXT_LIMIT;
+export const CONTROL_NOTE = "requiredByUser:true marks sources the user requires for this task: open and read each before proposing a document (they are also staged for the Writer). templateSelectedByUser:true marks the template the user selected: every document proposal uses it, not another template. warnings are applicability or version notes to check against the task and to mention when they matter.";
 export const DESIGNATION_NOTE = "The user designated the sources marked designated:true for this request. Every document production proposal stages them for the Writer as originals automatically; list other files in files only as additional evidence. Designation does not change what a source is: a template stays a template.";
 
 export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[] {
   let count = 0, total = 0;
   const designated = new Set(snapshot.designated ?? []);
-  return snapshot.files.map((file, index) => withDesignation(designated, file.name, (() => {
+  const controls = (name: string) => ({ ...(snapshot.required?.includes(name) ? { requiredByUser: true as const } : {}), ...(snapshot.template === name ? { templateSelectedByUser: true as const } : {}),
+    ...(snapshot.warnings?.[name]?.length ? { warnings: snapshot.warnings[name] } : {}) });
+  return snapshot.files.map((file, index) => ({ ...withDesignation(designated, file.name, (() => {
     const { ackId: _ackId, at: _at, ...info } = sourceAvailability(file, snapshot.originals);
     if (info.access === "original") return { ...info, alias: null, documentId: `document-${String(index + 1).padStart(2, "0")}` };
     if (info.access !== "direct" && info.access !== "prepared") return { ...info, alias: null };
@@ -97,7 +107,7 @@ export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[]
     count++;
     total += size;
     return { ...info, alias: `source-${String(index + 1).padStart(2, "0")}.txt` };
-  })()));
+  })()), ...controls(file.name) }));
 }
 const withDesignation = <T extends object>(designated: Set<string>, name: string, entry: T): T & { designated?: true } =>
   designated.has(name) ? { ...entry, designated: true as const } : entry;
@@ -142,6 +152,7 @@ export async function writeSourceCatalog(workspace: ThinkWorkspace, runId: strin
   await workspace.fs.writeFile(`${timelineRoot(runId)}/sources.txt`, [`{"title":${JSON.stringify(snapshot.title)},`,
     `"howToOpen":${JSON.stringify(snapshot.onDemand ? PRODUCT_SOURCE_NOTE : SOURCE_ACCESS_NOTE)},`,
     ...(snapshot.designated?.length ? [`"designation":${JSON.stringify(DESIGNATION_NOTE)},`] : []),
+    ...(snapshot.required?.length || snapshot.template || Object.keys(snapshot.warnings ?? {}).length ? [`"userControls":${JSON.stringify(CONTROL_NOTE)},`] : []),
     `"sources":[`, ...entries.map((entry, i) => entry + (i < entries.length - 1 ? "," : "")), "]}"].join("\n"));
 }
 

@@ -74,7 +74,7 @@ export function predecessorProblems(vars, argv, status, predecessor) {
   }
   return out;
 }
-/** Evaluation-only flags (--specialist, --continue-experiment): product-think on company-test only, never Production or company-dev. */
+/** --continue-experiment: product-think on company-test only. --specialist / --no-specialist: the company-test Think presets only. */
 /**
  * The owner-approved Sol $5.00 experiment cap (2026-12-10, kr-sol-1) is evaluation-only: product-think on company-test. Every other target or
  * mode keeps the model's experiment reservation as its only cap. The runtime gate enforces the same rule from the environment it runs in.
@@ -85,9 +85,16 @@ export function evaluationCapProblems(t, cmd, vars) {
   return cmd === "product-think" && t.env === "company-test" ? [] : [`an experiment cap other than ${primary.experimentUsd.toFixed(2)} applies only to product-think on --env company-test`];
 }
 export function evaluationFlagProblems(t, cmd, flags) {
-  const used = ["--specialist", "--continue-experiment"].filter((f) => flags.includes(f));
-  if (!used.length) return [];
-  return cmd === "product-think" && t.env === "company-test" ? [] : [`${used.join(" and ")} ${used.length > 1 ? "apply" : "applies"} only to product-think on --env company-test`];
+  const out = [];
+  if (flags.includes("--continue-experiment") && !(cmd === "product-think" && t.env === "company-test")) out.push("--continue-experiment applies only to product-think on --env company-test");
+  const spec = ["--specialist", "--no-specialist"].filter((f) => flags.includes(f));
+  if (spec.length && !(t.env === "company-test" && ["product-think", "product-live", "product-pilot"].includes(cmd))) out.push(`${spec.join(" and ")} ${spec.length > 1 ? "apply" : "applies"} only to product-think, product-live or product-pilot on --env company-test`);
+  return out;
+}
+/** The specialist state a company-test Think preset deploys: on by default there (owner, 2026-12-11), off elsewhere and for Echo. */
+export function specialistDefault(t, cmd, flags) {
+  if (cmd === "product-echo" || t.env !== "company-test") return false;
+  return !flags.includes("--no-specialist");
 }
 
 /**
@@ -104,9 +111,9 @@ export function knowledgeStatusProblems(s, expected) {
 export function modeVars(mode, opts = {}) {
   // The legacy modes leave MIRA_EXECUTION_POLICY unset (legacy) exactly as before; the product presets always name it.
   // PF-11: every product preset disables template (snapshot) seeding explicitly; the deployed status is checked for it after the deploy.
-  // The ADR-84 specialist is evaluation-only: product-think may enable it (--specialist, company-test only, checked in mode.mjs); every other
-  // product preset names it "false", so restoring product-echo always disables it.
-  if (opts.specialist && PRODUCT_MODES.includes(mode) && mode !== "product-think") throw new Error("--specialist applies only to product-think");
+  // The ADR-84 specialist (owner, 2026-12-11): available by default in the company-test Think presets (product-think, product-live,
+  // product-pilot; mode.mjs decides from the target, --no-specialist for a direct-Think arm); Echo always names it "false".
+  if (opts.specialist && mode === "product-echo") throw new Error("--specialist does not apply to product-echo");
   if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: "false" };
   if (mode === "product-pilot") {
     if (!PILOT_ENVELOPE.test(opts.experimentId ?? "")) throw new Error("product-pilot needs --experiment pilot-YYYY-MM (the month's pilot envelope)");
@@ -132,7 +139,7 @@ export function modeVars(mode, opts = {}) {
     // --writer-max-turns: an owner-authorized turn cap for one experiment (e.g. DOCX quality V2-B: 60); default 30, an integer 1-60 otherwise.
     const turns = opts.writerMaxTurns === undefined ? 30 : Number(opts.writerMaxTurns);
     if (!(Number.isInteger(turns) && turns >= 1 && turns <= 60)) throw new Error("product-live --writer-max-turns must be an integer from 1 to 60");
-    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: "false", MIRA_MAX_TURNS: String(turns), MIRA_TOOL_PROFILE: "lean",
+    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: String(opts.specialist === true), MIRA_MAX_TURNS: String(turns), MIRA_TOOL_PROFILE: "lean",
       MIRA_BUDGET_RUN_USD: String(runUsd), MIRA_BUDGET_TASK_USD: String(caseUsd) };
   }
   if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard", MIRA_THINK_SPECIALIST_ENABLED: "false" };
@@ -189,7 +196,7 @@ export function productConfigIssues(mode, v) {
   const is = (k, want) => { if (v[k] !== want) out.push(`${k} is ${v[k] ?? "unset"}, expected ${want}`); };
   if (!PRODUCT_MODES.includes(mode)) return [`${mode} is not a product mode`];
   is("MIRA_SEED_SETUP", "false");
-  if (mode === "product-think") { if (!["true", "false"].includes(v.MIRA_THINK_SPECIALIST_ENABLED)) out.push(`MIRA_THINK_SPECIALIST_ENABLED is ${v.MIRA_THINK_SPECIALIST_ENABLED ?? "unset"}, expected true or false`); }
+  if (mode !== "product-echo") { if (!["true", "false"].includes(v.MIRA_THINK_SPECIALIST_ENABLED)) out.push(`MIRA_THINK_SPECIALIST_ENABLED is ${v.MIRA_THINK_SPECIALIST_ENABLED ?? "unset"}, expected true or false`); }
   else is("MIRA_THINK_SPECIALIST_ENABLED", "false");
   if (mode === "product-echo") {
     is("MIRA_RUNTIME", "echo"); is("MIRA_PAID_EXECUTION", "false"); is("MIRA_THINK_ENABLED", "false"); is("MIRA_EXECUTION_POLICY", "legacy");
@@ -238,7 +245,7 @@ export function violations(mode, s, expect = {}) {
     if (mode === "product-pilot" && s.thinkExperiment?.kind !== "pilot") out.push("the deployment does not report a pilot envelope (code before 2026-12-08?)");
     if (LIVE_MODES.has(mode) && (s.runtime !== "claude" || s.paidExecution !== true || s.runtimeFlags?.runtime !== "claude" || s.runtimeFlags?.paid !== "true")) out.push("the paid Writer is not enabled");
     if ((expect.writerRunUsd !== undefined && s.budget?.perRunUsd !== Number(expect.writerRunUsd)) ||
-        (expect.writerCaseUsd !== undefined && s.budget?.perCaseUsd !== Number(expect.writerCaseUsd))) out.push("Writer budgets differ from the requested ones");
+        (expect.writerCaseUsd !== undefined && s.conversationLimits !== "none" && s.budget?.perCaseUsd !== Number(expect.writerCaseUsd))) out.push("Writer budgets differ from the requested ones");
     return out;
   }
   const want = { echo: { runtime: "echo", paid: false, think: false }, think: { runtime: "echo", paid: false, think: true }, live: { runtime: "claude", paid: true, think: false } }[mode];

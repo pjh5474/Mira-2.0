@@ -9,7 +9,7 @@ import { Link, useParams } from "react-router";
 import { useOrg } from "@/app/org";
 import type { ConversationSource, Execution, ExecutionContract, Proposal } from "@/lib/contracts";
 import {
-  STAGES, TERMS, inputOrigin, inputRole, minutes, productionState, requiredContentBasis, usd, type ProductionPresented
+  STAGES, TERMS, inputOrigin, inputRole, minutes, productionState, requiredContentBasis, usd, caseLimit, type ProductionPresented
 } from "@/lib/presentation";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -74,7 +74,7 @@ function Conditions({ c, sources }: { c: ExecutionContract; sources: Conversatio
         ? <><StatusBadge value={{ label: "시뮬레이션 · 모델 비용 없음", tone: "neutral" }} /> <span className="ml-1">모델을 실행하지 않습니다.</span></>
         : <><StatusBadge value={{ label: "유료 실행", tone: "warning" }} /> <span className="ml-1">모델 {c.model ?? "(표시 없음)"}</span></>}</Row>
       <Row label="설정된 비용 한도">
-        이번 실행 예약 {usd(c.reservationUsd)} · 실행당 {usd(c.limits.perRunUsd)} · 대화당 {usd(c.limits.perCaseUsd)}
+        이번 실행 예약 {usd(c.reservationUsd)} · 실행당 {usd(c.limits.perRunUsd)} · 대화당 {caseLimit(c.limits.perCaseUsd)}
         <p className="text-xs text-muted-foreground">{c.simulated
           ? "설정된 한도이며 지출 금액이 아닙니다. 시뮬레이션에서는 모델 비용이 발생하지 않습니다."
           : "설정된 한도이며 지출 금액이 아닙니다. 실제 모델 비용은 실행이 끝난 뒤 확정됩니다."}</p>
@@ -165,7 +165,7 @@ function Approval({ p, exec, conversationId, s, sources, controlsId, canExecute,
               <Checkbox className="mt-0.5" checked={paid} onCheckedChange={(v) => set("paid", !!v)} />
               <span><b className="font-medium">{TERMS.paidConsent}:</b> 이 실행은 유료 모델을 사용하며 실행당 최대 {usd(c.limits.perRunUsd)}의 비용이 발생할 수 있음에 동의합니다.</span>
             </label>
-            <p className="mt-1 pl-6.5 text-xs text-muted-foreground">이번 실행 예약 {usd(c.reservationUsd)} · 실행당 한도 {usd(c.limits.perRunUsd)} · 대화당 한도 {usd(c.limits.perCaseUsd)} · 모델 {c.model ?? "(표시 없음)"}</p>
+            <p className="mt-1 pl-6.5 text-xs text-muted-foreground">이번 실행 예약 {usd(c.reservationUsd)} · 실행당 한도 {usd(c.limits.perRunUsd)} · 대화당 한도 {caseLimit(c.limits.perCaseUsd)} · 모델 {c.model ?? "(표시 없음)"}</p>
           </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">

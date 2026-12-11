@@ -69,6 +69,7 @@ const { verifyAccessToken } = await import("../src/product/access.ts");
 const { assessRequiredContent, requiredContentInstruction } = await import("../src/studio/required-content.ts");
 const { promotionScope, scopeReadable } = await import("../src/product/permissions.ts");
 const { docxText, docxParts } = await import("../src/product/docx-text.ts");
+const { simulatedFindings } = await import("../src/studio/findings.ts");
 const { thinkCoexistenceRefusal, productionStartRefusal } = await import("../src/runtime/execution-policy.ts");
 
 const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
@@ -431,7 +432,7 @@ await test("execution: approval binds to the exact proposal; legacy policy refus
   assert.match(w.req.instructions, /not an owner reservation/);
 });
 
-let draftVid, draftDid;
+let draftVid, draftDid, judgeRunA;
 await test("result: the Writer output becomes a personal, derived draft with the required-content assessment", async () => {
   const L = env.CaseLedger.getByName(caseId);
   const runId = writer.started.at(-1).runId;
@@ -481,6 +482,230 @@ await test("draft export is audited and labelled as a draft; content review is n
   assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.craA })).status, 403);
   const orgAudit = await call("GET", app(`orgs/${orgA}/audit`), { as: U.admin });
   assert.equal(orgAudit.status, 200); assert.ok(orgAudit.data.events.every((e) => !("detail" in e)));
+});
+
+await test("Judge a draft: the draft's own Writer run is reviewed in its conversation's case, with the Product admission; others and non-drafts are refused", async () => {
+  // Not a generated draft, or not the caller's: nothing starts.
+  const before = writer.started.length;
+  assert.equal((await call("POST", app(`orgs/${orgA}/versions/${docs.template.versionId}/judge`), { as: U.craA, body: { confirmPaid: true } })).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/versions/${draftVid}/judge`), { as: U.craA2, body: { confirmPaid: true } })).status, 404);
+  assert.equal(writer.started.length, before);
+  const draftRun = (await call("GET", app(`orgs/${orgA}/versions/${draftVid}/meta`), { as: U.craA })).data.meta.runId;
+  // PF-08: the Judge execution contract is shown first and must be confirmed by digest; a changed setting needs renewed confirmation.
+  const ask = { confirmPaid: true, scope: "check the visit date" };
+  const shown = await call("POST", app(`orgs/${orgA}/versions/${draftVid}/judge`), { as: U.craA, body: ask });
+  assert.equal(shown.status, 409, JSON.stringify(shown.data)); assert.equal(shown.data.kind, "execution");
+  const contract = shown.data.execution.contract;
+  assert.equal(contract.target.runId, draftRun); assert.ok(contract.target.artifacts.some((a) => a.name === "visit-confirmation.docx"));
+  assert.ok(contract.reservationUsd > 0 && contract.runDeadlineMs > 0 && contract.settings.runtime === "echo", JSON.stringify(contract).slice(0, 300));
+  const saved = env.MIRA_BUDGET_RUN_USD; env.MIRA_BUDGET_RUN_USD = "0.90";
+  try {
+    const stale = await call("POST", app(`orgs/${orgA}/versions/${draftVid}/judge`), { as: U.craA, body: { ...ask, contractSha256: shown.data.execution.sha256 } });
+    assert.equal(stale.status, 409); assert.equal(stale.data.stale, true);
+  } finally { env.MIRA_BUDGET_RUN_USD = saved; }
+  assert.equal(writer.started.length, before); assert.ok(!(await env.CaseLedger.getByName(caseId).view()).runs.some((x) => x.role === "judge"), "reserved before confirmation");
+  const r = await call("POST", app(`orgs/${orgA}/versions/${draftVid}/judge`), { as: U.craA, body: { ...ask, contractSha256: shown.data.execution.sha256 } });
+  assert.equal(r.status, 202, JSON.stringify(r.data));
+  const sent = writer.started.at(-1);
+  assert.match(sent.runId, /^judge-/); assert.equal(sent.runId, r.data.runId);
+  assert.equal(sent.opts.parentRunId, draftRun); assert.equal(sent.opts.caseId, caseId);
+  assert.ok(sent.opts.admitted && sent.opts.admitted.runtime === "echo" && sent.opts.admitted.deadlineMs > 0, JSON.stringify(sent.opts));
+  assert.ok(sent.req.inputs.some((i) => i.role === "artifact under review" && i.key === `runs/${draftRun}/artifacts/visit-confirmation.docx`));
+  const run = (await env.CaseLedger.getByName(caseId).view()).runs.find((x) => x.runId === r.data.runId);
+  assert.equal(run.role, "judge"); assert.equal(run.audit.approval.by, id.craA); assert.equal(run.audit.approval.contractSha256, shown.data.execution.sha256);
+  assert.equal(typeof run.audit.approval.execGen, "number");
+  // The review finished with findings: they are listed on the draft.
+  const fb = new TextEncoder().encode(JSON.stringify(simulatedFindings(["visit-confirmation.docx", "visit-notes-01.md"], { "visit-confirmation.docx": "artifact under review" })));
+  const fk = `runs/${r.data.runId}/artifacts/findings.json`; R2.set(fk, { b: fb, meta: { sha256: sha(fb) } });
+  writer.records.set(r.data.runId, { runId: r.data.runId, caseId, role: "judge", usage: { live: null, sessionLog: null }, timings: { createdAt: 1, collectedAt: 2 }, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+    artifacts: [{ name: "findings.json", kind: "deliverable", r2Key: fk, size: fb.byteLength, sha256: sha(fb), verifiedInR2: true, signatureOk: null }] });
+  await env.CaseLedger.getByName(caseId).settle(r.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  const listed = await call("GET", app(`orgs/${orgA}/versions/${draftVid}/lifecycle`), { as: U.craA });
+  assert.equal(listed.status, 200, JSON.stringify(listed.data)); assert.equal(listed.data.versions[0].runId, draftRun);
+  assert.deepEqual(listed.data.reviews.map((x) => [x.runId, x.versionId]), [[r.data.runId, draftVid]]);
+  judgeRunA = r.data.runId;
+  assert.ok(listed.data.reviews[0].findings, JSON.stringify(listed.data.reviews[0]).slice(0, 300));
+  // PF-03: after a revoke-then-restore of execution approval, a review admitted under the old generation is listed without its findings.
+  const setRole = (role) => call("POST", app(`orgs/${orgA}/projects/${P1}/members`), { as: U.pm, body: { userId: id.craA, role } });
+  assert.equal((await setRole("reviewer")).status, 200); assert.equal((await setRole("cra")).status, 200);
+  const withheld = (await call("GET", app(`orgs/${orgA}/versions/${draftVid}/lifecycle`), { as: U.craA })).data.reviews[0];
+  assert.equal(withheld.runId, r.data.runId); assert.equal(withheld.findings, null); assert.match(withheld.note, /withheld/);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/lifecycle`), { as: U.craA2 })).status, 404);
+  assert.ok((await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events.some((e) => e.action === "judge.admitted"));
+});
+
+await test("Document Workspace: accepted Judge findings and the CRA's instructions revise a version; each revision is the next immutable version with its parent; final designation", async () => {
+  const L = env.CaseLedger.getByName(caseId);
+  const draftRun = (await call("GET", app(`orgs/${orgA}/versions/${draftVid}/meta`), { as: U.craA })).data.meta.runId;
+  const findingsSha256 = writer.records.get(judgeRunA).artifacts.find((a) => a.name === "findings.json").sha256;
+  const v1Export = await call("GET", app(`orgs/${orgA}/versions/${draftVid}/export`), { as: U.craA });
+  /** Completes a started revision run with real, different DOCX bytes (what a model would have saved) and its notes. */
+  const complete = async (runId, paragraphs) => {
+    const art = (name, b) => { const k = `runs/${runId}/artifacts/${name}`; R2.set(k, { b, meta: { sha256: sha(b) } }); return { name, kind: "deliverable", r2Key: k, size: b.byteLength, sha256: sha(b), verifiedInR2: true, signatureOk: true }; };
+    writer.records.set(runId, { runId, caseId, role: "revision", status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+      usage: { live: null, sessionLog: null }, timings: { createdAt: 1, collectedAt: 2 },
+      artifacts: [art("visit-confirmation.docx", docx(paragraphs)), art("revision-notes.md", new TextEncoder().encode("Changed the reply route (JF F-02) and the closing line (owner)."))] });
+    await L.settle(runId, { costUsd: 0, started: true, outcome: "collected" });
+  };
+  const revise = async (vid, body) => {
+    const shown = await call("POST", app(`orgs/${orgA}/versions/${vid}/revise`), { as: U.craA, body: { confirmPaid: true, ...body } });
+    if (shown.status !== 409 || shown.data.kind !== "execution") return shown;
+    return call("POST", app(`orgs/${orgA}/versions/${vid}/revise`), { as: U.craA, body: { confirmPaid: true, ...body, contractSha256: shown.data.execution.sha256 } });
+  };
+  // Nothing to apply: refused before any reservation.
+  assert.equal((await revise(draftVid, {})).status, 400);
+  // Accepted finding F-02 (its proposed correction) plus the CRA's own instruction, on version 1.
+  const shown = await call("POST", app(`orgs/${orgA}/versions/${draftVid}/revise`), { as: U.craA, body: { judgeRunId: judgeRunA, findingsSha256,
+    decisions: [{ id: "JF-02", decision: "accepted", modify: [0] }, { id: "JF-01", decision: "deferred" }], instructions: "Close with the coordinator's phone line." } });
+  assert.equal(shown.status, 409, JSON.stringify(shown.data)); assert.equal(shown.data.execution.contract.base.runId, draftRun);
+  const r = await call("POST", app(`orgs/${orgA}/versions/${draftVid}/revise`), { as: U.craA, body: { judgeRunId: judgeRunA, findingsSha256,
+    decisions: [{ id: "JF-02", decision: "accepted", modify: [0] }, { id: "JF-01", decision: "deferred" }], instructions: "Close with the coordinator's phone line.", contractSha256: shown.data.execution.sha256 } });
+  assert.equal(r.status, 202, JSON.stringify(r.data));
+  const sent = writer.started.at(-1);
+  assert.match(sent.runId, /^rev-/); assert.equal(sent.opts.parentRunId, draftRun);
+  assert.ok(sent.req.inputs.some((i) => i.role === "previous version" && i.key === `runs/${draftRun}/artifacts/visit-confirmation.docx`));
+  const reqInput = sent.req.inputs.find((i) => i.name === "revision-request.json");
+  const request = JSON.parse(new TextDecoder().decode(R2.get(reqInput.key).b));
+  assert.deepEqual(request.approvedChanges.map((c) => c.id), ["JF-02"]); assert.deepEqual(request.deferredFindingIds, ["JF-01"]);
+  assert.equal(request.ownerInstructions, "Close with the coordinator's phone line.");
+  // Running: no new version yet. Completed: published as version 2 of the same document, with its parent, request and applied changes.
+  let life = (await call("GET", app(`orgs/${orgA}/versions/${draftVid}/lifecycle`), { as: U.craA })).data;
+  assert.equal(life.versions.length, 1); assert.equal(life.revisions[0].state, "running");
+  await complete(r.data.runId, ["Visit confirmation letter", "Visit date: 2026-11-02", "Reply to: synthetic-equipment@site01.test", "Please call the coordinator's line."]);
+  life = (await call("GET", app(`orgs/${orgA}/versions/${draftVid}/lifecycle`), { as: U.craA })).data;
+  assert.equal(life.versions.length, 2, JSON.stringify(life).slice(0, 400));
+  const v2 = life.versions[1];
+  assert.equal(v2.seq, 2); assert.equal(v2.parentVersionId, draftVid); assert.equal(v2.runId, r.data.runId); assert.equal(life.document.id, draftDid);
+  assert.equal(v2.meta.origin, "revision"); assert.match(v2.meta.appliedChanges, /F-02/); assert.equal(v2.meta.request.instructions, "Close with the coordinator's phone line.");
+  assert.equal(life.revisions[0].state, "published"); assert.equal(life.revisions[0].publishedVersionId, v2.id);
+  // Both versions stay readable with their own bytes; the comparison reads the actual saved artifacts.
+  const t2 = (await call("GET", app(`orgs/${orgA}/versions/${v2.id}/review-text`), { as: U.craA })).data;
+  assert.match(t2.parts.map((p) => p.text).join("\n"), /coordinator's line/);
+  const again = await call("GET", app(`orgs/${orgA}/versions/${draftVid}/export`), { as: U.craA });
+  assert.equal(sha(again.data), sha(v1Export.data), "version 1 was overwritten");
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/lifecycle`), { as: U.craA })).data.versions.length, 2, "publication is idempotent");
+  // Findings apply only to the version they reviewed: the Judge reviewed version 1, not version 2.
+  const wrong = await revise(v2.id, { judgeRunId: judgeRunA, findingsSha256, decisions: [{ id: "JF-02", decision: "accepted", modify: [0] }] });
+  assert.equal(wrong.status, 409); assert.match(wrong.data.error, /different version/);
+  // Instructions only, again from version 1 (an earlier version as the basis): version 3 with parent version 1.
+  const r3 = await revise(draftVid, { instructions: "Use a formal greeting." });
+  assert.equal(r3.status, 202, JSON.stringify(r3.data));
+  await complete(r3.data.runId, ["Dear coordinator,", "Visit confirmation letter"]);
+  life = (await call("GET", app(`orgs/${orgA}/versions/${v2.id}/lifecycle`), { as: U.craA })).data;
+  assert.deepEqual(life.versions.map((v) => [v.seq, v.parentVersionId]), [[1, null], [2, draftVid], [3, draftVid]]);
+  // Final designation is a selection, not a lock: a later revision of the final version is still admitted.
+  assert.equal((await call("POST", app(`orgs/${orgA}/versions/${v2.id}/final`), { as: U.craA, body: { final: true } })).status, 200);
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${draftVid}/lifecycle`), { as: U.craA })).data.document.finalVersionId, v2.id);
+  const r4 = await revise(v2.id, { instructions: "Shorten the closing." });
+  assert.equal(r4.status, 202, JSON.stringify(r4.data));
+  await L.settle(r4.data.runId, { costUsd: 0, started: false, outcome: "not_started" });
+  // Re-review after a revision: a Judge review of version 2 (the revision run's output), then a revision of version 2 from its findings.
+  const sj = await call("POST", app(`orgs/${orgA}/versions/${v2.id}/judge`), { as: U.craA, body: { confirmPaid: true } });
+  assert.equal(sj.status, 409, JSON.stringify(sj.data));
+  const j2 = await call("POST", app(`orgs/${orgA}/versions/${v2.id}/judge`), { as: U.craA, body: { confirmPaid: true, contractSha256: sj.data.execution.sha256 } });
+  assert.equal(j2.status, 202, JSON.stringify(j2.data));
+  assert.equal(writer.started.at(-1).opts.parentRunId, r.data.runId);
+  const fb2 = new TextEncoder().encode(JSON.stringify(simulatedFindings(["visit-confirmation.docx", "visit-notes-01.md"], { "visit-confirmation.docx": "artifact under review" })));
+  const fk2 = `runs/${j2.data.runId}/artifacts/findings.json`; R2.set(fk2, { b: fb2, meta: { sha256: sha(fb2) } });
+  writer.records.set(j2.data.runId, { runId: j2.data.runId, caseId, role: "judge", usage: { live: null, sessionLog: null }, timings: { createdAt: 1, collectedAt: 2 }, status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+    artifacts: [{ name: "findings.json", kind: "deliverable", r2Key: fk2, size: fb2.byteLength, sha256: sha(fb2), verifiedInR2: true, signatureOk: null }] });
+  await L.settle(j2.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  life = (await call("GET", app(`orgs/${orgA}/versions/${v2.id}/lifecycle`), { as: U.craA })).data;
+  const rv2 = life.reviews.find((x) => x.runId === j2.data.runId);
+  assert.equal(rv2.versionId, v2.id); assert.ok(rv2.findings?.length && rv2.findingsSha256, JSON.stringify(rv2).slice(0, 300));
+  const r5 = await revise(v2.id, { judgeRunId: j2.data.runId, findingsSha256: rv2.findingsSha256, decisions: [{ id: "JF-02", decision: "accepted", modify: [0] }], instructions: "Keep the closing short." });
+  assert.equal(r5.status, 202, JSON.stringify(r5.data));
+  await complete(r5.data.runId, ["Visit confirmation letter", "Reply to: synthetic-equipment@site01.test", "Call the coordinator."]);
+  life = (await call("GET", app(`orgs/${orgA}/versions/${v2.id}/lifecycle`), { as: U.craA })).data;
+  assert.deepEqual(life.versions.at(-1).parentVersionId, v2.id); assert.equal(life.versions.at(-1).seq, 4);
+  assert.equal(life.versions.at(-1).meta.judgeRunId, j2.data.runId);
+  // A refused start leaves no run bound to the version.
+  const refused = await call("POST", app(`orgs/${orgA}/versions/${v2.id}/revise`), { as: U.craA, body: { confirmPaid: true, instructions: "x", contractSha256: "0".repeat(64) } });
+  assert.notEqual(refused.status, 202);
+  assert.ok(!(await call("GET", app(`orgs/${orgA}/versions/${v2.id}/lifecycle`), { as: U.craA })).data.revisions.some((x) => x.runId === refused.data.runId && refused.data.runId));
+  // Another user: nothing.
+  for (const path of ["lifecycle"]) assert.equal((await call("GET", app(`orgs/${orgA}/versions/${v2.id}/${path}`), { as: U.craA2 })).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/versions/${v2.id}/final`), { as: U.craA2, body: {} })).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/versions/${v2.id}/revise`), { as: U.craA2, body: { instructions: "x" } })).status, 404);
+  const actions = (await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events.map((e) => e.action);
+  for (const a of ["revision.admitted", "draft.revision_publish", "draft.final_designated"]) assert.ok(actions.includes(a), a);
+});
+
+await test("Document Workspace: an uploaded document is reviewed and revised in the same lifecycle; the registered original is unchanged", async () => {
+  const L = env.CaseLedger.getByName(caseId);
+  const original = docx(["Monitoring visit report", "Site 01", "Findings: none recorded"]);
+  const up = await upload(U.craA, "mvr-site01.docx", original, { kind: "source", title: "MVR site 01 (uploaded)" });
+  assert.equal(up.status, 201, JSON.stringify(up.data));
+  const started = await call("POST", app(`orgs/${orgA}/conversations/${conv}/documents`), { as: U.craA, body: { versionId: up.data.versionId } });
+  assert.equal(started.status, 201, JSON.stringify(started.data));
+  const v1 = started.data.versionId;
+  let life = (await call("GET", app(`orgs/${orgA}/versions/${v1}/lifecycle`), { as: U.craA })).data;
+  assert.equal(life.versions.length, 1); assert.equal(life.versions[0].meta.origin, "uploaded"); assert.equal(life.versions[0].sha256, sha(original));
+  // Judge of the uploaded version: the connected original is the artifact under review; the other sources are reference.
+  const shown = await call("POST", app(`orgs/${orgA}/versions/${v1}/judge`), { as: U.craA, body: { confirmPaid: true, scope: "check against the visit notes" } });
+  assert.equal(shown.status, 409, JSON.stringify(shown.data));
+  const j = await call("POST", app(`orgs/${orgA}/versions/${v1}/judge`), { as: U.craA, body: { confirmPaid: true, scope: "check against the visit notes", contractSha256: shown.data.execution.sha256 } });
+  assert.equal(j.status, 202, JSON.stringify(j.data));
+  const sentJ = writer.started.at(-1);
+  assert.ok(sentJ.req.inputs.some((i) => i.role === "artifact under review" && i.expectedSha256 === sha(original)));
+  life = (await call("GET", app(`orgs/${orgA}/versions/${v1}/lifecycle`), { as: U.craA })).data;
+  assert.deepEqual(life.reviews.map((x) => [x.runId, x.versionId]), [[j.data.runId, v1]]);
+  await L.settle(j.data.runId, { costUsd: 0, started: false, outcome: "not_started" });
+  // A direct revision from the CRA's instructions: version 2 of the working document; the registered original keeps its bytes.
+  const s1 = await call("POST", app(`orgs/${orgA}/versions/${v1}/revise`), { as: U.craA, body: { instructions: "Add the visit date from the notes." } });
+  const r = await call("POST", app(`orgs/${orgA}/versions/${v1}/revise`), { as: U.craA, body: { instructions: "Add the visit date from the notes.", contractSha256: s1.data.execution.sha256 } });
+  assert.equal(r.status, 202, JSON.stringify(r.data));
+  const sent = writer.started.at(-1);
+  assert.ok(sent.req.inputs.some((i) => i.role === "previous version" && i.expectedSha256 === sha(original)));
+  const b = docx(["Monitoring visit report", "Site 01", "Visit date: 2026-11-02", "Findings: none recorded"]);
+  const k = `runs/${r.data.runId}/artifacts/mvr-site01.docx`; R2.set(k, { b, meta: { sha256: sha(b) } });
+  writer.records.set(r.data.runId, { runId: r.data.runId, caseId, role: "revision", status: "collected", outcome: "succeeded", artifactsAvailable: true, execution: { status: "done" }, runtime: "echo",
+    usage: { live: null, sessionLog: null }, timings: { createdAt: 1, collectedAt: 2 }, artifacts: [{ name: "mvr-site01.docx", kind: "deliverable", r2Key: k, size: b.byteLength, sha256: sha(b), verifiedInR2: true, signatureOk: true }] });
+  await L.settle(r.data.runId, { costUsd: 0, started: true, outcome: "collected" });
+  life = (await call("GET", app(`orgs/${orgA}/versions/${v1}/lifecycle`), { as: U.craA })).data;
+  assert.deepEqual(life.versions.map((v) => [v.seq, v.parentVersionId, v.sha256]), [[1, null, sha(original)], [2, v1, sha(b)]]);
+  const orig = await call("GET", app(`orgs/${orgA}/versions/${up.data.versionId}/content`), { as: U.craA });
+  assert.equal(orig.status, 200); assert.equal(sha(orig.data), sha(original), "the registered original changed");
+});
+
+await test("Source controls: exclusion holds at every agent boundary; required and template selection reach reviews and revisions; task uploads stay in their conversation", async () => {
+  const S = (vid, body) => call("POST", app(`orgs/${orgA}/conversations/${conv}/sources/${vid}`), { as: U.craA, body });
+  const view = async () => (await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA })).data.sources;
+  // Task-only upload: connected here, not in the project's documents, not readable by another member.
+  const tb = new TextEncoder().encode("Task-only note: visit moved to 2026-11-03.");
+  const up = await call("PUT", app(`orgs/${orgA}/conversations/${conv}/uploads?${new URLSearchParams({ name: "task-note.md", kind: "source" })}`), { as: U.craA, raw: tb });
+  assert.equal(up.status, 201, JSON.stringify(up.data));
+  const task = (await view()).find((x) => x.versionId === up.data.versionId);
+  assert.equal(task.domain, "task");
+  assert.ok(!(await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U.craA })).data.documents.some((d) => d.version.id === up.data.versionId));
+  assert.equal((await call("GET", app(`orgs/${orgA}/versions/${up.data.versionId}/meta`), { as: U.craA2 })).status, 404);
+  // Required + exclusion.
+  assert.equal((await S(up.data.versionId, { required: true })).status, 200);
+  assert.equal((await S(docs.notesA.versionId, { excluded: true })).status, 200);
+  let src = await view();
+  assert.equal(src.find((x) => x.versionId === docs.notesA.versionId).excluded, true);
+  assert.equal(src.find((x) => x.versionId === up.data.versionId).required, true);
+  const store = env.MiraOrganization.getByName(orgA);
+  const nv = (await store.readVersion(id.craA, docs.notesA.versionId, "view"));
+  assert.equal((await store.agentAccess(id.craA, conv, { purpose: "think.stage", sources: [{ key: nv.key, sha256: nv.sha256 }] })).ok, false, "an excluded source is not stageable");
+  assert.equal((await store.attachSource(id.craA, conv, docs.notesA.versionId)).ok, false, "Mira cannot reattach an excluded source");
+  const found = await store.discoverDocuments(id.craA, conv, {});
+  assert.ok(found.ok && !found.documents.some((d) => d.versionId === docs.notesA.versionId), "discovery does not offer an excluded source");
+  // A revision of the draft now gives the required task note and leaves the excluded notes out.
+  const shown = await call("POST", app(`orgs/${orgA}/versions/${draftVid}/revise`), { as: U.craA, body: { confirmPaid: true, instructions: "Use the moved visit date." } });
+  assert.equal(shown.status, 409, JSON.stringify(shown.data));
+  const names = shown.data.execution.contract.sources.map((x) => x.name);
+  assert.ok(names.includes("task-note.md") && !names.includes("visit-notes-01.md"), JSON.stringify(names));
+  // Template selection: only one; excluding clears it; adding back re-includes.
+  assert.equal((await S(docs.template.versionId, { template: true })).status, 200);
+  assert.equal((await view()).find((x) => x.versionId === docs.template.versionId).template, true);
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/sources`), { as: U.craA, body: { versionId: docs.notesA.versionId } })).status, 200);
+  src = await view();
+  assert.equal(src.find((x) => x.versionId === docs.notesA.versionId).excluded, false, "the user adding it again includes it");
+  assert.equal((await store.attachSource(id.craA, conv, docs.notesA.versionId)).ok, true);
+  assert.equal((await call("POST", app(`orgs/${orgA}/conversations/${conv}/sources/${docs.notesA.versionId}`), { as: U.craA2, body: { excluded: true } })).status, 404);
+  assert.ok((await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events.some((e) => e.action === "conversation.source_control"));
+  await S(up.data.versionId, { required: false }); await S(docs.template.versionId, { template: false });
 });
 
 await test("sharing promotes to the narrowest source scope: site 01 members see it, site 02 does not", async () => {
@@ -924,11 +1149,12 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   raw("UPDATE meta SET v = '3' WHERE k = 'schema'");
   raw("ALTER TABLE conversations DROP COLUMN exec_gen"); // a faithful schema-3 shape (the v5 and v6 columns did not exist yet)
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
-    ["conversation_sources", "origin"], ["conversation_sources", "added_at"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
-  raw("DROP TABLE review_requests");
+    ["conversation_sources", "origin"], ["conversation_sources", "added_at"], ["versions", "parent_version_id"], ["documents", "final_version_id"],
+    ["conversation_sources", "excluded"], ["conversation_sources", "required"], ["conversation_sources", "task_role"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
+  raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 7);
+  assert.equal(await reopened.storedSchema(), 9);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -987,7 +1213,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 7);
+  assert.equal(inv.data.persistedSchema.organizationStore, 9);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -1624,12 +1850,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 7 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 9 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(7)), []);
+  assert.deepEqual(targetCompatibility(here, inv(9)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(8)).some((i) => /schema 8/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(10)).some((i) => /schema 10/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
@@ -2390,14 +2616,18 @@ await test("Continuous pilot preset: monthly envelope, owner cap, reuse across r
   assert.deepEqual(productConfigIssues("product-think", modeVars("product-think", { ...th, specialist: true })), []);
   assert.equal(modeVars("product-echo").MIRA_THINK_SPECIALIST_ENABLED, "false");
   assert.equal(v.MIRA_THINK_SPECIALIST_ENABLED, "false"); assert.equal(live.MIRA_THINK_SPECIALIST_ENABLED, "false");
-  assert.throws(() => modeVars("product-live", { ...opts, experimentId: "wren-eval-2", capUsd: "4.00", specialist: true }), /--specialist/);
+  assert.equal(modeVars("product-live", { ...opts, experimentId: "wren-eval-2", capUsd: "4.00", specialist: true }).MIRA_THINK_SPECIALIST_ENABLED, "true");
+  const { specialistDefault } = await import("./lib/mode-vars.mjs");
+  assert.equal(specialistDefault(TARGETS["company-test"], "product-live", []), true); assert.equal(specialistDefault(TARGETS["company-test"], "product-live", ["--no-specialist"]), false);
+  assert.equal(specialistDefault(TARGETS["company-test"], "product-echo", []), false); assert.equal(specialistDefault(TARGETS["company-dev"], "product-live", []), false);
   assert.throws(() => modeVars("product-echo", { specialist: true }), /--specialist/);
   assert.ok(productConfigIssues("product-echo", { ...modeVars("product-echo"), MIRA_THINK_SPECIALIST_ENABLED: "true" }).some((x) => /SPECIALIST/.test(x)));
-  assert.ok(productConfigIssues("product-live", { ...live, MIRA_THINK_SPECIALIST_ENABLED: "true" }).some((x) => /SPECIALIST/.test(x)));
+  assert.deepEqual(productConfigIssues("product-live", { ...live, MIRA_THINK_SPECIALIST_ENABLED: "true" }).filter((x) => /SPECIALIST/.test(x)), []);
   assert.deepEqual(evaluationFlagProblems(TARGETS["company-test"], "product-think", ["--specialist", "--continue-experiment"]), []);
   assert.deepEqual(evaluationFlagProblems(TARGETS["company-dev"], "product-think", []), []);
+  for (const cmd of ["product-live", "product-pilot"]) assert.deepEqual(evaluationFlagProblems(TARGETS["company-test"], cmd, ["--specialist"]), [], cmd);
   for (const [env, cmd] of [["company-dev", "product-think"], ["company-test", "product-live"], ["company-test", "product-echo"], ["company-test", "product-pilot"]]) {
-    assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--specialist"]).length, 1, `${env} ${cmd}`);
+    if (env !== "company-test" || cmd === "product-echo") assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--specialist"]).length, 1, `${env} ${cmd}`);
     assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--continue-experiment"]).length, 1, `${env} ${cmd}`);
   }
   for (const t of Object.values(TARGETS).filter((x) => x.env !== "company-test")) assert.equal(evaluationFlagProblems(t, "product-think", ["--specialist"]).length, 1, t.env);
@@ -2451,6 +2681,28 @@ await test("TEST indicator: only from trusted configuration, in Product /me and 
     assert.equal((await call("GET", "/api/studio/status", { bearer: "studio-token" })).data.environmentIndicator, "TEST");
     assert.equal((await call("GET", app("me"))).status, 401, "the indicator is not reachable without sign-in");
   } finally { if (before === undefined) delete env.MIRA_ENV_INDICATOR; else env.MIRA_ENV_INDICATOR = before; }
+});
+
+await test("company-test: no cumulative conversation ceiling (Writer/Judge/Revision case budget, Think counts); per-run limits stay; other environments unchanged", async () => {
+  const { limitsOf, conversationLimitsRemoved } = await import("../src/studio/limits.ts");
+  const { reserveRun, writerReservationUsd } = await import("../src/studio/ledger-core.ts");
+  const base = { MIRA_BUDGET_RUN_USD: "2.00", MIRA_BUDGET_TASK_USD: "6.00", MIRA_BUDGET_MIN_START_USD: "0.25" };
+  const test = limitsOf({ ...base, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST" });
+  assert.equal(test.perCaseUsd, Infinity); assert.equal(test.perRunUsd, 2);
+  assert.equal(limitsOf({ ...base, MIRA_ENV: "company-dev" }).perCaseUsd, 6, "Production keeps its conversation ceiling");
+  assert.equal(conversationLimitsRemoved({ MIRA_ENV: "company-test" }), false, "the TEST indicator is required");
+  const c = { id: "x", runs: [], files: [] };
+  for (let i = 0; i < 40; i++) {
+    const role = ["writer", "judge", "revision"][i % 3];
+    const r = reserveRun(c, { runId: `r-${i}`, role, label: `l-${i}` }, test, i);
+    assert.ok(r.ok && r.limitUsd === 2, JSON.stringify(r));
+    Object.assign(c.runs.at(-1), { settled: true, spentUsd: 1.9 });
+  }
+  assert.equal(writerReservationUsd(c, test, "revision"), 2, "each run still reserves at most its own limit");
+  const bounded = limitsOf({ ...base, MIRA_ENV: "company-dev" });
+  const d = { id: "y", runs: [], files: [] };
+  for (let i = 0; i < 3; i++) { reserveRun(d, { runId: `d-${i}`, role: "writer", label: `d-${i}` }, bounded, i); Object.assign(d.runs.at(-1), { settled: true, spentUsd: 2 }); }
+  assert.equal(reserveRun(d, { runId: "d-x", role: "writer", label: "d-x" }, bounded, 9).ok, false);
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

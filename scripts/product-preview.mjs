@@ -396,6 +396,8 @@ async function citationConversation(store, craId, projectId, org, put, orgId) {
   const db = new DatabaseSync(":memory:");
   const sql = { exec(q, ...args) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...args).map((r) => ({ ...r })) : (st.run(...args), []);
     return { toArray: () => rows, one: () => rows[0] }; } };
+  sql.exec("CREATE TABLE think_req (run_id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)"); // F5: the booking order of the two preview turns
+  sql.exec("INSERT INTO think_req (run_id, created_at) VALUES ('preview-cited-1', 1), ('preview-cited-2', 2)");
   sql.exec("CREATE TABLE think_reader (run_id TEXT NOT NULL, ordinal INTEGER NOT NULL, source TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, initialization_ms INTEGER, staging_ms INTEGER, processing_ms INTEGER, failure TEXT, PRIMARY KEY(run_id, ordinal))");
   migrateEvidenceColumns(sql);
   evidenceDbs.set(caseId, sql);
@@ -403,7 +405,7 @@ async function citationConversation(store, craId, projectId, org, put, orgId) {
   const cite = async (runId, ordinal, origin, key, versionId, name, block) => {
     sql.exec("INSERT INTO think_reader (run_id, ordinal, source, started_at, finished_at) VALUES (?,?,?,?,?)", runId, ordinal, `document-0${key === "protocol" ? 1 : 2}`, Date.now(), Date.now());
     return recordEvidence(sql, { runId, ordinal, origin, source: { name, sha256: docs[key].v.sha256, versionId }, selection: { source: `document-0${key === "protocol" ? 1 : 2}`, block },
-      reading: reading(docs[key].body, block) });
+      reading: reading(docs[key].body, block), admitted: () => true });
   };
   const t1 = "preview-cited-1", t2 = "preview-cited-2";
   const e1 = await cite(t1, 1, "turn", "protocol", protV, "syn-101-protocol-v3-section-10.docx", 3);

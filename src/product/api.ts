@@ -14,6 +14,7 @@ import { sha256Hex } from "../runtime/workspace";
 import { EVIDENCE_REFERENCE, textDigest } from "../agents/evidence-reference";
 import { environmentIndicator } from "../runtime/environment";
 import { indexVersion } from "./knowledge-search";
+import * as ws from "./workspace";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
 
@@ -243,7 +244,7 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       if (!r.ok) return out(r);
       if (r.kind !== "draft" || !r.runId) return json({ error: "no rendered preview for this version", reason: "not_generated" }, 404);
       const rec = await env.DocumentAgent.getByName(r.runId).status().catch(() => null);
-      const art = rec?.artifacts.find((x) => x.kind === "deliverable" && x.name === r.name && x.sha256 === r.sha256);
+      const art = rec?.artifacts.find((x) => x.kind === "deliverable" && x.sha256 === r.sha256 && x.name.replace(/^previous__/, "") === r.name);
       if (!art?.previewKey || art.previewOfSha256 !== r.sha256 || art.previewKey === art.r2Key) return json({ error: "no rendered preview for this version", reason: "not_rendered" }, 404);
       const obj = await env.MIRA_FILES.get(art.previewKey);
       if (!obj || obj.customMetadata?.sourceSha256 !== r.sha256 || obj.size > 30 * 1024 * 1024) { await obj?.body.cancel(); return json({ error: "rendered preview unavailable or does not match this version", reason: "mismatch" }, 410); }
@@ -275,6 +276,11 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return out(await org.requestReview(userId, a!, x?.scope ?? ""), 201);
     }
     if (b === "review-requests" && p.length === 5 && m === "GET") return out(await org.reviewRequests(userId, { versionId: a! }));
+    // Document Workspace: version history, Judge review of a version, revision of a version, final designation.
+    if (b === "lifecycle" && p.length === 5 && m === "GET") return ws.lifecycle(env, url, org, engine, userId, a!);
+    if (b === "judge" && p.length === 5 && m === "POST") return ws.judge(req, env, url, org, engine, userId, a!);
+    if (b === "revise" && p.length === 5 && m === "POST") return ws.revise(req, env, url, org, engine, userId, a!);
+    if (b === "final" && p.length === 5 && m === "POST") { const x = await body<{ final?: boolean }>(); return out(await org.setFinalVersion(userId, a!, x?.final !== false)); }
   }
   // Review queues: my queue (requests I can decide or made), or a project's queue (any project member; permission-filtered per version).
   if (section === "reviews") {
@@ -355,7 +361,7 @@ const effectiveDate = (v: string | null) => {
  */
 async function store(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string,
   allowed: () => Promise<{ ok: true } | { ok: false; status: number; error: string }>, documentId: string,
-  register: (versionId: string, v: { name: string; sha256: string; size: number; key: string }) => Promise<{ ok: boolean }>, blinded = false) {
+  register: (versionId: string, v: { name: string; sha256: string; size: number; key: string }) => Promise<{ ok: boolean }>, blinded = false, index = true) {
   const name = url.searchParams.get("name") ?? "";
   if (!FILE_NAME.test(name) || name.startsWith("-") || name.startsWith(".")) return json({ error: "a file name with a supported extension is required" }, 400);
   const len = Number(req.headers.get("content-length") ?? "0");
@@ -375,7 +381,7 @@ async function store(req: Request, env: Env, url: URL, org: DurableObjectStub<im
   const r = await register(versionId, { name, sha256, size: len, key });
   if (!r.ok) { await env.MIRA_FILES.delete(key); return out(r as never); }
   // ADR-88: queue the registered version for native hybrid indexing (company-test only; best effort, never fails the upload).
-  await indexVersion(env, orgId, { versionId, sha256, name, key, blinded });
+  if (index) await indexVersion(env, orgId, { versionId, sha256, name, key, blinded });
   return json({ ...r, documentId, versionId, name, sha256, size: len }, 201);
 }
 
@@ -478,6 +484,30 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     }
   }
   if (m === "GET" && sub === "evidence" && length === 6) return deliver(await evidenceExcerpt(env, org, orgId, userId, conversationId, caseId, subId ?? ""));
+  // Sources panel: the CRA connects a project or Company Knowledge version; an uploaded document enters the Document Workspace.
+  if (m === "POST" && (sub === "sources" || sub === "documents") && length === 5) {
+    const x = (await req.json().catch(() => null)) as { versionId?: unknown } | null;
+    const v = typeof x?.versionId === "string" && ID.version.test(x.versionId) ? x.versionId : null;
+    if (!v) return json({ error: "versionId required" }, 400);
+    return deliver(sub === "sources" ? await ws.connectSource(env, org, userId, conversationId, caseId, v) : await ws.startFromUpload(env, org, userId, conversationId, caseId, v));
+  }
+  // The user's control of one connected source: exclude or include, required reading, template selection.
+  if (m === "POST" && sub === "sources" && length === 6 && ID.version.test(subId ?? "")) {
+    const x = (await req.json().catch(() => null)) as { excluded?: unknown; required?: unknown; template?: unknown } | null;
+    const pick = (v: unknown) => (typeof v === "boolean" ? v : undefined);
+    return deliver(out(await org.setSourceControl(userId, conversationId, subId!, { excluded: pick(x?.excluded), required: pick(x?.required), template: pick(x?.template) })));
+  }
+  // A task-specific upload: connected to this conversation only, not registered in the project or the company knowledge, never indexed.
+  if (m === "PUT" && sub === "uploads" && length === 5) {
+    const documentId = `d-${crypto.randomUUID()}`;
+    const kind = url.searchParams.get("kind") === "template" ? "template" as const : "source" as const;
+    const res = await store(req, env, url, org, orgId, () => org.canRegisterTask(userId, conversationId), documentId,
+      (versionId, v) => org.registerTaskDocument(userId, conversationId, documentId, versionId, kind, v), false, false);
+    if (res.status !== 201) return deliver(res);
+    const made = await res.json() as { versionId: string };
+    const connected = await ws.connectSource(env, org, userId, conversationId, caseId, made.versionId);
+    return deliver(connected.ok ? json({ ...made, connected: true }, 201) : connected);
+  }
   if (m === "GET" && length === 4) {
     const ledger = env.CaseLedger.getByName(caseId);
     const [historyRes, proposalsRes] = await Promise.all([engine(env, url, caseId, "GET", "/ask/history"), engine(env, url, caseId, "GET", "/document-production")]);
@@ -583,13 +613,14 @@ async function conflictsText(env: Env, runId: string, f: { name: string; sha256:
   return { name: f.name, sha256: f.sha256, text, ...(text === null ? { note: "unavailable or failed its integrity check" } : {}) };
 }
 
-/** Cancels a case's active Writer runs through their own abort path (each settles itself). Think turns cannot be cancelled here. */
+/** Cancels a case's active Writer, Judge and revision runs through their own abort path (each settles itself). Think turns cannot be cancelled here. */
 export async function cancelActiveWork(env: Env, caseId: string) {
   const runs = await env.CaseLedger.getByName(caseId).view().then((c) => c.runs).catch(() => null);
   if (!runs) return { writer: [], think: [], ledger: "unavailable" };
   const active = runs.filter((r) => !r.settled);
   const writer = [];
-  for (const r of active.filter((x) => x.role === "writer")) writer.push({ runId: r.runId, aborted: await env.DocumentAgent.getByName(r.runId).abort().catch(() => false) });
+  // Every container run of the conversation (Writer, Judge, revision) is cancelled; the list keeps its name for compatibility.
+  for (const r of active.filter((x) => x.role === "writer" || x.role === "judge" || x.role === "revision")) writer.push({ runId: r.runId, role: r.role, aborted: await env.DocumentAgent.getByName(r.runId).abort().catch(() => false) });
   return { writer, think: active.filter((x) => x.role === "think").map((r) => ({ runId: r.runId, cancellation: "not available: settles normally; staging, reads and delivery are refused" })) };
 }
 

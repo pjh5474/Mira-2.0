@@ -8,6 +8,7 @@ import { TERMS, dateTime, productionState, sourceDomain, sourceOrigin, turnStatu
 import { StatusBadge, TechnicalDetail } from "@/components/status";
 import { ProductionCard } from "./production-card";
 import { CitedAnswer } from "./citations";
+import { SourceActions, SourceControls } from "./source-actions";
 
 const opened = (t: ConversationTurn) => [...new Set((t.activity ?? []).filter((a) => a.tool === "openDocument" && a.ok && a.detail).map((a) => a.detail!))];
 const read = (t: ConversationTurn) => (t.sources ?? []).filter((s) => s.consulted).map((s) => s.name);
@@ -66,11 +67,14 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 const Muted = ({ children }: { children: React.ReactNode }) => <p className="text-xs text-muted-foreground">{children}</p>;
 
-function SourceRow({ s }: { s: ConversationSource }) {
+function SourceRow({ s, conversationId }: { s: ConversationSource; conversationId: string }) {
   return (
-    <li className="py-1">
-      <p className="truncate" title={s.name}>{s.title ?? s.name}</p>
-      <p className="text-xs text-muted-foreground">v{s.version} · {sourceDomain(s.domain)} · {sourceOrigin(s.origin)}</p>
+    <li className={s.excluded ? "py-1 opacity-60" : "py-1"}>
+      <p className={s.excluded ? "truncate line-through" : "truncate"} title={s.name}>{s.title ?? s.name}</p>
+      <p className="text-xs text-muted-foreground">v{s.version} · {s.domain === "task" ? "이 대화 전용 업로드" : sourceDomain(s.domain)} · {sourceOrigin(s.origin)}
+        {s.role === "template" ? " · 양식" : ""}{s.excluded ? " · 제외됨" : ""}</p>
+      {s.warnings?.length ? <ul className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">{s.warnings.map((w) => <li key={w}>⚠ {w}</li>)}</ul> : null}
+      <SourceControls s={s} conversationId={conversationId} />
     </li>
   );
 }
@@ -87,9 +91,10 @@ export function ContextPanel({ v, projectName }: { v: ConversationView; projectN
         <Muted>{TERMS.privateConversation}: 나만 볼 수 있습니다.</Muted>
       </Section>
       <Section title={`${TERMS.connected} ${v.sources.length}개 (최대 60개)`}>
-        {v.sources.length ? <ul className="divide-y">{v.sources.map((s) => <SourceRow key={s.versionId} s={s} />)}</ul>
+        {v.sources.length ? <ul className="divide-y">{v.sources.map((s) => <SourceRow key={s.versionId} s={s} conversationId={v.conversation.id} />)}</ul>
           : <Muted>아직 연결된 자료가 없습니다. 요청하면 Mira가 필요한 자료를 찾아 엽니다.</Muted>}
         <Muted>연결된 자료는 이 대화에서 사용할 수 있는 자료입니다. 연결은 열람이나 읽음을 뜻하지 않습니다.</Muted>
+        <SourceActions v={v} />
       </Section>
       <Section title={`${TERMS.opened} · ${TERMS.read}`}>
         <p><span className="text-muted-foreground">{TERMS.opened}:</span> {allOpened.join(", ") || "없음"}</p>

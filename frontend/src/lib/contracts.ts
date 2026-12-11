@@ -58,7 +58,8 @@ export interface EvidenceExcerpt {
   reference: string; documentName: string; versionId: string; location: string; limitations: string | null; origin: "turn" | "specialist";
   name: string; sha256: string; excerpt: string; excerptTruncated: boolean; extractionLimitations: string; matchesCitation: boolean; reader: string; readMs: number;
 }
-export interface ConversationSource { name: string; title?: string; version: number; versionId: string; domain: "project" | "company"; origin: "user" | "agent" }
+export interface ConversationSource { name: string; title?: string; version: number; versionId: string; domain: "project" | "company" | "task"; origin: "user" | "agent";
+  role?: string; excluded?: boolean; required?: boolean; template?: boolean; latestVersion?: number; warnings?: string[] }
 
 /** The execution contract (PF-08, mira.execution-contract/1) a start must name by digest. Every field is shown before approval. */
 export interface ExecutionContract {

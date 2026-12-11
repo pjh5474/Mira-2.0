@@ -8,7 +8,7 @@ import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMEL
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
-import { limitsOf } from "../studio/limits";
+import { conversationLimitsRemoved, limitsOf } from "../studio/limits";
 import { round, type CaseState } from "../studio/ledger-core";
 import { UTILITIES, unavailableReason as utilityUnavailable } from "../utilities/contracts";
 import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilities/request";
@@ -449,6 +449,11 @@ export class ProjectAgent extends Think<Env> {
             await this.#settleInspections(row.run_id, options.abortSignal, row.created_at + workspaceProfile(this.env).durationMs);
             if (this.#bound().run_id !== row.run_id || options.abortSignal?.aborted) throw new Error("production proposal is not admitted");
             const inspectedSource = this.#inspectedSources(row.run_id);
+            // User controls: the user's template replaces Think's choice; a readable required source must have been inspected first.
+            if (config.sources?.template) input = { ...input, template: config.sources.template };
+            const uninspected = sources.filter((source) => config.sources?.required?.includes(source.name) && (source.alias || source.documentId) && !inspectedSource(source));
+            if (uninspected.length) return { error: "required_sources_not_read", files: uninspected.map((source) => source.name),
+              detail: "Not saved. The user requires these sources for this task: open and read each (openDocument, then read or readDocument) before proposing." };
             const designatedNames = config.sources?.designated ?? [];
             const toFile = async (source: (typeof sources)[number]): Promise<ProposalFile | null> => {
               const file = config.sources?.files.find((item) => item.name === source.name && item.sha256 === source.sha256);
@@ -1467,7 +1472,8 @@ export class ProjectAgent extends Think<Env> {
     // A product conversation (its case has a tenant) books under the product request limits; a case that cannot be read gets the standard ones.
     const productCase = interactive && !skillDraft && !!(await this.env.CaseLedger.getByName(this.name).view().catch(() => null))?.tenant;
     const counts = productCase ? PRODUCT_REQUEST_LIMITS : workspaceProfile(this.env);
-    const booking = interactive ? { maxRoleRuns: counts.maxRequests, maxRoleBookings: counts.maxBookings } : {};
+    const unbounded = conversationLimitsRemoved(this.env); // company-test: no per-conversation count or Think case cap (owner, 2026-12-11)
+    const booking = interactive && !unbounded ? { maxRoleRuns: counts.maxRequests, maxRoleBookings: counts.maxBookings } : {};
     let caseBookingSent = false;
     try {
       const X = this.env.CaseLedger.getByName(expName);
@@ -1483,7 +1489,7 @@ export class ProjectAgent extends Think<Env> {
       if (!xr.ok) return await refuse(`${pilot ? "pilot" : "experiment"} budget: ${xr.reason}`, false);
       const ledger = this.env.CaseLedger.getByName(this.name);
       caseBookingSent = true;
-      const res = await ledger.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, roleCapUsd: capUsd,
+      const res = await ledger.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...(unbounded ? {} : { roleCapUsd: capUsd }),
         ...booking, ...(documentProduction ? { documentProduction } : {}), ...(task ? { task: interactive ? "clinical-workspace" : "document-timeline" } : {}) }, limitsOf(this.env));
       if (!res.ok) return await refuse(`budget: ${res.reason}`, true);
     } catch (e) {
@@ -1493,7 +1499,23 @@ export class ProjectAgent extends Think<Env> {
     const submissionId = interactive ? runId.slice("think-".length) : undefined;
     try {
       if (interactive && !skillDraft) {
-        const snapshot = await workspaceSnapshot(this.env.MIRA_FILES, await this.env.CaseLedger.getByName(this.name).view(), originalsEnabled(this.env));
+        const caseView = await this.env.CaseLedger.getByName(this.name).view();
+        let snapshot = await workspaceSnapshot(this.env.MIRA_FILES, caseView, originalsEnabled(this.env));
+        // User source controls (2026-12-11): excluded sources are not in this turn's catalog (openDocument refuses them too); with a
+        // user-selected template the other templates are left out; required sources and the template are designated (always staged).
+        if (productCase && caseView.tenant) {
+          const t = caseView.tenant;
+          const access = await this.env.MiraOrganization.getByName(t.orgId).sourceControls(t.userId, t.conversationId).catch(() => null);
+          if (!access?.ok) return await refuse("product authorization could not be established for the source controls", true, true);
+          const by = new Map(access.sources.map((x) => [x.versionId, x]));
+          const ctl = (f: { versionId?: string }) => (f.versionId ? by.get(f.versionId) : undefined);
+          const template = snapshot.files.find((f) => ctl(f)?.template && !ctl(f)?.excluded)?.name;
+          const files = snapshot.files.filter((f) => !ctl(f)?.excluded && !(template && f.role === "template" && f.name !== template));
+          const required = files.filter((f) => ctl(f)?.required).map((f) => f.name);
+          const warnings = Object.fromEntries(files.flatMap((f) => { const w = ctl(f)?.warnings ?? []; return w.length ? [[f.name, w]] : []; }));
+          designated = [...new Set([...designated.filter((n) => files.some((f) => f.name === n)), ...required, ...(template ? [template] : [])])];
+          snapshot = { ...snapshot, files, ...(required.length ? { required } : {}), ...(template ? { template } : {}), ...(Object.keys(warnings).length ? { warnings } : {}) };
+        }
         // The designation is pinned to the booked snapshot's own entries (name, digest, role). A designated file that is no longer in the
         // case refuses the request (and releases its reservation) instead of being dropped.
         const missing = designated.filter((name) => !snapshot.files.some((file) => file.name === name));
@@ -1799,7 +1821,7 @@ export class ProjectAgent extends Think<Env> {
         detail: sources.find((file) => event.detail && (file.alias === event.detail || file.documentId === event.detail || file.versionId === event.detail))?.name ?? event.detail })),
       sources: sources.map((source) => ({ ...source, consulted: activity.some((event) => event.ok &&
         ((event.tool === "read" || event.tool === "grep") && !!source.alias && event.detail === source.alias ||
-         event.tool === "readDocument" && !!source.documentId && event.detail === source.documentId)) }))
+         (event.tool === "readDocument" || event.tool === "read" || event.tool === "grep") && !!source.documentId && event.detail === source.documentId)) }))
     };
   }
 
