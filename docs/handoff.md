@@ -4,11 +4,11 @@
 
 ## Resume here (2026-12-11, remediation): pilot.4 corrected candidate awaiting Codex closure verification
 
-- The Codex review of `9dfeb6f` was **Not ready**: F1–F4 blocking, F5–F9 important. All nine findings are corrected with regressions, and the think-rt `zero-dispatch` and `test:e1r` failures are resolved (test-side). The corrected candidate is **`e9b9d82`**: [finding-to-fix mapping, changed assumptions and residuals](release-readiness-pilot4.md#independent-review-remediation-2026-12-11).
+- The Codex review of `9dfeb6f` was **Not ready**: F1–F4 blocking, F5–F9 important. All nine findings are corrected with regressions, and the think-rt `zero-dispatch` and `test:e1r` failures are resolved (test-side). The corrected candidate is **`dc0a6ec`**: [finding-to-fix mapping, changed assumptions and residuals](release-readiness-pilot4.md#independent-review-remediation-2026-12-11).
 - **Consolidated regression:** think-rt 143/143 and Product 88/88.
 - **Changed assumption for the owner:** unknown utility or transcription spend now blocks the pilot envelope until reconciled through the new operator route.
 - **Access policy:** no migration needed; the site restriction is already an opt-in per project.
-- **Next:** Codex closure verification of `9dfeb6f..e9b9d82`, then the release commit and tag. Production unchanged.
+- **Next:** Codex closure verification of `9dfeb6f..dc0a6ec`, then the release commit and tag. Production unchanged.
 
 ## Resume here (2026-12-11, freeze): pilot.4 candidate in independent review
 
