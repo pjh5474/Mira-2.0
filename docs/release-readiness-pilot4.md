@@ -64,10 +64,12 @@ The Codex review of `9dfeb6f` returned **Not ready** with nine findings: F1–F4
 
 **After the run:** `dc0a6ec` closes three gaps in F4 and F5 (re-publication, anchored refusal codes, unknown cost returned as null). Re-checked with Product 88/88, the backend type check and the frontend type check only; no second full regression.
 
-**Corrected candidate for the Codex closure verification:** `dc0a6ec` code, with docs following. Review range: `9dfeb6f..dc0a6ec`.
+**Owner spending direction (2026-12-11):** `b391702` makes unknown spend non-blocking on company-test, as described under the changed assumptions below. Re-checked with Product 88/88, accounting, think-safety, unit, the shim suites, the focused think-rt accounting tests and both type checks.
+
+**Corrected candidate for the Codex closure verification:** `b391702` code, with docs following. Review range: `9dfeb6f..b391702`.
 
 **Changed assumptions and residuals**
-- **Unknown utility spend blocks the envelope.** A utility failure after dispatch, incomplete usage or a lost transcription now makes the pilot envelope unreconciled. Every paid start, Think included, is refused until an operator reconciles the entry through `POST /api/admin/product/utility-recovery` (new; see development.md). This replaces "a failed utility call counts its reservation and does not block". Documented refusals before inference do not block.
+- **Unknown spend is recorded but does not block on company-test** (owner, 2026-12-11; this supersedes the strict blocking first accepted). Measured cost is settled in full, and unknown cost stays explicitly unknown (counted at its reservation against the cap, never reported as a charge). On company-test it does not refuse later paid starts (`unknownSpendAdmits`), and reconciliation through `/api/admin/product/utility-recovery` is optional. Other environments keep the strict block; Production policy is a separate decision. A lost transcription is now settled as unknown, so an explicit user retry is possible, while nothing is repeated automatically.
 - **Duration headers can be forged.** A file whose headers understate its length can still be dispatched. Its cost is then settled in full from the provider's reported duration: counted, not prevented.
 - **Unpinned rule quotations are allowed.** The rules form sends no `versionId`, so its quotation is the approver's own text and is not validated; only pinned sources are checked.
 - **Analysis retry can start a new conversation.** If an invocation is lost between recording the analysis conversation and submitting its turn, the recording stays `analyzing` with an empty conversation. An explicit analyze-retry by the user then starts a new conversation. Nothing is duplicated automatically.
