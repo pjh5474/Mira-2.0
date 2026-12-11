@@ -35,7 +35,7 @@ The full local regression ran once at the candidate, all offline:
 
 ## Independent review remediation (2026-12-11)
 
-The Codex review of `9dfeb6f` returned **Not ready** with nine findings: F1–F4 blocking and F5–F9 important. All nine are corrected on `develop`, each with a Product regression that fails on the old code. Production unchanged; no schema change, so a Production deploy would still migrate 12 → 16.
+The Codex review of `9dfeb6f` returned **Not ready** with nine findings: F1–F4 blocking and F5–F9 important. All nine are corrected on `develop`, each with a Product regression that fails on the old code. Production unchanged. These remediation commits made no schema change; the closure corrections below add schema 17 (additive).
 
 | Finding | Fix | Commit |
 |---|---|---|
@@ -68,14 +68,14 @@ The Codex review of `9dfeb6f` returned **Not ready** with nine findings: F1–F4
 
 **Corrected candidate for the Codex closure verification:** `b391702` code, with docs following. Review range: `9dfeb6f..b391702`.
 
-**Closure corrections (2026-12-11).** Codex's closure verification of `9dfeb6f..b391702` closed F3, F8 and F9 and left six findings partially closed. All six are corrected in `287eabb`:
+**Closure corrections (2026-12-11).** Codex's closure verification of `9dfeb6f..b391702` closed F3, F8 and F9 and left six findings partially closed. All six are corrected in `287eabb`, with follow-ups in `e0edb1f`:
 
 | Finding | Codex reproduction | Correction | Regression |
 |---|---|---|---|
-| F1 | A PM shares an answer based on a Site 01 note with a Site 02 reviewer in a site-restricted project. | The answer's coverage comes from the operational content Think actually received in the conversation, whoever the author is: site notes, records, published Q&A and an Ask-Mira thread, audited at each read. Unrestricted projects are unaffected. | PM site-01 note → site-02 reviewer refused with `restrict_by_site`, shared without it. |
-| F2 | The form's shape (`versionId: null`) published a restricted quotation. | A quotation needs its pinned, project-wide source, so a null `versionId` is refused. The form selects the source from the project's project-wide documents. A reference label and the user's own note stay source-free. | The form shape with a quotation gets 400; source-free values get 200. |
+| F1 | A PM shares an answer based on a Site 01 note with a Site 02 reviewer in a site-restricted project. | The answer's coverage comes from the operational content Think actually received in the conversation, whoever the author is: site notes, records, published Q&A and an Ask-Mira thread, audited at each read. Unrestricted projects are unaffected. | A site-01 note or record (`findRecords`) shared to a site-02 reviewer: refused with `restrict_by_site`, shared without it. Similar-record titles returned to Think count as record reads (`e0edb1f`). |
+| F2 | The form's shape (`versionId: null`) published a restricted quotation. | A quotation needs its pinned, project-wide source, so a null `versionId` is refused. The form selects the source from the project's project-wide documents. A reference label and the user's own note stay source-free. | The form shape with a quotation gets 400; source-free values get 200. A quotation stored earlier without its source is never issued on read (`e0edb1f`). |
 | F4 | Lost after the provider work: alarm replay dispatched both calls again. | A durable claim for each revision, with its two utility run ids, is written before dispatch (schema 17 `enrich_claims`). A claimed revision is never dispatched again. A stale claim becomes `interrupted`, its open entries recorded as unknown cost. Explicit retry: `notes/<id>/organize` and `qa/<id>/organize`. Other notes and paid work continue. | Replay → no calls; stale → interrupted, no calls; another note organized; retry → done. |
-| F5 | After supersession, the old thread could be republished more widely. | Publication only from the confirmed state. | A superseded thread's publication fields are unchanged after a refused publish. |
+| F5 | After supersession, the old thread could be republished more widely. | Publication only from the confirmed state. | A superseded thread's publication fields are unchanged after a refused publish. A supersession cannot be rewritten (`e0edb1f`). |
 | F6 | Note deleted during hashing; the snapshot still registered. | Existence, readability, revision and text are rechecked synchronously right before registration. | Deleted mid-registration → 404, no version, no conversation, bytes removed. |
 | F7 | A foreground claim armed no recovery alarm. | Every transcription claim arms its own check at expiry, unless an earlier alarm is already set. | A foreground claim sets the alarm at expiry; a second claim is refused. |
 
@@ -86,9 +86,9 @@ The Codex review of `9dfeb6f` returned **Not ready** with nine findings: F1–F4
 
 **Remaining limitations:**
 - **Unsent analysis conversation:** not resumed. An explicit analyze-retry starts a new one, as before.
-- **Ledger race in the Node shim:** the test shim's ledger storage has no Durable Object input gates, so concurrent reservations can lose an update there. Production Durable Objects are unaffected; the F4 test allows for it.
+- **Ledger concurrency verified.** `CaseLedger.reserve` and `settle` await only storage `get` and `put` between load and save, so Durable Object input gates serialize them in production. The Node shim lacked input gates and could lose one of two concurrent reservations. It now serializes calls per ledger, and the F4 tests require both claimed run ids (decision and title) in the ledger.
 
-**Corrected candidate for the focused closure verification:** `287eabb`. Review range: `b391702..287eabb`; full range `9dfeb6f..287eabb`.
+**Corrected candidate for the focused closure verification:** `e0edb1f`. Review range: `b391702..e0edb1f`; full range `9dfeb6f..e0edb1f`.
 
 **Changed assumptions and residuals**
 - **Unknown spend is recorded but does not block on company-test** (owner, 2026-12-11; this supersedes the strict blocking first accepted). Measured cost is settled in full, and unknown cost stays explicitly unknown (counted at its reservation against the cap, never reported as a charge). On company-test it does not refuse later paid starts (`unknownSpendAdmits`), and reconciliation through `/api/admin/product/utility-recovery` is optional. Other environments keep the strict block; Production policy is a separate decision. A lost transcription is now settled as unknown, so an explicit user retry is possible, while nothing is repeated automatically.

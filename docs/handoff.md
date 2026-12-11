@@ -2,13 +2,13 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-11, closure corrections): candidate `287eabb` awaiting focused closure verification
+## Resume here (2026-12-11, closure corrections): candidate `e0edb1f` awaiting focused closure verification
 
 - **Codex closure verification of `b391702`:**
   - **Closed and accepted:** F3, F8 and F9.
-  - **Corrected in `287eabb`:** F1, F2, F4, F5, F6 and F7, each with a regression and a negative control. [Mapping](release-readiness-pilot4.md#independent-review-remediation-2026-12-11).
+  - **Corrected in `287eabb` and `e0edb1f`:** F1, F2, F4, F5, F6 and F7, each with a regression and a negative control. [Mapping](release-readiness-pilot4.md#independent-review-remediation-2026-12-11).
 - **Schema:** 17 (additive `enrich_claims`).
-- **Next:** focused closure verification of the six findings (`b391702..287eabb`), then the release commit and tag. Production unchanged.
+- **Next:** focused closure verification of the six findings (`b391702..e0edb1f`), then the release commit and tag. A Production deploy would migrate 12 → 17. Production unchanged.
 
 ## Resume here (2026-12-11, remediation): pilot.4 corrected candidate awaiting Codex closure verification
 
