@@ -14,7 +14,8 @@ export interface MonitoringRules {
   calendar?: { country: string | null; workingDays?: string[] } | null;
   /** Site-specific non-working dates (site id -> dates). */
   siteHolidays?: Record<string, string[]> | null;
-  source: { documentName: string; versionId: string | null; location: string; quote: string } | null;
+  /** withheld: issued to a reader who cannot open the source (name, location and quotation removed). */
+  source: { documentName: string; versionId: string | null; location: string; quote: string; withheld?: boolean } | null;
   note: string | null;
 }
 export interface CalendarYear { country: string; year: number; dates: string[]; source: string; retrievedAt: number }

@@ -3508,6 +3508,26 @@ await test("Monitoring: visits from site visit milestones, report deadlines only
     source: { documentName: "MP v3", versionId: null, location: "§7.2", quote: "MVR draft within 10 working days of the visit" }, note: null };
   assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: { ...rules, reportDraftDays: 1.5 } })).status, 400);
   assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: rules })).status, 200);
+  // Codex F2 (pilot.4): a pinned quotation from a site-restricted source is not published as project-wide rules, and a source the reader
+  // cannot open is withheld on read (name, location, quotation).
+  {
+    const rulesUrl = app(`orgs/${orgA}/projects/${P1}/monitoring/rules`);
+    const assign = (site) => { store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA2); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", site, id.craA2); };
+    assign(sB); // a site 02 CRA
+    const pinned = (versionId) => ({ ...rules, source: { documentName: "x", versionId, location: "line 1", quote: "Reply route: synthetic-equipment@site01.test" } });
+    assert.equal((await call("POST", rulesUrl, { as: U.pm, body: pinned(docs.notesA.versionId) })).status, 409, "site-restricted source refused");
+    assert.equal((await call("POST", rulesUrl, { as: U.pm, body: pinned("v-00000000-0000-0000-0000-000000000000") })).status, 400, "unknown source refused");
+    assert.equal((await call("POST", rulesUrl, { as: U.pm, body: { ...pinned(docs.template.versionId), source: { ...pinned(docs.template.versionId).source, quote: "Visit confirmation letter" } } })).status, 200);
+    const g = await call("GET", rulesUrl, { as: U.craA2 }); assert.equal(g.status, 200, JSON.stringify(g)); const ok = g.data.rules.source;
+    assert.equal(ok.quote, "Visit confirmation letter"); assert.equal(ok.documentName, "confirmation-form.docx", "the name comes from the registry");
+    // A rule stored before this check (or whose source was restricted later): withheld from a reader who cannot open it.
+    store.ctx.storage.sql.exec("UPDATE monitoring_rules SET rules = ? WHERE project_id = ?", JSON.stringify(pinned(docs.notesA.versionId)), P1);
+    const hidden = (await call("GET", rulesUrl, { as: U.craA2 })).data.rules;
+    assert.equal(hidden.source.withheld, true); assert.equal(JSON.stringify(hidden).includes("synthetic-equipment"), false);
+    assign(sA);
+    assert.equal((await call("GET", rulesUrl, { as: U.craA })).data.rules.source.quote, "Reply route: synthetic-equipment@site01.test");
+    assert.equal((await call("POST", rulesUrl, { as: U.craA, body: rules })).status, 200);
+  }
   assert.equal((await call("POST", app(`orgs/${orgA}/visits/${M}/events`), { as: U.craA, body: { kind: "report_submitted", date: "2026-12-10" } })).status, 200);
   assert.equal((await call("POST", app(`orgs/${orgA}/visits/${M}/events`), { as: U.craA, body: { kind: "followup_sent", date: "2099-01-01" } })).status, 400, "not later than today");
   ov = (await call("GET", app(`orgs/${orgA}/projects/${P1}/monitoring`), { as: U.craA })).data;

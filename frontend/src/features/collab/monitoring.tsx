@@ -20,7 +20,7 @@ import { useCollab } from "./data";
 const enc = encodeURIComponent;
 type Rules = { basis: "working" | "calendar"; reportDraftDays: number | null; reportFinalDays: number | null; followUpLetterDays: number | null; holidays: string[];
   calendar?: { country: string | null; workingDays?: string[] } | null; siteHolidays?: Record<string, string[]> | null;
-  source: { documentName: string; versionId: string | null; location: string; quote: string } | null; note: string | null };
+  source: { documentName: string; versionId: string | null; location: string; quote: string; withheld?: boolean } | null; note: string | null };
 type Deadline = { step: string; due: string; doneOn: string | null; state: string; daysLeft: number | null; coverage?: "complete" | "incomplete"; basis?: { country: string | null; missingYears: number[] } };
 type Visit = { id: string; title: string; state: string | null; visitType: string | null; sites: { id: string; label: string | null }[]; date: string | null; actualDate: string | null;
   plannedDate: string | null; revisedPlannedDate: string | null; phase: string; events: { kind: string; date: string; note: string | null; by: string | null; recordedAgainst?: { due: string; coverage: string } | null }[]; deadlines: Deadline[];
@@ -96,7 +96,7 @@ function RulesPanel({ projectId, rules }: { projectId: string; rules: Rules | nu
     <section className="space-y-2 rounded-md border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">보고 기한 규칙</h2>
-        {rules ? <span className="text-xs text-muted-foreground">MVR 초안 {rules.reportDraftDays ?? "—"} · 최종 {rules.reportFinalDays ?? "—"} · 후속 서신 {rules.followUpLetterDays ?? "—"} ({rules.basis === "working" ? "영업일" : "역일"}, 휴일 {rules.holidays.length}일){rules.source ? ` · 근거 ${rules.source.documentName} ${rules.source.location}` : " · 근거 미기재"}</span>
+        {rules ? <span className="text-xs text-muted-foreground">MVR 초안 {rules.reportDraftDays ?? "—"} · 최종 {rules.reportFinalDays ?? "—"} · 후속 서신 {rules.followUpLetterDays ?? "—"} ({rules.basis === "working" ? "영업일" : "역일"}, 휴일 {rules.holidays.length}일){rules.source?.withheld ? " · 근거: 열람 권한이 없는 문서" : rules.source ? ` · 근거 ${rules.source.documentName} ${rules.source.location}` : " · 근거 미기재"}</span>
           : <span className="text-xs text-status-warning">규칙이 없어 보고 기한을 계산하지 않습니다. 프로젝트 문서(MP 등)의 기한을 입력하세요.</span>}
         <span className="ml-auto flex gap-1">
           <Button size="xs" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ path: `projects/${projectId}/monitoring/find-rules`, json: {} }, { onSuccess: (r) => r.conversationId && navigate(`/p/${projectId}/conversations/${r.conversationId}`) })}><Sparkles />MP에서 찾기</Button>

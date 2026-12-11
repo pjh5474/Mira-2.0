@@ -1421,7 +1421,12 @@ export class OrganizationStore extends DurableObject<Env> {
   async monitoringRules(actor: string, projectId: string) {
     if (!this.#member(projectId, actor)) return NOT_FOUND;
     const row = this.#one<{ rules: string; set_by: string; set_at: number }>("SELECT rules, set_by, set_at FROM monitoring_rules WHERE project_id = ?", projectId);
-    return { ok: true as const, rules: row ? JSON.parse(row.rules) as MonitoringRules : null, setBy: row ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", row.set_by)?.name ?? null : null, setAt: row?.set_at ?? null };
+    const rules = row ? JSON.parse(row.rules) as MonitoringRules : null;
+    // The governing source's name, location and quotation are issued only to a reader who can open that source now (it may have been
+    // restricted or moved since); the rule values stay, as the approver's project decision, with the source marked withheld.
+    if (rules?.source?.versionId && !this.#canRead(actor, rules.source.versionId))
+      rules.source = { documentName: "", versionId: null, location: "", quote: "", withheld: true };
+    return { ok: true as const, rules, setBy: row ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", row.set_by)?.name ?? null : null, setAt: row?.set_at ?? null };
   }
   /** The organization's shared public-holiday calendars (country and year, with source and retrieval time). */
   async holidayCalendars(actor: string, country?: string | null) {
@@ -1454,6 +1459,14 @@ export class OrganizationStore extends DurableObject<Env> {
     if (a === "denied") return DENIED;
     const p = rulesProblem(rules);
     if (p) return fail(400, p);
+    // A pinned source must be a registered version of this project (or Company Knowledge) that the setter can open and that every member
+    // who reads the rules could open: a quotation from a site-restricted, personal or blinded source is not published project-wide.
+    if (rules.source?.versionId) {
+      const src = this.#canRead(actor, rules.source.versionId);
+      if (!src || (src.doc.scope !== "organization" && src.doc.project_id !== projectId)) return fail(400, "the cited source is not a document of this project that you can open");
+      if (!this.#projectWide(projectId, rules.source.versionId)) return fail(409, "the cited source is not readable by every project member (site-restricted, personal or blinded): cite a project-wide document");
+      rules = { ...rules, source: { ...rules.source, documentName: String(src.version.name) } };
+    }
     const now = Date.now();
     this.ctx.storage.transactionSync(() => {
       this.#sql("INSERT INTO monitoring_rules (project_id, rules, set_by, set_at) VALUES (?, ?, ?, ?) ON CONFLICT(project_id) DO UPDATE SET rules = excluded.rules, set_by = excluded.set_by, set_at = excluded.set_at",
@@ -2036,6 +2049,17 @@ export class OrganizationStore extends DurableObject<Env> {
    * lifts the constraint: its own site and the scopes of everything it was derived from still count, so acknowledging a private source can
    * narrow the record but never widen it past a restricted source (pre-release review, 2026-12-11).
    */
+  /** True when every member of the project who may read documents can read this version (and everything it was derived from). */
+  #projectWide(projectId: string, versionId: string, depth = 0): boolean {
+    if (depth > 8) return false;
+    const v = this.#one<{ scope: string; project_id: string | null; blinded: number; derived_from: string }>(
+      "SELECT d.scope, d.project_id, d.blinded, v.derived_from FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
+    if (!v) return false;
+    if (v.scope === "organization") return true;
+    const restricted = !!this.#project(projectId)?.restrict_by_site;
+    if (v.project_id !== projectId || v.blinded || v.scope === "user" || (v.scope === "site" && restricted)) return false;
+    return (JSON.parse(v.derived_from || "[]") as string[]).every((parent) => this.#projectWide(projectId, parent, depth + 1));
+  }
   #accessConstraint(sources: RecordSource[]): DocScope | null {
     const scopes: DocScope[] = [];
     const seen = new Set<string>();
