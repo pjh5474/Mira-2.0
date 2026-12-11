@@ -1,6 +1,76 @@
 # Operational records and Monitoring Companion: Contact Log, Tasks and Issues, monitoring preparation
 
-**Status.** Planned. Nothing on this page is built in the product. Scheduled as Slice 3 ([plan §10](../research/product-foundation-implementation-plan.md#slice-3-open-items-commitments-and-monitoring-preparation)); several related items are "Later" or backlog in the [feature mapping](../research/product-foundation-implementation-plan.md#3-feature-to-section-mapping).
+**Status.** The Contact Log is built on `develop` (2026-12-11, `85df74e`). It is enabled only on company-test (`recordsEnabled`, the company-TEST identity) and is not yet deployed or exercised live. Everything else on this page is planned. Slice 3: [plan §10](../research/product-foundation-implementation-plan.md#slice-3-open-items-commitments-and-monitoring-preparation).
+
+## Contact Log (built)
+
+**Flow.**
+1. The CRA gives Mira a communication source. Today that is a pasted or uploaded note, registered as a project or site `.txt`/`.md` document or as a task-only upload. Later sources are emails, Teams messages and audio transcripts, each entering as a registered text version with external provenance (ADR-86, [ADR-89](../decisions/adr-089-microsoft-365-sharepoint-teams-integration-direction.md)).
+2. Think opens the source and cites each passage it relies on with **`citeText`**. The quoted passage is located in the registered, digest-checked bytes and recorded as an ordinary `ev-NNNN` reference, with selection `{ lines }` and reader `mira-text-lines-v1`. These line citations are generic, not Contact Log-specific: Writer proposals and replies can use them too.
+3. **`proposeContactLog`** saves a *proposed* record in the OrganizationStore, visible only to the conversation's owner.
+4. The CRA approves, edits or rejects it in the conversation card. Approval (`record.approve`: PM, Lead CRA, CRA) is the owner's explicit, audited act.
+5. Approved records are shared project knowledge. Members whose site assignment and blinding admit the record see them under **Communications**. Think finds them from any of that user's conversations with **`findRecords`**, which is audited (`record.agent_read`). Raw conversation history and working memory are never shared.
+
+**Record content: the epistemic types stay distinct (ADR-53).** Every item is one of:
+- `reported` (with who said it);
+- `verified` (must name what it was checked against);
+- `interpretation`;
+- `decision`;
+- `unresolved`;
+- `action` (owner and due date, as stated).
+
+Every item except an interpretation cites evidence. Items may carry a review flag: safety, deviation, consent, privacy or other. Approval does not make a reported statement true.
+
+**Dates are kept distinct** for the Timeline:
+- `contactDate`: when it was communicated, which is the awareness date of what it reports;
+- `recordedDate`: when the source was written;
+- `item.occurredDate`: when the event itself happened;
+- `action.due`: the planned date;
+- approval and proposal times: system times on the record.
+
+Completion dates belong to the future Actions records.
+
+**Scope (multicenter).**
+- **Access scope:** one record has one access scope, either the project or a single site, using the document scope model. It is derived from the cited sources (`promotionScope`) and may never be wider than they allow. Blinding is inherited from any blinded source.
+- **Site associations:** the sites the contact concerns live separately in `record_sites`, so a multi-site contact is stored once. Associating a site never widens who can read the record.
+- **Private uploads:** a cited task-only upload is never promoted silently. The CRA must acknowledge that other members cannot open that source, and must choose the scope.
+- **Reuse:** the same model (project, one access scope, site associations) is intended for Issues, Actions, Decisions, monitoring activities and timeline references.
+
+**Retrieval.** One authorization-aware SQL query (`#queryRecords`) serves both the Communications list and `findRecords`.
+- **Authorization in the query:** the reader's site assignments and blinding.
+- **Filters:**
+  - associated sites (several at once);
+  - contact-date range;
+  - methods;
+  - proposer or approver;
+  - approval status (proposed and rejected show only the caller's own);
+  - words.
+- **Ordering and paging:** newest contact first, with cursor pages of up to 100 (50 in the UI, 10 for Think).
+- **Indexes:** `records(project_id, status, contact_date)` and `record_sites(site_id, record_id)`.
+
+Nothing loads a whole project into the page or into Think's context.
+
+**Evidence outside the conversation.** The record keeps a copy of each cited evidence record: version, digest, selection and text digest. `GET records/<id>/evidence/<ref>` re-reads a line citation from the same verified bytes, but only for a reader who can see the record **and** open that version now.
+
+**Not yet:**
+- linked Issues and Actions;
+- semantic (RAG) retrieval over records: the word filter is literal for now;
+- virtualized lists;
+- live exercise on company-test.
+
+## Project Timeline (requirements recorded 2026-12-11; not built)
+
+- **Sources:** study and site milestones, planned and actual visits, communications (approved Contact Logs), issues, actions and decisions, regulatory events and important document events.
+- **No duplication:** entries reference their authoritative records and are never copied into a separately maintained timeline.
+- **Views:**
+  - Project Overview: aggregated progress, major milestones and critical open items;
+  - Multi-site Timeline: selected sites as comparable swimlanes or a Gantt view;
+  - Site Timeline: one site's detailed chronology.
+- **Filters:** site, date range, event category, status and responsible CRA.
+- **Date kinds:** planned, actual, occurrence, awareness, recording, approval and deadline dates stay distinct.
+- **Scale:** indexed, site-scoped and date-ranged queries; server-side filtering with cursor pages; incremental detail loading; aggregation that respects authorization; virtualized rendering where lists get large.
+  - Think retrieves on demand: structured queries for structured conditions, semantic retrieval for narrative content.
+  - No new database, generic event framework or analytics layer.
 
 **Decisions and research.** [ADR-53](../decisions/adr-053-product-design-track-alignment-and-target-entity-model.md) (epistemic states: approval does not make a claim true), [ADR-60](../decisions/adr-060-shared-product-foundation-and-cloudflare-account.md) §1 (operational records become context for drafting and review), plan [§7 Operational Records](../research/product-foundation-implementation-plan.md#7-knowledge-domains-and-shared-context), [CRA workflow opportunities](../research/cra-workflow-product-opportunities.md), the recorded [Communication Intelligence requirement](../architecture.md#future-product-requirement-recorded-only-owner-2026-11-27-communication-intelligence).
 
@@ -22,7 +92,7 @@ Responsibilities (intended): Think extracts and proposes; the CRA approves, edit
 |---|---|---|---|
 | Work items with epistemic states | open items, commitments (awaiting reply, self-made promises), issues, actions; proposed → approved | plan §10, CRA 1 | Slice 3 |
 | Tasks & Issues | project section and global view, filtered by membership, site and blinding | plan §2 | Slice 3 |
-| Contact Log | contact log drafting from pasted notes; one fact across several pastes | CRA 7, CRA 8 | Slice 3 |
+| Contact Log | contact log drafting from pasted notes; one fact across several pastes | CRA 7, CRA 8 | Built on `develop` (company-test), above |
 | Audio as a communication source | prerecorded calls transcribed (batch STT) into the same Contact Log proposal and approval path; transcript is derived, not proof | [ADR-86](../decisions/adr-086-audio-as-a-communication-source.md) (direction only) | Slice 3 (planned, not authorized) |
 | Communications section | correspondence and contact logs (paste or upload first; email later) | plan §2.2 | Slice 3 |
 | Site contacts and role card | site contacts as records | CRA 22 | Slice 3 |

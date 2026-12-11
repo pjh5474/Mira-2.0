@@ -25,6 +25,7 @@ Related backlog: IRB Approval Letter Analysis, Protocol and ICF change compariso
 
 | Connector | Intended use | Status |
 |---|---|---|
+| Microsoft 365: SharePoint (Graph, read-only, one registry with external origins), Teams (user-selected messages into Contact Log), MCP (optional) | Knowledge Source, communications, interface | Direction only: [ADR-89](../decisions/adr-089-microsoft-365-sharepoint-teams-integration-direction.md) |
 | Read-only NAS connector, registry freshness | bring company and project files into the registry by reference; detect stale copies | Later (plan §13) |
 | Email integration / intake | correspondence into Communications and Contact Logs | Later (Communication Intelligence) |
 | EDC export utilities | EDC-assisted in-house monitoring, export analysis | Later |

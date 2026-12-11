@@ -96,5 +96,6 @@ One file per ADR (moved unchanged from the single `docs/decisions.md` on 2026-12
 | 86 | [Audio as a communication source for Contact Log, Operational Records and monitoring (direction only)](adr-086-audio-as-a-communication-source.md) |
 | 87 | [Native Foundation acceptance and Knowledge RAG planning](adr-087-native-foundation-acceptance-and-knowledge-rag-planning.md) |
 | 88 | [Knowledge RAG on by default in development and testing](adr-088-knowledge-rag-default-on-in-development-and-testing.md) |
+| 89 | [Microsoft 365 direction: SharePoint as a Knowledge Source, Teams as a communication source, MCP optional](adr-089-microsoft-365-sharepoint-teams-integration-direction.md) |
 
 Early evidence logs and gate results (2026-11-26/27, not ADRs): [early-evidence-2026-11-26-27.md](early-evidence-2026-11-26-27.md).

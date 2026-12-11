@@ -2,6 +2,22 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, later): Contact Log built on `develop`; Microsoft 365 direction recorded
+
+- **Contact Log built** (`85df74e`, company-test only through `recordsEnabled`). Covers line citations of text sources (`citeText` → `ev-NNNN`, reader `mira-text-lines-v1`); proposed, approved and rejected records (schema 10, `records` + `record_sites`); owner approval with scope, site associations and acknowledgement of private sources; Communications with server-side filters and cursor pages; and `findRecords` for Think across the project. Details and remaining gaps: [Operational records](features/operational-records.md).
+  - Tests: Product 77/77, Product think-rt 26/26, accounting 14/14, think-safety 18/18, typecheck, app typecheck and build.
+  - Found in testing and fixed: the request check (`think-responses.ts`) keeps its own tool allowlist and needed the `records` flag.
+- **Project Timeline requirements** are recorded in [Operational records](features/operational-records.md#project-timeline-requirements-recorded-2026-12-11-not-built). Not built.
+- **Microsoft 365 direction:** [ADR-89](decisions/adr-089-microsoft-365-sharepoint-teams-integration-direction.md).
+  - SharePoint is a first-class Knowledge Source in the one registry, read-only through Graph, with reference-based, version-aware caching. This overrides the research's "pin bytes in R2" recommendation.
+  - Teams messages the user selects feed Contact Log.
+  - MCP is optional. Nothing is implemented.
+- **cf CLI 1.1.0** is installed globally (instructions in CLAUDE.md). It is **not signed in**: the owner runs `cf auth login` (browser). Wrangler and `mode.mjs` are unchanged.
+- **Image handling inspection** (read-only, 2026-12-11): see the session report. extractDocument, Reader and RAG are text-only; no OCR; Think accepts text input only; the Writer and Judge view rendered page PNGs in the Harness.
+- **Next:**
+  1. Deploy to company-test and run one synthetic call-note task: propose, approve, then `findRecords` from a second conversation.
+  2. Then Issues and Actions on the same scope model, and the Timeline.
+
 ## Resume here (2026-12-11): Production unchanged; Contact Log slice on `develop`
 
 **Owner decisions (2026-12-11).**

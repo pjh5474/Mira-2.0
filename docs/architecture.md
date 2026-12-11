@@ -155,7 +155,7 @@ The user-facing product (`/app`, `/api/app/*`) sits beside Studio, which stays t
 5. Finding-level decisions, authorized revision and re-review.
 6. Release.
 
-Monitoring Companion, Contact Log, Tasks and Issues, IRB Watch and connectors stay planned. Status per feature: [docs/features](features/README.md).
+Contact Log is built on `develop` (company-test, Slice 3 first increment: [Operational records](features/operational-records.md)). Monitoring Companion, Tasks and Issues, the Project Timeline, IRB Watch and connectors stay planned. Microsoft 365 (SharePoint as a first-class Knowledge Source through the one registry, Teams as a communication source, MCP optional): [ADR-89](decisions/adr-089-microsoft-365-sharepoint-teams-integration-direction.md). Status per feature: [docs/features](features/README.md).
 
 **Earlier (2026-12-04):** Core System readiness is closed (ADR-57) and development has moved to Product Foundation vertical slices: slice 1 document production (implemented, review and acceptance pending), slice 2 document review, revision and Company Knowledge, slice 3 project operations and operational records, then My IRB and Institution Knowledge and Enterprise Connectivity, each extending the shared foundation (ADR-60). [Checkpoint and roadmap](research/product-foundation-slice-1-checkpoint-2026-12-04.md#roadmap). The paragraphs below record the earlier roadmap states.
 

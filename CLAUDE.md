@@ -8,6 +8,15 @@ Latest completed evaluation: [kr-sol-1 Knowledge RAG](docs/experiments/kr-sol-1-
 
 Use [feature documentation](docs/features/README.md) for current product behavior and verification status. Follow the shared [official documentation and SDK verification policy](AGENTS.md#official-documentation-and-sdk-verification) for technical lookups and authorized Gateway diagnostics.
 
+**Cloudflare CLI `cf` (1.x, installed globally, owner 2026-12-11).** Use it where it is faster than ad-hoc REST scripts:
+- discovery: `cf cli search "<task>"`, `cf docs search "<topic>"`, `cf schema <command>`;
+- inspection, with JSON on stdout: `cf containers applications instances list`, `cf ai-search …`, `cf r2 objects list`;
+- live logs: `cf observability tail`.
+
+Its credentials are separate from Wrangler's: sign in with `cf auth login` (or a named profile with `cf auth create`/`activate`, `--profile`). `CLOUDFLARE_API_TOKEN` in the environment or `.env` overrides every profile.
+
+Deployment stays on Wrangler and `scripts/mode.mjs`, with `wrangler.jsonc` unchanged. Move to `cloudflare.config.ts` or prebuilt deploys only when that brings a concrete benefit.
+
 ## Development principles (owner, 2026-12-10)
 
 **Primary principle: development velocity.** Minimize the elapsed time to implement, test, evaluate and deliver useful capabilities, not API spend. Never trade hours of development time for insignificant compute cost.
