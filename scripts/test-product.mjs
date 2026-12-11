@@ -3160,6 +3160,28 @@ await test("Audio (ADR-86): a registered recording is transcribed once into a de
     const docs1 = (await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U.craA })).data.documents;
     const td = docs1.find((d) => d.id === tr.data.documentId);
     assert.equal(td.scope, "site"); assert.equal(td.site_id, sA); assert.ok(td.transcript); assert.equal(docs1.find((d) => d.version.id === vid).audio, true);
+    // Codex F4 (pilot.4): the duration limit is enforced from the file's own headers BEFORE booking or dispatch.
+    {
+      const { audioDurationSec, STT_UNVERIFIED_MAX_BYTES } = await import("../src/runtime/transcript.ts");
+      const wavOf = (byteRate, dataBytes) => { const b = new Uint8Array(44 + dataBytes), d = new DataView(b.buffer); b.set([82, 73, 70, 70], 0); b.set([87, 65, 86, 69], 8);
+        b.set([102, 109, 116, 32], 12); d.setUint32(16, 16, true); d.setUint32(28, byteRate, true); b.set([100, 97, 116, 97], 36); d.setUint32(40, dataBytes, true); return b; };
+      assert.equal(audioDurationSec(wavOf(16000, 32000), "wav"), 2);
+      const flac = new Uint8Array(42); flac.set([102, 76, 97, 67, 0, 0, 0, 34], 0); flac.set([0x0b, 0xb8, 0x00, 0x00, 0x00, 0x00, 0xbb, 0x80], 18); // 48 kHz, 48000 samples
+      assert.equal(audioDurationSec(flac, "flac"), 1);
+      const m4a = new Uint8Array(8 + 8 + 100), dm = new DataView(m4a.buffer); dm.setUint32(0, 116); m4a.set([109, 111, 111, 118], 4); dm.setUint32(8, 108); m4a.set([109, 118, 104, 100], 12);
+      dm.setUint32(16 + 4 + 8, 1000); dm.setUint32(16 + 4 + 12, 90000); // timescale 1000, duration 90 s
+      assert.equal(audioDurationSec(m4a, "m4a"), 90);
+      const mp3 = new Uint8Array(16000); mp3.set([0xff, 0xfb, 0x90, 0x00]); // MPEG-1 Layer III 128 kbps CBR
+      assert.equal(audioDurationSec(mp3, "mp3"), 1);
+      assert.equal(audioDurationSec(new Uint8Array([1, 2, 3]), "webm"), null);
+      const before = calls.length, budget = (await env.CaseLedger.getByName("experiment-pilot-2026-12").view()).runs.length;
+      const long = await upload(U.craA, "long.wav", wavOf(1, 11000), { scope: "site", siteId: sA, title: "long" }); // 11000 s > 180 min
+      const lr = await call("POST", app(`orgs/${orgA}/versions/${long.data.versionId}/transcribe`), { as: U.craA, body: {} });
+      assert.equal(lr.status, 413, JSON.stringify(lr.data));
+      const unv = await upload(U.craA, "big.webm", new Uint8Array(STT_UNVERIFIED_MAX_BYTES + 1), { scope: "site", siteId: sA, title: "big" });
+      assert.equal((await call("POST", app(`orgs/${orgA}/versions/${unv.data.versionId}/transcribe`), { as: U.craA, body: {} })).status, 422, "a large file with no readable length is not sent");
+      assert.equal(calls.length, before, "nothing dispatched"); assert.equal((await env.CaseLedger.getByName("experiment-pilot-2026-12").view()).runs.length, budget, "nothing booked");
+    }
     // A CRA correction: same segments and time stamps; text and labels change; a new version; the first stays.
     const edits = t1.segments.map((s) => ({ speaker: s.speaker, text: s.text }));
     edits[0].speaker = "CRC (CRA 확인)"; edits[2].text = "Calibration certificate는 다음 주에 보내드리겠습니다.";
@@ -3329,8 +3351,39 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     failAi = false;
     const [f2] = await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("계획서 v3")}`);
     assert.equal(f2.id, n2.data.note.id); assert.equal(f2.enrichStatus, "failed"); assert.equal(f2.title, "모니터링 계획서 v3 배포 예정");
-    const failedRuns = (await env.CaseLedger.getByName("experiment-pilot-2026-11").view()).runs.filter((r) => r.outcome === "failed" && /^(organize|title):/.test(r.label ?? ""));
-    assert.ok(failedRuns.length && failedRuns.every((r) => r.settled && r.spentUsd === r.reservedUsd && !r.unreconciled), "a failed utility call counts its reservation and does not block the envelope");
+    // Codex F4 (pilot.4): a failure after dispatch has UNKNOWN cost (reservation counted, unreconciled), never a confirmed spend.
+    const X = env.CaseLedger.getByName("experiment-pilot-2026-11");
+    const failedRuns = (await X.view()).runs.filter((r) => r.outcome === "failed" && /^(organize|title):/.test(r.label ?? ""));
+    assert.ok(failedRuns.length && failedRuns.every((r) => r.settled && r.spentUsd === r.reservedUsd && r.unreconciled && r.uncertain), JSON.stringify(failedRuns));
+    for (const r of failedRuns) assert.equal((await X.reconcile({ runId: r.runId, costUsd: 0, reason: "test: provider log shows no inference", evidence: "synthetic test fixture, no call made", runActive: false })).ok, true);
+    {
+      const um = await import("../src/runtime/utility-models.ts");
+      const runs = async () => (await X.view()).runs;
+      const before = (await runs()).length;
+      // Measured usage above the reservation is settled in full (Codex: $0.0036765 had settled at $0.0007).
+      const real = env.AI;
+      env.AI = { run: async () => ({ response: "{}", usage: { prompt_tokens: 8000, completion_tokens: 1565 } }) };
+      const g = await um.generateJson(env, "s", "짧은 글", "title:t1");
+      assert.equal(g.ok, true); assert.equal(g.costUsd, um.utilityCost(um.TEXT_MODEL, { input: 8000, output: 1565 }));
+      const big = (await runs()).at(-1);
+      assert.ok(big.spentUsd > big.reservedUsd && !big.unreconciled, JSON.stringify(big));
+      // A chat model without its output count: unknown (not zero output), unreconciled.
+      env.AI = { run: async () => ({ response: "{}", usage: { prompt_tokens: 100 } }) };
+      await um.generateJson(env, "s", "x", "title:t2");
+      assert.ok((await runs()).at(-1).unreconciled, "missing billable output tokens are unknown");
+      await X.reconcile({ runId: (await runs()).at(-1).runId, costUsd: 0.0001, reason: "test: reconciled from fixture", evidence: "synthetic test fixture usage", runActive: false });
+      // Clef-flash bills input only: no output count is fine.
+      env.AI = { run: async () => ({ answers: {}, usage: { input_tokens: 100 } }) };
+      await um.decide(env, "s", { c: { type: "noul", instructions: "i" } }, "organize:t3");
+      assert.ok(!(await runs()).at(-1).unreconciled);
+      // A documented refusal before inference (3040) is released at $0, not counted as spend.
+      env.AI = { run: async () => { throw new Error("3040: Capacity temporarily exceeded, please try again."); } };
+      await um.decide(env, "s", { c: { type: "noul", instructions: "i" } }, "organize:t4");
+      const rel = (await runs()).at(-1);
+      assert.deepEqual([rel.outcome, rel.spentUsd, !!rel.unreconciled], ["not_started", 0, false]);
+      assert.equal((await runs()).length, before + 4);
+      env.AI = real;
+    }
     // Think sees shared notes; personal ones only when asked.
     const conv = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "n", versionIds: [] } })).data.conversationId;
     const an = await store.agentNotes(id.craA, conv, {});

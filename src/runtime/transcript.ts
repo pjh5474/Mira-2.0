@@ -122,3 +122,96 @@ export function correctTranscript(base: string, edits: { speaker: string | null;
   const text = transcriptText(out);
   return text === base.replace(/\r\n?/g, "\n") ? { error: "nothing changed" } : { text };
 }
+
+/**
+ * The recording's duration in seconds read from its own container headers (never from client metadata): WAV (data size / byte rate),
+ * FLAC (STREAMINFO), MP4/M4A (mvhd), MP3 (Xing/Info or VBRI frame count, else the first frame's constant bitrate), Ogg (last granule
+ * position at the Opus or Vorbis rate) and WebM (Segment Info Duration). Null when the container does not state it.
+ */
+export function audioDurationSec(b: Uint8Array, ext: string): number | null {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const str = (o: number, n: number) => (o + n <= b.length ? String.fromCharCode(...b.subarray(o, o + n)) : "");
+  const ok = (s: number | null) => (s !== null && Number.isFinite(s) && s > 0 ? s : null);
+  try {
+    if (ext === "wav") {
+      if (str(0, 4) !== "RIFF" || str(8, 4) !== "WAVE") return null;
+      let o = 12, rate = 0;
+      while (o + 8 <= b.length) {
+        const id = str(o, 4), size = dv.getUint32(o + 4, true);
+        if (id === "fmt ") rate = dv.getUint32(o + 16, true);
+        if (id === "data") return rate ? ok(Math.min(size, b.length - o - 8) / rate) : null;
+        o += 8 + size + (size % 2);
+      }
+      return null;
+    }
+    if (ext === "flac") {
+      if (str(0, 4) !== "fLaC" || (b[4]! & 0x7f) !== 0) return null;
+      const s = 8 + 10, sr = (b[s]! << 12) | (b[s + 1]! << 4) | (b[s + 2]! >> 4);
+      const total = (b[s + 3]! & 0x0f) * 2 ** 32 + dv.getUint32(s + 4);
+      return sr && total ? ok(total / sr) : null;
+    }
+    if (ext === "m4a") {
+      const box = (from: number, to: number, want: string): [number, number] | null => {
+        let o = from;
+        while (o + 8 <= to) {
+          let size = dv.getUint32(o), head = 8;
+          if (size === 1) { size = Number(dv.getBigUint64(o + 8)); head = 16; } else if (size === 0) size = to - o;
+          if (size < head) return null;
+          if (str(o + 4, 4) === want) return [o + head, Math.min(o + size, to)];
+          o += size;
+        }
+        return null;
+      };
+      const moov = box(0, b.length, "moov"), mvhd = moov && box(moov[0], moov[1], "mvhd");
+      if (!mvhd) return null;
+      const v = b[mvhd[0]]!, p = mvhd[0] + 4;
+      const scale = dv.getUint32(p + (v === 1 ? 16 : 8)), dur = v === 1 ? Number(dv.getBigUint64(p + 20)) : dv.getUint32(p + 12);
+      return scale ? ok(dur / scale) : null;
+    }
+    if (ext === "mp3") {
+      let o = 0;
+      if (str(0, 3) === "ID3") o = 10 + ((b[6]! & 0x7f) << 21 | (b[7]! & 0x7f) << 14 | (b[8]! & 0x7f) << 7 | (b[9]! & 0x7f)) + (b[5]! & 0x10 ? 10 : 0);
+      while (o + 4 <= b.length && !(b[o] === 0xff && (b[o + 1]! & 0xe0) === 0xe0)) o++;
+      if (o + 4 > b.length) return null;
+      const ver = (b[o + 1]! >> 3) & 3, layer = (b[o + 1]! >> 1) & 3, bi = b[o + 2]! >> 4, si = (b[o + 2]! >> 2) & 3, mono = (b[o + 3]! >> 6) === 3;
+      if (ver === 1 || layer !== 1 || bi === 0 || bi === 15 || si === 3) return null; // Layer III only
+      const mpeg1 = ver === 3;
+      const sr = [[11025, 12000, 8000], [0, 0, 0], [22050, 24000, 16000], [44100, 48000, 32000]][ver]![si]!;
+      const kbps = (mpeg1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[bi]!;
+      const spf = mpeg1 ? 1152 : 576, x = o + 4 + (mpeg1 ? (mono ? 17 : 32) : (mono ? 9 : 17));
+      if (str(x, 4) === "Xing" || str(x, 4) === "Info") return dv.getUint32(x + 4) & 1 ? ok(dv.getUint32(x + 8) * spf / sr) : null;
+      if (str(o + 36, 4) === "VBRI") return ok(dv.getUint32(o + 36 + 14) * spf / sr);
+      return ok(((b.length - o) * 8) / (kbps * 1000));
+    }
+    if (ext === "ogg") {
+      const opus = str(28, 8) === "OpusHead", vorbis = str(29, 6) === "vorbis";
+      const rate = opus ? 48000 : vorbis ? dv.getUint32(40, true) : 0;
+      if (!rate) return null;
+      for (let o = b.length - 27; o >= 0; o--) {
+        if (b[o] !== 0x4f || str(o, 4) !== "OggS") continue;
+        const g = Number(dv.getBigInt64(o + 6, true));
+        return g > 0 ? ok((g - (opus ? dv.getUint16(36, true) : 0)) / rate) : null;
+      }
+      return null;
+    }
+    if (ext === "webm") {
+      // Segment Info (0x1549A966): TimecodeScale (0x2AD7B1, default 1 ms) and Duration (0x4489, a float in timecode units).
+      const find = (id: number[], from: number, to: number) => { for (let o = from; o + id.length <= to; o++) if (id.every((v, k) => b[o + k] === v)) return o; return -1; };
+      const info = find([0x15, 0x49, 0xa9, 0x66], 0, Math.min(b.length, 1 << 20));
+      if (info < 0) return null;
+      const end = Math.min(b.length, info + 4096);
+      const d = find([0x44, 0x89], info, end);
+      if (d < 0) return null;
+      const len = b[d + 2] === 0x84 ? 4 : b[d + 2] === 0x88 ? 8 : 0;
+      if (!len) return null;
+      const units = len === 4 ? dv.getFloat32(d + 3) : dv.getFloat64(d + 3);
+      const ts = find([0x2a, 0xd7, 0xb1], info, end);
+      let scale = 1e6;
+      if (ts >= 0) { const n = b[ts + 3]! & 0x0f; if ((b[ts + 3]! & 0xf0) === 0x80 && n >= 1 && n <= 8) { scale = 0; for (let k = 0; k < n; k++) scale = scale * 256 + b[ts + 4 + k]!; } }
+      return ok((units * scale) / 1e9);
+    }
+  } catch { return null; }
+  return null;
+}
+/** The largest file that cannot exceed the duration limit even at the lowest practical speech bitrate (6 kbps): admissible without a stated duration. */
+export const STT_UNVERIFIED_MAX_BYTES = Math.floor((STT_MAX_MINUTES * 60 * 6000) / 8);

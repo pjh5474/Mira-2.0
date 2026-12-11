@@ -11,7 +11,7 @@ import { pilotEnvelope, recordsEnabled } from "../runtime/think-accounting";
 import { sha256Hex } from "../runtime/workspace";
 import { handleStudio } from "../studio/api";
 import { connectSource } from "./workspace";
-import { AUDIO_TYPES, DEFAULT_STT_MODEL, STT_MAX_BYTES, STT_MAX_MINUTES, STT_MODELS, correctTranscript, parseTranscript, segmentsFrom, speakerLabel,
+import { AUDIO_TYPES, DEFAULT_STT_MODEL, STT_MAX_BYTES, STT_MAX_MINUTES, STT_MODELS, STT_UNVERIFIED_MAX_BYTES, audioDurationSec, correctTranscript, parseTranscript, segmentsFrom, speakerLabel,
   sttCostUsd, sttReserveUsd, transcriptText } from "../runtime/transcript";
 
 type Org = DurableObjectStub<OrganizationStore>;
@@ -47,6 +47,12 @@ async function runTranscription(env: E, org: Org, orgId: string, userId: string,
   const object = await env.MIRA_FILES.get(a.key);
   const bytes = object && object.size === a.size ? new Uint8Array(await object.arrayBuffer()) : null;
   if (!bytes || await sha256Hex(bytes) !== a.sha256) return bad(410, { error: "the audio is unavailable or failed its integrity check" });
+  // Admission before any booking or dispatch: the duration comes from the file's own headers. A file that states none is admitted only
+  // when it is too small to exceed the limit at the lowest practical speech bitrate.
+  const ext0 = a.name.split(".").pop()!.toLowerCase(), stated = audioDurationSec(bytes, ext0);
+  if (stated !== null && stated / 60 > STT_MAX_MINUTES) return bad(413, { error: `audio longer than ${STT_MAX_MINUTES} minutes is not admitted`, durationSec: Math.round(stated) });
+  if (stated === null && bytes.byteLength > STT_UNVERIFIED_MAX_BYTES)
+    return bad(422, { error: `the recording's length could not be read from the file; convert it to MP3, M4A, WAV or FLAC, or split it (files over ${Math.floor(STT_UNVERIFIED_MAX_BYTES / 1024 / 1024)} MB need a readable length)` });
   const model = sttModel(env), spec = STT_MODELS[model]!;
   const diarize = spec.diarization && body.diarize !== false;
   const runId = `stt-${crypto.randomUUID()}`, label = `transcription:${versionId}`;
