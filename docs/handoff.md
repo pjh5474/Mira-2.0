@@ -2,6 +2,14 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, closure corrections): candidate `287eabb` awaiting focused closure verification
+
+- **Codex closure verification of `b391702`:**
+  - **Closed and accepted:** F3, F8 and F9.
+  - **Corrected in `287eabb`:** F1, F2, F4, F5, F6 and F7, each with a regression and a negative control. [Mapping](release-readiness-pilot4.md#independent-review-remediation-2026-12-11).
+- **Schema:** 17 (additive `enrich_claims`).
+- **Next:** focused closure verification of the six findings (`b391702..287eabb`), then the release commit and tag. Production unchanged.
+
 ## Resume here (2026-12-11, remediation): pilot.4 corrected candidate awaiting Codex closure verification
 
 - The Codex review of `9dfeb6f` was **Not ready**: F1–F4 blocking, F5–F9 important. All nine findings are corrected with regressions, and the think-rt `zero-dispatch` and `test:e1r` failures are resolved (test-side). The corrected candidate is **`b391702`** (unknown spend is non-blocking on company-test, owner 2026-12-11): [finding-to-fix mapping, changed assumptions and residuals](release-readiness-pilot4.md#independent-review-remediation-2026-12-11).
