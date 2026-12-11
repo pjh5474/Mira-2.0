@@ -3373,6 +3373,25 @@ await test("Recordings through Communications and conversations (ADR-86): queued
       assert.ok((await X.reserve({ runId: "stt-fg2", role: "utility", label: `transcription:${fg.data.versionId}`, fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31, unknownSpendAdmits: true })).ok, "no duplicate_active");
       await X.release("stt-fg2");
       assert.equal(sttCalls, 0, "recovery dispatches nothing"); env.AI = realAiF;
+      // Unrelated work continues: recording A's booking cannot be settled, yet B (run before, nothing open) and a fresh C are claimed.
+      {
+        const mk = async (n) => (await put(U.craA, [["name", `${n}.wav`], ["siteMode", "study"], ["analyze", "false"]], new Uint8Array([9, 9, 9]))).data.versionId;
+        const [A, B, C] = [await mk("ra"), await mk("rb"), await mk("rc")];
+        store.ctx.storage.sql.exec("UPDATE recordings SET status = 'transcribing', attempts = 1, updated_at = ? WHERE version_id = ?", Date.now() - 21 * 60_000, A);
+        store.ctx.storage.sql.exec("UPDATE recordings SET status = 'failed', attempts = 1 WHERE version_id = ?", B);
+        store.ctx.storage.sql.exec("UPDATE recordings SET status = 'uploaded' WHERE version_id = ?", C);
+        assert.ok((await X.reserve({ runId: "stt-a", role: "utility", label: `transcription:${A}`, fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31, unknownSpendAdmits: true })).ok);
+        const rawSettle = X.__raw.settle.bind(X.__raw);
+        X.settle = async (runId, x) => { if (runId === "stt-a") throw new Error("ledger write failed"); return rawSettle(runId, x); };
+        store.ctx.storage.current = null;
+        assert.equal((await store.claimTranscription(id.craA, B)).ok, true, "B is not blocked by A's recovery");
+        assert.equal((await store.claimTranscription(id.craA, C)).ok, true, "a fresh recording starts at once");
+        assert.equal((await store.claimTranscription(id.craA, A)).status, 409, "A itself waits for its own booking");
+        delete X.settle;
+        await store.alarm();
+        assert.equal((await X.view()).runs.find((r) => r.runId === "stt-a").settled, true, "A's booking is recovered once the ledger accepts it");
+        for (const v of [A, B, C]) store.ctx.storage.sql.exec("UPDATE recordings SET status = 'failed' WHERE version_id = ?", v);
+      }
       store.ctx.storage.sql.exec("UPDATE recordings SET status = 'failed' WHERE version_id = ?", fg.data.versionId);
       assert.equal((await X.reconcile({ runId: "stt-lost", costUsd: 0, reason: "test: synthetic lost run", evidence: "synthetic fixture, no provider call", runActive: false })).ok, true);
     }

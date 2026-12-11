@@ -235,6 +235,8 @@ const STALE_TRANSCRIPTION_MS = 20 * 60_000;
 const STALE_ENRICHMENT_MS = 10 * 60_000;
 /** A failed ledger call during recovery is retried after a minute. */
 const RECOVERY_RETRY_MS = 60_000;
+/** The ledger label of an enrichment call (claimed run ids, closure F4). */
+const ENRICH_LABEL = /^(organize|title):(note|qa)-[0-9a-f-]{36}:r\d+$/;
 
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
@@ -908,9 +910,14 @@ export class OrganizationStore extends DurableObject<Env> {
     if (r.transcript_version_id) return fail(409, "this recording is already transcribed");
     if (r.status === "transcribing" && Number(r.updated_at) > Date.now() - STALE_TRANSCRIPTION_MS) return fail(409, "this recording is being transcribed");
     // A stale run (lost invocation) is first recorded as unknown cost; until the ledger acknowledges it no new run starts.
-    if (!(await this.#recoverBookings())) {
-      await this.ctx.storage.setAlarm(Date.now() + RECOVERY_RETRY_MS);
-      return fail(409, "the interrupted transcription's cost is still being recorded; try again in a minute");
+    // A recording run before (attempts > 0) may have a booking left open: recovery runs (best effort), and the claim waits only for this
+    // recording's own booking. A recording never run starts at once, whatever else is being recovered.
+    if (Number(this.#one("SELECT attempts FROM recordings WHERE version_id = ?", versionId)?.attempts ?? 0) > 0) {
+      await this.#recoverBookings();
+      if (await this.#bookingOpen((l) => l === `transcription:${versionId}`)) {
+        await this.ctx.storage.setAlarm(Date.now() + RECOVERY_RETRY_MS);
+        return fail(409, "the interrupted transcription's cost is still being recorded; try again in a minute");
+      }
     }
     // Another request may have claimed it while the ledger was being called: decide again on the current state.
     const now0 = this.#one("SELECT status, transcript_version_id, updated_at FROM recordings WHERE version_id = ?", versionId)!;
@@ -1572,6 +1579,15 @@ export class OrganizationStore extends DurableObject<Env> {
     });
     return out;
   }
+  /** Whether any open booking matches (an item's own interrupted work); an unreadable ledger counts as open (its reservation would fail anyway). */
+  async #bookingOpen(match: (label: string) => boolean) {
+    const xid = (this.env as { MIRA_THINK_EXPERIMENT_ID?: string }).MIRA_THINK_EXPERIMENT_ID;
+    if (!xid) return false;
+    try {
+      const view = await this.env.CaseLedger.getByName(`experiment-${xid}`).view().catch((e: Error) => { if (/unknown case/.test(String(e?.message))) return null; throw e; });
+      return (view?.runs ?? []).some((r) => !r.settled && match(r.label ?? ""));
+    } catch { return true; }
+  }
   /**
    * Accounting recovery (closure F4/F7), one invariant for transcription and enrichment: a ledger booking whose execution is no longer
    * active (its recording is not transcribing, or is stale; its enrichment claim is no longer running, or is stale) is recorded as unknown
@@ -1599,10 +1615,13 @@ export class OrganizationStore extends DurableObject<Env> {
       const open = (view?.runs ?? []).filter((r) => !r.settled && r.role === "utility");
       if (open.length) {
         const activeRecordings = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'transcribing'").map((r) => r.version_id));
-        const claimOf = new Map(this.#sql<{ run_ids: string; state: string }>("SELECT run_ids, state FROM enrich_claims").flatMap((c) => (JSON.parse(c.run_ids) as string[]).map((id) => [id, c.state] as const)));
+        // Enrichment bookings are recognized by their label (organize:/title:<item>:r<revision>), not by a claim row that a later claim
+        // of the same item could replace: a booking is live only while a running claim holds its run id.
+        const running = new Set(this.#sql<{ run_ids: string }>("SELECT run_ids FROM enrich_claims WHERE state = 'running'").flatMap((c) => JSON.parse(c.run_ids) as string[]));
         for (const r of open) {
           const rec = /^transcription:(v-[0-9a-f-]{36})$/.exec(r.label ?? "")?.[1];
-          const orphan = rec ? !activeRecordings.has(rec) : claimOf.has(r.runId) ? claimOf.get(r.runId) !== "running" : false;
+          const enrichment = ENRICH_LABEL.test(r.label ?? "");
+          const orphan = rec ? !activeRecordings.has(rec) : enrichment ? !running.has(r.runId) : false;
           if (orphan) await X.settle(r.runId, { costUsd: null, started: true, outcome: "lost", uncertain: true, note: `${rec ? "transcription" : "organization"} interrupted or unacknowledged; cost unknown` });
         }
       }
@@ -1616,7 +1635,9 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!row || !(kind === "note" ? this.#noteReadable(actor, row) : this.#qaReadable(actor, row))) return NOT_FOUND;
     if (row.enrich_status !== "interrupted" && row.enrich_status !== "failed") return fail(409, "organization is not interrupted or failed");
     // Usable once the interrupted run's bookings are recorded (otherwise its open booking would refuse the new one as a duplicate).
-    if (!(await this.#recoverBookings())) {
+    // Recovery runs (best effort, for everything); the retry waits only for this item's own open bookings (unrelated failures never block it).
+    await this.#recoverBookings();
+    if (await this.#bookingOpen((l) => l.startsWith(`organize:${id}:`) || l.startsWith(`title:${id}:`))) {
       await this.ctx.storage.setAlarm(Date.now() + RECOVERY_RETRY_MS);
       return fail(409, "the interrupted run's cost is still being recorded; try again in a minute");
     }

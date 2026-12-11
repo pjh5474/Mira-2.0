@@ -31,10 +31,13 @@ export async function enrich(env: Env, item: Item): Promise<EnrichResult> {
   if (item.sites.length) questions.site = { type: "choice", instructions: "Which study site is this mainly about? Choose none when it is not about one site or it is unclear.",
     criteria: { ...Object.fromEntries(item.sites.map((s) => [s.id, `Site ${s.site_number} ${s.institution_name}`])), none: "No single site, or unclear" } };
   const wantTitle = !item.userFields.includes("title");
-  const [d, g] = await Promise.all([
+  // Each call stands on its own: a failure of one (even of its settlement) never discards the other's paid result.
+  const settledResult = <T,>(x: PromiseSettledResult<T>): T | { ok: false; error: string } => x.status === "fulfilled" ? x.value : { ok: false as const, error: String((x.reason as Error)?.message ?? x.reason).slice(0, 160) };
+  const [ds, gs] = await Promise.allSettled([
     decide(env as never, item.text, questions, `organize:${item.id}:r${item.revision}`, item.runIds?.[0]),
     wantTitle || item.kind === "note" ? generateJson<{ title?: unknown; summary?: unknown; tags?: unknown }>(env as never, TITLE_SYSTEM, item.text, `title:${item.id}:r${item.revision}`, item.runIds?.[1]) : Promise.resolve(null)
   ]);
+  const d = settledResult(ds), g = settledResult(gs);
   const out: EnrichResult = { ...base, ok: d.ok || !!g?.ok, meta: { decision: d.ok ? { ms: d.ms, costUsd: d.costUsd, answers: Object.fromEntries(Object.entries(d.answers).map(([k, a]) => [k, { choice: a.choice ?? null, confidence: a.confidence ?? null }])) } : { error: d.error }, text: g ? (g.ok ? { ms: g.ms, costUsd: g.costUsd } : { error: g.error }) : null } };
   if (d.ok) {
     // Ordinary, editable metadata: a plausible best guess is more useful than an empty field (owner decision); "other" stays empty.
