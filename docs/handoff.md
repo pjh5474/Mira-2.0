@@ -17,7 +17,7 @@
   - from the approved 12/10 log, 11 site-scoped records were proposed with no invented owners;
   - from the 12/16 note, 7 updates and 2 new actions. Actions closed only with evidence; issues stayed open while verification is pending.
   - Two defects found and fixed: reply citations shortened from borrowed references, and stated due dates not usable by the due-date filter (`dueDate`).
-- **company-test:** `e289f69a` at the latest `develop` commit. OrganizationStore **schema 11** (one-way). The test project has synthetic sites 01 Hanbit and 02 Gaon plus the approved records from cl-live-1 and ia-live-1.
+- **company-test:** `87341dfc` at the latest `develop` commit. OrganizationStore **schema 11** (one-way). The test project has synthetic sites 01 Hanbit and 02 Gaon plus the approved records from cl-live-1 and ia-live-1.
 - **Next** (owner's call):
   - the Project Timeline over these records and links;
   - owner identities (members) for actions;
