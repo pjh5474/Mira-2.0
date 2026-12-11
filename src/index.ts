@@ -247,6 +247,43 @@ export default {
       }
     }
 
+    // Operator container hygiene (metadata only): inspect a run's container, or stop it when the run is terminal with its artifacts persisted.
+    if (parts[1] === "admin" && parts[2] === "runs" && parts[3] && /^((judge|rev)-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(parts[3]) && parts[4] === "container" && !parts[5]) {
+      const stub = env.DocumentAgent.getByName(parts[3]);
+      if (req.method === "GET") return json(await stub.containerState());
+      if (req.method === "POST") return json(await stub.releaseIdle());
+    }
+
+    // Operator container sweep (metadata only): every Writer, Judge and revision run of every Studio and Product case; reports running
+    // containers and, with ?release=1, stops those whose runs are terminal (releaseIdle). Records and artifacts are never touched.
+    if (parts[1] === "admin" && parts[2] === "containers" && parts[3] === "sweep" && !parts[4] && req.method === "POST") {
+      const release = url.searchParams.get("release") === "1";
+      const caseIds = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await env.MIRA_FILES.list({ prefix: "studio/index/", limit: 1000, ...(cursor ? { cursor } : {}) });
+        for (const o of page.objects) { const m = /(case-[0-9a-f-]{36})/.exec(o.key); if (m) caseIds.add(m[1]!); }
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+      for (const o of await env.MiraDirectory.getByName("directory").organizationIds().catch(() => [])) {
+        for (const c of await env.MiraOrganization.getByName(o.id).activityCases().catch(() => [])) caseIds.add(c.caseId);
+      }
+      let runs = 0;
+      const running: unknown[] = [];
+      for (const caseId of caseIds) {
+        const view = await env.CaseLedger.getByName(caseId).accountingView().catch(() => null);
+        for (const r of view?.runs ?? []) {
+          if (!["writer", "judge", "revision"].includes(r.role)) continue;
+          runs++;
+          const stub = env.DocumentAgent.getByName(r.runId);
+          const st = await stub.containerState().catch(() => null);
+          if (!st?.containerRunning) continue;
+          running.push({ caseId, runId: r.runId, role: r.role, ...(release && st.run?.terminal ? await stub.releaseIdle() : st) });
+        }
+      }
+      return json({ cases: caseIds.size, runs, running, released: release });
+    }
+
     // Simulated-usage self-test of the case ledger and spending guard (admin token, echo runtime only; no model, no container).
     if (parts[1] === "admin" && parts[2] === "selftest" && req.method === "POST") {
       if (env.MIRA_RUNTIME === "claude") return json({ error: "echo-only" }, 403);

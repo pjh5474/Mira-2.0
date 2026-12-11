@@ -44,7 +44,7 @@ const STAGE_DEADLINE_MS = 20 * 60 * 1000;
 /** Bounds on calls that can block on the container or harness, so they cannot keep the deadline or a cancellation from being handled. Mutable for tests only. */
 /** A registry image reference pinned to its content digest. */
 const PINNED_IMAGE = /@sha256:[0-9a-f]{64}$/;
-export const LIFECYCLE_TIMING = { withdrawMs: 5_000, harnessCallMs: 10_000, submitWaitMs: 30_000, authorizationMs: 5_000 };
+export const LIFECYCLE_TIMING = { withdrawMs: 5_000, harnessCallMs: 10_000, submitWaitMs: 30_000, authorizationMs: 5_000, releaseMs: 60_000 };
 /** N-01: consecutive guard passes whose Product authorization could not be established before a running Writer is cancelled (fail closed). */
 export const AUTH_UNANSWERED_LIMIT = 4;
 /** Resolves with the promise's value, or "timeout" after `ms`. The underlying call is not cancelled; its late result is ignored. */
@@ -140,12 +140,19 @@ export async function inputBoundary(env: Env, caseId: string | undefined): Promi
   return { ok: true, tenant: null, allows: (key) => !key.startsWith("org/") && (registered.has(key) || (key.startsWith(`studio/${caseId}/`) && !key.includes("..")) || runOf(key)) };
 }
 
+/**
+ * Container sizes (2026-12-11, from observed company-test peaks): Writer, Judge and revision runs peaked at 1.09 GiB and under 30% of 2 vCPU;
+ * the Reader at 82 MiB. Memory is billed as provisioned and CPU only as used, so memory is cut to about 3x the observed peak and both vCPUs stay.
+ */
+export const AGENT_INSTANCE = { vcpu: 2, memoryMib: 3072, diskMb: 8000 } as const;
+export const READER_INSTANCE = { vcpu: 2, memoryMib: 2048, diskMb: 4000 } as const;
+
 export class DocumentAgent extends DurableObject<Env> {
   readonly harness = new ContainerHarness({
     container: containerOf(this.ctx),
     agent: this.#agent(),
     egress: this.ctx.exports.ContainerEgress,
-    instance: "standard-3",
+    instance: AGENT_INSTANCE,
     // Keep the container up long enough to collect artifacts after the run: edits after the last snapshot can be lost.
     idleTimeoutMs: 30 * 60 * 1000,
     startTimeoutMs: 20 * 60 * 1000, // first start installs the toolchain
@@ -418,7 +425,7 @@ export class DocumentAgent extends DurableObject<Env> {
         signal.addEventListener("abort", onTimeout, { once: true });
         try {
           // Image startup counts against the booked turn.
-          c.start({ image, instance: "standard-3", enableInternet: false,
+          c.start({ image, instance: READER_INSTANCE, enableInternet: false,
             entrypoint: ["/bin/sh", "-c", 'remaining=$(($1 - $(date +%s))); if [ "$remaining" -gt 0 ]; then exec /usr/bin/sleep "$remaining"; fi',
               "mira-reader", String(Math.ceil(req.deadlineAt / 1000))] });
           while (!c.running && Date.now() < startupDeadline) await new Promise((resolve) => setTimeout(resolve, 200));
@@ -996,6 +1003,27 @@ export class DocumentAgent extends DurableObject<Env> {
   }
 
   /** Admin-only (via the case purge route): stop the container and erase this run's durable record and any pending guard job. */
+  /** Operator container hygiene (metadata only): the run's state and whether its container is running. Never starts a container. */
+  async containerState() {
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    const open = await within(this.harness.pending().catch(() => null), LIFECYCLE_TIMING.harnessCallMs).catch(() => null);
+    return { containerRunning: !!this.ctx.container?.running, run: rec ? { status: rec.status, outcome: rec.outcome ?? null, terminal: isTerminal(rec),
+      artifactsAvailable: rec.artifactsAvailable ?? null, caseId: rec.caseId ?? null, tenant: !!rec.tenant } : null,
+      pendingOperations: Array.isArray(open) ? open.length : null };
+  }
+  /**
+   * Operator container hygiene: stops (harness.stop: dispose, snapshot, destroy) the container of a run that is terminal with its artifacts
+   * persisted. Records, artifacts and the run's storage are kept. Anything else is reported and left running for its own lifecycle.
+   */
+  async releaseIdle() {
+    const before = await this.containerState();
+    if (!before.containerRunning) return { ...before, released: false, reason: "no running container" };
+    const rec = await this.ctx.storage.get<RunRecord>("run");
+    if (rec && !isTerminal(rec)) return { ...before, released: false, reason: "the run is not terminal with its artifacts persisted" };
+    await within(this.harness.stop().catch(() => undefined), LIFECYCLE_TIMING.releaseMs).catch(() => undefined);
+    return { ...before, released: true, containerRunningAfter: !!this.ctx.container?.running };
+  }
+
   async purge(): Promise<void> {
     await this.harness.stop().catch(() => undefined);
     await this.guard.cancel().catch(() => undefined);
@@ -1398,7 +1426,20 @@ export class DocumentAgent extends DurableObject<Env> {
     }
     const saved = await this.#save(next);
     if (rec.caseId) await this.#deliverLedger();
+    this.ctx.waitUntil(this.#releaseContainer()); // detached: cancellation, deletion and start-failure responses never wait for the snapshot
     return saved;
+  }
+
+  /**
+   * A terminal run no longer needs its container: callers reach #finish only after collection, persistence and post-processing (or when
+   * nothing can be collected). Native stop (workspace snapshot, then destroy). Skipped while an operation is still open, because stop()
+   * would wake a new container for it; the harness idle timeout stays the fallback. Bounded; never throws.
+   */
+  async #releaseContainer() {
+    if (!this.ctx.container?.running) return;
+    const open = await within(this.harness.pending().catch(() => "timeout" as const), LIFECYCLE_TIMING.harnessCallMs).catch(() => "timeout" as const);
+    if (open === "timeout" || open.length > 0) return;
+    await within(this.harness.stop().catch(() => undefined), LIFECYCLE_TIMING.releaseMs).catch(() => undefined);
   }
 
   /** Deliver the pending ledger intent. Never throws; a failure leaves it pending so the guard job retries (bounded). */

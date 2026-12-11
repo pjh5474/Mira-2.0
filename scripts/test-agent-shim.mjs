@@ -1568,6 +1568,22 @@ if (VARIANT === "fixed") {
   });
 }
 
+// ---- container release (2026-12-11): a terminal run stops its container through the native harness stop, unless an operation is still open
+if (VARIANT === "fixed") await scenario("Container release: a terminal run stops its running container; an open operation keeps it for the idle-timeout fallback", {
+  fixed: { released: { outcome: "failed", stops: 1 }, openKept: { outcome: "failed", stops: 0 }, notRunning: { outcome: "failed", stops: 0 } }
+}, async () => {
+  const run = async (running, pending) => {
+    CALLS.length = 0;
+    const m = makeAgent();
+    m.ctx.container.running = running;
+    globalThis.__harness = { submitThrows: "boom", pending };
+    await m.agent.startStudio("run-1", REQ, { caseId: "case-x", limitUsd: 1 }).catch(() => undefined);
+    await Promise.allSettled(m.bg);
+    return { outcome: (await m.s.api.get("run"))?.outcome, stops: CALLS.filter((c) => c[0] === "stop").length };
+  };
+  return { released: await run(true, []), openKept: await run(true, [{ operationId: "run-1", status: "queued" }]), notRunning: await run(false, []) };
+});
+
 const failed = rows.filter((x) => !x).length;
 console.log(`\n${rows.length - failed}/${rows.length} scenarios matched the expectation for the ${VARIANT.toUpperCase()} tree`);
 process.exit(failed ? 1 : 0);
