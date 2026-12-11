@@ -1191,6 +1191,18 @@ await test("Ownership, Contact Log item links, same-turn links with partial appr
   assert.ok(!sb.milestones.some((m) => m.id === pm1.recordId));
   assert.equal((await call("GET", app(`orgs/${orgA}/records/${pm1.recordId}`), { as: U.craB })).status, 404);
   assert.equal((await call("GET", app(`orgs/${orgA}/records/${pm1.recordId}`), { as: U.pm })).data.record.revision, 3);
+  // The v12 migration over EXISTING approved records: the backfill indexes their dates (one statement per date) and rewrites no record.
+  const raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
+  const before = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
+  const contents = raw("SELECT id, content FROM records ORDER BY id");
+  raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
+  const { OrganizationStore: Store } = await import("../src/product/organization.ts");
+  const reopened = new Store({ storage: store.ctx.storage, id: { name: orgA } }, env);
+  assert.equal(await reopened.storedSchema(), 12);
+  const after = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
+  const key = (r) => `${r.record_id}|${r.date_kind}|${r.date}`;
+  assert.deepEqual(after.map(key), before.map(key), "the backfill rebuilds the same date index from the approved records");
+  assert.deepEqual(raw("SELECT id, content FROM records ORDER BY id"), contents, "no record is rewritten");
 });
 
 await test("revocation: removing a site assignment locks the conversation for good and hides derived drafts", async () => {
