@@ -155,7 +155,7 @@ export function recordTools(d: RecordToolDeps): ToolSet {
       execute: async (x, options) => {
         if (!d.admitted(options.abortSignal)) throw new Error("note search is not admitted");
         const r = await store().agentNotes(d.tenant.userId, d.tenant.conversationId, x).catch(() => null);
-        return r?.ok ? { notes: (r as { notes: unknown[] }).notes, note: "Informal notes (author and date shown). Cite them only through a registered document; mention them as notes." } : { error: "notes are unavailable" };
+        return r?.ok ? { notes: (r as { notes: unknown[] }).notes, note: "Informal notes. Reason from each note's own text (this revision), never from generatedSummary (machine-made, not evidence); keep its uncertainty, negation and planned vs done wording. Mention them as notes." } : { error: "notes are unavailable" };
       }
     }),
     findProjectQa: tool({

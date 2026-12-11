@@ -1053,7 +1053,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const r = await this.listNotes(actor, { projectId: c.project_id, scopes: f.personal ? ["personal", "project", "site"] : ["project", "site"], siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 10 });
     if (!r.ok) return r;
     return { ok: true as const, notes: r.notes.filter((n) => n.retrieval !== "never").map((x) => ({ noteId: x.id, revision: x.revision, scope: x.scope, site: x.site?.label ?? null, title: x.title,
-      summary: x.summary, text: x.body.slice(0, 1500), truncated: x.body.length > 1500, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: new Date(x.updatedAt).toISOString().slice(0, 10) })) };
+      generatedSummary: x.summary, text: x.body.slice(0, 4000), truncated: x.body.length > 4000, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: new Date(x.updatedAt).toISOString().slice(0, 10) })) };
   }
   /** A note's current revision for a snapshot document (evidence): what, where and who may read it. */
   async noteForSnapshot(actor: string, id: string) {

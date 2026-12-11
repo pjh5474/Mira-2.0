@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useProjectOverview } from "@/features/documents/data";
+import { MarkdownText } from "@/components/markdown-text";
 import { CATEGORY_LABEL, useCollab, useQaList, useQaThread, type QaPost, type QaSummary } from "./data";
 
 type Member = { user_id: string; name: string | null; email: string; role: string };
@@ -227,7 +228,7 @@ function PostItem({ p, confirmed, onConfirm, canConfirm }: { p: QaPost; confirme
         <span>{dateTime(p.at)}</span>{confirmed ? <StatusBadge value={{ label: "확정된 답변", tone: "success" }} /> : null}
         {canConfirm && !confirmed ? <Button size="xs" variant="ghost" className="ml-auto" onClick={onConfirm}>이 답변 확정</Button> : null}
       </div>
-      <p className="whitespace-pre-wrap">{p.body}</p>
+      {p.kind === "ai_answer" || p.kind === "answer" || p.kind === "recorded_answer" ? <MarkdownText text={p.body} /> : <p className="whitespace-pre-wrap">{p.body}</p>}
       {p.evidence.length ? <p className="text-xs text-muted-foreground">근거: {p.evidence.map((e) => `${e.documentName} ${e.location}${e.available ? "" : " (열람 불가)"}`).join(" · ")}</p> : null}
     </li>
   );
