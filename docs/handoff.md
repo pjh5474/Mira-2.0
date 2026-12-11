@@ -13,9 +13,27 @@
   - Teams messages the user selects feed Contact Log.
   - MCP is optional. Nothing is implemented.
 - **cf CLI 1.1.0** is installed globally (instructions in CLAUDE.md). It is **not signed in**: the owner runs `cf auth login` (browser). Wrangler and `mode.mjs` are unchanged.
-- **Image handling inspection** (read-only, 2026-12-11): see the session report. extractDocument, Reader and RAG are text-only; no OCR; Think accepts text input only; the Writer and Judge view rendered page PNGs in the Harness.
+- **Image handling inspection** (read-only, 2026-12-11).
+  - Implemented: text only, no OCR, in `extractDocument`, the Reader and the Mira indexing filter. Think's request check admits `input_text` only. The Writer and Judge render DOCX through LibreOffice and pdftoppm and read the page images in the Harness; the Judge's layout findings come from those renders.
+  - Not verified:
+    - whether embedded images survive a Writer or Revision DOCX edit (no check compares `word/media`);
+    - whether AI Search's own converter indexes image-derived content.
+- **company-test:** `202280cb` (product-pilot, `pilot-2026-12`, Sol), at `38b7c7c`.
+  - OrganizationStore **schema 10** migrates on first access. The migration is one-way: `targetCompatibility` now refuses older code there.
+  - The first deploy attempt each time was refused on a transient Product inventory timeout; the retry succeeded.
+- **Fixed after review:**
+  - `citeText` now sees documents opened during the turn. A think-rt case covers it; company-test think-rt files 48/48.
+  - A `verified` item must cite a source other than the communication itself.
 - **Next:**
-  1. Deploy to company-test and run one synthetic call-note task: propose, approve, then `findRecords` from a second conversation.
+  1. Live check `runs/cl-live-1/`, with the synthetic SYN-101 call note and `flow.mjs`. It needs the owner's Access sign-in in the `runs/nf-live-3/drive.mjs` window. Check that:
+     - the cross-check of the earlier visit, which the note marks as not checked against the original, stays `reported`, not `verified`;
+     - the headache is flagged for safety review, with `occurredDate` 12-06;
+     - the deviation is a PI decision plus a CRC action due 12-17;
+     - the pharmacy temperature log is unresolved with no due date;
+     - the contact and recorded dates are kept apart from the occurrence dates;
+     - the site association suggestions behave sensibly;
+     - `findRecords` works from a second conversation that does not have the note connected;
+     - screenshots of the proposal card and the Communications page are taken.
   2. Then Issues and Actions on the same scope model, and the Timeline.
 
 ## Resume here (2026-12-11): Production unchanged; Contact Log slice on `develop`
