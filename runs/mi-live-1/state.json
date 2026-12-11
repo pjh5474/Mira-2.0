@@ -1,0 +1,17 @@
+{
+ "rules": {
+  "conversationId": "c-3c9309c9-74a3-45aa-ad25-54c17c199f8a"
+ },
+ "prep": {
+  "conversationId": "c-1c51cc2c-b387-4c5e-885b-045cf360b6d2"
+ },
+ "mvr": {
+  "conversationId": "c-bcb5899e-9a03-4de9-9424-eb56aceb4a2e"
+ },
+ "prep2": {
+  "conversationId": "c-f3e87d5e-3e3f-430c-ad3f-12e55545ec16"
+ },
+ "prep3": {
+  "conversationId": "c-97fa80a4-fc2a-4896-b495-a50670ff5482"
+ }
+}

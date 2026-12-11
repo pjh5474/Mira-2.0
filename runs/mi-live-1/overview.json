@@ -1,0 +1,168 @@
+{
+ "ok": true,
+ "asOf": "2026-12-11",
+ "rules": null,
+ "visits": [
+  {
+   "id": "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0",
+   "kind": "milestone",
+   "title": "Site 01 기관 개시 방문",
+   "state": "done",
+   "revision": 2,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": "site",
+   "category": "site_visit",
+   "visitType": "SIV",
+   "plannedDate": "2026-12-22",
+   "revisedPlannedDate": null,
+   "actualDate": "2026-12-22",
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false,
+   "date": "2026-12-22",
+   "phase": "after",
+   "events": [],
+   "deadlines": [],
+   "links": []
+  },
+  {
+   "id": "rec-a5470030-0b06-4f04-9fa7-7cc7d2442e0c",
+   "kind": "milestone",
+   "title": "Site 02 기관 개시 방문",
+   "state": "planned",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+     "label": "02 Gaon Medical Center"
+    }
+   ],
+   "level": "site",
+   "category": "site_visit",
+   "visitType": "SIV",
+   "plannedDate": "2027-01-06",
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false,
+   "date": "2027-01-06",
+   "phase": "upcoming",
+   "events": [],
+   "deadlines": [],
+   "links": []
+  },
+  {
+   "id": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d",
+   "kind": "milestone",
+   "title": "Site 01 1차 모니터링 방문",
+   "state": "planned",
+   "revision": 2,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": "site",
+   "category": "site_visit",
+   "visitType": "MV",
+   "plannedDate": "2027-01-12",
+   "revisedPlannedDate": "2027-01-19",
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+   "ownerName": null,
+   "ownerExternal": false,
+   "date": "2027-01-19",
+   "phase": "upcoming",
+   "events": [],
+   "deadlines": [],
+   "links": []
+  },
+  {
+   "id": "rec-22eb6828-fed7-42fe-b4b5-374a0c9966cf",
+   "kind": "milestone",
+   "title": "Site 02 1차 모니터링 방문",
+   "state": "planned",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+     "label": "02 Gaon Medical Center"
+    }
+   ],
+   "level": "site",
+   "category": "site_visit",
+   "visitType": "MV",
+   "plannedDate": "2027-02-02",
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false,
+   "date": "2027-02-02",
+   "phase": "upcoming",
+   "events": [],
+   "deadlines": [],
+   "links": []
+  },
+  {
+   "id": "rec-ab4c4a9a-089f-49fe-b201-826eeae2985f",
+   "kind": "milestone",
+   "title": "Site 01 2차 모니터링 방문",
+   "state": "planned",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": "site",
+   "category": "site_visit",
+   "visitType": "MV",
+   "plannedDate": "2027-02-16",
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false,
+   "date": "2027-02-16",
+   "phase": "upcoming",
+   "events": [],
+   "deadlines": [],
+   "links": []
+  }
+ ],
+ "truncated": false
+}

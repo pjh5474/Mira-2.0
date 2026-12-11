@@ -1,0 +1,951 @@
+{
+ "ok": true,
+ "asOf": "2026-12-11",
+ "rules": {
+  "basis": "working",
+  "reportDraftDays": 10,
+  "reportFinalDays": 15,
+  "followUpLetterDays": 15,
+  "holidays": [
+   "2037-01-01",
+   "2037-02-16",
+   "2037-02-17",
+   "2037-02-18",
+   "2037-03-02",
+   "2037-03-13",
+   "2037-05-05",
+   "2037-06-06",
+   "2037-08-15",
+   "2037-10-03",
+   "2037-10-09",
+   "2037-12-25"
+  ],
+  "source": {
+   "documentName": "HCR-SOP-003-SMG-03 v2.1 (+ KST-204 PMP v2.0 §3 holidays)",
+   "versionId": null,
+   "location": "p.5 §4.4",
+   "quote": "MVR 작성 — 방문일로부터 10 업무일 이내; MVR 검토·승인 — 15 업무일; Follow-up Letter 송부 — 15 업무일. 방문일 당일은 기산하지 않는다."
+  },
+  "note": "초안 제출·Sponsor 송부 별도 기한 미명시 (PM 확인 필요)"
+ },
+ "visit": {
+  "id": "rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0",
+  "kind": "milestone",
+  "title": "Site 01 기관 개시 방문",
+  "state": "done",
+  "revision": 2,
+  "sites": [
+   {
+    "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+    "label": "01 Hanbit University Hospital"
+   }
+  ],
+  "level": "site",
+  "category": "site_visit",
+  "visitType": "SIV",
+  "plannedDate": "2026-12-22",
+  "revisedPlannedDate": null,
+  "actualDate": "2026-12-22",
+  "due": null,
+  "dueDate": null,
+  "method": null,
+  "assignment": null,
+  "owner": null,
+  "ownerMember": null,
+  "ownerName": null,
+  "ownerExternal": false,
+  "date": "2026-12-22",
+  "phase": "after",
+  "events": [],
+  "deadlines": [
+   {
+    "step": "report_draft",
+    "due": "2027-01-05",
+    "doneOn": null,
+    "daysLeft": 17,
+    "state": "upcoming"
+   },
+   {
+    "step": "report_final",
+    "due": "2027-01-12",
+    "doneOn": null,
+    "daysLeft": 22,
+    "state": "upcoming"
+   },
+   {
+    "step": "followup_letter",
+    "due": "2027-01-12",
+    "doneOn": null,
+    "daysLeft": 22,
+    "state": "upcoming"
+   }
+  ],
+  "links": [
+   {
+    "purpose": "report",
+    "n": 1
+   }
+  ]
+ },
+ "open": [
+  {
+   "id": "rec-c33000a2-bc3b-4872-9536-183259e00a42",
+   "kind": "action",
+   "title": "Site 01 위임 기록 서명본 사본 이메일 송부",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": "2026-12-30까지",
+   "dueDate": "2026-12-30",
+   "method": null,
+   "assignment": "assigned",
+   "owner": "CRC",
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": true
+  },
+  {
+   "id": "rec-e1b461ba-8ba6-489e-99da-589287a63a23",
+   "kind": "action",
+   "title": "다음 MV 전 재동의 로그 확보",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": "proposed",
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-588f7658-e66a-46b6-97af-9ef18b244813",
+   "kind": "action",
+   "title": "S01-007 외래 방문 및 AE 기록 확인",
+   "state": "open",
+   "revision": 2,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": "12/18 방문 전까지",
+   "dueDate": null,
+   "method": null,
+   "assignment": "assigned",
+   "owner": "PI",
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-1402a7bc-520b-4163-8c50-3f3b71fd816f",
+   "kind": "action",
+   "title": "다음 MV 날짜·요일 및 사전 자료 수령 시점 재확인",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": "proposed",
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-6a04b0c4-e444-4ba9-aff7-101aeee50e53",
+   "kind": "action",
+   "title": "11월 약국 백업 수기 온도기록 사본 송부",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": "12/19까지",
+   "dueDate": null,
+   "method": null,
+   "assignment": "assigned",
+   "owner": "약사",
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-40111623-53f4-48df-bbe7-41077e0a2be1",
+   "kind": "action",
+   "title": "S01-004 Visit 5 이탈 보고서 제출본 및 제출 근거 확보",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": "proposed",
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-e0632f81-a8c3-4ca0-a1e3-e4a83e260dc0",
+   "kind": "action",
+   "title": "Site 01 약국 온도 기록계 교정 성적서 유효기간 확인",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": "proposed",
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-8148bd77-bc4b-47ee-beb6-5f2e793b85e3",
+   "kind": "action",
+   "title": "Site 01 남은 eCRF 쿼리 1건 PI 확인 및 종결 확인",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": "proposed",
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-445afd01-4dd7-4a6d-aeac-3ca6fde364ab",
+   "kind": "action",
+   "title": "Site 01 원심분리기 교정 증명서 송부 추적",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": "1월 15일까지",
+   "dueDate": null,
+   "method": null,
+   "assignment": "assigned",
+   "owner": "업체",
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-93de77e2-b4ae-4984-8fda-7e2bf0369625",
+   "kind": "action",
+   "title": "대상자 0104 SAE 후속보고 제출 후속관리",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": "1월 22일까지",
+   "dueDate": null,
+   "method": null,
+   "assignment": "assigned",
+   "owner": "박지원 CRA",
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-5e1011c6-ec3d-4450-a6de-ca954e1b25c7",
+   "kind": "issue",
+   "title": "ICF v3.0 재동의 미완료 확인",
+   "state": "open",
+   "revision": 2,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": "consent",
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-d8643783-7ea7-4cf3-a3b1-7556398e3535",
+   "kind": "issue",
+   "title": "S01-004 Visit 5 혈액검사 방문창 초과 가능성",
+   "state": "open",
+   "revision": 2,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": "deviation",
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-0103e6e5-96a8-422c-9b5a-a9d25c31cef0",
+   "kind": "issue",
+   "title": "S01-007 두통 외래 방문 및 AE 기록 확인",
+   "state": "open",
+   "revision": 2,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": "safety",
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-e2e22f4d-ed44-4563-81a4-b154dfa16cd6",
+   "kind": "issue",
+   "title": "11월 약국 온도기록 3일치 누락",
+   "state": "open",
+   "revision": 2,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": "investigational_product",
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-f2be5b59-e449-47e2-8615-386453eba48b",
+   "kind": "issue",
+   "title": "다음 MV 날짜·요일 불일치",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": "site_process",
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-ebcefb10-0b28-4529-a7e3-5ab3be7c5c96",
+   "kind": "issue",
+   "title": "Site 01 약국 온도 기록계 교정 성적서 유효기간 미확인",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": "investigational_product",
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-47c33242-f5ca-4298-8fc6-e7cce7ed021a",
+   "kind": "issue",
+   "title": "Site 01 대상자 0104 SAE 후속보고 제출 대기",
+   "state": "open",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": "safety",
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  }
+ ],
+ "contacts": [
+  {
+   "id": "rec-595ce563-0618-44fd-8c2d-1ae1029eaefc",
+   "kind": "contact_log",
+   "title": "Site 01 14:00–14:20 전화: SIV 완료 보고, MV1 변경 및 후속 조치 [ev-0005]",
+   "state": null,
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": "phone",
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-87c99d5a-7eb4-43d1-9d71-51fe58594a21",
+   "kind": "contact_log",
+   "title": "Site 01 전화(15:30–15:45): 재동의, Visit 5 이탈, 두통 및 약국 온도기록",
+   "state": null,
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": "phone",
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-d8f626b1-1050-44a0-8a1a-4beb01c8e79e",
+   "kind": "contact_log",
+   "title": "KST-204 Site 01 통화: MV1 일정, 교정 증명서, SAE 후속보고 및 eCRF 쿼리",
+   "state": null,
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": "phone",
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-d52014a4-a574-4d47-a563-679e2feaca1c",
+   "kind": "contact_log",
+   "title": "KST-204 계획서 v1.1 IRB 승인 통지서 송부",
+   "state": null,
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": "email",
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-a2db0526-90ae-498a-90b3-f35ca722a528",
+   "kind": "contact_log",
+   "title": "Site 01 전화(16:00–16:25): 재동의, 이탈 가능성, 안전성 및 방문 후속조치",
+   "state": null,
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": "phone",
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  },
+  {
+   "id": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+   "kind": "contact_log",
+   "title": "가온병원 IRB 지속심의·계약 변경·위임 로그",
+   "state": null,
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    },
+    {
+     "id": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+     "label": "02 Gaon Medical Center"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": "phone",
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  }
+ ],
+ "decisions": [
+  {
+   "id": "rec-c157151c-5723-4179-b3fb-c2a1451a0ef9",
+   "kind": "decision",
+   "title": "Site 01 다음 MV 일정 합의(날짜·요일 재확인 필요)",
+   "state": "active",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": null,
+   "category": null,
+   "visitType": null,
+   "plannedDate": null,
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false
+  }
+ ],
+ "visits": [
+  {
+   "id": "rec-6e2fcdb7-ed82-4322-9500-28f1fc1d5526",
+   "kind": "milestone",
+   "title": "Site 01 IRB 초기 승인",
+   "state": "planned",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": "site",
+   "category": "irb",
+   "visitType": null,
+   "plannedDate": "2026-12-03",
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false,
+   "date": "2026-12-03",
+   "phase": "overdue_visit",
+   "events": [],
+   "deadlines": [],
+   "links": []
+  },
+  {
+   "id": "rec-c987e848-09dd-47e2-a5da-512fa53d7f5d",
+   "kind": "milestone",
+   "title": "Site 01 1차 모니터링 방문",
+   "state": "planned",
+   "revision": 2,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": "site",
+   "category": "site_visit",
+   "visitType": "MV",
+   "plannedDate": "2027-01-12",
+   "revisedPlannedDate": "2027-01-19",
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+   "ownerName": null,
+   "ownerExternal": false,
+   "date": "2027-01-19",
+   "phase": "upcoming",
+   "events": [],
+   "deadlines": [],
+   "links": [
+    {
+     "purpose": "prepare",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "id": "rec-ab4c4a9a-089f-49fe-b201-826eeae2985f",
+   "kind": "milestone",
+   "title": "Site 01 2차 모니터링 방문",
+   "state": "planned",
+   "revision": 1,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "level": "site",
+   "category": "site_visit",
+   "visitType": "MV",
+   "plannedDate": "2027-02-16",
+   "revisedPlannedDate": null,
+   "actualDate": null,
+   "due": null,
+   "dueDate": null,
+   "method": null,
+   "assignment": null,
+   "owner": null,
+   "ownerMember": null,
+   "ownerName": null,
+   "ownerExternal": false,
+   "date": "2027-02-16",
+   "phase": "upcoming",
+   "events": [],
+   "deadlines": [],
+   "links": []
+  }
+ ],
+ "qa": [],
+ "notes": [
+  {
+   "id": "note-bef1fe83-7b97-492d-930f-b21929e52e2a",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": "site",
+   "site": {
+    "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+    "label": "01 Hanbit University Hospital"
+   },
+   "title": "약제부 IP 수불 확인 일정",
+   "titleSource": "ai",
+   "body": "한빛대학교병원 약제부는 IP 수불 확인을 오후 2시 이후에만 받아 줌. 담당 약사 휴가 12/24~12/26.",
+   "summary": "한빛대학교병원 약제부는 오후 2시 이후에 IP 수불 확인을 받음. 담당 약사 휴가 12/24~12/26.",
+   "categories": [],
+   "tags": [
+    "약제부",
+    "IP 수불",
+    "휴가",
+    "일정"
+   ],
+   "infoType": "site_practical",
+   "suggestedSites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "retrieval": "auto",
+   "pinned": false,
+   "related": [],
+   "revision": 1,
+   "userFields": [],
+   "enrichStatus": "done",
+   "mine": true,
+   "owner": null,
+   "createdAt": 1796977266274,
+   "updatedAt": 1796977266274
+  }
+ ],
+ "recordings": [
+  {
+   "versionId": "v-505b9676-9f08-45d7-8860-8b9c527157ec",
+   "name": "site01-call-20261211-synthetic.wav",
+   "size": 2494854,
+   "sha256": "98ac2eb180f549c5cef723e143e70941cae51fb223f646e6abfa0d3e99c57063",
+   "title": "Site 01 통화 녹음 2026-12-11 (합성)",
+   "titleSource": "user",
+   "contactDate": null,
+   "siteMode": "sites",
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "suggested": null,
+   "access": "site",
+   "accessSite": {
+    "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+    "label": "01 Hanbit University Hospital"
+   },
+   "status": "transcribed",
+   "error": null,
+   "analyze": false,
+   "duplicateOf": null,
+   "transcript": {
+    "versionId": "v-c4dd77f9-59e9-49fc-8d54-3d409d1f3e78",
+    "seq": 2,
+    "reviewed": true,
+    "durationSec": 77.963,
+    "speakers": 2
+   },
+   "conversationId": null,
+   "pendingProposals": null,
+   "originConversationId": null,
+   "mine": true,
+   "createdBy": null,
+   "createdAt": 1796972800895,
+   "updatedAt": 1796972800895
+  }
+ ],
+ "documents": [
+  {
+   "documentId": "d-2f288766-dda8-fbe6-e01d-ebc86f0e36e8",
+   "title": "Draft: Site01_SIV_MVR_2026-12-22_DRAFT.docx",
+   "versionId": "v-89cee092-43ad-b86c-2c0a-027ffb2b5974",
+   "seq": 1,
+   "name": "Site01_SIV_MVR_2026-12-22_DRAFT.docx",
+   "purpose": "report",
+   "review": null
+  }
+ ],
+ "conversations": [
+  {
+   "conversationId": "c-bcb5899e-9a03-4de9-9424-eb56aceb4a2e",
+   "purpose": "report",
+   "createdAt": 1796978392408
+  }
+ ]
+}
