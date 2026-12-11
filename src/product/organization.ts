@@ -14,7 +14,7 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -148,6 +148,23 @@ const MIGRATIONS: string[][] = [[
   "CREATE INDEX recordings_project ON recordings(project_id, created_at)",
   "CREATE INDEX recordings_status ON recordings(status, updated_at)",
   "INSERT OR IGNORE INTO recordings (version_id, project_id, title, title_source, site_mode, site_ids, status, transcript_version_id, created_by, created_at, updated_at) SELECT a.id, d.project_id, d.title, 'user', CASE WHEN d.scope = 'site' THEN 'sites' ELSE 'study' END, CASE WHEN d.scope = 'site' THEN json_array(d.site_id) ELSE '[]' END, CASE WHEN EXISTS (SELECT 1 FROM versions t WHERE json_extract(t.meta, '$.transcript.audio.versionId') = a.id) THEN 'transcribed' ELSE 'uploaded' END, (SELECT t.id FROM versions t WHERE json_extract(t.meta, '$.transcript.audio.versionId') = a.id ORDER BY t.seq DESC LIMIT 1), a.created_by, a.created_at, a.created_at FROM versions a JOIN documents d ON d.id = a.document_id WHERE d.scope IN ('project', 'site') AND (lower(a.name) LIKE '%.mp3' OR lower(a.name) LIKE '%.m4a' OR lower(a.name) LIKE '%.wav' OR lower(a.name) LIKE '%.ogg' OR lower(a.name) LIKE '%.webm' OR lower(a.name) LIKE '%.flac')"
+], [
+  // v14 (additive, Notes and Project Q&A). Notes: personal, project or site; saved as written, organized afterwards (title, summary,
+  // categories, tags, info type, suggested sites) without changing visibility; every text change is a revision. Q&A: threads shared by
+  // their participants until a confirmed answer is published; posts keep author, on-whose-behalf, channel and date; AI answers are
+  // snapshots with pinned evidence; participants carry what waits on whom (pending) and what they have read.
+  "CREATE TABLE notes (id TEXT PRIMARY KEY, project_id TEXT, scope TEXT NOT NULL, site_id TEXT, owner_id TEXT NOT NULL, title TEXT NOT NULL, title_source TEXT NOT NULL, body TEXT NOT NULL, summary TEXT, categories TEXT NOT NULL DEFAULT '[]', tags TEXT NOT NULL DEFAULT '[]', info_type TEXT, suggested_sites TEXT, retrieval TEXT NOT NULL DEFAULT 'auto', pinned INTEGER NOT NULL DEFAULT 0, related TEXT NOT NULL DEFAULT '[]', revision INTEGER NOT NULL DEFAULT 1, user_fields TEXT NOT NULL DEFAULT '[]', enrich_status TEXT NOT NULL DEFAULT 'pending', enrich_meta TEXT, deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+  "CREATE INDEX notes_project ON notes(project_id, updated_at)",
+  "CREATE INDEX notes_owner ON notes(owner_id, updated_at)",
+  "CREATE INDEX notes_enrich ON notes(enrich_status)",
+  "CREATE TABLE note_revisions (note_id TEXT NOT NULL, revision INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (note_id, revision))",
+  "CREATE TABLE qa_threads (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, title TEXT NOT NULL, title_source TEXT NOT NULL, question TEXT NOT NULL, status TEXT NOT NULL, visibility TEXT NOT NULL, site_id TEXT, sites TEXT NOT NULL DEFAULT '[]', category TEXT, tags TEXT NOT NULL DEFAULT '[]', origin TEXT NOT NULL, questioner TEXT, question_date TEXT, question_channel TEXT, source_conversation_id TEXT, confirmed_post_id TEXT, confirmed_by TEXT, confirmed_at INTEGER, confirmation TEXT, authority TEXT, applicability TEXT, superseded_by TEXT, published_by TEXT, published_at INTEGER, user_fields TEXT NOT NULL DEFAULT '[]', enrich_status TEXT NOT NULL DEFAULT 'pending', created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, last_seq INTEGER NOT NULL DEFAULT 0)",
+  "CREATE INDEX qa_project ON qa_threads(project_id, updated_at)",
+  "CREATE INDEX qa_enrich ON qa_threads(enrich_status)",
+  "CREATE TABLE qa_posts (id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, seq INTEGER NOT NULL, kind TEXT NOT NULL, author_id TEXT NOT NULL, on_behalf TEXT, channel TEXT, said_date TEXT, body TEXT NOT NULL, evidence TEXT NOT NULL DEFAULT '[]', source_conversation_id TEXT, source_run_id TEXT, client_id TEXT, created_at INTEGER NOT NULL, UNIQUE (thread_id, seq))",
+  "CREATE UNIQUE INDEX qa_posts_client ON qa_posts(client_id) WHERE client_id IS NOT NULL",
+  "CREATE TABLE qa_participants (thread_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL, pending INTEGER NOT NULL DEFAULT 0, last_read_seq INTEGER NOT NULL DEFAULT 0, added_by TEXT NOT NULL, added_at INTEGER NOT NULL, PRIMARY KEY (thread_id, user_id))",
+  "CREATE INDEX qa_participants_user ON qa_participants(user_id, pending)"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -181,6 +198,10 @@ export type OwnerChoice = { member: string | null; external: boolean };
 export const seoulDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 /** A record's copy of a cited evidence record; `record` when it was borrowed from an approved record (rec-<id>:ev-NNNN). */
 type StoredEvidence = RecordEvidence & { record?: string };
+/** A shared AI answer's evidence: the exact registered version and location the conversation cited (never the private conversation). */
+export type QaPin = { versionId: string; sha256: string; documentName: string; location: string; reference: string };
+export type EnrichResult = { kind: "note" | "qa"; id: string; revision: number; ok: boolean; title?: string | null; summary?: string | null; categories?: string[]; tags?: string[];
+  infoType?: string | null; sites?: string[]; meta?: unknown };
 type RecordSource = { versionId: string; recordId?: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
 
 export class OrganizationStore extends DurableObject<Env> {
@@ -567,7 +588,9 @@ export class OrganizationStore extends DurableObject<Env> {
     }
     const rank = { overdue: 0, soon: 1, later: 2, undated: 3 } as Record<string, number>;
     mine.sort((a, b) => rank[String(a.when)]! - rank[String(b.when)]! || String(a.date ?? "").localeCompare(String(b.date ?? "")));
-    return { ok: true as const, asOf, mine, unlinked, proposals, truncated };
+    // Q&A waiting on me or with new messages, across my projects (the thread's own state; no Action is created for it).
+    const qa = await this.listQa(actor, null, { view: "inbox", limit: 50 });
+    return { ok: true as const, asOf, mine, unlinked, proposals, truncated, questions: qa.ok ? qa.threads : [] };
   }
 
   async projectOverview(actor: string, projectId: string) {
@@ -902,13 +925,441 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!org) return;
     // A transcription left running past 20 minutes (a lost invocation) is failed so it can be retried; its booked cost stays.
     this.#sql("UPDATE recordings SET status = 'failed', error = 'processing was interrupted; retry', updated_at = ? WHERE status = 'transcribing' AND updated_at < ?", Date.now(), Date.now() - 20 * 60_000);
+    // Organizational enrichment of notes and Q&A (lightweight models; never blocks or changes access). Failures leave neutral metadata.
+    const pending = await this.pendingEnrichment();
+    if (pending.length) {
+      const { enrich } = await import("./enrich");
+      const results = await Promise.all(pending.map((item) => enrich(this.env, item).catch((e) => ({ kind: item.kind, id: item.id, revision: item.revision, ok: false, meta: { error: String((e as Error).message).slice(0, 160) } }))));
+      for (const r of results) await this.applyEnrichment(r as EnrichResult);
+    }
     for (let i = 0; i < 5; i++) {
       const next = this.#one<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'queued' ORDER BY updated_at LIMIT 1");
-      if (!next) return;
+      if (!next) { if ((await this.pendingEnrichment(1)).length) await this.ctx.storage.setAlarm(Date.now() + 1000); return; }
       try { await processRecording(this.env, this as never, String(org.id), next.version_id); }
       catch (e) { await this.failRecording(next.version_id, `processing failed: ${String((e as Error).message)}`); }
     }
     await this.ctx.storage.setAlarm(Date.now() + 1000);
+  }
+
+  // ---- Notes and Project Q&A (owner direction 2026-12-11; research: docs/research/mira-human-in-the-loop-collaboration-research.md) ------
+  // Both live here with the rest of the project's authorization. Organizational metadata (titles, summaries, categories, tags, info type,
+  // suggested sites) is applied automatically by the enrichment step and stays editable; a field the user edited is never overwritten.
+  // Visibility is chosen by the user and never changed by enrichment. Q&A threads are shared by their participants only until a confirmed
+  // answer is explicitly published to the project or one site; shared AI answers are snapshots with version-pinned evidence, never the
+  // private conversation, and every reader of a snapshot must be able to read every pinned source.
+
+  #noteReadable(actor: string, n: Row) {
+    if (n.deleted) return false;
+    if (n.scope === "personal") return n.owner_id === actor;
+    const project = this.#project(String(n.project_id)), m = project ? this.#member(String(n.project_id), actor) : null;
+    return !!project && scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, actor, n.scope === "site" ? { kind: "site", siteId: String(n.site_id) } : { kind: "project" }, false);
+  }
+  #noteView(actor: string, n: Row) {
+    const owner = this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(n.owner_id))?.name ?? null;
+    return { id: String(n.id), projectId: (n.project_id as string | null) ?? null, scope: String(n.scope), site: n.site_id ? { id: String(n.site_id), label: this.#siteLabel(String(n.site_id)) } : null,
+      title: String(n.title), titleSource: String(n.title_source), body: String(n.body), summary: (n.summary as string | null) ?? null,
+      categories: JSON.parse(String(n.categories)) as string[], tags: JSON.parse(String(n.tags)) as string[], infoType: (n.info_type as string | null) ?? null,
+      suggestedSites: (JSON.parse(String(n.suggested_sites ?? "[]")) as string[]).map((id) => ({ id, label: this.#siteLabel(id) })), retrieval: String(n.retrieval), pinned: !!n.pinned,
+      related: JSON.parse(String(n.related)) as string[], revision: Number(n.revision), userFields: JSON.parse(String(n.user_fields)) as string[], enrichStatus: String(n.enrich_status),
+      mine: n.owner_id === actor, owner, createdAt: Number(n.created_at), updatedAt: Number(n.updated_at) };
+  }
+  /** A note is saved at once (title from the user or the first line); enrichment follows in the background and never blocks it. */
+  async createNote(actor: string, x: { projectId?: string | null; scope: "personal" | "project" | "site"; siteId?: string | null; title?: string | null; body: string; pinned?: boolean; related?: string[] }) {
+    if (!this.#orgRole(actor)) return DENIED;
+    const body = x.body.trim();
+    if (!body || body.length > 20000) return fail(400, "a note needs text (at most 20,000 characters)");
+    if (x.projectId) {
+      const a = this.#requireProject(actor, x.projectId, x.scope === "personal" ? "doc.read" : "assistant.use");
+      if (!a) return NOT_FOUND;
+      if (a === "denied") return DENIED;
+      if (x.siteId && !this.#one("SELECT 1 FROM sites WHERE id = ? AND project_id = ?", x.siteId, x.projectId)) return fail(400, "unknown site");
+      if (x.scope === "site" && (!x.siteId || !scopeReadable(a.member, { restrictBySite: !!a.project.restrict_by_site }, actor, { kind: "site", siteId: x.siteId }, false))) return DENIED;
+    } else if (x.scope !== "personal") return fail(400, "a project or site note needs its project");
+    const id = `note-${crypto.randomUUID()}`, now = Date.now();
+    const userTitle = (x.title ?? "").trim().slice(0, 120);
+    const title = userTitle || body.split("\n").find((l) => l.trim())!.trim().slice(0, 60);
+    this.ctx.storage.transactionSync(() => {
+      this.#sql(`INSERT INTO notes (id, project_id, scope, site_id, owner_id, title, title_source, body, pinned, related, user_fields, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, x.projectId ?? null, x.scope, x.scope === "project" ? null : (x.siteId ?? null), actor, title,
+        userTitle ? "user" : "auto", body, x.pinned ? 1 : 0, JSON.stringify((x.related ?? []).slice(0, 20)), JSON.stringify(userTitle ? ["title"] : []), now, now);
+      this.#sql("INSERT INTO note_revisions (note_id, revision, title, body, by, at) VALUES (?, 1, ?, ?, ?, ?)", id, title, body, actor, now);
+    });
+    await this.ctx.storage.setAlarm(Date.now());
+    return { ok: true as const, note: this.#noteView(actor, this.#one("SELECT * FROM notes WHERE id = ?", id)!) };
+  }
+  /** Edits: text changes make a new revision (earlier revisions stay; evidence cites a snapshot); edited metadata becomes the user's. */
+  async updateNote(actor: string, id: string, x: { title?: string; body?: string; categories?: string[]; tags?: string[]; infoType?: string | null; pinned?: boolean; retrieval?: "auto" | "never"; deleted?: boolean }) {
+    const n = this.#one("SELECT * FROM notes WHERE id = ?", id);
+    if (!n || !this.#noteReadable(actor, n)) return NOT_FOUND;
+    const own = n.owner_id === actor;
+    if (!own && (x.deleted !== undefined || x.retrieval !== undefined)) return fail(403, "only the note's author can delete it or change how Mira uses it");
+    if (!own && n.project_id && !projectAllows(this.#member(String(n.project_id), actor)?.role, "assistant.use")) return DENIED;
+    const fields = new Set(JSON.parse(String(n.user_fields)) as string[]);
+    const body = x.body?.trim(), title = x.title?.trim().slice(0, 120);
+    if (body === "" || title === "") return fail(400, "a note needs a title and text");
+    for (const [k, v] of [["title", title], ["categories", x.categories], ["tags", x.tags], ["infoType", x.infoType]] as const) if (v !== undefined) fields.add(k);
+    const textChanged = (body !== undefined && body !== n.body) || (title !== undefined && title !== n.title);
+    const bodyChanged = body !== undefined && body !== n.body;
+    const now = Date.now(), revision = Number(n.revision) + (textChanged ? 1 : 0);
+    this.ctx.storage.transactionSync(() => {
+      this.#sql(`UPDATE notes SET title = COALESCE(?, title), title_source = CASE WHEN ? IS NULL THEN title_source ELSE 'user' END, body = COALESCE(?, body), categories = COALESCE(?, categories),
+        tags = COALESCE(?, tags), info_type = CASE WHEN ? THEN ? ELSE info_type END, pinned = COALESCE(?, pinned), retrieval = COALESCE(?, retrieval), deleted = COALESCE(?, deleted),
+        user_fields = ?, revision = ?, enrich_status = CASE WHEN ? THEN 'pending' ELSE enrich_status END, updated_at = ? WHERE id = ?`,
+        title ?? null, title ?? null, body ?? null, x.categories ? JSON.stringify(x.categories.slice(0, 6)) : null, x.tags ? JSON.stringify(x.tags.map((t) => t.slice(0, 30)).slice(0, 10)) : null,
+        x.infoType !== undefined ? 1 : 0, x.infoType ?? null, x.pinned === undefined ? null : x.pinned ? 1 : 0, x.retrieval ?? null, x.deleted === undefined ? null : x.deleted ? 1 : 0,
+        JSON.stringify([...fields]), revision, bodyChanged ? 1 : 0, now, id);
+      if (textChanged) this.#sql("INSERT INTO note_revisions (note_id, revision, title, body, by, at) VALUES (?, ?, ?, ?, ?, ?)", id, revision, title ?? String(n.title), body ?? String(n.body), actor, now);
+    });
+    if (bodyChanged) await this.ctx.storage.setAlarm(Date.now());
+    return { ok: true as const, note: this.#noteView(actor, this.#one("SELECT * FROM notes WHERE id = ?", id)!) };
+  }
+  /** Notes the reader may open: their personal notes, and project and site notes of their projects (site restriction applies). */
+  async listNotes(actor: string, f: { projectId?: string | null; scopes?: string[]; siteIds?: string[]; category?: string; query?: string; mine?: boolean; cursor?: { at: number; id: string } | null; limit?: number }) {
+    if (!this.#orgRole(actor)) return DENIED;
+    if (f.projectId && !this.#member(f.projectId, actor)) return NOT_FOUND;
+    const limit = Math.max(1, Math.min(f.limit ?? 30, 100));
+    const where = ["n.deleted = 0", "((n.scope = 'personal' AND n.owner_id = ?) OR (n.scope <> 'personal' AND n.project_id IN (SELECT project_id FROM project_members WHERE user_id = ?)))"], args: SqlStorageValue[] = [actor, actor];
+    if (f.projectId) { where.push("n.project_id = ?"); args.push(f.projectId); }
+    if (f.scopes?.length) { where.push(`n.scope IN (${f.scopes.map(() => "?").join(",")})`); args.push(...f.scopes); }
+    if (f.mine) { where.push("n.owner_id = ?"); args.push(actor); }
+    if (f.siteIds?.length) { const q = f.siteIds.map(() => "?").join(","); where.push(`(n.site_id IN (${q}) OR EXISTS (SELECT 1 FROM json_each(COALESCE(n.suggested_sites, '[]')) j WHERE j.value IN (${q})))`); args.push(...f.siteIds, ...f.siteIds); }
+    if (f.category) { where.push("EXISTS (SELECT 1 FROM json_each(n.categories) j WHERE j.value = ?)"); args.push(f.category); }
+    for (const t of (f.query ?? "").toLowerCase().split(/\s+/).filter((w) => w.length > 1).slice(0, 6)) { where.push("instr(lower(n.title || ' ' || n.body || ' ' || n.tags || ' ' || COALESCE(n.summary, '')), ?) > 0"); args.push(t); }
+    const out: ReturnType<OrganizationStore["noteViewPublic"]>[] = [];
+    let cursor = f.cursor ?? null, more = false;
+    for (let round = 0; round < 10 && out.length < limit; round++) {
+      const w = [...where], a = [...args];
+      if (cursor) { w.push("(n.pinned * 10000000000000 + n.updated_at, n.id) < (?, ?)"); a.push(cursor.at, cursor.id); }
+      const rows = this.#sql(`SELECT n.* FROM notes n WHERE ${w.join(" AND ")} ORDER BY n.pinned * 10000000000000 + n.updated_at DESC, n.id DESC LIMIT ?`, ...a, limit + 1);
+      more = rows.length > limit;
+      for (const n of rows.slice(0, limit)) {
+        cursor = { at: Number(n.pinned) * 1e13 + Number(n.updated_at), id: String(n.id) };
+        if (this.#noteReadable(actor, n)) out.push(this.#noteView(actor, n));
+        if (out.length >= limit) break;
+      }
+      if (!more) break;
+    }
+    return { ok: true as const, notes: out, next: more || out.length >= limit ? cursor : null };
+  }
+  noteViewPublic(actor: string, n: Row) { return this.#noteView(actor, n); }
+  #siteIdsByName(projectId: string, names: string[]) {
+    return names.flatMap((s) => this.#sql<{ id: string }>("SELECT id FROM sites WHERE project_id = ? AND (site_number = ? OR instr(lower(institution_name), lower(?)) > 0 OR instr(lower(?), site_number) > 0)",
+      projectId, s, s, s).map((x) => x.id));
+  }
+  /** Think's on-demand note retrieval: informal reference. Personal notes only when the user asked about their own notes; 'never' excluded. */
+  async agentNotes(actor: string, conversationId: string, f: { query?: string; sites?: string[]; personal?: boolean }) {
+    const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);
+    if (!c || c.user_id !== actor) return NOT_FOUND;
+    const r = await this.listNotes(actor, { projectId: c.project_id, scopes: f.personal ? ["personal", "project", "site"] : ["project", "site"], siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 10 });
+    if (!r.ok) return r;
+    return { ok: true as const, notes: r.notes.filter((n) => n.retrieval !== "never").map((x) => ({ noteId: x.id, revision: x.revision, scope: x.scope, site: x.site?.label ?? null, title: x.title,
+      summary: x.summary, text: x.body.slice(0, 1500), truncated: x.body.length > 1500, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: new Date(x.updatedAt).toISOString().slice(0, 10) })) };
+  }
+  /** A note's current revision for a snapshot document (evidence): what, where and who may read it. */
+  async noteForSnapshot(actor: string, id: string) {
+    const n = this.#one("SELECT * FROM notes WHERE id = ?", id);
+    if (!n || !this.#noteReadable(actor, n) || !n.project_id) return NOT_FOUND;
+    return { ok: true as const, projectId: String(n.project_id), scope: String(n.scope), siteId: (n.site_id as string | null) ?? null, title: String(n.title), body: String(n.body), revision: Number(n.revision) };
+  }
+  /** The note snapshot document: the note's revision as a registered text version with the note's own visibility (personal stays personal). */
+  async registerNoteSnapshot(actor: string, noteId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }) {
+    const n = await this.noteForSnapshot(actor, noteId);
+    if (!n.ok) return n;
+    const org = await this.info();
+    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
+    const scope = n.scope === "personal" ? "user" : n.scope, now = Date.now();
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, ?, 'project', 'source', ?, 0, ?, ?)",
+        documentId, n.projectId, scope, scope === "site" ? n.siteId : null, scope === "user" ? actor : null, `노트: ${n.title}`.slice(0, 200), actor, now);
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)",
+        versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now, JSON.stringify({ note: { id: noteId, revision: n.revision } }));
+    });
+    this.#audit(actor, "note.snapshot", n.projectId, documentId, { noteId, revision: n.revision, versionId });
+    return { ok: true as const, projectId: n.projectId, versionId, title: n.title };
+  }
+
+  #qaParticipant(threadId: string, userId: string) { return this.#one<{ role: string; pending: number; last_read_seq: number }>("SELECT role, pending, last_read_seq FROM qa_participants WHERE thread_id = ? AND user_id = ?", threadId, userId); }
+  #qaReadable(actor: string, t: Row) {
+    const project = this.#project(String(t.project_id)), m = project ? this.#member(String(t.project_id), actor) : null;
+    if (!project || !m || !projectAllows(m.role, "doc.read")) return false;
+    if (this.#qaParticipant(String(t.id), actor)) return true;
+    return (t.visibility === "project" || t.visibility === "site") && scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, actor, t.visibility === "site" ? { kind: "site", siteId: String(t.site_id) } : { kind: "project" }, false);
+  }
+  /** Who among `users` cannot read every pinned source (a snapshot never carries a source to someone who could not open it). */
+  #pinProblem(users: string[], pins: { versionId: string; documentName?: string }[]) {
+    for (const u of users) for (const p of pins) if (!this.#canRead(u, p.versionId)) {
+      const name = this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", u)?.name ?? "a recipient";
+      return `${name} cannot open the cited source "${p.documentName ?? p.versionId}": choose another reviewer or share without that evidence`;
+    }
+    return null;
+  }
+  #qaPins(threadId: string) {
+    return this.#sql<{ evidence: string }>("SELECT evidence FROM qa_posts WHERE thread_id = ?", threadId).flatMap((p) => JSON.parse(p.evidence) as { versionId: string; documentName?: string }[]);
+  }
+  #qaMembersOk(projectId: string, users: string[]) {
+    for (const u of users) if (!this.#member(projectId, u)) return fail(400, "every recipient must be a member of the project");
+    return null;
+  }
+  #qaInsertPost(threadId: string, p: { kind: string; author: string; body: string; onBehalf?: string | null; channel?: string | null; saidDate?: string | null; evidence?: unknown[];
+    sourceConversationId?: string | null; sourceRunId?: string | null; clientId?: string | null }) {
+    const seq = Number(this.#one<{ s: number }>("SELECT last_seq + 1 AS s FROM qa_threads WHERE id = ?", threadId)!.s), now = Date.now(), id = `qp-${crypto.randomUUID()}`;
+    this.#sql(`INSERT INTO qa_posts (id, thread_id, seq, kind, author_id, on_behalf, channel, said_date, body, evidence, source_conversation_id, source_run_id, client_id, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, threadId, seq, p.kind, p.author, p.onBehalf ?? null, p.channel ?? null, p.saidDate ?? null, p.body.slice(0, 20000),
+      JSON.stringify(p.evidence ?? []), p.sourceConversationId ?? null, p.sourceRunId ?? null, p.clientId ?? null, now);
+    this.#sql("UPDATE qa_threads SET last_seq = ?, updated_at = ? WHERE id = ?", seq, now, threadId);
+    this.#sql("UPDATE qa_participants SET last_read_seq = ? WHERE thread_id = ? AND user_id = ?", seq, threadId, p.author);
+    return { id, seq };
+  }
+  #qaAdd(threadId: string, users: string[], role: string, by: string, pending: boolean) {
+    for (const u of users) this.#sql(`INSERT INTO qa_participants (thread_id, user_id, role, pending, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(thread_id, user_id) DO UPDATE SET pending = MAX(pending, excluded.pending)`, threadId, u, role, pending ? 1 : 0, by, Date.now());
+  }
+  /**
+   * A new Q&A thread. `direct`: a question to members (no model call). `manual`: a question and answer that happened elsewhere, recorded by
+   * the CRA (the answer is a record of what someone said, not their confirmation; a member respondent may be asked to confirm). `review`: a
+   * selected Mira answer snapshot (built by the Worker from the conversation turn) sent to reviewers. Only participants can read it.
+   */
+  async createQa(actor: string, projectId: string, x: { origin: "direct" | "manual" | "review"; question: string; title?: string | null; recipients?: string[]; siteIds?: string[];
+    questioner?: string | null; questionDate?: string | null; channel?: string | null; answer?: { body: string; onBehalf?: string | null; saidDate?: string | null; channel?: string | null } | null;
+    confirmer?: string | null; ai?: { body: string; evidence: QaPin[]; conversationId: string; runId: string; instructions?: string | null } | null; clientId?: string | null }) {
+    const a = this.#requireProject(actor, projectId, "doc.read");
+    if (!a) return NOT_FOUND;
+    if (a === "denied") return DENIED;
+    const question = x.question.trim();
+    if (!question) return fail(400, "a question is required");
+    const recipients = [...new Set((x.recipients ?? []).filter((u) => u !== actor))];
+    const bad = this.#qaMembersOk(projectId, [...recipients, ...(x.confirmer ? [x.confirmer] : [])]);
+    if (bad) return bad;
+    if (x.origin === "direct" && !recipients.length) return fail(400, "choose who should answer (or ask Mira in a conversation)");
+    if (x.ai) { const p = this.#pinProblem([actor, ...recipients], x.ai.evidence); if (p) return fail(409, p); }
+    const known = new Set(this.#sql<{ id: string }>("SELECT id FROM sites WHERE project_id = ?", projectId).map((s) => s.id));
+    if ((x.siteIds ?? []).some((s) => !known.has(s))) return fail(400, "unknown site");
+    if (x.clientId) { const dup = this.#one<{ thread_id: string }>("SELECT thread_id FROM qa_posts WHERE client_id = ?", x.clientId); if (dup) return { ok: true as const, threadId: dup.thread_id, duplicate: true }; }
+    const id = `qa-${crypto.randomUUID()}`, now = Date.now(), userTitle = (x.title ?? "").trim().slice(0, 120);
+    this.ctx.storage.transactionSync(() => {
+      this.#sql(`INSERT INTO qa_threads (id, project_id, title, title_source, question, status, visibility, sites, origin, questioner, question_date, question_channel, source_conversation_id, user_fields, created_by, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'participants', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, projectId, userTitle || question.split("\n")[0]!.slice(0, 60), userTitle ? "user" : "auto", question,
+        x.answer || x.ai ? "answered" : "open", JSON.stringify(x.siteIds ?? []), x.origin, x.questioner ?? null, x.questionDate ?? null, x.channel ?? null, x.ai?.conversationId ?? null,
+        JSON.stringify([...(userTitle ? ["title"] : []), ...(x.siteIds?.length ? ["sites"] : [])]), actor, now, now);
+      this.#qaAdd(id, [actor], "asker", actor, false);
+      this.#qaInsertPost(id, { kind: "question", author: actor, body: question, onBehalf: x.questioner ?? null, channel: x.channel ?? null, saidDate: x.questionDate ?? null, clientId: x.clientId ?? null });
+      if (x.answer) this.#qaInsertPost(id, { kind: "recorded_answer", author: actor, body: x.answer.body, onBehalf: x.answer.onBehalf ?? null, saidDate: x.answer.saidDate ?? null, channel: x.answer.channel ?? null });
+      if (x.ai) {
+        this.#qaInsertPost(id, { kind: "ai_answer", author: actor, body: x.ai.body, evidence: x.ai.evidence, sourceConversationId: x.ai.conversationId, sourceRunId: x.ai.runId });
+        this.#qaInsertPost(id, { kind: "review_request", author: actor, body: x.ai.instructions?.trim() || "Mira의 답변을 검토해 주세요." });
+      }
+      this.#qaAdd(id, recipients, x.ai ? "reviewer" : "recipient", actor, true);
+      if (x.confirmer) this.#qaAdd(id, [x.confirmer], "confirmer", actor, true);
+    });
+    this.#audit(actor, "qa.create", projectId, id, { origin: x.origin, recipients, confirmer: x.confirmer ?? null, pins: x.ai?.evidence.length ?? 0 });
+    await this.ctx.storage.setAlarm(Date.now());
+    return { ok: true as const, threadId: id };
+  }
+  /** A message in a thread. Answers move an open thread to answered; a clarification waits on the asker; a review request adds reviewers. */
+  async postQa(actor: string, threadId: string, x: { kind: "answer" | "recorded_answer" | "comment" | "clarification" | "review_request" | "ai_answer"; body: string; onBehalf?: string | null;
+    channel?: string | null; saidDate?: string | null; recipients?: string[]; clientId?: string | null; ai?: { evidence: QaPin[]; conversationId: string; runId: string } | null }) {
+    const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId);
+    if (!t || !this.#qaReadable(actor, t)) return NOT_FOUND;
+    if (!x.body.trim()) return fail(400, "write something");
+    if (x.clientId && this.#one("SELECT 1 FROM qa_posts WHERE client_id = ?", x.clientId)) return { ok: true as const, duplicate: true };
+    const recipients = [...new Set((x.recipients ?? []).filter((u) => u !== actor))];
+    const bad = this.#qaMembersOk(String(t.project_id), recipients);
+    if (bad) return bad;
+    const readers = [...new Set([...this.#sql<{ user_id: string }>("SELECT user_id FROM qa_participants WHERE thread_id = ?", threadId).map((p) => p.user_id), actor, ...recipients])];
+    const p = this.#pinProblem(readers, [...this.#qaPins(threadId), ...(x.ai?.evidence ?? [])]);
+    if (p) return fail(409, p);
+    if (t.visibility !== "participants" && x.ai) return fail(409, "a published Q&A takes no new Mira analysis: start a new thread");
+    const post = this.ctx.storage.transactionSync(() => {
+      this.#qaAdd(threadId, [actor], "participant", actor, false);
+      const r = this.#qaInsertPost(threadId, { kind: x.kind, author: actor, body: x.body.trim(), onBehalf: x.onBehalf ?? null, channel: x.channel ?? null, saidDate: x.saidDate ?? null, clientId: x.clientId ?? null,
+        evidence: x.ai?.evidence, sourceConversationId: x.ai?.conversationId ?? null, sourceRunId: x.ai?.runId ?? null });
+      this.#sql("UPDATE qa_participants SET pending = 0 WHERE thread_id = ? AND user_id = ? AND role <> 'confirmer'", threadId, actor);
+      if ((x.kind === "answer" || x.kind === "recorded_answer" || x.kind === "ai_answer") && t.status === "open") this.#sql("UPDATE qa_threads SET status = 'answered' WHERE id = ?", threadId);
+      if (x.kind === "clarification") this.#sql("UPDATE qa_participants SET pending = 1 WHERE thread_id = ? AND role = 'asker'", threadId);
+      if (recipients.length) this.#qaAdd(threadId, recipients, x.kind === "review_request" ? "reviewer" : "recipient", actor, true);
+      return r;
+    });
+    return { ok: true as const, postId: post.id, seq: post.seq };
+  }
+  /**
+   * Confirmation of one answer: 'direct' when the person who gave the answer confirms it (its author, or the member asked to confirm a
+   * recorded answer), 'recorded' when someone else records it as the answer, 'reviewed' when a person accepts Mira's answer. The stated
+   * authority (PM, Medical Monitor, Sponsor...) is the confirmer's statement; a PM's answer is not by itself a medical decision.
+   */
+  async confirmQa(actor: string, threadId: string, x: { postId: string; authority?: string | null }) {
+    const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId);
+    const me = t ? this.#qaParticipant(threadId, actor) : undefined;
+    if (!t || !me || !this.#qaReadable(actor, t)) return NOT_FOUND;
+    const p = this.#one("SELECT * FROM qa_posts WHERE id = ? AND thread_id = ?", x.postId, threadId);
+    if (!p || !["answer", "recorded_answer", "ai_answer"].includes(String(p.kind))) return fail(400, "choose an answer to confirm");
+    if (t.status === "superseded") return fail(409, "this Q&A was superseded");
+    const confirmation = p.kind === "ai_answer" ? "reviewed" : (p.kind === "answer" && p.author_id === actor) || (p.kind === "recorded_answer" && me.role === "confirmer") ? "direct" : "recorded";
+    const now = Date.now(), authority = (x.authority ?? "").trim().slice(0, 80) || null;
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("UPDATE qa_threads SET status = CASE WHEN status = 'published' THEN status ELSE 'confirmed' END, confirmed_post_id = ?, confirmed_by = ?, confirmed_at = ?, confirmation = ?, authority = ?, updated_at = ? WHERE id = ?",
+        x.postId, actor, now, confirmation, authority, now, threadId);
+      this.#qaInsertPost(threadId, { kind: "confirmation", author: actor, body: `답변 확정 (${confirmation === "direct" ? "답변자 본인 확인" : confirmation === "reviewed" ? "Mira 답변 검토·채택" : "기록자 확인"}${authority ? ` · ${authority}` : ""})` });
+      this.#sql("UPDATE qa_participants SET pending = 0 WHERE thread_id = ? AND user_id = ?", threadId, actor);
+    });
+    this.#audit(actor, "qa.confirm", String(t.project_id), threadId, { postId: x.postId, confirmation, authority });
+    return { ok: true as const, confirmation };
+  }
+  /** Explicit publication of a confirmed answer as project knowledge, at a scope the pinned evidence allows. Never automatic. */
+  async publishQa(actor: string, threadId: string, x: { scope: "project" | "site"; siteId?: string | null; applicability?: string | null }) {
+    const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId);
+    if (!t || !this.#qaReadable(actor, t)) return NOT_FOUND;
+    if (!projectAllows(this.#member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
+    if (!t.confirmed_post_id) return fail(409, "confirm an answer before publishing");
+    if (x.scope === "site" && !this.#one("SELECT 1 FROM sites WHERE id = ? AND project_id = ?", x.siteId ?? "", String(t.project_id))) return fail(400, "unknown site");
+    const pins = this.#qaPins(threadId);
+    if (pins.some((p) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", p.versionId)?.blinded)) return fail(409, "answers resting on blinded sources stay with their participants");
+    const constraint = this.#accessConstraint([...new Set(pins.map((p) => p.versionId))].map((versionId) => ({ versionId, name: "", visibility: "project" as const, siteId: null, site: null, blinded: false, taskUpload: false })));
+    if (!constraint) return fail(400, "the cited sources span several sites: publish separate site answers");
+    if (constraint.kind === "site" && (x.scope !== "site" || x.siteId !== constraint.siteId)) return fail(400, "the cited sources are site-restricted: publish to that site");
+    const now = Date.now();
+    this.#sql("UPDATE qa_threads SET status = 'published', visibility = ?, site_id = ?, applicability = ?, published_by = ?, published_at = ?, updated_at = ? WHERE id = ?",
+      x.scope, x.scope === "site" ? x.siteId! : null, (x.applicability ?? "").trim().slice(0, 300) || null, actor, now, now, threadId);
+    this.#audit(actor, "qa.publish", String(t.project_id), threadId, { scope: x.scope, siteId: x.siteId ?? null });
+    return { ok: true as const };
+  }
+  /** A newer answer replaces this one (kept, marked superseded, linked); never deleted. */
+  async supersedeQa(actor: string, threadId: string, by: string) {
+    const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId), n = this.#one("SELECT * FROM qa_threads WHERE id = ?", by);
+    if (!t || !n || t.project_id !== n.project_id || threadId === by || !this.#qaReadable(actor, t) || !this.#qaReadable(actor, n)) return NOT_FOUND;
+    if (!projectAllows(this.#member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
+    this.#sql("UPDATE qa_threads SET status = 'superseded', superseded_by = ?, updated_at = ? WHERE id = ?", by, Date.now(), threadId);
+    this.#audit(actor, "qa.supersede", String(t.project_id), threadId, { by });
+    return { ok: true as const };
+  }
+  async updateQaMeta(actor: string, threadId: string, x: { title?: string; category?: string | null; tags?: string[]; siteIds?: string[] }) {
+    const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId);
+    if (!t || !this.#qaReadable(actor, t) || !this.#qaParticipant(threadId, actor)) return NOT_FOUND;
+    const fields = new Set(JSON.parse(String(t.user_fields)) as string[]);
+    if (x.title !== undefined) fields.add("title");
+    if (x.category !== undefined) fields.add("category");
+    if (x.tags) fields.add("tags");
+    if (x.siteIds) fields.add("sites");
+    const known = new Set(this.#sql<{ id: string }>("SELECT id FROM sites WHERE project_id = ?", String(t.project_id)).map((s) => s.id));
+    if (x.siteIds?.some((s) => !known.has(s))) return fail(400, "unknown site");
+    const title = x.title?.trim().slice(0, 120) || null;
+    this.#sql(`UPDATE qa_threads SET title = COALESCE(?, title), title_source = CASE WHEN ? IS NULL THEN title_source ELSE 'user' END, category = CASE WHEN ? THEN ? ELSE category END,
+      tags = COALESCE(?, tags), sites = COALESCE(?, sites), user_fields = ?, updated_at = ? WHERE id = ?`, title, title,
+      x.category !== undefined ? 1 : 0, x.category ?? null, x.tags ? JSON.stringify(x.tags.slice(0, 10)) : null, x.siteIds ? JSON.stringify(x.siteIds) : null, JSON.stringify([...fields]), Date.now(), threadId);
+    return { ok: true as const };
+  }
+  #qaSummary(actor: string, t: Row) {
+    const me = this.#qaParticipant(String(t.id), actor);
+    const name = (u: unknown) => (u ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null : null);
+    return { id: String(t.id), projectId: String(t.project_id), title: String(t.title), titleSource: String(t.title_source), question: String(t.question).slice(0, 400), status: String(t.status),
+      visibility: String(t.visibility), site: t.site_id ? { id: String(t.site_id), label: this.#siteLabel(String(t.site_id)) } : null,
+      sites: (JSON.parse(String(t.sites)) as string[]).map((id) => ({ id, label: this.#siteLabel(id) })), category: (t.category as string | null) ?? null, tags: JSON.parse(String(t.tags)) as string[],
+      origin: String(t.origin), confirmation: (t.confirmation as string | null) ?? null, authority: (t.authority as string | null) ?? null, applicability: (t.applicability as string | null) ?? null,
+      supersededBy: (t.superseded_by as string | null) ?? null, createdBy: name(t.created_by), createdAt: Number(t.created_at), updatedAt: Number(t.updated_at),
+      me: me ? { role: me.role, pending: !!me.pending, unread: Number(t.last_seq) - Number(me.last_read_seq) } : null };
+  }
+  /** One thread with its messages; opening it marks it read. Pinned evidence is shown as available only to readers who can open it now. */
+  async getQa(actor: string, threadId: string) {
+    const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId);
+    if (!t || !this.#qaReadable(actor, t)) return NOT_FOUND;
+    const name = (u: unknown) => (u ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null : null);
+    const posts = this.#sql("SELECT * FROM qa_posts WHERE thread_id = ? ORDER BY seq", threadId).map((p) => ({ id: String(p.id), seq: Number(p.seq), kind: String(p.kind), author: name(p.author_id),
+      authorId: String(p.author_id), onBehalf: (p.on_behalf as string | null) ?? null, channel: (p.channel as string | null) ?? null, saidDate: (p.said_date as string | null) ?? null, body: String(p.body),
+      evidence: (JSON.parse(String(p.evidence)) as QaPin[]).map((e) => ({ documentName: e.documentName, location: e.location, reference: e.reference, versionId: e.versionId, available: !!this.#canRead(actor, e.versionId) })),
+      conversationId: p.author_id === actor ? (p.source_conversation_id as string | null) ?? null : null, at: Number(p.created_at) }));
+    const participants = this.#sql<{ user_id: string; role: string; pending: number }>("SELECT user_id, role, pending FROM qa_participants WHERE thread_id = ?", threadId)
+      .map((p) => ({ userId: p.user_id, name: name(p.user_id), role: p.role, pending: !!p.pending }));
+    const summary = this.#qaSummary(actor, t);
+    this.#sql("UPDATE qa_participants SET last_read_seq = ? WHERE thread_id = ? AND user_id = ?", Number(t.last_seq), threadId, actor);
+    return { ok: true as const, thread: { ...summary, question: String(t.question), questioner: (t.questioner as string | null) ?? null, questionDate: (t.question_date as string | null) ?? null,
+      questionChannel: (t.question_channel as string | null) ?? null, confirmedPostId: (t.confirmed_post_id as string | null) ?? null, confirmedBy: name(t.confirmed_by), confirmedAt: (t.confirmed_at as number | null) ?? null,
+      publishedBy: name(t.published_by), publishedAt: (t.published_at as number | null) ?? null, userFields: JSON.parse(String(t.user_fields)) as string[] }, posts, participants };
+  }
+  /** Threads: inbox (waiting on me or unread), mine (I take part), published (project knowledge I may read), or all I can read. Paged, checked per row. */
+  async listQa(actor: string, projectId: string | null, f: { view?: "inbox" | "mine" | "published" | "all"; statuses?: string[]; category?: string; siteIds?: string[]; query?: string; cursor?: { at: number; id: string } | null; limit?: number }) {
+    if (!this.#orgRole(actor)) return DENIED;
+    if (projectId && !this.#member(projectId, actor)) return NOT_FOUND;
+    const limit = Math.max(1, Math.min(f.limit ?? 30, 100));
+    const where = ["t.project_id IN (SELECT project_id FROM project_members WHERE user_id = ?)"], args: SqlStorageValue[] = [actor];
+    if (projectId) { where.push("t.project_id = ?"); args.push(projectId); }
+    const part = "EXISTS (SELECT 1 FROM qa_participants q WHERE q.thread_id = t.id AND q.user_id = ?";
+    if (f.view === "inbox") { where.push(`${part} AND (q.pending = 1 OR q.last_read_seq < t.last_seq))`); args.push(actor); }
+    else if (f.view === "mine") { where.push(`${part})`); args.push(actor); }
+    else if (f.view === "published") where.push("t.status = 'published'");
+    else { where.push(`(${part}) OR t.visibility <> 'participants')`); args.push(actor); }
+    if (f.statuses?.length) { where.push(`t.status IN (${f.statuses.map(() => "?").join(",")})`); args.push(...f.statuses); }
+    if (f.category) { where.push("t.category = ?"); args.push(f.category); }
+    if (f.siteIds?.length) { const q = f.siteIds.map(() => "?").join(","); where.push(`(t.site_id IN (${q}) OR EXISTS (SELECT 1 FROM json_each(t.sites) j WHERE j.value IN (${q})))`); args.push(...f.siteIds, ...f.siteIds); }
+    for (const w of (f.query ?? "").toLowerCase().split(/\s+/).filter((x) => x.length > 1).slice(0, 6)) {
+      where.push("(instr(lower(t.title || ' ' || t.question || ' ' || t.tags), ?) > 0 OR EXISTS (SELECT 1 FROM qa_posts p WHERE p.thread_id = t.id AND instr(lower(p.body), ?) > 0))"); args.push(w, w);
+    }
+    const out: (ReturnType<OrganizationStore["qaSummaryPublic"]> & { project: { id: string; name: string | null } })[] = [];
+    let cursor = f.cursor ?? null, more = false;
+    for (let round = 0; round < 10 && out.length < limit; round++) {
+      const w = [...where], a = [...args];
+      if (cursor) { w.push("(t.updated_at, t.id) < (?, ?)"); a.push(cursor.at, cursor.id); }
+      const rows = this.#sql(`SELECT t.* FROM qa_threads t WHERE ${w.join(" AND ")} ORDER BY t.updated_at DESC, t.id DESC LIMIT ?`, ...a, limit + 1);
+      more = rows.length > limit;
+      for (const t of rows.slice(0, limit)) {
+        cursor = { at: Number(t.updated_at), id: String(t.id) };
+        if (this.#qaReadable(actor, t)) out.push({ ...this.#qaSummary(actor, t), project: { id: String(t.project_id), name: (this.#project(String(t.project_id))?.name as string | undefined) ?? null } });
+        if (out.length >= limit) break;
+      }
+      if (!more) break;
+    }
+    return { ok: true as const, threads: out, next: more || out.length >= limit ? cursor : null };
+  }
+  qaSummaryPublic(actor: string, t: Row) { return this.#qaSummary(actor, t); }
+  /** Think's Q&A retrieval: published answers the user may read (confirmed knowledge, to be checked for current applicability), newest first. */
+  async agentQa(actor: string, conversationId: string, f: { query?: string; sites?: string[] }) {
+    const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);
+    if (!c || c.user_id !== actor) return NOT_FOUND;
+    const r = await this.listQa(actor, c.project_id, { view: "published", siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 8 });
+    if (!r.ok) return r;
+    const out = [];
+    for (const s of r.threads) {
+      const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", s.id)!;
+      const answer = t.confirmed_post_id ? this.#one("SELECT * FROM qa_posts WHERE id = ?", String(t.confirmed_post_id)) : undefined;
+      const pins = answer ? (JSON.parse(String(answer.evidence)) as QaPin[]).filter((e) => this.#canRead(actor, e.versionId)) : [];
+      out.push({ qaId: s.id, title: s.title, question: String(t.question).slice(0, 1500), answer: answer ? String(answer.body).slice(0, 2000) : null,
+        answeredBy: answer ? (answer.on_behalf as string | null) ?? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(answer.author_id))?.name ?? null : null,
+        answerKind: answer ? String(answer.kind) : null, answerDate: answer ? (answer.said_date as string | null) ?? new Date(Number(answer.created_at)).toISOString().slice(0, 10) : null,
+        confirmation: s.confirmation, authority: s.authority, applicability: s.applicability, scope: s.visibility, site: s.site?.label ?? null,
+        publishedAt: t.published_at ? new Date(Number(t.published_at)).toISOString().slice(0, 10) : null, evidence: pins.map((e) => ({ documentName: e.documentName, location: e.location })) });
+    }
+    return { ok: true as const, qa: out };
+  }
+
+  /** Items waiting for enrichment (the alarm): text and the project's sites only; never access. */
+  async pendingEnrichment(limit = 8) {
+    const sites = (projectId: unknown) => (projectId ? this.#sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ? ORDER BY site_number", String(projectId)) : []);
+    const notes = this.#sql("SELECT * FROM notes WHERE enrich_status = 'pending' AND deleted = 0 ORDER BY updated_at LIMIT ?", limit)
+      .map((n) => ({ kind: "note" as const, id: String(n.id), revision: Number(n.revision), text: `${n.title_source === "user" ? `${n.title}\n` : ""}${n.body}`, userFields: JSON.parse(String(n.user_fields)) as string[], sites: sites(n.project_id) }));
+    const threads = this.#sql("SELECT * FROM qa_threads WHERE enrich_status = 'pending' ORDER BY updated_at LIMIT ?", limit)
+      .map((t) => ({ kind: "qa" as const, id: String(t.id), revision: 0, text: String(t.question), userFields: JSON.parse(String(t.user_fields)) as string[], sites: sites(t.project_id) }));
+    return [...notes, ...threads];
+  }
+  /** Applies enrichment results, skipping every field the user set and any note edited since (its revision changed). */
+  async applyEnrichment(r: EnrichResult) {
+    if (r.kind === "note") {
+      const n = this.#one("SELECT revision, user_fields FROM notes WHERE id = ?", r.id);
+      if (!n || Number(n.revision) !== r.revision) return; // edited meanwhile: its own pending enrichment follows
+      const u = new Set(JSON.parse(String(n.user_fields)) as string[]);
+      const title = !u.has("title") && !!r.title;
+      this.#sql(`UPDATE notes SET enrich_status = ?, enrich_meta = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END, summary = COALESCE(?, summary),
+        categories = CASE WHEN ? THEN ? ELSE categories END, tags = CASE WHEN ? THEN ? ELSE tags END, info_type = CASE WHEN ? THEN ? ELSE info_type END, suggested_sites = COALESCE(?, suggested_sites) WHERE id = ?`,
+        r.ok ? "done" : "failed", JSON.stringify(r.meta ?? null), title ? 1 : 0, r.title ?? null, title ? 1 : 0, r.summary ?? null,
+        !u.has("categories") && r.categories ? 1 : 0, JSON.stringify(r.categories ?? []), !u.has("tags") && r.tags ? 1 : 0, JSON.stringify(r.tags ?? []),
+        !u.has("infoType") && r.infoType !== undefined ? 1 : 0, r.infoType ?? null, r.sites ? JSON.stringify(r.sites) : null, r.id);
+    } else {
+      const t = this.#one("SELECT user_fields FROM qa_threads WHERE id = ?", r.id);
+      if (!t) return;
+      const u = new Set(JSON.parse(String(t.user_fields)) as string[]);
+      const title = !u.has("title") && !!r.title;
+      this.#sql(`UPDATE qa_threads SET enrich_status = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END,
+        category = CASE WHEN ? THEN ? ELSE category END, tags = CASE WHEN ? THEN ? ELSE tags END, sites = CASE WHEN ? THEN ? ELSE sites END WHERE id = ?`,
+        r.ok ? "done" : "failed", title ? 1 : 0, r.title ?? null, title ? 1 : 0, !u.has("category") && r.categories ? 1 : 0, r.categories?.[0] ?? null,
+        !u.has("tags") && r.tags ? 1 : 0, JSON.stringify(r.tags ?? []), !u.has("sites") && r.sites?.length ? 1 : 0, JSON.stringify(r.sites ?? []), r.id);
+    }
   }
 
   async listDocuments(actor: string, projectId: string) {

@@ -18,7 +18,7 @@ import type { RecordEvidence } from "./communication-record";
 import { environmentIndicator } from "../runtime/environment";
 import { indexVersion } from "./knowledge-search";
 import * as ws from "./workspace";
-import { correct, readTranscript, transcribe } from "./audio";
+import { correct, readTranscript, startConversation, transcribe } from "./audio";
 import { AUDIO_NAME, AUDIO_TYPES, TRANSCRIPT_NAME, transcriptLocation } from "../runtime/transcript";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
@@ -105,6 +105,55 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
 
   if (section === "workspace" && p.length === 3 && m === "GET") return out(await org.workspace(userId));
   if (section === "my-work" && p.length === 3 && m === "GET") return out(await org.myWork(userId));
+  // Notes (personal, project, site) and Project Q&A threads: organization-level lists across the member's projects, and item routes.
+  if (section === "notes") {
+    const cur = () => { const c = url.searchParams.get("cursor"); try { return c ? JSON.parse(c) as { at: number; id: string } : null; } catch { return null; } };
+    if (p.length === 3 && m === "GET") {
+      const q = url.searchParams;
+      return out(await org.listNotes(userId, { projectId: q.get("project"), scopes: q.getAll("scope"), siteIds: q.getAll("site").filter((x) => ID.site.test(x)), category: q.get("category") ?? undefined,
+        query: q.get("q") ?? undefined, mine: q.get("mine") === "true", cursor: cur(), limit: Number(q.get("limit") ?? 30) || 30 }));
+    }
+    const x = (await body<Record<string, unknown>>()) ?? {};
+    const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+    const strs = (v: unknown) => (Array.isArray(v) ? v.filter((t): t is string => typeof t === "string") : undefined);
+    if (p.length === 3 && m === "POST") {
+      const scope = x.scope === "project" || x.scope === "site" ? x.scope : "personal";
+      return out(await org.createNote(userId, { projectId: str(x.projectId) && ID.project.test(String(x.projectId)) ? String(x.projectId) : null, scope, siteId: str(x.siteId) && ID.site.test(String(x.siteId)) ? String(x.siteId) : null,
+        title: str(x.title) ?? null, body: str(x.body) ?? "", pinned: x.pinned === true, related: strs(x.related) }), 201);
+    }
+    if (/^note-[0-9a-f-]{36}$/.test(a ?? "") && p.length === 4 && m === "POST") {
+      return out(await org.updateNote(userId, a!, { title: str(x.title), body: str(x.body), categories: strs(x.categories), tags: strs(x.tags), infoType: x.infoType === null ? null : str(x.infoType),
+        pinned: typeof x.pinned === "boolean" ? x.pinned : undefined, retrieval: x.retrieval === "never" || x.retrieval === "auto" ? x.retrieval : undefined, deleted: typeof x.deleted === "boolean" ? x.deleted : undefined }));
+    }
+    // A note as the source of proposals: its current revision becomes a registered text snapshot (same visibility) in a new conversation.
+    if (/^note-[0-9a-f-]{36}$/.test(a ?? "") && b === "propose" && p.length === 5 && m === "POST") return proposeFromNote(env, org, orgId, userId, a!, str(x.request));
+  }
+  if (section === "qa") {
+    const cur = () => { const c = url.searchParams.get("cursor"); try { return c ? JSON.parse(c) as { at: number; id: string } : null; } catch { return null; } };
+    if (p.length === 3 && m === "GET") {
+      const q = url.searchParams, project = q.get("project");
+      const view = (["inbox", "mine", "published", "all"] as const).find((v) => v === q.get("view")) ?? "all";
+      return out(await org.listQa(userId, project && ID.project.test(project) ? project : null, { view, statuses: q.getAll("status"), category: q.get("category") ?? undefined,
+        siteIds: q.getAll("site").filter((x) => ID.site.test(x)), query: q.get("q") ?? undefined, cursor: cur(), limit: Number(q.get("limit") ?? 30) || 30 }));
+    }
+    if (!/^qa-[0-9a-f-]{36}$/.test(a ?? "")) return json({ error: "not found" }, 404);
+    if (p.length === 4 && m === "GET") return out(await org.getQa(userId, a!));
+    const x = (await body<Record<string, unknown>>()) ?? {};
+    const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+    const users = (v: unknown) => (Array.isArray(v) ? v.filter((u): u is string => typeof u === "string" && ID.user.test(u)) : []);
+    if (p.length === 4 && m === "POST") return out(await org.updateQaMeta(userId, a!, { title: str(x.title), category: x.category === null ? null : str(x.category),
+      tags: Array.isArray(x.tags) ? x.tags.filter((t): t is string => typeof t === "string") : undefined, siteIds: Array.isArray(x.siteIds) ? x.siteIds.filter((v): v is string => typeof v === "string" && ID.site.test(v)) : undefined }));
+    if (b === "posts" && p.length === 5 && m === "POST") {
+      const kind = (["answer", "recorded_answer", "comment", "clarification", "review_request"] as const).find((k) => k === x.kind) ?? "comment";
+      const saidDate = str(x.saidDate) ? effectiveDate(str(x.saidDate) ?? null) ?? null : null;
+      return out(await org.postQa(userId, a!, { kind, body: str(x.body) ?? "", onBehalf: str(x.onBehalf) ?? null, channel: str(x.channel) ?? null, saidDate, recipients: users(x.recipients), clientId: str(x.clientId)?.slice(0, 80) ?? null }), 201);
+    }
+    if (b === "confirm" && p.length === 5 && m === "POST") return out(await org.confirmQa(userId, a!, { postId: str(x.postId) ?? "", authority: str(x.authority) ?? null }));
+    if (b === "publish" && p.length === 5 && m === "POST") return out(await org.publishQa(userId, a!, { scope: x.scope === "site" ? "site" : "project", siteId: str(x.siteId) ?? null, applicability: str(x.applicability) ?? null }));
+    if (b === "supersede" && p.length === 5 && m === "POST") return out(await org.supersedeQa(userId, a!, str(x.by) ?? ""));
+    // Ask Mira about this question: a new private conversation of the asking participant, under their identity and the usual Think booking.
+    if (b === "ask-mira" && p.length === 5 && m === "POST") return askMiraForQa(env, org, orgId, userId, a!, str(x.request));
+  }
   if (section === "members") {
     if (p.length === 3 && m === "GET") return out(await org.members(userId));
     if (p.length === 3 && m === "POST") {
@@ -209,6 +258,18 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return json({ entries: r.entries, next: r.next ? btoa(JSON.stringify(r.next)) : null });
     }
     if (b === "documents" && p.length === 5 && m === "PUT") return upload(req, env, url, org, orgId, userId, projectId);
+    // Project Q&A: a direct question to members (no model call) or a question and answer recorded from elsewhere.
+    if (b === "qa" && p.length === 5 && m === "POST") {
+      const x = (await body<Record<string, unknown>>()) ?? {};
+      const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+      const date = (v: unknown) => (typeof v === "string" && v ? effectiveDate(v) ?? null : null);
+      const users = (v: unknown) => (Array.isArray(v) ? v.filter((u): u is string => typeof u === "string" && ID.user.test(u)) : []);
+      const manual = x.origin === "manual";
+      const answer = manual && str(x.answer) ? { body: String(x.answer), onBehalf: str(x.respondent), saidDate: date(x.answerDate), channel: str(x.answerChannel) ?? str(x.channel) } : null;
+      return out(await org.createQa(userId, projectId, { origin: manual ? "manual" : "direct", question: String(x.question ?? ""), title: str(x.title), recipients: users(x.recipients),
+        siteIds: Array.isArray(x.siteIds) ? x.siteIds.filter((v): v is string => typeof v === "string" && ID.site.test(v)) : [], questioner: str(x.questioner), questionDate: date(x.questionDate),
+        channel: str(x.channel), answer, confirmer: typeof x.confirmer === "string" && ID.user.test(x.confirmer) ? x.confirmer : null, clientId: str(x.clientId)?.slice(0, 80) ?? null }), 201);
+    }
     // ADR-86 direct Communications workflow: upload a recording (queued for transcription and, optionally, proposals); list recordings.
     if (b === "recordings" && p.length === 5 && m === "PUT") return uploadRecording(req, env, url, org, orgId, userId, projectId, null);
     if (b === "recordings" && p.length === 5 && m === "GET") {
@@ -482,6 +543,32 @@ async function store(req: Request, env: Env, url: URL, org: DurableObjectStub<im
   return json({ ...r, documentId, versionId, name, sha256, size: len }, 201);
 }
 
+/** A note's current revision as a registered text snapshot (the note's own visibility), then a conversation asking for proposals from it. */
+async function proposeFromNote(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, noteId: string, request?: string) {
+  const n = await org.noteForSnapshot(userId, noteId);
+  if (!n.ok || !("body" in n)) return out(n as never);
+  const text = `# ${n.title}\n\n${n.body}\n`, data = new TextEncoder().encode(text);
+  const documentId = `d-${crypto.randomUUID()}`, versionId = `v-${crypto.randomUUID()}`, name = `note-${noteId.slice(5, 13)}-r${n.revision}.md`;
+  const key = `org/${orgId}/d/${documentId}/${versionId}/${name}`;
+  await env.MIRA_FILES.put(key, data);
+  const reg = await org.registerNoteSnapshot(userId, noteId, documentId, versionId, { name, sha256: await sha256Hex(data), size: data.byteLength, key });
+  if (!reg.ok) { await env.MIRA_FILES.delete(key); return out(reg as never); }
+  const started = await startConversation(env, org, orgId, userId, n.projectId, `노트: ${n.title}`.slice(0, 160), [versionId],
+    request?.trim() || "이 노트를 바탕으로 필요한 연락 기록, Q&A, 이슈·조치·결정을 제안해 줘. 노트는 비공식 메모이니 확인되지 않은 내용은 그렇게 표시하고, 기록할 것이 없으면 그렇다고 말해 줘.");
+  return started.ok ? json({ conversationId: started.conversationId, versionId }, 201) : json({ error: started.error }, 409);
+}
+
+/** "Ask Mira" from a Q&A thread: the participant's own new conversation with the question, the thread so far and its readable pinned sources. */
+async function askMiraForQa(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, threadId: string, request?: string) {
+  const t = await org.getQa(userId, threadId);
+  if (!t.ok || !("thread" in t)) return out(t as never);
+  const sources = [...new Set(t.posts.flatMap((p) => p.evidence.filter((e) => e.available).map((e) => e.versionId)))].slice(0, 6);
+  const transcript = t.posts.filter((p) => p.kind !== "confirmation").map((p) => `- ${p.kind} · ${p.onBehalf ?? p.author ?? ""}: ${p.body.slice(0, 600)}`).join("\n").slice(0, 4000);
+  const text = `${request?.trim() || "아래 Q&A 질문에 대해 프로젝트 문서와 기록을 근거로 답을 조사해 줘. 근거를 인용하고, 확정할 수 없으면 그렇게 말해 줘."}\n\n질문: ${t.thread.question}\n\n지금까지의 논의:\n${transcript}`;
+  const started = await startConversation(env, org, orgId, userId, t.thread.projectId, `Q&A: ${t.thread.title}`.slice(0, 160), sources, text);
+  return started.ok ? json({ conversationId: started.conversationId }, 201) : json({ error: started.error }, 409);
+}
+
 /** A recording through Communications (or a conversation attachment): access, relevant sites, title and contact date as the user chose. */
 async function uploadRecording(req: Request, env: Env, url: URL, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, projectId: string,
   originConversationId: string | null) {
@@ -626,6 +713,33 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     const made = await res.json() as { versionId: string };
     const connected = await ws.connectSource(env, org, userId, conversationId, caseId, made.versionId);
     return deliver(connected.ok ? json({ ...made, connected: true }, 201) : connected);
+  }
+  // Share a selected Mira reply for human review: the Worker builds the snapshot (the reply text and its resolved, version-pinned evidence)
+  // from this conversation's own turn; nothing else of the private conversation leaves it. Optionally appended to an existing thread.
+  if (m === "POST" && sub === "turns" && length === 7 && /^think-[0-9a-f-]{36}$/.test(subId ?? "") && url.pathname.endsWith("/qa")) {
+    const x = (await req.json().catch(() => null)) as { threadId?: string; recipients?: string[]; instructions?: string; title?: string; question?: string; answer?: string } | null;
+    const hist = await engine(env, url, caseId, "GET", "/ask/history");
+    const turns = hist.ok ? (await hist.json() as { turns: { runId: string; request?: string; reply?: string; replyTruncated?: boolean; citations?: { reference: string; status: string }[] }[] }).turns : [];
+    const turn = turns.find((t) => t.runId === subId);
+    if (!turn?.reply) return deliver(json({ error: "this reply is not available to share" }, 404));
+    let reply = turn.reply;
+    if (turn.replyTruncated) { const full = await engine(env, url, caseId, "GET", `/ask/${subId}/reply`); if (full.ok) reply = ((await full.json()) as { reply?: string }).reply ?? reply; }
+    const agent = env.ProjectAgent.getByName(caseId);
+    const pins = [];
+    for (const c of (turn.citations ?? []).filter((c) => c.status === "resolved")) {
+      const e = await agent.evidence(c.reference).catch(() => null);
+      if (e?.versionId && e.sha256) pins.push({ versionId: e.versionId, sha256: e.sha256, documentName: e.documentName, location: e.location, reference: c.reference });
+    }
+    const edited = typeof x?.answer === "string" && x.answer.trim() && x.answer.trim() !== reply.trim();
+    const ai = { body: edited ? `${x!.answer!.trim()}\n\n(공유한 사람이 Mira 답변을 수정함)` : reply, evidence: pins, conversationId, runId: subId!, instructions: x?.instructions ?? null };
+    const recipients = Array.isArray(x?.recipients) ? x!.recipients.filter((u) => ID.user.test(u)) : [];
+    if (x?.threadId) {
+      if (!/^qa-[0-9a-f-]{36}$/.test(x.threadId)) return deliver(json({ error: "unknown thread" }, 400));
+      const r = await org.postQa(userId, x.threadId, { kind: "ai_answer", body: ai.body, ai, recipients });
+      if (r.ok && (x.instructions || recipients.length)) await org.postQa(userId, x.threadId, { kind: "review_request", body: x.instructions?.trim() || "Mira의 답변을 검토해 주세요.", recipients });
+      return deliver(out(r, 201));
+    }
+    return deliver(out(await org.createQa(userId, projectId, { origin: "review", question: (x?.question ?? turn.request ?? "").trim() || "Mira 답변 검토", title: x?.title ?? null, recipients, ai }), 201));
   }
   if (m === "GET" && length === 4) {
     const ledger = env.CaseLedger.getByName(caseId);
