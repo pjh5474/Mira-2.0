@@ -233,6 +233,8 @@ export const noteSnapshotText = (title: string, body: string) => `# ${title}\n\n
 const STALE_TRANSCRIPTION_MS = 20 * 60_000;
 /** An enrichment claim not applied within 10 minutes is a lost invocation (its utility calls take seconds). */
 const STALE_ENRICHMENT_MS = 10 * 60_000;
+/** A failed ledger call during recovery is retried after a minute. */
+const RECOVERY_RETRY_MS = 60_000;
 
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
@@ -905,6 +907,14 @@ export class OrganizationStore extends DurableObject<Env> {
     const r = this.#one("SELECT status, transcript_version_id, updated_at FROM recordings WHERE version_id = ?", versionId)!;
     if (r.transcript_version_id) return fail(409, "this recording is already transcribed");
     if (r.status === "transcribing" && Number(r.updated_at) > Date.now() - STALE_TRANSCRIPTION_MS) return fail(409, "this recording is being transcribed");
+    // A stale run (lost invocation) is first recorded as unknown cost; until the ledger acknowledges it no new run starts.
+    if (!(await this.#recoverBookings())) {
+      await this.ctx.storage.setAlarm(Date.now() + RECOVERY_RETRY_MS);
+      return fail(409, "the interrupted transcription's cost is still being recorded; try again in a minute");
+    }
+    // Another request may have claimed it while the ledger was being called: decide again on the current state.
+    const now0 = this.#one("SELECT status, transcript_version_id, updated_at FROM recordings WHERE version_id = ?", versionId)!;
+    if (now0.transcript_version_id || (now0.status === "transcribing" && Number(now0.updated_at) > Date.now() - STALE_TRANSCRIPTION_MS)) return fail(409, "this recording is being transcribed");
     const now = Date.now();
     this.#sql("UPDATE recordings SET status = 'transcribing', attempts = attempts + 1, error = NULL, updated_at = ? WHERE version_id = ?", now, versionId);
     // Closure F7: every claim (foreground or background) arms its own recovery check for when it would expire, unless an earlier alarm
@@ -960,21 +970,11 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!org) return;
     // A transcription left running past 20 minutes (a lost invocation) is failed and its entry recorded with UNKNOWN cost (the provider
     // may have billed it). Nothing is repeated automatically: a new transcription needs the user's explicit retry.
-    const lost = this.#sql<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'transcribing' AND updated_at < ?", Date.now() - STALE_TRANSCRIPTION_MS);
-    if (lost.length) {
-      this.#sql("UPDATE recordings SET status = 'failed', error = 'processing was interrupted; its cost is unknown until reconciled', updated_at = ? WHERE status = 'transcribing' AND updated_at < ?",
-        Date.now(), Date.now() - STALE_TRANSCRIPTION_MS);
-      const xid = (this.env as { MIRA_THINK_EXPERIMENT_ID?: string }).MIRA_THINK_EXPERIMENT_ID;
-      if (xid) {
-        const X = this.env.CaseLedger.getByName(`experiment-${xid}`);
-        const open = ((await X.view().catch(() => null))?.runs ?? []).filter((r) => !r.settled);
-        for (const l of lost) for (const r of open.filter((r) => r.label === `transcription:${l.version_id}`))
-          await X.settle(r.runId, { costUsd: null, started: true, outcome: "lost", uncertain: true, note: "transcription interrupted (lost invocation); cost unknown" });
-      }
-    }
+    // The recording leaves 'transcribing' only once its booking is recorded as unknown cost in the ledger: a ledger failure leaves it to the
+    // next alarm (closure F4/F7: accounting recovery completes before the execution is closed; nothing is dispatched again).
+    let recoveryPending = !(await this.#recoverBookings());
     // An enrichment claimed but never applied (a lost invocation) is marked interrupted: its provider work may have run, so it is never
     // dispatched again automatically (explicit retry: POST notes/<id>/organize). Its open ledger entries are recorded with unknown cost.
-    await this.#sweepEnrichmentClaims();
     // Organizational enrichment of notes and Q&A (lightweight models; never blocks or changes access). Failures leave neutral metadata.
     const pending = await this.pendingEnrichment();
     if (pending.length) {
@@ -984,6 +984,8 @@ export class OrganizationStore extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(Date.now() + STALE_ENRICHMENT_MS + 1000);
       const results = await Promise.all(claimed.map((item) => enrich(this.env, item).catch((e) => ({ kind: item.kind, id: item.id, revision: item.revision, ok: false, meta: { error: String((e as Error).message).slice(0, 160) } }))));
       for (const r of results) await this.applyEnrichment(r as EnrichResult);
+      // A failed call may have left its booking open (e.g. a settlement the ledger did not acknowledge): check again shortly.
+      if (results.some((r) => !r.ok)) recoveryPending = true;
     }
     for (let i = 0; i < 5; i++) {
       const next = this.#one<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'queued' ORDER BY updated_at LIMIT 1");
@@ -994,12 +996,14 @@ export class OrganizationStore extends DurableObject<Env> {
           const t = this.#one<{ at: number }>("SELECT MIN(updated_at) AS at FROM recordings WHERE status = 'transcribing'");
           const e = this.#one<{ at: number }>("SELECT MIN(claimed_at) AS at FROM enrich_claims WHERE state = 'running'");
           const due = [t?.at ? Number(t.at) + STALE_TRANSCRIPTION_MS : null, e?.at ? Number(e.at) + STALE_ENRICHMENT_MS : null].filter((x): x is number => x !== null);
-          if (due.length) await this.ctx.storage.setAlarm(Math.min(...due) + 1000);
+          // Unfinished accounting recovery (a ledger call that failed) is retried in a minute, never in a tight loop.
+          if (recoveryPending || this.#one("SELECT 1 FROM enrich_claims WHERE state = 'recovering'")) due.push(Date.now() + RECOVERY_RETRY_MS);
+          if (due.length) await this.ctx.storage.setAlarm(Math.max(Math.min(...due) + 1000, Date.now() + 1000));
         }
         return;
       }
       try { await processRecording(this.env, this as never, String(org.id), next.version_id); }
-      catch (e) { await this.failRecording(next.version_id, `processing failed: ${String((e as Error).message)}`); }
+      catch (e) { await this.failRecording(next.version_id, `processing failed: ${String((e as Error).message)}`); recoveryPending = true; }
     }
     await this.ctx.storage.setAlarm(Date.now() + 1000);
   }
@@ -1123,10 +1127,34 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, notes: r.notes.filter((n) => n.retrieval !== "never").map((x) => ({ noteId: x.id, revision: x.revision, scope: x.scope, site: x.site?.label ?? null, title: x.title,
       generatedSummary: x.summary, text: x.body.slice(0, 4000), truncated: x.body.length > 4000, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: new Date(x.updatedAt).toISOString().slice(0, 10) })) };
   }
+  /** Destination authorization for a note snapshot: a current project member allowed to register documents and use the assistant. */
+  #snapshotDestination(actor: string, projectId: string) {
+    for (const action of ["doc.register", "assistant.use"] as const) {
+      const a = this.#requireProject(actor, projectId, action);
+      if (!a) return NOT_FOUND;
+      if (a === "denied") return DENIED;
+    }
+    return null;
+  }
+  /** A registered note snapshot whose conversation could not start: removed again (never usable evidence). Returns its storage key. */
+  async discardNoteSnapshot(actor: string, versionId: string) {
+    const v = this.#one<{ document_id: string; r2_key: string; created_by: string; meta: string | null }>("SELECT document_id, r2_key, created_by, meta FROM versions WHERE id = ?", versionId);
+    if (!v || v.created_by !== actor || !(JSON.parse(v.meta ?? "{}") as { note?: unknown }).note) return null;
+    if (this.#one("SELECT 1 FROM conversation_sources s JOIN conversations c ON c.id = s.conversation_id WHERE s.version_id = ? AND c.status != 'deleted'", versionId)) return null; // in use: kept
+    const d = this.#one<{ project_id: string }>("SELECT project_id FROM documents WHERE id = ?", v.document_id);
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("DELETE FROM versions WHERE id = ?", versionId);
+      this.#sql("DELETE FROM documents WHERE id = ? AND NOT EXISTS (SELECT 1 FROM versions WHERE document_id = ?)", v.document_id, v.document_id);
+    });
+    this.#audit(actor, "note.snapshot_discarded", d?.project_id ?? null, v.document_id, { versionId });
+    return v.r2_key;
+  }
   /** A note's current revision for a snapshot document (evidence): what, where and who may read it. */
   async noteForSnapshot(actor: string, id: string) {
     const n = this.#one("SELECT * FROM notes WHERE id = ?", id);
     if (!n || !this.#noteReadable(actor, n) || !n.project_id) return NOT_FOUND;
+    const dest = this.#snapshotDestination(actor, String(n.project_id));
+    if (dest) return dest;
     return { ok: true as const, projectId: String(n.project_id), scope: String(n.scope), siteId: (n.site_id as string | null) ?? null, title: String(n.title), body: String(n.body), revision: Number(n.revision) };
   }
   /** The note snapshot document: the note's revision as a registered text version with the note's own visibility (personal stays personal). */
@@ -1144,6 +1172,9 @@ export class OrganizationStore extends DurableObject<Env> {
     // and it is still exactly this revision and text. Deletion or an access change during hashing is refused (closure F6).
     const cur = this.#one("SELECT * FROM notes WHERE id = ?", noteId);
     if (!cur || !this.#noteReadable(actor, cur)) return NOT_FOUND;
+    // ... and the destination: still a member of the project who may register documents and start a conversation (closure F6).
+    const dest = this.#snapshotDestination(actor, n.projectId);
+    if (dest) return dest;
     if (Number(cur.revision) !== expectedRevision || String(cur.body) !== n.body || String(cur.title) !== n.title || String(cur.scope) !== n.scope || ((cur.site_id as string | null) ?? null) !== n.siteId)
       return fail(409, "the note changed while its snapshot was being prepared; try again");
     const scope = n.scope === "personal" ? "user" : n.scope, now = Date.now();
@@ -1218,6 +1249,15 @@ export class OrganizationStore extends DurableObject<Env> {
     for (const r of recordIds.length ? this.#sql<{ scope: string | null; site_id: string | null; blinded: number }>(`SELECT scope, site_id, blinded FROM records WHERE id IN (${recordIds.map(() => "?").join(",")})`, ...recordIds) : []) {
       if (r.scope === "site" && r.site_id) sites.add(r.site_id);
       if (r.blinded) blindedRead = true;
+    }
+    // Q&A content Think received (published retrieval, Ask Mira): every source that thread rests on (pins and inherited dependencies) and
+    // its coverage and site are inherited, so passing content through another conversation, once or repeatedly, never widens it (closure F1).
+    const threadIds = [...new Set(reads.filter((a) => a.action === "qa.agent_read").flatMap((a) => (a.d as { threads?: string[] }).threads ?? []))];
+    for (const tid of threadIds) {
+      const t = this.#one<{ visibility: string; site_id: string | null }>("SELECT visibility, site_id FROM qa_threads WHERE id = ?", tid);
+      if (t?.visibility === "site" && t.site_id) sites.add(t.site_id);
+      for (const pin of this.#qaPins(tid)) if (!deps.some((d) => d.versionId === pin.versionId)) deps.push({ versionId: pin.versionId, documentName: pin.documentName ?? "", dependency: true });
+      for (const c of this.#qaCoverage(tid)) { for (const x of c.sites ?? []) sites.add(x); if (c.unblinded) blindedRead = true; }
     }
     if (project.restrict_by_site && SITE_LIMITED.includes(m.role)) for (const x of m.sites) sites.add(x);
     const coverage: QaCoverage[] = [];
@@ -1532,33 +1572,61 @@ export class OrganizationStore extends DurableObject<Env> {
     });
     return out;
   }
-  async #sweepEnrichmentClaims() {
-    const stale = this.#sql<{ kind: string; id: string; revision: number; run_ids: string }>("SELECT kind, id, revision, run_ids FROM enrich_claims WHERE state = 'running' AND claimed_at < ?", Date.now() - STALE_ENRICHMENT_MS);
-    if (!stale.length) return;
-    for (const c of stale) {
-      this.#sql("UPDATE enrich_claims SET state = 'interrupted' WHERE kind = ? AND id = ? AND revision = ?", c.kind, c.id, c.revision);
+  /**
+   * Accounting recovery (closure F4/F7), one invariant for transcription and enrichment: a ledger booking whose execution is no longer
+   * active (its recording is not transcribing, or is stale; its enrichment claim is no longer running, or is stale) is recorded as unknown
+   * cost. A stale execution is closed (recording failed, note or thread interrupted) at once, but its recovery is complete only once the
+   * ledger has acknowledged every such booking; until then this returns false and the alarm retries. Repeating it is safe (an entry
+   * already settled, e.g. after a lost acknowledgement, is left as it is) and it never dispatches anything.
+   */
+  async #recoverBookings() {
+    const now = Date.now();
+    for (const c of this.#sql<{ kind: string; id: string; revision: number; run_ids: string }>("SELECT kind, id, revision, run_ids FROM enrich_claims WHERE state = 'running' AND claimed_at < ?", now - STALE_ENRICHMENT_MS)) {
+      this.#sql("UPDATE enrich_claims SET state = 'recovering' WHERE kind = ? AND id = ? AND revision = ?", c.kind, c.id, c.revision);
       if (c.kind === "note") this.#sql("UPDATE notes SET enrich_status = 'interrupted', enrich_meta = ? WHERE id = ? AND revision = ? AND enrich_status = 'running'",
         JSON.stringify({ error: "organization was interrupted; its cost is unknown", runIds: JSON.parse(c.run_ids) }), c.id, c.revision);
       else this.#sql("UPDATE qa_threads SET enrich_status = 'interrupted' WHERE id = ? AND enrich_status = 'running'", c.id);
     }
+    const stale = this.#sql<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'transcribing' AND updated_at < ?", now - STALE_TRANSCRIPTION_MS).map((r) => r.version_id);
+    this.#sql(`UPDATE recordings SET status = 'failed', error = 'processing was interrupted; its cost is unknown', updated_at = ? WHERE status = 'transcribing' AND updated_at < ?`, now, now - STALE_TRANSCRIPTION_MS);
+    void stale;
     const xid = (this.env as { MIRA_THINK_EXPERIMENT_ID?: string }).MIRA_THINK_EXPERIMENT_ID;
-    if (!xid) return;
-    const X = this.env.CaseLedger.getByName(`experiment-${xid}`), ids = new Set(stale.flatMap((c) => JSON.parse(c.run_ids) as string[]));
-    for (const r of ((await X.view().catch(() => null))?.runs ?? []).filter((r) => !r.settled && ids.has(r.runId)))
-      await X.settle(r.runId, { costUsd: null, started: true, outcome: "lost", uncertain: true, note: "organization interrupted (lost invocation); cost unknown" });
+    if (!xid) { this.#sql("UPDATE enrich_claims SET state = 'interrupted' WHERE state = 'recovering'"); return true; }
+    try {
+      const X = this.env.CaseLedger.getByName(`experiment-${xid}`);
+      // A ledger that does not exist yet has no bookings (anything else unreadable is a failure, retried).
+      const view = await X.view().catch((e: Error) => { if (/unknown case/.test(String(e?.message))) return null; throw e; });
+      const open = (view?.runs ?? []).filter((r) => !r.settled && r.role === "utility");
+      if (open.length) {
+        const activeRecordings = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'transcribing'").map((r) => r.version_id));
+        const claimOf = new Map(this.#sql<{ run_ids: string; state: string }>("SELECT run_ids, state FROM enrich_claims").flatMap((c) => (JSON.parse(c.run_ids) as string[]).map((id) => [id, c.state] as const)));
+        for (const r of open) {
+          const rec = /^transcription:(v-[0-9a-f-]{36})$/.exec(r.label ?? "")?.[1];
+          const orphan = rec ? !activeRecordings.has(rec) : claimOf.has(r.runId) ? claimOf.get(r.runId) !== "running" : false;
+          if (orphan) await X.settle(r.runId, { costUsd: null, started: true, outcome: "lost", uncertain: true, note: `${rec ? "transcription" : "organization"} interrupted or unacknowledged; cost unknown` });
+        }
+      }
+      this.#sql("UPDATE enrich_claims SET state = 'interrupted' WHERE state = 'recovering'");
+      return true;
+    } catch { return false; }
   }
   /** Explicit retry of an interrupted or failed organization (the user's choice; nothing repeats automatically). */
   async retryEnrichment(actor: string, kind: "note" | "qa", id: string) {
     const row = kind === "note" ? this.#one("SELECT * FROM notes WHERE id = ?", id) : this.#one("SELECT * FROM qa_threads WHERE id = ?", id);
     if (!row || !(kind === "note" ? this.#noteReadable(actor, row) : this.#qaReadable(actor, row))) return NOT_FOUND;
     if (row.enrich_status !== "interrupted" && row.enrich_status !== "failed") return fail(409, "organization is not interrupted or failed");
+    // Usable once the interrupted run's bookings are recorded (otherwise its open booking would refuse the new one as a duplicate).
+    if (!(await this.#recoverBookings())) {
+      await this.ctx.storage.setAlarm(Date.now() + RECOVERY_RETRY_MS);
+      return fail(409, "the interrupted run's cost is still being recorded; try again in a minute");
+    }
     this.#sql(`UPDATE ${kind === "note" ? "notes" : "qa_threads"} SET enrich_status = 'pending' WHERE id = ?`, id);
     await this.ctx.storage.setAlarm(Date.now() + 1000);
     return { ok: true as const };
   }
   /** Applies enrichment results, skipping every field the user set and any note edited since (its revision changed). */
   async applyEnrichment(r: EnrichResult) {
-    this.#sql("UPDATE enrich_claims SET state = 'applied' WHERE kind = ? AND id = ? AND revision = ? AND state = 'running'", r.kind, r.id, r.revision);
+    this.#sql("UPDATE enrich_claims SET state = 'applied' WHERE kind = ? AND id = ? AND revision = ? AND state IN ('running', 'recovering')", r.kind, r.id, r.revision);
     if (r.kind === "note") {
       const n = this.#one("SELECT revision, user_fields FROM notes WHERE id = ?", r.id);
       if (!n || Number(n.revision) !== r.revision) { // edited meanwhile: its own enrichment follows (a claim left running is released)
@@ -1599,14 +1667,19 @@ export class OrganizationStore extends DurableObject<Env> {
   async monitoringRules(actor: string, projectId: string) {
     if (!this.#member(projectId, actor)) return NOT_FOUND;
     const row = this.#one<{ rules: string; set_by: string; set_at: number }>("SELECT rules, set_by, set_at FROM monitoring_rules WHERE project_id = ?", projectId);
-    const rules = row ? JSON.parse(row.rules) as MonitoringRules : null;
-    // The governing source's name, location and quotation are issued only to a reader who can open that source now (it may have been
-    // restricted or moved since); the rule values stay, as the approver's project decision, with the source marked withheld.
-    if (rules?.source?.versionId && !this.#canRead(actor, rules.source.versionId))
-      rules.source = { documentName: "", versionId: null, location: "", quote: "", withheld: true };
-    // A quotation stored without its source document (before the closure F2 check) is unverified content: never issued.
-    else if (rules?.source && !rules.source.versionId && rules.source.quote) rules.source = { ...rules.source, quote: "" };
+    const rules = row ? this.#rulesView(actor, JSON.parse(row.rules) as MonitoringRules) : null;
     return { ok: true as const, rules, setBy: row ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", row.set_by)?.name ?? null : null, setAt: row?.set_at ?? null };
+  }
+  /**
+   * Every delivery of monitoring rules (current rules, overview, visit workspace, audit details) goes through here. The governing source's
+   * name, location and quotation are issued only to a reader who can open that source now; a quotation stored without its source document
+   * (before the closure F2 check) is unverified content and never issued. Rule values and the user's own note stay.
+   */
+  #rulesView(actor: string, rules: MonitoringRules): MonitoringRules {
+    if (!rules?.source) return rules;
+    if (rules.source.versionId && !this.#canRead(actor, rules.source.versionId)) return { ...rules, source: { documentName: "", versionId: null, location: "", quote: "", withheld: true } };
+    if (!rules.source.versionId && rules.source.quote) return { ...rules, source: { ...rules.source, quote: "" } };
+    return rules;
   }
   /** The organization's shared public-holiday calendars (country and year, with source and retrieval time). */
   async holidayCalendars(actor: string, country?: string | null) {
@@ -3297,6 +3370,10 @@ export class OrganizationStore extends DurableObject<Env> {
     };
     const target = typeof e.target === "string" && !visible(e.target) ? null : e.target ?? null;
     let detail: string | null = null;
+    if (withDetail && e.detail && target === (e.target ?? null) && e.action === "monitoring.rules") {
+      // Rule changes: the stored record is kept; its delivery is redacted like the rules themselves (closure F2).
+      return { target, detail: JSON.stringify(this.#rulesView(actor, JSON.parse(String(e.detail)) as MonitoringRules)) };
+    }
     if (withDetail && e.detail && target === (e.target ?? null)) {
       const parsed = JSON.parse(String(e.detail)) as unknown;
       const ids: string[] = [];

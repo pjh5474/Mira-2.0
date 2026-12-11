@@ -120,7 +120,8 @@ export async function processRecording(env: E, org: Org, orgId: string, versionI
     const problem = audioProblem(env);
     if (problem) { await org.failRecording(versionId, problem); return; }
     const claim = await org.claimTranscription(job.userId, versionId);
-    if (!claim.ok) { await org.failRecording(versionId, (claim as unknown as { error: string }).error); return; }
+    // Another run holds it (a foreground claim): leave it to that run; failing it here would close a live execution.
+    if (!claim.ok) { const err = (claim as unknown as { error: string }).error; if (!/being transcribed/.test(err)) await org.failRecording(versionId, err); return; }
     const r = await runTranscription(env, org, orgId, job.userId, versionId, { language: "ko", keyterms: job.keyterms });
     if (!r.ok) { await org.failRecording(versionId, r.data.error); return; }
     transcript = r.data.versionId;

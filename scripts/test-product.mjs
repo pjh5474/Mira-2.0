@@ -107,6 +107,7 @@ const env = {
 // A Durable Object's input gates keep one ledger call's storage read-modify-write from interleaving with another's; the shim reproduces
 // that by running each ledger instance's calls one at a time (without it, concurrent reservations could lose an update here only).
 const serialized = (Cls) => class extends Cls { constructor(...a) { super(...a); let q = Promise.resolve(); return new Proxy(this, { get(t, k) {
+  if (k === "__raw") return t; // the unqueued instance, for test overrides that call the real method from inside a queued call
   const v = Reflect.get(t, k); if (typeof v !== "function" || k === "constructor") return v;
   return (...args) => { const r = q.then(() => v.apply(t, args)); q = r.catch(() => {}); return r; }; } }); } };
 env.CaseLedger = instances(serialized(CaseLedger), kvStorage);
@@ -3330,7 +3331,7 @@ await test("Recordings through Communications and conversations (ADR-86): queued
       store.ctx.storage.sql.exec("UPDATE recordings SET updated_at = ? WHERE version_id = ?", Date.now() - 21 * 60_000, st.data.versionId);
       await store.alarm();
       const lost = (await list(U.craA)).find((x) => x.versionId === st.data.versionId);
-      assert.equal(lost.status, "failed"); assert.match(lost.error, /unknown until reconciled/);
+      assert.equal(lost.status, "failed"); assert.match(lost.error, /cost is unknown/);
       const run = (await X.view()).runs.find((x) => x.runId === "stt-lost");
       assert.ok(run.settled && run.unreconciled && run.uncertain && run.spentUsd === run.reservedUsd, JSON.stringify(run));
       // Owner (2026-12-11): on company-test unknown spend is recorded and reported but blocks nothing: a later paid start is admitted.
@@ -3346,6 +3347,32 @@ await test("Recordings through Communications and conversations (ADR-86): queued
       const armed = store.ctx.storage.alarms.at(-1);
       assert.ok(armed >= t0 + 20 * 60_000 + 1000 && armed <= Date.now() + 20 * 60_000 + 1000, String(armed));
       assert.equal((await store.claimTranscription(id.craA, fg.data.versionId)).status, 409, "no second claim while it runs");
+      // Closure F7 (recovery invariant): the foreground run is lost with its booking open. A failed ledger read and a lost acknowledgement
+      // keep the recovery pending; the explicit retry waits, then works without a duplicate booking; no transcription is dispatched by recovery.
+      assert.ok((await X.reserve({ runId: "stt-fg", role: "utility", label: `transcription:${fg.data.versionId}`, fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31, unknownSpendAdmits: true })).ok);
+      store.ctx.storage.sql.exec("UPDATE recordings SET updated_at = ? WHERE version_id = ?", Date.now() - 21 * 60_000, fg.data.versionId);
+      const realAiF = env.AI; let sttCalls = 0; env.AI = { run: async (...a) => { sttCalls++; return realAiF.run(...a); } };
+      const fgRun = async () => (await X.view()).runs.find((r) => r.runId === "stt-fg");
+      X.view = async () => { throw new Error("ledger unavailable"); };
+      store.ctx.storage.alarms.length = 0;
+      await store.alarm();
+      assert.equal((await list(U.craA)).find((x) => x.versionId === fg.data.versionId).status, "failed", "the lost run is closed at once");
+      assert.equal((await store.claimTranscription(id.craA, fg.data.versionId)).status, 409, "retry waits for the open booking");
+      delete X.view;
+      assert.equal((await fgRun()).settled, false, "still open after the ledger failure");
+      assert.ok(store.ctx.storage.alarms.some((t) => t >= Date.now() + 50_000), "a recovery retry is scheduled");
+      const realSettleF = X.__raw.settle.bind(X.__raw); let ackF = 0;
+      X.settle = async (...a) => { const r = await realSettleF(...a); if (ackF++ === 0) throw new Error("acknowledgement lost"); return r; };
+      await store.alarm();
+      delete X.settle;
+      assert.equal((await fgRun()).settled, true, "settled although its acknowledgement was lost");
+      await store.alarm();
+      const fr = await fgRun(); assert.ok(fr.uncertain && fr.spentUsd === fr.reservedUsd, "settled once, unknown cost");
+      store.ctx.storage.current = null;
+      assert.equal((await store.claimTranscription(id.craA, fg.data.versionId)).ok, true, "the explicit retry works");
+      assert.ok((await X.reserve({ runId: "stt-fg2", role: "utility", label: `transcription:${fg.data.versionId}`, fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31, unknownSpendAdmits: true })).ok, "no duplicate_active");
+      await X.release("stt-fg2");
+      assert.equal(sttCalls, 0, "recovery dispatches nothing"); env.AI = realAiF;
       store.ctx.storage.sql.exec("UPDATE recordings SET status = 'failed' WHERE version_id = ?", fg.data.versionId);
       assert.equal((await X.reconcile({ runId: "stt-lost", costUsd: 0, reason: "test: synthetic lost run", evidence: "synthetic fixture, no provider call", runActive: false })).ok, true);
     }
@@ -3454,6 +3481,50 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       assert.ok(calls > before2);
       assert.equal((await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("재정리")}`)).find((x) => x.id === ni.data.note.id).enrichStatus, "done");
       assert.equal((await post(`notes/${ni.data.note.id}/organize`, U.craA, {})).status, 409, "a done organization is not re-run");
+      // Closure F4 (recovery invariant): a claim lost mid-dispatch with BOTH bookings open. A failed ledger read, then a lost settlement
+      // acknowledgement, keep the recovery pending (retried, never stranded); each booking is settled once as unknown; nothing is dispatched;
+      // the retry waits for the old bookings, then works; other notes are unaffected.
+      const nr = await post("notes", U.craA, { projectId: P1, scope: "project", body: "복구 확인용 메모" });
+      const rids = [`util-${crypto.randomUUID()}`, `util-${crypto.randomUUID()}`];
+      store.ctx.storage.sql.exec("UPDATE notes SET enrich_status = 'running' WHERE id = ?", nr.data.note.id);
+      store.ctx.storage.sql.exec("INSERT INTO enrich_claims (kind, id, revision, run_ids, claimed_at, state) VALUES ('note', ?, 1, ?, ?, 'running')", nr.data.note.id, JSON.stringify(rids), Date.now() - 11 * 60_000);
+      for (const [i, rid] of rids.entries()) assert.ok((await X.reserve({ runId: rid, role: "utility", label: `${i ? "title" : "organize"}:${nr.data.note.id}:r1`, fixedLimitUsd: 0.001 }, { perRunUsd: 0.001, perCaseUsd: 15, minStartUsd: 0.001, unknownSpendAdmits: true })).ok);
+      const state = () => store.ctx.storage.sql.exec("SELECT state FROM enrich_claims WHERE id = ?", nr.data.note.id).toArray()[0].state;
+      const open = async () => (await X.view()).runs.filter((r) => rids.includes(r.runId) && !r.settled).length;
+      const c0 = calls;
+      X.view = async () => { throw new Error("ledger unavailable"); };
+      store.ctx.storage.alarms.length = 0;
+      await store.alarm();
+      delete X.view;
+      assert.equal((await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("복구 확인")}`))[0].enrichStatus, "interrupted", "shown interrupted at once");
+      assert.equal(state(), "recovering"); assert.equal(await open(), 2, "the ledger failure leaves both bookings to the retry");
+      assert.ok(store.ctx.storage.alarms.at(-1) >= Date.now() + 50_000, "a recovery retry is scheduled");
+      X.view = async () => { throw new Error("ledger unavailable"); };
+      assert.equal((await post(`notes/${nr.data.note.id}/organize`, U.craA, {})).status, 409, "retry waits for the old bookings");
+      delete X.view;
+      const realSettle = X.__raw.settle.bind(X.__raw); let acks = 0;
+      X.settle = async (...a) => { const r = await realSettle(...a); if (acks++ === 0) throw new Error("acknowledgement lost"); return r; };
+      await store.alarm();
+      delete X.settle;
+      assert.equal(state(), "recovering", "an unacknowledged settlement keeps the recovery pending"); assert.equal(await open(), 1);
+      await store.alarm();
+      assert.equal(state(), "interrupted"); assert.equal(await open(), 0);
+      const settled = (await X.view()).runs.filter((r) => rids.includes(r.runId));
+      assert.ok(settled.every((r) => r.uncertain && r.unreconciled && r.spentUsd === r.reservedUsd), "unknown cost, settled once each");
+      assert.equal(calls, c0, "recovery dispatches nothing");
+      assert.equal((await post(`notes/${nr.data.note.id}/organize`, U.craA, {})).status, 200);
+      await store.alarm();
+      assert.equal((await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("복구 확인")}`))[0].enrichStatus, "done", "the explicit retry runs once the old bookings are resolved");
+      // A settlement that fails inside the paid call itself: the booking is recovered as unknown by the next alarm.
+      const ns = await post("notes", U.craA, { projectId: P1, scope: "project", body: "정산 실패 확인용" });
+      let failOnce = true;
+      X.settle = async (...a) => { if (failOnce) { failOnce = false; throw new Error("settle failed"); } return realSettle(...a); };
+      await store.alarm();
+      delete X.settle;
+      const nsRuns = async () => (await X.view()).runs.filter((r) => (r.label ?? "").includes(ns.data.note.id));
+      assert.ok((await nsRuns()).some((r) => !r.settled), "one booking was left open by the failed settlement");
+      await store.alarm();
+      assert.ok((await nsRuns()).every((r) => r.settled), "recovered on the next alarm");
       env.AI = realAi;
     }
     // The operator recovery route for utility and transcription entries (metadata only; reason and evidence required).
@@ -3529,6 +3600,36 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
         assert.equal(store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM conversations").toArray()[0].n, convs, "no conversation started");
         assert.deepEqual([...R2.keys()].filter((k) => !keys.has(k)), [], "the stored bytes are removed");
       }
+      // Closure F6 (source and destination): any change during the asynchronous registration (membership revoked, role without document
+      // registration, site access lost) or after it but before the conversation starts leaves no version, no bytes and no conversation.
+      {
+        const counts = () => [store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM versions WHERE json_extract(meta, '$.note.id') IS NOT NULL").toArray()[0].n,
+          store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM conversations WHERE status != 'deleted'").toArray()[0].n, R2.size];
+        const member = store.ctx.storage.sql.exec("SELECT * FROM project_members WHERE project_id = ? AND user_id = ?", P1, id.craA).toArray()[0];
+        const restore = () => { store.ctx.storage.sql.exec("DELETE FROM project_members WHERE project_id = ? AND user_id = ?", P1, id.craA);
+          store.ctx.storage.sql.exec(`INSERT INTO project_members (${Object.keys(member).join(", ")}) VALUES (${Object.keys(member).map(() => "?").join(", ")})`, ...Object.values(member)); };
+        const changes = {
+          revoked: () => store.ctx.storage.sql.exec("DELETE FROM project_members WHERE project_id = ? AND user_id = ?", P1, id.craA),
+          viewer: () => store.ctx.storage.sql.exec("UPDATE project_members SET role = 'viewer' WHERE project_id = ? AND user_id = ?", P1, id.craA),
+          siteLost: () => { store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", sB, id.craA); }
+        };
+        const pnote = await post("notes", U.craA, { projectId: P1, scope: "personal", body: "개인 메모 스냅샷 확인" });
+        for (const [name, change] of Object.entries(changes)) {
+          const target = name === "siteLost" ? n1.data.note.id : pnote.data.note.id;
+          for (const when of ["during", "after"]) {
+            const before = counts(), registered = () => store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM audit WHERE action = 'note.snapshot'").toArray()[0].n, reg0 = registered();
+            const realInfo = store.info, realReg = store.registerNoteSnapshot;
+            if (when === "during") store.info = async function () { change(); store.info = realInfo; return realInfo.call(this); };
+            else store.registerNoteSnapshot = async function (...a) { const r = await realReg.apply(this, a); change(); store.registerNoteSnapshot = realReg; return r; };
+            const res = await post(`notes/${target}/propose`, U.craA, {});
+            store.info = realInfo; store.registerNoteSnapshot = realReg;
+            restore(); store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", sA, id.craA);
+            assert.ok(res.status >= 400, `${name} ${when}: refused (${res.status})`);
+            assert.deepEqual(counts(), before, `${name} ${when}: no version, conversation or bytes left`);
+            if (when === "during") assert.equal(registered(), reg0, `${name} during: refused at the registration boundary itself`);
+          }
+        }
+      }
       const again = await post(`notes/${n1.data.note.id}/propose`, U.craA, {});
       assert.equal(again.status, 201);
       const meta = JSON.parse(store.ctx.storage.sql.exec("SELECT meta FROM versions WHERE id = ?", again.data.versionId).toArray()[0].meta);
@@ -3603,6 +3704,25 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       const view = (await call("GET", app(`orgs/${orgA}/qa/${sh.threadId}`), { as: U.craA2 })).data;
       assert.deepEqual(view.posts.find((x) => x.kind === "ai_answer").evidence.map((e) => e.reference), ["ev-0009"], "dependencies are never shown as evidence");
       assert.ok((await call("GET", app(`orgs/${orgA}/my-work`), { as: U.craA2 })).data.questions.some((q) => q.id === sh.threadId));
+      // Closure F1 (inheritance): content passed through Ask Mira, once or repeatedly, keeps the thread's uncited dependencies.
+      {
+        const viaAsk = async (threadId) => { const r = await post(`qa/${threadId}/ask-mira`, U.pm, {}); assert.equal(r.status, 201, JSON.stringify(r.data)); return r.data.conversationId; };
+        const shareFrom = (conversationId, recipients) => store.createQa(id.pm, P1, { origin: "review", question: "회신 경로 재확인", recipients, ai: { body: "회신 경로는 장비 메일입니다.", evidence: [], conversationId, runId: "think-a" } });
+        const c1 = await viaAsk(sh.threadId);
+        assign2(sB);
+        assert.equal((await shareFrom(c1, [id.craA2])).status, 409, "one handoff: the site-01 dependency still keeps site 02 out");
+        assign2(sA);
+        const t2 = await shareFrom(c1, [id.craA2]); assert.ok(t2.ok, JSON.stringify(t2));
+        assert.ok(store.ctx.storage.sql.exec("SELECT evidence FROM qa_posts WHERE thread_id = ?", t2.threadId).toArray().some((r) => r.evidence.includes(docs.notesA.versionId)), "the inherited dependency is stored");
+        const c2 = await viaAsk(t2.threadId);
+        assign2(sB);
+        assert.equal((await shareFrom(c2, [id.craA2])).status, 409, "two handoffs: still kept out");
+        assert.equal((await call("GET", app(`orgs/${orgA}/qa/${t2.threadId}`), { as: U.craA2 })).status, 404, "retrieval of the handed-off thread is refused too");
+        store.ctx.storage.sql.exec("UPDATE projects SET restrict_by_site = 0 WHERE id = ?", P1);
+        assert.ok((await shareFrom(c2, [id.craA2])).ok, "unrestricted project: cross-site sharing stays collaborative");
+        store.ctx.storage.sql.exec("UPDATE projects SET restrict_by_site = 1 WHERE id = ?", P1);
+        assign2(sA);
+      }
       assign2(sB); // revoked: no longer reads the site-01 dependency
       assert.equal((await call("GET", app(`orgs/${orgA}/qa/${sh.threadId}`), { as: U.craA2 })).status, 404);
       assert.ok(!(await call("GET", app(`orgs/${orgA}/my-work`), { as: U.craA2 })).data.questions.some((q) => q.id === sh.threadId), "not listed in My Work");
@@ -3693,6 +3813,12 @@ await test("Monitoring: visits from site visit milestones, report deadlines only
     // Closure F2: a quotation stored earlier without its source document (the old form's shape) is never issued.
     store.ctx.storage.sql.exec("UPDATE monitoring_rules SET rules = ? WHERE project_id = ?", JSON.stringify(pinned(null)), P1);
     assert.equal(JSON.stringify((await call("GET", rulesUrl, { as: U.craA2 })).data.rules).includes("synthetic-equipment"), false, "unpinned stored quotation withheld");
+    // ... and through the project audit (the stored audit record is kept; delivery is redacted). Rule values and the note stay.
+    store.ctx.storage.sql.exec("INSERT INTO audit (at, actor, action, project_id, target, detail) VALUES (?, ?, 'monitoring.rules', ?, ?, ?)", Date.now(), id.pm, P1, P1, JSON.stringify({ ...pinned(null), note: "직접 작성한 설명" }));
+    const auditEv = (await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data.events.find((e) => e.action === "monitoring.rules" && e.detail?.includes("직접 작성한 설명"));
+    assert.ok(auditEv, "the rule change is in the audit"); assert.equal(auditEv.detail.includes("synthetic-equipment"), false, "the unbound quotation is not delivered");
+    assert.equal(JSON.parse(auditEv.detail).reportDraftDays, rules.reportDraftDays);
+    assert.ok(store.ctx.storage.sql.exec("SELECT detail FROM audit WHERE action = 'monitoring.rules'").toArray().some((r) => r.detail.includes("synthetic-equipment")), "the stored record is unchanged");
     store.ctx.storage.sql.exec("UPDATE monitoring_rules SET rules = ? WHERE project_id = ?", JSON.stringify(pinned(docs.notesA.versionId)), P1);
     assign(sA);
     assert.equal((await call("GET", rulesUrl, { as: U.craA })).data.rules.source.quote, "Reply route: synthetic-equipment@site01.test");

@@ -590,6 +590,8 @@ async function proposeFromNote(env: Env, org: DurableObjectStub<import("./organi
   if (!reg.ok) { await env.MIRA_FILES.delete(key); return out(reg as never); }
   const started = await startConversation(env, org, orgId, userId, n.projectId, `노트: ${n.title}`.slice(0, 160), [versionId],
     request?.trim() || "이 노트를 바탕으로 필요한 연락 기록, Q&A, 이슈·조치·결정을 제안해 줘. 노트는 비공식 메모이니 확인되지 않은 내용은 그렇게 표시하고, 기록할 것이 없으면 그렇다고 말해 줘.");
+  // The conversation could not start (e.g. access changed meanwhile): the snapshot and its bytes are removed, never left as usable evidence.
+  if (!started.ok) { const k = await org.discardNoteSnapshot(userId, versionId); if (k) await env.MIRA_FILES.delete(k); }
   return started.ok ? json({ conversationId: started.conversationId, versionId }, 201) : json({ error: started.error }, 409);
 }
 
