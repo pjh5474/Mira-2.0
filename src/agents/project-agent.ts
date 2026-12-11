@@ -1707,7 +1707,7 @@ export class ProjectAgent extends Think<Env> {
     }
   }
 
-  #finalizeSubmission(row: Row, status: string | undefined, message?: UIMessage) {
+  #finalizeSubmission(row: Row, status: string | undefined, message?: UIMessage, error?: string) {
     if (status === "completed" && taskOf(row) === "workspace") {
       const empty = !messageText(message).trim();
       const calls = empty ? this.#calls(row.run_id) : [];
@@ -1725,16 +1725,16 @@ export class ProjectAgent extends Think<Env> {
         const x = p as { type?: string; errorText?: unknown; state?: string; toolName?: string };
         return x.type === "error" || x.state === "output-error" ? [`${x.toolName ?? x.type}: ${String(x.errorText ?? "").slice(0, 80)}`] : [];
       });
-      note = `${status} after ${calls.length} provider call(s); last ${last ? `${last.state}/${last.finish ?? "no finish"}` : "none"}${errors.length ? `; ${errors.slice(-2).join("; ")}` : ""}`.slice(0, 190);
+      note = `${error ? `${error.slice(0, 110)}; ` : ""}${status} after ${calls.length} provider call(s); last ${last ? `${last.state}/${last.finish ?? "no finish"}` : "none"}${errors.length ? `; ${errors.slice(-2).join("; ")}` : ""}`.slice(0, 190);
     }
     return this.#finalize(row.run_id, status === "error" || status === "aborted" || isDocumentTask(row) && status === "skipped" ? status : "answered", note);
   }
 
   /** Terminal events bind to the request they belong to. An event without a known booked request changes nothing. */
-  async onChatResponse(result: { requestId?: string; status?: string; message?: UIMessage }) {
+  async onChatResponse(result: { requestId?: string; status?: string; message?: UIMessage; error?: string }) {
     const row = result.requestId ? this.#row("(request_id = ? OR submission_id = ?) AND settle_kind IS NULL", result.requestId, result.requestId) : undefined;
     if (!row) return;
-    this.#finalizeSubmission(row, result.status, result.message);
+    this.#finalizeSubmission(row, result.status, result.message, result.error);
     await this.#deliver(row.run_id);
     await this.#clearTimeline(row);
   }
