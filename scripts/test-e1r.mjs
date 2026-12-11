@@ -62,7 +62,7 @@ test("stop conditions are mechanical", () => {
   const frozen = { version: "v1", model: "openai/gpt-6-luna", route: "openai-responses", experimentId: "e1r", capUsd: 0.4 };
   const status = { version: "v1", thinkModel: frozen.model, thinkRoute: frozen.route, thinkOpenAiRouteConfigured: true,
     thinkExperiment: { id: "e1r", capUsd: 0.4 }, runtime: "echo", paidExecution: false, thinkEnabled: true,
-    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.1,
+    runtimeFlags: { runtime: "echo", paid: "false", think: "true" }, thinkRequestUsd: 0.03, thinkBudgetUsd: 0.1, thinkSpecialistEnabled: false, // ADR-84 status field
     thinkProfile: { maxSteps: 5, maxOutputTokens: 768, reasoningEffort: "low", maxRetries: 0, activeTools: ["listCaseFiles", "startUtility", "activate_skill"], approvalExecution: false } };
   const state = { spentUsd: 0.05, reservedUsd: 0, unreconciled: false, capUsd: 0.4, requestUsd: 0.03 };
   const ok = { executed: false, containerRuns: 0, outcome: { state: "answered" } };
@@ -103,7 +103,7 @@ test("emergency shutdown acts before status verification and preserves the disti
   await assert.rejects(emergencyEcho(deploy, async () => { throw new Error("status unavailable"); }), /status unavailable/);
   assert.deepEqual(calls, [{ MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false",
     MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false",
-    MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" }]);
+    MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_SPECIALIST_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" }]);
   assert.equal(await emergencyEcho(deploy, async (mode, expect) => {
     assert.equal(mode, "echo");
     assert.equal(expect.version, "version");
@@ -113,7 +113,7 @@ test("emergency shutdown acts before status verification and preserves the disti
 function reportFixture() {
   const frozen = {version:"verified", model:"openai/gpt-6-luna", route:"openai-responses", experimentId:"public", capUsd:0.12};
   const status = {version:frozen.version, runtime:"echo", paidExecution:false, thinkEnabled:true, thinkModel:frozen.model, thinkRoute:frozen.route,
-    thinkOpenAiRouteConfigured:true, thinkExperiment:{id:"public",capUsd:0.12}, thinkRequestUsd:0.03, thinkBudgetUsd:0.10,
+    thinkOpenAiRouteConfigured:true, thinkExperiment:{id:"public",capUsd:0.12}, thinkRequestUsd:0.03, thinkBudgetUsd:0.10, thinkSpecialistEnabled:false,
     runtimeFlags:{runtime:"echo",paid:"false",think:"true"},
     thinkProfile:{maxSteps:5,maxOutputTokens:768,reasoningEffort:"low",maxRetries:0,activeTools:["listCaseFiles","startUtility","activate_skill"],approvalExecution:false}};
   const ledger = {runId:"run",role:"think",settled:true,unreconciled:false,spentUsd:0.001};
