@@ -2,6 +2,23 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Release v2.0.0-pilot.2 (2026-12-11, owner-approved; `main` fast-forwarded from `32c1cc5`)
+
+Contents since `v2.0.0-pilot.1`: the Document Workspace (versions, Judge and revision of any version, comparison, source and template controls, task-only uploads), container release and sizing, conversation limits removed on company-test, and large-document reading in Think (company-test). No Production deployment or configuration change: Production (`mira-company-dev`) is deployed only manually through `mode.mjs`. The repository has no CI, and Workers Builds is not connected (ADR-77).
+
+**Known non-blocking pilot issues**
+
+| Issue | Status |
+|---|---|
+| think-rt `workspace.test.mjs` "zero-dispatch releases … request_limit" fails: the third request in a conversation is admitted where the test expects `request_limit` | Pre-existing: fails identically at `1f1241a`, before this release's changes. The rest of think-rt passes (141/142). Deferred |
+| Comprehensive whole-document analysis | Not demonstrated. Whole-document search and targeted reading are: the comprehensive turn read 9 of 93 pages and said so. Assess in normal Product use |
+| Concurrent Reader execution; multi-page selections and a fuller outline inside `readDocument` | Deferred: needs a demonstrated need, and the second needs a Reader image rebuild |
+| Large-document settings, the RAG passages and the removal of conversation limits | company-test only. Production unchanged; any Production adoption needs owner approval |
+| Think turns failed within 1 s on deploy `53b985d3` | Not reproduced on `fab7e874`; cause not established. company-TEST now shows a failed turn's internal reason in its notice |
+| Why the two Dec-8 containers outlived the idle timeout | Not evident from code. Mitigated: containers are now stopped when a run finishes, and an operator sweep exists |
+| Version comparison is a paragraph text diff | Formatting, table layout and images are compared only through the side-by-side rendered previews |
+| Workers Builds API and GitHub webhooks not directly inspectable (token scope; no `gh`) | Push safety rests on ADR-77, the absent CI files and the manual-only Production deployment history |
+
 ## Owner decisions (2026-12-11, end of day)
 
 - **Large-document reading accepted.** Keep `extractDocument`, passage-level retrieval and the expanded company-test settings. No Reader image rebuild and no further document-reading milestone now. Parallel Reader execution stays deferred until a practical need is demonstrated. The company-TEST diagnostic notice stays: it carries the run's internal reason, shown only to that conversation's user, and holds no secrets or document content.
@@ -14,7 +31,7 @@
 - **Release verification of the `develop` head:**
   - passing: typecheck, app build, test:product 75/75, shim 95/95 (after updating the S2 key expectation to `work/requests/<uuid>/`), think-safety 18/18, accounting 14/14, think-responses 19/19, studio-client 13/13;
   - think-rt 141/142. The one failure, `workspace.test.mjs` "zero-dispatch releases … request_limit", is pre-existing: it fails identically at `1f1241a`. It is deferred, not blocking.
-- **Next: release to `main` (ADR-77).** `develop` is a fast-forward of `main`. Steps: verify the release commit, `git merge --ff-only` into `main`, tag `v2.0.0-pilot.N`, push. A Production deploy is separate and needs owner approval.
+- **Released** as `v2.0.0-pilot.2` (see above). A Production deploy is separate and needs owner approval.
 
 ## Large-document reading in Think (2026-12-11, company-test `fab7e874`)
 
