@@ -2,6 +2,12 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, final): release readiness since pilot.3 (schema 16)
+
+- **Summary:** [release readiness](release-readiness-pilot4.md): Audio, My Actions, Q&A, Notes, lightweight AI, Monitoring Intelligence, calendars; tests and verification status; limitations. Production unchanged; a Production deploy would migrate schema 12 → 16 and needs owner approval.
+- **Latest:** shared Markdown view for conversation replies; compaction module (document readings only, identity-keeping stubs); working-day calendars (shared KR calendars, project/site days, coverage warnings, basis kept). Live [dv-live-1](../runs/dv-live-1/RESULTS.md).
+- **company-test:** `737169ac`, schema **16**.
+
 ## Resume here (2026-12-11, latest): Monitoring Intelligence live end to end (schema 15)
 
 - **Built** ([Operational records](features/operational-records.md#monitoring-intelligence-built-2026-12-11-company-test-schema-15)): visits, visit workspace, preparation / post-visit / MVR / FUL conversations, report deadlines from the project's rules. Live [mi-live-1](../runs/mi-live-1/RESULTS.md): rules found in the SOP with quotations, checklist, post-visit proposals, MVR and FUL drafts linked to the visit.

@@ -1,0 +1,17 @@
+{
+ "docs": {
+  "./site02-mv0-visit-note.txt": {
+   "ok": true,
+   "documentId": "d-3c624985-f4f5-4b1e-9e85-a9a7a321470a",
+   "versionId": "v-2d20d0cc-25a7-47ed-a14b-56dbf81f1990",
+   "name": "site02-mv0-visit-note.txt",
+   "sha256": "a8ef59e745a32d1064c3b10da1e419c4165277b43e0e2765bb00f5aebd90c6d2",
+   "size": 244
+  }
+ },
+ "mv0": {
+  "conversationId": "c-75e577e7-2659-452d-a1d1-089cbd9de457",
+  "lastKey": "cl-1796981057814"
+ },
+ "M": "rec-d45871ea-4751-4969-98c1-5549f1b82bb8"
+}
