@@ -1066,6 +1066,133 @@ await test("Issues, actions and decisions: borrowed Contact Log evidence keeps t
   assert.ok(actions.includes("record.updated"));
 });
 
+await test("Ownership, Contact Log item links, same-turn links with partial approval, milestones and the Timeline (site and blinding apply to every entry and count)", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const text = "Call 2026-12-12 with site 01 CRC.\nCRC reported the ICF re-consent for 0107 is still pending.\nAgreed: CRC re-consents 0107 at the visit on 2026-12-14.\nOpen: whether the pending re-consent needs an IRB report.\nSIV for site 01 planned for 2026-12-20.\nSIV moved to 2026-12-27 at the site's request.\nSIV held on 2026-12-27.";
+  const note = new TextEncoder().encode(text);
+  const reg = (await upload(U.craA, "call-tl.txt", note, { scope: "site", siteId: sA })).data;
+  const conv = async (as, versionIds = []) => (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as, body: { title: "tl", versionIds } })).data.conversationId;
+  const ln = (n) => { const t = text.split("\n")[n - 1]; return { reference: `ev-000${n}`, versionId: reg.versionId, sha256: reg.sha256, documentName: "call-tl.txt",
+    location: `line ${n}`, selection: { source: "source-01.txt", lines: String(n) }, textSha256: sha(t), reader: "mira-text-lines-v1" }; };
+  const cT = await conv(U.craA, [reg.versionId]);
+  const logContent = { method: "phone", contactDate: "2026-12-12", subject: "Re-consent 0107", sites: ["site 01"], participants: [{ name: "CRC" }],
+    items: [{ type: "reported", text: "Re-consent for 0107 pending.", evidence: ["ev-0002"], reportedBy: "CRC" },
+      { type: "action", text: "CRC re-consents 0107 at the visit.", evidence: ["ev-0003"], assignment: "assigned", owner: "CRC", due: "2026-12-14", dueDate: "2026-12-14" },
+      { type: "unresolved", text: "Whether the pending re-consent needs an IRB report.", evidence: ["ev-0004"] }] };
+  const log = await store.proposeRecord(id.craA, cT, { kind: "contact_log", runId: "t", evidence: [ln(2), ln(3), ln(4)], content: logContent });
+  assert.ok(log.ok, JSON.stringify(log));
+  // Same turn: an issue follows the unresolved item, an action the follow-up item (and the pending issue); links name the pending log.
+  const issue = { title: "Re-consent 0107 pending", category: "consent", description: "ICF re-consent pending.", state: "open", subjects: ["0107"], sites: ["site 01"],
+    facts: [{ type: "unresolved", text: "IRB report need unknown.", evidence: ["ev-0004"] }], tracks: [{ record: log.recordId, item: 2 }] };
+  assert.equal((await store.proposeRecord(id.craA, cT, { kind: "issue", runId: "t", evidence: [ln(4)], content: { ...issue, tracks: [{ record: log.recordId, item: 0 }] } })).status, 400, "a reported item is not trackable");
+  assert.equal((await store.proposeRecord(id.craA, await conv(U.craA, [reg.versionId]), { kind: "issue", runId: "t", evidence: [ln(4)], content: issue })).status, 400, "a pending log of another conversation");
+  const pi = await store.proposeRecord(id.craA, cT, { kind: "issue", runId: "t", evidence: [ln(4)], content: issue });
+  assert.ok(pi.ok, JSON.stringify(pi));
+  const action = { title: "Re-consent 0107", description: "CRC re-consents 0107.", assignment: "assigned", owner: "CRC", due: "2026-12-14", dueDate: "2026-12-14", state: "open",
+    issue: pi.recordId, sites: ["site 01"], facts: [{ type: "reported", text: "CRC re-consents 0107 at the visit on 2026-12-14.", evidence: ["ev-0003"] }],
+    tracks: [{ record: log.recordId, item: 1 }], ownerMember: id.craA2 };
+  assert.equal((await store.proposeRecord(id.craA, cT, { kind: "action", runId: "t", evidence: [ln(3)], content: { ...action, due: null } })).status, 400, "dueDate needs the stated due");
+  const pa = await store.proposeRecord(id.craA, cT, { kind: "action", runId: "t", evidence: [ln(3)], content: action });
+  assert.ok(pa.ok, JSON.stringify(pa));
+  const mine = (await call("GET", app(`orgs/${orgA}/conversations/${cT}/records`), { as: U.craA })).data.records;
+  const pav = mine.find((r) => r.id === pa.recordId);
+  assert.equal(pav.content.ownerMember, undefined, "Mira cannot set an owner link");
+  assert.deepEqual(pav.tracked.map((t) => [t.log.id, t.item, t.type]), [[log.recordId, 1, "action"]], "the proposal shows the item it follows up");
+  // Partial approval: nothing resolves to an unapproved or rejected record.
+  assert.equal((await store.decideRecord(id.craA, pi.recordId, { action: "approve" })).status, 409, "approve the Contact Log first");
+  assert.equal((await store.decideRecord(id.craA, pi.recordId, { action: "reject" })).ok, true);
+  assert.match((await store.decideRecord(id.craA, pa.recordId, { action: "approve" })).error, /rejected/);
+  assert.match((await store.decideRecord(id.craA, pa.recordId, { action: "approve", issue: null })).error, /Contact Log first/);
+  assert.equal((await store.decideRecord(id.craA, log.recordId, { action: "approve" })).ok, true);
+  // The owner link: a member who could not read the record (site 02) is refused; a site-01 member is linked.
+  assert.match((await store.decideRecord(id.craA, pa.recordId, { action: "approve", issue: null, owner: { member: id.craB, external: false } })).error, /could not read/);
+  const da = await store.decideRecord(id.craA, pa.recordId, { action: "approve", issue: null, owner: { member: id.craA2, external: false } });
+  assert.equal(da.ok, true, JSON.stringify(da));
+  const seen = async (as, qs) => (await call("GET", app(`orgs/${orgA}/projects/${P1}/records?${qs}`), { as })).data.records ?? [];
+  const [av] = (await seen(U.pm, "kind=action&q=0107"));
+  assert.equal(av.content.issue, null); assert.equal(av.content.ownerMember, id.craA2); assert.equal(av.content.owner, "CRC", "the stated wording is kept");
+  assert.ok(av.ownerName !== undefined);
+  assert.deepEqual((await seen(U.craA2, "kind=action&owner=me")).map((r) => r.id), [pa.recordId]);
+  assert.deepEqual((await seen(U.craA, "kind=action&owner=me")).map((r) => r.id), []);
+  // The approved Contact Log is unchanged and shows the item's tracked record with its current state; counts are separate.
+  const lv = (await seen(U.pm, "q=0107")).find((r) => r.id === log.recordId);
+  assert.deepEqual(lv.content.items.map((i) => i.text), logContent.items.map((i) => i.text), "the approved log is not rewritten");
+  assert.deepEqual(lv.links.items.map((x) => [x.item, x.records.map((r) => [r.id, r.state])]), [[1, [[pa.recordId, "open"]]]]);
+  assert.equal(lv.links.openLinked, 1);
+  // A Contact Log edited before approval: a link made to a shifted item is refused, then removed by the CRA.
+  const cE = await conv(U.craA, [reg.versionId]);
+  const log2 = await store.proposeRecord(id.craA, cE, { kind: "contact_log", runId: "t", evidence: [ln(2), ln(3), ln(4)], content: { ...logContent, subject: "Re-consent (2)" } });
+  const pa2 = await store.proposeRecord(id.craA, cE, { kind: "action", runId: "t", evidence: [ln(3)], content: { ...action, title: "Re-consent 0107 (2)", issue: null, ownerMember: undefined, tracks: [{ record: log2.recordId, item: 1 }] } });
+  assert.ok(pa2.ok, JSON.stringify(pa2));
+  const edited = (await call("GET", app(`orgs/${orgA}/conversations/${cE}/records`), { as: U.craA })).data.records.find((r) => r.id === log2.recordId).content;
+  assert.equal((await store.decideRecord(id.craA, log2.recordId, { action: "approve", content: { ...edited, items: edited.items.slice(1) } })).ok, true);
+  assert.match((await store.decideRecord(id.craA, pa2.recordId, { action: "approve" })).error, /edited before approval|not a follow-up/);
+  assert.equal((await store.decideRecord(id.craA, pa2.recordId, { action: "approve", tracks: [{ record: log2.recordId, item: 0 }] })).ok, true, "the CRA re-links it to the right item");
+  // Reassignment is a revision; the stated owner stays; a stale choice is refused; an update keeps the owner link.
+  const own = (as, body) => call("POST", app(`orgs/${orgA}/records/${pa.recordId}/owner`), { as, body });
+  assert.equal((await own(U.craA, { member: null, external: true, revision: 9 })).status, 409);
+  assert.equal((await own(U.craB, { member: null, external: true, revision: 1 })).status, 404, "a reader outside the site cannot see it");
+  assert.equal((await own(U.craA, { member: null, external: true, revision: 1 })).data.revision, 2);
+  const upd = await store.proposeRecord(id.craA, cT, { kind: "action", runId: "t", evidence: [ln(3)], updates: pa.recordId, change: "done (test)",
+    content: { ...action, issue: null, ownerMember: undefined, state: "done", completedDate: "2026-12-14", stateEvidence: ["ev-0003"] } });
+  assert.equal((await store.decideRecord(id.craA, upd.recordId, { action: "approve" })).revision, 3);
+  const hist = (await call("GET", app(`orgs/${orgA}/records/${pa.recordId}/history`), { as: U.pm })).data.revisions;
+  assert.deepEqual(hist.map((r) => [r.revision, r.content.ownerMember ?? null, r.content.ownerExternal ?? false, r.content.owner]), [[1, id.craA2, false, "CRC"], [2, null, true, "CRC"], [3, null, true, "CRC"]]);
+  assert.match(hist[1].change, /담당자/);
+  const logs = await seen(U.pm, "q=0107");
+  const l1 = logs.find((r) => r.id === log.recordId), l2 = logs.find((r) => r.id === log2.recordId);
+  assert.equal(l1.links.openLinked, 0, "the done action no longer counts as open"); assert.equal(l1.content.items.length, 3, "the log still records its follow-up item");
+  assert.deepEqual(l1.links.items.map((x) => x.records.map((r) => r.state)), [["done"]]);
+  assert.equal(l2.links.openLinked, 1, "the re-linked action is open on the edited log");
+  // Milestones: the baseline plan is kept; a revised plan and the actual date are separate dates.
+  const ms = { title: "SIV site 01", category: "site_activation", level: "site", visitType: "SIV", plannedDate: "2026-12-20", state: "planned", sites: ["site 01"],
+    facts: [{ type: "reported", text: "SIV planned for 2026-12-20.", evidence: ["ev-0005"] }] };
+  const pm1 = await store.proposeRecord(id.craA, cT, { kind: "milestone", runId: "t", evidence: [ln(5)], content: ms });
+  assert.ok(pm1.ok, JSON.stringify(pm1));
+  assert.equal((await store.decideRecord(id.craA, pm1.recordId, { action: "approve" })).ok, true);
+  const rev = { ...ms, revisedPlannedDate: "2026-12-27", revisionReason: "site request", facts: [...ms.facts, { type: "reported", text: "Moved to 2026-12-27.", evidence: ["ev-0006"] }] };
+  assert.equal((await store.proposeRecord(id.craA, cT, { kind: "milestone", runId: "t", evidence: [ln(5), ln(6)], updates: pm1.recordId, content: { ...rev, plannedDate: "2026-12-27" } })).status, 400, "the baseline is kept");
+  assert.equal((await store.proposeRecord(id.craA, cT, { kind: "milestone", runId: "t", evidence: [ln(5), ln(6)], updates: pm1.recordId, content: { ...rev, state: "done", stateEvidence: ["ev-0006"] } })).status, 400, "done states its actualDate");
+  const pm2 = await store.proposeRecord(id.craA, cT, { kind: "milestone", runId: "t", evidence: [ln(5), ln(6)], updates: pm1.recordId, change: "moved", content: rev });
+  assert.equal((await store.decideRecord(id.craA, pm2.recordId, { action: "approve" })).revision, 2);
+  // Timeline: every dated facet is its own entry, referencing the record; filters run in the store; site and blinding apply.
+  const tl = async (as, qs) => (await call("GET", app(`orgs/${orgA}/projects/${P1}/timeline?${qs}`), { as })).data;
+  const sid = (await tl(U.pm, "type=milestone")).entries.filter((e) => e.record.id === pm1.recordId);
+  assert.deepEqual(sid.map((e) => [e.dateKind, e.date]), [["revised", "2026-12-27"], ["planned", "2026-12-20"]]);
+  assert.equal(sid[0].record.plannedDate, "2026-12-20"); assert.equal(sid[0].record.revisedPlannedDate, "2026-12-27");
+  assert.deepEqual((await tl(U.pm, "type=milestone&from=2026-12-21")).entries.map((e) => e.dateKind), ["revised"], "a date range sees each date on its own");
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${pm1.recordId}/owner`), { as: U.craA, body: { member: id.craA2, external: false, revision: 2 } })).data.revision, 3);
+  const owned = await tl(U.pm, `owner=${id.craA2}`);
+  assert.deepEqual([...new Set(owned.entries.map((e) => e.record?.id))], [pm1.recordId]);
+  assert.ok(owned.entries.length > 0 && owned.entries.every((e) => e.type === "record" && e.record.ownerMember === id.craA2), "the owner filter selects records only");
+  const docs = (await tl(U.pm, "type=document&from=2026-01-01")).entries;
+  assert.ok(docs.some((e) => e.document.versionId === reg.versionId && e.event === "registered"), "a shared document registration is an event");
+  const b = await tl(U.craB, "");
+  assert.ok(!b.entries.some((e) => (e.type === "record" && e.record.sites.some((s) => s.id === sA)) || (e.type === "document" && e.document.versionId === reg.versionId)), "site 02 sees nothing of site 01");
+  const site = await tl(U.pm, `siteId=${sB}`);
+  assert.ok(site.entries.every((e) => e.type === "document" || e.record.sites.some((s) => s.id === sB)));
+  // Paging: a cursor walks the whole timeline without repeating an entry.
+  const keys = [];
+  let cursor = null;
+  for (let i = 0; i < 50; i++) {
+    const page = await tl(U.pm, `limit=3${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    keys.push(...page.entries.map((e) => e.key));
+    if (!page.next) break;
+    cursor = page.next;
+  }
+  assert.equal(new Set(keys).size, keys.length, "no entry repeats across pages");
+  assert.equal(keys.length, (await tl(U.pm, "limit=200")).entries.length, "and none is skipped");
+  // Summary: counts the reader may see only.
+  const sum = async (as) => (await call("GET", app(`orgs/${orgA}/projects/${P1}/timeline/summary`), { as })).data;
+  const sp = await sum(U.pm), sb = await sum(U.craB);
+  assert.ok(sp.counts.some((c) => c.siteId === sA && c.kind === "milestone" && c.open === 1));
+  assert.ok(!sb.counts.some((c) => c.siteId === sA), "a site-02 CRA counts nothing of site 01");
+  assert.ok(sp.milestones.some((m) => m.id === pm1.recordId && m.revisedPlannedDate === "2026-12-27"));
+  assert.ok(!sb.milestones.some((m) => m.id === pm1.recordId));
+  assert.equal((await call("GET", app(`orgs/${orgA}/records/${pm1.recordId}`), { as: U.craB })).status, 404);
+  assert.equal((await call("GET", app(`orgs/${orgA}/records/${pm1.recordId}`), { as: U.pm })).data.record.revision, 3);
+});
+
 await test("revocation: removing a site assignment locks the conversation for good and hides derived drafts", async () => {
   assert.equal((await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA, on: false } })).status, 200);
   const v = await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA });
@@ -1336,10 +1463,10 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
     ["conversation_sources", "origin"], ["conversation_sources", "added_at"], ["versions", "parent_version_id"], ["documents", "final_version_id"],
     ["conversation_sources", "excluded"], ["conversation_sources", "required"], ["conversation_sources", "task_role"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
-  raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links");
+  raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 11);
+  assert.equal(await reopened.storedSchema(), 12);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -1398,7 +1525,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 11);
+  assert.equal(inv.data.persistedSchema.organizationStore, 12);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -2035,12 +2162,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 11 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 12 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(11)), []);
+  assert.deepEqual(targetCompatibility(here, inv(12)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(12)).some((i) => /schema 12/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(13)).some((i) => /schema 13/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");

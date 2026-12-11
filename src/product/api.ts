@@ -184,9 +184,24 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
         methods: q.getAll("method").filter((x) => /^[a-z_]{2,20}$/.test(x)).slice(0, 8), by: ID.user.test(q.get("by") ?? "") ? q.get("by")! : undefined,
         query: (q.get("q") ?? "").slice(0, 200), status: status === "proposed" || status === "rejected" ? status : "approved", cursor, limit: Number(q.get("limit")) || 50,
         kinds: q.getAll("kind").filter((x) => (RECORD_KINDS as readonly string[]).includes(x)), states: q.getAll("state").filter((x) => /^[a-z_]{2,20}$/.test(x)).slice(0, 8),
-        open: q.get("open") === "1", dueBefore: date(q.get("dueBefore")) });
+        open: q.get("open") === "1", dueBefore: date(q.get("dueBefore")), owner: q.get("owner") === "me" ? userId : ID.user.test(q.get("owner") ?? "") ? q.get("owner")! : undefined });
       if (!r.ok || !("records" in r)) return out(r as never);
       return json({ records: r.records, next: r.next ? btoa(JSON.stringify(r.next)) : null });
+    }
+    // Project Timeline: dated facets of approved records plus shared document events, filtered in the store (site, date range, type,
+    // state, owner), one page per call; the summary gives per-site open and overdue counts and every milestone for overview and comparison.
+    if (b === "timeline" && m === "GET" && (p.length === 5 || (p.length === 6 && c2 === "summary"))) {
+      const q = url.searchParams, date = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+      const siteIds = q.getAll("siteId").filter((x) => ID.site.test(x)).slice(0, 100);
+      if (p.length === 6) return out(await org.timelineSummary(userId, projectId, { siteIds }));
+      let cursor: { date: string; key: string } | undefined;
+      try { const c = q.get("cursor"); if (c) { const x = JSON.parse(atob(c)) as { date?: unknown; key?: unknown }; if (typeof x.date === "string" && typeof x.key === "string") cursor = { date: x.date, key: x.key }; } } catch { /* ignored */ }
+      const owner = q.get("owner");
+      const r = await org.timeline(userId, projectId, { siteIds, includeStudy: q.get("includeStudy") === "1", from: date(q.get("from")), to: date(q.get("to")),
+        types: q.getAll("type").filter((x) => x === "document" || (RECORD_KINDS as readonly string[]).includes(x)), states: q.getAll("state").filter((x) => /^[a-z_]{2,20}$/.test(x)).slice(0, 8),
+        owner: owner === "me" ? userId : ID.user.test(owner ?? "") ? owner! : undefined, order: q.get("order") === "asc" ? "asc" : "desc", cursor, limit: Number(q.get("limit")) || 50 });
+      if (!r.ok || !("entries" in r) || !("next" in r)) return out(r as never);
+      return json({ entries: r.entries, next: r.next ? btoa(JSON.stringify(r.next)) : null });
     }
     if (b === "documents" && p.length === 5 && m === "PUT") return upload(req, env, url, org, orgId, userId, projectId);
     if (b === "conversations" && p.length === 5 && m === "GET") return out(await org.listConversations(userId, projectId));
@@ -321,18 +336,37 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   // The owner's decision on a proposed record (approve, possibly edited and scoped, or reject); the cited text behind a record.
   if (section === "records" && ID.record.test(a ?? "")) {
     if (b === "decision" && p.length === 5 && m === "POST") {
-      const x = await body<{ action?: string; content?: unknown; scope?: string; siteId?: string; siteIds?: unknown; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean }>();
+      const x = await body<{ action?: string; content?: unknown; scope?: string; siteId?: string; siteIds?: unknown; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean;
+        owner?: { member?: unknown; external?: unknown }; issue?: unknown; tracks?: unknown }>();
+      const owner = x?.owner && typeof x.owner === "object" ? ownerChoice(x.owner) : undefined;
+      if (owner === null) return json({ error: "owner.member must be a user id or null" }, 400);
+      const tracks = Array.isArray(x?.tracks) ? x!.tracks.filter((t): t is { record: string; item: number } => !!t && typeof t === "object" && ID.record.test(String((t as { record?: unknown }).record))
+        && Number.isInteger((t as { item?: unknown }).item) && (t as { item: number }).item >= 0 && (t as { item: number }).item < 60).map((t) => ({ record: t.record, item: t.item })) : undefined;
       if (x?.action !== "approve" && x?.action !== "reject") return json({ error: "action must be approve or reject" }, 400);
       const r = await org.decideRecord(userId, a!, { action: x.action, ...(x.content !== undefined ? { content: x.content } : {}),
         ...(x.scope === "project" || x.scope === "site" ? { scope: x.scope } : {}), siteId: typeof x.siteId === "string" ? x.siteId : null,
         ...(Array.isArray(x.siteIds) ? { siteIds: x.siteIds.filter((s): s is string => typeof s === "string" && ID.site.test(s)) } : {}),
-        blinded: x.blinded === true, note: typeof x.note === "string" ? x.note : undefined, acknowledgePrivateSources: x.acknowledgePrivateSources === true });
+        blinded: x.blinded === true, note: typeof x.note === "string" ? x.note : undefined, acknowledgePrivateSources: x.acknowledgePrivateSources === true,
+        ...(owner ? { owner } : {}), ...(x.issue === null || (typeof x.issue === "string" && ID.record.test(x.issue)) ? { issue: x.issue as string | null } : {}), ...(tracks ? { tracks } : {}) });
       return r.ok ? json(r) : json(r, r.status);
     }
     if (b === "evidence" && p.length === 6 && m === "GET") return recordExcerpt(env, org, userId, a!, decodeURIComponent(c2 ?? ""));
     if (b === "history" && p.length === 5 && m === "GET") return out(await org.recordHistory(userId, a!));
+    if (b === undefined && p.length === 4 && m === "GET") return out(await org.getRecord(userId, a!));
+    if (b === "owner" && p.length === 5 && m === "POST") {
+      const x = await body<{ member?: unknown; external?: unknown; revision?: unknown }>();
+      const owner = x ? ownerChoice(x) : null;
+      if (!owner || !Number.isInteger(x?.revision)) return json({ error: "member (user id or null), external and revision are required" }, 400);
+      return out(await org.assignRecord(userId, a!, { ...owner, revision: Number(x!.revision) }));
+    }
   }
   return json({ error: "not found" }, 404);
+}
+
+/** The CRA's owner link from a request body; null when malformed. */
+function ownerChoice(x: { member?: unknown; external?: unknown }) {
+  if (x.member !== null && x.member !== undefined && !(typeof x.member === "string" && ID.user.test(x.member))) return null;
+  return { member: (x.member as string | null | undefined) ?? null, external: x.external === true };
 }
 
 /** The stored bytes of a registered version, only if their size and SHA-256 match the registry (PF-04); null otherwise. */

@@ -34,6 +34,7 @@ export const ContactLogContent = z.strictObject({
     assignment: z.enum(["assigned", "proposed"]).nullable().optional().describe("action (required): assigned = the source states that someone took on or was given this task; proposed = Mira suggests it and nobody has agreed to it."),
     owner: opt(120).describe("action: who must do it, ONLY as the source states it; null when not stated. Always null for a proposed action."),
     due: opt(40).describe("action: due date ONLY as the source states it; null when none was stated. Always null for a proposed action."),
+    dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional().describe("action: the stated due as YYYY-MM-DD only when the source states a calendar date; null for vague or relative deadlines and for proposed actions."),
     followsUp: z.number().int().min(0).max(59).nullable().optional().describe("action: the index (0-based, in items) of the unresolved item this action follows up. The unresolved item stays in the record."),
     reviewFlag: z.enum(REVIEW_FLAGS).nullable().optional().describe("Set when a person must review the item: possible safety event, deviation, consent or privacy matter.")
   })).min(1).max(60),
@@ -44,7 +45,8 @@ export const ContactLogContent = z.strictObject({
     if (item.type === "verified" && !item.verifiedAgainst) ctx.addIssue({ code: "custom", path: ["items", i, "verifiedAgainst"], message: "verified items must name what they were verified against" });
     if (item.type === "action") {
       if (!item.assignment) ctx.addIssue({ code: "custom", path: ["items", i, "assignment"], message: "actions must say whether the source assigns them (assigned) or Mira suggests them (proposed)" });
-      if (item.assignment === "proposed" && (item.owner || item.due)) ctx.addIssue({ code: "custom", path: ["items", i], message: "a proposed action has no owner or due date: nobody has agreed to it" });
+      if (item.dueDate && !item.due) ctx.addIssue({ code: "custom", path: ["items", i, "dueDate"], message: "dueDate needs the stated deadline (due) it normalizes" });
+      if (item.assignment === "proposed" && (item.owner || item.due || item.dueDate)) ctx.addIssue({ code: "custom", path: ["items", i], message: "a proposed action has no owner or due date: nobody has agreed to it" });
       if (item.followsUp != null && c.items[item.followsUp]?.type !== "unresolved") ctx.addIssue({ code: "custom", path: ["items", i, "followsUp"], message: "followsUp must be the index of an unresolved item" });
     } else if (item.assignment || item.followsUp != null) ctx.addIssue({ code: "custom", path: ["items", i], message: "assignment and followsUp apply to actions only" });
   });

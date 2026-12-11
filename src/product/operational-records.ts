@@ -16,20 +16,29 @@
 import { z } from "zod";
 import { ContactLogContent, isoDate, recordText as contactText, verifiedProblem as contactVerified } from "./communication-record";
 
-export const RECORD_KINDS = ["contact_log", "issue", "action", "decision"] as const;
+export const RECORD_KINDS = ["contact_log", "issue", "action", "decision", "milestone"] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
-export const OPERATIONAL_KINDS = ["issue", "action", "decision"] as const;
+export const OPERATIONAL_KINDS = ["issue", "action", "decision", "milestone"] as const;
 export const ISSUE_CATEGORIES = ["deviation", "safety", "consent", "data_quality", "investigational_product", "regulatory", "site_process", "other"] as const;
-export const STATES = { issue: ["open", "monitoring", "resolved", "closed"], action: ["open", "done", "cancelled"], decision: ["active", "superseded", "reversed"] } as const;
+export const MILESTONE_CATEGORIES = ["contract", "startup", "regulatory", "irb", "site_activation", "site_visit", "enrollment", "reporting", "data_management", "closeout", "other"] as const;
+export const VISIT_TYPES = ["SIV", "MV", "COV", "other"] as const;
+export const STATES = { issue: ["open", "monitoring", "resolved", "closed"], action: ["open", "done", "cancelled"], decision: ["active", "superseded", "reversed"],
+  milestone: ["planned", "in_progress", "done", "cancelled"] } as const;
 /** States that end the record's open life (they must cite what shows it). */
 export const CLOSED_STATES = new Set(["resolved", "closed", "done", "cancelled"]);
+/** States that are no longer open work (the `open` filter): the closing states plus decisions that no longer apply. */
+export const INACTIVE_STATES = [...CLOSED_STATES, "superseded", "reversed"];
 export const FACT_TYPES = ["reported", "verified", "interpretation", "unresolved"] as const;
+/** Contact Log item types an operational record may track (follow-ups, open questions, decisions). */
+export const TRACKABLE_ITEMS = new Set(["action", "unresolved", "decision"]);
 
 export const OREF = /^(ev-\d{4,6}|rec-[0-9a-f-]{36}:ev-\d{4,6})$/;
 const oref = z.string().regex(OREF);
 const text = (max: number) => z.string().trim().min(1).max(max);
 const opt = (max: number) => z.string().trim().max(max).nullable().optional();
+const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional();
 const recordId = z.string().regex(/^rec-[0-9a-f-]{36}$/);
+const userId = z.string().regex(/^u-[0-9a-f-]{36}$/);
 
 const Fact = z.strictObject({
   type: z.enum(FACT_TYPES),
@@ -39,13 +48,21 @@ const Fact = z.strictObject({
   verifiedAgainst: opt(240).describe("verified: the record it was checked against (cite it)."),
   occurredDate: opt(40).describe("When the event itself happened, as stated; null when not stated.")
 });
+/** A Contact Log item this record follows up: the log (approved, or proposed in this conversation) and the item's 0-based index. */
+const Tracked = z.strictObject({ record: recordId, item: z.number().int().min(0).max(59), digest: z.string().regex(/^[0-9a-f]{16}$/).optional() });
 const common = {
   title: text(200),
   sites: z.array(text(120)).max(20).default([]).describe("The sites the record is materially about, as the sources name them. Empty for a study-level record."),
   mentionedSites: z.array(text(120)).max(20).default([]).describe("Sites only mentioned in passing or of uncertain relevance (offered to the CRA, not preselected)."),
   facts: z.array(Fact).min(1).max(30).describe("The basis, each fact typed and cited: reported (who said it), verified (checked against a cited record), interpretation, unresolved."),
   stateEvidence: z.array(oref).max(6).default([]).describe("Required when the state is closing (resolved, closed, done, cancelled): the citations that show it."),
+  tracks: z.array(Tracked).max(10).default([]).describe("The Contact Log items (action, unresolved or decision) this record follows up: {record: the log's recordId, item: the item's index}. Only links you are sure of; never because two records cite the same note."),
   limitations: opt(1200)
+};
+/** Ownership the CRA sets at approval (never Mira): a project member, or a confirmed external person; history is kept in revisions. */
+const ownership = {
+  ownerMember: userId.nullable().optional(),
+  ownerExternal: z.boolean().optional()
 };
 const update = {
   updates: recordId.nullable().optional().describe("To change an EXISTING record (found with findRecords), its recordId: give the whole new content. Omit to propose a new record."),
@@ -53,11 +70,12 @@ const update = {
 };
 
 export const IssueContent = z.strictObject({
-  ...common,
+  ...common, ...ownership,
   category: z.enum(ISSUE_CATEGORIES),
   description: text(2000),
   state: z.enum(STATES.issue),
   subjects: z.array(text(40)).max(30).default([]).describe("Pseudonymous subject identifiers as the sources give them (never names)."),
+  owner: opt(120).describe("The person responsible, ONLY as a source states it; null when not stated."),
   occurredDate: opt(40).describe("When the problem itself happened, as stated."),
   identifiedDate: opt(40).describe("When the team became aware of it (usually the contact or visit date)."),
   resolvedDate: opt(40).describe("When it was resolved, as stated; null while open."),
@@ -65,12 +83,12 @@ export const IssueContent = z.strictObject({
   reviewFlag: z.enum(["safety", "deviation", "consent", "privacy", "other"]).nullable().optional()
 });
 export const ActionContent = z.strictObject({
-  ...common,
+  ...common, ...ownership,
   description: text(2000),
   assignment: z.enum(["assigned", "proposed"]).describe("assigned = a source states someone took on or was given the task; proposed = Mira suggests it and nobody has agreed to it."),
   owner: opt(120).describe("ONLY as a source states it; null when not stated. Always null for a proposed action."),
   due: opt(40).describe("ONLY as a source states it (its own words, e.g. '12/19까지'); null when not stated. Always null for a proposed action."),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional().describe("The stated due date as YYYY-MM-DD when the source states a specific calendar date (year from the source's own dates); null for relative or vague deadlines ('before the visit') and for proposed actions."),
+  dueDate: iso.describe("The stated due date as YYYY-MM-DD only when the source states a specific calendar date (year from the source's own dates); null for relative or vague deadlines ('before the visit'), when due is null, and for proposed actions."),
   state: z.enum(STATES.action),
   completedDate: opt(40).describe("When it was actually done, as stated; null otherwise."),
   issue: recordId.nullable().optional().describe("The issue this action addresses (an approved issue, or one proposed in this conversation).")
@@ -83,18 +101,33 @@ export const DecisionContent = z.strictObject({
   state: z.enum(STATES.decision),
   issue: recordId.nullable().optional()
 });
+export const MilestoneContent = z.strictObject({
+  ...common, ...ownership,
+  category: z.enum(MILESTONE_CATEGORIES),
+  level: z.enum(["study", "site"]).describe("study: a study-level milestone (contract, first patient in, database lock); site: one site's milestone (SIV, IRB approval, a monitoring visit)."),
+  visitType: z.enum(VISIT_TYPES).nullable().optional().describe("For site visits: SIV, MV (monitoring visit), COV (close-out visit) or other."),
+  plannedDate: iso.describe("The ORIGINAL planned date (baseline) as YYYY-MM-DD, as a plan states it. Never changed by an update: a new plan goes in revisedPlannedDate."),
+  revisedPlannedDate: iso.describe("The current revised planned date when a source states a change of plan; null when the plan has not changed."),
+  revisionReason: opt(600),
+  actualDate: iso.describe("When it actually happened, as a source states it (state done)."),
+  owner: opt(120).describe("The responsible person ONLY as a source states it."),
+  state: z.enum(STATES.milestone)
+});
 export type IssueContent = z.infer<typeof IssueContent>;
 export type ActionContent = z.infer<typeof ActionContent>;
 export type DecisionContent = z.infer<typeof DecisionContent>;
-export type OperationalContent = IssueContent | ActionContent | DecisionContent;
+export type MilestoneContent = z.infer<typeof MilestoneContent>;
+export type OperationalContent = IssueContent | ActionContent | DecisionContent | MilestoneContent;
 export type AnyContent = ContactLogContent | OperationalContent;
 
-/** Tool input schemas: the content plus the optional update target. */
-export const ProposeIssue = IssueContent.extend(update);
-export const ProposeAction = ActionContent.extend(update);
+/** Tool input schemas: the content plus the optional update target; ownership links are the CRA's, never Mira's. */
+const noOwnership = { ownerMember: true, ownerExternal: true } as const;
+export const ProposeIssue = IssueContent.omit(noOwnership).extend(update);
+export const ProposeAction = ActionContent.omit(noOwnership).extend(update);
 export const ProposeDecision = DecisionContent.extend(update);
+export const ProposeMilestone = MilestoneContent.omit(noOwnership).extend(update);
 
-const SCHEMA = { contact_log: ContactLogContent, issue: IssueContent, action: ActionContent, decision: DecisionContent } as const;
+const SCHEMA = { contact_log: ContactLogContent, issue: IssueContent, action: ActionContent, decision: DecisionContent, milestone: MilestoneContent } as const;
 
 function operationalProblems(kind: string, c: OperationalContent): string | null {
   const bad = c.facts.findIndex((f) => f.type !== "interpretation" && !f.evidence.length);
@@ -105,7 +138,15 @@ function operationalProblems(kind: string, c: OperationalContent): string | null
   if (kind === "action") {
     const a = c as ActionContent;
     if (a.assignment === "proposed" && (a.owner || a.due || a.dueDate)) return "a proposed action has no owner or due date: nobody has agreed to it";
+    if (a.dueDate && !a.due) return "dueDate needs the stated deadline (due) it normalizes";
   }
+  if (kind === "milestone") {
+    const m = c as MilestoneContent;
+    if (m.state === "done" && !m.actualDate) return "a done milestone states its actualDate";
+    if (m.actualDate && m.state !== "done") return "actualDate is set only when the milestone is done";
+    if (!m.plannedDate && !m.revisedPlannedDate && !m.actualDate) return "a milestone needs a planned, revised or actual date";
+  }
+  if ("ownerExternal" in c && c.ownerExternal && c.ownerMember) return "an owner is either a project member or external, not both";
   return null;
 }
 
@@ -139,20 +180,55 @@ export function verifiedProblem(kind: string, c: AnyContent, evidence: { referen
   const bad = o.facts.findIndex((f) => f.type === "verified" && !f.evidence.some((r) => { const v = version.get(r); return v && !other.has(v); }));
   return bad < 0 ? null : `facts.${bad}: a verified fact must cite the record it was checked against (a source other than the one reporting it); otherwise mark it reported`;
 }
-/** The record's queryable columns. `date` is the list's sort date: contact date, issue awareness (else occurrence), action due, decision date. */
+/** An action's calendar deadline: the normalized dueDate, or a stated due that is itself a full calendar date. Wording alone ("before the visit") is not a date. */
+export const actionDueDate = (a: ActionContent) => isoDate(a.dueDate) ?? (a.due && /^\d{4}-\d{2}-\d{2}$/.test(a.due.trim()) ? a.due.trim() : null);
+const milestoneCurrent = (m: MilestoneContent) => isoDate(m.revisedPlannedDate) ?? isoDate(m.plannedDate);
+
+/**
+ * The record's queryable columns. `date` is the list's sort date: contact date, issue awareness (else occurrence), action due, decision
+ * date, milestone actual (else current plan). `dueDate` serves the overdue checks (action deadline, milestone current plan).
+ */
 export function recordColumns(kind: string, c: AnyContent) {
   if (kind === "contact_log") {
     const x = c as ContactLogContent;
-    return { method: x.method as string | null, date: isoDate(x.contactDate), recordedDate: isoDate(x.recordedDate), state: null as string | null, dueDate: null as string | null, text: contactText(x) };
+    return { method: x.method as string | null, date: isoDate(x.contactDate), recordedDate: isoDate(x.recordedDate), state: null as string | null, dueDate: null as string | null,
+      owner: null as string | null, text: contactText(x) };
   }
   const o = c as OperationalContent;
   const date = kind === "issue" ? isoDate((o as IssueContent).identifiedDate) ?? isoDate((o as IssueContent).occurredDate)
-    : kind === "action" ? isoDate((o as ActionContent).dueDate) ?? isoDate((o as ActionContent).due) : isoDate((o as DecisionContent).decidedDate);
-  const extra = kind === "issue" ? [(o as IssueContent).description, (o as IssueContent).category, ...(o as IssueContent).subjects]
-    : kind === "action" ? [(o as ActionContent).description, (o as ActionContent).owner ?? ""] : [(o as DecisionContent).decision, (o as DecisionContent).decidedBy ?? ""];
-  return { method: null, date, recordedDate: null, state: o.state as string, dueDate: kind === "action" ? isoDate((o as ActionContent).dueDate) ?? isoDate((o as ActionContent).due) : null,
+    : kind === "action" ? actionDueDate(o as ActionContent)
+    : kind === "milestone" ? isoDate((o as MilestoneContent).actualDate) ?? milestoneCurrent(o as MilestoneContent)
+    : isoDate((o as DecisionContent).decidedDate);
+  const extra = kind === "issue" ? [(o as IssueContent).description, (o as IssueContent).category, (o as IssueContent).owner ?? "", ...(o as IssueContent).subjects]
+    : kind === "action" ? [(o as ActionContent).description, (o as ActionContent).owner ?? ""]
+    : kind === "milestone" ? [(o as MilestoneContent).category, (o as MilestoneContent).visitType ?? "", (o as MilestoneContent).owner ?? ""]
+    : [(o as DecisionContent).decision, (o as DecisionContent).decidedBy ?? ""];
+  return { method: null, date, recordedDate: null, state: o.state as string,
+    dueDate: kind === "action" ? actionDueDate(o as ActionContent) : kind === "milestone" ? milestoneCurrent(o as MilestoneContent) : null,
+    owner: "ownerMember" in o ? o.ownerMember ?? null : null,
     text: [o.title, ...o.sites, ...o.mentionedSites, ...extra, ...o.facts.map((f) => f.text)].join("\n").toLowerCase() };
+}
+/**
+ * The dated facets of a record for the Timeline, each kept distinct (record_dates; rebuilt on every approval and revision). Only full
+ * calendar dates are indexed; stated wording without a date stays in the record.
+ */
+export function recordDates(kind: string, c: AnyContent): { kind: string; date: string }[] {
+  const out: [string, string | null | undefined][] = [];
+  if (kind === "contact_log") { const x = c as ContactLogContent; out.push(["contact", isoDate(x.contactDate)], ["recorded", isoDate(x.recordedDate)]); }
+  else if (kind === "issue") { const x = c as IssueContent; out.push(["occurred", isoDate(x.occurredDate)], ["identified", isoDate(x.identifiedDate)], ["resolved", isoDate(x.resolvedDate)]); }
+  else if (kind === "action") { const x = c as ActionContent; out.push(["due", actionDueDate(x)], ["completed", isoDate(x.completedDate)]); }
+  else if (kind === "decision") out.push(["decided", isoDate((c as DecisionContent).decidedDate)]);
+  else if (kind === "milestone") { const x = c as MilestoneContent; out.push(["planned", isoDate(x.plannedDate)], ["revised", isoDate(x.revisedPlannedDate)], ["actual", isoDate(x.actualDate)]); }
+  return out.filter((x): x is [string, string] => !!x[1]).map(([k, d]) => ({ kind: k, date: d }));
 }
 /** The issue an action or decision belongs to. */
 export const linkedIssue = (kind: string, c: AnyContent) => (kind === "action" || kind === "decision" ? (c as ActionContent | DecisionContent).issue ?? null : null);
+export const trackedItems = (kind: string, c: AnyContent) => (kind === "contact_log" ? [] : (c as OperationalContent).tracks ?? []);
+export const ownable = (kind: string) => kind === "issue" || kind === "action" || kind === "milestone";
 export const recordTitle = (kind: string, c: AnyContent) => (kind === "contact_log" ? (c as ContactLogContent).subject : (c as OperationalContent).title);
+/** A short digest of a Contact Log item's text: an item link holds it so a link never lands on an item edited or shifted before approval. */
+export function itemDigest(text: string) {
+  let a = 0x811c9dc5, b = 0x01000193 ^ 0x9e3779b9;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ c, 0x01000193 + 2) >>> 0; }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}

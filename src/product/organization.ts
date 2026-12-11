@@ -9,9 +9,11 @@ import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PRO
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 import type { KnowledgeCandidate } from "./knowledge-search";
 import { isoDate, type RecordEvidence } from "./communication-record";
-import { linkedIssue, mapRefs, parseRecord, recordColumns, recordRefs, recordTitle, verifiedProblem, type AnyContent } from "./operational-records";
+import { INACTIVE_STATES, TRACKABLE_ITEMS, itemDigest, linkedIssue, mapRefs, ownable, parseRecord, recordColumns, recordDates, recordRefs, recordTitle, trackedItems, verifiedProblem,
+  type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
+import type { ContactLogContent } from "./communication-record";
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -111,6 +113,19 @@ const MIGRATIONS: string[][] = [[
   "CREATE INDEX record_links_linked ON record_links(linked_id, relation)",
   // Approved Contact Logs from v10 get their first revision, so every approved record has a history.
   "INSERT INTO record_revisions (record_id, revision, content, evidence, decided_by, decided_at, change_note, proposal_id) SELECT id, 1, content, evidence, decided_by, decided_at, NULL, id FROM records WHERE status = 'approved'"
+], [
+  // v12 (additive, ownership, Contact Log item links, milestones and the Timeline). owner_member: the project member the CRA linked as
+  // owner (content.ownerMember, null when external, stated but unlinked, or unassigned). record_items: an operational record -> the
+  // Contact Log items it follows up (log id + item index; the approved log itself is never rewritten). record_dates: every dated facet of
+  // an approved record kept distinct (planned, revised, actual, due, completed, identified, resolved, contact...), the Timeline's index,
+  // rebuilt with each approval or revision. The backfill below indexes the existing approved records only; it rewrites no record.
+  "ALTER TABLE records ADD COLUMN owner_member TEXT",
+  "CREATE INDEX records_owner ON records(project_id, owner_member)",
+  "CREATE TABLE record_items (record_id TEXT NOT NULL, log_id TEXT NOT NULL, item INTEGER NOT NULL, PRIMARY KEY (record_id, log_id, item))",
+  "CREATE INDEX record_items_log ON record_items(log_id, item)",
+  "CREATE TABLE record_dates (record_id TEXT NOT NULL, date_kind TEXT NOT NULL, date TEXT NOT NULL, PRIMARY KEY (record_id, date_kind))",
+  "CREATE INDEX record_dates_date ON record_dates(date, record_id)",
+  "INSERT OR IGNORE INTO record_dates (record_id, date_kind, date) SELECT id, k, substr(v, 1, 10) FROM (SELECT id, 'contact' AS k, trim(json_extract(content, '$.contactDate')) AS v FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'contact_log' UNION ALL SELECT id, 'recorded' AS k, trim(json_extract(content, '$.recordedDate')) AS v FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'contact_log' UNION ALL SELECT id, 'occurred' AS k, trim(json_extract(content, '$.occurredDate')) AS v FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'issue' UNION ALL SELECT id, 'identified' AS k, trim(json_extract(content, '$.identifiedDate')) AS v FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'issue' UNION ALL SELECT id, 'resolved' AS k, trim(json_extract(content, '$.resolvedDate')) AS v FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'issue' UNION ALL SELECT id, 'completed' AS k, trim(json_extract(content, '$.completedDate')) AS v FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'action' UNION ALL SELECT id, 'decided' AS k, trim(json_extract(content, '$.decidedDate')) AS v FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'decision' UNION ALL SELECT id, 'due', COALESCE(trim(json_extract(content, '$.dueDate')), CASE WHEN trim(json_extract(content, '$.due')) GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' THEN trim(json_extract(content, '$.due')) END) FROM records WHERE status = 'approved' AND target_id IS NULL AND kind = 'action') WHERE v GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -135,7 +150,13 @@ export interface DocumentMeta { title: string; kind: "source" | "template"; scop
 
 /** Filters of the record query (all optional; applied in SQL after the reader's authorization). Dates are YYYY-MM-DD on contact_date. */
 export type RecordFilter = { status?: "approved" | "proposed" | "rejected"; siteIds?: string[]; from?: string; to?: string; methods?: string[]; by?: string; query?: string;
-  kinds?: string[]; states?: string[]; open?: boolean; dueBefore?: string; cursor?: { date: string; id: string }; limit?: number };
+  kinds?: string[]; states?: string[]; open?: boolean; dueBefore?: string; owner?: string; includeStudy?: boolean; cursor?: { date: string; id: string }; limit?: number };
+export type TimelineFilter = { siteIds?: string[]; includeStudy?: boolean; from?: string; to?: string; types?: string[]; states?: string[]; owner?: string;
+  order?: "asc" | "desc"; cursor?: { date: string; key: string }; limit?: number };
+/** Owner link set by the CRA: a project member, a confirmed external person, or neither (stated but unlinked, or unassigned). */
+export type OwnerChoice = { member: string | null; external: boolean };
+/** The product's calendar day for system timestamps and overdue checks (Korea). */
+export const seoulDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 /** A record's copy of a cited evidence record; `record` when it was borrowed from an approved record (rec-<id>:ev-NNNN). */
 type StoredEvidence = RecordEvidence & { record?: string };
 type RecordSource = { versionId: string; recordId?: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
@@ -1039,11 +1060,30 @@ export class OrganizationStore extends DurableObject<Env> {
     const related = (relation: string) => this.#sql("SELECT r.* FROM record_links l JOIN records r ON r.id = l.record_id WHERE l.linked_id = ? AND l.relation = ? AND r.status = 'approved' LIMIT 50", String(r.id), relation)
       .map(brief).filter((x) => x !== null);
     const issueId = linkedIssue(kind, content);
+    // Contact Log items -> the tracked records that follow them up (only those this reader may open), with their CURRENT state.
+    const items = new Map<number, NonNullable<ReturnType<typeof brief>>[]>();
+    if (kind === "contact_log") {
+      for (const x of this.#sql("SELECT l.item AS tl_item, r.* FROM record_items l JOIN records r ON r.id = l.record_id WHERE l.log_id = ? AND r.status = 'approved' LIMIT 200", String(r.id))) {
+        const b = brief(x);
+        if (b) items.set(Number(x.tl_item), [...(items.get(Number(x.tl_item)) ?? []), b]);
+      }
+    }
+    const linkedRecords = [...new Map([...items.values()].flat().map((b) => [b.id, b])).values()];
     return {
       issue: issueId ? brief(row(issueId)) : null,
       related: kind === "issue" ? related("issue") : kind === "contact_log" ? related("source") : [],
+      items: [...items.entries()].sort((x, y) => x[0] - y[0]).map(([item, records]) => ({ item, records })),
+      openLinked: linkedRecords.filter((b) => !b.state || !INACTIVE_STATES.includes(b.state)).length,
       sources: [...new Set(evidence.map((e) => e.record).filter((x): x is string => !!x && x !== r.id))].map((x) => brief(row(x))).filter((x) => x !== null)
     };
+  }
+  /** The Contact Log items a record follows up, as the reader may see them (proposals too: a log proposed in the same conversation is the owner's). */
+  #trackedView(actor: string, kind: string, content: AnyContent) {
+    return trackedItems(kind, content).map((t) => {
+      const log = this.#one("SELECT * FROM records WHERE id = ?", t.record), b = this.#recordBrief(actor, log);
+      const item = b && log ? (JSON.parse(String(log.content)) as ContactLogContent).items[t.item] : null;
+      return b ? { log: b, item: t.item, type: item?.type ?? null, text: item?.text ?? null, changed: !!(item && t.digest && itemDigest(item.text) !== t.digest) } : null;
+    }).filter((x) => x !== null);
   }
   #recordView(r: Row, forOwner: boolean, actor: string) {
     const kind = String(r.kind);
@@ -1078,6 +1118,8 @@ export class OrganizationStore extends DurableObject<Env> {
       ...(forOwner ? { conversationId: r.conversation_id as string } : {}),
       proposedBy: name(r.proposed_by), proposedAt: r.proposed_at as number, decidedAt: (r.decided_at as number | null) ?? null, decisionNote: (r.decision_note as string | null) ?? null,
       approvedBy: r.status === "approved" ? name(r.decided_by) ?? "CRA" : null, links: this.#recordLinks(actor, r, kind, content, evidence),
+      ownerName: name((content as { ownerMember?: string }).ownerMember),
+      tracked: this.#trackedView(actor, kind, content),
       ...(r.target_id ? { targetId: String(r.target_id), change: (r.change_note as string | null) ?? null, baseRevision: Number(r.base_revision ?? 0) } : {}),
       ...(pendingUpdate && target && this.#recordReadable(actor, target) ? { target: { content: JSON.parse(String(target.content)) as AnyContent, revision: Number(target.revision),
         state: (target.state as string | null) ?? null, scope: target.scope as string, site: target.site_id ? this.#siteLabel(String(target.site_id)) : null } } : {}),
@@ -1094,9 +1136,28 @@ export class OrganizationStore extends DurableObject<Env> {
     const member = this.#member(c.project_id, userId);
     if (!member || !projectAllows(member.role, "assistant.use")) return DENIED;
     const kind = p.kind;
-    const parsed = parseRecord(kind, p.content);
+    // Ownership links are the CRA's (never Mira's); item digests are the store's.
+    const raw = p.content && typeof p.content === "object" ? { ...(p.content as Record<string, unknown>) } : p.content;
+    if (raw && typeof raw === "object") { delete (raw as Record<string, unknown>).ownerMember; delete (raw as Record<string, unknown>).ownerExternal; }
+    const parsed = parseRecord(kind, raw);
     if (!parsed.ok) return fail(400, parsed.error);
     if (kind === "contact_log" && p.updates) return fail(400, "a Contact Log is an account of one contact: propose a new one instead of updating it");
+    const tracks: { record: string; item: number; digest: string }[] = [];
+    if (kind !== "contact_log") {
+      const seen = new Set<string>();
+      for (const t of trackedItems(kind, parsed.content)) {
+        if (seen.has(`${t.record}:${t.item}`)) continue;
+        seen.add(`${t.record}:${t.item}`);
+        const log = this.#one("SELECT * FROM records WHERE id = ?", t.record);
+        const usable = log && log.kind === "contact_log" && log.project_id === c.project_id && !log.target_id &&
+          ((log.status === "approved" && this.#recordReadable(userId, log)) || (log.status === "proposed" && log.conversation_id === conversationId));
+        if (!usable) return fail(400, "tracks: each record must be an approved Contact Log you can read, or one proposed in this conversation");
+        const item = (JSON.parse(String(log.content)) as ContactLogContent).items[t.item];
+        if (!item || !TRACKABLE_ITEMS.has(item.type)) return fail(400, `tracks: item ${t.item} of that Contact Log is not a follow-up action, unresolved item or decision`);
+        tracks.push({ record: t.record, item: t.item, digest: itemDigest(item.text) });
+      }
+      parsed.content = { ...(parsed.content as OperationalContent), tracks };
+    }
     const refs = recordRefs(kind, parsed.content);
     const bare = new Set(refs.filter((x) => !x.includes(":")));
     const own = p.evidence.filter((e) => bare.has(e.reference));
@@ -1121,7 +1182,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (issueId) {
       const i = this.#one("SELECT * FROM records WHERE id = ?", issueId);
       const usable = i && i.kind === "issue" && i.project_id === c.project_id && !i.target_id &&
-        ((i.status === "approved" && this.#recordReadable(userId, i)) || (i.status === "proposed" && i.proposed_by === userId));
+        ((i.status === "approved" && this.#recordReadable(userId, i)) || (i.status === "proposed" && i.conversation_id === conversationId));
       if (!usable) return fail(400, "issue must be an approved issue you can read, or an issue proposed in this conversation");
     }
     let base: number | null = null;
@@ -1129,6 +1190,8 @@ export class OrganizationStore extends DurableObject<Env> {
       const t = this.#one("SELECT * FROM records WHERE id = ?", p.updates);
       if (!t || t.project_id !== c.project_id || t.target_id || t.status !== "approved" || !this.#recordReadable(userId, t)) return fail(404, "the record to update was not found");
       if (t.kind !== kind) return fail(400, `the record to update is a ${t.kind}, not a ${kind}`);
+      const baseline = this.#baselineProblem(kind, JSON.parse(String(t.content)) as AnyContent, content);
+      if (baseline) return fail(400, baseline);
       base = Number(t.revision);
     }
     if ((this.#one<{ n: number }>("SELECT COUNT(*) AS n FROM records WHERE conversation_id = ? AND status = 'proposed'", conversationId)?.n ?? 0) >= 20) return fail(409, "this conversation has 20 open proposals; decide some first");
@@ -1155,7 +1218,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * record's access scope and blinding, applies only to the revision it was proposed against, and keeps every approved content as a revision.
    */
   async decideRecord(actor: string, recordId: string, d: { action: "approve" | "reject"; content?: unknown; scope?: "project" | "site"; siteId?: string | null;
-    siteIds?: string[]; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean }) {
+    siteIds?: string[]; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean; owner?: OwnerChoice; issue?: string | null; tracks?: { record: string; item: number }[] }) {
     return this.ctx.storage.transactionSync(() => {
       const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
       if (!r || r.proposed_by !== actor) return NOT_FOUND;
@@ -1183,6 +1246,10 @@ export class OrganizationStore extends DurableObject<Env> {
         if (unverified) return fail(400, unverified);
         content = parsed.content;
       }
+      // The CRA's link overrides: undefined keeps the proposal's, null (issue) or [] (tracks) removes, a value replaces.
+      if (kind === "action" || kind === "decision") { if (d.issue !== undefined) content = { ...(content as OperationalContent), issue: d.issue } as AnyContent; }
+      else if (d.issue) return fail(400, "only actions and decisions link to an issue");
+      if (kind !== "contact_log" && d.tracks !== undefined) content = { ...(content as OperationalContent), tracks: d.tracks.slice(0, 10).map((t) => ({ record: t.record, item: t.item })) };
       for (const e of evidence) if (!this.#canRead(actor, e.versionId)) return fail(409, "a cited source is no longer readable by you");
       for (const rid of new Set(evidence.map((e) => e.record).filter((x): x is string => !!x))) {
         const b = this.#one("SELECT * FROM records WHERE id = ?", rid);
@@ -1191,7 +1258,9 @@ export class OrganizationStore extends DurableObject<Env> {
       const target = r.target_id ? this.#one("SELECT * FROM records WHERE id = ?", String(r.target_id)) : null;
       if (r.target_id) {
         if (!target || target.status !== "approved" || !this.#recordReadable(actor, target)) return fail(409, "the record to update is no longer available to you");
-        if (Number(target.revision) !== Number(r.base_revision)) return fail(409, "the record has changed since this update was proposed: ask Mira to propose the update again");
+        if (Number(target.revision) !== Number(r.base_revision)) return fail(409, "the record has changed since this update was proposed (for example its owner was changed): ask Mira to propose the update again");
+        const baseline = this.#baselineProblem(kind, JSON.parse(String(target.content)) as AnyContent, content);
+        if (baseline) return fail(400, baseline);
       }
       const sources = this.#recordSources(evidence);
       const personal = sources.filter((s) => s.visibility === "personal");
@@ -1223,7 +1292,30 @@ export class OrganizationStore extends DurableObject<Env> {
       const issueId = linkedIssue(kind, content);
       if (issueId) {
         const i = this.#one("SELECT * FROM records WHERE id = ?", issueId);
-        if (!i || i.kind !== "issue" || i.project_id !== r.project_id || i.status !== "approved" || !this.#recordReadable(actor, i)) return fail(409, "approve the linked issue first (or remove the link)");
+        if (!i || i.kind !== "issue" || i.project_id !== r.project_id || i.target_id || !this.#recordReadable(actor, i)) return fail(409, "the linked issue is not available: remove or replace the link");
+        if (i.status !== "approved") return fail(409, i.status === "proposed" ? "approve the linked issue first, or remove or replace the link" : "the linked issue was rejected: remove or replace the link");
+      }
+      // Contact Log item links: the log must be approved and readable, the item still the one the link was made for.
+      const tracked: { record: string; item: number; digest: string }[] = [];
+      for (const t of trackedItems(kind, content)) {
+        const log = this.#one("SELECT * FROM records WHERE id = ?", t.record);
+        if (!log || log.kind !== "contact_log" || log.project_id !== r.project_id || log.target_id || !this.#recordReadable(actor, log)) return fail(409, "a linked Contact Log is not available: remove or replace the link");
+        if (log.status !== "approved") return fail(409, log.status === "proposed" ? "approve the linked Contact Log first, or remove the link" : "the linked Contact Log was rejected: remove the link");
+        const item = (JSON.parse(String(log.content)) as ContactLogContent).items[t.item];
+        if (!item || !TRACKABLE_ITEMS.has(item.type)) return fail(409, `item ${t.item} of the linked Contact Log is not a follow-up action, unresolved item or decision: link it again or remove the link`);
+        const digest = itemDigest(item.text);
+        if (t.digest && t.digest !== digest) return fail(409, "the linked Contact Log item was edited before approval: link it again or remove the link");
+        if (!tracked.some((x) => x.record === t.record && x.item === t.item)) tracked.push({ record: t.record, item: t.item, digest });
+      }
+      if (kind !== "contact_log") content = { ...(content as OperationalContent), tracks: tracked };
+      // Ownership: only through the CRA's choice (d.owner); an update keeps the record's current owner link unless the CRA changes it.
+      if (ownable(kind)) {
+        const { ownerMember: _m, ownerExternal: _e, ...rest } = content as OperationalContent & { ownerMember?: string | null; ownerExternal?: boolean };
+        const prev = target ? JSON.parse(String(target.content)) as { ownerMember?: string | null; ownerExternal?: boolean } : {};
+        const own: OwnerChoice = d.owner ?? { member: prev.ownerMember ?? null, external: !!prev.ownerExternal };
+        const problem = this.#ownerProblem(String(r.project_id), kind, rest as AnyContent, own, scope, blinded);
+        if (problem) return fail(400, problem);
+        content = { ...rest, ...(own.member ? { ownerMember: own.member } : {}), ...(own.external ? { ownerExternal: true } : {}) } as AnyContent;
       }
       const recordKey = String((target ?? r).id);
       const existing = target ? this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", recordKey).map((x) => x.site_id) : [];
@@ -1234,35 +1326,89 @@ export class OrganizationStore extends DurableObject<Env> {
       const now = Date.now(), json = JSON.stringify(content), col = recordColumns(kind, content);
       const revision = target ? Number(target.revision) + 1 : 1;
       if (target) {
-        this.#sql(`UPDATE records SET method = ?, contact_date = ?, recorded_date = ?, state = ?, due_date = ?, search_text = ?, content = ?, evidence = ?, revision = ?, updated_at = ? WHERE id = ?`,
-          col.method, col.date, col.recordedDate, col.state, col.dueDate, col.text, json, r.evidence as string, revision, now, recordKey);
+        this.#sql(`UPDATE records SET method = ?, contact_date = ?, recorded_date = ?, state = ?, due_date = ?, owner_member = ?, search_text = ?, content = ?, evidence = ?, revision = ?, updated_at = ? WHERE id = ?`,
+          col.method, col.date, col.recordedDate, col.state, col.dueDate, col.owner, col.text, json, r.evidence as string, revision, now, recordKey);
         this.#sql("UPDATE records SET status = 'applied', content = ?, decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ? WHERE id = ?", json, actor, now, note, now, recordId);
       } else {
-        this.#sql(`UPDATE records SET status = 'approved', scope = ?, site_id = ?, blinded = ?, method = ?, contact_date = ?, recorded_date = ?, state = ?, due_date = ?, search_text = ?, content = ?,
+        this.#sql(`UPDATE records SET status = 'approved', scope = ?, site_id = ?, blinded = ?, method = ?, contact_date = ?, recorded_date = ?, state = ?, due_date = ?, owner_member = ?, search_text = ?, content = ?,
           decided_by = ?, decided_at = ?, decision_note = ?, revision = 1, updated_at = ? WHERE id = ?`, scope.kind, scope.kind === "site" ? scope.siteId : null, blinded ? 1 : 0, col.method,
-          col.date, col.recordedDate, col.state, col.dueDate, col.text, json, actor, now, note, now, recordId);
+          col.date, col.recordedDate, col.state, col.dueDate, col.owner, col.text, json, actor, now, note, now, recordId);
       }
       this.#sql("INSERT INTO record_revisions (record_id, revision, content, evidence, decided_by, decided_at, change_note, proposal_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         recordKey, revision, json, r.evidence as string, actor, now, (r.change_note as string | null) ?? null, recordId);
       this.#sql("DELETE FROM record_sites WHERE record_id = ?", recordKey);
       for (const s of siteIds) this.#sql("INSERT OR IGNORE INTO record_sites (record_id, site_id) VALUES (?, ?)", recordKey, s);
-      this.#sql("DELETE FROM record_links WHERE record_id = ?", recordKey);
-      if (issueId) this.#sql("INSERT OR IGNORE INTO record_links (record_id, linked_id, relation) VALUES (?, ?, 'issue')", recordKey, issueId);
-      for (const src of new Set(evidence.map((e) => e.record).filter((x): x is string => !!x && x !== recordKey))) {
-        this.#sql("INSERT OR IGNORE INTO record_links (record_id, linked_id, relation) VALUES (?, ?, 'source')", recordKey, src);
-      }
+      this.#indexRecord(recordKey, kind, content, evidence);
       this.#audit(actor, target ? "record.updated" : "record.approved", r.project_id as string, recordKey, { kind, proposal: recordId, revision, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null,
         sites: siteIds, blinded, state: col.state, edited: json !== r.proposed_content, privateSourcesAcknowledged: personal.map((s) => s.versionId), note });
       return { ok: true as const, status: "approved", recordId: recordKey, revision, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null, sites: siteIds, blinded };
     });
   }
+  /** The derived indexes of an approved record (links, Contact Log items, Timeline dates), rebuilt from its content in the same transaction. */
+  #indexRecord(recordKey: string, kind: string, content: AnyContent, evidence: StoredEvidence[]) {
+    this.#sql("DELETE FROM record_links WHERE record_id = ?", recordKey);
+    const issueId = linkedIssue(kind, content);
+    if (issueId) this.#sql("INSERT OR IGNORE INTO record_links (record_id, linked_id, relation) VALUES (?, ?, 'issue')", recordKey, issueId);
+    for (const src of new Set(evidence.map((e) => e.record).filter((x): x is string => !!x && x !== recordKey))) {
+      this.#sql("INSERT OR IGNORE INTO record_links (record_id, linked_id, relation) VALUES (?, ?, 'source')", recordKey, src);
+    }
+    this.#sql("DELETE FROM record_items WHERE record_id = ?", recordKey);
+    for (const t of trackedItems(kind, content)) this.#sql("INSERT OR IGNORE INTO record_items (record_id, log_id, item) VALUES (?, ?, ?)", recordKey, t.record, t.item);
+    this.#sql("DELETE FROM record_dates WHERE record_id = ?", recordKey);
+    for (const x of recordDates(kind, content)) this.#sql("INSERT OR IGNORE INTO record_dates (record_id, date_kind, date) VALUES (?, ?, ?)", recordKey, x.kind, x.date);
+  }
+  /** A milestone's original planned date is its baseline: an update may set it once, never change it (a new plan is revisedPlannedDate). */
+  #baselineProblem(kind: string, before: AnyContent, after: AnyContent) {
+    if (kind !== "milestone") return null;
+    const was = (before as MilestoneContent).plannedDate ?? null, now = (after as MilestoneContent).plannedDate ?? null;
+    return was && now !== was ? `the original planned date (${was}) is the baseline and is kept: put the new plan in revisedPlannedDate` : null;
+  }
+  /** A CRA's owner link: an active project member who could read the record, or an external person; never on a Mira-proposed action. */
+  #ownerProblem(projectId: string, kind: string, content: AnyContent, own: OwnerChoice, scope: DocScope, blinded: boolean) {
+    if (!own.member && !own.external) return null;
+    if (own.member && own.external) return "an owner is either a project member or external, not both";
+    if (kind === "action" && (content as { assignment?: string }).assignment === "proposed") return "a Mira-proposed action has no owner: mark it assigned (with the owner as stated) before linking an owner";
+    if (!own.member) return null;
+    const m = this.#member(projectId, own.member);
+    if (!m) return "the owner must be a member of this project";
+    if (!scopeReadable(m, { restrictBySite: !!this.#project(projectId)?.restrict_by_site }, own.member, scope, blinded)) return "that member could not read this record (site or blinding): choose another owner";
+    return null;
+  }
   /**
-   * The one record query: project, then the reader's authorization IN SQL (record access scope against the reader's site assignments,
-   * blinding), then the filters (kinds, states, associated sites, sort-date range, due date, methods, proposer or approver, words), newest
-   * first, with a cursor. Approved records are shared; proposed and rejected ones are listed only for their own proposer. Update proposals
-   * are never listed as records.
+   * The CRA links, changes or removes a record's owner (a new revision; the stated owner wording is kept). A pending update proposed
+   * against the previous revision then no longer applies (409), as for any other change.
    */
-  #queryRecords(actor: string, projectId: string, f: RecordFilter) {
+  async assignRecord(actor: string, recordId: string, a: OwnerChoice & { revision: number }) {
+    return this.ctx.storage.transactionSync(() => {
+      const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
+      if (!r || r.status !== "approved" || r.target_id || !this.#recordReadable(actor, r)) return NOT_FOUND;
+      const kind = String(r.kind);
+      if (!ownable(kind)) return fail(400, "only issues, actions and milestones have owners");
+      const member = this.#member(String(r.project_id), actor);
+      if (!member || !projectAllows(member.role, "record.approve")) return DENIED;
+      if (Number(r.revision) !== a.revision) return fail(409, "the record has changed: reload it and choose again");
+      const content = JSON.parse(String(r.content)) as OperationalContent & { ownerMember?: string | null; ownerExternal?: boolean };
+      const before = { member: content.ownerMember ?? null, external: !!content.ownerExternal };
+      if (before.member === a.member && before.external === a.external) return { ok: true as const, revision: Number(r.revision), unchanged: true };
+      const scope: DocScope = r.scope === "site" ? { kind: "site", siteId: String(r.site_id) } : { kind: "project" };
+      const { ownerMember: _m, ownerExternal: _e, ...rest } = content;
+      const problem = this.#ownerProblem(String(r.project_id), kind, rest as AnyContent, a, scope, !!r.blinded);
+      if (problem) return fail(400, problem);
+      const next = { ...rest, ...(a.member ? { ownerMember: a.member } : {}), ...(a.external ? { ownerExternal: true } : {}) } as AnyContent;
+      const label = (o: OwnerChoice) => o.member ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", o.member)?.name ?? "구성원" : o.external ? "외부 담당자" : "연결 없음";
+      const now = Date.now(), json = JSON.stringify(next), revision = Number(r.revision) + 1, change = `담당자 연결 변경: ${label(before)} → ${label(a)}`;
+      this.#sql("UPDATE records SET content = ?, owner_member = ?, revision = ?, updated_at = ? WHERE id = ?", json, a.member, revision, now, recordId);
+      this.#sql("INSERT INTO record_revisions (record_id, revision, content, evidence, decided_by, decided_at, change_note, proposal_id) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
+        recordId, revision, json, String(r.evidence), actor, now, change);
+      this.#audit(actor, "record.owner_changed", String(r.project_id), recordId, { kind, revision, from: before, to: { member: a.member, external: a.external } });
+      return { ok: true as const, revision };
+    });
+  }
+  /**
+   * The reader's authorization and the shared filters, as SQL over `records r` (approved, current records only). Every list, count and
+   * Timeline query goes through it, so a site-limited or blinded reader never counts what they could not open.
+   */
+  #recordWhere(actor: string, projectId: string, f: RecordFilter) {
     const project = this.#project(projectId);
     const member = project ? this.#member(projectId, actor) : null;
     if (!project || !member || !projectAllows(member.role, "doc.read")) return null;
@@ -1278,9 +1424,25 @@ export class OrganizationStore extends DurableObject<Env> {
     }
     if (f.kinds?.length) { where.push(`r.kind IN (${f.kinds.map(() => "?").join(",")})`); args.push(...f.kinds); }
     if (f.states?.length) { where.push(`r.state IN (${f.states.map(() => "?").join(",")})`); args.push(...f.states); }
-    if (f.open) where.push("(r.state IS NULL OR r.state NOT IN ('resolved', 'closed', 'done', 'cancelled', 'superseded', 'reversed'))");
+    if (f.open) { where.push(`(r.state IS NULL OR r.state NOT IN (${INACTIVE_STATES.map(() => "?").join(",")}))`); args.push(...INACTIVE_STATES); }
     if (f.dueBefore) { where.push("r.due_date IS NOT NULL AND r.due_date <= ?"); args.push(f.dueBefore); }
-    if (f.siteIds?.length) { where.push(`EXISTS (SELECT 1 FROM record_sites x WHERE x.record_id = r.id AND x.site_id IN (${f.siteIds.map(() => "?").join(",")}))`); args.push(...f.siteIds); }
+    if (f.owner) { where.push("r.owner_member = ?"); args.push(f.owner); }
+    if (f.siteIds?.length) {
+      const any = `EXISTS (SELECT 1 FROM record_sites x WHERE x.record_id = r.id AND x.site_id IN (${f.siteIds.map(() => "?").join(",")}))`;
+      where.push(f.includeStudy ? `(${any} OR NOT EXISTS (SELECT 1 FROM record_sites y WHERE y.record_id = r.id))` : any); args.push(...f.siteIds);
+    }
+    return { where, args, project, member };
+  }
+  /**
+   * The one record query: project, then the reader's authorization IN SQL (record access scope against the reader's site assignments,
+   * blinding), then the filters (kinds, states, associated sites, sort-date range, due date, methods, proposer or approver, words), newest
+   * first, with a cursor. Approved records are shared; proposed and rejected ones are listed only for their own proposer. Update proposals
+   * are never listed as records.
+   */
+  #queryRecords(actor: string, projectId: string, f: RecordFilter) {
+    const w = this.#recordWhere(actor, projectId, f);
+    if (!w) return null;
+    const { where, args } = w;
     if (f.from) { where.push("r.contact_date >= ?"); args.push(f.from); }
     if (f.to) { where.push("r.contact_date <= ?"); args.push(f.to); }
     if (f.methods?.length) { where.push(`r.method IN (${f.methods.map(() => "?").join(",")})`); args.push(...f.methods); }
@@ -1324,6 +1486,104 @@ export class OrganizationStore extends DurableObject<Env> {
     const name = (u: unknown) => this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null;
     return { ok: true as const, revisions: this.#sql("SELECT * FROM record_revisions WHERE record_id = ? ORDER BY revision", recordId).map((x) => ({ revision: Number(x.revision),
       content: JSON.parse(String(x.content)) as AnyContent, decidedBy: name(x.decided_by), decidedAt: Number(x.decided_at), change: (x.change_note as string | null) ?? null })) };
+  }
+  /** One approved record for a reader who may see it (a Timeline entry opens the authoritative record). */
+  async getRecord(actor: string, recordId: string) {
+    const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
+    if (!r || r.status !== "approved" || r.target_id || !this.#recordReadable(actor, r)) return NOT_FOUND;
+    return { ok: true as const, record: this.#recordView(r, false, actor) };
+  }
+  /** A Timeline entry's reference to its record: the identity and the few fields a timeline row shows, read from the record now (never copied). */
+  #timelineRecord(r: Row) {
+    const kind = String(r.kind), c = JSON.parse(String(r.content)) as Record<string, unknown>;
+    const pick = (k: string) => (typeof c[k] === "string" ? c[k] as string : null);
+    const owner = r.owner_member ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(r.owner_member))?.name ?? null : null;
+    return { id: String(r.id), kind, title: recordTitle(kind, c as unknown as AnyContent), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1),
+      sites: this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", String(r.id)).map((x) => ({ id: x.site_id, label: this.#siteLabel(x.site_id) })),
+      level: pick("level"), category: pick("category"), visitType: pick("visitType"), plannedDate: pick("plannedDate"), revisedPlannedDate: pick("revisedPlannedDate"),
+      actualDate: pick("actualDate"), due: pick("due"), dueDate: pick("dueDate"), method: pick("method"), assignment: pick("assignment"), owner: pick("owner"),
+      ownerMember: (r.owner_member as string | null) ?? null, ownerName: owner, ownerExternal: c.ownerExternal === true };
+  }
+  /**
+   * The Timeline: dated facets of approved records (record_dates) and shared document events (a version registered; a formal review
+   * approved), newest first or oldest first, one page per call with a cursor. Records go through #recordWhere (the reader's site and
+   * blinding); document events cover project and site documents only (never personal uploads, unshared drafts or company knowledge) and
+   * each is checked with #canRead. System timestamps are placed on the Korean calendar day. Owner and state filters select records only.
+   */
+  async timeline(actor: string, projectId: string, f: TimelineFilter) {
+    const recordKinds = (f.types ?? []).filter((t) => t !== "document");
+    const wantDocs = (!f.types?.length || f.types.includes("document")) && !f.owner && !f.states?.length;
+    const wantRecords = !f.types?.length || recordKinds.length > 0;
+    const w = this.#recordWhere(actor, projectId, { kinds: recordKinds, states: f.states, owner: f.owner, siteIds: f.siteIds, includeStudy: f.includeStudy });
+    if (!w) return NOT_FOUND;
+    const limit = Math.max(1, Math.min(f.limit ?? 50, 200)), desc = f.order !== "asc", cmp = desc ? "<" : ">", dir = desc ? "DESC" : "ASC";
+    type Entry = { date: string; key: string; type: "record" | "document"; [k: string]: unknown };
+    const out: Entry[] = [];
+    let more = false;
+    const range = (col: string, where: string[], args: SqlStorageValue[]) => {
+      if (f.from) { where.push(`${col} >= ?`); args.push(f.from); }
+      if (f.to) { where.push(`${col} <= ?`); args.push(f.to); }
+    };
+    if (wantRecords) {
+      const where = [...w.where], args = [...w.args];
+      range("d.date", where, args);
+      if (f.cursor) { where.push(`(d.date, r.id || ':' || d.date_kind) ${cmp} (?, ?)`); args.push(f.cursor.date, f.cursor.key); }
+      const rows = this.#sql(`SELECT r.*, d.date_kind AS tl_kind, d.date AS tl_date FROM record_dates d JOIN records r ON r.id = d.record_id WHERE ${where.join(" AND ")}
+        ORDER BY d.date ${dir}, r.id || ':' || d.date_kind ${dir} LIMIT ?`, ...args, limit + 1);
+      if (rows.length > limit) more = true;
+      for (const r of rows.slice(0, limit)) out.push({ date: String(r.tl_date), key: `${r.id}:${r.tl_kind}`, type: "record", dateKind: String(r.tl_kind), record: this.#timelineRecord(r) });
+    }
+    if (wantDocs) {
+      const docWhere = (alias: string) => {
+        const where = [`${alias}.project_id = ?`, `${alias}.scope IN ('project', 'site')`], args: SqlStorageValue[] = [projectId];
+        if (!w.member.unblinded) where.push(`${alias}.blinded = 0`);
+        if (w.project.restrict_by_site && SITE_LIMITED.includes(w.member.role)) {
+          where.push(`(${alias}.scope = 'project' OR ${alias}.site_id IN (${w.member.sites.map(() => "?").join(",") || "NULL"}))`); args.push(...w.member.sites);
+        }
+        if (f.siteIds?.length) {
+          where.push(`(${alias}.site_id IN (${f.siteIds.map(() => "?").join(",")})${f.includeStudy ? ` OR ${alias}.scope = 'project'` : ""})`); args.push(...f.siteIds);
+        }
+        return { where, args };
+      };
+      const streams: [string, string, string][] = [
+        ["registered", "v.created_at", `SELECT v.id AS vid, v.name, v.seq, v.created_at AS at, d.id AS doc_id, d.title, d.site_id, 'reg:' || v.id AS k FROM versions v JOIN documents d ON d.id = v.document_id`],
+        ["reviewed", "q.decided_at", `SELECT v.id AS vid, v.name, v.seq, q.decided_at AS at, d.id AS doc_id, d.title, d.site_id, 'rev:' || q.id AS k FROM review_requests q JOIN versions v ON v.id = q.version_id JOIN documents d ON d.id = v.document_id`]
+      ];
+      for (const [event, at, select] of streams) {
+        const { where, args } = docWhere("d");
+        if (event === "reviewed") where.push("q.status = 'approved' AND q.decided_at IS NOT NULL");
+        const day = `date(${at} / 1000 + 32400, 'unixepoch')`;
+        range(day, where, args);
+        if (f.cursor) { where.push(`(${day}, ${event === "reviewed" ? "'rev:' || q.id" : "'reg:' || v.id"}) ${cmp} (?, ?)`); args.push(f.cursor.date, f.cursor.key); }
+        const rows = this.#sql(`${select} WHERE ${where.join(" AND ")} ORDER BY ${day} ${dir}, k ${dir} LIMIT ?`, ...args, limit + 1);
+        if (rows.length > limit) more = true;
+        for (const x of rows.slice(0, limit)) {
+          if (!this.#canRead(actor, String(x.vid))) continue;
+          out.push({ date: seoulDate(Number(x.at)), key: String(x.k), type: "document", event, at: Number(x.at),
+            document: { id: String(x.doc_id), title: String(x.title), versionId: String(x.vid), name: String(x.name), seq: Number(x.seq), site: x.site_id ? this.#siteLabel(String(x.site_id)) : null } });
+        }
+      }
+    }
+    out.sort((a, b) => (a.date === b.date ? (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) : a.date < b.date ? -1 : 1) * (desc ? -1 : 1));
+    const page = out.slice(0, limit), last = page.at(-1);
+    return { ok: true as const, entries: page, next: (more || out.length > limit) && last ? { date: last.date, key: last.key } : null };
+  }
+  /**
+   * The project overview: per site (and study level), the open issues, open actions and overdue actions and milestones the reader may see,
+   * plus every milestone (planned, revised and actual dates) for the overview and the site comparison. `today` is the Korean calendar day.
+   */
+  async timelineSummary(actor: string, projectId: string, f: { siteIds?: string[] } = {}) {
+    const today = seoulDate(Date.now());
+    const w = this.#recordWhere(actor, projectId, { kinds: ["issue", "action", "milestone"], open: true });
+    if (!w) return NOT_FOUND;
+    const counts = this.#sql<{ site_id: string | null; kind: string; n: number; overdue: number }>(`SELECT x.site_id AS site_id, r.kind AS kind, COUNT(*) AS n,
+      SUM(CASE WHEN r.due_date IS NOT NULL AND r.due_date < ? THEN 1 ELSE 0 END) AS overdue FROM records r LEFT JOIN record_sites x ON x.record_id = r.id
+      WHERE ${w.where.join(" AND ")} GROUP BY x.site_id, r.kind`, today, ...w.args);
+    const m = this.#recordWhere(actor, projectId, { kinds: ["milestone"], siteIds: f.siteIds, includeStudy: true })!;
+    const milestones = this.#sql(`SELECT r.* FROM records r WHERE ${m.where.join(" AND ")} ORDER BY COALESCE(r.contact_date, '') ASC, r.id LIMIT 500`, ...m.args).map((r) => this.#timelineRecord(r));
+    const sites = this.#sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ? ORDER BY site_number", projectId)
+      .map((x) => ({ id: x.id, label: `${x.site_number} ${x.institution_name}` }));
+    return { ok: true as const, today, sites, counts: counts.map((x) => ({ siteId: x.site_id, kind: x.kind, open: Number(x.n), overdue: Number(x.overdue) })), milestones };
   }
   /** One record's cited evidence, for the excerpt route: the reader must see the record AND open the cited version now. */
   async recordEvidence(actor: string, recordId: string, reference: string) {
