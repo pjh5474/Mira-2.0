@@ -8,7 +8,7 @@ import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES, SITE_LIMITED,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 import type { KnowledgeCandidate } from "./knowledge-search";
-import { isoDate, parseContent, recordText, referencesOf, type ContactLogContent, type RecordEvidence } from "./communication-record";
+import { isoDate, parseContent, recordText, referencesOf, verifiedProblem, type ContactLogContent, type RecordEvidence } from "./communication-record";
 
 export const SCHEMA_VERSION = 10;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
@@ -999,6 +999,8 @@ export class OrganizationStore extends DurableObject<Env> {
     const refs = new Set(referencesOf(parsed.content));
     const evidence = p.evidence.filter((e) => refs.has(e.reference));
     if (evidence.length !== refs.size) return fail(400, "every cited reference needs its evidence record");
+    const unverified = verifiedProblem(parsed.content, evidence);
+    if (unverified) return fail(400, unverified);
     for (const e of evidence) {
       const v = this.#one<{ sha256: string; excluded: number }>("SELECT v.sha256, s.excluded FROM versions v JOIN conversation_sources s ON s.version_id = v.id WHERE s.conversation_id = ? AND v.id = ?", conversationId, e.versionId);
       if (!v || v.excluded || v.sha256 !== e.sha256 || !this.#canRead(userId, e.versionId)) return fail(400, `${e.reference} does not cite a readable source of this conversation`);
@@ -1048,6 +1050,8 @@ export class OrganizationStore extends DurableObject<Env> {
         if (!parsed.ok) return fail(400, parsed.error);
         const known = new Set(evidence.map((e) => e.reference));
         if (referencesOf(parsed.content).some((x) => !known.has(x))) return fail(400, "edited items may cite only the proposal's evidence");
+        const unverified = verifiedProblem(parsed.content, evidence);
+        if (unverified) return fail(400, unverified);
         content = parsed.content;
       }
       for (const e of evidence) if (!this.#canRead(actor, e.versionId)) return fail(409, "a cited source is no longer readable by you");

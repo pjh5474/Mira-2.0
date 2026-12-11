@@ -20,9 +20,9 @@ export type RecordToolDeps = {
   sql: Sql;
   runId: string;
   tenant: { orgId: string; projectId: string; userId: string; conversationId: string };
-  /** The booked catalog: entry i describes files[i] (alias source-NN.txt for text). */
+  /** The booked catalog, LIVE (openDocument appends to both during the turn): entry i describes files[i] (alias source-NN.txt for text). */
   files: CaseFile[];
-  aliases: (string | null)[];
+  sources: readonly { alias: string | null }[];
   maxReads: number;
   admitted: (signal?: AbortSignal) => boolean;
   digest: (text: string) => Promise<string>;
@@ -42,7 +42,7 @@ export function recordTools(d: RecordToolDeps): ToolSet {
       inputSchema: z.strictObject({ path: z.string().regex(/^source-\d{2}\.txt$/), quote: z.string().min(8).max(2000) }),
       execute: async ({ path, quote }, options) => {
         if (!d.admitted(options.abortSignal)) throw new Error("citation is not admitted");
-        const index = d.aliases.indexOf(path);
+        const index = d.sources.findIndex((s) => s.alias === path);
         const file = index >= 0 ? d.files[index] : undefined;
         if (!file || !TEXT_SOURCE.test(file.name)) return { error: "unknown_source", detail: `${path} is not a text source of this conversation (see sources.txt).` };
         if (!file.versionId) return { error: "not_registered", detail: "Only registered document versions can be cited." };

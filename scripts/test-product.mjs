@@ -910,6 +910,9 @@ await test("Contact Log: proposals are private; approval shares one record at it
   assert.equal((await store.proposeRecord(id.craA, cA, { kind: "contact_log", content, evidence: [await line(2)], runId: "think-x" })).status, 400);
   assert.equal((await store.proposeRecord(id.craA2, cA2, { kind: "contact_log", content, evidence: [await line(2), await line(3)], runId: "think-x" })).status, 400, "not a source of that conversation");
   assert.equal((await store.proposeRecord(id.craA, cA, { kind: "contact_log", content: { ...content, items: [{ type: "verified", text: "x", evidence: ["ev-0002"] }] }, evidence: [await line(2)], runId: "think-x" })).status, 400);
+  const selfVerified = await store.proposeRecord(id.craA, cA, { kind: "contact_log", evidence: [await line(2), await line(3)], runId: "think-x",
+    content: { ...content, items: [content.items[1], { type: "verified", text: "Re-consent pending for 2 subjects.", evidence: ["ev-0002"], verifiedAgainst: "the note" }] } });
+  assert.equal(selfVerified.status, 400, "the communication cannot verify itself"); assert.match(selfVerified.error, /verified item must cite/);
   const p = await store.proposeRecord(id.craA, cA, { kind: "contact_log", content, evidence: [await line(2), await line(3)], runId: "think-x" });
   assert.ok(p.ok, JSON.stringify(p)); assert.equal(p.sources[0].visibility, "site");
   // Private until approved: only the owner sees the proposal; nobody's project list has it.

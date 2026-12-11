@@ -573,7 +573,7 @@ export class ProjectAgent extends Think<Env> {
       // Slice 3 (company TEST): line citations of text sources and the Contact Log records (record-tools.ts).
       if (product && config.sources.onDemand && recordsEnabled(this.env)) {
         Object.assign(publish, recordTools({ env: this.env, sql: this.#sql(), runId: row.run_id, tenant: product.tenant, files: config.sources.files,
-          aliases: sources.map((s) => s.alias), maxReads: workspaceProfile(this.env).maxOriginalReads, digest: (text) => this.evidenceDigest(text),
+          sources, maxReads: workspaceProfile(this.env).maxOriginalReads, digest: (text) => this.evidenceDigest(text),
           admitted: (signal) => !signal?.aborted && this.#bound().run_id === row.run_id && !this.#calls(row.run_id).some((call) => call.state !== "usage"),
           onCited: (reference, c) => { const source = sources.find((s) => s.name === c.source.name && s.sha256 === c.source.sha256);
             if (source) excerpts.set(reference, { source, location: c.location, text: c.text, limitations: c.limitations }); } }));

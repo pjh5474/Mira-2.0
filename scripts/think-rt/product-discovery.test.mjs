@@ -490,3 +490,17 @@ test("ADR-70 P2 residual: when the staging record fails after the text reached t
   assert.deepEqual(org.filter((x) => x.call === "recordAgentUse").map((x) => !!x.failed), [true, false], "the retry recorded the staging");
   assert.deepEqual(org.filter((x) => x.call === "record").map((x) => [x.detail.versionId, x.detail.access]), [[DOCS.notes.versionId, "text_staged"]], "the retry recorded the opening");
 });
+
+test("Contact Log (company TEST): a text source opened during the turn is cited by quote as an ordinary evidence reference", async (t) => {
+  const c = await conversation(t, { vars: { ...VARS, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST" } });
+  const { json } = await c.turn("Log the visit 2 note.", [
+    use("openDocument", { versionId: DOCS.notes.versionId }),
+    use("citeText", { path: "source-01.txt", quote: "subject 0105 signed ICF version 2" }),
+    use("citeText", { path: "source-01.txt", quote: "this sentence is not in the note" }),
+    { kind: "text", text: "Cited." },
+  ]);
+  assert.equal(json[0].path, "source-01.txt");
+  assert.match(json[1].evidenceReference, /^ev-\d{4}$/, JSON.stringify(json[1]));
+  assert.equal(json[1].location, "line 1"); assert.equal(json[1].versionId, DOCS.notes.versionId);
+  assert.equal(json[2].error, "not_found");
+});

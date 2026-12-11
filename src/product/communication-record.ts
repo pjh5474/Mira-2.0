@@ -63,4 +63,15 @@ export function parseContent(kind: string, content: unknown): { ok: true; conten
   return r.success ? { ok: true, content: r.data } : { ok: false, error: r.error.issues.slice(0, 4).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
 }
 
+/**
+ * A verified item must cite something other than the communication itself: at least one version that the record's other items do not
+ * cite (the record or document it was checked against). A note's own words are reported, never verified.
+ */
+export function verifiedProblem(c: ContactLogContent, evidence: { reference: string; versionId: string }[]): string | null {
+  const version = new Map(evidence.map((e) => [e.reference, e.versionId]));
+  const communication = new Set(c.items.filter((i) => i.type !== "verified").flatMap((i) => i.evidence.map((r) => version.get(r))));
+  const bad = c.items.findIndex((i) => i.type === "verified" && !i.evidence.some((r) => { const v = version.get(r); return v && !communication.has(v); }));
+  return bad < 0 ? null : `items.${bad}: a verified item must cite the record it was checked against (a source other than the communication); otherwise mark it reported`;
+}
+
 export const referencesOf = (c: ContactLogContent) => [...new Set(c.items.flatMap((i) => i.evidence))];
