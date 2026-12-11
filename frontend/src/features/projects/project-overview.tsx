@@ -16,6 +16,7 @@ import { useProjectDocuments, useProjectOverview } from "@/features/documents/da
 import { useProjectConversations } from "@/features/conversations/data";
 import { toDecide, useProjectReviews } from "@/features/reviews/data";
 import { ReviewRow } from "@/features/reviews/review-list";
+import { ExportButton } from "@/components/workbook-download";
 import { dlLabel, tone, useMonitoring, useQaList } from "@/features/collab/data";
 import { useTimelineSummary } from "@/features/records/data";
 
@@ -82,7 +83,8 @@ export function ProjectOverviewPage() {
           {o.project.blinded ? <StatusBadge value={{ label: `${TERMS.blinded} 프로젝트`, tone: "neutral" }} /> : null}
           {o.project.restrictBySite ? <StatusBadge value={{ label: "기관별 접근 제한", tone: "neutral" }} /> : null}
         </>}
-        actions={can("assistant.use") ? <Button size="sm" nativeButton={false} render={<Link to={`${base}/conversations`} />}><Plus />Mira와 새 대화</Button> : null} />
+        actions={<div className="flex gap-2">{can("doc.read") ? <ExportButton projectId={projectId} /> : null}
+          {can("assistant.use") ? <Button size="sm" nativeButton={false} render={<Link to={`${base}/conversations`} />}><Plus />Mira와 새 대화</Button> : null}</div>} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 md:px-6">
 

@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useProjectOverview } from "@/features/documents/data";
 import { MarkdownText } from "@/components/markdown-text";
+import { ExportButton } from "@/components/workbook-download";
 import { CATEGORY_LABEL, QA_STATUS, useCollab, useQaList, useQaThread, type QaPost, type QaSummary } from "./data";
 
 type Member = { user_id: string; name: string | null; email: string; role: string };
@@ -38,7 +39,7 @@ export function QaPage() {
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: ov.data?.project.name ?? "프로젝트", to: `/p/${projectId}/overview` }, { label: "Q&A" }]} title="Q&A"
         meta={<span>질문과 답변 · 확정된 답변만 프로젝트 지식으로 게시됩니다</span>}
-        actions={<div className="flex gap-2"><AskDialog projectId={projectId} team={team} sites={sites} onDone={select} /><RecordDialog projectId={projectId} team={team} sites={sites} onDone={select} /></div>} />
+        actions={<div className="flex gap-2"><ExportButton projectId={projectId} sheet="qa" /><AskDialog projectId={projectId} team={team} sites={sites} onDone={select} /><RecordDialog projectId={projectId} team={team} sites={sites} onDone={select} /></div>} />
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[minmax(0,22rem)_1fr]">
         <aside className="min-h-0 space-y-2 overflow-y-auto border-r p-3">
           <div className="flex flex-wrap gap-1" role="tablist">

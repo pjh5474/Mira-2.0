@@ -9,6 +9,7 @@ import { ClipboardList, FileText, MessageSquare, Mic, NotebookPen, Sparkles } fr
 import { api, orgPath } from "@/lib/api";
 import { orgKey } from "@/app/query-client";
 import { useOrg } from "@/app/org";
+import { ExportButton } from "@/components/workbook-download";
 import { dateTime, reviewStatus } from "@/lib/presentation";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/page";
@@ -32,7 +33,8 @@ export function MonitoringPage() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: ov.data?.project.name ?? "프로젝트", to: `/p/${projectId}/overview` }, { label: "모니터링" }]} title="모니터링"
-        meta={<span>방문 준비·방문 후 기록·보고서 기한 · 기준일 {q.data?.asOf ?? ""}</span>} />
+        meta={<span>방문 준비·방문 후 기록·보고서 기한 · 기준일 {q.data?.asOf ?? ""}</span>}
+        actions={<ExportButton projectId={projectId} sheet="visits" />} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6">
           {q.isError ? <ErrorMessage error={q.error} /> : !q.data ? <Loading /> : (

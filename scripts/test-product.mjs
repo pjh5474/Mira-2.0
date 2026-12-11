@@ -3942,5 +3942,43 @@ await test("Working-day calendars: shared country-year holidays with source, pro
   assert.doesNotMatch(pv, /마쳤어/); assert.match(pv, /실제 방문일은 아직 기록되지 않았으니/);
 });
 
+await test("Project Workbook: a deterministic XLSX of approved records, visits and Q&A within the reader's access; one sheet as CSV with formula-looking text neutralized; non-members refused; audited", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const sql = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
+  const restrict = sql("SELECT restrict_by_site FROM projects WHERE id = ?", P1)[0].restrict_by_site;
+  sql("UPDATE projects SET restrict_by_site = 1 WHERE id = ?", P1);
+  try {
+    const wb = await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook`), { as: U.pm });
+    assert.equal(wb.status, 200);
+    assert.match(wb.headers.get("content-type"), /spreadsheetml/);
+    assert.match(decodeURIComponent(wb.headers.get("content-disposition")), /SYN-001_\d{4}-\d{2}-\d{2}_프로젝트 워크북\.xlsx/);
+    assert.deepEqual([...wb.data.slice(0, 2)], [0x50, 0x4b], "an XLSX (zip) package");
+    // Each sheet as CSV: the PM sees the site 01 Contact Log; a site 02 CRA does not (site access applies unchanged).
+    const csv = async (as, sheet) => { const r = await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook?format=csv&sheet=${sheet}`), { as }); assert.equal(r.status, 200, `${as} ${sheet}`); return new TextDecoder("utf-8", { ignoreBOM: true }).decode(r.data); };
+    const pmLogs = await csv(U.pm, "contacts");
+    assert.ok(pmLogs.startsWith("\uFEFF연락일,방법,기관,주제"), "UTF-8 BOM and Korean headers");
+    assert.match(pmLogs, /01 Synthetic Hospital One/);
+    // An active CRA of the project without a site 01 assignment (the shared fixtures change membership over the run).
+    const other = sql(`SELECT m.email FROM project_members pm JOIN members m ON m.user_id = pm.user_id WHERE pm.project_id = ? AND pm.role = 'cra' AND m.status = 'active'
+      AND pm.user_id NOT IN (SELECT user_id FROM site_assignments WHERE site_id = ?)`, P1, sA)[0]?.email;
+    if (other) assert.doesNotMatch(await csv(other, "contacts"), /01 Synthetic Hospital One/, "a CRA without site 01 does not get site 01 records");
+    else {
+      sql("DELETE FROM site_assignments WHERE site_id = ? AND user_id = ?", sA, id.craA2);
+      try { assert.doesNotMatch(await csv(U.craA2, "contacts"), /01 Synthetic Hospital One/, "a CRA without site 01 does not get site 01 records"); }
+      finally { sql("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 'test', 1)", sA, id.craA2); }
+    }
+    assert.match(await csv(U.pm, "visits"), /MV2 site 01/);
+    // Text that a spreadsheet would evaluate is written as text.
+    const q = await call("POST", app(`orgs/${orgA}/projects/${P1}/qa`), { as: U.craA, body: { question: "=HYPERLINK(\"http://x.test\",\"click\") 필요한가요?", recipients: [id.pm] } });
+    assert.equal(q.status, 201);
+    const qaCsv = await csv(U.craA, "qa");
+    assert.match(qaCsv, /"'=HYPERLINK\(""http:\/\/x\.test""/);
+    assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook?format=csv&sheet=nope`), { as: U.pm })).status, 400);
+    assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook`), { as: U.other })).status, 404, "not a project member");
+    const audit = sql("SELECT actor, detail FROM audit WHERE action = 'project.export' ORDER BY id DESC LIMIT 1")[0];
+    assert.ok(audit && JSON.parse(audit.detail).format === "csv:qa");
+  } finally { sql("UPDATE projects SET restrict_by_site = ? WHERE id = ?", restrict, P1); }
+});
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -3,6 +3,7 @@
 // unresolved), an action says whether a source assigned it or Mira proposed it, and closing states show the evidence that closed them.
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
+import { ExportButton } from "@/components/workbook-download";
 import { ChevronRight, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dateTime } from "@/lib/presentation";
@@ -261,7 +262,8 @@ export function IssuesPage() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: ov.data?.project.name ?? "프로젝트", to: `/p/${projectId}/overview` }, { label: "이슈·조치" }]} title="이슈·조치"
-        meta={<span>이슈, 조치, 결정 · 내가 볼 수 있는 범위만 표시</span>} />
+        meta={<span>이슈, 조치, 결정 · 내가 볼 수 있는 범위만 표시</span>}
+        actions={<ExportButton projectId={projectId} sheet={(({ issue: "issues", action: "actions", decision: "decisions", milestone: "milestones" }) as const)[kind]} />} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6">
           {linked ? (

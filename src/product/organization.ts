@@ -2850,6 +2850,62 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, records: q.rows.map((r) => this.#recordView(r, false, actor)), next: q.next };
   }
   /**
+   * The Project Workbook's data (deterministic export, 2026-12-11): every approved record, visit and Q&A thread the exporting user may read,
+   * through the same readers as the screens (#queryRecords, monitoringOverview, listQa), so site access and blinding apply unchanged.
+   * Bounded (records 5000, Q&A 2000); `truncated` says when a bound was reached. Audited as project.export.
+   */
+  async projectExportData(actor: string, projectId: string, format: string) {
+    const project = this.#project(projectId);
+    const me = this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", actor);
+    if (!project || !me) return NOT_FOUND;
+    const rows: Row[] = [];
+    let truncated = false;
+    for (const kind of ["contact_log", "issue", "action", "decision", "milestone"]) {
+      let cursor: { date: string; id: string } | undefined;
+      do {
+        const q = this.#queryRecords(actor, projectId, { kinds: [kind], status: "approved", limit: 100, cursor });
+        if (!q) return NOT_FOUND;
+        rows.push(...q.rows);
+        cursor = q.next ?? undefined;
+        if (rows.length >= 5000) { truncated = !!cursor; cursor = undefined; }
+      } while (cursor);
+    }
+    const records = rows.map((r) => this.#exportRecord(r));
+    const mon = await this.monitoringOverview(actor, projectId);
+    if (!mon.ok) return mon;
+    truncated ||= !!mon.truncated;
+    const name = (u: unknown) => (u ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", String(u)) : null);
+    const who = (u: unknown) => { const m = name(u); return m ? m.name ?? m.email : null; };
+    const qa = [];
+    let qaCursor: { at: number; id: string } | null = null;
+    do {
+      const r = await this.listQa(actor, projectId, { view: "all", limit: 100, cursor: qaCursor });
+      if (!r.ok) return r;
+      for (const t of r.threads) {
+        const row = this.#one("SELECT * FROM qa_threads WHERE id = ?", t.id)!;
+        const post = row.confirmed_post_id ? this.#one("SELECT * FROM qa_posts WHERE id = ?", String(row.confirmed_post_id)) : undefined;
+        qa.push({ id: t.id, title: t.title, question: String(row.question), status: t.status, sites: t.sites, category: t.category, createdAt: t.createdAt, questionDate: (row.question_date as string | null) ?? null,
+          questioner: (row.questioner as string | null) ?? who(row.created_by), answer: post ? String(post.body) : null,
+          answerer: post ? ((post.on_behalf as string | null) ?? who(post.author_id)) : null, answeredAt: post ? Number(post.created_at) : null,
+          confirmation: t.confirmation, authority: t.authority, visibility: t.visibility, applicability: t.applicability });
+      }
+      qaCursor = r.next;
+      if (qa.length >= 2000) { truncated ||= !!qaCursor; qaCursor = null; }
+    } while (qaCursor);
+    this.#audit(actor, "project.export", projectId, null, { format, records: records.length, visits: mon.visits.length, qa: qa.length, truncated });
+    return { ok: true as const, data: { project: { name: project.name, protocol: project.protocol }, asOf: this.#asOf(), exportedBy: me.name ?? me.email, exportedAt: Date.now(),
+      records, visits: mon.visits, qa, truncated } };
+  }
+  /** The fields of an approved record the workbook uses (no evidence, sources or links: the export is a log, not a proof). */
+  #exportRecord(r: Row) {
+    const content = JSON.parse(String(r.content)) as Record<string, unknown>;
+    const m = (u: unknown) => (u ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", String(u)) : null);
+    const owner = m(content.ownerMember), by = m(r.decided_by);
+    return { id: String(r.id), kind: String(r.kind), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1), content,
+      sites: this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", String(r.id)).map((x) => ({ id: x.site_id, label: this.#siteLabel(x.site_id) })),
+      approvedBy: by ? by.name ?? by.email : null, decidedAt: (r.decided_at as number | null) ?? null, ownerName: owner ? owner.name ?? owner.email : null };
+  }
+  /**
    * Think's discovery of approved records in the user's project, from any conversation (owner decision 2026-12-11: approved records are
    * shared project knowledge). Under the conversation's own authorization; structured filters plus words; only approved records the user
    * may read; at most 10 per call; audited.

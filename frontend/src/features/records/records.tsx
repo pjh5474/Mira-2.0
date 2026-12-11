@@ -3,6 +3,7 @@
 // verified, interpretation, decision, unresolved, action. Approval does not make a reported statement true.
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { ExportButton } from "@/components/workbook-download";
 import { ChevronRight, ListChecks, Lock, MessageSquareText, Phone, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dateTime } from "@/lib/presentation";
@@ -322,7 +323,8 @@ export function CommunicationsPage() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: name, to: `/p/${projectId}/overview` }, { label: "커뮤니케이션" }]} title="커뮤니케이션"
-        meta={<span>연락 기록과 녹음 · 내가 볼 수 있는 범위만 표시{presetSite ? ` · 기관 ${sites.find((s) => s.id === presetSite)?.site_number ?? ""}` : ""}</span>} />
+        meta={<span>연락 기록과 녹음 · 내가 볼 수 있는 범위만 표시{presetSite ? ` · 기관 ${sites.find((s) => s.id === presetSite)?.site_number ?? ""}` : ""}</span>}
+        actions={tab === "logs" ? <ExportButton projectId={projectId} sheet="contacts" /> : undefined} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6">
           <div role="tablist" className="flex gap-1">
