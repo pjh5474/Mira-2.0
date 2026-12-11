@@ -85,7 +85,9 @@ export interface CaseState {
   envelope?: EnvelopeIdentity;
 }
 export interface EnvelopeIdentity { model: string; capUsd: number; requestUsd: number; boundAt?: number }
-export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number }
+/** unknownSpendAdmits (owner, 2026-12-11, company-test only): an entry with unknown spend no longer refuses new paid starts. It stays
+ *  recorded as unknown and counts its whole reservation against the cap, which still bounds spend. */
+export interface Limits { perRunUsd: number; perCaseUsd: number; minStartUsd: number; unknownSpendAdmits?: boolean }
 export interface BudgetView { perCaseUsd: number; spentUsd: number; reservedUsd: number; remainingUsd: number; unreconciled: boolean; estimate: true }
 
 /** Where this case's source files may live: the Studio upload prefix, or for a product case its organization's document prefix. */
@@ -209,7 +211,7 @@ export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, no
       return { ok: false, reason: "booking_attempt_limit", remainingUsd: b.remainingUsd };
     }
   }
-  if (!free && b.unreconciled) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
+  if (!free && b.unreconciled && !limits.unknownSpendAdmits) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
   if (c.runs.some((r) => !r.settled && r.role === run.role && r.label === run.label && (r.parentRunId ?? "") === (run.parentRunId ?? ""))) return { ok: false, reason: "duplicate_active", remainingUsd: b.remainingUsd };
   if (!free && fixedLimitUsd === undefined && b.remainingUsd < limits.minStartUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
   let limitUsd = free ? 0 : round(Math.min(fixedLimitUsd ?? limits.perRunUsd, b.remainingUsd));

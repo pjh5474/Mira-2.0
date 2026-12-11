@@ -1465,8 +1465,8 @@ test("zero-dispatch releases return execution slots while active, dispatched and
   assert.equal((await h.calls()).length, 0);
   // Slots are counted per conversation (the shared experiment ledger bounds spend only, kr-sol-1 2026-12-10): the two zero-dispatch releases
   // returned their slots, two dispatched runs occupy them (request_limit here), and another conversation is not refused by this one's count.
-  // Separately, unknown usage is a spend safeguard of the shared envelope: it occupies its slot and blocks every paid start (unreconciled_usage)
-  // until reconciled. (Pilot.4 review: the 12-10 rewrite placed the unknown run before the count check, so the safeguard answered first.)
+  // Separately, unknown usage occupies its slot and, outside company-test (where it is recorded but admits, owner 2026-12-11), blocks every
+  // paid start in the shared envelope (unreconciled_usage) until reconciled. (Pilot.4 review: the 12-10 rewrite placed the unknown run before the count check, so the safeguard answered first.)
   const other = `/cases/${(await create("Second synthetic case")).id}`;
   const third = `/cases/${(await create("Third synthetic case")).id}`;
   await h.script([{ kind: "text", text: "Verified zero spend after dispatch.", usage: { p: 0, c: 0 }, delayMs: 1200 },

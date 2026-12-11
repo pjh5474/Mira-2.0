@@ -9,8 +9,14 @@ import type { Limits } from "./ledger-core";
  */
 export const conversationLimitsRemoved = (env: Env) => env.MIRA_ENV === "company-test" && env.MIRA_ENV_INDICATOR === "TEST";
 
+/**
+ * Owner, 2026-12-11 (supersedes strict blocking): on company-test, unknown spend is recorded as unknown and reported, but does not block
+ * later paid work; reconciliation is optional. Caps, per-run reservations and duplicate-dispatch checks still apply. Elsewhere it blocks.
+ */
+export const unknownSpendAdmits = (env: Env) => conversationLimitsRemoved(env);
+
 export function limitsOf(env: Env): Limits & { perRunUsd: number } {
   // An explicit 0 means "no spending" (never a fallback to the default); an invalid value fails closed to 0.
   return { perRunUsd: parseBudget(env.MIRA_BUDGET_RUN_USD, 1), perCaseUsd: conversationLimitsRemoved(env) ? Number.POSITIVE_INFINITY : parseBudget(env.MIRA_BUDGET_TASK_USD, 2),
-    minStartUsd: parseBudget(env.MIRA_BUDGET_MIN_START_USD, 0.25) };
+    minStartUsd: parseBudget(env.MIRA_BUDGET_MIN_START_USD, 0.25), unknownSpendAdmits: unknownSpendAdmits(env) };
 }

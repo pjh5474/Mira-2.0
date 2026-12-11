@@ -9,7 +9,7 @@ import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMEL
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
-import { conversationLimitsRemoved, limitsOf } from "../studio/limits";
+import { conversationLimitsRemoved, limitsOf, unknownSpendAdmits } from "../studio/limits";
 import { round, type CaseState } from "../studio/ledger-core";
 import { UTILITIES, unavailableReason as utilityUnavailable } from "../utilities/contracts";
 import { StartUtilityInput, caseFileIds, normalizeThinkInput } from "../utilities/request";
@@ -1571,7 +1571,7 @@ export class ProjectAgent extends Think<Env> {
       // envelope is not a cohort: its cap is the owner's explicit monthly amount, which a release redeploy may change (2026-12-08).
       // The experiment ledger is shared by every conversation of the cohort: it bounds spend (cap and reservation) only. Request and booking
       // counts are per conversation and apply to the conversation ledger below; applied here they capped a whole cohort at 10 requests (kr-sol-1).
-      const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...(pilot ? {} : { envelope: { model, capUsd: expCap, requestUsd } }) },{ perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd });
+      const xr = await X.reserve({ runId, role: "think", label, fixedLimitUsd: requestUsd, ...(pilot ? {} : { envelope: { model, capUsd: expCap, requestUsd } }) },{ perRunUsd: requestUsd, perCaseUsd: expCap, minStartUsd: requestUsd, unknownSpendAdmits: unknownSpendAdmits(this.env) });
       if (!xr.ok) return await refuse(`${pilot ? "pilot" : "experiment"} budget: ${xr.reason}`, false);
       const ledger = this.env.CaseLedger.getByName(this.name);
       caseBookingSent = true;

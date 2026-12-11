@@ -5,6 +5,7 @@
 // follows the audio. Speaker labels are numbered diarization hints. Synthetic audio only until recording, processing and retention of
 // real recordings are authorized.
 
+import { unknownSpendAdmits } from "../studio/limits";
 import type { OrganizationStore } from "./organization";
 import { parseBudget } from "../runtime/budget-config";
 import { pilotEnvelope, recordsEnabled } from "../runtime/think-accounting";
@@ -60,7 +61,7 @@ async function runTranscription(env: E, org: Org, orgId: string, userId: string,
   const ledgerName = `experiment-${env.MIRA_THINK_EXPERIMENT_ID}`;
   const X = env.CaseLedger.getByName(ledgerName);
   await X.create(ledgerName, `Think experiment ${env.MIRA_THINK_EXPERIMENT_ID}`, { ifMissing: true });
-  const booked = await X.reserve({ runId, role: "utility", label, fixedLimitUsd: reserve }, { perRunUsd: reserve, perCaseUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0), minStartUsd: reserve });
+  const booked = await X.reserve({ runId, role: "utility", label, fixedLimitUsd: reserve }, { perRunUsd: reserve, perCaseUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0), minStartUsd: reserve, unknownSpendAdmits: unknownSpendAdmits(env) });
   if (!booked.ok) return bad(409, { error: `pilot budget: ${booked.reason}` });
   const ext = a.name.split(".").pop()!.toLowerCase();
   const input = model === "xai/grok-stt"

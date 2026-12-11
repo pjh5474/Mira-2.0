@@ -947,8 +947,8 @@ export class OrganizationStore extends DurableObject<Env> {
     const { processRecording } = await import("./audio");
     const org = await this.info();
     if (!org) return;
-    // A transcription left running past 20 minutes (a lost invocation) is failed. The provider may have processed (and billed) it: its
-    // ledger reservation is flagged uncertain, so a retry is refused until an operator reconciles it (never a silent second paid run).
+    // A transcription left running past 20 minutes (a lost invocation) is failed and its entry recorded with UNKNOWN cost (the provider
+    // may have billed it). Nothing is repeated automatically: a new transcription needs the user's explicit retry.
     const lost = this.#sql<{ version_id: string }>("SELECT version_id FROM recordings WHERE status = 'transcribing' AND updated_at < ?", Date.now() - STALE_TRANSCRIPTION_MS);
     if (lost.length) {
       this.#sql("UPDATE recordings SET status = 'failed', error = 'processing was interrupted; its cost is unknown until reconciled', updated_at = ? WHERE status = 'transcribing' AND updated_at < ?",
@@ -957,7 +957,8 @@ export class OrganizationStore extends DurableObject<Env> {
       if (xid) {
         const X = this.env.CaseLedger.getByName(`experiment-${xid}`);
         const open = ((await X.view().catch(() => null))?.runs ?? []).filter((r) => !r.settled);
-        for (const l of lost) for (const r of open.filter((r) => r.label === `transcription:${l.version_id}`)) await X.markUncertain(r.runId, "transcription interrupted (lost invocation)");
+        for (const l of lost) for (const r of open.filter((r) => r.label === `transcription:${l.version_id}`))
+          await X.settle(r.runId, { costUsd: null, started: true, outcome: "lost", uncertain: true, note: "transcription interrupted (lost invocation); cost unknown" });
       }
     }
     // Organizational enrichment of notes and Q&A (lightweight models; never blocks or changes access). Failures leave neutral metadata.

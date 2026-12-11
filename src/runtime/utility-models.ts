@@ -6,6 +6,7 @@
 // call or incomplete usage after dispatch has unknown cost and is left unreconciled, as for Think and transcription. Results are suggestions for ordinary, reversible metadata only: never access,
 // blinding, safety, deviation, eligibility, applicability or approval.
 
+import { unknownSpendAdmits } from "../studio/limits";
 import { parseBudget } from "./budget-config";
 import { pilotEnvelope, recordsEnabled } from "./think-accounting";
 
@@ -52,7 +53,7 @@ async function booked(env: E, model: string, input: unknown, inputChars: number,
   const ledgerName = `experiment-${env.MIRA_THINK_EXPERIMENT_ID}`;
   const X = env.CaseLedger.getByName(ledgerName);
   await X.create(ledgerName, `Think experiment ${env.MIRA_THINK_EXPERIMENT_ID}`, { ifMissing: true });
-  const r = await X.reserve({ runId, role: "utility", label, fixedLimitUsd: reserve }, { perRunUsd: reserve, perCaseUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0), minStartUsd: reserve });
+  const r = await X.reserve({ runId, role: "utility", label, fixedLimitUsd: reserve }, { perRunUsd: reserve, perCaseUsd: parseBudget(env.MIRA_THINK_EXPERIMENT_CAP_USD, 0), minStartUsd: reserve, unknownSpendAdmits: unknownSpendAdmits(env as Env) });
   if (!r.ok) return { ok: false, error: `pilot budget: ${r.reason}` };
   const t = Date.now();
   let result: unknown;
@@ -62,7 +63,7 @@ async function booked(env: E, model: string, input: unknown, inputChars: number,
   } catch (e) {
     const message = String((e as Error).message).slice(0, 150);
     // Three cases are kept apart: refused before inference (released at $0), and any other failure after dispatch, whose cost is unknown:
-    // the reservation stays counted and the run is unreconciled until an operator reconciles it (the ledger's own safeguard).
+    // the reservation stays counted and the run is recorded as unreconciled (on company-test it does not block later work).
     if (NOT_RUN.test(message)) await X.release(runId);
     else await X.settle(runId, { costUsd: null, started: true, outcome: "failed", note: `${message}; cost unknown until reconciled`, uncertain: true });
     return { ok: false, error: message };

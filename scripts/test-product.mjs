@@ -3327,8 +3327,11 @@ await test("Recordings through Communications and conversations (ADR-86): queued
       const lost = (await list(U.craA)).find((x) => x.versionId === st.data.versionId);
       assert.equal(lost.status, "failed"); assert.match(lost.error, /unknown until reconciled/);
       const run = (await X.view()).runs.find((x) => x.runId === "stt-lost");
-      assert.ok(run.uncertain && !run.settled, JSON.stringify(run));
-      await X.settle("stt-lost", { costUsd: null, started: true, outcome: "failed", uncertain: true });
+      assert.ok(run.settled && run.unreconciled && run.uncertain && run.spentUsd === run.reservedUsd, JSON.stringify(run));
+      // Owner (2026-12-11): on company-test unknown spend is recorded and reported but blocks nothing: a later paid start is admitted.
+      assert.ok((await X.reserve({ runId: "stt-after", role: "utility", label: "transcription:after", fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31, unknownSpendAdmits: true })).ok);
+      assert.equal((await X.reserve({ runId: "stt-strict", role: "utility", label: "transcription:strict", fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31 })).reason, "unreconciled_usage", "elsewhere it still blocks");
+      await X.release("stt-after");
       assert.equal((await X.reconcile({ runId: "stt-lost", costUsd: 0, reason: "test: synthetic lost run", evidence: "synthetic fixture, no provider call", runActive: false })).ok, true);
     }
     // Failure and retry.
@@ -3394,6 +3397,10 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     const X = env.CaseLedger.getByName("experiment-pilot-2026-11");
     const failedRuns = (await X.view()).runs.filter((r) => r.outcome === "failed" && /^(organize|title):/.test(r.label ?? ""));
     assert.ok(failedRuns.length && failedRuns.every((r) => r.settled && r.spentUsd === r.reservedUsd && r.unreconciled && r.uncertain), JSON.stringify(failedRuns));
+    // Company-test: later organization still runs while those entries are unknown (no reconciliation needed to continue).
+    const nu = await post("notes", U.craA, { projectId: P1, scope: "project", body: "미정산 상태에서도 정리됨" });
+    await store.alarm();
+    assert.equal((await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("미정산")}`)).find((x) => x.id === nu.data.note.id).enrichStatus, "done");
     // The operator recovery route for utility and transcription entries (metadata only; reason and evidence required).
     const urec = (body, bearer = "admin-token") => call("POST", "/api/admin/product/utility-recovery", { bearer, body });
     assert.equal((await urec({ runId: failedRuns[0].runId, costUsd: 0, reason: "x", evidence: "y" }, "wrong")).status, 401);
