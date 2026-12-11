@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { AudioClip } from "@/components/audio-clip";
 import { useRecordExcerpt, type OperationalRecord } from "./data";
 
 export function Evidence({ record, refs }: { record: OperationalRecord; refs: string[] }) {
@@ -36,6 +37,7 @@ function ExcerptBox({ recordId, reference }: { recordId: string; reference: stri
       <span className="block text-xs text-muted-foreground">{x.documentName} · {x.location}</span>
       {x.excerpt ? <blockquote className="max-h-48 overflow-auto rounded-md border-l-2 border-primary/40 bg-muted/50 px-2 py-1 text-xs whitespace-pre-wrap">{x.excerpt}</blockquote>
         : <span className="block text-xs text-muted-foreground">{x.note}</span>}
+      {x.audio ? <AudioClip audio={x.audio} /> : null}
       {x.excerpt && x.matchesCitation === false ? <span className="block text-xs text-status-warning">다시 읽은 내용이 인용 당시와 다릅니다. 원본을 직접 확인하세요.</span> : null}
     </span>
   );

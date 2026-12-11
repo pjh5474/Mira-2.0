@@ -130,11 +130,13 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       if (effectiveFrom === undefined) return json({ error: "effectiveFrom must be a date (YYYY-MM-DD)" }, 400);
       const meta: KnowledgeMeta = { title: (q.get("title") || q.get("name") || "").slice(0, 200), kind, applicability: q.get("applicability") ?? "", effectiveFrom, note: q.get("note") ?? "" };
       const documentId = `d-${crypto.randomUUID()}`;
+      if (AUDIO_NAME.test(url.searchParams.get("name") ?? "")) return json({ error: "recordings are registered as project or site documents, not company knowledge" }, 400);
       return store(req, env, url, org, orgId, () => org.canManageKnowledge(userId), documentId,
         (versionId, v) => org.registerKnowledge(userId, documentId, versionId, meta, v));
     }
     if (ID.doc.test(a ?? "") && b === "versions" && p.length === 5 && m === "PUT") {
       const q = url.searchParams;
+      if (AUDIO_NAME.test(q.get("name") ?? "")) return json({ error: "recordings are registered as project or site documents, not company knowledge" }, 400);
       const effectiveFrom = effectiveDate(q.get("effectiveFrom"));
       if (effectiveFrom === undefined) return json({ error: "effectiveFrom must be a date (YYYY-MM-DD)" }, 400);
       const applicability = q.get("applicability");

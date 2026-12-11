@@ -2,6 +2,7 @@
 // reference against the conversation's own Reader records (document, exact version, location) and the interface never builds a link from
 // a raw identifier. A chip in the text jumps to its entry below the reply; the entry shows the document, version and location and, on
 // request, the excerpt re-read from that exact original version. References that do not resolve stay visibly different.
+import { AudioClip } from "@/components/audio-clip";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download, FileText } from "lucide-react";
@@ -70,6 +71,7 @@ function Excerpt({ conversationId, reference, recorded }: { conversationId: stri
   return (
     <div className="space-y-1.5">
       <blockquote className="max-h-72 overflow-auto rounded-md border-l-2 border-primary/40 bg-muted/50 px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap">{x.excerpt}</blockquote>
+      {x.audio ? <AudioClip audio={x.audio} /> : null}
       {x.excerptTruncated ? <p className="text-xs text-muted-foreground">발췌가 길어 앞부분만 표시합니다.</p> : null}
       {x.matchesCitation
         ? <p className="text-xs text-status-success">같은 버전에서 다시 읽은 내용이 Mira가 인용할 때 읽은 내용과 일치합니다.</p>

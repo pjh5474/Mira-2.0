@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useProjectDocuments, useProjectOverview, useRegisterDocument } from "./data";
+import { TranscribeButton } from "./transcript";
 
 type Kind = "all" | "source" | "template" | "draft";
 const KINDS: [Kind, string][] = [["all", "전체"], ["source", "자료"], ["template", "양식"], ["draft", "초안"]];
@@ -103,7 +104,7 @@ export function ProjectDocumentsPage() {
                   {actions.includes("doc.register") ? "문서 등록으로 프로젝트 자료나 양식을 추가하세요." : "등록된 문서가 없거나, 내 권한으로 볼 수 있는 문서가 없습니다."}
                 </EmptyState>
               ) : !shown.length ? <EmptyState title="조건에 맞는 문서가 없습니다.">필터나 검색어를 바꿔 보세요.</EmptyState> : (
-                <DocumentTable docs={shown} overview={o} projectId={projectId} />
+                <DocumentTable docs={shown} overview={o} projectId={projectId} canRegister={actions.includes("doc.register")} />
               )}
             </>
           )}
@@ -113,7 +114,7 @@ export function ProjectDocumentsPage() {
   );
 }
 
-function DocumentTable({ docs, overview, projectId }: { docs: ProjectDocument[]; overview: ProjectOverview; projectId: string }) {
+function DocumentTable({ docs, overview, projectId, canRegister }: { docs: ProjectDocument[]; overview: ProjectOverview; projectId: string; canRegister: boolean }) {
   const { orgId } = useOrg();
   return (
     <table className="w-full table-fixed text-left">
@@ -128,14 +129,16 @@ function DocumentTable({ docs, overview, projectId }: { docs: ProjectDocument[];
       </tr></thead>
       <tbody>{docs.map((d) => {
         const draft = d.kind === "draft";
-        const open = `/p/${projectId}/d/${d.version.id}`;
+        const open = d.transcript ? `/p/${projectId}/transcripts/${d.version.id}` : `/p/${projectId}/d/${d.version.id}`;
         const scope = documentScope(d.scope, siteLabel(overview, d.site_id));
         return (
           <tr key={d.id} className="border-b align-top hover:bg-accent/60" data-document={d.id}>
             <td className="py-2 pr-3">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                {draft ? <Link className="min-w-0 font-medium break-words hover:underline" to={open}>{d.title}</Link>
+                {draft || d.transcript ? <Link className="min-w-0 font-medium break-words hover:underline" to={open}>{d.title}</Link>
                   : <span className="min-w-0 font-medium break-words">{d.title}</span>}
+                {d.audio ? <StatusBadge value={{ label: "녹음", tone: "neutral", detail: "전사본으로 대화와 기록에 사용합니다." }} /> : null}
+                {d.transcript ? <StatusBadge value={d.transcript.reviewed ? { label: "전사본 · 검토됨", tone: "success" } : { label: "전사본 · 검토 전", tone: "warning" }} /> : null}
                 {d.blinded ? <StatusBadge icon="lock" value={{ label: `${TERMS.unblinded} 전용`, tone: "warning", detail: `${TERMS.unblinded} 권한이 있는 구성원만 볼 수 있습니다.` }} /> : null}
               </div>
               {/* Below md the metadata columns fold into one line under the title. */}
@@ -152,7 +155,9 @@ function DocumentTable({ docs, overview, projectId }: { docs: ProjectDocument[];
             </td>
             <td className="hidden py-2 pr-3 text-muted-foreground md:table-cell" title={dateTime(d.created_at)}>{shortDate(d.created_at)}</td>
             <td className="py-1.5 text-right whitespace-nowrap">
-              {draft ? <Button size="sm" variant="outline" nativeButton={false} render={<Link to={open} />}>검토 화면</Button>
+              {d.audio && canRegister && d.scope !== "user" ? <span className="mr-1"><TranscribeButton doc={d} projectId={projectId} /></span> : null}
+              {d.transcript ? <Button size="sm" variant="outline" nativeButton={false} render={<Link to={open} />}>검토</Button>
+                : draft ? <Button size="sm" variant="outline" nativeButton={false} render={<Link to={open} />}>검토 화면</Button>
                 : <Button size="sm" variant="ghost" nativeButton={false} render={<a href={contentHref(orgId, d.version.id)} download />} aria-label={`${d.title} 내려받기`}><Download />내려받기</Button>}
             </td>
           </tr>
@@ -176,7 +181,7 @@ function RegisterDocument({ overview, onDone }: { overview: ProjectOverview; onD
   const siteName = (v: string) => v === "project" ? "프로젝트 전체" : siteLabel(overview, v) ?? v;
   const submit = () => {
     setTried(true);
-    if (fileProblem(file)) return;
+    if (fileProblem(file, true)) return;
     register.mutate({ file: file!, title, kind, siteId: site === "project" ? null : site, blinded }, {
       onSuccess: () => {
         onDone(`${title.trim() || file!.name} · ${kind === "template" ? "양식" : "자료"} · ${siteName(site)}${blinded ? ` · ${TERMS.unblinded} 전용` : ""} · v1`);
@@ -194,7 +199,7 @@ function RegisterDocument({ overview, onDone }: { overview: ProjectOverview; onD
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1"><label htmlFor="doc-file" className="text-sm font-medium">파일</label>
-            <FileField id="doc-file" file={file} onChange={setFile} showProblem={tried} /></div>
+            <FileField id="doc-file" file={file} onChange={setFile} showProblem={tried} audio /></div>
           <div className="space-y-1"><label htmlFor="doc-title" className="text-sm font-medium">제목 <span className="font-normal text-muted-foreground">(선택, 비우면 파일 이름)</span></label>
             <Input id="doc-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder={file?.name ?? "예: Monitoring Plan v2"} /></div>
           <div className="grid gap-3 sm:grid-cols-2">

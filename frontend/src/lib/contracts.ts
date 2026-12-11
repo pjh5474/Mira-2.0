@@ -57,6 +57,8 @@ export type Citation =
 export interface EvidenceExcerpt {
   reference: string; documentName: string; versionId: string; location: string; limitations: string | null; origin: "turn" | "specialist";
   name: string; sha256: string; excerpt: string; excerptTruncated: boolean; extractionLimitations: string; matchesCitation: boolean; reader: string; readMs: number;
+  /** A transcript citation: the cited span of the recording (ADR-86). */
+  audio?: { versionId: string; start: number; end: number };
 }
 export interface ConversationSource { name: string; title?: string; version: number; versionId: string; domain: "project" | "company" | "task"; origin: "user" | "agent";
   role?: string; excluded?: boolean; required?: boolean; template?: boolean; latestVersion?: number; warnings?: string[] }
@@ -98,6 +100,13 @@ export interface ProjectDocument {
   version: { id: string; seq?: number; name?: string; sha256?: string; size?: number };
   /** The recorded required-content assessment of the latest version (drafts), from the list itself; null when none was recorded. */
   assessment?: Assessment | null;
+  /** An audio recording (used through its transcript), and a transcript's provenance (ADR-86). */
+  audio?: boolean;
+  transcript?: TranscriptMeta | null;
+}
+export interface TranscriptMeta {
+  model: string; params: { language: string; diarize: boolean; keyterms: string[] }; durationSec: number | null; costUsd: number | null; segments: number; speakers: number;
+  audio: { versionId: string; name: string; sha256: string }; reviewed: boolean; correctedFrom?: string; correctedAt?: number; createdAt: number; detectedLanguage?: string | null;
 }
 
 /** GET projects/<id>: the project, the caller's membership and permissions, the team and its sites (with assigned user ids). */

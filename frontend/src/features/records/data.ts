@@ -94,7 +94,7 @@ export function useRecordExcerpt(recordId: string, reference: string, enabled: b
   const { orgId } = useOrg();
   return useQuery({
     queryKey: ["record-evidence", orgId, recordId, reference], enabled, staleTime: Infinity, retry: false,
-    queryFn: () => api<{ excerpt: string | null; location: string; documentName: string; matchesCitation?: boolean; note?: string; limitations?: string }>(
+    queryFn: () => api<{ excerpt: string | null; location: string; documentName: string; matchesCitation?: boolean; note?: string; limitations?: string; audio?: { versionId: string; start: number; end: number } }>(
       orgPath(orgId, `records/${enc(recordId)}/evidence/${enc(reference)}`))
   });
 }
