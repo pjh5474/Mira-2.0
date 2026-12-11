@@ -137,8 +137,9 @@ export async function processRecording(env: E, org: Org, orgId: string, versionI
   const text = `녹음 "${job.title}"의 전사본으로 연락 기록을 제안해 줘. 연락일: ${job.contactDate ?? "확인되지 않음(원문에 없으면 비워 둬)"}. ${sites} `
     + `프로젝트 기관(번호 기관명): ${job.projectSites.join(", ") || "없음"}. 기관을 확인하려고 다른 기관의 문서를 열거나 인용하지 마(인용한 근거가 기록의 열람 범위를 정해). `
     + "후속 조치가 필요한 내용은 이슈·조치·결정으로 제안해 줘. 먼저 describeRecording으로 이 녹음의 짧은 제목과 관련 기관(핵심·언급 구분)을 기록해 줘.";
-  // The analysis conversation is recorded on the recording BEFORE its turn is submitted (and the turn's request key derives from it), so an
-  // interrupted invocation never starts a second conversation or paid turn on replay: the recording is no longer queued.
+  // The analysis conversation is recorded on the recording BEFORE its turn is submitted (and the turn's request key derives from it), so
+  // replay after an interruption starts no second conversation or paid turn automatically (the recording is no longer queued). An explicit
+  // analyze-retry by the user starts a new conversation; an unsent one is not resumed (accepted pilot.4 limitation).
   const started = await startConversation(env, org, orgId, job.userId, job.projectId, `${job.title} 연락 기록`.slice(0, 160), [transcript], text,
     { beforeAsk: (conversationId) => org.recordingAnalyzing(versionId, conversationId), key: (conversationId) => `rec-${conversationId}` });
   if (!started.ok) { await org.failRecording(versionId, `transcribed; proposals could not be started: ${started.error}`); return; }

@@ -901,7 +901,8 @@ export class OrganizationStore extends DurableObject<Env> {
   }
   /**
    * Claim a recording for transcription (one paid run per recording): queued, uploaded or failed -> transcribing. Refused while another
-   * run holds it or once a transcript exists. A transcription left 'transcribing' for 20 minutes is treated as failed (its cost stays booked).
+   * run holds it or once a transcript exists. A transcription left 'transcribing' for 20 minutes is a lost run: recovery records its booking
+   * as unknown cost and fails it; a new claim of a recording run before waits only until that recording's own booking is settled.
    */
   async claimTranscription(actor: string, versionId: string) {
     if (!this.#canRead(actor, versionId)) return NOT_FOUND;
