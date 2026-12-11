@@ -3,8 +3,7 @@
 // verified, interpretation, decision, unresolved, action. Approval does not make a reported statement true.
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { ChevronRight, Lock, MessageSquareText, Phone, Search } from "lucide-react";
-import { ApiError } from "@/lib/api";
+import { ChevronRight, ListChecks, Lock, MessageSquareText, Phone, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dateTime } from "@/lib/presentation";
 import { PageHeader } from "@/components/page";
@@ -14,8 +13,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useProjectOverview } from "@/features/documents/data";
-import { ITEM_TYPES, METHODS, useConversationRecords, useDecideRecord, useProjectRecords, useRecordExcerpt,
-  type ContactLogContent, type OperationalRecord, type RecordFilter, type RecordItem } from "./data";
+import { Evidence } from "./evidence";
+import { ITEM_TYPES, METHODS, useConversationRecords, useDecideRecord, useProjectRecords,
+  type ContactLogContent, type ContactLogRecord, type OpContent, type OperationalRecord, type RecordFilter, type RecordItem } from "./data";
+import { History, KIND_LABEL, OpBody, OpEditor, SimilarNotice, STATE_LABEL, UpdateChange } from "./operational";
 
 export const METHOD_LABEL: Record<string, string> = { phone: "전화", email: "이메일", meeting: "회의", site_visit: "기관 방문", remote_visit: "원격 방문", message: "메시지", other: "기타", unknown: "방법 미기재" };
 const ITEM: Record<RecordItem["type"], { label: string; hint: string; cls: string }> = {
@@ -29,43 +30,11 @@ const ITEM: Record<RecordItem["type"], { label: string; hint: string; cls: strin
 const FLAG: Record<string, string> = { safety: "안전성 검토", deviation: "일탈 검토", consent: "동의 검토", privacy: "개인정보 검토", other: "검토 필요" };
 const VISIBILITY: Record<string, string> = { personal: "나만 열람(이 대화의 작업 업로드)", project: "프로젝트 구성원", site: "기관 배정 구성원", company: "회사 지식" };
 
-function Evidence({ record, refs }: { record: OperationalRecord; refs: string[] }) {
-  const [open, setOpen] = useState<string | null>(null);
-  if (!refs.length) return null;
-  return (
-    <span className="ml-1 inline-flex flex-wrap gap-1 align-middle">
-      {refs.map((ref) => {
-        const e = record.evidence.find((x) => x.reference === ref);
-        return (
-          <span key={ref} className="inline-flex flex-col">
-            <button type="button" onClick={() => setOpen(open === ref ? null : ref)} title={e ? `${e.documentName} · ${e.location}` : ref}
-              className={cn("rounded-sm border px-1 text-[11px] leading-4", e?.available ? "border-primary/30 bg-primary/10 text-primary" : "border-dashed text-muted-foreground")}>
-              {e ? e.location : ref}
-            </button>
-          </span>
-        );
-      })}
-      {open ? <ExcerptBox recordId={record.id} reference={open} /> : null}
-    </span>
-  );
-}
-
-function ExcerptBox({ recordId, reference }: { recordId: string; reference: string }) {
-  const q = useRecordExcerpt(recordId, reference, true);
-  if (q.isPending) return <span className="block w-full text-xs text-muted-foreground">원문을 다시 읽는 중…</span>;
-  if (q.isError) return <span className="block w-full text-xs text-status-warning">{q.error instanceof ApiError && q.error.reason === "inaccessible" ? "이 근거 문서를 볼 권한이 없습니다." : "원문을 가져오지 못했습니다."}</span>;
-  const x = q.data;
-  return (
-    <span className="block w-full space-y-1">
-      <span className="block text-xs text-muted-foreground">{x.documentName} · {x.location}</span>
-      {x.excerpt ? <blockquote className="max-h-48 overflow-auto rounded-md border-l-2 border-primary/40 bg-muted/50 px-2 py-1 text-xs whitespace-pre-wrap">{x.excerpt}</blockquote>
-        : <span className="block text-xs text-muted-foreground">{x.note}</span>}
-      {x.excerpt && x.matchesCitation === false ? <span className="block text-xs text-status-warning">다시 읽은 내용이 인용 당시와 다릅니다. 원본을 직접 확인하세요.</span> : null}
-    </span>
-  );
-}
-
 export function RecordBody({ record }: { record: OperationalRecord }) {
+  return record.kind === "contact_log" ? <ContactLogBody record={record} /> : <><OpBody record={record} /><History record={record} /></>;
+}
+
+function ContactLogBody({ record }: { record: ContactLogRecord }) {
   const c = record.content;
   const groups = ITEM_TYPES.map((t) => [t, c.items.filter((i) => i.type === t)] as const).filter(([, items]) => items.length);
   return (
@@ -146,7 +115,8 @@ function Editor({ value, onChange }: { value: ContactLogContent; onChange: (v: C
 function ProposalCard({ record, conversationId, projectId }: { record: OperationalRecord; conversationId: string; projectId: string }) {
   const decide = useDecideRecord(conversationId, projectId);
   const ov = useProjectOverview(projectId);
-  const [editing, setEditing] = useState<ContactLogContent | null>(null);
+  const [editing, setEditing] = useState<ContactLogContent | OpContent | null>(null);
+  const update = record.kind !== "contact_log" && !!record.targetId;
   const [ack, setAck] = useState(false);
   const suggested = record.suggestedScope;
   const [site, setSite] = useState<string>(suggested && suggested.scope === "site" ? suggested.siteId : "");
@@ -158,24 +128,27 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
   const personal = record.sources.filter((s) => s.visibility === "personal");
   const needsChoice = !suggested;
   const approve = () => decide.mutate({ id: record.id, action: "approve", ...(editing ? { content: editing } : {}),
-    ...(needsChoice || site ? { scope: site ? "site" : "project", ...(site ? { siteId: site } : {}) } : {}), siteIds: linked, acknowledgePrivateSources: ack });
+    ...(!update && (needsChoice || site) ? { scope: site ? "site" : "project", ...(site ? { siteId: site } : {}) } : {}), siteIds: linked, acknowledgePrivateSources: ack });
   return (
     <div className="space-y-3">
-      {editing ? <Editor value={editing} onChange={setEditing} /> : <RecordBody record={record} />}
+      {record.kind !== "contact_log" ? <SimilarNotice record={record} /> : null}
+      {record.kind !== "contact_log" && update ? <UpdateChange record={record} /> : null}
+      {editing ? (record.kind === "contact_log" ? <Editor value={editing as ContactLogContent} onChange={setEditing} /> : <OpEditor kind={record.kind} value={editing as OpContent} onChange={setEditing} />)
+        : <RecordBody record={record} />}
       <section className="space-y-1 rounded-md border bg-muted/30 p-2 text-xs">
-        <h4 className="font-semibold">승인하면 프로젝트 공유 기록이 됩니다</h4>
+        <h4 className="font-semibold">{update ? "승인하면 공유 기록의 새 개정이 됩니다" : "승인하면 프로젝트 공유 기록이 됩니다"}</h4>
         <p className="text-muted-foreground">승인된 기록은 아래 범위의 구성원이 보고, Mira가 이 프로젝트의 다른 대화에서도 찾아 사용합니다. 대화 내용 자체는 공유되지 않습니다.</p>
         <ul className="space-y-0.5">
           {record.sources.map((s) => (
             <li key={s.versionId} className="flex flex-wrap items-center gap-1">
               {s.visibility === "personal" ? <Lock aria-hidden className="size-3 text-status-warning" /> : null}
-              <span className="font-medium">{s.name}</span>
+              <span className="font-medium">{s.recordId ? "승인된 기록: " : ""}{s.name}</span>
               <span className="text-muted-foreground">· 근거 열람: {VISIBILITY[s.visibility]}{s.site ? ` (${s.site})` : ""}{s.blinded ? " · 눈가림" : ""}</span>
             </li>
           ))}
         </ul>
         <fieldset className="space-y-0.5">
-          <legend>관련 기관 <span className="text-muted-foreground">(이 연락이 다루는 기관. 열람 범위는 바꾸지 않습니다)</span></legend>
+          <legend>관련 기관 <span className="text-muted-foreground">(이 기록이 다루는 기관. 열람 범위는 바꾸지 않습니다)</span></legend>
           <div className="flex max-h-32 flex-wrap gap-x-3 gap-y-0.5 overflow-auto">
             {allSites.filter((s) => moreSites || primary.has(s.id) || linked.includes(s.id)).map((s) => (
               <label key={s.id} className="flex items-center gap-1"><Checkbox checked={linked.includes(s.id)}
@@ -186,13 +159,13 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
           </div>
           {!linked.length ? <p className="text-muted-foreground">선택하지 않으면 과제 전체 연락으로 기록됩니다.</p> : null}
         </fieldset>
-        <label className="flex flex-wrap items-center gap-2">열람 범위
+        {update ? <p>열람 범위: 기존 기록과 같음 ({record.target?.site ?? "프로젝트 전체"})</p> : <label className="flex flex-wrap items-center gap-2">열람 범위
           <select className="rounded-md border bg-background px-1 py-0.5" value={site} onChange={(e) => setSite(e.target.value)}>
             {suggested?.scope !== "site" ? <option value="">프로젝트 전체</option> : null}
             {(ov.data?.sites ?? []).filter((s) => suggested?.scope !== "site" || s.id === suggested.siteId).map((s) => <option key={s.id} value={s.id}>{s.site_number} {s.institution_name}</option>)}
           </select>
-          {suggested?.scope === "site" ? <span className="text-muted-foreground">근거 문서가 기관 자료라 이 기관으로 제한됩니다.</span> : null}
-        </label>
+          {suggested?.scope === "site" ? <span className="text-muted-foreground">근거가 기관 자료라 이 기관으로 제한됩니다.</span> : null}
+        </label>}
         {personal.length ? (
           <Notice tone="warning" title="다른 구성원은 근거를 열 수 없습니다">
             <p>{personal.map((s) => s.name).join(", ")}은(는) 이 대화의 작업 업로드라 나만 열 수 있습니다. 자동으로 공유되지 않습니다. 근거까지 공유하려면 문서 화면에서 프로젝트 또는 기관 문서로 등록한 뒤 다시 기록을 요청하세요.</p>
@@ -216,16 +189,17 @@ export function ConversationRecords({ conversationId, projectId, pending }: { co
   const q = useConversationRecords(conversationId, pending);
   if (q.isError || !q.data?.length) return null;
   return (
-    <section aria-label="연락 기록" className="mt-6 space-y-3">
+    <section aria-label="기록 제안" className="mt-6 space-y-3">
       {q.data.map((r) => (
         <article key={r.id} className="rounded-lg border bg-card p-3">
           <header className="mb-2 flex flex-wrap items-center gap-2">
-            <Phone aria-hidden className="size-4 text-muted-foreground" />
-            <h3 className="mr-auto text-sm font-semibold">연락 기록 · {r.content.subject}</h3>
-            <StatusBadge value={r.status === "proposed" ? { label: "제안 · 승인 전", tone: "info" } : r.status === "approved" ? { label: `승인됨${r.edited ? " · 수정 후" : ""}`, tone: "success" } : { label: "반려", tone: "neutral" }} />
+            {r.kind === "contact_log" ? <Phone aria-hidden className="size-4 text-muted-foreground" /> : <ListChecks aria-hidden className="size-4 text-muted-foreground" />}
+            <h3 className="mr-auto text-sm font-semibold">{KIND_LABEL[r.kind]}{r.kind !== "contact_log" && r.targetId ? " 수정" : ""} · {r.kind === "contact_log" ? r.content.subject : r.content.title}
+              {r.kind !== "contact_log" ? <span className="ml-1 font-normal text-muted-foreground">({STATE_LABEL[r.content.state] ?? r.content.state})</span> : null}</h3>
+            <StatusBadge value={r.status === "proposed" ? { label: "제안 · 승인 전", tone: "info" } : r.status === "approved" || r.status === "applied" ? { label: `승인됨${r.edited ? " · 수정 후" : ""}`, tone: "success" } : { label: "반려", tone: "neutral" }} />
           </header>
           {r.status === "proposed" ? <ProposalCard record={r} conversationId={conversationId} projectId={projectId} /> : <RecordBody record={r} />}
-          {r.status === "approved" ? <p className="mt-2 text-xs text-muted-foreground">{dateTime(r.decidedAt)} 승인 · 열람 범위 {r.site ?? "프로젝트 전체"}{r.blinded ? " · 눈가림" : ""} · <Link className="text-primary hover:underline" to={`/p/${projectId}/communications`}>커뮤니케이션에서 보기</Link></p> : null}
+          {r.status === "approved" || r.status === "applied" ? <p className="mt-2 text-xs text-muted-foreground">{dateTime(r.decidedAt)} 승인{r.status === "applied" ? " · 기존 기록에 반영됨" : ` · 열람 범위 ${r.site ?? "프로젝트 전체"}`}{r.blinded ? " · 눈가림" : ""} · <Link className="text-primary hover:underline" to={`/p/${projectId}/${r.kind === "contact_log" ? "communications" : "issues"}`}>{r.kind === "contact_log" ? "커뮤니케이션" : "이슈·조치"}에서 보기</Link></p> : null}
         </article>
       ))}
     </section>
@@ -241,7 +215,7 @@ export function CommunicationsPage() {
   const q = useProjectRecords(projectId, applied);
   const [open, setOpen] = useState<string | null>(null);
   const name = ov.data?.project.name ?? "프로젝트";
-  const records = q.data?.pages.flatMap((p) => p.records) ?? [];
+  const records = (q.data?.pages.flatMap((p) => p.records) ?? []) as ContactLogRecord[];
   const set = (patch: Partial<RecordFilter>) => setDraft((d) => ({ ...d, ...patch }));
   const sites = ov.data?.sites ?? [];
   return (
