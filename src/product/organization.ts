@@ -5,7 +5,7 @@
 // infrastructure, not dedicated infrastructure, and not by itself complete tenant security: the Worker routes, R2 key checks, agent-tool
 // scoping and Studio/operator guards are the other layers.
 import { AUDIO_NAME, TRANSCRIPT_NAME } from "../runtime/transcript";
-import { VISIT_EVENTS, rulesProblem, visitDeadlines, type MonitoringRules } from "./monitoring";
+import { VISIT_EVENTS, rulesProblem, visitDeadlines, type CalendarYear, type DeadlineContext, type MonitoringRules } from "./monitoring";
 import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES, SITE_LIMITED,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
@@ -15,7 +15,7 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -174,6 +174,12 @@ const MIGRATIONS: string[][] = [[
   "CREATE TABLE visit_links (milestone_id TEXT NOT NULL, conversation_id TEXT NOT NULL, purpose TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (milestone_id, conversation_id))",
   "CREATE TABLE visit_events (milestone_id TEXT NOT NULL, kind TEXT NOT NULL, date TEXT NOT NULL, note TEXT, by TEXT NOT NULL, at INTEGER NOT NULL)",
   "CREATE INDEX visit_events_milestone ON visit_events(milestone_id, date)"
+], [
+  // v16 (additive, working-day calendars): the organization's shared country-year public holiday calendars (with their source and
+  // retrieval time), every version of a project's monitoring rules, and the deadline and calendar basis in force when a visit step was recorded.
+  "CREATE TABLE holiday_calendars (country TEXT NOT NULL, year INTEGER NOT NULL, dates TEXT NOT NULL, source TEXT NOT NULL, retrieved_at INTEGER NOT NULL, loaded_by TEXT NOT NULL, PRIMARY KEY (country, year))",
+  "CREATE TABLE monitoring_rules_history (project_id TEXT NOT NULL, rules TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL)",
+  "ALTER TABLE visit_events ADD COLUMN basis TEXT"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -1388,6 +1394,30 @@ export class OrganizationStore extends DurableObject<Env> {
     const row = this.#one<{ rules: string; set_by: string; set_at: number }>("SELECT rules, set_by, set_at FROM monitoring_rules WHERE project_id = ?", projectId);
     return { ok: true as const, rules: row ? JSON.parse(row.rules) as MonitoringRules : null, setBy: row ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", row.set_by)?.name ?? null : null, setAt: row?.set_at ?? null };
   }
+  /** The organization's shared public-holiday calendars (country and year, with source and retrieval time). */
+  async holidayCalendars(actor: string, country?: string | null) {
+    if (!this.#orgRole(actor)) return DENIED;
+    const rows = this.#sql<{ country: string; year: number; dates: string; source: string; retrieved_at: number }>(
+      `SELECT country, year, dates, source, retrieved_at FROM holiday_calendars ${country ? "WHERE country = ?" : ""} ORDER BY country, year`, ...(country ? [country] : []));
+    return { ok: true as const, calendars: rows.map((r) => ({ country: r.country, year: r.year, dates: JSON.parse(r.dates) as string[], source: r.source, retrievedAt: r.retrieved_at })) };
+  }
+  /** Stores one country-year calendar (loaded by the Worker from the public source); an organization owner, admin or a member who may approve records. */
+  async saveHolidayCalendar(actor: string, c: CalendarYear) {
+    const role = this.#orgRole(actor);
+    const approver = this.#sql<{ role: string }>("SELECT role FROM project_members WHERE user_id = ?", actor).some((m) => projectAllows(m.role as ProjectRole, "record.approve"));
+    if (!role || !(role === "owner" || role === "admin" || approver)) return DENIED;
+    this.#sql("INSERT INTO holiday_calendars (country, year, dates, source, retrieved_at, loaded_by) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(country, year) DO UPDATE SET dates = excluded.dates, source = excluded.source, retrieved_at = excluded.retrieved_at, loaded_by = excluded.loaded_by",
+      c.country, c.year, JSON.stringify(c.dates), c.source, c.retrievedAt, actor);
+    this.#audit(actor, "calendar.load", null, `${c.country}-${c.year}`, { dates: c.dates.length, source: c.source });
+    return { ok: true as const, country: c.country, year: c.year, dates: c.dates.length };
+  }
+  #deadlineContext(projectId: string, siteId: string | null): DeadlineContext {
+    const row = this.#one<{ rules: string; set_at: number }>("SELECT rules, set_at FROM monitoring_rules WHERE project_id = ?", projectId);
+    const country = row ? (JSON.parse(row.rules) as MonitoringRules).calendar?.country ?? null : null;
+    const calendars = country ? this.#sql<{ country: string; year: number; dates: string; source: string; retrieved_at: number }>("SELECT * FROM holiday_calendars WHERE country = ?", country)
+      .map((r) => ({ country: r.country, year: r.year, dates: JSON.parse(r.dates) as string[], source: r.source, retrievedAt: r.retrieved_at })) : [];
+    return { calendars, siteId, rulesSetAt: row?.set_at ?? null };
+  }
   /** The project's report deadlines, set by a member who may approve records, citing the governing document they come from. */
   async setMonitoringRules(actor: string, projectId: string, rules: MonitoringRules) {
     const a = this.#requireProject(actor, projectId, "record.approve");
@@ -1395,21 +1425,27 @@ export class OrganizationStore extends DurableObject<Env> {
     if (a === "denied") return DENIED;
     const p = rulesProblem(rules);
     if (p) return fail(400, p);
-    this.#sql("INSERT INTO monitoring_rules (project_id, rules, set_by, set_at) VALUES (?, ?, ?, ?) ON CONFLICT(project_id) DO UPDATE SET rules = excluded.rules, set_by = excluded.set_by, set_at = excluded.set_at",
-      projectId, JSON.stringify(rules), actor, Date.now());
+    const now = Date.now();
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("INSERT INTO monitoring_rules (project_id, rules, set_by, set_at) VALUES (?, ?, ?, ?) ON CONFLICT(project_id) DO UPDATE SET rules = excluded.rules, set_by = excluded.set_by, set_at = excluded.set_at",
+        projectId, JSON.stringify(rules), actor, now);
+      this.#sql("INSERT INTO monitoring_rules_history (project_id, rules, set_by, set_at) VALUES (?, ?, ?, ?)", projectId, JSON.stringify(rules), actor, now);
+    });
     this.#audit(actor, "monitoring.rules", projectId, projectId, rules);
     return { ok: true as const };
   }
   #visitEvents(milestoneId: string) {
-    return this.#sql<{ kind: string; date: string; note: string | null; by: string; at: number }>("SELECT kind, date, note, by, at FROM visit_events WHERE milestone_id = ? ORDER BY date, at", milestoneId)
-      .map((e) => ({ kind: e.kind, date: e.date, note: e.note, by: this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", e.by)?.name ?? null, at: e.at }));
+    return this.#sql<{ kind: string; date: string; note: string | null; by: string; at: number; basis: string | null }>("SELECT kind, date, note, by, at, basis FROM visit_events WHERE milestone_id = ? ORDER BY date, at", milestoneId)
+      .map((e) => ({ kind: e.kind, date: e.date, note: e.note, by: this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", e.by)?.name ?? null, at: e.at,
+        recordedAgainst: e.basis ? JSON.parse(e.basis) as { due: string; coverage: string } : null }));
   }
   #visitSummary(actor: string, r: Row, c: Record<string, unknown>, rules: MonitoringRules | null, asOf: string) {
     const events = this.#visitEvents(String(r.id));
     const actual = typeof c.actualDate === "string" ? c.actualDate : null;
     const planned = (c.revisedPlannedDate as string | null) ?? (c.plannedDate as string | null) ?? null;
     return { ...this.#timelineRecord(r), date: actual ?? planned, actualDate: actual, plannedDate: (c.plannedDate as string | null) ?? null, revisedPlannedDate: (c.revisedPlannedDate as string | null) ?? null,
-      phase: actual ? "after" : planned && planned < asOf ? "overdue_visit" : "upcoming", events, deadlines: visitDeadlines(actual, rules, events, asOf),
+      phase: actual ? "after" : planned && planned < asOf ? "overdue_visit" : "upcoming", events,
+      deadlines: visitDeadlines(actual, rules, events, asOf, this.#deadlineContext(String(r.project_id), this.#one<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ? LIMIT 1", String(r.id))?.site_id ?? null)),
       links: this.#sql<{ purpose: string; n: number }>("SELECT purpose, COUNT(*) AS n FROM visit_links WHERE milestone_id = ? GROUP BY purpose", String(r.id)) };
   }
   /** Visits (site-level visit milestones the reader may see) around the as-of date, with their report deadlines. */
@@ -1470,7 +1506,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
     return { ok: true as const, projectId, title: recordTitle("milestone", v.c as unknown as AnyContent), visitType: (v.c.visitType as string | null) ?? null, plannedDate: (v.c.plannedDate as string | null) ?? null,
       revisedPlannedDate: (v.c.revisedPlannedDate as string | null) ?? null, actualDate: (v.c.actualDate as string | null) ?? null, sites: siteIds.map((id) => this.#siteLabel(id) ?? id), siteIds,
-      rules, deadlines: visitDeadlines((v.c.actualDate as string | null) ?? null, rules, this.#visitEvents(milestoneId), this.#asOf()) };
+      rules, deadlines: visitDeadlines((v.c.actualDate as string | null) ?? null, rules, this.#visitEvents(milestoneId), this.#asOf(), this.#deadlineContext(projectId, siteIds[0] ?? null)) };
   }
   async linkVisitConversation(actor: string, milestoneId: string, conversationId: string, purpose: string) {
     if (!this.#visitRow(actor, milestoneId)) return NOT_FOUND;
@@ -1486,7 +1522,12 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!projectAllows(this.#member(String(v.r.project_id), actor)?.role, "assistant.use")) return DENIED;
     if (!(VISIT_EVENTS as readonly string[]).includes(x.kind) || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return fail(400, "an event kind and a date (YYYY-MM-DD) are required");
     if (x.date > this.#asOf()) return fail(400, "a recorded step cannot be later than today");
-    this.#sql("INSERT INTO visit_events (milestone_id, kind, date, note, by, at) VALUES (?, ?, ?, ?, ?, ?)", milestoneId, x.kind, x.date, (x.note ?? "").slice(0, 300) || null, actor, Date.now());
+    // The deadline and calendar basis in force when the step is recorded stay with it (rules and calendars may change later).
+    const ctx = await this.visitContext(actor, milestoneId);
+    const step = { report_submitted: "report_draft", report_approved: "report_final", followup_sent: "followup_letter" }[x.kind as string];
+    const due = ctx.ok && "deadlines" in ctx ? ctx.deadlines.find((d) => d.step === step) ?? null : null;
+    this.#sql("INSERT INTO visit_events (milestone_id, kind, date, note, by, at, basis) VALUES (?, ?, ?, ?, ?, ?, ?)", milestoneId, x.kind, x.date, (x.note ?? "").slice(0, 300) || null, actor, Date.now(),
+      due ? JSON.stringify({ due: due.due, coverage: due.coverage, basis: due.basis }) : null);
     this.#audit(actor, "visit.event", String(v.r.project_id), milestoneId, x);
     return { ok: true as const };
   }

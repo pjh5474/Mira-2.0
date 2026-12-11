@@ -3,6 +3,7 @@
 // a raw identifier. A chip in the text jumps to its entry below the reply; the entry shows the document, version and location and, on
 // request, the excerpt re-read from that exact original version. References that do not resolve stay visibly different.
 import { AudioClip } from "@/components/audio-clip";
+import { MarkdownText } from "@/components/markdown-text";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download, FileText } from "lucide-react";
@@ -28,27 +29,31 @@ function versionLabel(c: Extract<Citation, { status: "resolved" }>, versions: Co
 
 /** The reply text with each reference replaced by its numbered chip. */
 export function CitedReply({ text, citations, turnId, onOpen }: { text: string; citations: Citation[]; turnId: string; onOpen: (ref: string) => void }) {
-  const parts: ReactNode[] = [];
-  let at = 0;
-  for (const m of text.matchAll(IN_TEXT)) {
-    const ref = m[1]!;
-    const i = citations.findIndex((c) => c.reference === ref);
-    if (i < 0) continue;
-    parts.push(text.slice(at, m.index));
-    const c = citations[i]!;
-    const ok = c.status === "resolved";
-    parts.push(
-      <button key={`${m.index}`} type="button" onClick={() => onOpen(ref)} aria-describedby={anchor(turnId, ref)}
-        title={ok ? `${c.documentName} · ${c.location}` : "확인할 수 없는 근거"}
-        className={cn("mx-0.5 inline-flex h-5 min-w-5 -translate-y-px items-center justify-center rounded-sm border px-1 align-middle text-[11px] font-semibold leading-none",
-          ok ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20" : cn("border-dashed", TONE_CLASS.warning))}>
-        {ok ? i + 1 : `${i + 1}?`}
-      </button>
-    );
-    at = m.index! + m[0].length;
-  }
-  parts.push(text.slice(at));
-  return <div className="whitespace-pre-wrap text-(length:--text-document) leading-relaxed">{parts}</div>;
+  // Citations become interactive buttons inside the Markdown view's plain text runs; each keeps its exact reference.
+  const cite = (run: string, key: string): ReactNode[] => {
+    const parts: ReactNode[] = [];
+    let at = 0;
+    for (const m of run.matchAll(IN_TEXT)) {
+      const ref = m[1]!;
+      const i = citations.findIndex((c) => c.reference === ref);
+      if (i < 0) continue;
+      parts.push(run.slice(at, m.index));
+      const c = citations[i]!;
+      const ok = c.status === "resolved";
+      parts.push(
+        <button key={`${key}-${m.index}`} type="button" onClick={() => onOpen(ref)} aria-describedby={anchor(turnId, ref)}
+          title={ok ? `${c.documentName} · ${c.location}` : "확인할 수 없는 근거"}
+          className={cn("mx-0.5 inline-flex h-5 min-w-5 -translate-y-px items-center justify-center rounded-sm border px-1 align-middle text-[11px] font-semibold leading-none",
+            ok ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20" : cn("border-dashed", TONE_CLASS.warning))}>
+          {ok ? i + 1 : `${i + 1}?`}
+        </button>
+      );
+      at = m.index! + m[0].length;
+    }
+    parts.push(run.slice(at));
+    return parts;
+  };
+  return <MarkdownText text={text} inlineText={cite} className="space-y-2 text-(length:--text-document) leading-relaxed" />;
 }
 
 function Excerpt({ conversationId, reference, recorded }: { conversationId: string; reference: string; recorded: string | null }) {

@@ -1200,10 +1200,10 @@ async function ownershipScenario() {
   const raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
   const before = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const contents = raw("SELECT id, content FROM records ORDER BY id");
-  raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
+  raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: store.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 15);
+  assert.equal(await reopened.storedSchema(), 16);
   const after = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const key = (r) => `${r.record_id}|${r.date_kind}|${r.date}`;
   assert.deepEqual(after.map(key), before.map(key), "the backfill rebuilds the same date index from the approved records");
@@ -1524,10 +1524,10 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
     ["conversation_sources", "origin"], ["conversation_sources", "added_at"], ["versions", "parent_version_id"], ["documents", "final_version_id"],
     ["conversation_sources", "excluded"], ["conversation_sources", "required"], ["conversation_sources", "task_role"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
-  raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
+  raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 15);
+  assert.equal(await reopened.storedSchema(), 16);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -1586,7 +1586,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 15);
+  assert.equal(inv.data.persistedSchema.organizationStore, 16);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -2223,12 +2223,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 15 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 16 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(15)), []);
+  assert.deepEqual(targetCompatibility(here, inv(16)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(16)).some((i) => /schema 16/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(17)).some((i) => /schema 17/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
@@ -3435,6 +3435,57 @@ await test("Monitoring: visits from site visit milestones, report deadlines only
   const ws2 = (await call("GET", app(`orgs/${orgA}/visits/${M}`), { as: U.craA })).data;
   assert.deepEqual(ws2.conversations.map((c) => [c.conversationId, c.purpose]), [[st.data.conversationId, "report"]]);
   assert.equal((await call("POST", app(`orgs/${orgA}/visits/${M}/start`), { as: U.craA, body: { purpose: "anything" } })).status, 400);
+});
+
+await test("Context compaction: near the input limit only older document readings become identity-keeping stubs; user text, findings and the latest results stay", async () => {
+  const { compactToolResults, COMPACTED_NOTE } = await import("../src/runtime/context-compaction.ts");
+  const big = "가".repeat(30000);
+  const read = (n) => ({ role: "tool", content: [{ type: "tool-result", toolCallId: `r${n}`, toolName: "readDocument", output: { type: "json", value: { evidenceReference: `ev-000${n}`, versionId: `v-${n}`, location: `page ${n}`, text: big } } }] });
+  const records = { role: "tool", content: [{ type: "tool-result", toolCallId: "f", toolName: "findRecords", output: { type: "json", value: { records: [{ title: "unresolved: calibration certificate", text: big }] } } }] };
+  const msgs = [{ role: "user", content: [{ type: "text", text: `Use only Protocol v3.0. ${big}` }] }, read(1), records, read(2), read(3), read(4), read(5), read(6), { role: "assistant", content: [{ type: "text", text: "noted" }] }];
+  const before = JSON.stringify(msgs);
+  const { messages, compacted } = compactToolResults(msgs, 120000);
+  assert.ok(compacted >= 1);
+  assert.equal(JSON.stringify(msgs), before, "the original list is not modified (history unchanged)");
+  assert.equal(messages[0], msgs[0], "user instructions untouched");
+  assert.deepEqual(messages[2], records, "findings from records are never compacted");
+  const stub = messages[1].content[0].output.value;
+  assert.deepEqual({ ...stub, note: undefined }, { evidenceReference: "ev-0001", versionId: "v-1", location: "page 1", compacted: true, note: undefined });
+  assert.equal(stub.note, COMPACTED_NOTE); assert.equal(messages[1].content[0].toolCallId, "r1", "the original tool call stays linked");
+  for (const n of [4, 5, 6, 7]) assert.equal(messages[n].content[0].output.value.text, big, "the latest four results stay whole");
+  assert.equal(compactToolResults(msgs.slice(0, 2), 120000).compacted, 0, "below the threshold nothing changes");
+});
+
+await test("Working-day calendars: shared country-year holidays with source, project and site days, working exceptions, incomplete coverage flagged, basis kept with recorded steps and rule history", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const { visitDeadlines, parseHolidayFeed, calendarFor } = await import("../src/product/monitoring.ts");
+  const kr2026 = parseHolidayFeed("KR", 2026, [{ date: "2026-12-25" }, { date: "2026-10-09" }, { date: "2027-01-01" }], "https://date.nager.at/api/v3/PublicHolidays/2026/KR", 1);
+  assert.deepEqual(kr2026.dates, ["2026-10-09", "2026-12-25"], "only that year's dates");
+  assert.ok("error" in parseHolidayFeed("KR", 2026, [], "s", 1));
+  const rules = { basis: "working", reportDraftDays: 10, reportFinalDays: null, followUpLetterDays: 15, holidays: ["2026-12-31"], calendar: { country: "KR", workingDays: ["2026-10-09"] },
+    siteHolidays: { [sA]: ["2026-12-30"] }, source: null, note: null };
+  // 2026-12-18 (Fri) + 10 working days: skip 12-25 (KR), 12-30 (site 01), 12-31 (project); 2027 not loaded -> incomplete.
+  const ctx = { calendars: [kr2026], siteId: sA, rulesSetAt: 5 };
+  const [draft, ful] = visitDeadlines("2026-12-18", rules, [], "2026-12-18", ctx);
+  assert.equal(draft.due, "2027-01-06"); assert.equal(draft.coverage, "incomplete"); assert.deepEqual(draft.basis.missingYears, [2027]);
+  assert.equal(draft.basis.siteDays, 1); assert.equal(draft.basis.projectDays, 1); assert.equal(draft.basis.years[0].source, "https://date.nager.at/api/v3/PublicHolidays/2026/KR");
+  assert.equal(ful.coverage, "incomplete");
+  assert.ok(!calendarFor(rules, ctx, 2026, 2026).off.has("2026-10-09"), "a working exception overrides the holiday");
+  const kr2027 = { country: "KR", year: 2027, dates: ["2027-01-01"], source: "s27", retrievedAt: 2 };
+  const [d2] = visitDeadlines("2026-12-18", rules, [], "2026-12-18", { ...ctx, calendars: [kr2026, kr2027] });
+  assert.equal(d2.due, "2027-01-07", "1 January 2027 skipped once loaded"); assert.equal(d2.coverage, "complete");
+  // The store: the shared calendar (who may load it), rule history, and the basis recorded with a step.
+  assert.equal((await store.saveHolidayCalendar(id.viewer, kr2026)).status, 403);
+  assert.equal((await store.saveHolidayCalendar(id.craA, kr2026)).ok, true);
+  assert.equal((await call("GET", app(`orgs/${orgA}/holiday-calendars?country=KR`), { as: U.craA })).data.calendars[0].year, 2026);
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: rules })).status, 200);
+  const M = store.ctx.storage.sql.exec("SELECT id FROM records WHERE kind = 'milestone' AND status = 'approved' AND json_extract(content, '$.title') = 'MV2 site 01'").toArray()[0].id;
+  assert.equal((await call("POST", app(`orgs/${orgA}/visits/${M}/events`), { as: U.craA, body: { kind: "followup_sent", date: "2026-12-10" } })).status, 200);
+  const ws = (await call("GET", app(`orgs/${orgA}/visits/${M}`), { as: U.craA })).data;
+  const ev = ws.visit.events.find((e) => e.kind === "followup_sent");
+  assert.ok(ev.recordedAgainst?.due, "the deadline in force is kept with the step");
+  assert.ok(ws.visit.deadlines.every((d) => d.basis.country === "KR"));
+  assert.ok(store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM monitoring_rules_history WHERE project_id = ?", P1).toArray()[0].n >= 2, "every rules version is kept");
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

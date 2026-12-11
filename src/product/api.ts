@@ -19,6 +19,7 @@ import { environmentIndicator } from "../runtime/environment";
 import { indexVersion } from "./knowledge-search";
 import * as ws from "./workspace";
 import { correct, readTranscript, startConversation, transcribe } from "./audio";
+import { parseHolidayFeed } from "./monitoring";
 import { AUDIO_NAME, AUDIO_TYPES, TRANSCRIPT_NAME, transcriptLocation } from "../runtime/transcript";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
@@ -105,6 +106,20 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
 
   if (section === "workspace" && p.length === 3 && m === "GET") return out(await org.workspace(userId));
   if (section === "my-work" && p.length === 3 && m === "GET") return out(await org.myWork(userId));
+  // Shared working-day calendars: public holidays per country and year, loaded once from a public source (only the country and year are
+  // sent) and kept with that source and the retrieval time; deadline arithmetic then uses the stored copy (deterministic).
+  if (section === "holiday-calendars" && p.length === 3 && m === "GET") { const c = url.searchParams.get("country"); return out(await org.holidayCalendars(userId, c && /^[A-Z]{2}$/.test(c) ? c : null)); }
+  if (section === "holiday-calendars" && a === "load" && p.length === 4 && m === "POST") {
+    const x = (await body<{ country?: string; year?: number }>()) ?? {};
+    const country = String(x.country ?? ""), year = Number(x.year);
+    if (!/^[A-Z]{2}$/.test(country) || !Number.isInteger(year) || year < 2000 || year > 2100) return json({ error: "country (two letters) and year are required" }, 400);
+    const source = `https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`;
+    const res = await fetch(source, { headers: { accept: "application/json" } }).catch(() => null);
+    if (!res?.ok) return json({ error: `the holiday source did not answer (${res?.status ?? "network"})` }, 502);
+    const cal = parseHolidayFeed(country, year, await res.json().catch(() => null), source, Date.now());
+    if ("error" in cal) return json({ error: cal.error }, 502);
+    return out(await org.saveHolidayCalendar(userId, cal));
+  }
   // Notes (personal, project, site) and Project Q&A threads: organization-level lists across the member's projects, and item routes.
   if (section === "notes") {
     const cur = () => { const c = url.searchParams.get("cursor"); try { return c ? JSON.parse(c) as { at: number; id: string } : null; } catch { return null; } };

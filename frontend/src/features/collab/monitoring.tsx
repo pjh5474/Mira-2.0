@@ -19,15 +19,17 @@ import { useCollab } from "./data";
 
 const enc = encodeURIComponent;
 type Rules = { basis: "working" | "calendar"; reportDraftDays: number | null; reportFinalDays: number | null; followUpLetterDays: number | null; holidays: string[];
+  calendar?: { country: string | null; workingDays?: string[] } | null; siteHolidays?: Record<string, string[]> | null;
   source: { documentName: string; versionId: string | null; location: string; quote: string } | null; note: string | null };
-type Deadline = { step: string; due: string; doneOn: string | null; state: string; daysLeft: number | null };
+type Deadline = { step: string; due: string; doneOn: string | null; state: string; daysLeft: number | null; coverage?: "complete" | "incomplete"; basis?: { country: string | null; missingYears: number[] } };
 type Visit = { id: string; title: string; state: string | null; visitType: string | null; sites: { id: string; label: string | null }[]; date: string | null; actualDate: string | null;
-  plannedDate: string | null; revisedPlannedDate: string | null; phase: string; events: { kind: string; date: string; note: string | null; by: string | null }[]; deadlines: Deadline[];
+  plannedDate: string | null; revisedPlannedDate: string | null; phase: string; events: { kind: string; date: string; note: string | null; by: string | null; recordedAgainst?: { due: string; coverage: string } | null }[]; deadlines: Deadline[];
   ownerName: string | null; owner: string | null; links: { purpose: string; n: number }[] };
 const STEP: Record<string, string> = { report_draft: "MVR 초안", report_final: "최종 MVR", followup_letter: "후속 서신" };
 const EVENT: Record<string, string> = { report_submitted: "MVR 제출", report_approved: "MVR 승인", followup_sent: "후속 서신 송부", other: "기타" };
 const DL_TONE: Record<string, "success" | "warning" | "danger" | "info" | "neutral"> = { done: "success", done_late: "warning", overdue: "danger", due: "warning", upcoming: "neutral" };
-const dlLabel = (d: Deadline) => `${STEP[d.step]} ${d.due}${d.doneOn ? ` · ${d.state === "done" ? "완료" : "지연 완료"} ${d.doneOn}` : d.state === "overdue" ? " · 기한 지남" : d.daysLeft !== null ? ` · ${d.daysLeft}일 남음` : ""}`;
+const tone = (d: Deadline) => (d.coverage === "incomplete" && d.state !== "overdue" ? "warning" : DL_TONE[d.state] ?? "neutral");
+const dlLabel = (d: Deadline) => `${d.coverage === "incomplete" ? `⚠ 달력 미확인(${d.basis?.missingYears.join(", ")}) · ` : ""}${STEP[d.step]} ${d.due}${d.doneOn ? ` · ${d.state === "done" ? "완료" : "지연 완료"} ${d.doneOn}` : d.state === "overdue" ? " · 기한 지남" : d.daysLeft !== null ? ` · ${d.daysLeft}일 남음` : ""}`;
 
 function useMonitoring(projectId: string) {
   const { orgId } = useOrg();
@@ -74,7 +76,7 @@ function VisitRow({ v, projectId }: { v: Visit; projectId: string }) {
       <Link className="font-medium hover:underline" to={`/p/${projectId}/visits/${v.id}`}>{v.title}</Link>
       <span className="text-xs text-muted-foreground">{v.sites.map((s) => s.label).join(", ")} · {v.visitType ?? ""} · {v.actualDate ? `실제 ${v.actualDate}` : v.revisedPlannedDate ? `변경 ${v.revisedPlannedDate} (원계획 ${v.plannedDate})` : `예정 ${v.plannedDate ?? "미정"}`}{v.ownerName ? ` · 담당 ${v.ownerName}` : ""}</span>
       {v.phase === "overdue_visit" ? <StatusBadge value={{ label: "예정일 지남·실제일 미기록", tone: "warning" }} /> : null}
-      {v.deadlines.map((d) => <StatusBadge key={d.step} value={{ label: dlLabel(d), tone: DL_TONE[d.state] ?? "neutral" }} />)}
+      {v.deadlines.map((d) => <StatusBadge key={d.step} value={{ label: dlLabel(d), tone: tone(d) }} />)}
     </li>
   );
 }
@@ -83,11 +85,13 @@ function RulesPanel({ projectId, rules }: { projectId: string; rules: Rules | nu
   const navigate = useNavigate();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ basis: rules?.basis ?? "working", reportDraftDays: rules?.reportDraftDays?.toString() ?? "", reportFinalDays: rules?.reportFinalDays?.toString() ?? "",
-    followUpLetterDays: rules?.followUpLetterDays?.toString() ?? "", holidays: (rules?.holidays ?? []).join(", "), documentName: rules?.source?.documentName ?? "", location: rules?.source?.location ?? "", quote: rules?.source?.quote ?? "" });
+    followUpLetterDays: rules?.followUpLetterDays?.toString() ?? "", holidays: (rules?.holidays ?? []).join(", "), country: rules?.calendar?.country ?? "KR",
+    workingDays: (rules?.calendar?.workingDays ?? []).join(", "), siteHolidays: Object.entries(rules?.siteHolidays ?? {}).map(([k, v]) => `${k}: ${v.join(" ")}`).join("\n"), documentName: rules?.source?.documentName ?? "", location: rules?.source?.location ?? "", quote: rules?.source?.quote ?? "" });
   const m = useCollab<{ conversationId?: string }>();
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
   const save = () => m.mutate({ path: `projects/${projectId}/monitoring/rules`, json: { basis: f.basis, reportDraftDays: num(f.reportDraftDays), reportFinalDays: num(f.reportFinalDays), followUpLetterDays: num(f.followUpLetterDays),
-    holidays: f.holidays.split(/[,\s]+/).filter(Boolean), source: f.documentName ? { documentName: f.documentName, versionId: null, location: f.location, quote: f.quote } : null, note: null } }, { onSuccess: () => setEdit(false) });
+    holidays: f.holidays.split(/[,\s]+/).filter(Boolean), calendar: { country: f.country || null, workingDays: f.workingDays.split(/[,\s]+/).filter(Boolean) },
+    siteHolidays: Object.fromEntries(f.siteHolidays.split("\n").map((l) => l.split(":")).filter((p) => p.length === 2 && p[0]!.trim()).map(([k, v]) => [k!.trim(), v!.split(/[,\s]+/).filter(Boolean)])), source: f.documentName ? { documentName: f.documentName, versionId: null, location: f.location, quote: f.quote } : null, note: null } }, { onSuccess: () => setEdit(false) });
   return (
     <section className="space-y-2 rounded-md border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -105,15 +109,37 @@ function RulesPanel({ projectId, rules }: { projectId: string; rules: Rules | nu
           <Input value={f.reportDraftDays} onChange={(e) => setF({ ...f, reportDraftDays: e.target.value })} placeholder="MVR 초안 (일)" />
           <Input value={f.reportFinalDays} onChange={(e) => setF({ ...f, reportFinalDays: e.target.value })} placeholder="최종 MVR (일)" />
           <Input value={f.followUpLetterDays} onChange={(e) => setF({ ...f, followUpLetterDays: e.target.value })} placeholder="후속 서신 (일)" />
-          <Input className="sm:col-span-4" value={f.holidays} onChange={(e) => setF({ ...f, holidays: e.target.value })} placeholder="휴일 (YYYY-MM-DD, 쉼표로 구분)" />
+          <select className="h-8 rounded-md border bg-background px-2" value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} aria-label="국가 공휴일"><option value="KR">대한민국 공휴일</option><option value="">국가 공휴일 없음</option></select>
+          <Input className="sm:col-span-3" value={f.holidays} onChange={(e) => setF({ ...f, holidays: e.target.value })} placeholder="회사 휴무일 (공휴일 외, YYYY-MM-DD, 쉼표로 구분)" />
+          <Input className="sm:col-span-4" value={f.workingDays} onChange={(e) => setF({ ...f, workingDays: e.target.value })} placeholder="공휴일이지만 근무하는 날 (선택)" />
+          <textarea className="rounded-md border bg-background p-2 sm:col-span-4" rows={2} value={f.siteHolidays} onChange={(e) => setF({ ...f, siteHolidays: e.target.value })} placeholder="기관별 휴무일 (선택, 줄마다 '기관 ID: 날짜 날짜')" />
           <Input value={f.documentName} onChange={(e) => setF({ ...f, documentName: e.target.value })} placeholder="근거 문서 (예: MP v3)" />
           <Input value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="위치 (예: §7.2)" />
           <Input className="sm:col-span-2" value={f.quote} onChange={(e) => setF({ ...f, quote: e.target.value })} placeholder="원문 문장" />
           <div className="flex gap-2 sm:col-span-4"><Button size="xs" onClick={save} disabled={m.isPending}>저장</Button><span className="text-muted-foreground">빈 칸은 문서에 없는 기한입니다(계산하지 않음).</span></div>
         </div>
       ) : null}
+      {rules?.calendar?.country ? <CalendarCoverage country={rules.calendar.country} /> : null}
       {m.isError ? <ErrorMessage error={m.error} /> : null}
     </section>
+  );
+}
+
+/** The shared country calendars this project's deadlines use; missing years can be loaded from the public source. */
+function CalendarCoverage({ country }: { country: string }) {
+  const { orgId } = useOrg();
+  const q = useQuery({ queryKey: orgKey(orgId, "monitoring", "calendars", country), queryFn: () => api<{ calendars: { year: number; dates: string[]; source: string; retrievedAt: number }[] }>(orgPath(orgId, `holiday-calendars?country=${country}`)) });
+  const m = useCollab();
+  const now = new Date().getUTCFullYear(), want = [now, now + 1];
+  const have = new Set((q.data?.calendars ?? []).map((c) => c.year));
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-muted-foreground">공휴일 달력 ({country}):</span>
+      {(q.data?.calendars ?? []).map((c) => <span key={c.year} title={`${c.source} · ${dateTime(c.retrievedAt)}`}>{c.year} ({c.dates.length}일)</span>)}
+      {want.filter((y) => !have.has(y)).map((y) => <Button key={y} size="xs" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ path: "holiday-calendars/load", json: { country, year: y } }, { onSuccess: () => void q.refetch() })}>{y} 불러오기</Button>)}
+      {want.some((y) => !have.has(y)) ? <span className="text-status-warning">달력이 없는 해의 공휴일은 근무일로 계산되지 않도록 기한에 '달력 미확인'이 표시됩니다.</span> : null}
+      {m.isError ? <ErrorMessage error={m.error} /> : null}
+    </div>
   );
 }
 
@@ -157,10 +183,10 @@ export function VisitPage() {
             <h2 className="font-semibold">보고서 진행</h2>
             {!w.rules ? <Notice tone="warning">보고 기한 규칙이 없습니다. <Link className="underline" to={`/p/${projectId}/monitoring`}>모니터링</Link>에서 프로젝트 문서의 기한을 입력하세요.</Notice>
               : !v.actualDate ? <p className="text-xs text-muted-foreground">실제 방문일이 기록되면(마일스톤 업데이트 승인) 기한이 계산됩니다.</p>
-              : <div className="flex flex-wrap gap-1.5">{v.deadlines.map((d) => <StatusBadge key={d.step} value={{ label: dlLabel(d), tone: DL_TONE[d.state] ?? "neutral" }} />)}</div>}
+              : <div className="flex flex-wrap gap-1.5">{v.deadlines.map((d) => <StatusBadge key={d.step} value={{ label: dlLabel(d), tone: tone(d) }} />)}</div>}
             <ul className="space-y-0.5 text-xs">
               {w.documents.map((d) => <li key={d.documentId}><Link className="text-primary hover:underline" to={`/p/${projectId}/d/${d.versionId}`}>{d.title}</Link> v{d.seq} · {PURPOSE[d.purpose] ?? d.purpose} · {d.review ? `공식 검토 ${d.review.status}${d.review.decidedAt ? ` ${dateTime(d.review.decidedAt)}` : ""}` : "검토 요청 전"}</li>)}
-              {v.events.map((e, i) => <li key={i}>{EVENT[e.kind] ?? e.kind} {e.date}{e.note ? ` · ${e.note}` : ""} · {e.by ?? ""}</li>)}
+              {v.events.map((e, i) => <li key={i}>{EVENT[e.kind] ?? e.kind} {e.date}{e.note ? ` · ${e.note}` : ""} · {e.by ?? ""}{e.recordedAgainst ? ` · 기록 당시 기한 ${e.recordedAgainst.due}` : ""}</li>)}
             </ul>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <select className="h-7 rounded-md border bg-background px-1.5" value={ev.kind} onChange={(e) => setEv({ ...ev, kind: e.target.value })} aria-label="단계">{Object.entries(EVENT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
