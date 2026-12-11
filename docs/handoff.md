@@ -2,7 +2,19 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-11, final residuals): candidate `1c0f6ee` awaiting focused closure verification
+## Resume here (2026-12-11, released): v2.0.0-pilot.4; next is the accepted roadmap
+
+- **`v2.0.0-pilot.4` released** (tag and `main`). Grok verified `1c0f6ee` with all nine findings closed. The final regression passed 24/24: [release record](release-readiness-pilot4.md#final-verification-and-release-2026-12-11). Schema 17 on `develop`/`main`; company-test still runs schema 16. Production unchanged; a deploy needs owner approval.
+- **Next, in order:**
+  1. Multi-user collaboration and UX validation.
+  2. IRB Watch integration.
+  3. Deterministic XLSX/CSV exports and the Project Workbook.
+  4. Contextual document generation from operational pages.
+- **Representative workflow:** an institution-specific Protocol Deviation Report (IRB Watch → project records → Document Workspace; never auto-submitted).
+- **Deferred:** M365 and EDC, pending company-level preparation.
+- **Working mode:** back to feature-oriented development with focused tests, parallel execution and minimal approval interruptions. The extended pilot.4 review was release-specific.
+
+## Earlier (2026-12-11, final residuals): candidate `1c0f6ee` awaiting focused closure verification
 
 - **Codex at `e0edb1f`:** F5 closed, and schema 17 verified. F1, F2, F4, F6 and F7 are now corrected by invariant in `20fac32` and `1c0f6ee`. [Mapping](release-readiness-pilot4.md#independent-review-remediation-2026-12-11).
 - **Next:** focused closure verification of `e0edb1f..1c0f6ee`. Production unchanged.

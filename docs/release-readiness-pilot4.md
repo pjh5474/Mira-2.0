@@ -119,6 +119,23 @@ The Codex review of `9dfeb6f` returned **Not ready** with nine findings: F1–F4
 - **Site-restricted sharing is conservative.** There, a site-limited CRA's shared answer can reach only reviewers who can read all of that CRA's sites. Any author's answer also carries the sites of the operational content Think read.
 - **Older conversations predate the read audit.** Notes and Q&A read before `287eabb` were not recorded against their conversation. An answer shared from such a conversation carries only what was recorded (company-test only; Production has no Q&A).
 
+## Final verification and release (2026-12-11)
+
+- **Independent verification:** the Grok verification of candidate `1c0f6ee` was accepted by the owner. All nine original findings (F1–F9) are closed, and no unnecessary architecture, parallel frameworks or release-blocking maintainability issues were found.
+- **Accepted limitations:**
+  - Enrichment recovery timing: an interrupted enrichment becomes visible and retryable only after the 10-minute stale window, and recovery after a ledger failure is retried every minute.
+  - Historical synthetic Q&A snapshots carry only the reads recorded when they were made.
+  - An unsent audio-analysis conversation is not resumed; an explicit analyze-retry starts a new one.
+- **After verification:** `2e3eb0a` corrects two audio recovery comments. It is comments only, with no functional change.
+- **Final consolidated regression** (once, at `2e3eb0a`): **24/24 suites passed.**
+  - think-rt 143/143, Product 88/88, test:e1r 10/10, accounting 14/14 and unit 52/52.
+  - The utilities, shim, think-safety, e1-preservation, e1-evidence, think-responses, Luna compatibility, timeline-b, recover-reply, studio-client, S3 contracts, dev-loop and knowledge-eval suites.
+  - Backend and frontend type checks, the dry-run `check` and the app build.
+  - Not run: suites that need a deployment, network or browser (studio-auth, studio-e2e, integration-echo, integration-utility, app:browser-check), and paid evaluations.
+- **Release:** `v2.0.0-pilot.4` is tagged on the release documentation commit that follows `2e3eb0a`, and `main` is fast-forwarded to it (ADR-77).
+- **Schema:** 17. A Production deploy would migrate 12 → 17.
+- **Production unchanged.** The tag authorizes neither a Production deployment nor processing of real clinical data.
+
 ## Limitations and open items
 - **Production:** still pre-fix for container lifecycle (inactive); pilot.3 and these changes are not deployed. Audio, Q&A, Notes, lightweight AI and Monitoring are enabled only where Operational Records are (company-test).
 - **Multi-user collaboration** (recipients, reviewers, confirmers other than the author) verified only in Product tests; owner planned it for the internal pilot.
