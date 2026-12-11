@@ -2,6 +2,14 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, latest): Monitoring Intelligence live end to end (schema 15)
+
+- **Built** ([Operational records](features/operational-records.md#monitoring-intelligence-built-2026-12-11-company-test-schema-15)): visits, visit workspace, preparation / post-visit / MVR / FUL conversations, report deadlines from the project's rules. Live [mi-live-1](../runs/mi-live-1/RESULTS.md): rules found in the SOP with quotations, checklist, post-visit proposals, MVR and FUL drafts linked to the visit.
+- **Think fix:** long reading turns failed at the 128k per-call input limit; older large tool outputs now become citation-keeping stubs near the limit, and failed turns record the SDK's error.
+- **Also:** container billing reconciled (delayed billing of pre-fix orphans, stopped 12-11 01:00 UTC; [runs/billing-recon](../runs/billing-recon/RESULTS.md)); Q&A Markdown view; Think reasons from note text, not generated summaries.
+- **company-test:** `268a3387`, schema **15**. Production unchanged.
+- **Open:** conversation replies still show raw Markdown; the PMP holiday list covers 2037 only (rules need yearly holidays).
+
 ## Resume here (2026-12-11, newest): Notes, Project Q&A and automatic organization (schema 14); next Monitoring Intelligence
 
 - **Built** ([Operational records](features/operational-records.md#notes-project-qa-and-automatic-organization-built-2026-12-11-company-test-schema-14)): Notes (personal, project, site), Project Q&A (direct, recorded, Mira review snapshots with pinned evidence, confirmation kinds, publication, supersession), Q&A in My Work, Think tools `findNotes`/`findProjectQa` with authority rules, automatic organization by Clef-flash and `mistral-small-3.1` (utility runs on the pilot envelope).
