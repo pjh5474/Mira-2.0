@@ -42,7 +42,7 @@ function fields(kind: string, c: OpContent): [string, React.ReactNode][] {
   if (kind === "issue") return [["분류", CATEGORY_LABEL[c.category ?? ""] ?? c.category], ["대상자", c.subjects?.length ? c.subjects.join(", ") : "—"], ["발생일", v(c.occurredDate)],
     ["인지일", v(c.identifiedDate)], ["해결일", c.resolvedDate || "—"], ...(c.resolution ? [["해결 내용", c.resolution] as [string, React.ReactNode]] : [])];
   if (kind === "action") return [["배정", c.assignment === "proposed" ? <span className="text-status-warning">Mira 제안 · 합의된 조치 아님</span> : "원문상 배정"],
-    ["담당", c.owner || <span className="text-muted-foreground">미기재</span>], ["기한", c.due || <span className="text-muted-foreground">미기재</span>], ["완료일", c.completedDate || "—"]];
+    ["담당", c.owner || <span className="text-muted-foreground">미기재</span>], ["기한", c.due ? <>{c.due}{c.dueDate && c.dueDate !== c.due ? <span className="text-muted-foreground"> ({c.dueDate})</span> : null}</> : <span className="text-muted-foreground">미기재</span>], ["완료일", c.completedDate || "—"]];
   return [["결정 내용", c.decision], ["결정한 사람", v(c.decidedBy)], ["결정일", v(c.decidedDate)]];
 }
 
@@ -107,7 +107,7 @@ export function OpEditor({ kind, value, onChange }: { kind: string; value: OpCon
         {kind === "issue" ? <>{text("발생일", "occurredDate")}{text("인지일", "identifiedDate")}{text("해결일", "resolvedDate")}</> : null}
         {kind === "action" ? <>
           <label className="space-y-0.5 text-xs">배정
-            <select className="block w-full rounded-md border bg-background px-2 py-1" value={value.assignment} onChange={(e) => set(e.target.value === "proposed" ? { assignment: "proposed", owner: null, due: null } : { assignment: "assigned" })}>
+            <select className="block w-full rounded-md border bg-background px-2 py-1" value={value.assignment} onChange={(e) => set(e.target.value === "proposed" ? { assignment: "proposed", owner: null, due: null, dueDate: null } : { assignment: "assigned" })}>
               <option value="assigned">원문상 배정</option><option value="proposed">Mira 제안</option>
             </select>
           </label>

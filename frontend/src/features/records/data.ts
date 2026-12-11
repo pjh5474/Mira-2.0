@@ -17,7 +17,7 @@ export type Fact = { type: (typeof FACT_TYPES)[number]; text: string; evidence: 
 /** Issue, action and decision content (one loose shape; the server validates each kind). */
 export type OpContent = { title: string; sites: string[]; mentionedSites?: string[]; facts: Fact[]; stateEvidence: string[]; limitations?: string | null; state: string;
   category?: string; description?: string; subjects?: string[]; occurredDate?: string | null; identifiedDate?: string | null; resolvedDate?: string | null; resolution?: string | null;
-  reviewFlag?: string | null; assignment?: "assigned" | "proposed"; owner?: string | null; due?: string | null; completedDate?: string | null; issue?: string | null;
+  reviewFlag?: string | null; assignment?: "assigned" | "proposed"; owner?: string | null; due?: string | null; dueDate?: string | null; completedDate?: string | null; issue?: string | null;
   decision?: string; decidedBy?: string | null; decidedDate?: string | null };
 export type RecordBrief = { id: string; kind: string; title: string; status: string; state: string | null };
 type RecordBase = {

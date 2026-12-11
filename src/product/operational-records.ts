@@ -69,7 +69,8 @@ export const ActionContent = z.strictObject({
   description: text(2000),
   assignment: z.enum(["assigned", "proposed"]).describe("assigned = a source states someone took on or was given the task; proposed = Mira suggests it and nobody has agreed to it."),
   owner: opt(120).describe("ONLY as a source states it; null when not stated. Always null for a proposed action."),
-  due: opt(40).describe("ONLY as a source states it; null when not stated. Always null for a proposed action."),
+  due: opt(40).describe("ONLY as a source states it (its own words, e.g. '12/19까지'); null when not stated. Always null for a proposed action."),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional().describe("The stated due date as YYYY-MM-DD when the source states a specific calendar date (year from the source's own dates); null for relative or vague deadlines ('before the visit') and for proposed actions."),
   state: z.enum(STATES.action),
   completedDate: opt(40).describe("When it was actually done, as stated; null otherwise."),
   issue: recordId.nullable().optional().describe("The issue this action addresses (an approved issue, or one proposed in this conversation).")
@@ -103,7 +104,7 @@ function operationalProblems(kind: string, c: OperationalContent): string | null
   if (CLOSED_STATES.has(c.state) && !c.stateEvidence.length) return `state ${c.state}: cite what shows it in stateEvidence`;
   if (kind === "action") {
     const a = c as ActionContent;
-    if (a.assignment === "proposed" && (a.owner || a.due)) return "a proposed action has no owner or due date: nobody has agreed to it";
+    if (a.assignment === "proposed" && (a.owner || a.due || a.dueDate)) return "a proposed action has no owner or due date: nobody has agreed to it";
   }
   return null;
 }
@@ -146,10 +147,10 @@ export function recordColumns(kind: string, c: AnyContent) {
   }
   const o = c as OperationalContent;
   const date = kind === "issue" ? isoDate((o as IssueContent).identifiedDate) ?? isoDate((o as IssueContent).occurredDate)
-    : kind === "action" ? isoDate((o as ActionContent).due) : isoDate((o as DecisionContent).decidedDate);
+    : kind === "action" ? isoDate((o as ActionContent).dueDate) ?? isoDate((o as ActionContent).due) : isoDate((o as DecisionContent).decidedDate);
   const extra = kind === "issue" ? [(o as IssueContent).description, (o as IssueContent).category, ...(o as IssueContent).subjects]
     : kind === "action" ? [(o as ActionContent).description, (o as ActionContent).owner ?? ""] : [(o as DecisionContent).decision, (o as DecisionContent).decidedBy ?? ""];
-  return { method: null, date, recordedDate: null, state: o.state as string, dueDate: kind === "action" ? isoDate((o as ActionContent).due) : null,
+  return { method: null, date, recordedDate: null, state: o.state as string, dueDate: kind === "action" ? isoDate((o as ActionContent).dueDate) ?? isoDate((o as ActionContent).due) : null,
     text: [o.title, ...o.sites, ...o.mentionedSites, ...extra, ...o.facts.map((f) => f.text)].join("\n").toLowerCase() };
 }
 /** The issue an action or decision belongs to. */
