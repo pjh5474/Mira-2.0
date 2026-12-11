@@ -4,7 +4,8 @@
 
 ## Resume here (2026-12-12): UX pass, Project Workbook and deviation report on company-test; IRB Watch needs owner access
 
-- **company-test** runs `develop` at `c478531`, schema 17. Production unchanged.
+- **company-test** runs `develop` (`1d942a0b` at `c478531`; redeployed with the `off` narrowing below), schema 17. Production unchanged.
+- **Enrichment status `off`** only when utility models are not enabled in the environment; transient reasons (paid execution switched off, Gateway missing) stay `failed` with a retry.
 - **Done:** the multi-user and UX pass (synthetic CRA, PM and second-CRA journeys in `product-preview --fixtures`, which now seeds operational data), the Project Workbook and contextual document generation (an issue's Protocol Deviation Report). [What was built](features/operational-records.md#project-workbook-and-contextual-documents-built-2026-12-12-company-test)
 - **Verification:**
   - Product tests 90/90.

@@ -236,6 +236,9 @@ const STALE_ENRICHMENT_MS = 10 * 60_000;
 /** A failed ledger call during recovery is retried after a minute. */
 const RECOVERY_RETRY_MS = 60_000;
 /** The ledger label of an enrichment call (claimed run ids, closure F4). */
+/** Organization that can never run here (utility models not enabled in this environment) ends as "off", with no retry offered; a transient
+ *  reason (paid execution switched off for a while, the Gateway not configured) stays "failed", so the note can be organized again later. */
+const enrichOff = (r: { meta?: unknown }) => (r.meta as { skipped?: string } | undefined)?.skipped === "not enabled in this environment";
 const ENRICH_LABEL = /^(organize|title):(note|qa)-[0-9a-f-]{36}:r\d+$/;
 
 export class OrganizationStore extends DurableObject<Env> {
@@ -1659,7 +1662,7 @@ export class OrganizationStore extends DurableObject<Env> {
       const title = !u.has("title") && !!r.title;
       this.#sql(`UPDATE notes SET enrich_status = ?, enrich_meta = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END, summary = COALESCE(?, summary),
         categories = CASE WHEN ? THEN ? ELSE categories END, tags = CASE WHEN ? THEN ? ELSE tags END, info_type = CASE WHEN ? THEN ? ELSE info_type END, suggested_sites = COALESCE(?, suggested_sites) WHERE id = ?`,
-        r.ok ? "done" : (r.meta as { skipped?: string } | undefined)?.skipped ? "off" : "failed", JSON.stringify(r.meta ?? null), title ? 1 : 0, r.title ?? null, title ? 1 : 0, r.summary ?? null,
+        r.ok ? "done" : enrichOff(r) ? "off" : "failed", JSON.stringify(r.meta ?? null), title ? 1 : 0, r.title ?? null, title ? 1 : 0, r.summary ?? null,
         !u.has("categories") && r.categories ? 1 : 0, JSON.stringify(r.categories ?? []), !u.has("tags") && r.tags ? 1 : 0, JSON.stringify(r.tags ?? []),
         !u.has("infoType") && r.infoType !== undefined ? 1 : 0, r.infoType ?? null, r.sites ? JSON.stringify(r.sites) : null, r.id);
     } else {
@@ -1669,7 +1672,7 @@ export class OrganizationStore extends DurableObject<Env> {
       const title = !u.has("title") && !!r.title;
       this.#sql(`UPDATE qa_threads SET enrich_status = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END,
         category = CASE WHEN ? THEN ? ELSE category END, tags = CASE WHEN ? THEN ? ELSE tags END, sites = CASE WHEN ? THEN ? ELSE sites END WHERE id = ?`,
-        r.ok ? "done" : (r.meta as { skipped?: string } | undefined)?.skipped ? "off" : "failed", title ? 1 : 0, r.title ?? null, title ? 1 : 0, !u.has("category") && r.categories ? 1 : 0, r.categories?.[0] ?? null,
+        r.ok ? "done" : enrichOff(r) ? "off" : "failed", title ? 1 : 0, r.title ?? null, title ? 1 : 0, !u.has("category") && r.categories ? 1 : 0, r.categories?.[0] ?? null,
         !u.has("tags") && r.tags ? 1 : 0, JSON.stringify(r.tags ?? []), !u.has("sites") && r.sites?.length ? 1 : 0, JSON.stringify(r.sites ?? []), r.id);
     }
   }
