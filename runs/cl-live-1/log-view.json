@@ -1,0 +1,204 @@
+{
+ "conversation": {
+  "id": "c-f759dabf-526a-447d-afd8-6d8072c74b6d",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "caseId": "case-d7548b58-5cd4-44fc-831a-f604d84a0ed2",
+  "title": "Site 01 통화 기록 (12/10)"
+ },
+ "sources": [
+  {
+   "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+   "name": "call-note-syn101-site01-2026-12-10.txt",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796963977985,
+   "version": 1,
+   "title": "Call note Site 01 2026-12-10 (synthetic)",
+   "domain": "project",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  }
+ ],
+ "turns": [
+  {
+   "runId": "think-bb12a577-049e-4e9f-927f-bf0ee5e76d51",
+   "submissionId": "bb12a577-049e-4e9f-927f-bf0ee5e76d51",
+   "key": "cl-1796963978834",
+   "createdAt": 1796963980471,
+   "request": "연결된 12/10 Site 01 통화 메모로 연락 기록(Contact Log)을 작성해 제안해 주세요. 메모에 적힌 내용만 근거로 하고, 확인되지 않은 내용은 확인된 사실로 쓰지 마세요.",
+   "state": "answered",
+   "notice": "",
+   "elapsedMs": 34147,
+   "settling": false,
+   "occupiesSlot": true,
+   "reply": "**Site 01의 2026년 12월 10일 전화 연락 기록(Contact Log)을 제안했습니다.** CRA 검토·승인 대기 상태입니다. 연결된 통화 메모(`call-note-syn101-site01-2026-12-10.txt`, v1)만 사용했으며, 원자료로 독립 확인한 사실은 없습니다. 통화 시각(16:00–16:25)과 메모 작성 시각(18:20)은 구분해 기록했습니다. [ev-0004]\n\n- **재동의:** 6명 중 4명 완료는 CRC 보고로, 이전 방문 이후 1명이 추가 완료된 것으로 보인다는 내용은 원본을 확인하지 않은 CRA 해석으로 구분했습니다. [ev-0005]\n- **이탈 가능성:** 검사 허용 범위 초과는 CRC 보고로, 이탈로 보고하는 것이 맞다는 발언은 PI 의견으로 기록했습니다. **CRC가 12/17까지 보고서를 작성하기로 한 합의**와 달리, 최종 보고 결정 및 제출 여부는 확인되지 않았습니다. [ev-0006]\n- **안전성:** 두통으로 외래를 방문했다는 내용은 CRC가 전해 들은 내용이며, AE 기록 여부는 확인이 필요합니다. [ev-0003]\n- **후속 조치:** CRA는 다음 모니터링 방문 전에 재동의 로그와 이탈 보고서 초안을 요청했습니다. 방문일은 메모에 `2026-12-18 (목)`으로 적혀 있으나 날짜와 요일이 일치하지 않아 재확인이 필요합니다. 약국 온도기록 누락 원인은 CRC가 약사에게 확인 후 회신할 예정이며, 기한은 정해지지 않았습니다. [ev-0001] [ev-0002]",
+   "replyChars": 753,
+   "replyTruncated": false,
+   "artifact": null,
+   "citations": [
+    {
+     "reference": "ev-0004",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 3-5",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0005",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 8-9",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0006",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 12-13",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0003",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "line 16",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0001",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 19-20",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0002",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "line 23",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    }
+   ],
+   "activity": [
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "clinical-core"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "sources.txt"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "call-note-syn101-site01-2026-12-10.txt"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "call-note-syn101-site01-2026-12-10.txt"
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeContactLog",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "set_context",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "sources": [
+    {
+     "name": "call-note-syn101-site01-2026-12-10.txt",
+     "size": 1447,
+     "sha256": "9117adc37c0466c3ef0e3e0bf70411c9d3ecabbdfca2d1dccf4f7497dd52edcb",
+     "role": "reference",
+     "access": "direct",
+     "knowledge": "Project document: Call note Site 01 2026-12-10 (synthetic); version 1; site 01; registered 2026-12-11",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "selectedByUser": true,
+     "alias": "source-01.txt",
+     "consulted": true
+    }
+   ]
+  }
+ ],
+ "proposals": [],
+ "usage": {
+  "think": {
+   "runs": 1,
+   "executed": 1,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0.054384,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "writer": {
+   "runs": 0,
+   "executed": 0,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+ },
+ "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

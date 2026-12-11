@@ -318,10 +318,11 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   // The owner's decision on a proposed record (approve, possibly edited and scoped, or reject); the cited text behind a record.
   if (section === "records" && ID.record.test(a ?? "")) {
     if (b === "decision" && p.length === 5 && m === "POST") {
-      const x = await body<{ action?: string; content?: unknown; scope?: string; siteId?: string; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean }>();
+      const x = await body<{ action?: string; content?: unknown; scope?: string; siteId?: string; siteIds?: unknown; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean }>();
       if (x?.action !== "approve" && x?.action !== "reject") return json({ error: "action must be approve or reject" }, 400);
       const r = await org.decideRecord(userId, a!, { action: x.action, ...(x.content !== undefined ? { content: x.content } : {}),
         ...(x.scope === "project" || x.scope === "site" ? { scope: x.scope } : {}), siteId: typeof x.siteId === "string" ? x.siteId : null,
+        ...(Array.isArray(x.siteIds) ? { siteIds: x.siteIds.filter((s): s is string => typeof s === "string" && ID.site.test(s)) } : {}),
         blinded: x.blinded === true, note: typeof x.note === "string" ? x.note : undefined, acknowledgePrivateSources: x.acknowledgePrivateSources === true });
       return r.ok ? json(r) : json(r, r.status);
     }

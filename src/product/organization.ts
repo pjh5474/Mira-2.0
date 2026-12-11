@@ -1642,7 +1642,7 @@ export class OrganizationStore extends DurableObject<Env> {
 /** The most requests one queue response shows; applied after the read check and queue eligibility (open requests first). */
 const REVIEW_QUEUE_LIMIT = 200;
 
-const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "draft.approve", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];
+const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "draft.approve", "record.approve", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];
 
 const KIND_LABEL: Record<string, string> = { sop: "Company SOP", working_file: "Company working file", template: "Company template" };
 /** What the agents are told about a Company Knowledge source: enough to understand and apply it, without interpretation rules. */

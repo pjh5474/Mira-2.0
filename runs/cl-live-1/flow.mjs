@@ -2,7 +2,7 @@
 //   node runs/cl-live-1/flow.mjs <step> [args]   steps: sites | register | new <key> <title> [versionId] | ask <key> <text> | wait <key> | view <key>
 //   | records <key> | decide <recordId> <json> | list [query-string] | evidence <recordId> <ref>
 import { readFileSync, writeFileSync } from "node:fs";
-import { app, uploadDoc } from "../nf-live-3/ctl.mjs";
+import { app, ctl } from "../nf-live-3/ctl.mjs";
 const S = new URL("./state.json", import.meta.url);
 const state = (() => { try { return JSON.parse(readFileSync(S, "utf8")); } catch { return {}; } })();
 const save = () => writeFileSync(S, JSON.stringify(state, null, 1));
@@ -15,7 +15,11 @@ let out;
 if (step === "sites") { const r = await call("GET", o(`projects/${PROJECT}`)); out = { status: r.status, sites: r.data.sites, role: r.data.me?.role, actions: r.data.me?.actions }; }
 else if (step === "register") {
   const b64 = readFileSync(new URL("./call-note-syn101-site01.txt", import.meta.url)).toString("base64");
-  const r = await uploadDoc(ORG, PROJECT, "call-note-syn101-site01-2026-12-10.txt", "Call note Site 01 2026-12-10 (synthetic)", b64);
+  const r = await ctl("/eval", { expr: `
+    const bytes = Uint8Array.from(atob(${JSON.stringify(b64)}), (c) => c.charCodeAt(0));
+    const q = new URLSearchParams({ name: "call-note-syn101-site01-2026-12-10.txt", title: "Call note Site 01 2026-12-10 (synthetic)", scope: "site", siteId: ${JSON.stringify(args[0])} });
+    const r = await fetch("/api/app/orgs/${ORG}/projects/${PROJECT}/documents?" + q, { method: "PUT", credentials: "same-origin", headers: { "x-mira-app": "1" }, body: bytes });
+    return { status: r.status, json: await r.json().catch(() => null) };` });
   state.note = r.json; save(); out = r;
 } else if (step === "new") {
   const [key, title, vid] = args;

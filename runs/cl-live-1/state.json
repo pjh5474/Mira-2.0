@@ -1,0 +1,18 @@
+{
+ "note": {
+  "ok": true,
+  "documentId": "d-19211560-000e-4009-a487-75782183d292",
+  "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+  "name": "call-note-syn101-site01-2026-12-10.txt",
+  "sha256": "9117adc37c0466c3ef0e3e0bf70411c9d3ecabbdfca2d1dccf4f7497dd52edcb",
+  "size": 1447
+ },
+ "log": {
+  "conversationId": "c-f759dabf-526a-447d-afd8-6d8072c74b6d",
+  "lastKey": "cl-1796963978834"
+ },
+ "ask2": {
+  "conversationId": "c-dbb4fdc2-f2e1-455f-b2cb-8dae658c092a",
+  "lastKey": "cl-1796964203657"
+ }
+}
