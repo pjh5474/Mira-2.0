@@ -40,8 +40,8 @@ try {
   const fontRes = font ? await head(font) : null;
   const baseCsp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   const nextCsp = next.headers.get("content-security-policy") ?? "";
-  check("/app/ policy = the strict base policy + font-src 'self' + frame-src blob: (OWN-01 rendered preview) only",
-    nextCsp === baseCsp.replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self'; frame-src blob:;"), nextCsp);
+  check("/app/ policy = the strict base policy + font-src 'self' + frame-src blob: (OWN-01 rendered preview) + media-src blob: (ADR-86 audio playback) only",
+    nextCsp === baseCsp.replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self'; frame-src blob:; media-src blob:;"), nextCsp);
   check("/app (no slash) is the React application page with the same headers", bare.status === 200 && (bare.headers.get("content-type") ?? "").startsWith("text/html") &&
     bare.headers.get("content-security-policy") === nextCsp && bare.headers.get("x-frame-options") === "DENY" && bare.headers.get("cache-control") === "no-store");
   check("the retired legacy page's script and stylesheet are not served", (await head("/app/app.js")).status === 404 && (await head("/app/app.css")).status === 404);

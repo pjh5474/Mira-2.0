@@ -12,7 +12,7 @@ const HEADERS = {
 const APP = "/app", OLD = "/app-next";
 // The base policy plus two directives: self-hosted fonts (owner decision D7, 2026-12-06), and (OWN-01) blob: frames for the rendered draft
 // preview, which the page fetches through the authorized Product route and shows from memory (as Mira Studio's preview, frame-src blob:).
-const APP_HEADERS = { ...HEADERS, "content-security-policy": HEADERS["content-security-policy"].replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self'; frame-src blob:;") };
+const APP_HEADERS = { ...HEADERS, "content-security-policy": HEADERS["content-security-policy"].replace("img-src 'self' data:;", "img-src 'self' data:; font-src 'self'; frame-src blob:; media-src blob:;") };
 const TYPES: Record<string, string> = { js: "application/javascript; charset=utf-8", css: "text/css; charset=utf-8", html: "text/html; charset=utf-8",
   svg: "image/svg+xml", png: "image/png", woff2: "font/woff2", json: "application/json; charset=utf-8", txt: "text/plain; charset=utf-8" };
 export async function serveProduct(req: Request, env: { ASSETS?: Fetcher }, url: URL): Promise<Response | undefined> {
