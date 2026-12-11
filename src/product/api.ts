@@ -142,6 +142,8 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
     }
     // A note as the source of proposals: its current revision becomes a registered text snapshot (same visibility) in a new conversation.
     if (/^note-[0-9a-f-]{36}$/.test(a ?? "") && b === "propose" && p.length === 5 && m === "POST") return proposeFromNote(env, org, orgId, userId, a!, str(x.request));
+    // Explicit retry of an interrupted or failed automatic organization (never repeated automatically).
+    if (/^note-[0-9a-f-]{36}$/.test(a ?? "") && b === "organize" && p.length === 5 && m === "POST") return out(await org.retryEnrichment(userId, "note", a!));
   }
   if (section === "qa") {
     const cur = () => { const c = url.searchParams.get("cursor"); try { return c ? JSON.parse(c) as { at: number; id: string } : null; } catch { return null; } };
@@ -153,6 +155,7 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
     }
     if (!/^qa-[0-9a-f-]{36}$/.test(a ?? "")) return json({ error: "not found" }, 404);
     if (p.length === 4 && m === "GET") return out(await org.getQa(userId, a!));
+    if (b === "organize" && p.length === 5 && m === "POST") return out(await org.retryEnrichment(userId, "qa", a!));
     const x = (await body<Record<string, unknown>>()) ?? {};
     const str = (v: unknown) => (typeof v === "string" ? v : undefined);
     const users = (v: unknown) => (Array.isArray(v) ? v.filter((u): u is string => typeof u === "string" && ID.user.test(u)) : []);
@@ -630,7 +633,8 @@ async function askMiraForQa(env: Env, org: DurableObjectStub<import("./organizat
   const sources = [...new Set(t.posts.flatMap((p) => p.evidence.filter((e) => e.available).map((e) => e.versionId)))].slice(0, 6);
   const transcript = t.posts.filter((p) => p.kind !== "confirmation").map((p) => `- ${p.kind} · ${p.onBehalf ?? p.author ?? ""}: ${p.body.slice(0, 600)}`).join("\n").slice(0, 4000);
   const text = `${request?.trim() || "아래 Q&A 질문에 대해 프로젝트 문서와 기록을 근거로 답을 조사해 줘. 근거를 인용하고, 확정할 수 없으면 그렇게 말해 줘."}\n\n질문: ${t.thread.question}\n\n지금까지의 논의:\n${transcript}`;
-  const started = await startConversation(env, org, orgId, userId, t.thread.projectId, `Q&A: ${t.thread.title}`.slice(0, 160), sources, text);
+  const started = await startConversation(env, org, orgId, userId, t.thread.projectId, `Q&A: ${t.thread.title}`.slice(0, 160), sources, text,
+    { beforeAsk: (conversationId) => org.noteQaAsk(userId, threadId, conversationId) });
   return started.ok ? json({ conversationId: started.conversationId }, 201) : json({ error: started.error }, 409);
 }
 

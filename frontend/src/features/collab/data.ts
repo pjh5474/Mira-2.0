@@ -40,7 +40,7 @@ export function useNotes(f: Record<string, string | string[] | undefined>) {
       return api<Page<"notes", Note>>(orgPath(orgId, `notes?${q}`));
     },
     getNextPageParam: (p) => (p.next ? JSON.stringify(p.next) : null),
-    refetchInterval: (q) => (q.state.data?.pages.some((p) => p.notes.some((n) => n.enrichStatus === "pending")) ? 4000 : false)
+    refetchInterval: (q) => (q.state.data?.pages.some((p) => p.notes.some((n) => n.enrichStatus === "pending" || n.enrichStatus === "running")) ? 4000 : false)
   });
 }
 export function useQaList(f: Record<string, string | string[] | undefined>) {

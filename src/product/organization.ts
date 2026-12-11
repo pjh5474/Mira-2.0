@@ -15,7 +15,7 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -180,6 +180,10 @@ const MIGRATIONS: string[][] = [[
   "CREATE TABLE holiday_calendars (country TEXT NOT NULL, year INTEGER NOT NULL, dates TEXT NOT NULL, source TEXT NOT NULL, retrieved_at INTEGER NOT NULL, loaded_by TEXT NOT NULL, PRIMARY KEY (country, year))",
   "CREATE TABLE monitoring_rules_history (project_id TEXT NOT NULL, rules TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL)",
   "ALTER TABLE visit_events ADD COLUMN basis TEXT"
+], [
+  // v17 (additive, closure F4): a durable claim for each enrichment of a note revision or Q&A thread, written before any paid dispatch, with
+  // the run ids of its utility calls. A claim left running is marked interrupted (cost unknown), never dispatched again automatically.
+  "CREATE TABLE enrich_claims (kind TEXT NOT NULL, id TEXT NOT NULL, revision INTEGER NOT NULL, run_ids TEXT NOT NULL, claimed_at INTEGER NOT NULL, state TEXT NOT NULL, PRIMARY KEY (kind, id, revision))"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -227,6 +231,8 @@ type RecordSource = { versionId: string; recordId?: string; name: string; visibi
 export const noteSnapshotText = (title: string, body: string) => `# ${title}\n\n${body}\n`;
 /** A transcription still marked running after this long belonged to a lost invocation. */
 const STALE_TRANSCRIPTION_MS = 20 * 60_000;
+/** An enrichment claim not applied within 10 minutes is a lost invocation (its utility calls take seconds). */
+const STALE_ENRICHMENT_MS = 10 * 60_000;
 
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
@@ -899,7 +905,12 @@ export class OrganizationStore extends DurableObject<Env> {
     const r = this.#one("SELECT status, transcript_version_id, updated_at FROM recordings WHERE version_id = ?", versionId)!;
     if (r.transcript_version_id) return fail(409, "this recording is already transcribed");
     if (r.status === "transcribing" && Number(r.updated_at) > Date.now() - STALE_TRANSCRIPTION_MS) return fail(409, "this recording is being transcribed");
-    this.#sql("UPDATE recordings SET status = 'transcribing', attempts = attempts + 1, error = NULL, updated_at = ? WHERE version_id = ?", Date.now(), versionId);
+    const now = Date.now();
+    this.#sql("UPDATE recordings SET status = 'transcribing', attempts = attempts + 1, error = NULL, updated_at = ? WHERE version_id = ?", now, versionId);
+    // Closure F7: every claim (foreground or background) arms its own recovery check for when it would expire, unless an earlier alarm
+    // is already set (each alarm run re-arms for the oldest running transcription).
+    const due = now + STALE_TRANSCRIPTION_MS + 1000, armed = await this.ctx.storage.getAlarm();
+    if (armed === null || armed > due) await this.ctx.storage.setAlarm(due);
     return { ok: true as const };
   }
   async failRecording(versionId: string, error: string) {
@@ -961,11 +972,17 @@ export class OrganizationStore extends DurableObject<Env> {
           await X.settle(r.runId, { costUsd: null, started: true, outcome: "lost", uncertain: true, note: "transcription interrupted (lost invocation); cost unknown" });
       }
     }
+    // An enrichment claimed but never applied (a lost invocation) is marked interrupted: its provider work may have run, so it is never
+    // dispatched again automatically (explicit retry: POST notes/<id>/organize). Its open ledger entries are recorded with unknown cost.
+    await this.#sweepEnrichmentClaims();
     // Organizational enrichment of notes and Q&A (lightweight models; never blocks or changes access). Failures leave neutral metadata.
     const pending = await this.pendingEnrichment();
     if (pending.length) {
       const { enrich } = await import("./enrich");
-      const results = await Promise.all(pending.map((item) => enrich(this.env, item).catch((e) => ({ kind: item.kind, id: item.id, revision: item.revision, ok: false, meta: { error: String((e as Error).message).slice(0, 160) } }))));
+      // Claimed synchronously (pending -> running, with run ids) before any dispatch, and a recovery check armed for the claim's expiry.
+      const claimed = this.#claimEnrichment(pending);
+      await this.ctx.storage.setAlarm(Date.now() + STALE_ENRICHMENT_MS + 1000);
+      const results = await Promise.all(claimed.map((item) => enrich(this.env, item).catch((e) => ({ kind: item.kind, id: item.id, revision: item.revision, ok: false, meta: { error: String((e as Error).message).slice(0, 160) } }))));
       for (const r of results) await this.applyEnrichment(r as EnrichResult);
     }
     for (let i = 0; i < 5; i++) {
@@ -975,7 +992,9 @@ export class OrganizationStore extends DurableObject<Env> {
         else {
           // A transcription still running (or lost) is checked again when it would expire, so it can never stay 'transcribing' unseen.
           const t = this.#one<{ at: number }>("SELECT MIN(updated_at) AS at FROM recordings WHERE status = 'transcribing'");
-          if (t?.at) await this.ctx.storage.setAlarm(Number(t.at) + STALE_TRANSCRIPTION_MS + 1000);
+          const e = this.#one<{ at: number }>("SELECT MIN(claimed_at) AS at FROM enrich_claims WHERE state = 'running'");
+          const due = [t?.at ? Number(t.at) + STALE_TRANSCRIPTION_MS : null, e?.at ? Number(e.at) + STALE_ENRICHMENT_MS : null].filter((x): x is number => x !== null);
+          if (due.length) await this.ctx.storage.setAlarm(Math.min(...due) + 1000);
         }
         return;
       }
@@ -1098,6 +1117,9 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!r.ok) return r;
     // Personal content given to Think is recorded against the conversation: an answer from it is never shared for review (F1).
     if (r.notes.some((n) => n.scope === "personal" && n.retrieval !== "never")) this.#audit(actor, "notes.personal_read", c.project_id, conversationId);
+    // The sites of what Think received, kept against the conversation: a shared answer's coverage comes from what was actually read (F1).
+    const noteSites = [...new Set(r.notes.filter((n) => n.scope === "site" && n.retrieval !== "never" && n.site).map((n) => n.site!.id))];
+    if (r.notes.length) this.#audit(actor, "notes.agent_read", c.project_id, conversationId, { notes: r.notes.map((n) => n.id), sites: noteSites });
     return { ok: true as const, notes: r.notes.filter((n) => n.retrieval !== "never").map((x) => ({ noteId: x.id, revision: x.revision, scope: x.scope, site: x.site?.label ?? null, title: x.title,
       generatedSummary: x.summary, text: x.body.slice(0, 4000), truncated: x.body.length > 4000, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: new Date(x.updatedAt).toISOString().slice(0, 10) })) };
   }
@@ -1118,6 +1140,12 @@ export class OrganizationStore extends DurableObject<Env> {
     if (n.revision !== expectedRevision || digest !== v.sha256 || now0.byteLength !== v.size) return fail(409, "the note changed while its snapshot was being prepared; try again");
     const org = await this.info();
     if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
+    // Last synchronous check before registration (no await from here to the insert): the note still exists, the user can still read it,
+    // and it is still exactly this revision and text. Deletion or an access change during hashing is refused (closure F6).
+    const cur = this.#one("SELECT * FROM notes WHERE id = ?", noteId);
+    if (!cur || !this.#noteReadable(actor, cur)) return NOT_FOUND;
+    if (Number(cur.revision) !== expectedRevision || String(cur.body) !== n.body || String(cur.title) !== n.title || String(cur.scope) !== n.scope || ((cur.site_id as string | null) ?? null) !== n.siteId)
+      return fail(409, "the note changed while its snapshot was being prepared; try again");
     const scope = n.scope === "personal" ? "user" : n.scope, now = Date.now();
     this.ctx.storage.transactionSync(() => {
       this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, ?, 'project', 'source', ?, 0, ?, ?)",
@@ -1146,6 +1174,16 @@ export class OrganizationStore extends DurableObject<Env> {
     }
     return null;
   }
+  /** "Ask Mira" from a thread: its content (site, coverage) enters the new conversation, so a later shared answer carries it too (F1). */
+  async noteQaAsk(actor: string, threadId: string, conversationId: string) {
+    const t = this.#sql<Row>("SELECT project_id, visibility, site_id FROM qa_threads WHERE id = ?", threadId)[0];
+    const c = this.#sql<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ?", conversationId)[0];
+    if (!t || !c || c.user_id !== actor || c.project_id !== t.project_id) return;
+    const cov = this.#qaCoverage(threadId);
+    const sites = [...new Set([...(t.visibility === "site" && t.site_id ? [String(t.site_id)] : []), ...cov.flatMap((x) => x.sites ?? [])])];
+    this.#audit(actor, "qa.agent_read", String(t.project_id), conversationId, { threads: [threadId], sites, unblinded: cov.some((x) => x.unblinded) });
+  }
+
   /** Every source a thread rests on: the cited pins and the uncited dependencies of its Mira snapshots (never the coverage entries). */
   #qaPins(threadId: string) {
     return this.#sql<{ evidence: string }>("SELECT evidence FROM qa_posts WHERE thread_id = ?", threadId)
@@ -1169,9 +1207,22 @@ export class OrganizationStore extends DurableObject<Env> {
     const deps = this.#sql<{ version_id: string; name: string }>("SELECT version_id, name FROM conversation_sources WHERE conversation_id = ?", conversationId)
       .map((r) => ({ versionId: r.version_id, documentName: r.name, dependency: true as const }));
     const project = this.#project(projectId)!, m = this.#member(projectId, actor)!;
+    // Operational content Think received in this conversation (records, notes, Q&A; audited at each read): its site-scoped items and
+    // any blinded record set the coverage, whoever the author is. A site-limited author in a site-restricted project also keeps their
+    // own sites (conservative: covers anything their reads could reach).
+    const reads = this.#sql<{ action: string; detail: string | null }>("SELECT action, detail FROM audit WHERE target = ? AND action IN ('record.agent_read', 'notes.agent_read', 'qa.agent_read')", conversationId)
+      .map((a) => ({ action: a.action, d: JSON.parse(a.detail ?? "{}") as { records?: string[]; sites?: string[]; unblinded?: boolean } }));
+    const sites = new Set<string>(reads.filter((a) => a.action !== "record.agent_read").flatMap((a) => a.d.sites ?? []));
+    let blindedRead = reads.some((a) => a.d.unblinded === true);
+    const recordIds = [...new Set(reads.filter((a) => a.action === "record.agent_read").flatMap((a) => a.d.records ?? []))];
+    for (const r of recordIds.length ? this.#sql<{ scope: string | null; site_id: string | null; blinded: number }>(`SELECT scope, site_id, blinded FROM records WHERE id IN (${recordIds.map(() => "?").join(",")})`, ...recordIds) : []) {
+      if (r.scope === "site" && r.site_id) sites.add(r.site_id);
+      if (r.blinded) blindedRead = true;
+    }
+    if (project.restrict_by_site && SITE_LIMITED.includes(m.role)) for (const x of m.sites) sites.add(x);
     const coverage: QaCoverage[] = [];
-    if (project.restrict_by_site && SITE_LIMITED.includes(m.role)) coverage.push({ coverage: { sites: [...m.sites].sort() } });
-    if (project.blinded && m.unblinded) coverage.push({ coverage: { unblinded: true } });
+    if (sites.size) coverage.push({ coverage: { sites: [...sites].sort() } });
+    if (blindedRead || (project.blinded && m.unblinded)) coverage.push({ coverage: { unblinded: true } });
     return { ok: true, deps, coverage };
   }
   /** Whether `userId` can read everything a thread's Mira snapshots rest on, now: every pin and dependency, and the authors' coverage. */
@@ -1327,7 +1378,10 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!projectAllows(this.#member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
     if (!t.confirmed_post_id) return fail(409, "confirm an answer before publishing");
     // F5: a publication is pinned (scope, applicability, publisher, time); changing it means a new Q&A that supersedes this one.
+    // Publication is only from the confirmed state: a published or superseded thread keeps its historical publication (closure F5).
+    if (t.status === "superseded") return fail(409, "this Q&A was superseded: its historical publication stays as it was");
     if (t.status === "published") return fail(409, "already published: to change its scope or applicability, record a new Q&A and supersede this one");
+    if (t.status !== "confirmed") return fail(409, "confirm an answer before publishing");
     if (x.scope === "site" && !this.#one("SELECT 1 FROM sites WHERE id = ? AND project_id = ?", x.siteId ?? "", String(t.project_id))) return fail(400, "unknown site");
     const pins = this.#qaPins(threadId);
     if (pins.some((p) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", p.versionId)?.blinded)) return fail(409, "answers resting on blinded sources stay with their participants");
@@ -1438,6 +1492,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!c || c.user_id !== actor) return NOT_FOUND;
     const r = await this.listQa(actor, c.project_id, { view: "published", siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 8 });
     if (!r.ok) return r;
+    if (r.threads.length) this.#audit(actor, "qa.agent_read", c.project_id, conversationId, { threads: r.threads.map((t) => t.id), sites: [...new Set(r.threads.filter((t) => t.visibility === "site" && t.site).map((t) => t.site!.id))] });
     const out = [];
     for (const s of r.threads) {
       const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", s.id)!;
@@ -1461,11 +1516,54 @@ export class OrganizationStore extends DurableObject<Env> {
       .map((t) => ({ kind: "qa" as const, id: String(t.id), revision: 0, text: String(t.question), userFields: JSON.parse(String(t.user_fields)) as string[], sites: sites(t.project_id) }));
     return [...notes, ...threads];
   }
+  /** pending -> running for each item, with a durable claim (run ids for its utility calls); items no longer pending are skipped. */
+  #claimEnrichment<T extends { kind: "note" | "qa"; id: string; revision: number }>(items: T[]): (T & { runIds: [string, string] })[] {
+    const now = Date.now(), out: (T & { runIds: [string, string] })[] = [];
+    this.ctx.storage.transactionSync(() => {
+      for (const item of items) {
+        const table = item.kind === "note" ? "notes" : "qa_threads";
+        const ok = this.#sql<{ id: string }>(`UPDATE ${table} SET enrich_status = 'running' WHERE id = ? AND enrich_status = 'pending'${item.kind === "note" ? " AND revision = ?" : ""} RETURNING id`, item.id, ...(item.kind === "note" ? [item.revision] : []));
+        if (!ok.length) continue;
+        const runIds: [string, string] = [`util-${crypto.randomUUID()}`, `util-${crypto.randomUUID()}`];
+        this.#sql("INSERT OR REPLACE INTO enrich_claims (kind, id, revision, run_ids, claimed_at, state) VALUES (?, ?, ?, ?, ?, 'running')", item.kind, item.id, item.revision, JSON.stringify(runIds), now);
+        out.push({ ...item, runIds });
+      }
+    });
+    return out;
+  }
+  async #sweepEnrichmentClaims() {
+    const stale = this.#sql<{ kind: string; id: string; revision: number; run_ids: string }>("SELECT kind, id, revision, run_ids FROM enrich_claims WHERE state = 'running' AND claimed_at < ?", Date.now() - STALE_ENRICHMENT_MS);
+    if (!stale.length) return;
+    for (const c of stale) {
+      this.#sql("UPDATE enrich_claims SET state = 'interrupted' WHERE kind = ? AND id = ? AND revision = ?", c.kind, c.id, c.revision);
+      if (c.kind === "note") this.#sql("UPDATE notes SET enrich_status = 'interrupted', enrich_meta = ? WHERE id = ? AND revision = ? AND enrich_status = 'running'",
+        JSON.stringify({ error: "organization was interrupted; its cost is unknown", runIds: JSON.parse(c.run_ids) }), c.id, c.revision);
+      else this.#sql("UPDATE qa_threads SET enrich_status = 'interrupted' WHERE id = ? AND enrich_status = 'running'", c.id);
+    }
+    const xid = (this.env as { MIRA_THINK_EXPERIMENT_ID?: string }).MIRA_THINK_EXPERIMENT_ID;
+    if (!xid) return;
+    const X = this.env.CaseLedger.getByName(`experiment-${xid}`), ids = new Set(stale.flatMap((c) => JSON.parse(c.run_ids) as string[]));
+    for (const r of ((await X.view().catch(() => null))?.runs ?? []).filter((r) => !r.settled && ids.has(r.runId)))
+      await X.settle(r.runId, { costUsd: null, started: true, outcome: "lost", uncertain: true, note: "organization interrupted (lost invocation); cost unknown" });
+  }
+  /** Explicit retry of an interrupted or failed organization (the user's choice; nothing repeats automatically). */
+  async retryEnrichment(actor: string, kind: "note" | "qa", id: string) {
+    const row = kind === "note" ? this.#one("SELECT * FROM notes WHERE id = ?", id) : this.#one("SELECT * FROM qa_threads WHERE id = ?", id);
+    if (!row || !(kind === "note" ? this.#noteReadable(actor, row) : this.#qaReadable(actor, row))) return NOT_FOUND;
+    if (row.enrich_status !== "interrupted" && row.enrich_status !== "failed") return fail(409, "organization is not interrupted or failed");
+    this.#sql(`UPDATE ${kind === "note" ? "notes" : "qa_threads"} SET enrich_status = 'pending' WHERE id = ?`, id);
+    await this.ctx.storage.setAlarm(Date.now() + 1000);
+    return { ok: true as const };
+  }
   /** Applies enrichment results, skipping every field the user set and any note edited since (its revision changed). */
   async applyEnrichment(r: EnrichResult) {
+    this.#sql("UPDATE enrich_claims SET state = 'applied' WHERE kind = ? AND id = ? AND revision = ? AND state = 'running'", r.kind, r.id, r.revision);
     if (r.kind === "note") {
       const n = this.#one("SELECT revision, user_fields FROM notes WHERE id = ?", r.id);
-      if (!n || Number(n.revision) !== r.revision) return; // edited meanwhile: its own pending enrichment follows
+      if (!n || Number(n.revision) !== r.revision) { // edited meanwhile: its own enrichment follows (a claim left running is released)
+        this.#sql("UPDATE notes SET enrich_status = 'pending' WHERE id = ? AND enrich_status = 'running'", r.id);
+        return;
+      }
       const u = new Set(JSON.parse(String(n.user_fields)) as string[]);
       const title = !u.has("title") && !!r.title;
       this.#sql(`UPDATE notes SET enrich_status = ?, enrich_meta = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END, summary = COALESCE(?, summary),
@@ -1540,6 +1638,9 @@ export class OrganizationStore extends DurableObject<Env> {
     if (p) return fail(400, p);
     // A pinned source must be a registered version of this project (or Company Knowledge) that the setter can open and that every member
     // who reads the rules could open: a quotation from a site-restricted, personal or blinded source is not published project-wide.
+    // A quotation is document content: it needs its pinned, project-wide source (a null versionId is no bypass). A reference label without a
+    // quotation (name, location) and the user's own note stay source-free (closure F2).
+    if (rules.source && rules.source.quote?.trim() && !rules.source.versionId) return fail(400, "a source quotation needs its source document selected (or write your own wording as a note)");
     if (rules.source?.versionId) {
       const src = this.#canRead(actor, rules.source.versionId);
       if (!src || (src.doc.scope !== "organization" && src.doc.project_id !== projectId)) return fail(400, "the cited source is not a document of this project that you can open");

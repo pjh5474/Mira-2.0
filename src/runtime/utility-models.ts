@@ -46,10 +46,10 @@ export const utilityReserve = (model: string, inputChars: number) =>
   Math.max(0.0001, Math.ceil(utilityCost(model, { input: inputChars + 1500, output: MAX_OUTPUT_TOKENS }) * 1e5) / 1e5);
 
 /** costUsd is null when the spend is unknown (incomplete usage): never the reservation presented as spend. */
-async function booked(env: E, model: string, input: unknown, inputChars: number, label: string): Promise<{ ok: true; result: unknown; costUsd: number | null; ms: number } | { ok: false; error: string }> {
+async function booked(env: E, model: string, input: unknown, inputChars: number, label: string, claimedRunId?: string): Promise<{ ok: true; result: unknown; costUsd: number | null; ms: number } | { ok: false; error: string }> {
   const problem = utilityProblem(env);
   if (problem) return { ok: false, error: problem };
-  const runId = `util-${crypto.randomUUID()}`, reserve = utilityReserve(model, inputChars);
+  const runId = claimedRunId ?? `util-${crypto.randomUUID()}`, reserve = utilityReserve(model, inputChars);
   const ledgerName = `experiment-${env.MIRA_THINK_EXPERIMENT_ID}`;
   const X = env.CaseLedger.getByName(ledgerName);
   await X.create(ledgerName, `Think experiment ${env.MIRA_THINK_EXPERIMENT_ID}`, { ifMissing: true });
@@ -78,19 +78,19 @@ async function booked(env: E, model: string, input: unknown, inputChars: number,
 export type DecisionQuestion = { type: "choice"; instructions: string; criteria: Record<string, string> } | { type: "noul"; instructions: string } | { type: "score"; instructions: string; criteria: string[] };
 export interface DecisionAnswer { choice?: string; confidence?: number; probabilities?: Record<string, number>; noul?: number; score?: number }
 /** One Clef-flash call with several typed questions over one state (truncated). */
-export async function decide(env: E, state: string, questions: Record<string, DecisionQuestion>, label: string) {
+export async function decide(env: E, state: string, questions: Record<string, DecisionQuestion>, label: string, runId?: string) {
   const s = state.slice(0, UTILITY_STATE_CHARS);
-  const r = await booked(env, DECISION_MODEL, { model: "clef-flash", state: s, questions }, s.length + JSON.stringify(questions).length, label);
+  const r = await booked(env, DECISION_MODEL, { model: "clef-flash", state: s, questions }, s.length + JSON.stringify(questions).length, label, runId);
   if (!r.ok) return r;
   const answers = (r.result as { answers?: Record<string, DecisionAnswer> }).answers;
   return answers && typeof answers === "object" ? { ok: true as const, answers, costUsd: r.costUsd, ms: r.ms } : { ok: false as const, error: "no answers in the response" };
 }
 
 /** One short generation returning JSON (title, summary, tags), from a small model; a malformed answer is a failure, not a guess. */
-export async function generateJson<T>(env: E, system: string, text: string, label: string): Promise<{ ok: true; value: T; costUsd: number | null; ms: number } | { ok: false; error: string }> {
+export async function generateJson<T>(env: E, system: string, text: string, label: string, runId?: string): Promise<{ ok: true; value: T; costUsd: number | null; ms: number } | { ok: false; error: string }> {
   const t = text.slice(0, UTILITY_STATE_CHARS);
   const r = await booked(env, TEXT_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: t }], max_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2,
-    response_format: { type: "json_object" } }, system.length + t.length, label);
+    response_format: { type: "json_object" } }, system.length + t.length, label, runId);
   if (!r.ok) return r;
   const raw = (r.result as { response?: unknown }).response;
   try {

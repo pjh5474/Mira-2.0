@@ -21,7 +21,7 @@ function sqlStorage() {
   const db = new DatabaseSync(":memory:");
   let depth = 0;
   const sql = { exec(q, ...args) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...args).map((r) => ({ ...r })) : (st.run(...args), []); return { toArray: () => rows }; } };
-  return { sql, alarms: [], async setAlarm(t) { this.alarms.push(t); }, transactionSync(fn) { const sp = `sp${depth++}`; db.exec(`SAVEPOINT ${sp}`); try { const r = fn(); db.exec(`RELEASE ${sp}`); return r; } catch (e) { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); throw e; } finally { depth--; } } };
+  return { sql, alarms: [], current: null, async setAlarm(t) { this.alarms.push(t); this.current = t; }, async getAlarm() { return this.current; }, transactionSync(fn) { const sp = `sp${depth++}`; db.exec(`SAVEPOINT ${sp}`); try { const r = fn(); db.exec(`RELEASE ${sp}`); return r; } catch (e) { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); throw e; } finally { depth--; } } };
 }
 function kvStorage() {
   const m = new Map();
@@ -1200,10 +1200,10 @@ async function ownershipScenario() {
   const raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
   const before = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const contents = raw("SELECT id, content FROM records ORDER BY id");
-  raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
+  raw("DROP TABLE IF EXISTS enrich_claims"); raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: store.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 16);
+  assert.equal(await reopened.storedSchema(), 17);
   const after = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const key = (r) => `${r.record_id}|${r.date_kind}|${r.date}`;
   assert.deepEqual(after.map(key), before.map(key), "the backfill rebuilds the same date index from the approved records");
@@ -1524,10 +1524,10 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
     ["conversation_sources", "origin"], ["conversation_sources", "added_at"], ["versions", "parent_version_id"], ["documents", "final_version_id"],
     ["conversation_sources", "excluded"], ["conversation_sources", "required"], ["conversation_sources", "task_role"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
-  raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
+  raw("DROP TABLE IF EXISTS enrich_claims"); raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 16);
+  assert.equal(await reopened.storedSchema(), 17);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -1586,7 +1586,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 16);
+  assert.equal(inv.data.persistedSchema.organizationStore, 17);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -2223,12 +2223,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 16 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 17 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(16)), []);
+  assert.deepEqual(targetCompatibility(here, inv(16)), []); assert.deepEqual(targetCompatibility(here, inv(17)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(17)).some((i) => /schema 17/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(18)).some((i) => /schema 18/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
@@ -3332,6 +3332,16 @@ await test("Recordings through Communications and conversations (ADR-86): queued
       assert.ok((await X.reserve({ runId: "stt-after", role: "utility", label: "transcription:after", fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31, unknownSpendAdmits: true })).ok);
       assert.equal((await X.reserve({ runId: "stt-strict", role: "utility", label: "transcription:strict", fixedLimitUsd: 0.31 }, { perRunUsd: 0.31, perCaseUsd: 15, minStartUsd: 0.31 })).reason, "unreconciled_usage", "elsewhere it still blocks");
       await X.release("stt-after");
+      // Closure F7: a foreground claim arms its own recovery check (no reliance on other alarm activity).
+      const fg = await put(U.craA, [["name", "fg.wav"], ["siteMode", "study"], ["analyze", "false"]], new Uint8Array([8, 8, 8]));
+      store.ctx.storage.sql.exec("UPDATE recordings SET status = 'uploaded' WHERE version_id = ?", fg.data.versionId);
+      store.ctx.storage.alarms.length = 0; store.ctx.storage.current = null;
+      const t0 = Date.now();
+      assert.equal((await store.claimTranscription(id.craA, fg.data.versionId)).ok, true);
+      const armed = store.ctx.storage.alarms.at(-1);
+      assert.ok(armed >= t0 + 20 * 60_000 + 1000 && armed <= Date.now() + 20 * 60_000 + 1000, String(armed));
+      assert.equal((await store.claimTranscription(id.craA, fg.data.versionId)).status, 409, "no second claim while it runs");
+      store.ctx.storage.sql.exec("UPDATE recordings SET status = 'failed' WHERE version_id = ?", fg.data.versionId);
       assert.equal((await X.reconcile({ runId: "stt-lost", costUsd: 0, reason: "test: synthetic lost run", evidence: "synthetic fixture, no provider call", runActive: false })).ok, true);
     }
     // Failure and retry.
@@ -3401,6 +3411,45 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     const nu = await post("notes", U.craA, { projectId: P1, scope: "project", body: "미정산 상태에서도 정리됨" });
     await store.alarm();
     assert.equal((await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("미정산")}`)).find((x) => x.id === nu.data.note.id).enrichStatus, "done");
+    // Closure F4: an invocation lost after the provider work and before the results are applied. The revision's claim (with its run ids)
+    // keeps alarm replay from dispatching it again; once stale it is interrupted (unknown cost, nothing repeated); the user may retry.
+    {
+      const realAi = env.AI; let calls = 0;
+      env.AI = { run: async (...a) => { calls++; return realAi.run(...a); } };
+      const ni = await post("notes", U.craA, { projectId: P1, scope: "project", body: "중단 후 재정리 확인용 메모" });
+      const realApply = store.applyEnrichment;
+      store.applyEnrichment = async () => { throw new Error("invocation lost"); };
+      store.ctx.storage.alarms.length = 0;
+      await assert.rejects(store.alarm());
+      store.applyEnrichment = realApply;
+      const first = calls; assert.ok(first >= 1);
+      assert.ok(store.ctx.storage.alarms.some((t) => t > Date.now() + 9 * 60_000), "a recovery check is armed before dispatch");
+      const claim = store.ctx.storage.sql.exec("SELECT * FROM enrich_claims WHERE id = ?", ni.data.note.id).toArray()[0];
+      assert.equal(claim.state, "running"); const runIds = JSON.parse(claim.run_ids);
+      // (The Node shim's ledger storage has no Durable Object input gates, so of the two concurrent reservations one may be lost here.)
+      assert.ok((await X.view()).runs.some((r) => runIds.includes(r.runId)), "the claimed run ids are the ledger identities");
+      const usable = (await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("재정리")}`)).find((x) => x.id === ni.data.note.id);
+      assert.ok(usable, "the note is usable meanwhile");
+      await store.alarm(); await store.alarm();
+      assert.equal(calls, first, "alarm replay does not dispatch the claimed revision again");
+      store.ctx.storage.sql.exec("UPDATE enrich_claims SET claimed_at = ? WHERE id = ?", Date.now() - 11 * 60_000, ni.data.note.id);
+      await store.alarm();
+      assert.equal(calls, first, "an interrupted enrichment is never repeated automatically");
+      assert.equal((await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("재정리")}`)).find((x) => x.id === ni.data.note.id).enrichStatus, "interrupted");
+      // Interrupted organization blocks nothing else: another note is organized at once.
+      const other = await post("notes", U.craA, { projectId: P1, scope: "project", body: "다른 메모도 정리됨" });
+      await store.alarm();
+      assert.equal((await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("다른 메모")}`)).find((x) => x.id === other.data.note.id).enrichStatus, "done");
+      // Explicit retry by the user: new run ids, then done.
+      assert.equal((await post(`notes/${ni.data.note.id}/organize`, U.craB, {})).status, 404, "only a reader can retry");
+      assert.equal((await post(`notes/${ni.data.note.id}/organize`, U.craA, {})).status, 200);
+      const before2 = calls;
+      await store.alarm();
+      assert.ok(calls > before2);
+      assert.equal((await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("재정리")}`)).find((x) => x.id === ni.data.note.id).enrichStatus, "done");
+      assert.equal((await post(`notes/${ni.data.note.id}/organize`, U.craA, {})).status, 409, "a done organization is not re-run");
+      env.AI = realAi;
+    }
     // The operator recovery route for utility and transcription entries (metadata only; reason and evidence required).
     const urec = (body, bearer = "admin-token") => call("POST", "/api/admin/product/utility-recovery", { bearer, body });
     assert.equal((await urec({ runId: failedRuns[0].runId, costUsd: 0, reason: "x", evidence: "y" }, "wrong")).status, 401);
@@ -3461,6 +3510,19 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       MIRA_FILES.put = realPut;
       assert.ok(raced); assert.equal(conflict.status, 409, JSON.stringify(conflict.data));
       assert.equal(versions(), nv, "nothing registered"); assert.equal(R2.has(raced), false, "the stored bytes are removed");
+      // Closure F6: the note deleted while its snapshot is being hashed and registered: nothing registered, no conversation, bytes removed.
+      {
+        const nd = await post("notes", U.craA, { projectId: P1, scope: "project", body: "삭제될 메모" });
+        const realInfo = store.info; let deleted = false;
+        store.info = async function () { if (!deleted) { deleted = true; await post(`notes/${nd.data.note.id}`, U.craA, { deleted: true }); } return realInfo.call(this); };
+        const keys = new Set(R2.keys()), convs = store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM conversations").toArray()[0].n;
+        const gone = await post(`notes/${nd.data.note.id}/propose`, U.craA, {});
+        store.info = realInfo;
+        assert.ok(deleted); assert.equal(gone.status, 404, JSON.stringify(gone.data));
+        assert.equal(store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM versions WHERE json_extract(meta, '$.note.id') = ?", nd.data.note.id).toArray()[0].n, 0, "no snapshot registered");
+        assert.equal(store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM conversations").toArray()[0].n, convs, "no conversation started");
+        assert.deepEqual([...R2.keys()].filter((k) => !keys.has(k)), [], "the stored bytes are removed");
+      }
       const again = await post(`notes/${n1.data.note.id}/propose`, U.craA, {});
       assert.equal(again.status, 201);
       const meta = JSON.parse(store.ctx.storage.sql.exec("SELECT meta FROM versions WHERE id = ?", again.data.versionId).toArray()[0].meta);
@@ -3539,6 +3601,15 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       assert.equal((await call("GET", app(`orgs/${orgA}/qa/${sh.threadId}`), { as: U.craA2 })).status, 404);
       assert.ok(!(await call("GET", app(`orgs/${orgA}/my-work`), { as: U.craA2 })).data.questions.some((q) => q.id === sh.threadId), "not listed in My Work");
       assert.equal((await post(`qa/${sh.threadId}/confirm`, U.craA2, { postId: view.posts.find((x) => x.kind === "ai_answer").id })).status, 404, "cannot confirm");
+      // Closure F1: operational content Think received (a site-01 note, no connected document) sets the coverage whoever the author is.
+      const convN = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.pm, body: { title: "pm-note", versionIds: [] } })).data.conversationId;
+      assert.ok((await store.agentNotes(id.pm, convN, {})).notes.some((x) => x.noteId === n1.data.note.id && x.scope === "site"), "Think read the site-01 note");
+      const viaNote = () => store.createQa(id.pm, P1, { origin: "review", question: "약국 IP 확인 시간?", recipients: [id.craA2], ai: { body: "오후 4시 이후입니다.", evidence: [], conversationId: convN, runId: "think-n" } });
+      const noteRefused = await viaNote();
+      assert.equal(noteRefused.status, 409, "a site-02 reviewer cannot receive an answer based on a site-01 note");
+      store.ctx.storage.sql.exec("UPDATE projects SET restrict_by_site = 0 WHERE id = ?", P1);
+      assert.ok((await viaNote()).ok, "unrestricted project: shared with the site-02 CRA");
+      store.ctx.storage.sql.exec("UPDATE projects SET restrict_by_site = 1 WHERE id = ?", P1);
       // Clarified policy (owner, 2026-12-11): in a project WITHOUT site restriction, reassignment is responsibility, not confidentiality:
       // the reassigned CRA keeps the thread, the site-01 transcript-style sources and rule sources.
       store.ctx.storage.sql.exec("UPDATE projects SET restrict_by_site = 0 WHERE id = ?", P1);
@@ -3548,6 +3619,13 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       assign2(sA);
     }
     assert.equal((await post(`qa/${q2.data.threadId}/supersede`, U.craA, { by: T })).status, 200);
+    // Closure F5: a superseded thread is never republished (wider scope, other applicability); its historical publication stays.
+    {
+      const before = store.ctx.storage.sql.exec("SELECT status, visibility, site_id, applicability, published_by, published_at, confirmed_post_id FROM qa_threads WHERE id = ?", q2.data.threadId).toArray()[0];
+      assert.equal(before.status, "superseded");
+      assert.equal((await post(`qa/${q2.data.threadId}/publish`, U.pm, { scope: "project", applicability: "모든 기관" })).status, 409, "no republication after supersession");
+      assert.deepEqual(store.ctx.storage.sql.exec("SELECT status, visibility, site_id, applicability, published_by, published_at, confirmed_post_id FROM qa_threads WHERE id = ?", q2.data.threadId).toArray()[0], before);
+    }
     // Q&A organization: category and sites applied unless the user set them.
     await store.alarm();
     const lq = (await call("GET", app(`orgs/${orgA}/qa?project=${P1}&view=mine`), { as: U.craA })).data.threads;
@@ -3575,7 +3653,7 @@ await test("Monitoring: visits from site visit milestones, report deadlines only
   let v = ov.visits.find((x) => x.id === M);
   assert.equal(v.phase, "after"); assert.deepEqual(v.deadlines, []);
   const rules = { basis: "working", reportDraftDays: 10, reportFinalDays: 15, followUpLetterDays: 20, holidays: ["2026-12-25"],
-    source: { documentName: "MP v3", versionId: null, location: "§7.2", quote: "MVR draft within 10 working days of the visit" }, note: null };
+    source: { documentName: "MP v3", versionId: null, location: "§7.2", quote: "" }, note: "MVR 초안은 방문 후 10 영업일 이내 (MP v3 확인)" };
   assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: { ...rules, reportDraftDays: 1.5 } })).status, 400);
   assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: rules })).status, 200);
   // Codex F2 (pilot.4): a pinned quotation from a site-restricted source is not published as project-wide rules, and a source the reader
@@ -3587,6 +3665,9 @@ await test("Monitoring: visits from site visit milestones, report deadlines only
     const pinned = (versionId) => ({ ...rules, source: { documentName: "x", versionId, location: "line 1", quote: "Reply route: synthetic-equipment@site01.test" } });
     assert.equal((await call("POST", rulesUrl, { as: U.pm, body: pinned(docs.notesA.versionId) })).status, 409, "site-restricted source refused");
     assert.equal((await call("POST", rulesUrl, { as: U.pm, body: pinned("v-00000000-0000-0000-0000-000000000000") })).status, 400, "unknown source refused");
+    // Closure F2: the form's unpinned shape (versionId null) with a quotation is refused; values, a reference label and a note are not.
+    assert.equal((await call("POST", rulesUrl, { as: U.pm, body: pinned(null) })).status, 400, "a quotation without its source document is refused");
+    assert.equal((await call("POST", rulesUrl, { as: U.pm, body: { ...rules, source: null, note: "직접 설정" } })).status, 200, "source-free values stay available");
     assert.equal((await call("POST", rulesUrl, { as: U.pm, body: { ...pinned(docs.template.versionId), source: { ...pinned(docs.template.versionId).source, quote: "Visit confirmation letter" } } })).status, 200);
     const g = await call("GET", rulesUrl, { as: U.craA2 }); assert.equal(g.status, 200, JSON.stringify(g)); const ok = g.data.rules.source;
     assert.equal(ok.quote, "Visit confirmation letter"); assert.equal(ok.documentName, "confirmation-form.docx", "the name comes from the registry");

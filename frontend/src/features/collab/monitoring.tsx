@@ -1,6 +1,7 @@
 // Monitoring: the project's visits (site-level SIV/MV/COV milestones) with report deadlines from the project's own rules, and one visit's
 // workspace: its site's open work, communications, Q&A, notes, recordings and earlier visits, the documents made for it, and the steps
 // (prepare, after the visit, MVR, follow-up letter) as Mira conversations. Approvals stay where they are (records, Document Workspace).
+import { useProjectDocuments } from "@/features/documents/data";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -86,12 +87,15 @@ function RulesPanel({ projectId, rules }: { projectId: string; rules: Rules | nu
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ basis: rules?.basis ?? "working", reportDraftDays: rules?.reportDraftDays?.toString() ?? "", reportFinalDays: rules?.reportFinalDays?.toString() ?? "",
     followUpLetterDays: rules?.followUpLetterDays?.toString() ?? "", holidays: (rules?.holidays ?? []).join(", "), country: rules?.calendar?.country ?? "KR",
-    workingDays: (rules?.calendar?.workingDays ?? []).join(", "), siteHolidays: Object.entries(rules?.siteHolidays ?? {}).map(([k, v]) => `${k}: ${v.join(" ")}`).join("\n"), documentName: rules?.source?.documentName ?? "", location: rules?.source?.location ?? "", quote: rules?.source?.quote ?? "" });
+    workingDays: (rules?.calendar?.workingDays ?? []).join(", "), siteHolidays: Object.entries(rules?.siteHolidays ?? {}).map(([k, v]) => `${k}: ${v.join(" ")}`).join("\n"), documentName: rules?.source?.documentName ?? "", versionId: rules?.source?.versionId ?? "", location: rules?.source?.location ?? "", quote: rules?.source?.quote ?? "", note: rules?.note ?? "" });
+  // A quotation comes only from a selected project-wide document (the server checks it); otherwise the source is a label and the wording a note.
+  const docs = useProjectDocuments(projectId).data?.filter((d) => (d.scope === "project" || d.scope === "organization") && !d.blinded) ?? [];
   const m = useCollab<{ conversationId?: string }>();
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
   const save = () => m.mutate({ path: `projects/${projectId}/monitoring/rules`, json: { basis: f.basis, reportDraftDays: num(f.reportDraftDays), reportFinalDays: num(f.reportFinalDays), followUpLetterDays: num(f.followUpLetterDays),
     holidays: f.holidays.split(/[,\s]+/).filter(Boolean), calendar: { country: f.country || null, workingDays: f.workingDays.split(/[,\s]+/).filter(Boolean) },
-    siteHolidays: Object.fromEntries(f.siteHolidays.split("\n").map((l) => l.split(":")).filter((p) => p.length === 2 && p[0]!.trim()).map(([k, v]) => [k!.trim(), v!.split(/[,\s]+/).filter(Boolean)])), source: f.documentName ? { documentName: f.documentName, versionId: null, location: f.location, quote: f.quote } : null, note: null } }, { onSuccess: () => setEdit(false) });
+    siteHolidays: Object.fromEntries(f.siteHolidays.split("\n").map((l) => l.split(":")).filter((p) => p.length === 2 && p[0]!.trim()).map(([k, v]) => [k!.trim(), v!.split(/[,\s]+/).filter(Boolean)])), source: f.versionId ? { documentName: docs.find((d) => d.version.id === f.versionId)?.title ?? f.documentName, versionId: f.versionId, location: f.location, quote: f.quote }
+      : f.documentName ? { documentName: f.documentName, versionId: null, location: f.location, quote: "" } : null, note: f.note.trim() || null } }, { onSuccess: () => setEdit(false) });
   return (
     <section className="space-y-2 rounded-md border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -113,9 +117,12 @@ function RulesPanel({ projectId, rules }: { projectId: string; rules: Rules | nu
           <Input className="sm:col-span-3" value={f.holidays} onChange={(e) => setF({ ...f, holidays: e.target.value })} placeholder="회사 휴무일 (공휴일 외, YYYY-MM-DD, 쉼표로 구분)" />
           <Input className="sm:col-span-4" value={f.workingDays} onChange={(e) => setF({ ...f, workingDays: e.target.value })} placeholder="공휴일이지만 근무하는 날 (선택)" />
           <textarea className="rounded-md border bg-background p-2 sm:col-span-4" rows={2} value={f.siteHolidays} onChange={(e) => setF({ ...f, siteHolidays: e.target.value })} placeholder="기관별 휴무일 (선택, 줄마다 '기관 ID: 날짜 날짜')" />
-          <Input value={f.documentName} onChange={(e) => setF({ ...f, documentName: e.target.value })} placeholder="근거 문서 (예: MP v3)" />
+          <select className="h-8 rounded-md border bg-background px-2" value={f.versionId} onChange={(e) => setF({ ...f, versionId: e.target.value, quote: e.target.value ? f.quote : "" })} aria-label="근거 문서">
+            <option value="">근거 문서 선택 안 함</option>{docs.map((d) => <option key={d.version.id} value={d.version.id}>{d.title}</option>)}</select>
+          {f.versionId ? null : <Input value={f.documentName} onChange={(e) => setF({ ...f, documentName: e.target.value })} placeholder="근거 이름 (예: MP v3)" />}
           <Input value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="위치 (예: §7.2)" />
-          <Input className="sm:col-span-2" value={f.quote} onChange={(e) => setF({ ...f, quote: e.target.value })} placeholder="원문 문장" />
+          <Input className={f.versionId ? "sm:col-span-2" : ""} value={f.quote} disabled={!f.versionId} onChange={(e) => setF({ ...f, quote: e.target.value })} placeholder={f.versionId ? "원문 문장" : "원문 문장은 근거 문서를 선택해야 입력됩니다"} />
+          <Input className="sm:col-span-4" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="메모 (직접 작성한 설명)" />
           <div className="flex gap-2 sm:col-span-4"><Button size="xs" onClick={save} disabled={m.isPending}>저장</Button><span className="text-muted-foreground">빈 칸은 문서에 없는 기한입니다(계산하지 않음).</span></div>
         </div>
       ) : null}

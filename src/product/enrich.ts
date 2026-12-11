@@ -17,7 +17,8 @@ export const INFO_TYPES: Record<string, string> = {
 };
 const TITLE_SYSTEM = "You organize short clinical-trial work notes written in Korean or English. Reply with one JSON object: {\"title\": a concise title of at most 30 characters in the note's language, \"summary\": one sentence of at most 100 characters, \"tags\": up to 4 short keywords}. Keep uncertainty and status words exactly (예정, 확정 아님, 미확인, 요청, possibly, not confirmed): never state a plan or rumour as a fact. Never include subject or patient identifiers, phone numbers or e-mail addresses. Do not invent facts.";
 
-type Item = { kind: "note" | "qa"; id: string; revision: number; text: string; userFields: string[]; sites: { id: string; site_number: string; institution_name: string }[] };
+/** runIds: the claimed ledger identities of the two utility calls (closure F4), recoverable and never reused by a later dispatch. */
+type Item = { kind: "note" | "qa"; id: string; revision: number; text: string; userFields: string[]; sites: { id: string; site_number: string; institution_name: string }[]; runIds?: [string, string] };
 
 export async function enrich(env: Env, item: Item): Promise<EnrichResult> {
   const base = { kind: item.kind, id: item.id, revision: item.revision };
@@ -31,8 +32,8 @@ export async function enrich(env: Env, item: Item): Promise<EnrichResult> {
     criteria: { ...Object.fromEntries(item.sites.map((s) => [s.id, `Site ${s.site_number} ${s.institution_name}`])), none: "No single site, or unclear" } };
   const wantTitle = !item.userFields.includes("title");
   const [d, g] = await Promise.all([
-    decide(env as never, item.text, questions, `organize:${item.id}:${crypto.randomUUID().slice(0, 8)}`),
-    wantTitle || item.kind === "note" ? generateJson<{ title?: unknown; summary?: unknown; tags?: unknown }>(env as never, TITLE_SYSTEM, item.text, `title:${item.id}:${crypto.randomUUID().slice(0, 8)}`) : Promise.resolve(null)
+    decide(env as never, item.text, questions, `organize:${item.id}:r${item.revision}`, item.runIds?.[0]),
+    wantTitle || item.kind === "note" ? generateJson<{ title?: unknown; summary?: unknown; tags?: unknown }>(env as never, TITLE_SYSTEM, item.text, `title:${item.id}:r${item.revision}`, item.runIds?.[1]) : Promise.resolve(null)
   ]);
   const out: EnrichResult = { ...base, ok: d.ok || !!g?.ok, meta: { decision: d.ok ? { ms: d.ms, costUsd: d.costUsd, answers: Object.fromEntries(Object.entries(d.answers).map(([k, a]) => [k, { choice: a.choice ?? null, confidence: a.confidence ?? null }])) } : { error: d.error }, text: g ? (g.ok ? { ms: g.ms, costUsd: g.costUsd } : { error: g.error }) : null } };
   if (d.ok) {

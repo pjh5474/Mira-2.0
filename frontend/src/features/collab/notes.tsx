@@ -96,7 +96,8 @@ function NoteCard({ n, projectId }: { n: Note; projectId: string }) {
         <StatusBadge value={{ label: scopeLabel, tone: n.scope === "personal" ? "neutral" : "info" }} />
         {n.categories.map((c) => <span key={c} className="rounded bg-muted px-1.5 text-xs">{CATEGORY_LABEL[c] ?? c}</span>)}
         {n.infoType ? <span className="text-xs text-muted-foreground">{INFO_TYPE_LABEL[n.infoType] ?? n.infoType}</span> : null}
-        {n.enrichStatus === "pending" ? <span className="text-xs text-muted-foreground">정리 중…</span> : null}
+        {n.enrichStatus === "pending" || n.enrichStatus === "running" ? <span className="text-xs text-muted-foreground">정리 중…</span> : null}
+        {n.enrichStatus === "interrupted" || n.enrichStatus === "failed" ? <button type="button" className="text-xs text-muted-foreground underline" disabled={m.isPending} onClick={() => m.mutate({ path: `notes/${n.id}/organize`, json: {} })}>자동 정리 다시 시도</button> : null}
         <span className="ml-auto text-xs text-muted-foreground">{n.owner ?? ""} · {dateTime(n.updatedAt)}{n.revision > 1 ? ` · 수정 ${n.revision - 1}회` : ""}</span>
       </div>
       {n.summary && n.summary !== n.body ? <p className="text-xs text-muted-foreground">{n.summary}</p> : null}
