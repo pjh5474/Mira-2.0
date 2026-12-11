@@ -2,7 +2,7 @@
 // "이슈·조치" page (server-side filters and paging, like Communications). The facts stay typed (reported, verified, interpretation,
 // unresolved), an action says whether a source assigned it or Mira proposed it, and closing states show the evidence that closed them.
 import { useState } from "react";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { ChevronRight, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dateTime } from "@/lib/presentation";
@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useProjectOverview } from "@/features/documents/data";
 import { Evidence } from "./evidence";
-import { FACT_TYPES, useAssignOwner, useProjectRecords, useRecordHistory, type Fact, type OpContent, type OpRecord, type RecordBrief, type RecordFilter } from "./data";
+import { FACT_TYPES, useAssignOwner, useProjectRecords, useRecord, useRecordHistory, type Fact, type OpContent, type OpRecord, type RecordBrief, type RecordFilter } from "./data";
 
 export const KIND_LABEL: Record<string, string> = { contact_log: "연락 기록", issue: "이슈", action: "조치", decision: "결정", milestone: "마일스톤" };
 export const STATE_LABEL: Record<string, string> = { open: "열림", monitoring: "모니터링 중", resolved: "해결됨", closed: "종료", done: "완료", cancelled: "취소",
@@ -247,7 +247,10 @@ export function History({ record }: { record: OpRecord }) {
 export function IssuesPage() {
   const { projectId = "" } = useParams();
   const ov = useProjectOverview(projectId);
-  const [kind, setKind] = useState<"issue" | "action" | "decision" | "milestone">("issue");
+  const [params, setParams] = useSearchParams();
+  const linked = params.get("record");
+  const pinned = useRecord(linked ?? "", !!linked);
+  const [kind, setKind] = useState<"issue" | "action" | "decision" | "milestone">(() => (["issue", "action", "decision", "milestone"] as const).find((k) => k === params.get("kind")) ?? "issue");
   const [draft, setDraft] = useState<RecordFilter>({ siteIds: [], methods: [], status: "approved", open: true });
   const [applied, setApplied] = useState<RecordFilter>(draft);
   const q = useProjectRecords(projectId, { ...applied, kinds: [kind] });
@@ -261,6 +264,21 @@ export function IssuesPage() {
         meta={<span>이슈, 조치, 결정 · 내가 볼 수 있는 범위만 표시</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6">
+          {linked ? (
+            <section className="space-y-2 rounded-md border border-primary/40 p-3" aria-label="연결된 기록">
+              {pinned.isError ? <ErrorMessage error={pinned.error} /> : !pinned.data ? <Loading /> : (
+                <>
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <StatusBadge value={{ label: STATE_LABEL[(pinned.data as OpRecord).content.state] ?? (pinned.data as OpRecord).content.state, tone: stateTone((pinned.data as OpRecord).content.state) }} />
+                    <span className="font-medium">{(pinned.data as OpRecord).content.title}</span>
+                    <Button size="xs" variant="ghost" className="ml-auto" onClick={() => setParams({})}>닫기</Button>
+                  </div>
+                  <OpBody record={pinned.data as OpRecord} />
+                  <History record={pinned.data as OpRecord} />
+                </>
+              )}
+            </section>
+          ) : null}
           <div role="tablist" className="flex gap-1">
             {(["issue", "action", "decision", "milestone"] as const).map((k) => (
               <Button key={k} role="tab" aria-selected={kind === k} size="sm" variant={kind === k ? "default" : "outline"} onClick={() => { setKind(k); setOpenId(null); }}>{KIND_LABEL[k]}</Button>

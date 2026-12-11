@@ -25,6 +25,8 @@ import { Starter, useProjectChoice } from "@/features/conversations/workspace";
 import { projectDocumentsQuery, projectOverviewQuery } from "@/features/documents/data";
 import { latestPerVersion, toDecide, useMyReviews, useProjectsReviews } from "@/features/reviews/data";
 import { ReviewSection } from "@/features/reviews/review-list";
+import { useMyWork, type MyWorkItem } from "@/features/records/data";
+import { KIND_LABEL, STATE_LABEL } from "@/features/records/operational";
 
 interface ActionItem { versionId: string; projectId: string; title: string; reasons: Presented[]; status: Presented; detail?: string; at: number; group: number }
 
@@ -194,6 +196,59 @@ function Administration() {
   );
 }
 
+const WHEN: Record<string, Presented> = { overdue: { label: "기한 지남", tone: "danger" }, soon: { label: "7일 이내", tone: "warning" },
+  later: { label: "예정", tone: "neutral" }, undated: { label: "날짜 미확정", tone: "neutral" } };
+const recordHref = (r: MyWorkItem) => `/p/${r.project.id}/issues?kind=${r.kind}&record=${encodeURIComponent(r.id)}`;
+function WorkRow({ r, multi, extra }: { r: MyWorkItem; multi: boolean; extra?: ReactNode }) {
+  const site = r.sites.map((s) => s.label).filter(Boolean).join(", ") || "과제 전체";
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1.5 text-sm">
+      {extra}
+      <span className="text-xs text-muted-foreground">{KIND_LABEL[r.kind] ?? r.kind}</span>
+      <Link className="min-w-0 font-medium break-words hover:underline" to={recordHref(r)}>{r.title}</Link>
+      <span className="text-xs text-muted-foreground">
+        {r.state ? `${STATE_LABEL[r.state] ?? r.state} · ` : ""}{r.kind === "milestone" ? `계획 ${r.revisedPlannedDate ?? r.plannedDate ?? "—"}` : r.kind === "action" ? `기한 ${r.due ?? "미기재"}${r.date && r.date !== r.due ? ` (${r.date})` : ""}` : ""}
+        {` · ${site}`}{multi ? ` · ${r.project.name}` : ""}{r.owner && !r.ownerMember ? ` · 원문 담당 "${r.owner}"` : ""}
+      </span>
+    </li>
+  );
+}
+/** 내 조치: records the CRA linked to me (never matched by name), records without an owner link at my sites, and my pending proposals. */
+function MyActions({ multi }: { multi: boolean }) {
+  const q = useMyWork();
+  if (q.isError) return <Section id="home-my-actions" title="내 조치"><ErrorMessage error={q.error} /></Section>;
+  if (!q.data) return <Section id="home-my-actions" title="내 조치"><Loading /></Section>;
+  const { mine, unlinked, proposals, asOf, truncated } = q.data;
+  const counts = { overdue: mine.filter((r) => r.when === "overdue").length, soon: mine.filter((r) => r.when === "soon").length };
+  return (
+    <Section id="home-my-actions" title="내 조치" action={<span className="text-xs text-muted-foreground">기준일 {asOf}{counts.overdue ? ` · 기한 지남 ${counts.overdue}` : ""}{counts.soon ? ` · 7일 이내 ${counts.soon}` : ""}</span>}>
+      {!mine.length ? <p className="text-sm text-muted-foreground">나에게 연결된 진행 중 조치·이슈·마일스톤이 없습니다. 담당자 연결은 기록에서 CRA가 합니다.</p> : (
+        <ul className="divide-y">{mine.map((r) => <WorkRow key={r.id} r={r} multi={multi} extra={<StatusBadge value={WHEN[r.when ?? "undated"]!} />} />)}</ul>
+      )}
+      {proposals.length ? (
+        <div className="mt-3">
+          <h3 className="text-xs font-semibold text-muted-foreground">내 승인 대기 제안 {proposals.length}</h3>
+          <ul className="divide-y">{proposals.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5 text-sm">
+              <span className="text-xs text-muted-foreground">{KIND_LABEL[r.kind] ?? r.kind}</span>
+              <Link className="font-medium hover:underline" to={`/p/${r.project.id}/conversations/${r.conversationId}`}>{r.title}</Link>
+              <span className="text-xs text-muted-foreground">{r.proposedAt ? shortDate(r.proposedAt) : ""}{multi ? ` · ${r.project.name}` : ""}</span>
+            </li>
+          ))}</ul>
+        </div>
+      ) : null}
+      {unlinked.length ? (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">담당자 연결이 없는 진행 중 기록 {unlinked.length} (내 기관)</summary>
+          <p className="mt-1 text-xs text-muted-foreground">원문에 적힌 담당 이름은 자동으로 구성원과 연결하지 않습니다. 기록을 열어 구성원이나 외부 담당으로 연결하세요.</p>
+          <ul className="divide-y">{unlinked.map((r) => <WorkRow key={r.id} r={r} multi={multi} />)}</ul>
+        </details>
+      ) : null}
+      {truncated ? <p className="mt-2 text-xs text-status-warning">항목이 많아 일부만 표시했습니다. 프로젝트의 이슈·조치 화면에서 전체를 보세요.</p> : null}
+    </Section>
+  );
+}
+
 /** / : 내 업무. */
 export function MyWorkspace() {
   const { workspace: ws, workspaceError, me } = useOrg();
@@ -220,6 +275,7 @@ export function MyWorkspace() {
                   <p>조직 관리 권한(구성원, 사용량, 감사 기록, 회사 지식)은 프로젝트 자료를 볼 수 있는 권한이 아닙니다. 프로젝트의 문서, 초안, 검토와 Mira 대화는 프로젝트 구성원으로 추가된 경우에만 사용할 수 있습니다.</p>
                 </Notice>
               )}
+              {ws.projects.length ? <MyActions multi={ws.projects.length > 1} /> : null}
               {coordinated.length ? <ProjectReviewWork projects={coordinated} /> : null}
               {ws.projects.length ? (
                 <div className="grid grid-cols-1 gap-7 lg:grid-cols-2">

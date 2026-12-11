@@ -104,6 +104,7 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   const [, , section, a, b, c2] = p;
 
   if (section === "workspace" && p.length === 3 && m === "GET") return out(await org.workspace(userId));
+  if (section === "my-work" && p.length === 3 && m === "GET") return out(await org.myWork(userId));
   if (section === "members") {
     if (p.length === 3 && m === "GET") return out(await org.members(userId));
     if (p.length === 3 && m === "POST") {

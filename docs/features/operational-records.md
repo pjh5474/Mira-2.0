@@ -190,3 +190,11 @@ The first approved slice of it is Slice 3 monitoring preparation: a **prior open
 - Proposed items must look different from approved records, and approval must be an explicit act with the approver recorded.
 - Every record links to its evidence (document version and location).
 - Views are filters over records the viewer may read; never a separate copy.
+
+## My Actions (built 2026-12-11, company-test)
+
+The 내 업무 home page has a 내 조치 section, from `GET orgs/<org>/my-work`: one read over every project of the member, through the same record query as the project lists (approved records, site restriction, blinding).
+- **Mine:** open actions, issues and milestones the CRA linked to me as owner, never matched by name. Grouped by the as-of date into overdue, due within 7 days, later and undated. The date is the normalized due date (actions) or the current planned date (milestones), so a deadline given only in words stays undated.
+- **Pending proposals:** record proposals awaiting my decision in my own conversations, linked to the conversation.
+- **No owner link at my sites:** open actions and issues with neither a member nor an external owner (Mira-proposed actions excluded), shown only to members who may link owners. The stated owner wording is shown; linking stays the CRA's.
+- Each list is capped at 200 per project and says when it is truncated. A row opens the exact record on 이슈·조치 (`?kind=…&record=…`), where the owner can be linked.

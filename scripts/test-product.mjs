@@ -3183,5 +3183,31 @@ await test("Audio (ADR-86): a registered recording is transcribed once into a de
   } finally { for (const k of Object.keys(env)) if (!(k in saved)) delete env[k]; Object.assign(env, saved); }
 });
 
+await test("My Actions: my linked open records across projects (overdue first), unlinked records at my sites for members who link owners, my pending proposals; site restriction holds", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const conv = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "mw", versionIds: [docs.notesA.versionId] } })).data.conversationId;
+  const ev = { reference: "ev-0001", versionId: docs.notesA.versionId, sha256: docs.notesA.sha256, documentName: "visit-notes-01.md", location: "line 1", selection: { source: "source-01.txt", lines: "1" }, textSha256: "x", reader: "r" };
+  const act = (title, due) => ({ title, description: "From the visit notes.", assignment: "assigned", owner: "CRC", due, dueDate: due, state: "open", sites: ["site 01"],
+    facts: [{ type: "reported", text: "Visit notes, site 01.", evidence: ["ev-0001"] }] });
+  const ids = [];
+  for (const [title, due] of [["MW overdue", "2026-01-05"], ["MW later", "2099-02-01"], ["MW unlinked", "2026-01-06"]]) {
+    const p = await store.proposeRecord(id.craA, conv, { kind: "action", runId: `mw-${title}`, evidence: [ev], content: act(title, due) });
+    assert.ok(p.ok, JSON.stringify(p));
+    assert.equal((await store.decideRecord(id.craA, p.recordId, { action: "approve", ...(title !== "MW unlinked" ? { owner: { member: id.craA } } : {}) })).ok, true);
+    ids.push(p.recordId);
+  }
+  const pending = await store.proposeRecord(id.craA, conv, { kind: "action", runId: "mw-p", evidence: [ev], content: act("MW pending", "2026-01-07") });
+  const mw = async (as) => (await call("GET", app(`orgs/${orgA}/my-work`), { as })).data;
+  const a = await mw(U.craA);
+  const mine = a.mine.filter((r) => r.title.startsWith("MW "));
+  assert.deepEqual(mine.map((r) => [r.title, r.when]), [["MW overdue", "overdue"], ["MW later", "later"]]);
+  assert.equal(mine[0].project.id, P1); assert.equal(mine[0].date, "2026-01-05");
+  assert.ok(a.unlinked.some((r) => r.id === ids[2])); assert.ok(!a.unlinked.some((r) => ids.slice(0, 2).includes(r.id)), "linked records are not unlinked");
+  assert.ok(a.proposals.some((r) => r.id === pending.recordId && r.conversationId === conv));
+  const b = await mw(U.craB);
+  assert.ok(![...b.mine, ...b.unlinked, ...b.proposals].some((r) => [...ids, pending.recordId].includes(r.id)), "another site's CRA sees none of them");
+  await store.decideRecord(id.craA, pending.recordId, { action: "reject" });
+});
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

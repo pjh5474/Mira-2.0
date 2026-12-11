@@ -518,6 +518,48 @@ export class OrganizationStore extends DurableObject<Env> {
       projects: projects.map((p) => ({ ...p, actions: PROJECT_ACTIONS.filter((a) => projectAllows(p.role as ProjectRole, a)) })), sites, conversations, drafts };
   }
 
+  /**
+   * My Workspace / My Actions: across my projects, through the same record query and authorization as every other list (site restriction,
+   * blinding, approved records only). `mine`: open actions, issues and milestones the CRA linked to me as owner (never a name match),
+   * overdue first. `unlinked`: open actions and issues at my sites (or project-wide) with neither a member link nor an external owner, for
+   * members who may link owners. `proposals`: record proposals awaiting my decision in my own conversations. Each list is capped and says so.
+   */
+  async myWork(actor: string) {
+    if (!this.#orgRole(actor)) return DENIED;
+    const asOf = this.#asOf(), soon = new Date(Date.parse(`${asOf}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10);
+    const CAP = 200;
+    const projects = this.#sql<{ id: string; name: string }>("SELECT p.id, p.name FROM project_members m JOIN projects p ON p.id = m.project_id WHERE m.user_id = ? ORDER BY p.name", actor);
+    const mine: Record<string, unknown>[] = [], unlinked: Record<string, unknown>[] = [], proposals: Record<string, unknown>[] = [];
+    let truncated = false;
+    const due = (d: unknown) => (typeof d === "string" ? d : null);
+    for (const p of projects) {
+      const project = { id: p.id, name: p.name };
+      const w = this.#recordWhere(actor, p.id, { kinds: ["action", "issue", "milestone"], open: true, owner: actor });
+      if (!w) continue;
+      const rows = this.#sql(`SELECT r.* FROM records r WHERE ${w.where.join(" AND ")} ORDER BY r.due_date IS NULL, r.due_date, r.id LIMIT ?`, ...w.args, CAP + 1);
+      if (rows.length > CAP) truncated = true;
+      for (const r of rows.slice(0, CAP)) {
+        const d = due(r.due_date);
+        mine.push({ project, ...this.#timelineRecord(r), date: d, when: !d ? "undated" : d < asOf ? "overdue" : d <= soon ? "soon" : "later" });
+      }
+      if (projectAllows(w.member.role, "record.approve")) {
+        const sites = w.member.sites;
+        const u = this.#recordWhere(actor, p.id, { kinds: ["action", "issue"], open: true, ...(sites.length ? { siteIds: sites, includeStudy: true } : {}) })!;
+        u.where.push("r.owner_member IS NULL", "COALESCE(json_extract(r.content, '$.ownerExternal'), 0) = 0", "COALESCE(json_extract(r.content, '$.assignment'), '') <> 'proposed'");
+        const urows = this.#sql(`SELECT r.* FROM records r WHERE ${u.where.join(" AND ")} ORDER BY r.due_date IS NULL, r.due_date, r.id LIMIT ?`, ...u.args, CAP + 1);
+        if (urows.length > CAP) truncated = true;
+        for (const r of urows.slice(0, CAP)) unlinked.push({ project, ...this.#timelineRecord(r), date: due(r.due_date) });
+      }
+      const pr = this.#recordWhere(actor, p.id, { status: "proposed" })!;
+      const prow = this.#sql(`SELECT r.* FROM records r WHERE ${pr.where.join(" AND ")} ORDER BY r.proposed_at DESC LIMIT ?`, ...pr.args, CAP + 1);
+      if (prow.length > CAP) truncated = true;
+      for (const r of prow.slice(0, CAP)) proposals.push({ project, ...this.#timelineRecord(r), conversationId: String(r.conversation_id), proposedAt: Number(r.proposed_at) });
+    }
+    const rank = { overdue: 0, soon: 1, later: 2, undated: 3 } as Record<string, number>;
+    mine.sort((a, b) => rank[String(a.when)]! - rank[String(b.when)]! || String(a.date ?? "").localeCompare(String(b.date ?? "")));
+    return { ok: true as const, asOf, mine, unlinked, proposals, truncated };
+  }
+
   async projectOverview(actor: string, projectId: string) {
     const project = this.#project(projectId);
     const me = project ? this.#member(projectId, actor) : null;

@@ -158,3 +158,10 @@ export function useTimelineSummary(projectId: string, siteIds: string[] = []) {
   return useQuery({ queryKey: orgKey(orgId, "project", projectId, "timeline-summary", params.toString()),
     queryFn: () => api<TimelineSummary>(orgPath(orgId, `projects/${enc(projectId)}/timeline/summary?${params}`)) });
 }
+
+/** My Actions (GET my-work): my linked open records across projects, unlinked records at my sites, my pending proposals. */
+export type MyWorkItem = TimelineRecordRef & { project: { id: string; name: string }; date: string | null; when?: "overdue" | "soon" | "later" | "undated"; conversationId?: string; proposedAt?: number };
+export function useMyWork() {
+  const { orgId } = useOrg();
+  return useQuery({ queryKey: orgKey(orgId, "my-work"), queryFn: () => api<{ asOf: string; mine: MyWorkItem[]; unlinked: MyWorkItem[]; proposals: MyWorkItem[]; truncated: boolean }>(orgPath(orgId, "my-work")) });
+}

@@ -7,7 +7,9 @@
 - **`v2.0.0-pilot.3` (Project Intelligence)** prepared: see [Release v2.0.0-pilot.3](#release-v200-pilot3-project-intelligence-prepared-2026-12-11-tag-and-main-local-not-pushed). Tag and `main` are local; pushing awaits the owner. Production unchanged.
 - **Audio** ([ADR-86](decisions/adr-086-audio-as-a-communication-source.md), live [au-live-1](../runs/au-live-1/RESULTS.md)) on `develop` after the release: upload, Grok STT transcription booked per minute, transcript review and correction as versions, Contact Log from a transcript, playback at cited time spans. 78 s synthetic call: $0.0022, terms and negation correct, diarization merged two speakers (corrected by the CRA). No schema change.
 - **company-test:** `8e23518f` at the latest `develop` commit, schema 12.
-- **Next** (owner): My Workspace / My Actions; Project Q&A; Monitoring Intelligence.
+- **Released 2026-12-11 (owner-approved):** `main` and `v2.0.0-pilot.3` pushed; `develop` (with Audio) pushed. Audio stays outside pilot.3. Grok STT continues for synthetic audio on company-test only; the unknown-spend rule for failed transcriptions stays.
+- **My Actions** built on `develop` ([Operational records](features/operational-records.md#my-actions-built-2026-12-11-company-test)); Product 83/83. Not live-checked in the browser.
+- **Next** (owner): Project Q&A; then Monitoring Intelligence.
 
 ## Resume here (2026-12-11, night): ownership, item links, Project Timeline (schema 12)
 
