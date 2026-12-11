@@ -5,11 +5,12 @@
 // infrastructure, not dedicated infrastructure, and not by itself complete tenant security: the Worker routes, R2 key checks, agent-tool
 // scoping and Studio/operator guards are the other layers.
 import { DurableObject } from "cloudflare:workers";
-import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES,
+import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES, SITE_LIMITED,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 import type { KnowledgeCandidate } from "./knowledge-search";
+import { isoDate, parseContent, recordText, referencesOf, type ContactLogContent, type RecordEvidence } from "./communication-record";
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -76,6 +77,20 @@ const MIGRATIONS: string[][] = [[
   "ALTER TABLE conversation_sources ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0",
   "ALTER TABLE conversation_sources ADD COLUMN required INTEGER NOT NULL DEFAULT 0",
   "ALTER TABLE conversation_sources ADD COLUMN task_role TEXT"
+], [
+  // v10 (additive, Operational Records, first kind: Contact Log). A record is proposed by Think in its owner's private conversation and
+  // becomes shared project knowledge only by its owner's explicit approval (record.approve), with the scope (project or one site) and
+  // blinding taken from its sources. `content` is the current (possibly CRA-edited) content, `proposed_content` what Think proposed;
+  // `evidence` copies the cited evidence records (registry version, digest, selection) so they resolve outside the conversation.
+  // Filter columns (method, contact_date as YYYY-MM-DD or NULL, recorded_date, search_text) serve indexed, authorization-aware queries.
+  // Access is the record's own scope (project or ONE site, the document scope model) plus blinding; the sites a contact CONCERNS are a
+  // separate association (record_sites), so a multi-site contact is one record and linking a site never widens who can read it.
+  "CREATE TABLE records (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, scope TEXT, site_id TEXT, blinded INTEGER NOT NULL DEFAULT 0, conversation_id TEXT NOT NULL, proposed_by TEXT NOT NULL, proposed_at INTEGER NOT NULL, run_id TEXT, method TEXT, contact_date TEXT, recorded_date TEXT, search_text TEXT NOT NULL DEFAULT '', content TEXT NOT NULL, proposed_content TEXT NOT NULL, evidence TEXT NOT NULL, decided_by TEXT, decided_at INTEGER, decision_note TEXT, updated_at INTEGER NOT NULL)",
+  "CREATE INDEX records_project_date ON records(project_id, status, contact_date)",
+  "CREATE INDEX records_conversation ON records(conversation_id)",
+  "CREATE INDEX records_proposer ON records(proposed_by, status)",
+  "CREATE TABLE record_sites (record_id TEXT NOT NULL, site_id TEXT NOT NULL, PRIMARY KEY (record_id, site_id))",
+  "CREATE INDEX record_sites_site ON record_sites(site_id, record_id)"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -97,6 +112,11 @@ export type KnowledgeKind = "sop" | "working_file" | "template";
 export const KNOWLEDGE_KINDS: readonly KnowledgeKind[] = ["sop", "working_file", "template"];
 export interface KnowledgeMeta { title: string; kind: KnowledgeKind; applicability: string; effectiveFrom: string | null; note: string }
 export interface DocumentMeta { title: string; kind: "source" | "template"; scope: "project" | "site"; siteId?: string | null; blinded: boolean; domain?: "project" }
+
+/** Filters of the record query (all optional; applied in SQL after the reader's authorization). Dates are YYYY-MM-DD on contact_date. */
+export type RecordFilter = { status?: "approved" | "proposed" | "rejected"; siteIds?: string[]; from?: string; to?: string; methods?: string[]; by?: string; query?: string;
+  cursor?: { date: string; id: string }; limit?: number };
+type RecordSource = { versionId: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
 
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
@@ -910,6 +930,231 @@ export class OrganizationStore extends DurableObject<Env> {
   }
 
   /** An audit event recorded by the Worker for an action it performed after this store authorized it (no content, metadata only). */
+
+  // ---- Operational Records: Contact Log (schema 10) ----------------------------------------------------------------------------------
+  // Proposed by Think in its owner's private conversation (proposeRecord, through the agent with the conversation's own authorization);
+  // visible only to that owner until the owner approves it (record.approve). Approved records are shared project knowledge: read by any
+  // project member whose site assignment and blinding admit the record's ACCESS scope, and found by Think in that member's other
+  // conversations (agentRecords). Raw conversation history is never shared: only the approved record and its cited registry versions.
+  // Retrieval is a filtered, authorization-aware SQL query with cursor pagination (multicenter projects); nothing loads a whole project.
+
+  /** Visibility of each distinct cited version: the scope a reader needs to open it. A task upload is personal (only its uploader). */
+  #recordSources(evidence: RecordEvidence[]): RecordSource[] {
+    const out: RecordSource[] = [];
+    for (const versionId of [...new Set(evidence.map((e) => e.versionId))]) {
+      const r = this.#one<{ name: string; scope: string; site_id: string | null; blinded: number; kind: string }>(
+        "SELECT v.name, d.scope, d.site_id, d.blinded, d.kind FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
+      if (!r) continue;
+      out.push({ versionId, name: r.name, visibility: r.scope === "user" ? "personal" : r.scope === "site" ? "site" : r.scope === "organization" ? "company" : "project",
+        siteId: r.site_id, site: r.site_id ? this.#siteLabel(r.site_id) : null, blinded: !!r.blinded, taskUpload: r.scope === "user" && r.kind !== "draft" });
+    }
+    return out;
+  }
+  #siteLabel(siteId: string) {
+    const s = this.#one<{ institution_name: string; site_number: string }>("SELECT institution_name, site_number FROM sites WHERE id = ?", siteId);
+    return s ? `${s.site_number} ${s.institution_name}` : null;
+  }
+  /** The narrowest shared ACCESS scope the record's sources allow, or null when a source is personal or they span sites (the CRA chooses). */
+  #suggestedScope(sources: RecordSource[]): DocScope | null {
+    return promotionScope(sources.filter((s) => s.visibility !== "company").map((s) => s.visibility === "personal" ? { kind: "user" as const, userId: "" }
+      : s.visibility === "site" ? { kind: "site" as const, siteId: s.siteId ?? "" } : { kind: "project" as const }));
+  }
+  /** Sites the contact concerns, suggested from the site names Think read in the source and the sites of the cited sources. */
+  #suggestedSites(projectId: string, content: ContactLogContent, sources: RecordSource[]) {
+    const sites = this.#sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ?", projectId);
+    const named = new Set<string>();
+    for (const n of content.sites.map((x) => x.toLowerCase())) {
+      for (const s of sites) if (n.includes(s.institution_name.toLowerCase()) || new RegExp(`(^|[^0-9])0*${Number(s.site_number) || s.site_number}([^0-9]|$)`).test(n)) named.add(s.id);
+    }
+    for (const s of sources) if (s.siteId && sites.some((x) => x.id === s.siteId)) named.add(s.siteId);
+    return [...named];
+  }
+  #recordView(r: Row, forOwner: boolean, actor: string) {
+    const evidence = JSON.parse(String(r.evidence)) as RecordEvidence[];
+    const sources = this.#recordSources(evidence);
+    const content = JSON.parse(String(r.content)) as ContactLogContent;
+    const linked = this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", r.id as string).map((x) => x.site_id);
+    const name = (u: unknown) => u ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", u as string)?.name ?? null : null;
+    const suggested = r.status === "proposed" ? this.#suggestedScope(sources) : undefined;
+    return { id: r.id as string, kind: r.kind as string, status: r.status as string, projectId: r.project_id as string,
+      scope: r.scope as string | null, siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#siteLabel(r.site_id as string) : null, blinded: !!r.blinded,
+      sites: linked.map((id) => ({ id, label: this.#siteLabel(id) })),
+      content, edited: r.content !== r.proposed_content,
+      evidence: evidence.map((e) => ({ reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location, available: !!this.#canRead(actor, e.versionId) })),
+      sources: forOwner ? sources : sources.map(({ versionId, name, visibility, site, blinded }) => ({ versionId, name, visibility, site, blinded })),
+      ...(forOwner ? { conversationId: r.conversation_id as string } : {}),
+      proposedBy: name(r.proposed_by), proposedAt: r.proposed_at as number, decidedAt: (r.decided_at as number | null) ?? null, decisionNote: (r.decision_note as string | null) ?? null,
+      approvedBy: r.status === "approved" ? name(r.decided_by) ?? "CRA" : null,
+      ...(r.status === "proposed" ? { suggestedScope: suggested ? (suggested.kind === "site" ? { scope: "site", siteId: suggested.siteId } : { scope: "project" }) : null,
+        suggestedSites: this.#suggestedSites(r.project_id as string, content, sources) } : {}) };
+  }
+  /** Think's proposal, through the conversation's own authorization. Every cited version must be a connected, non-excluded source. */
+  async proposeRecord(userId: string, conversationId: string, p: { kind: string; content: unknown; evidence: RecordEvidence[]; runId: string }) {
+    const c = this.#one<{ id: string; project_id: string; user_id: string; status: string }>("SELECT id, project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
+    if (!c || c.user_id !== userId || c.status !== "open") return fail(404, "conversation is not open for this user");
+    const member = this.#member(c.project_id, userId);
+    if (!member || !projectAllows(member.role, "assistant.use")) return DENIED;
+    const parsed = parseContent(p.kind, p.content);
+    if (!parsed.ok) return fail(400, parsed.error);
+    const refs = new Set(referencesOf(parsed.content));
+    const evidence = p.evidence.filter((e) => refs.has(e.reference));
+    if (evidence.length !== refs.size) return fail(400, "every cited reference needs its evidence record");
+    for (const e of evidence) {
+      const v = this.#one<{ sha256: string; excluded: number }>("SELECT v.sha256, s.excluded FROM versions v JOIN conversation_sources s ON s.version_id = v.id WHERE s.conversation_id = ? AND v.id = ?", conversationId, e.versionId);
+      if (!v || v.excluded || v.sha256 !== e.sha256 || !this.#canRead(userId, e.versionId)) return fail(400, `${e.reference} does not cite a readable source of this conversation`);
+    }
+    if ((this.#one<{ n: number }>("SELECT COUNT(*) AS n FROM records WHERE conversation_id = ? AND status = 'proposed'", conversationId)?.n ?? 0) >= 20) return fail(409, "this conversation has 20 open proposals; decide some first");
+    const recordId = id("rec"), now = Date.now(), content = JSON.stringify(parsed.content);
+    this.#sql(`INSERT INTO records (id, project_id, kind, status, conversation_id, proposed_by, proposed_at, run_id, method, contact_date, recorded_date, search_text, content, proposed_content, evidence, updated_at)
+      VALUES (?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, recordId, c.project_id, p.kind, conversationId, userId, now, p.runId, parsed.content.method,
+      isoDate(parsed.content.contactDate), isoDate(parsed.content.recordedDate), recordText(parsed.content), content, content, JSON.stringify(evidence), now);
+    this.#audit(userId, "record.proposed", c.project_id, recordId, { kind: p.kind, conversationId, runId: p.runId, evidence: evidence.map((e) => e.versionId) });
+    return { ok: true as const, recordId, sources: this.#recordSources(evidence) };
+  }
+  /** The proposals and records of one conversation, for its owner (the conversation card). */
+  async conversationRecords(userId: string, conversationId: string) {
+    const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ?", conversationId);
+    if (!c || c.user_id !== userId || !this.#member(c.project_id, userId)) return NOT_FOUND;
+    const rows = this.#sql("SELECT * FROM records WHERE conversation_id = ? ORDER BY proposed_at", conversationId);
+    return { ok: true as const, records: rows.map((r) => this.#recordView(r, true, userId)) };
+  }
+  /**
+   * The owner's decision on a proposal: approve (optionally with edited content, a narrower access scope, the sites it concerns, or
+   * blinding) or reject. A record citing a personal source (a task upload) is never promoted silently: the CRA must acknowledge that
+   * other members cannot open that source and choose the scope. The access scope may never be wider than the sources allow; blinding is
+   * inherited from any blinded source. Site associations are validated project sites; they do not change access.
+   */
+  async decideRecord(actor: string, recordId: string, d: { action: "approve" | "reject"; content?: unknown; scope?: "project" | "site"; siteId?: string | null;
+    siteIds?: string[]; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean }) {
+    return this.ctx.storage.transactionSync(() => {
+      const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
+      if (!r || r.proposed_by !== actor) return NOT_FOUND;
+      const c = this.#one<{ user_id: string; status: string }>("SELECT user_id, status FROM conversations WHERE id = ?", r.conversation_id as string);
+      const member = this.#member(r.project_id as string, actor);
+      if (!c || c.user_id !== actor || !member) return NOT_FOUND;
+      if (r.status !== "proposed") return fail(409, `already ${r.status}`);
+      const note = typeof d.note === "string" ? d.note.slice(0, 1000) : null;
+      if (d.action === "reject") {
+        this.#sql("UPDATE records SET status = 'rejected', decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ? WHERE id = ?", actor, Date.now(), note, Date.now(), recordId);
+        this.#audit(actor, "record.rejected", r.project_id as string, recordId, { note });
+        return { ok: true as const, status: "rejected" };
+      }
+      if (!projectAllows(member.role, "record.approve")) return DENIED;
+      if (c.status !== "open") return fail(409, "the conversation is locked");
+      const evidence = JSON.parse(String(r.evidence)) as RecordEvidence[];
+      let content = JSON.parse(String(r.content)) as ContactLogContent;
+      if (d.content !== undefined) {
+        const parsed = parseContent(r.kind as string, d.content);
+        if (!parsed.ok) return fail(400, parsed.error);
+        const known = new Set(evidence.map((e) => e.reference));
+        if (referencesOf(parsed.content).some((x) => !known.has(x))) return fail(400, "edited items may cite only the proposal's evidence");
+        content = parsed.content;
+      }
+      for (const e of evidence) if (!this.#canRead(actor, e.versionId)) return fail(409, "a cited source is no longer readable by you");
+      const sources = this.#recordSources(evidence);
+      const personal = sources.filter((s) => s.visibility === "personal");
+      if (personal.length && d.acknowledgePrivateSources !== true) {
+        return { ok: false as const, status: 409 as const, error: "private sources", privateSources: personal.map((s) => ({ versionId: s.versionId, name: s.name })),
+          detail: "This record cites a source only you can open (a task upload). Other members will see the record but not that source. Confirm with acknowledgePrivateSources, or register the note as a project or site document and propose again." };
+      }
+      const suggested = this.#suggestedScope(sources);
+      let scope: DocScope;
+      if (d.scope === "site") {
+        const site = this.#one<{ project_id: string }>("SELECT project_id FROM sites WHERE id = ?", d.siteId ?? "");
+        if (!site || site.project_id !== r.project_id) return fail(400, "unknown site");
+        if (suggested?.kind === "site" && suggested.siteId !== d.siteId) return fail(400, "the sources belong to another site");
+        scope = { kind: "site", siteId: d.siteId! };
+      } else if (d.scope === "project") {
+        if (suggested?.kind === "site") return fail(400, "the sources are site-restricted: the record stays at that site");
+        if (!suggested && !personal.length) return fail(400, "the sources span several sites: restrict access to one site");
+        scope = { kind: "project" };
+      } else if (suggested) scope = suggested;
+      else return fail(400, "choose who may read the record (project or one site)");
+      const blinded = sources.some((s) => s.blinded) || d.blinded === true;
+      if (!scopeReadable(member, { restrictBySite: !!this.#project(r.project_id as string)?.restrict_by_site }, actor, scope, blinded)) return fail(400, "you could not read a record with this scope");
+      const siteIds = [...new Set(d.siteIds ?? this.#suggestedSites(r.project_id as string, content, sources))].slice(0, 200);
+      for (const s of siteIds) if (this.#one<{ project_id: string }>("SELECT project_id FROM sites WHERE id = ?", s)?.project_id !== r.project_id) return fail(400, "unknown site");
+      if (scope.kind === "site" && !siteIds.includes(scope.siteId)) siteIds.push(scope.siteId);
+      const now = Date.now(), json = JSON.stringify(content);
+      this.#sql(`UPDATE records SET status = 'approved', scope = ?, site_id = ?, blinded = ?, method = ?, contact_date = ?, recorded_date = ?, search_text = ?, content = ?,
+        decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ? WHERE id = ?`, scope.kind, scope.kind === "site" ? scope.siteId : null, blinded ? 1 : 0, content.method,
+        isoDate(content.contactDate), isoDate(content.recordedDate), recordText(content), json, actor, now, note, now, recordId);
+      for (const s of siteIds) this.#sql("INSERT OR IGNORE INTO record_sites (record_id, site_id) VALUES (?, ?)", recordId, s);
+      this.#audit(actor, "record.approved", r.project_id as string, recordId, { kind: r.kind, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null, sites: siteIds, blinded,
+        edited: json !== r.proposed_content, privateSourcesAcknowledged: personal.map((s) => s.versionId), note });
+      return { ok: true as const, status: "approved", scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null, sites: siteIds, blinded };
+    });
+  }
+  /**
+   * The one record query: project, then the reader's authorization IN SQL (record access scope against the reader's site assignments,
+   * blinding), then the filters (associated sites, contact-date range, methods, proposer or approver, words), newest contact first, with a
+   * cursor. Approved records are shared; proposed and rejected ones are listed only for their own proposer.
+   */
+  #queryRecords(actor: string, projectId: string, f: RecordFilter) {
+    const project = this.#project(projectId);
+    const member = project ? this.#member(projectId, actor) : null;
+    if (!project || !member || !projectAllows(member.role, "doc.read")) return null;
+    const where = ["r.project_id = ?"], args: SqlStorageValue[] = [projectId];
+    const status = f.status ?? "approved";
+    where.push("r.status = ?"); args.push(status);
+    if (status !== "approved") { where.push("r.proposed_by = ?"); args.push(actor); }
+    else {
+      if (!member.unblinded) where.push("r.blinded = 0");
+      if (project.restrict_by_site && SITE_LIMITED.includes(member.role)) {
+        where.push(`(r.scope = 'project' OR r.site_id IN (${member.sites.map(() => "?").join(",") || "NULL"}))`); args.push(...member.sites);
+      }
+    }
+    if (f.siteIds?.length) { where.push(`EXISTS (SELECT 1 FROM record_sites x WHERE x.record_id = r.id AND x.site_id IN (${f.siteIds.map(() => "?").join(",")}))`); args.push(...f.siteIds); }
+    if (f.from) { where.push("r.contact_date >= ?"); args.push(f.from); }
+    if (f.to) { where.push("r.contact_date <= ?"); args.push(f.to); }
+    if (f.methods?.length) { where.push(`r.method IN (${f.methods.map(() => "?").join(",")})`); args.push(...f.methods); }
+    if (f.by) { where.push("(r.proposed_by = ? OR r.decided_by = ?)"); args.push(f.by, f.by); }
+    for (const t of (f.query ?? "").toLowerCase().split(/\s+/).filter((x) => x.length > 1).slice(0, 8)) { where.push("instr(r.search_text, ?) > 0"); args.push(t); }
+    if (f.cursor) { where.push("(COALESCE(r.contact_date, ''), r.id) < (?, ?)"); args.push(f.cursor.date, f.cursor.id); }
+    const limit = Math.max(1, Math.min(f.limit ?? 50, 100));
+    const rows = this.#sql(`SELECT r.* FROM records r WHERE ${where.join(" AND ")} ORDER BY COALESCE(r.contact_date, '') DESC, r.id DESC LIMIT ?`, ...args, limit + 1);
+    const page = rows.slice(0, limit), last = page.at(-1);
+    return { rows: page, next: rows.length > limit && last ? { date: String(last.contact_date ?? ""), id: String(last.id) } : null };
+  }
+  /** The project's Communications list (project-wide or per site): one filtered, authorized page of records. */
+  async listRecords(actor: string, projectId: string, f: RecordFilter = {}) {
+    const q = this.#queryRecords(actor, projectId, f);
+    if (!q) return NOT_FOUND;
+    return { ok: true as const, records: q.rows.map((r) => this.#recordView(r, false, actor)), next: q.next };
+  }
+  /**
+   * Think's discovery of approved records in the user's project, from any conversation (owner decision 2026-12-11: approved Contact Logs are
+   * shared project knowledge). Under the conversation's own authorization; structured filters plus words; only approved records the user
+   * may read; at most 10 per call; audited.
+   */
+  async agentRecords(userId: string, conversationId: string, q: { query?: string; sites?: string[]; from?: string; to?: string; methods?: string[]; limit?: number }) {
+    const c = this.#one<{ project_id: string; user_id: string; status: string }>("SELECT project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
+    if (!c || c.user_id !== userId || c.status !== "open") return fail(404, "conversation is not open for this user");
+    const all = this.#sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ?", c.project_id);
+    const siteIds = (q.sites ?? []).flatMap((n) => { const x = n.toLowerCase().trim(); return all.filter((s) => s.site_number.toLowerCase() === x || s.institution_name.toLowerCase().includes(x)).map((s) => s.id); });
+    if (q.sites?.length && !siteIds.length) return { ok: true as const, records: [], total: 0, note: "No project site matches those names." };
+    const r = this.#queryRecords(userId, c.project_id, { query: q.query, siteIds, from: isoDate(q.from) ?? undefined, to: isoDate(q.to) ?? undefined, methods: q.methods, limit: Math.min(q.limit ?? 10, 10) });
+    if (!r) return NOT_FOUND;
+    const picked = r.rows.map((x) => this.#recordView(x, false, userId));
+    this.#audit(userId, "record.agent_read", c.project_id, conversationId, { records: picked.map((p) => p.id), query: q.query ?? null, sites: siteIds });
+    return { ok: true as const, records: picked, more: !!r.next };
+  }
+  /** One record's cited evidence, for the excerpt route: the reader must see the record AND open the cited version now. */
+  async recordEvidence(actor: string, recordId: string, reference: string) {
+    const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
+    if (!r) return NOT_FOUND;
+    const visible = r.status === "approved" ? this.#recordReadable(actor, r) : r.proposed_by === actor;
+    if (!visible) return NOT_FOUND;
+    const e = (JSON.parse(String(r.evidence)) as RecordEvidence[]).find((x) => x.reference === reference);
+    if (!e) return NOT_FOUND;
+    return { ok: true as const, evidence: e, projectId: r.project_id as string };
+  }
+  #recordReadable(actor: string, r: Row) {
+    const project = this.#project(r.project_id as string);
+    const member = project ? this.#member(project.id, actor) : null;
+    return !!project && scopeReadable(member, { restrictBySite: !!project.restrict_by_site }, actor, r.scope === "site" ? { kind: "site", siteId: String(r.site_id) } : { kind: "project" }, !!r.blinded);
+  }
+
   async record(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) { this.#audit(actor, action, projectId, target, detail); }
   async touchConversation(conversationId: string) { this.#sql("UPDATE conversations SET updated_at = ? WHERE id = ?", Date.now(), conversationId); }
 

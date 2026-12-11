@@ -12,6 +12,8 @@ import { assessRequiredContent } from "../studio/required-content";
 import { provenNotExecuted, type CaseRun } from "../studio/ledger-core";
 import { sha256Hex } from "../runtime/workspace";
 import { EVIDENCE_REFERENCE, textDigest } from "../agents/evidence-reference";
+import { readLines, sourceText } from "../runtime/text-lines";
+import type { RecordEvidence } from "./communication-record";
 import { environmentIndicator } from "../runtime/environment";
 import { indexVersion } from "./knowledge-search";
 import * as ws from "./workspace";
@@ -23,7 +25,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 type R = { ok: true } | { ok: false; status: number; error: string; reason?: string | null };
 const out = <T extends R>(r: T, status = 200) => r.ok ? json(r, status) : json({ error: r.error, ...("reason" in r && r.reason ? { reason: r.reason } : {}) }, r.status);
 const ID = { org: /^o-[0-9a-f-]{36}$/, project: /^p-[0-9a-f-]{36}$/, site: /^s-[0-9a-f-]{36}$/, user: /^u-[0-9a-f-]{36}$/, doc: /^d-[0-9a-f-]{36}$/,
-  version: /^v-[0-9a-f-]{36}$/, conversation: /^c-[0-9a-f-]{36}$/, invitation: /^i-[0-9a-f-]{36}$/, review: /^r-[0-9a-f-]{36}$/, proposal: /^think-[0-9a-f-]{36}(-p[23])?$/ };
+  version: /^v-[0-9a-f-]{36}$/, conversation: /^c-[0-9a-f-]{36}$/, invitation: /^i-[0-9a-f-]{36}$/, review: /^r-[0-9a-f-]{36}$/, record: /^rec-[0-9a-f-]{36}$/, proposal: /^think-[0-9a-f-]{36}(-p[23])?$/ };
 const MAX_UPLOAD = 50 * 1024 * 1024;
 const FILE_NAME = /^[^\\/\u0000-\u001f]{1,180}\.(docx|xlsx|pdf|md|txt|csv|pptx)$/i;
 const TYPES: Record<string, string> = {
@@ -169,6 +171,20 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return out(await org.createSite(userId, projectId, { institutionId: inst.id, institutionName: inst.name, siteNumber: String(x?.siteNumber ?? "") }), 201);
     }
     if (b === "documents" && p.length === 5 && m === "GET") return out(await org.listDocuments(userId, projectId));
+    // Slice 3 Communications: one filtered, authorized page of Operational Records (project-wide or per site). Filters are applied in the
+    // store's query: siteId (repeatable), from/to (contact date, YYYY-MM-DD), method (repeatable), by (proposer or approver), q, status
+    // (approved; proposed or rejected list only the caller's own), cursor (from the previous page's `next`), limit (at most 100).
+    if (b === "records" && p.length === 5 && m === "GET") {
+      const q = url.searchParams, date = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+      let cursor: { date: string; id: string } | undefined;
+      try { const c = q.get("cursor"); if (c) { const x = JSON.parse(atob(c)) as { date?: unknown; id?: unknown }; if (typeof x.date === "string" && typeof x.id === "string") cursor = { date: x.date, id: x.id }; } } catch { /* ignored */ }
+      const status = q.get("status");
+      const r = await org.listRecords(userId, projectId, { siteIds: q.getAll("siteId").filter((x) => ID.site.test(x)).slice(0, 100), from: date(q.get("from")), to: date(q.get("to")),
+        methods: q.getAll("method").filter((x) => /^[a-z_]{2,20}$/.test(x)).slice(0, 8), by: ID.user.test(q.get("by") ?? "") ? q.get("by")! : undefined,
+        query: (q.get("q") ?? "").slice(0, 200), status: status === "proposed" || status === "rejected" ? status : "approved", cursor, limit: Number(q.get("limit")) || 50 });
+      if (!r.ok || !("records" in r)) return out(r as never);
+      return json({ records: r.records, next: r.next ? btoa(JSON.stringify(r.next)) : null });
+    }
     if (b === "documents" && p.length === 5 && m === "PUT") return upload(req, env, url, org, orgId, userId, projectId);
     if (b === "conversations" && p.length === 5 && m === "GET") return out(await org.listConversations(userId, projectId));
     if (b === "conversations" && p.length === 5 && m === "POST") {
@@ -299,6 +315,18 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
   }
   if (section === "documents" && ID.doc.test(a ?? "") && b === "share" && p.length === 5 && m === "POST") return out(await org.shareDraft(userId, a!));
   if (section === "conversations" && ID.conversation.test(a ?? "")) return conversation(req, env, url, org, orgId, userId, a!, b, c2, p.length);
+  // The owner's decision on a proposed record (approve, possibly edited and scoped, or reject); the cited text behind a record.
+  if (section === "records" && ID.record.test(a ?? "")) {
+    if (b === "decision" && p.length === 5 && m === "POST") {
+      const x = await body<{ action?: string; content?: unknown; scope?: string; siteId?: string; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean }>();
+      if (x?.action !== "approve" && x?.action !== "reject") return json({ error: "action must be approve or reject" }, 400);
+      const r = await org.decideRecord(userId, a!, { action: x.action, ...(x.content !== undefined ? { content: x.content } : {}),
+        ...(x.scope === "project" || x.scope === "site" ? { scope: x.scope } : {}), siteId: typeof x.siteId === "string" ? x.siteId : null,
+        blinded: x.blinded === true, note: typeof x.note === "string" ? x.note : undefined, acknowledgePrivateSources: x.acknowledgePrivateSources === true });
+      return r.ok ? json(r) : json(r, r.status);
+    }
+    if (b === "evidence" && p.length === 6 && m === "GET") return recordExcerpt(env, org, userId, a!, c2 ?? "");
+  }
   return json({ error: "not found" }, 404);
 }
 
@@ -484,6 +512,7 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
     }
   }
   if (m === "GET" && sub === "evidence" && length === 6) return deliver(await evidenceExcerpt(env, org, orgId, userId, conversationId, caseId, subId ?? ""));
+  if (m === "GET" && sub === "records" && length === 5) return deliver(out(await org.conversationRecords(userId, conversationId)));
   // Sources panel: the CRA connects a project or Company Knowledge version; an uploaded document enters the Document Workspace.
   if (m === "POST" && (sub === "sources" || sub === "documents") && length === 5) {
     const x = (await req.json().catch(() => null)) as { versionId?: unknown } | null;
@@ -587,6 +616,16 @@ async function evidenceExcerpt(env: Env, org: DurableObjectStub<import("./organi
   const version = await org.readVersion(userId, record.versionId, "view");
   if (!version.ok) return json({ ...base, error: "you cannot open this document version", reason: "inaccessible" }, version.status === 404 ? 404 : 403);
   if (version.sha256 !== record.sha256) return json({ ...base, error: "the registered version does not match the citation", reason: "mismatch" }, 409);
+  if (record.selection.lines) {
+    // A line citation of a registered text source: re-read here from the same verified bytes (no container; TEXT_READER_ID).
+    const text = await verifiedText(env, version);
+    const reading = text === null ? null : readLines(text, String(record.selection.lines));
+    if (!reading || "error" in reading) return json({ ...base, error: "the excerpt could not be read from the original now", reason: "reader_unavailable" }, 503);
+    const issued = await org.issue(userId, record.versionId, "view", record.sha256, "excerpt");
+    if (!issued.ok) return out(issued);
+    return json({ ...base, name: version.name, sha256: record.sha256, excerpt: reading.text, excerptTruncated: false, extractionLimitations: reading.limitations,
+      matchesCitation: reading.location === record.location && await textDigest(reading.text) === record.textSha256, reader: record.reader });
+  }
   const started = Date.now();
   let reading;
   try {
@@ -602,6 +641,33 @@ async function evidenceExcerpt(env: Env, org: DurableObjectStub<import("./organi
   return json({ ...base, name: version.name, sha256: record.sha256, excerpt: reading.text.slice(0, EXCERPT_CHARS), excerptTruncated: reading.text.length > EXCERPT_CHARS,
     extractionLimitations: reading.limitations, matchesCitation, reader: record.reader, readMs: Date.now() - started,
     timing: { initializationMs: reading.initializationMs, stagingMs: reading.stagingMs, processingMs: reading.processingMs } });
+}
+
+async function verifiedText(env: Env, v: { key: string; size: number; sha256: string }) {
+  const bytes = await verifiedBytes(env, v);
+  return bytes ? sourceText(bytes) : null;
+}
+/**
+ * The cited passage behind one evidence reference of an Operational Record, for a reader who may see the record AND open the cited version
+ * now (site, blinding, personal task uploads). Line citations are re-read here; other citations return their location and a pointer to
+ * the version (their excerpts are read in the citing conversation).
+ */
+async function recordExcerpt(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, userId: string, recordId: string, reference: string) {
+  if (!EVIDENCE_REFERENCE.test(reference)) return json({ error: "not found" }, 404);
+  const r = await org.recordEvidence(userId, recordId, reference);
+  if (!r.ok || !("evidence" in r)) return json({ error: "not found" }, 404);
+  const e = r.evidence as unknown as RecordEvidence;
+  const base = { reference, documentName: e.documentName, versionId: e.versionId, location: e.location, reader: e.reader };
+  const version = await org.readVersion(userId, e.versionId, "view");
+  if (!version.ok) return json({ ...base, error: "you cannot open this source", reason: "inaccessible" }, version.status === 404 ? 404 : 403);
+  if (version.sha256 !== e.sha256) return json({ ...base, error: "the registered version does not match the citation", reason: "mismatch" }, 409);
+  if (!e.selection.lines) return json({ ...base, excerpt: null, note: "Open the cited version at this location." });
+  const text = await verifiedText(env, version);
+  const reading = text === null ? null : readLines(text, String(e.selection.lines));
+  if (!reading || "error" in reading) return json({ ...base, error: "the excerpt could not be read now", reason: "reader_unavailable" }, 503);
+  const issued = await org.issue(userId, e.versionId, "view", e.sha256, "excerpt");
+  if (!issued.ok) return out(issued);
+  return json({ ...base, name: version.name, excerpt: reading.text, limitations: reading.limitations, matchesCitation: reading.location === e.location && await textDigest(reading.text) === e.textSha256 });
 }
 
 /** The text of a Writer's blocking-conflicts report (owner-facing; digest-checked, bounded), or null when it cannot be read. */

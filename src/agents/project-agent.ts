@@ -4,7 +4,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, largeDocumentsEnabled, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, largeDocumentsEnabled, recordsEnabled, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -22,6 +22,7 @@ import { checkStagedSet, mergeProposalFiles, REQUEST_NAME, resolveProductionBind
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
 import { openTextLimit, stageWorkspaceSource, stageWorkspaceSourcesChecked, workspaceCatalog, workspaceSnapshot, writeSourceCatalog, type WorkspaceSnapshot } from "../studio/think-sources";
 import { thinkModel } from "./think-model";
+import { RECORD_CONTEXT, recordTools } from "./record-tools";
 import { ProcedureSpecialist, SPECIALIST_TABLE, consultProcedureTool, grantRefusal, specialistResult, type GrantDocument, type GrantRow, type SpecialistInput, type SpecialistRead } from "./procedure-specialist";
 import { citable, evidenceRecord, migrateEvidenceColumns, recordEvidence, replyCitations, textDigest, type EvidenceSelection } from "./evidence-reference";
 import { HISTORY_INPUT_SHARE, NATIVE_CONTEXT_TABLES, messageText, productContextBlocks, productContextTools, productHistory, readWorkingMemory, recordWorkingMemory, searchConversation, type Admitted, type PendingCompaction } from "./native-context";
@@ -243,7 +244,7 @@ export class ProjectAgent extends Think<Env> {
         timeout: { totalMs: this.#checkDocumentTurn(row) },
         providerOptions: { openai: { reasoningEffort: TIMELINE_PROFILE.reasoningEffort, reasoningSummary: null, store: false, include: ["reasoning.encrypted_content"] } },
         sendReasoning: false,
-        activeTools: interactive ? workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row), this.#product(row) && largeDocumentsEnabled(this.env)) : [...TIMELINE_TOOLS],
+        activeTools: interactive ? workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row), this.#product(row) && largeDocumentsEnabled(this.env), this.#product(row) && recordsEnabled(this.env)) : [...TIMELINE_TOOLS],
         instructions: ctx.system.replace(INSTRUCTIONS, drafting ? SKILL_DRAFT_INSTRUCTIONS : interactive ? this.#product(row) ? PRODUCT_INSTRUCTIONS : WORKSPACE_INSTRUCTIONS : TIMELINE_INSTRUCTIONS).replace(/^- You can inspect and edit the agent workspace using the available file tools\.\n?/m, "") + (tools.context ?? ""),
         tools: { ...native, ...tools.publish }
       };
@@ -569,6 +570,15 @@ export class ProjectAgent extends Think<Env> {
         context = (context ?? "") + "\nFor high-fidelity Word work, base clinical claims only on original evidence or registered readings you actually inspected and cite exact locations. Label uninspected inputs explicitly and direct the Writer to flag discrepancies for the owner. The specialist opens only the files listed in the proposal. Templates may be delegated for specialist inspection, and evidence-dependent content needs the relevant originals listed too. Keep layout findings separate from clinical conclusions.";
       }
       if (product && config.sources.onDemand) Object.assign(publish, this.#discoveryTools(row, product.tenant, config, sources));
+      // Slice 3 (company TEST): line citations of text sources and the Contact Log records (record-tools.ts).
+      if (product && config.sources.onDemand && recordsEnabled(this.env)) {
+        Object.assign(publish, recordTools({ env: this.env, sql: this.#sql(), runId: row.run_id, tenant: product.tenant, files: config.sources.files,
+          aliases: sources.map((s) => s.alias), maxReads: workspaceProfile(this.env).maxOriginalReads, digest: (text) => this.evidenceDigest(text),
+          admitted: (signal) => !signal?.aborted && this.#bound().run_id === row.run_id && !this.#calls(row.run_id).some((call) => call.state !== "usage"),
+          onCited: (reference, c) => { const source = sources.find((s) => s.name === c.source.name && s.sha256 === c.source.sha256);
+            if (source) excerpts.set(reference, { source, location: c.location, text: c.text, limitations: c.limitations }); } }));
+        context = (context ?? "") + RECORD_CONTEXT;
+      }
       if (this.#originals(row)) publish.readDocument = tool({
         description: "Read one authorized original by document ID from sources.txt. Use known selectors directly, or omit them for an outline when needed. PDF: page and optional table number. DOCX: paragraph block or body table number. The DOCX outline contains abbreviated paragraph previews. XLSX: sheet and optional A1 range of at most 48 cells. Use returned locations and evidence references. Several selections requested together are read one at a time; only executed selections count toward the turn's read limit. OCR and recalculation are unavailable.",
         inputSchema: ReadDocumentInput,
@@ -1394,7 +1404,7 @@ export class ProjectAgent extends Think<Env> {
     if (typeof real.fetch !== "function") throw new Error("inference refused: the AI binding has no fetch");
     const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "", billing: thinkBilling(this.env as ThinkGateEnv) ?? undefined,
       timeline: taskOf(row) === "timeline", workspace: taskOf(row) === "workspace", originals: this.#originals(row),
-      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row), product: this.#product(row), specialist: this.#specialist(row), largeDocuments: this.#product(row) && largeDocumentsEnabled(this.env), child: !!child,
+      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row), product: this.#product(row), specialist: this.#specialist(row), largeDocuments: this.#product(row) && largeDocumentsEnabled(this.env), records: this.#product(row) && recordsEnabled(this.env), child: !!child,
       workspaceProfile: taskOf(row) === "workspace" ? workspaceProfile(this.env) : undefined });
     if (!chk.ok) throw new Error(`inference refused: ${chk.reason}`);
     const setCall = this.#dispatch(row, row.model, chk.body, chk.shape as unknown as Record<string, unknown>);
@@ -1596,7 +1606,7 @@ export class ProjectAgent extends Think<Env> {
         if (snapshot.onDemand && largeDocumentsEnabled(this.env)) snapshot = { ...snapshot, largeText: true };
         const sources = designated.length ? { ...snapshot, designated } : snapshot;
         // ADR-70: a product turn books the discovery tools with its on-demand catalog.
-        const activeTools = snapshot.onDemand ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction, true, specialistEnabled(this.env), largeDocumentsEnabled(this.env)) : config.activeTools;
+        const activeTools = snapshot.onDemand ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction, true, specialistEnabled(this.env), largeDocumentsEnabled(this.env), recordsEnabled(this.env)) : config.activeTools;
         s.exec("UPDATE think_req SET config = ? WHERE run_id = ?", JSON.stringify({ ...config, ...(productCase ? PRODUCT_REQUEST_LIMITS : {}), activeTools, sources }), runId);
       }
       if (this.#row("run_id = ?", runId)?.settle_kind) return { accepted: false as const, reason: "the request expired before submission" };
@@ -1624,7 +1634,7 @@ export class ProjectAgent extends Think<Env> {
     const row = this.#activeFor(ctx.requestId ?? this.activeTurn?.requestId);
     if (!row || taskOf(row) !== "workspace") return;
     const drafting = (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true;
-    const allowed = workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row), this.#product(row) && largeDocumentsEnabled(this.env));
+    const allowed = workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row), this.#product(row) && largeDocumentsEnabled(this.env), this.#product(row) && recordsEnabled(this.env));
     if (!allowed.includes(ctx.toolName)) return;
     const fields = ctx.input as { name?: unknown; path?: unknown; source?: unknown; versionId?: unknown } | undefined;
     const relativePath = (path: unknown) => typeof path === "string" ? canonicalSourcePath(timelineRoot(row.run_id), path) ?? "" : "";

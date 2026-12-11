@@ -1,6 +1,7 @@
 // The Conversation Workspace (Stage B D2): global navigation, a collapsible list of the project's conversations, the conversation itself
 // (primary), and a collapsible context panel. Conversations are project-scoped: inside a project the project is inherited; from the global
 // entries the user chooses one. Starting means describing the task; documents are optional.
+import { ConversationRecords } from "@/features/records/records";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, useNavigate, useParams } from "react-router";
 import { List, Lock, MoreHorizontal, PanelRight, PanelRightClose, Plus } from "lucide-react";
@@ -185,6 +186,7 @@ function ConversationPage({ id }: { id: string }) {
           <div className="mx-auto w-full max-w-(--content-max-width) px-6 py-6">
             {v.turns.length || v.proposals.length ? <Thread v={v} />
               : <EmptyState title="아직 요청이 없습니다.">아래에 하려는 일을 적어 주세요. Mira가 필요한 자료를 찾아 엽니다.</EmptyState>}
+            <ConversationRecords conversationId={id} projectId={projectId} pending={pending} />
           </div>
         </div>
         <div className="shrink-0 border-t bg-background">

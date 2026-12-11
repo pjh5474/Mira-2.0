@@ -881,6 +881,94 @@ await test("reader: refused before any container start for non-sources, revoked 
     assert.equal(out.executed, false); assert.equal(starts.length, 0); }
 });
 
+
+await test("text citations: a quote resolves to the line range of the registered text, ambiguity and absence are refused", async () => {
+  const { locateQuote, readLines, sourceText } = await import("../src/runtime/text-lines.ts");
+  const text = sourceText(new TextEncoder().encode("Call with site 01 CRC, 2026-12-09.\r\nCRC reported the ICF v3 re-consent is pending for 2 subjects.\r\nAgreed: CRC sends the log by 2026-12-16.\r\nCRC reported nothing else."));
+  assert.deepEqual(locateQuote(text, "re-consent is pending for 2 subjects"), { lines: "2" });
+  assert.deepEqual(locateQuote(text, "pending for 2 subjects. Agreed:  CRC sends the log"), { lines: "2-3" }, "whitespace-insensitive across lines");
+  assert.deepEqual(locateQuote(text, "CRC reported"), { error: "ambiguous" });
+  assert.deepEqual(locateQuote(text, "the monitor approved it"), { error: "not_found" });
+  assert.deepEqual(readLines(text, "3"), { location: "line 3", text: "Agreed: CRC sends the log by 2026-12-16.", limitations: readLines(text, "3").limitations });
+  assert.ok("error" in readLines(text, "9"));
+});
+
+await test("Contact Log: proposals are private; approval shares one record at its sources' scope; sites are associations, not access; filters and pages run in the store", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const note = new TextEncoder().encode("Phone call 2026-12-09 with site 01 CRC (Kim).\nCRC reported that ICF v3 re-consent is pending for 2 subjects.\nAgreed: CRC sends the re-consent log by 2026-12-16.\nAlso discussed site 02 drug shipment.");
+  const reg = (await upload(U.craA, "call-note-01.txt", note, { scope: "site", siteId: sA })).data;
+  const mk = async (as) => (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as, body: { title: "Contact log", versionIds: as === U.craA ? [reg.versionId] : [] } })).data.conversationId;
+  const cA = await mk(U.craA), cA2 = await mk(U.craA2), cB = await mk(U.craB);
+  const line = async (n) => { const t = new TextDecoder().decode(note).split("\n")[n - 1]; return { reference: `ev-000${n}`, versionId: reg.versionId, sha256: reg.sha256, documentName: "call-note-01.txt",
+    location: `line ${n}`, selection: { source: "source-01.txt", lines: String(n) }, textSha256: sha(t), reader: "mira-text-lines-v1" }; };
+  const content = { method: "phone", contactDate: "2026-12-09", recordedDate: null, subject: "ICF v3 re-consent status", sites: ["site 01", "site 02"],
+    participants: [{ name: "Kim", role: "CRC", organization: "Site 01" }],
+    items: [{ type: "reported", text: "Re-consent to ICF v3 is pending for 2 subjects.", evidence: ["ev-0002"], reportedBy: "CRC Kim" },
+      { type: "action", text: "Send the re-consent log.", evidence: ["ev-0003"], owner: "CRC Kim", due: "2026-12-16" },
+      { type: "interpretation", text: "Consent follow-up is the main open item.", evidence: [] }] };
+  // Validation: a reference without its evidence record, a source not connected to the conversation, and an unverified "verified" item.
+  assert.equal((await store.proposeRecord(id.craA, cA, { kind: "contact_log", content, evidence: [await line(2)], runId: "think-x" })).status, 400);
+  assert.equal((await store.proposeRecord(id.craA2, cA2, { kind: "contact_log", content, evidence: [await line(2), await line(3)], runId: "think-x" })).status, 400, "not a source of that conversation");
+  assert.equal((await store.proposeRecord(id.craA, cA, { kind: "contact_log", content: { ...content, items: [{ type: "verified", text: "x", evidence: ["ev-0002"] }] }, evidence: [await line(2)], runId: "think-x" })).status, 400);
+  const p = await store.proposeRecord(id.craA, cA, { kind: "contact_log", content, evidence: [await line(2), await line(3)], runId: "think-x" });
+  assert.ok(p.ok, JSON.stringify(p)); assert.equal(p.sources[0].visibility, "site");
+  // Private until approved: only the owner sees the proposal; nobody's project list has it.
+  const mine = await call("GET", app(`orgs/${orgA}/conversations/${cA}/records`), { as: U.craA });
+  assert.equal(mine.data.records[0].status, "proposed"); assert.deepEqual(mine.data.records[0].suggestedScope, { scope: "site", siteId: sA });
+  assert.deepEqual(mine.data.records[0].suggestedSites.sort(), [sA, sB].sort(), "site names in the note suggest associations");
+  assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${cA}/records`), { as: U.craA2 })).status, 404);
+  assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/records`), { as: U.pm })).data.records.length, 0);
+  // Only the owner decides; the scope cannot be wider than the site-restricted source.
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${p.recordId}/decision`), { as: U.craA2, body: { action: "approve" } })).status, 404);
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${p.recordId}/decision`), { as: U.craA, body: { action: "approve", scope: "project" } })).status, 400);
+  const ok = await call("POST", app(`orgs/${orgA}/records/${p.recordId}/decision`), { as: U.craA, body: { action: "approve", siteIds: [sA, sB] } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data)); assert.equal(ok.data.scope, "site"); assert.equal(ok.data.siteId, sA);
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${p.recordId}/decision`), { as: U.craA, body: { action: "reject" } })).status, 409);
+  // Access follows the access scope (site 01), not the association: craB (site 02 only) does not see it even when filtering by site 02.
+  const seen = async (as, qs = "") => (await call("GET", app(`orgs/${orgA}/projects/${P1}/records${qs}`), { as })).data.records?.map((r) => r.id) ?? [];
+  assert.deepEqual(await seen(U.craA2), [p.recordId]); assert.deepEqual(await seen(U.pm), [p.recordId]);
+  assert.deepEqual(await seen(U.craB), []); assert.deepEqual(await seen(U.craB, `?siteId=${sB}`), []); assert.deepEqual(await seen(U.viewer), []);
+  // One record, associated with two sites: found under either site filter by a reader who may see it.
+  assert.deepEqual(await seen(U.pm, `?siteId=${sB}`), [p.recordId]);
+  assert.deepEqual(await seen(U.pm, "?from=2026-12-10"), []); assert.deepEqual(await seen(U.pm, "?from=2026-12-01&to=2026-12-09&method=phone"), [p.recordId]);
+  assert.deepEqual(await seen(U.pm, "?method=email"), []); assert.deepEqual(await seen(U.pm, "?q=re-consent"), [p.recordId]); assert.deepEqual(await seen(U.pm, "?q=shipment%20nothing"), []);
+  // Think in another member's conversation finds it (structured filters), audited; another site's CRA does not.
+  const found = await store.agentRecords(id.craA2, cA2, { sites: ["01"], query: "consent" });
+  assert.deepEqual(found.records.map((r) => r.id), [p.recordId]); assert.equal(found.records[0].content.items[1].due, "2026-12-16");
+  assert.equal((await store.agentRecords(id.craB, cB, {})).records.length, 0);
+  // The cited line is re-read for a reader who may see the record and open the source; not for others.
+  const ex = await call("GET", app(`orgs/${orgA}/records/${p.recordId}/evidence/ev-0003`), { as: U.craA2 });
+  assert.equal(ex.status, 200); assert.equal(ex.data.excerpt, "Agreed: CRC sends the re-consent log by 2026-12-16."); assert.equal(ex.data.matchesCitation, true);
+  assert.equal((await call("GET", app(`orgs/${orgA}/records/${p.recordId}/evidence/ev-0003`), { as: U.craB })).status, 404);
+  // A private task upload is never promoted silently: approval needs the acknowledgement and an explicit scope; others see the record, not the source.
+  const tb = new TextEncoder().encode("Email 2026-12-10 from site 01 PI: the next visit moves to 2026-12-18.");
+  const up = await call("PUT", app(`orgs/${orgA}/conversations/${cA}/uploads?${new URLSearchParams({ name: "pi-email.txt", kind: "source" })}`), { as: U.craA, raw: tb });
+  assert.equal(up.status, 201);
+  const ev = { reference: "ev-0004", versionId: up.data.versionId, sha256: up.data.sha256, documentName: "pi-email.txt", location: "line 1", selection: { source: "source-02.txt", lines: "1" },
+    textSha256: sha(new TextDecoder().decode(tb)), reader: "mira-text-lines-v1" };
+  const p2 = await store.proposeRecord(id.craA, cA, { kind: "contact_log", runId: "think-y", evidence: [ev], content: { method: "email", contactDate: "2026-12-10", subject: "Visit date change", sites: ["site 01"],
+    participants: [{ name: "PI" }], items: [{ type: "decision", text: "The next monitoring visit moves to 2026-12-18.", evidence: ["ev-0004"], occurredDate: null }] } });
+  assert.ok(p2.ok); assert.equal(p2.sources[0].visibility, "personal");
+  const d1 = await call("POST", app(`orgs/${orgA}/records/${p2.recordId}/decision`), { as: U.craA, body: { action: "approve" } });
+  assert.equal(d1.status, 409); assert.equal(d1.data.error, "private sources");
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${p2.recordId}/decision`), { as: U.craA, body: { action: "approve", acknowledgePrivateSources: true } })).status, 400, "the scope must be chosen");
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${p2.recordId}/decision`), { as: U.craA, body: { action: "approve", acknowledgePrivateSources: true, scope: "site", siteId: sA } })).status, 200);
+  assert.ok((await seen(U.craA2)).includes(p2.recordId));
+  assert.equal((await call("GET", app(`orgs/${orgA}/records/${p2.recordId}/evidence/ev-0004`), { as: U.craA2 })).status, 404, "the task upload stays unreadable to others (existence not revealed)");
+  // Paging: a page of one returns a cursor that yields the other record, newest contact first.
+  const pg1 = await call("GET", app(`orgs/${orgA}/projects/${P1}/records?limit=1`), { as: U.pm });
+  assert.deepEqual(pg1.data.records.map((r) => r.id), [p2.recordId]); assert.ok(pg1.data.next);
+  const pg2 = await call("GET", app(`orgs/${orgA}/projects/${P1}/records?limit=1&cursor=${encodeURIComponent(pg1.data.next)}`), { as: U.pm });
+  assert.deepEqual(pg2.data.records.map((r) => r.id), [p.recordId]); assert.equal(pg2.data.next, null);
+  // Reject; the rejected proposal is listed only for its proposer.
+  const p3 = await store.proposeRecord(id.craA, cA, { kind: "contact_log", content, evidence: [await line(2), await line(3)], runId: "think-z" });
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${p3.recordId}/decision`), { as: U.craA, body: { action: "reject", note: "duplicate" } })).status, 200);
+  assert.deepEqual(await seen(U.craA, "?status=rejected"), [p3.recordId]); assert.deepEqual(await seen(U.pm, "?status=rejected"), []);
+  const audit = (await call("GET", app(`orgs/${orgA}/projects/${P1}/audit`), { as: U.pm })).data;
+  const actions = (audit.events ?? audit.audit ?? []).map((e) => e.action);
+  for (const a of ["record.proposed", "record.approved", "record.rejected", "record.agent_read"]) assert.ok(actions.includes(a), a);
+});
+
 await test("revocation: removing a site assignment locks the conversation for good and hides derived drafts", async () => {
   assert.equal((await call("POST", app(`orgs/${orgA}/sites/${sA}/assignments`), { as: U.pm, body: { userId: id.craA, on: false } })).status, 200);
   const v = await call("GET", app(`orgs/${orgA}/conversations/${conv}`), { as: U.craA });
@@ -1151,10 +1239,10 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
     ["conversation_sources", "origin"], ["conversation_sources", "added_at"], ["versions", "parent_version_id"], ["documents", "final_version_id"],
     ["conversation_sources", "excluded"], ["conversation_sources", "required"], ["conversation_sources", "task_role"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
-  raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs");
+  raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 9);
+  assert.equal(await reopened.storedSchema(), 10);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -1213,7 +1301,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 9);
+  assert.equal(inv.data.persistedSchema.organizationStore, 10);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -1850,12 +1938,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 9 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 10 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(9)), []);
+  assert.deepEqual(targetCompatibility(here, inv(10)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(10)).some((i) => /schema 10/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(11)).some((i) => /schema 11/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");

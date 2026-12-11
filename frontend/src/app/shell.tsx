@@ -6,8 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import {
   BookOpen, Building2, Check, ChevronRight, FolderTree, X, ClipboardCheck, FileText, FolderKanban, Home, Info, Menu, MessageSquare, MessagesSquare,
-  PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Settings, Users, Wallet
-} from "lucide-react";
+  PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Settings, Users, Wallet, Phone } from "lucide-react";
 import { ROLE } from "@/lib/presentation";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/app/org";
@@ -103,6 +102,7 @@ function ProjectGroup({ project, active }: { project: NavProject; active: boolea
         {canAssist ? <Item to={`${base}/conversations`} icon={MessageSquare} label="대화" collapsed={false} /> : null}
         <Item to={`${base}/documents`} end icon={FileText} label="문서" collapsed={false} />
         <Item to={`${base}/reviews`} end icon={ClipboardCheck} label="검토" collapsed={false} />
+        <Item to={`${base}/communications`} end icon={Phone} label="커뮤니케이션" collapsed={false} />
         <Item to={`${base}/team`} end icon={Users} label="팀·기관" collapsed={false} />
       </CollapsibleContent>
     </Collapsible>

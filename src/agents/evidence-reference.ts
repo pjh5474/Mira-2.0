@@ -24,7 +24,8 @@ export function migrateEvidenceColumns(sql: Sql) {
 }
 
 export type EvidenceOrigin = "turn" | "specialist";
-export type EvidenceSelection = { source: string; page?: number; block?: number; table?: number; range?: string };
+/** `lines` (1-based "N" or "N-M"): a line range of a registered text source (notes, emails, transcripts), read by TEXT_READER_ID. */
+export type EvidenceSelection = { source: string; page?: number; block?: number; table?: number; range?: string; lines?: string };
 type Reading = { location: string; text: string; limitations: string };
 
 async function digest(text: string) {
@@ -34,7 +35,7 @@ export const textDigest = digest;
 
 /** A selection is citable when it selected a part (not an outline) and returned text. */
 export function citable(selection: EvidenceSelection, reading: Reading) {
-  return !!(selection.page || selection.block || selection.table || selection.range) && !!reading.text.trim() && reading.text !== "No text layer content on this page.";
+  return !!(selection.page || selection.block || selection.table || selection.range || selection.lines) && !!reading.text.trim() && reading.text !== "No text layer content on this page.";
 }
 
 /**
@@ -47,14 +48,14 @@ export function citable(selection: EvidenceSelection, reading: Reading) {
  * interrupted earlier read can never take an identifier that a later reply already published as unavailable.
  */
 export async function recordEvidence(sql: Sql, a: { runId: string; ordinal: number; origin: EvidenceOrigin;
-  source: { name: string; sha256: string; versionId?: string }; selection: EvidenceSelection; reading: Reading; admitted: () => boolean; digest?: (text: string) => Promise<string> }): Promise<string | null> {
+  source: { name: string; sha256: string; versionId?: string }; selection: EvidenceSelection; reading: Reading; admitted: () => boolean; digest?: (text: string) => Promise<string>; reader?: string }): Promise<string | null> {
   const textSha256 = await (a.digest ?? digest)(a.reading.text);
   if (!a.admitted()) return null;
   const last = sql.exec<{ n: number | null }>("SELECT MAX(CAST(substr(reference, 4) AS INTEGER)) n FROM think_reader WHERE reference IS NOT NULL").one().n ?? 0;
   const reference = `ev-${String(last + 1).padStart(4, "0")}`;
   sql.exec(`UPDATE think_reader SET reference=?, origin=?, document_name=?, version_id=?, sha256=?, selection=?, location=?, limitations=?, text_sha256=?,
     text_chars=?, reader=? WHERE run_id=? AND ordinal=? AND reference IS NULL AND failure IS NULL`, reference, a.origin, a.source.name, a.source.versionId ?? null,
-    a.source.sha256, JSON.stringify(a.selection), a.reading.location, a.reading.limitations || null, textSha256, a.reading.text.length, READER_ID, a.runId, a.ordinal);
+    a.source.sha256, JSON.stringify(a.selection), a.reading.location, a.reading.limitations || null, textSha256, a.reading.text.length, a.reader ?? READER_ID, a.runId, a.ordinal);
   const stored = sql.exec<{ reference: string | null }>("SELECT reference FROM think_reader WHERE run_id=? AND ordinal=?", a.runId, a.ordinal).toArray()[0];
   if (stored?.reference !== reference) throw new Error("the evidence reference could not be recorded");
   return reference;

@@ -31,11 +31,13 @@ export const orgAllows = (role: OrgRole | null | undefined, action: OrgAction) =
  * the exact version or requests changes. Approval is not release, issuance or transmission.
  */
 export type ProjectAction = "doc.read" | "doc.register" | "assistant.use" | "execution.approve" | "draft.review" | "draft.export" | "draft.share" |
-  "draft.approve" | "project.members" | "site.manage" | "site.assign" | "audit.read" | "usage.read";
+  "draft.approve" | "project.members" | "site.manage" | "site.assign" | "audit.read" | "usage.read" |
+  /** Slice 3: approving a proposed Operational Record (Contact Log) into shared project knowledge, by the conversation's owner. */
+  "record.approve";
 const PROJECT_TABLE: Record<ProjectRole, readonly ProjectAction[]> = {
-  pm: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"],
-  lead_cra: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "site.assign"],
-  cra: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share"],
+  pm: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "project.members", "site.manage", "site.assign", "audit.read", "usage.read", "record.approve"],
+  lead_cra: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "site.assign", "record.approve"],
+  cra: ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "record.approve"],
   reviewer: ["doc.read", "assistant.use", "draft.review", "draft.approve", "audit.read"],
   contributor: ["doc.read", "doc.register", "assistant.use"],
   viewer: ["doc.read"] // read-only; no Think usage and no execution unless the table is changed explicitly

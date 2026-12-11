@@ -149,9 +149,9 @@ function validInput(item: unknown, tools: readonly string[]): boolean {
  * The outbound request must be EXACTLY the declared Luna profile; anything else is refused before it can reach the provider. Checked on what is actually
  * about to be sent (URL, method, headers and body as the SDK built them), not on configuration values.
  */
-export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; billing?: "byok" | "unified"; timeline?: boolean; workspace?: boolean; originals?: boolean; skillDraft?: boolean; documentProduction?: boolean; product?: boolean; specialist?: boolean; largeDocuments?: boolean; child?: boolean; workspaceProfile?: WorkspaceProfile }): RequestCheck {
+export function checkResponsesRequest(model: string, url: string, init: { method?: string; headers?: unknown; body?: unknown } | undefined, cfg: { gatewayId: string; byokAlias: string; billing?: "byok" | "unified"; timeline?: boolean; workspace?: boolean; originals?: boolean; skillDraft?: boolean; documentProduction?: boolean; product?: boolean; specialist?: boolean; largeDocuments?: boolean; records?: boolean; child?: boolean; workspaceProfile?: WorkspaceProfile }): RequestCheck {
   // `child` (ADR-84): a request of the joined procedural specialist, which may name only its own read tool.
-  const allowedTools: readonly string[] = cfg.child ? SPECIALIST_CHILD_TOOLS : cfg.workspace ? workspaceTools(!!cfg.originals, cfg.skillDraft, cfg.documentProduction, cfg.product, cfg.specialist, cfg.largeDocuments) : cfg.timeline ? TIMELINE_TOOLS : ACTIVE_TOOLS;
+  const allowedTools: readonly string[] = cfg.child ? SPECIALIST_CHILD_TOOLS : cfg.workspace ? workspaceTools(!!cfg.originals, cfg.skillDraft, cfg.documentProduction, cfg.product, cfg.specialist, cfg.largeDocuments, cfg.records) : cfg.timeline ? TIMELINE_TOOLS : ACTIVE_TOOLS;
   const profile = cfg.workspace ? cfg.workspaceProfile ?? WORKSPACE_PROFILE : cfg.timeline ? TIMELINE_PROFILE : THINK_PROFILE;
   const vendor = thinkVendorModel(model);
   if (!vendor) return { ok: false, reason: "this model has no Responses route" };
