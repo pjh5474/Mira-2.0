@@ -588,7 +588,7 @@ if (VARIANT === "fixed") {
       parentRunId: st.opts.parentRunId, role: entry.role,
       lineage: { mode: ri.mode, schema: ri.schema, judgeRunId: ri.judgeRunId, findingsSha256: ri.findingsSha256, base: ri.base.map((b) => [b.name, b.sha256, b.key, b.origin]), approved: ri.approved },
       noWriterInstructions: !/original task instructions/i.test(st.req.instructions) && /not produced by Mira/.test(entry.instructions), scopeCarried: st.req.instructions.includes("check dates"),
-      caseFileUntouched: v.files.find((f) => f.name === "a.docx").sha256 === "0", writesOnlySelection: (env.__puts ?? []).every((k) => /\/work\/[^/]+\/selected-findings\.json$/.test(k)) };
+      caseFileUntouched: v.files.find((f) => f.name === "a.docx").sha256 === "0", writesOnlySelection: (env.__puts ?? []).every((k) => /\/work\/requests\/[0-9a-f-]{36}\/selected-findings\.json$/.test(k)) };
   });
 
   await scenario("S2 decisions: partial-location approval, accept without modify, reject, defer and undecided are recorded as such; acceptance authorizes no change",

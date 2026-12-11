@@ -11,6 +11,9 @@
   - ALD-310 report v1→v3: all fixes kept, with the footer now "Page N of 4".
   Review, revision, version history, previews and comparison were verified live on `5f6ba476` (Workspace code unchanged since). Container peaks were 0.77–1.09 GiB on the 3 GiB instances.
 - **Committed on `develop`:** `c19c3c9` containers, `09aabc1` Document Workspace and source controls, `605c511` large-document reading, plus this documentation and run-record commit. Each code commit's tree was typechecked; the Workspace tree also passed `test:product` 75/75.
+- **Release verification of the `develop` head:**
+  - passing: typecheck, app build, test:product 75/75, shim 95/95 (after updating the S2 key expectation to `work/requests/<uuid>/`), think-safety 18/18, accounting 14/14, think-responses 19/19, studio-client 13/13;
+  - think-rt 141/142. The one failure, `workspace.test.mjs` "zero-dispatch releases … request_limit", is pre-existing: it fails identically at `1f1241a`. It is deferred, not blocking.
 - **Next: release to `main` (ADR-77).** `develop` is a fast-forward of `main`. Steps: verify the release commit, `git merge --ff-only` into `main`, tag `v2.0.0-pilot.N`, push. A Production deploy is separate and needs owner approval.
 
 ## Large-document reading in Think (2026-12-11, company-test `fab7e874`)
