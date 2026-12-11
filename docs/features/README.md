@@ -67,7 +67,8 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Judge-assisted review | [Review and approval](review-and-approval.md#judge-assisted-review) | Core only (Studio) | S1 and S4 verified on synthetic cases. Owner accepted the [Clinical Intelligence cohort plan](../research/clinical-intelligence-judge-baseline-plan.md) in principle. Execution approval is pending and Product integration is planned. |
 | Finding-level decisions, revision, re-review | [Review and approval](review-and-approval.md#finding-level-decisions-revision-and-re-review) | Core only (Studio) | Core: S4 evidence; product integration not started |
 | Release (issuance, transmission) | [Review and approval](review-and-approval.md#release) | Planned | — |
-| Contact Log, Communications | [Operational records](operational-records.md) | Built on `develop`, company-test only (2026-12-11) | Product 77/77, think-rt Product 26/26 |
+| Contact Log, Communications | [Operational records](operational-records.md) | Built on `develop`, company-test only (2026-12-11) | Product 78/78, think-rt Product 48/48, live cl-live-1 |
+| Issues, Actions and Decisions | [Operational records](operational-records.md#issues-actions-and-decisions-built-2026-12-11-company-test) | Built on `develop`, company-test only (2026-12-11) | Product 78/78, live ia-live-1 |
 | Tasks and Issues, open items and commitments | [Operational records](operational-records.md) | Planned (Slice 3) | — |
 | Monitoring Companion (feature group: preparation, visit support, MVR and follow-up letters, findings and issues, action tracking, next visit) | [Operational records](operational-records.md#monitoring-companion-planned-feature-group) | Planned (first part: Slice 3 monitoring preparation) | — |
 | Calendar, Portfolio, Timeline section | [Operational records](operational-records.md) | Planned | — |

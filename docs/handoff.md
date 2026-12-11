@@ -2,6 +2,27 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, evening): Issues, Actions and Decisions built and live on company-test
+
+- **Contact Log improvements:**
+  - incidental sites are optional candidates (`mentionedSites`);
+  - actions state `assigned` or `proposed` (no invented owner or due date);
+  - unresolved items stay, and follow-ups link to them (`followsUp`).
+- **Issues, Actions and Decisions** use the same records table (schema 11), scope, approval and query.
+  - They borrow evidence from approved Contact Logs (`rec-<id>:ev-NNNN`).
+  - Updates are revisions (`updates`), with a stale or widening update refused.
+  - New proposals get advisory similar-record hints. There is a 이슈·조치 page.
+  - Design: [Operational records](features/operational-records.md#issues-actions-and-decisions-built-2026-12-11-company-test).
+- **Live check** [ia-live-1](../runs/ia-live-1/RESULTS.md):
+  - from the approved 12/10 log, 11 site-scoped records were proposed with no invented owners;
+  - from the 12/16 note, 7 updates and 2 new actions. Actions closed only with evidence; issues stayed open while verification is pending.
+  - Two defects found and fixed: reply citations shortened from borrowed references, and stated due dates not usable by the due-date filter (`dueDate`).
+- **company-test:** `e289f69a` at the latest `develop` commit. OrganizationStore **schema 11** (one-way). The test project has synthetic sites 01 Hanbit and 02 Gaon plus the approved records from cl-live-1 and ia-live-1.
+- **Next** (owner's call):
+  - the Project Timeline over these records and links;
+  - owner identities (members) for actions;
+  - an overdue and my-actions view.
+
 ## Resume here (2026-12-11, later): Contact Log built on `develop`; Microsoft 365 direction recorded
 
 - **Contact Log built** (`85df74e`, company-test only through `recordsEnabled`). Covers line citations of text sources (`citeText` → `ev-NNNN`, reader `mira-text-lines-v1`); proposed, approved and rejected records (schema 10, `records` + `record_sites`); owner approval with scope, site associations and acknowledgement of private sources; Communications with server-side filters and cursor pages; and `findRecords` for Think across the project. Details and remaining gaps: [Operational records](features/operational-records.md).

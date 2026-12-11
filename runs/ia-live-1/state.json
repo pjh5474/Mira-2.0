@@ -1,0 +1,18 @@
+{
+ "ops1": {
+  "conversationId": "c-cd11ca39-103a-476f-9931-4d83d020aa97",
+  "lastKey": "cl-1796965802485"
+ },
+ "note": {
+  "ok": true,
+  "documentId": "d-bddd8a95-f7c1-4296-814e-a6982dd70b8a",
+  "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+  "name": "call-note-syn101-site01-1216.txt",
+  "sha256": "9ef2a0d39932c01d5f819989d6c6db7d1caef32a4e2954880c953a6beaf7a864",
+  "size": 1008
+ },
+ "ops2": {
+  "conversationId": "c-23036197-f672-49ab-b814-1e2801df4813",
+  "lastKey": "cl-1796966008444"
+ }
+}

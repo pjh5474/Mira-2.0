@@ -1,0 +1,549 @@
+{
+ "records": [
+  {
+   "id": "rec-f2be5b59-e449-47e2-8615-386453eba48b",
+   "kind": "issue",
+   "status": "approved",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": "site",
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "site": "01 Hanbit University Hospital",
+   "blinded": false,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "content": {
+    "title": "다음 MV 날짜·요일 불일치",
+    "sites": [
+     "01 Hanbit University Hospital"
+    ],
+    "mentionedSites": [
+     "Site 02"
+    ],
+    "facts": [
+     {
+      "type": "unresolved",
+      "text": "확정으로 기록된 2026-12-18과 병기 요일(목)이 불일치.",
+      "evidence": [
+       "rec-a2db0526-90ae-498a-90b3-f35ca722a528:ev-0001"
+      ]
+     }
+    ],
+    "stateEvidence": [],
+    "category": "site_process",
+    "description": "실제 방문 일정과 방문 전 자료 요청 시점을 재확인할 건.",
+    "state": "open",
+    "subjects": [],
+    "identifiedDate": "2026-12-10"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-a2db0526-90ae-498a-90b3-f35ca722a528:ev-0001",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 19-20",
+     "available": true,
+     "record": "rec-a2db0526-90ae-498a-90b3-f35ca722a528"
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "name": "call-note-syn101-site01-2026-12-10.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    },
+    {
+     "versionId": "",
+     "recordId": "rec-a2db0526-90ae-498a-90b3-f35ca722a528",
+     "name": "Site 01 전화(16:00–16:25): 재동의, 이탈 가능성, 안전성 및 방문 후속조치",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    }
+   ],
+   "proposedBy": null,
+   "proposedAt": 1796965840675,
+   "decidedAt": 1796965904194,
+   "decisionNote": null,
+   "approvedBy": "CRA",
+   "links": {
+    "issue": null,
+    "related": [
+     {
+      "id": "rec-1402a7bc-520b-4163-8c50-3f3b71fd816f",
+      "kind": "action",
+      "title": "다음 MV 날짜·요일 및 사전 자료 수령 시점 재확인",
+      "status": "approved",
+      "state": "open"
+     },
+     {
+      "id": "rec-c157151c-5723-4179-b3fb-c2a1451a0ef9",
+      "kind": "decision",
+      "title": "Site 01 다음 MV 일정 합의(날짜·요일 재확인 필요)",
+      "status": "approved",
+      "state": "active"
+     }
+    ],
+    "sources": [
+     {
+      "id": "rec-a2db0526-90ae-498a-90b3-f35ca722a528",
+      "kind": "contact_log",
+      "title": "Site 01 전화(16:00–16:25): 재동의, 이탈 가능성, 안전성 및 방문 후속조치",
+      "status": "approved",
+      "state": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "rec-e2e22f4d-ed44-4563-81a4-b154dfa16cd6",
+   "kind": "issue",
+   "status": "approved",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": "site",
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "site": "01 Hanbit University Hospital",
+   "blinded": false,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "content": {
+    "title": "11월 약국 온도기록 3일치 누락",
+    "sites": [
+     "01 Hanbit University Hospital"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "약사 확인 결과 배터리 방전이 원인이며 수기 기록은 3일 모두 허용 범위 내라고 CRC가 보고.",
+      "evidence": [
+       "rec-7a138ca6-4cd0-4d35-9234-d52c7fea54b9:ev-0005"
+      ],
+      "reportedBy": "김수진 CRC"
+     },
+     {
+      "type": "unresolved",
+      "text": "백업 사본 대조 미완료. 약사는 12/19까지 CRA에게 사본 송부 예정.",
+      "evidence": [
+       "rec-7a138ca6-4cd0-4d35-9234-d52c7fea54b9:ev-0005"
+      ]
+     }
+    ],
+    "stateEvidence": [],
+    "category": "investigational_product",
+    "description": "백업 수기 기록 확보 및 대조 대기. 온도 이탈 여부를 단정하지 않음.",
+    "state": "open",
+    "subjects": [],
+    "identifiedDate": "2026-12-10"
+   },
+   "edited": true,
+   "state": "open",
+   "revision": 2,
+   "evidence": [
+    {
+     "reference": "rec-7a138ca6-4cd0-4d35-9234-d52c7fea54b9:ev-0005",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "lines 17-18",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "name": "call-note-syn101-site01-1216.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    }
+   ],
+   "proposedBy": null,
+   "proposedAt": 1796965825150,
+   "decidedAt": 1796965903853,
+   "decisionNote": null,
+   "approvedBy": "CRA",
+   "links": {
+    "issue": null,
+    "related": [
+     {
+      "id": "rec-6a04b0c4-e444-4ba9-aff7-101aeee50e53",
+      "kind": "action",
+      "title": "11월 약국 백업 수기 온도기록 사본 송부",
+      "status": "approved",
+      "state": "open"
+     },
+     {
+      "id": "rec-7337e309-4676-4b59-a6f4-7875b4388908",
+      "kind": "action",
+      "title": "11월 약국 온도기록 누락 원인 확인 및 회신",
+      "status": "approved",
+      "state": "done"
+     }
+    ],
+    "sources": []
+   }
+  },
+  {
+   "id": "rec-d8643783-7ea7-4cf3-a3b1-7556398e3535",
+   "kind": "issue",
+   "status": "approved",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": "site",
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "site": "01 Hanbit University Hospital",
+   "blinded": false,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "content": {
+    "title": "S01-004 Visit 5 혈액검사 방문창 초과 가능성",
+    "sites": [
+     "01 Hanbit University Hospital"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "허용 범위(±3일)를 2일 초과했다고 함.",
+      "evidence": [
+       "rec-a2db0526-90ae-498a-90b3-f35ca722a528:ev-0006"
+      ],
+      "reportedBy": "김수진 CRC",
+      "occurredDate": "2026-12-02"
+     },
+     {
+      "type": "reported",
+      "text": "12/16 오전 보고서 작성 완료, PI 서명 후 스폰서 제출 보고.",
+      "evidence": [
+       "rec-8d007f62-17a1-4877-9a06-e6f56c77e7ef:ev-0001"
+      ],
+      "reportedBy": "김수진 CRC"
+     },
+     {
+      "type": "unresolved",
+      "text": "CRA 제출본 미수령. 최종 분류와 서명·제출·접수 근거 미확인.",
+      "evidence": [
+       "rec-8d007f62-17a1-4877-9a06-e6f56c77e7ef:ev-0001"
+      ]
+     }
+    ],
+    "stateEvidence": [],
+    "category": "deviation",
+    "description": "적용 기준, 검사일 원자료, 최종 분류 및 제출 근거 확인.",
+    "state": "open",
+    "subjects": [
+     "S01-004"
+    ],
+    "identifiedDate": "2026-12-10",
+    "reviewFlag": "deviation"
+   },
+   "edited": true,
+   "state": "open",
+   "revision": 2,
+   "evidence": [
+    {
+     "reference": "rec-8d007f62-17a1-4877-9a06-e6f56c77e7ef:ev-0001",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "line 11",
+     "available": true,
+     "record": null
+    },
+    {
+     "reference": "rec-a2db0526-90ae-498a-90b3-f35ca722a528:ev-0006",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 12-13",
+     "available": true,
+     "record": "rec-a2db0526-90ae-498a-90b3-f35ca722a528"
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "name": "call-note-syn101-site01-1216.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    },
+    {
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "name": "call-note-syn101-site01-2026-12-10.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    },
+    {
+     "versionId": "",
+     "recordId": "rec-a2db0526-90ae-498a-90b3-f35ca722a528",
+     "name": "Site 01 전화(16:00–16:25): 재동의, 이탈 가능성, 안전성 및 방문 후속조치",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    }
+   ],
+   "proposedBy": null,
+   "proposedAt": 1796965819446,
+   "decidedAt": 1796965903238,
+   "decisionNote": null,
+   "approvedBy": "CRA",
+   "links": {
+    "issue": null,
+    "related": [
+     {
+      "id": "rec-40111623-53f4-48df-bbe7-41077e0a2be1",
+      "kind": "action",
+      "title": "S01-004 Visit 5 이탈 보고서 제출본 및 제출 근거 확보",
+      "status": "approved",
+      "state": "open"
+     },
+     {
+      "id": "rec-a097a121-6120-4a8c-9330-fd67d748ab45",
+      "kind": "action",
+      "title": "S01-004 이탈 보고서 초안 작성",
+      "status": "approved",
+      "state": "done"
+     }
+    ],
+    "sources": [
+     {
+      "id": "rec-a2db0526-90ae-498a-90b3-f35ca722a528",
+      "kind": "contact_log",
+      "title": "Site 01 전화(16:00–16:25): 재동의, 이탈 가능성, 안전성 및 방문 후속조치",
+      "status": "approved",
+      "state": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "rec-5e1011c6-ec3d-4450-a6de-ca954e1b25c7",
+   "kind": "issue",
+   "status": "approved",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": "site",
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "site": "01 Hanbit University Hospital",
+   "blinded": false,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "content": {
+    "title": "ICF v3.0 재동의 미완료 확인",
+    "sites": [
+     "01 Hanbit University Hospital"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "12/10 당시 6명 중 4명 완료, 두 대상 미완료 보고.",
+      "evidence": [
+       "rec-a2db0526-90ae-498a-90b3-f35ca722a528:ev-0005"
+      ],
+      "reportedBy": "김수진 CRC"
+     },
+     {
+      "type": "reported",
+      "text": "S01-007은 12/14 완료, S01-004는 미완료로 12/22 예정 방문에 진행 예정.",
+      "evidence": [
+       "rec-9feb25a9-13c6-4373-bda5-eb660d8c83b9:ev-0004"
+      ],
+      "reportedBy": "김수진 CRC"
+     }
+    ],
+    "stateEvidence": [],
+    "category": "consent",
+    "description": "재동의 로그로 완료 및 미완료 상태 확인.",
+    "state": "open",
+    "subjects": [
+     "S01-004",
+     "S01-007"
+    ],
+    "identifiedDate": "2026-12-10",
+    "reviewFlag": "consent"
+   },
+   "edited": true,
+   "state": "open",
+   "revision": 2,
+   "evidence": [
+    {
+     "reference": "rec-9feb25a9-13c6-4373-bda5-eb660d8c83b9:ev-0004",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "line 8",
+     "available": true,
+     "record": null
+    },
+    {
+     "reference": "rec-a2db0526-90ae-498a-90b3-f35ca722a528:ev-0005",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 8-9",
+     "available": true,
+     "record": "rec-a2db0526-90ae-498a-90b3-f35ca722a528"
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "name": "call-note-syn101-site01-1216.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    },
+    {
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "name": "call-note-syn101-site01-2026-12-10.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    },
+    {
+     "versionId": "",
+     "recordId": "rec-a2db0526-90ae-498a-90b3-f35ca722a528",
+     "name": "Site 01 전화(16:00–16:25): 재동의, 이탈 가능성, 안전성 및 방문 후속조치",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    }
+   ],
+   "proposedBy": null,
+   "proposedAt": 1796965815779,
+   "decidedAt": 1796965902911,
+   "decisionNote": null,
+   "approvedBy": "CRA",
+   "links": {
+    "issue": null,
+    "related": [
+     {
+      "id": "rec-e1b461ba-8ba6-489e-99da-589287a63a23",
+      "kind": "action",
+      "title": "다음 MV 전 재동의 로그 확보",
+      "status": "approved",
+      "state": "open"
+     }
+    ],
+    "sources": [
+     {
+      "id": "rec-a2db0526-90ae-498a-90b3-f35ca722a528",
+      "kind": "contact_log",
+      "title": "Site 01 전화(16:00–16:25): 재동의, 이탈 가능성, 안전성 및 방문 후속조치",
+      "status": "approved",
+      "state": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "rec-0103e6e5-96a8-422c-9b5a-a9d25c31cef0",
+   "kind": "issue",
+   "status": "approved",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": "site",
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "site": "01 Hanbit University Hospital",
+   "blinded": false,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "content": {
+    "title": "S01-007 두통 외래 방문 및 AE 기록 확인",
+    "sites": [
+     "01 Hanbit University Hospital"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "CRC가 EMR에서 12/06 외래 방문을 확인했고 PI가 12/18 방문 전까지 AE 해당 여부를 판단하기로 했다고 함.",
+      "evidence": [
+       "rec-e175e99a-894e-44d7-8de6-b168400a7fb4:ev-0003"
+      ],
+      "reportedBy": "김수진 CRC",
+      "occurredDate": "2026-12-06"
+     },
+     {
+      "type": "unresolved",
+      "text": "AE 판단 결과와 기록 미확인.",
+      "evidence": [
+       "rec-e175e99a-894e-44d7-8de6-b168400a7fb4:ev-0003"
+      ]
+     }
+    ],
+    "stateEvidence": [],
+    "category": "safety",
+    "description": "안전성 검토 필요. EMR 독립 대조와 PI 판단·AE 기록 여부 확인 대기.",
+    "state": "open",
+    "subjects": [
+     "S01-007"
+    ],
+    "identifiedDate": "2026-12-10",
+    "reviewFlag": "safety"
+   },
+   "edited": true,
+   "state": "open",
+   "revision": 2,
+   "evidence": [
+    {
+     "reference": "rec-e175e99a-894e-44d7-8de6-b168400a7fb4:ev-0003",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "line 14",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "name": "call-note-syn101-site01-1216.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    }
+   ],
+   "proposedBy": null,
+   "proposedAt": 1796965822505,
+   "decidedAt": 1796965903536,
+   "decisionNote": null,
+   "approvedBy": "CRA",
+   "links": {
+    "issue": null,
+    "related": [
+     {
+      "id": "rec-588f7658-e66a-46b6-97af-9ef18b244813",
+      "kind": "action",
+      "title": "S01-007 외래 방문 및 AE 기록 확인",
+      "status": "approved",
+      "state": "open"
+     }
+    ],
+    "sources": []
+   }
+  }
+ ],
+ "next": null
+}

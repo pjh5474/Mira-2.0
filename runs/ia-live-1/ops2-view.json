@@ -1,0 +1,249 @@
+{
+ "conversation": {
+  "id": "c-23036197-f672-49ab-b814-1e2801df4813",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "caseId": "case-4a00ae04-4d87-48bd-adeb-63bb4d9faf13",
+  "title": "Site 01 12/16 통화 반영"
+ },
+ "sources": [
+  {
+   "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+   "name": "call-note-syn101-site01-1216.txt",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796966007538,
+   "version": 1,
+   "title": "Call note Site 01 2026-12-16 (synthetic)",
+   "domain": "project",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  }
+ ],
+ "turns": [
+  {
+   "runId": "think-2d193e2b-668a-478a-a229-9d33965ac6d1",
+   "submissionId": "2d193e2b-668a-478a-a229-9d33965ac6d1",
+   "key": "cl-1796966008444",
+   "createdAt": 1796966009710,
+   "request": "연결된 12/16 Site 01 통화 메모로 연락 기록을 제안하고, 이 통화로 바뀐 기존 이슈·조치·결정이 있으면 새로 만들지 말고 갱신을 제안해 주세요. 새로 생긴 일만 새 기록으로 제안해 주세요.",
+   "state": "answered",
+   "notice": "",
+   "elapsedMs": 62435,
+   "settling": false,
+   "occupiesSlot": true,
+   "reply": "**Site 01의 12/16 전화 연락 기록 1건, 기존 기록 갱신 7건(이슈 4건·조치 3건), 신규 조치 2건을 제안했습니다.** 신규 이슈나 결정은 제안하지 않았으며, 기존 승인 기록은 CRA 검토 전까지 변경되지 않습니다.\n\n연락 기록은 `call-note-syn101-site01-1216.txt` v1의 본문을 기준으로 작성했습니다. 통화는 2026-12-16 15:30–15:45에 박지원 CRA와 김수진 CRC가 진행했고, 메모는 같은 날 17:05에 작성됐습니다. [ev-0002]\n\n| 항목 | 기존 기록 갱신 제안 |\n|---|---|\n| **ICF v3.0 재동의** | S01-007은 12/14 완료, S01-004는 미완료로 12/22 예정 방문에서 진행할 계획이라는 CRC 보고를 반영했습니다. 재동의 로그로 확인하기 전까지 이슈는 열어 두고, 기존 로그 확보 조치는 변경하지 않았습니다. [ev-0004] |\n| **S01-004 Visit 5 이탈** | 12/16 보고서 작성 완료 및 PI 서명 후 스폰서 제출이라는 CRC 보고를 반영했습니다. 기존 **초안 작성 조치만 완료**로 제안했고, CRA가 제출본을 받지 못했으므로 이슈는 열어 두었습니다. [ev-0001] |\n| **S01-007 두통·AE** | CRC가 EMR에서 12/06 외래 방문을 확인했다고 보고한 점과, PI가 **12/18 방문 전까지** AE 해당 여부를 판단하기로 한 점을 기존 이슈와 조치에 반영했습니다. AE 판단과 기록 여부는 미확인입니다. [ev-0003] |\n| **약국 온도기록 누락** | 배터리 방전이 원인이며 수기 기록상 3일 모두 허용 범위였다는 CRC 보고를 반영했습니다. 기존 **원인 확인·회신 조치만 완료**로 제안했고, 백업 사본을 대조하기 전까지 이슈는 열어 두었습니다. [ev-0005] |\n\n**신규 조치는 기존 조치와 범위가 다른 두 건만** 제안했습니다. 이탈 보고서의 **서명된 제출본 및 제출·접수 근거 확보**는 초안 작성과 별개이며, 합의된 담당자나 기한이 없어 미지정으로 두었습니다. [ev-0001] **약국 백업 수기 기록 사본 송부**는 원인 회신과 별개이며, 메모에 명시된 대로 약사가 **12/19까지** CRA에게 보내는 조치로 제안했습니다. [ev-0005]\n\n기존 **다음 MV 일정 결정**은 갱신하지 않았습니다. 이번 메모의 ‘12/18 방문 전까지’는 PI의 AE 판단 시점을 설명할 뿐, 기존 MV 날짜·요일 불일치를 해소하지 않습니다. [ev-0003]",
+   "replyChars": 1254,
+   "replyTruncated": false,
+   "artifact": null,
+   "citations": [
+    {
+     "reference": "ev-0002",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "lines 3-5",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0004",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "line 8",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0001",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "line 11",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0003",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "line 14",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0005",
+     "status": "resolved",
+     "documentName": "call-note-syn101-site01-1216.txt",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "location": "lines 17-18",
+     "limitations": "Text as written in the registered source. A note, message or transcript records what was reported to or by its author; it does not by itself verify the facts.",
+     "origin": "turn",
+     "earlierTurn": false
+    }
+   ],
+   "activity": [
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "clinical-core"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "sources.txt"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "call-note-syn101-site01-1216.txt"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "call-note-syn101-site01-1216.txt"
+    },
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "issue-deviation-capa"
+    },
+    {
+     "tool": "findRecords",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "citeText",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "findRecords",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeContactLog",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "set_context",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "sources": [
+    {
+     "name": "call-note-syn101-site01-1216.txt",
+     "size": 1008,
+     "sha256": "9ef2a0d39932c01d5f819989d6c6db7d1caef32a4e2954880c953a6beaf7a864",
+     "role": "reference",
+     "access": "direct",
+     "knowledge": "Project document: Call note Site 01 2026-12-16 (synthetic); version 1; site 01; registered 2026-12-11",
+     "versionId": "v-9f57167b-ca6e-46f8-9058-869976cbea76",
+     "selectedByUser": true,
+     "alias": "source-01.txt",
+     "consulted": true
+    }
+   ]
+  }
+ ],
+ "proposals": [],
+ "usage": {
+  "think": {
+   "runs": 1,
+   "executed": 1,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0.118491,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "writer": {
+   "runs": 0,
+   "executed": 0,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+ },
+ "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

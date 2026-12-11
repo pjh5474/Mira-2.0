@@ -1,0 +1,165 @@
+{
+ "conversation": {
+  "id": "c-cd11ca39-103a-476f-9931-4d83d020aa97",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "caseId": "case-0448a905-3818-418e-b6cc-795a41d96f7c",
+  "title": "Site 01 이슈·조치 정리"
+ },
+ "sources": [],
+ "turns": [
+  {
+   "runId": "think-0fb217e9-b3db-47bf-aa5b-962b7f49d7d2",
+   "submissionId": "0fb217e9-b3db-47bf-aa5b-962b7f49d7d2",
+   "key": "cl-1796965802485",
+   "createdAt": 1796965803877,
+   "request": "Site 01의 승인된 12/10 통화 연락 기록을 바탕으로, 앞으로 추적해야 할 이슈·조치·결정을 기록으로 제안해 주세요. 이미 있는 기록과 중복되지 않게 해 주세요.",
+   "state": "answered",
+   "notice": "",
+   "elapsedMs": 55169,
+   "settling": false,
+   "occupiesSlot": true,
+   "reply": "Site 01의 **2026년 12월 10일 승인된 통화 연락 기록**을 바탕으로 **이슈 5건, 연결 조치 5건, 결정 1건**을 제안했습니다. 승인된 기존 이슈·조치·결정에서 중복되는 기록은 찾지 못했습니다. 모든 제안은 **CRA 검토·승인 대기** 상태입니다.\n\n| 이슈 | 연결 조치 및 남은 확인 사항 |\n|---|---|\n| **ICF v3.0 재동의 미완료** | CRC는 6명 중 4명이 완료했고 S01-004와 S01-007은 미완료라고 보고했습니다. CRA가 다음 모니터링 방문(MV) 전 요청한 재동의 로그로 실제 완료 여부를 확인하도록 제안했습니다. 로그 제출 담당자는 기록에 명시되지 않았습니다. [ev-0005] [ev-0001] |\n| **S01-004 Visit 5 혈액검사 허용 범위 초과 가능성** | 김수진 CRC가 **12/17까지 이탈 보고서 초안을 작성**하기로 한 조치를 제안했습니다. PI의 보고 의견은 최종 결정이 아니므로, 이탈 분류·보고 여부 및 실제 제출 여부는 열린 상태로 남겼습니다. [ev-0006] [ev-0001] |\n| **S01-007 두통 관련 외래 방문 및 AE 기록 미확인** | 외래 방문은 CRC가 전해 들은 내용입니다. 방문 사실과 이상사례(AE) 평가·기록 여부를 신속히 확인하도록 제안했습니다. 통화 기록에 담당자와 기한은 명시되지 않았습니다. [ev-0003] |\n| **11월 약국 온도기록 3일치 누락** | 김수진 CRC가 약사에게 누락 원인을 확인하고 회신하기로 한 조치를 제안했습니다. 회신 기한은 명시되지 않았으며, 기록 누락을 실제 온도 이탈로 판단하지 않았습니다. [ev-0002] |\n| **다음 MV 날짜·요일 불일치** | 통화에서 **12/18로 확정했다고 기록된 내용**만 별도 결정으로 제안했습니다. 병기된 ‘목요일’과 날짜가 일치하지 않아 실제 방문일과 사전 자료 수령 시점을 재확인하는 조치를 연결했습니다. Site 02는 일정 비교로만 언급되어 추적 대상에 포함하지 않았습니다. [ev-0001] |\n\n근거는 승인된 연락 기록 **revision 1**이 인용한 `call-note-syn101-site01-2026-12-10.txt`의 8–9, 12–13, 16, 19–20, 23행입니다. 연락 기록의 승인은 통화 내용에 대한 승인으로, 재동의 완료나 검사일, 외래 방문을 원자료로 확인했다는 뜻은 아닙니다.",
+   "replyChars": 1188,
+   "replyTruncated": false,
+   "artifact": null,
+   "citations": [
+    {
+     "reference": "ev-0005",
+     "status": "unavailable",
+     "reason": "not_found"
+    },
+    {
+     "reference": "ev-0001",
+     "status": "unavailable",
+     "reason": "not_found"
+    },
+    {
+     "reference": "ev-0006",
+     "status": "unavailable",
+     "reason": "not_found"
+    },
+    {
+     "reference": "ev-0003",
+     "status": "unavailable",
+     "reason": "not_found"
+    },
+    {
+     "reference": "ev-0002",
+     "status": "unavailable",
+     "reason": "not_found"
+    }
+   ],
+   "activity": [
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "clinical-core"
+    },
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "issue-deviation-capa"
+    },
+    {
+     "tool": "findRecords",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "findRecords",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "findRecords",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeIssue",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeDecision",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "proposeAction",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "set_context",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "sources": []
+  }
+ ],
+ "proposals": [],
+ "usage": {
+  "think": {
+   "runs": 1,
+   "executed": 1,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0.09613,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "writer": {
+   "runs": 0,
+   "executed": 0,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+ },
+ "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

@@ -52,10 +52,53 @@ Nothing loads a whole project into the page or into Think's context.
 
 **Evidence outside the conversation.** The record keeps a copy of each cited evidence record: version, digest, selection and text digest. `GET records/<id>/evidence/<ref>` re-reads a line citation from the same verified bytes, but only for a reader who can see the record **and** open that version now.
 
+**Sites and actions (2026-12-11, second pass).**
+- `sites` holds only the sites the contact is materially about. Incidental mentions go to `mentionedSites` and are offered unticked as optional candidates; without an explicit choice only the preselected sites are associated.
+- Every action states its `assignment`:
+  - `assigned`: a source states who took it on. Owner and due date are given exactly as stated, null when not stated.
+  - `proposed`: Mira's suggestion, with no owner and no due date (enforced).
+- An unresolved item stays an unresolved item. A follow-up action links to it with `followsUp`.
+
 **Not yet:**
-- linked Issues and Actions;
 - semantic (RAG) retrieval over records: the word filter is literal for now;
 - virtualized lists;
+
+## Issues, Actions and Decisions (built 2026-12-11, company-test)
+
+They are new kinds in the same `records` table (schema 11), so they share the Contact Log's access scope, site associations, proposal → approval path, audit and filtered query. Content: `src/product/operational-records.ts`.
+
+**Content.** Each record has a title, a state and typed, cited `facts` (reported, verified, interpretation, unresolved).
+- **Issue:** category, subjects, `occurredDate` / `identifiedDate` / `resolvedDate`.
+- **Action:** `assignment`, owner and due date as stated, `dueDate` (ISO, only when a calendar date is stated), `completedDate`, and the issue it belongs to.
+- **Decision:** what the parties decided, by whom and when; never Mira's recommendation.
+- **Closing:** an action done or cancelled, or an issue resolved or closed, needs `stateEvidence`.
+
+**Sources.**
+- A bare `ev-NNNN` is a citation made in the proposing conversation.
+- `rec-<id>:ev-NNNN` borrows the evidence of an approved record, typically a Contact Log found with `findRecords`. Mira does not reopen the note; the borrowed record must still be approved and readable at proposal and at approval.
+- The store qualifies bare references with the proposal's id, so references never collide across conversations or revisions.
+- The suggested access scope comes from the cited versions **and** the borrowed records' own scope and blinding.
+
+**Updates, not duplicates.**
+- Think searches first and proposes an update with the same tools (`updates: <recordId>`, the whole new content and a change note).
+- The approver sees the change against the current revision. Approval applies only to the revision the update was proposed against (409 otherwise) and keeps the record's access scope and blinding; evidence that would need a narrower scope is refused.
+- Every approved content is kept in `record_revisions`.
+- New proposals show approved open records with similar titles. This is advisory and never blocks.
+
+**Links.** `record_links` holds action/decision → issue and record → the records it borrows evidence from. The issue view shows its actions and decisions and its source Contact Logs. These are the references the Timeline will use.
+
+**Screens and queries.**
+- **이슈·조치 page:** issues, actions and decisions with server-side filters (state or open, sites, words, actions due before a date) and cursor pages. Rows expand to show the body, links and revision history.
+- **Conversation card:** the same card for every kind. Update proposals show the before/after table, the change note and the fixed scope.
+- **Think:** `findRecords` covers every kind and returns qualified references.
+
+**Verified.** Product 78/78 (borrowing across site scope, no invented owners, closing evidence, stale and widening updates refused, update proposals not listed, history). Live check: [ia-live-1](../../runs/ia-live-1/RESULTS.md).
+
+**Not yet:**
+- owner identities: owners are names as stated, not members;
+- notifications and overdue views beyond the due-date filter;
+- semantic retrieval over records;
+- the Timeline itself.
 
 ## Project Timeline (requirements recorded 2026-12-11; not built)
 
