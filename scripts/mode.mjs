@@ -109,7 +109,8 @@ async function productState() {
   const cls = classifyTarget({ deployment: targetDeployment(), status, noProductData: flags.includes("--no-product-data") });
   if (cls.ownerAsserted) console.log("owner assertion: this environment holds no Product data (--no-product-data); the Product inventory is not read");
   if (cls.productCapable !== true) return cls;
-  const r = await fetch(BASE + "/api/admin/product/activity", { signal: AbortSignal.timeout(30_000), headers }).catch(() => null);
+  // The inventory reads every case ledger (72 on company-test, 2026-12-11: about 56 s); a timeout is still never read as inactivity.
+  const r = await fetch(BASE + "/api/admin/product/activity", { signal: AbortSignal.timeout(120_000), headers }).catch(() => null);
   const body = r ? await r.json().catch(() => null) : null;
   // Only a 200 inventory counts; any other answer is kept for its problems and marked incomplete.
   const inventory = r?.status === 200 ? body : body && typeof body === "object" ? { ...body, complete: false } : null;

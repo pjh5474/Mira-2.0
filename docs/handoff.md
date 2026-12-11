@@ -4,7 +4,7 @@
 
 ## Resume here (2026-12-11, released): v2.0.0-pilot.4; next is the accepted roadmap
 
-- **`v2.0.0-pilot.4` released** (tag and `main`). Grok verified `1c0f6ee` with all nine findings closed. The final regression passed 24/24: [release record](release-readiness-pilot4.md#final-verification-and-release-2026-12-11). Schema 17 on `develop`/`main`; company-test still runs schema 16. Production unchanged; a deploy needs owner approval.
+- **`v2.0.0-pilot.4` released** (tag and `main`). Grok verified `1c0f6ee` with all nine findings closed. The final regression passed 24/24: [release record](release-readiness-pilot4.md#final-verification-and-release-2026-12-11). **company-test: `de021201` (pilot.4 + deploy-script timeout fix), schema 17 on both organizations**, product-pilot `pilot-2026-12`, Sol, cap $15. The Product inventory now takes about 56 s, so `mode.mjs` waits up to 120 s for it. Production unchanged; a deploy needs owner approval.
 - **Next, in order:**
   1. Multi-user collaboration and UX validation.
   2. IRB Watch integration.
