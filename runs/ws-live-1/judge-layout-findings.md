@@ -1,0 +1,12 @@
+# Review of ALD-310 Site 22 RMV-03 draft report
+Basis: source verification against the visit record and template. Pages 1-4 rendered (LibreOffice) and viewed.
+
+- **F-01 [confirmed_defect, P1]** Section 5 Training (page 4): The visit record states Amendment 2 training records were not reviewed at this visit, so the completion statement is unsupported and contradicts the record. Fix: Replace with: Protocol Amendment 2 training records were not reviewed at this visit; to be checked at the next visit.
+- **F-02 [confirmed_defect, P1]** Section 4, next visit date (page 3): Visit record gives 2038-08-06. Fix: Change the date to 2038-08-06.
+- **F-03 [confirmed_defect, P1]** Open items table, CV row (page 2): Visit record assigns owner Leo Park, due 2038-06-25; the template requires 'Action. Owner. Due date.' for each item. In the render the row is also cut off at the page bottom. Fix: Add 'Owner: Leo Park. Due: 2038-06-25.' to the CV row.
+- **F-04 [confirmed_defect, P2]** Footers, pages 1-4: Footers are literal text, not PAGE/NUMPAGES fields; page 3's footer duplicates 'Page 2 of 4' (template says 'Page 3 of 4'). Literal totals can go stale. LibreOffice render; Word pagination may differ. No headers exist; footer lacks title/version/date beyond study name. Fix: Correct to Page 3 of 4, preferably using PAGE and NUMPAGES fields.
+- **F-06 [verification_request, P2]** Section 4, follow-up approach (page 3): The visit record does not state a follow-up method; this is not established by the source. Fix: CRA to confirm the follow-up approach or delete it.
+- **F-07 [finalization_check, P3]** Section 6 Signatures (page 4): Appropriately blank, since the record says signatures are applied at finalization. Do not issue until F-01 to F-04 are resolved and CRA and CRA lead sign. Fix: Sign only after correction and lead review.
+- **F-05 [editorial_suggestion, P3]** Title and layout (pages 1-4): The template title is 'Site Visit Report'. The draft marker is reasonable given the record's status, but it is a template deviation; remove it at finalization. Also, the record does not describe a follow-up method ('followed up by e-mail'), see F-06. Fix: Restore the template title when finalizing.
+
+Verified OK: Study, site, visit, date, preparer, attendees match the record; Subject counts 7/0/7/7 match; ICF v2.0, IRB date 2038-03-02, in use 2038-03-09, 7 consents checked: match; IP temperature log and accountability: match; QX-17 item, owner and due date match; Signature fields left blank; Template structure/section order preserved

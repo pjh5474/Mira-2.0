@@ -2,6 +2,11 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## After pilot.2 (2026-12-11, `develop`)
+
+- **Judge page furniture** (`51e0bac`): `JUDGE_CONVENTIONS` (run-time, outside the image Skills digest, so no image rebuild) now requires every review, whatever its scope, to render each DOCX/PDF under review and check headers, footers, the DOCX header/footer parts, page-number fields versus literal text and stated totals, and title/study/site/version/date. Deployed to company-test `9822dae0`. A first Studio review of the original ALD-310 draft (`judge-68fb32d7`, `runs/ws-live-1/judge-layout-*`) inspected all 4 rendered pages and the footer XML. It reported the stale footer ("page 3 footer … Page 2 of 4", minor, basis render), which the earlier first review had missed, together with the content findings.
+- **Other environments.** `company-dev` is Production (ADR-77), so applying the release there waits for the owner's explicit Production decision. `dev` (`mira-dev`) is on the personal account and is unreachable with the company Wrangler login; its token files were removed in the credential remediation. It needs the owner's personal login and new tokens. The container lifecycle and sizing are live on company-test only.
+
 ## Release v2.0.0-pilot.2 (2026-12-11, owner-approved; `main` fast-forwarded from `32c1cc5`)
 
 Contents since `v2.0.0-pilot.1`: the Document Workspace (versions, Judge and revision of any version, comparison, source and template controls, task-only uploads), container release and sizing, conversation limits removed on company-test, and large-document reading in Think (company-test). No Production deployment or configuration change: Production (`mira-company-dev`) is deployed only manually through `mode.mjs`. The repository has no CI, and Workers Builds is not connected (ADR-77).

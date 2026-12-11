@@ -1,0 +1,22 @@
+{
+ "caseId": "case-d4577fc4-d32c-4e20-afb9-a47e1b63fc94",
+ "runId": "judge-68fb32d7-14d0-4406-98c6-40d1e4453ad1",
+ "ask": {
+  "needsConfirmation": true,
+  "kind": "paid",
+  "role": "judge",
+  "model": "claude-sonnet-5-5",
+  "perRunLimitUsd": 2,
+  "remainingUsd": null,
+  "note": "추정 한도이며 실제 청구 금액을 보장하지 않습니다."
+ },
+ "start": {
+  "status": 202,
+  "data": {
+   "runId": "judge-68fb32d7-14d0-4406-98c6-40d1e4453ad1",
+   "role": "judge",
+   "status": "staging",
+   "limitUsd": 2
+  }
+ }
+}
