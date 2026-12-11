@@ -1716,7 +1716,18 @@ export class ProjectAgent extends Think<Env> {
       }
       if (empty) return this.#finalize(row.run_id, "empty", "model execution completed without a final response");
     }
-    return this.#finalize(row.run_id, status === "error" || status === "aborted" || isDocumentTask(row) && status === "skipped" ? status : "answered");
+    // A turn the SDK ended with an error carries no message of its own: record what the provider calls show (the last call's state and
+    // finish, the number of calls, any error parts of the message), so a failed turn explains itself in the product and in the trace.
+    let note: string | undefined;
+    if (status === "error" || status === "aborted") {
+      const calls = this.#calls(row.run_id), last = calls.at(-1);
+      const errors = (message?.parts ?? []).flatMap((p) => {
+        const x = p as { type?: string; errorText?: unknown; state?: string; toolName?: string };
+        return x.type === "error" || x.state === "output-error" ? [`${x.toolName ?? x.type}: ${String(x.errorText ?? "").slice(0, 80)}`] : [];
+      });
+      note = `${status} after ${calls.length} provider call(s); last ${last ? `${last.state}/${last.finish ?? "no finish"}` : "none"}${errors.length ? `; ${errors.slice(-2).join("; ")}` : ""}`.slice(0, 190);
+    }
+    return this.#finalize(row.run_id, status === "error" || status === "aborted" || isDocumentTask(row) && status === "skipped" ? status : "answered", note);
   }
 
   /** Terminal events bind to the request they belong to. An event without a known booked request changes nothing. */
