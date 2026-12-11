@@ -15,7 +15,7 @@ export const INFO_TYPES: Record<string, string> = {
   reminder: "A personal reminder or to-do", site_practical: "Practical information about a site (contacts, logistics, habits)", reference: "Reference information for the project",
   observation: "An informal observation", discussion_topic: "A topic to discuss later", idea: "A work idea", other: "None of the above"
 };
-const TITLE_SYSTEM = "You organize short clinical-trial work notes written in Korean or English. Reply with one JSON object: {\"title\": a concise title of at most 30 characters in the note's language, \"summary\": one sentence of at most 100 characters, \"tags\": up to 4 short keywords}. Never include subject or patient identifiers, phone numbers or e-mail addresses. Do not invent facts.";
+const TITLE_SYSTEM = "You organize short clinical-trial work notes written in Korean or English. Reply with one JSON object: {\"title\": a concise title of at most 30 characters in the note's language, \"summary\": one sentence of at most 100 characters, \"tags\": up to 4 short keywords}. Keep uncertainty and status words exactly (예정, 확정 아님, 미확인, 요청, possibly, not confirmed): never state a plan or rumour as a fact. Never include subject or patient identifiers, phone numbers or e-mail addresses. Do not invent facts.";
 
 type Item = { kind: "note" | "qa"; id: string; revision: number; text: string; userFields: string[]; sites: { id: string; site_number: string; institution_name: string }[] };
 
@@ -34,11 +34,12 @@ export async function enrich(env: Env, item: Item): Promise<EnrichResult> {
     decide(env as never, item.text, questions, `organize:${item.id}:${crypto.randomUUID().slice(0, 8)}`),
     wantTitle || item.kind === "note" ? generateJson<{ title?: unknown; summary?: unknown; tags?: unknown }>(env as never, TITLE_SYSTEM, item.text, `title:${item.id}:${crypto.randomUUID().slice(0, 8)}`) : Promise.resolve(null)
   ]);
-  const out: EnrichResult = { ...base, ok: d.ok || !!g?.ok, meta: { decision: d.ok ? { ms: d.ms, costUsd: d.costUsd } : { error: d.error }, text: g ? (g.ok ? { ms: g.ms, costUsd: g.costUsd } : { error: g.error }) : null } };
+  const out: EnrichResult = { ...base, ok: d.ok || !!g?.ok, meta: { decision: d.ok ? { ms: d.ms, costUsd: d.costUsd, answers: Object.fromEntries(Object.entries(d.answers).map(([k, a]) => [k, { choice: a.choice ?? null, confidence: a.confidence ?? null }])) } : { error: d.error }, text: g ? (g.ok ? { ms: g.ms, costUsd: g.costUsd } : { error: g.error }) : null } };
   if (d.ok) {
-    const category = confidentChoice(d.answers.category, 0.4);
+    // Ordinary, editable metadata: a plausible best guess is more useful than an empty field (owner decision); "other" stays empty.
+    const category = confidentChoice(d.answers.category, 0.25);
     out.categories = category ? [category] : [];
-    if (item.kind === "note") out.infoType = confidentChoice(d.answers.infoType, 0.4);
+    if (item.kind === "note") out.infoType = confidentChoice(d.answers.infoType, 0.25);
     const site = item.sites.length ? confidentChoice(d.answers.site, 0.5, "none") : null;
     out.sites = site ? [site] : [];
   }
