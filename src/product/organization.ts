@@ -215,6 +215,10 @@ export const seoulDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString
 type StoredEvidence = RecordEvidence & { record?: string };
 /** A shared AI answer's evidence: the exact registered version and location the conversation cited (never the private conversation). */
 export type QaPin = { versionId: string; sha256: string; documentName: string; location: string; reference: string };
+/** F1: an uncited source of a Mira snapshot (connected to its conversation) and the author's coverage; stored with the pins, never shown. */
+export type QaDependency = { versionId: string; documentName: string; dependency: true };
+export type QaCoverage = { coverage: { sites?: string[]; unblinded?: boolean } };
+type QaEvidence = QaPin | QaDependency | QaCoverage;
 export type EnrichResult = { kind: "note" | "qa"; id: string; revision: number; ok: boolean; title?: string | null; summary?: string | null; categories?: string[]; tags?: string[];
   infoType?: string | null; sites?: string[]; meta?: unknown };
 type RecordSource = { versionId: string; recordId?: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
@@ -1091,6 +1095,8 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!c || c.user_id !== actor) return NOT_FOUND;
     const r = await this.listNotes(actor, { projectId: c.project_id, scopes: f.personal ? ["personal", "project", "site"] : ["project", "site"], siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 10 });
     if (!r.ok) return r;
+    // Personal content given to Think is recorded against the conversation: an answer from it is never shared for review (F1).
+    if (r.notes.some((n) => n.scope === "personal" && n.retrieval !== "never")) this.#audit(actor, "notes.personal_read", c.project_id, conversationId);
     return { ok: true as const, notes: r.notes.filter((n) => n.retrieval !== "never").map((x) => ({ noteId: x.id, revision: x.revision, scope: x.scope, site: x.site?.label ?? null, title: x.title,
       generatedSummary: x.summary, text: x.body.slice(0, 4000), truncated: x.body.length > 4000, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: new Date(x.updatedAt).toISOString().slice(0, 10) })) };
   }
@@ -1126,6 +1132,8 @@ export class OrganizationStore extends DurableObject<Env> {
   #qaReadable(actor: string, t: Row) {
     const project = this.#project(String(t.project_id)), m = project ? this.#member(String(t.project_id), actor) : null;
     if (!project || !m || !projectAllows(m.role, "doc.read")) return false;
+    // Participation alone never grants access: every reader must be able to read what the thread's Mira snapshots rest on, now.
+    if (!this.#qaSourcesReadable(actor, String(t.id), String(t.project_id))) return false;
     if (this.#qaParticipant(String(t.id), actor)) return true;
     return (t.visibility === "project" || t.visibility === "site") && scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, actor, t.visibility === "site" ? { kind: "site", siteId: String(t.site_id) } : { kind: "project" }, false);
   }
@@ -1137,8 +1145,54 @@ export class OrganizationStore extends DurableObject<Env> {
     }
     return null;
   }
+  /** Every source a thread rests on: the cited pins and the uncited dependencies of its Mira snapshots (never the coverage entries). */
   #qaPins(threadId: string) {
-    return this.#sql<{ evidence: string }>("SELECT evidence FROM qa_posts WHERE thread_id = ?", threadId).flatMap((p) => JSON.parse(p.evidence) as { versionId: string; documentName?: string }[]);
+    return this.#sql<{ evidence: string }>("SELECT evidence FROM qa_posts WHERE thread_id = ?", threadId)
+      .flatMap((p) => JSON.parse(p.evidence) as QaEvidence[]).filter((e): e is QaPin | QaDependency => !!(e as { versionId?: string }).versionId);
+  }
+  /** The operational coverage the Mira snapshots of a thread were made under (records, notes and Q&A Think could reach for their author). */
+  #qaCoverage(threadId: string) {
+    return this.#sql<{ evidence: string }>("SELECT evidence FROM qa_posts WHERE thread_id = ? AND kind = 'ai_answer'", threadId)
+      .flatMap((p) => JSON.parse(p.evidence) as QaEvidence[]).filter((e): e is QaCoverage => !!(e as QaCoverage).coverage).map((e) => e.coverage);
+  }
+  /**
+   * F1 (pilot.4 review): the information scope of a Mira answer shared from a conversation. Besides its resolved citations, Think may have
+   * used anything connected to the conversation (cited or not) and the operational records, notes and Q&A its author can read. A snapshot
+   * therefore carries (a) every version connected to the conversation as an uncited dependency and (b) its author's coverage where it is
+   * narrower than the project (site-restricted projects, unblinded members). Refused when personal notes were given to Think in it.
+   */
+  #snapshotScope(actor: string, projectId: string, conversationId: string): { ok: true; deps: QaDependency[]; coverage: QaCoverage[] } | { ok: false; status: number; error: string } {
+    const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);
+    if (!c || c.user_id !== actor || c.project_id !== projectId) return fail(404, "the source conversation is not yours in this project");
+    if (this.#one("SELECT 1 FROM audit WHERE action = 'notes.personal_read' AND target = ?", conversationId)) return fail(409, "this conversation used your personal notes: share the answer by writing it in the thread instead");
+    const deps = this.#sql<{ version_id: string; name: string }>("SELECT version_id, name FROM conversation_sources WHERE conversation_id = ?", conversationId)
+      .map((r) => ({ versionId: r.version_id, documentName: r.name, dependency: true as const }));
+    const project = this.#project(projectId)!, m = this.#member(projectId, actor)!;
+    const coverage: QaCoverage[] = [];
+    if (project.restrict_by_site && SITE_LIMITED.includes(m.role)) coverage.push({ coverage: { sites: [...m.sites].sort() } });
+    if (project.blinded && m.unblinded) coverage.push({ coverage: { unblinded: true } });
+    return { ok: true, deps, coverage };
+  }
+  /** Whether `userId` can read everything a thread's Mira snapshots rest on, now: every pin and dependency, and the authors' coverage. */
+  #qaSourcesReadable(userId: string, threadId: string, projectId: string) {
+    if (!this.#qaPins(threadId).every((p) => this.#canRead(userId, p.versionId))) return false;
+    const cov = this.#qaCoverage(threadId);
+    if (!cov.length) return true;
+    const project = this.#project(projectId), m = project ? this.#member(projectId, userId) : null;
+    if (!project || !m) return false;
+    return cov.every((c) => (!c.unblinded || m.unblinded) && (c.sites ?? []).every((siteId) => scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, userId, { kind: "site", siteId }, false)));
+  }
+  /** Who among `users` could not read a snapshot with these dependencies and coverage (a named refusal, so the sharer can act on it). */
+  #snapshotProblem(users: string[], projectId: string, pins: { versionId: string; documentName?: string }[], coverage: QaCoverage[]) {
+    const p = this.#pinProblem(users, pins);
+    if (p) return p;
+    const project = this.#project(projectId)!;
+    for (const u of users) {
+      const m = this.#member(projectId, u);
+      const ok = !!m && coverage.every(({ coverage: c }) => (!c.unblinded || m.unblinded) && (c.sites ?? []).every((siteId) => scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, u, { kind: "site", siteId }, false)));
+      if (!ok) return `${this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", u)?.name ?? "a recipient"} cannot read all the records, notes or unblinded information this answer may rest on: choose a reviewer with the same site and blinding access`;
+    }
+    return null;
   }
   #qaMembersOk(projectId: string, users: string[]) {
     for (const u of users) if (!this.#member(projectId, u)) return fail(400, "every recipient must be a member of the project");
@@ -1175,7 +1229,15 @@ export class OrganizationStore extends DurableObject<Env> {
     const bad = this.#qaMembersOk(projectId, [...recipients, ...(x.confirmer ? [x.confirmer] : [])]);
     if (bad) return bad;
     if (x.origin === "direct" && !recipients.length) return fail(400, "choose who should answer (or ask Mira in a conversation)");
-    if (x.ai) { const p = this.#pinProblem([actor, ...recipients], x.ai.evidence); if (p) return fail(409, p); }
+    let aiEvidence: QaEvidence[] = [];
+    if (x.ai) {
+      const sc = this.#snapshotScope(actor, projectId, x.ai.conversationId);
+      if (!sc.ok) return sc;
+      const deps = sc.deps.filter((d) => !x.ai!.evidence.some((p) => p.versionId === d.versionId));
+      const p = this.#snapshotProblem([actor, ...recipients, ...(x.confirmer ? [x.confirmer] : [])], projectId, [...x.ai.evidence, ...deps], sc.coverage);
+      if (p) return fail(409, p);
+      aiEvidence = [...x.ai.evidence, ...deps, ...sc.coverage];
+    }
     const known = new Set(this.#sql<{ id: string }>("SELECT id FROM sites WHERE project_id = ?", projectId).map((s) => s.id));
     if ((x.siteIds ?? []).some((s) => !known.has(s))) return fail(400, "unknown site");
     if (x.clientId) { const dup = this.#one<{ thread_id: string }>("SELECT thread_id FROM qa_posts WHERE client_id = ?", x.clientId); if (dup) return { ok: true as const, threadId: dup.thread_id, duplicate: true }; }
@@ -1189,7 +1251,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#qaInsertPost(id, { kind: "question", author: actor, body: question, onBehalf: x.questioner ?? null, channel: x.channel ?? null, saidDate: x.questionDate ?? null, clientId: x.clientId ?? null });
       if (x.answer) this.#qaInsertPost(id, { kind: "recorded_answer", author: actor, body: x.answer.body, onBehalf: x.answer.onBehalf ?? null, saidDate: x.answer.saidDate ?? null, channel: x.answer.channel ?? null });
       if (x.ai) {
-        this.#qaInsertPost(id, { kind: "ai_answer", author: actor, body: x.ai.body, evidence: x.ai.evidence, sourceConversationId: x.ai.conversationId, sourceRunId: x.ai.runId });
+        this.#qaInsertPost(id, { kind: "ai_answer", author: actor, body: x.ai.body, evidence: aiEvidence, sourceConversationId: x.ai.conversationId, sourceRunId: x.ai.runId });
         this.#qaInsertPost(id, { kind: "review_request", author: actor, body: x.ai.instructions?.trim() || "Mira의 답변을 검토해 주세요." });
       }
       this.#qaAdd(id, recipients, x.ai ? "reviewer" : "recipient", actor, true);
@@ -1210,13 +1272,20 @@ export class OrganizationStore extends DurableObject<Env> {
     const bad = this.#qaMembersOk(String(t.project_id), recipients);
     if (bad) return bad;
     const readers = [...new Set([...this.#sql<{ user_id: string }>("SELECT user_id FROM qa_participants WHERE thread_id = ?", threadId).map((p) => p.user_id), actor, ...recipients])];
-    const p = this.#pinProblem(readers, [...this.#qaPins(threadId), ...(x.ai?.evidence ?? [])]);
-    if (p) return fail(409, p);
     if (t.visibility !== "participants" && x.ai) return fail(409, "a published Q&A takes no new Mira analysis: start a new thread");
+    let aiEvidence: QaEvidence[] = [];
+    if (x.ai) {
+      const sc = this.#snapshotScope(actor, String(t.project_id), x.ai.conversationId);
+      if (!sc.ok) return sc;
+      aiEvidence = [...x.ai.evidence, ...sc.deps.filter((d) => !x.ai!.evidence.some((p) => p.versionId === d.versionId)), ...sc.coverage];
+    }
+    const p = this.#snapshotProblem(readers, String(t.project_id), [...this.#qaPins(threadId), ...aiEvidence.filter((e): e is QaPin | QaDependency => !!(e as { versionId?: string }).versionId)],
+      [...this.#qaCoverage(threadId).map((coverage) => ({ coverage })), ...aiEvidence.filter((e): e is QaCoverage => !!(e as QaCoverage).coverage)]);
+    if (p) return fail(409, p);
     const post = this.ctx.storage.transactionSync(() => {
       this.#qaAdd(threadId, [actor], "participant", actor, false);
       const r = this.#qaInsertPost(threadId, { kind: x.kind, author: actor, body: x.body.trim(), onBehalf: x.onBehalf ?? null, channel: x.channel ?? null, saidDate: x.saidDate ?? null, clientId: x.clientId ?? null,
-        evidence: x.ai?.evidence, sourceConversationId: x.ai?.conversationId ?? null, sourceRunId: x.ai?.runId ?? null });
+        evidence: x.ai ? aiEvidence : undefined, sourceConversationId: x.ai?.conversationId ?? null, sourceRunId: x.ai?.runId ?? null });
       this.#sql("UPDATE qa_participants SET pending = 0 WHERE thread_id = ? AND user_id = ? AND role <> 'confirmer'", threadId, actor);
       if ((x.kind === "answer" || x.kind === "recorded_answer" || x.kind === "ai_answer") && t.status === "open") this.#sql("UPDATE qa_threads SET status = 'answered' WHERE id = ?", threadId);
       if (x.kind === "clarification") this.#sql("UPDATE qa_participants SET pending = 1 WHERE thread_id = ? AND role = 'asker'", threadId);
@@ -1262,6 +1331,11 @@ export class OrganizationStore extends DurableObject<Env> {
     const constraint = this.#accessConstraint([...new Set(pins.map((p) => p.versionId))].map((versionId) => ({ versionId, name: "", visibility: "project" as const, siteId: null, site: null, blinded: false, taskUpload: false })));
     if (!constraint) return fail(400, "the cited sources span several sites: publish separate site answers");
     if (constraint.kind === "site" && (x.scope !== "site" || x.siteId !== constraint.siteId)) return fail(400, "the cited sources are site-restricted: publish to that site");
+    // An answer made under a narrower coverage (one site's records; unblinded information) is published no wider than that coverage.
+    const cov = this.#qaCoverage(threadId);
+    if (cov.some((c) => c.unblinded)) return fail(409, "this answer may rest on unblinded information: it stays with its participants");
+    const covSites = [...new Set(cov.flatMap((c) => c.sites ?? []))];
+    if (covSites.length > 1 || (covSites.length === 1 && (x.scope !== "site" || x.siteId !== covSites[0]))) return fail(400, covSites.length === 1 ? "this answer may rest on one site's records: publish to that site" : "this answer may rest on several sites' records: it stays with its participants");
     const now = Date.now();
     this.#sql("UPDATE qa_threads SET status = 'published', visibility = ?, site_id = ?, applicability = ?, published_by = ?, published_at = ?, updated_at = ? WHERE id = ?",
       x.scope, x.scope === "site" ? x.siteId! : null, (x.applicability ?? "").trim().slice(0, 300) || null, actor, now, now, threadId);
@@ -1310,7 +1384,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const name = (u: unknown) => (u ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null : null);
     const posts = this.#sql("SELECT * FROM qa_posts WHERE thread_id = ? ORDER BY seq", threadId).map((p) => ({ id: String(p.id), seq: Number(p.seq), kind: String(p.kind), author: name(p.author_id),
       authorId: String(p.author_id), onBehalf: (p.on_behalf as string | null) ?? null, channel: (p.channel as string | null) ?? null, saidDate: (p.said_date as string | null) ?? null, body: String(p.body),
-      evidence: (JSON.parse(String(p.evidence)) as QaPin[]).map((e) => ({ documentName: e.documentName, location: e.location, reference: e.reference, versionId: e.versionId, available: !!this.#canRead(actor, e.versionId) })),
+      evidence: (JSON.parse(String(p.evidence)) as QaEvidence[]).filter((e): e is QaPin => !!(e as QaPin).reference).map((e) => ({ documentName: e.documentName, location: e.location, reference: e.reference, versionId: e.versionId, available: !!this.#canRead(actor, e.versionId) })),
       conversationId: p.author_id === actor ? (p.source_conversation_id as string | null) ?? null : null, at: Number(p.created_at) }));
     const participants = this.#sql<{ user_id: string; role: string; pending: number }>("SELECT user_id, role, pending FROM qa_participants WHERE thread_id = ?", threadId)
       .map((p) => ({ userId: p.user_id, name: name(p.user_id), role: p.role, pending: !!p.pending }));
@@ -1365,7 +1439,7 @@ export class OrganizationStore extends DurableObject<Env> {
     for (const s of r.threads) {
       const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", s.id)!;
       const answer = t.confirmed_post_id ? this.#one("SELECT * FROM qa_posts WHERE id = ?", String(t.confirmed_post_id)) : undefined;
-      const pins = answer ? (JSON.parse(String(answer.evidence)) as QaPin[]).filter((e) => this.#canRead(actor, e.versionId)) : [];
+      const pins = answer ? (JSON.parse(String(answer.evidence)) as QaEvidence[]).filter((e): e is QaPin => !!(e as QaPin).reference && !!this.#canRead(actor, (e as QaPin).versionId)) : [];
       out.push({ qaId: s.id, title: s.title, question: String(t.question).slice(0, 1500), answer: answer ? String(answer.body).slice(0, 2000) : null,
         answeredBy: answer ? (answer.on_behalf as string | null) ?? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(answer.author_id))?.name ?? null : null,
         answerKind: answer ? String(answer.kind) : null, answerDate: answer ? (answer.said_date as string | null) ?? new Date(Number(answer.created_at)).toISOString().slice(0, 10) : null,

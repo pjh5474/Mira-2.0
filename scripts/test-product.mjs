@@ -3486,10 +3486,14 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     // craA2 moves to site 02 for the rest: a member who cannot open site 01 sources.
     store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA2); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", sB, id.craA2);
     const pin = { versionId: docs.notesA.versionId, sha256: docs.notesA.sha256, documentName: "visit-notes-01.md", location: "line 1", reference: "ev-0001" };
-    const blocked = await store.createQa(id.craA, P1, { origin: "review", question: "방문 회신 경로는?", recipients: [id.craA2], ai: { body: "회신 경로는 site 01 장비 메일입니다.", evidence: [pin], conversationId: conv, runId: "think-x" } });
+    // Codex F1: a conversation in which Think was given personal notes is never the source of a shared snapshot.
+    const viaPersonal = await store.createQa(id.craA, P1, { origin: "review", question: "q", recipients: [id.pm], ai: { body: "a", evidence: [], conversationId: conv, runId: "think-x" } });
+    assert.equal(viaPersonal.status, 409); assert.match(viaPersonal.error, /personal notes/);
+    const convR = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "r", versionIds: [] } })).data.conversationId;
+    const blocked = await store.createQa(id.craA, P1, { origin: "review", question: "방문 회신 경로는?", recipients: [id.craA2], ai: { body: "회신 경로는 site 01 장비 메일입니다.", evidence: [pin], conversationId: convR, runId: "think-x" } });
     assert.equal(blocked.status, 409, "a reviewer who cannot open the pinned source is refused");
-    const rv = await store.createQa(id.craA, P1, { origin: "review", question: "방문 회신 경로는?", recipients: [id.pm], ai: { body: "회신 경로는 site 01 장비 메일입니다.", evidence: [pin], conversationId: conv, runId: "think-x", instructions: "맞는지 확인 부탁" } });
-    assert.ok(rv.ok);
+    const rv = await store.createQa(id.craA, P1, { origin: "review", question: "방문 회신 경로는?", recipients: [id.pm], ai: { body: "회신 경로는 site 01 장비 메일입니다.", evidence: [pin], conversationId: convR, runId: "think-x", instructions: "맞는지 확인 부탁" } });
+    assert.ok(rv.ok, JSON.stringify(rv));
     const t3 = (await call("GET", app(`orgs/${orgA}/qa/${rv.threadId}`), { as: U.pm })).data;
     assert.deepEqual(t3.posts.map((p) => p.kind), ["question", "ai_answer", "review_request"]); assert.equal(t3.posts[1].evidence[0].available, true); assert.equal(t3.posts[1].conversationId, null, "the private conversation is not shared");
     assert.equal((await post(`qa/${rv.threadId}/confirm`, U.pm, { postId: t3.posts[1].id, authority: "PM" })).data.confirmation, "reviewed");
@@ -3497,6 +3501,34 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     assert.equal((await post(`qa/${rv.threadId}/publish`, U.pm, { scope: "site", siteId: sA })).status, 200);
     assert.equal((await call("GET", app(`orgs/${orgA}/qa/${rv.threadId}`), { as: U.craA2 })).status, 404);
     store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA2); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", sA, id.craA2);
+    // Codex F1 (pilot.4): a snapshot's scope includes uncited dependencies (everything connected to its conversation), and access is
+    // rechecked live: a reviewer who loses access to a dependency loses the thread (detail, My Work, confirmation), whatever their participation.
+    {
+      const assign2 = (site) => { store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA2); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", site, id.craA2); };
+      const convPm = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.pm, body: { title: "pm", versionIds: [docs.notesA.versionId] } })).data.conversationId;
+      const tpin = { versionId: docs.template.versionId, sha256: docs.template.sha256, documentName: "confirmation-form.docx", location: "p1", reference: "ev-0009" };
+      const share = (recipients) => store.createQa(id.pm, P1, { origin: "review", question: "회신 경로?", recipients, ai: { body: "회신 경로는 장비 메일입니다.", evidence: [tpin], conversationId: convPm, runId: "think-y" } });
+      assign2(sB);
+      const uncited = await share([id.craA2]);
+      assert.equal(uncited.status, 409, "the uncited site-01 source connected to the conversation keeps a site-02 reviewer out"); assert.match(uncited.error, /visit-notes-01/);
+      assign2(sA);
+      const sh = await share([id.craA2]);
+      assert.ok(sh.ok, JSON.stringify(sh));
+      const view = (await call("GET", app(`orgs/${orgA}/qa/${sh.threadId}`), { as: U.craA2 })).data;
+      assert.deepEqual(view.posts.find((x) => x.kind === "ai_answer").evidence.map((e) => e.reference), ["ev-0009"], "dependencies are never shown as evidence");
+      assert.ok((await call("GET", app(`orgs/${orgA}/my-work`), { as: U.craA2 })).data.questions.some((q) => q.id === sh.threadId));
+      assign2(sB); // revoked: no longer reads the site-01 dependency
+      assert.equal((await call("GET", app(`orgs/${orgA}/qa/${sh.threadId}`), { as: U.craA2 })).status, 404);
+      assert.ok(!(await call("GET", app(`orgs/${orgA}/my-work`), { as: U.craA2 })).data.questions.some((q) => q.id === sh.threadId), "not listed in My Work");
+      assert.equal((await post(`qa/${sh.threadId}/confirm`, U.craA2, { postId: view.posts.find((x) => x.kind === "ai_answer").id })).status, 404, "cannot confirm");
+      // Clarified policy (owner, 2026-12-11): in a project WITHOUT site restriction, reassignment is responsibility, not confidentiality:
+      // the reassigned CRA keeps the thread, the site-01 transcript-style sources and rule sources.
+      store.ctx.storage.sql.exec("UPDATE projects SET restrict_by_site = 0 WHERE id = ?", P1);
+      assert.equal((await call("GET", app(`orgs/${orgA}/qa/${sh.threadId}`), { as: U.craA2 })).status, 200, "unrestricted project: reassignment keeps access");
+      assert.equal((await call("GET", app(`orgs/${orgA}/versions/${docs.notesA.versionId}/content`), { as: U.craA2 })).status, 200);
+      store.ctx.storage.sql.exec("UPDATE projects SET restrict_by_site = 1 WHERE id = ?", P1);
+      assign2(sA);
+    }
     assert.equal((await post(`qa/${q2.data.threadId}/supersede`, U.craA, { by: T })).status, 200);
     // Q&A organization: category and sites applied unless the user set them.
     await store.alarm();
