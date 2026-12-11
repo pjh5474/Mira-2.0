@@ -3078,5 +3078,53 @@ await test("company-test: no cumulative conversation ceiling (Writer/Judge/Revis
   assert.equal(reserveRun(d, { runId: "d-x", role: "writer", label: "d-x" }, bounded, 9).ok, false);
 });
 
+await test("Pre-release review: a private source never lifts a site restriction; Timeline paging never skips a readable entry; a CRA owner link is not a content edit", async () => {
+  const store = env.MiraOrganization.getByName(orgA), sql = store.ctx.storage.sql;
+  // 1. Private task upload + a site-01 document: project scope and another site are refused; the site-01 scope is offered and accepted.
+  const conv = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "rv", versionIds: [docs.notesA.versionId] } })).data.conversationId;
+  const tb = new TextEncoder().encode("Email from PI: visit moved.");
+  const up = await call("PUT", app(`orgs/${orgA}/conversations/${conv}/uploads?${new URLSearchParams({ name: "pi.txt", kind: "source" })}`), { as: U.craA, raw: tb });
+  assert.equal(up.status, 201);
+  const evA = { reference: "ev-0001", versionId: docs.notesA.versionId, sha256: docs.notesA.sha256, documentName: "visit-notes-01.md", location: "line 1", selection: { source: "source-01.txt", lines: "1" }, textSha256: "x", reader: "r" };
+  const evU = { reference: "ev-0002", versionId: up.data.versionId, sha256: up.data.sha256, documentName: "pi.txt", location: "line 1", selection: { source: "source-02.txt", lines: "1" }, textSha256: "x", reader: "r" };
+  const p = await store.proposeRecord(id.craA, conv, { kind: "contact_log", runId: "rv", evidence: [evA, evU], content: { method: "email", contactDate: "2026-12-10", subject: "Site 01 reply route", sites: [], participants: [],
+    items: [{ type: "reported", text: "Reply route at site 01.", evidence: ["ev-0001"] }, { type: "reported", text: "Visit moved.", evidence: ["ev-0002"] }] } });
+  assert.ok(p.ok, JSON.stringify(p));
+  const decide = async (body) => (await call("POST", app(`orgs/${orgA}/records/${p.recordId}/decision`), { as: U.craA, body: { action: "approve", acknowledgePrivateSources: true, ...body } }));
+  assert.equal((await decide({ scope: "project" })).status, 400, "a private source does not lift the site restriction");
+  // Even after the site-01 fact is removed (citation cleanup), the record stays derived from the site-01 source.
+  const view = (await call("GET", app(`orgs/${orgA}/conversations/${conv}/records`), { as: U.craA })).data.records.find((r) => r.id === p.recordId);
+  assert.deepEqual(view.suggestedScope, { scope: "site", siteId: sA });
+  assert.equal((await decide({ scope: "project", content: { ...view.content, items: view.content.items.slice(1) } })).status, 400);
+  const ok = await decide({ scope: "site", siteId: sA });
+  assert.equal(ok.status, 200); assert.equal(ok.data.scope, "site");
+  // 4. Linking the owner (a new revision) is not a CRA edit of the content.
+  const iss = await store.proposeRecord(id.craA, conv, { kind: "issue", runId: "rv2", evidence: [evA], content: { title: "Reply route unclear", category: "site_process", description: "Unclear.", state: "open", subjects: [], occurredDate: null, identifiedDate: "2026-12-10", owner: "CRC", sites: [], facts: [{ type: "reported", text: "Reply route at site 01.", evidence: ["ev-0001"] }] } });
+  assert.ok(iss.ok, JSON.stringify(iss));
+  assert.equal((await store.decideRecord(id.craA, iss.recordId, { action: "approve" })).ok, true);
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${iss.recordId}/owner`), { as: U.craA, body: { external: true, revision: 1 } })).status, 200);
+  const [after] = (await call("GET", app(`orgs/${orgA}/projects/${P1}/records?kind=issue&q=reply%20route`), { as: U.pm })).data.records;
+  assert.equal(after.revision, 2); assert.equal(after.edited, false);
+  // 2. Timeline paging: an unreadable newest document must not make the next page skip an older readable one.
+  const reg = async (n) => (await upload(U.pm, `rv-${n}.md`, new TextEncoder().encode(`rv ${n}`), {})).data;
+  const d1 = await reg(1), d2 = await reg(2), d3 = await reg(3);
+  const day = (s) => Date.parse(`${s}T03:00:00Z`);
+  sql.exec("UPDATE versions SET created_at = ?, derived_from = ? WHERE id = ?", day("2030-01-03"), JSON.stringify([docs.notesB.versionId]), d1.versionId);
+  sql.exec("UPDATE versions SET created_at = ? WHERE id = ?", day("2030-01-02"), d2.versionId);
+  sql.exec("UPDATE versions SET created_at = ? WHERE id = ?", day("2030-01-01"), d3.versionId);
+  const rec = sql.exec("SELECT id FROM records WHERE status = 'approved' AND target_id IS NULL AND blinded = 0 AND (scope = 'project' OR site_id = ?) LIMIT 1", sA).toArray()[0].id;
+  sql.exec("INSERT INTO record_dates (record_id, date_kind, date) VALUES (?, 'rv1', '2029-12-31'), (?, 'rv2', '2029-12-30')", rec, rec);
+  const label = (e) => e.type === "document" ? `doc:${e.document.name}` : `rec:${e.dateKind}`;
+  const keys = []; let cursor = null;
+  for (let i = 0; i < 8; i++) {
+    const r = await call("GET", app(`orgs/${orgA}/projects/${P1}/timeline?from=2029-12-01&limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`), { as: U.craA });
+    keys.push(...r.data.entries.map(label));
+    cursor = r.data.next; if (!cursor) break;
+  }
+  const all = (await call("GET", app(`orgs/${orgA}/projects/${P1}/timeline?from=2029-12-01&limit=50`), { as: U.craA })).data.entries.map(label);
+  assert.deepEqual(keys, all); assert.ok(all.includes("doc:rv-3.md") && !all.includes("doc:rv-1.md"), all.join(","));
+  sql.exec("DELETE FROM record_dates WHERE date_kind IN ('rv1', 'rv2')");
+});
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

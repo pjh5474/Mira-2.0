@@ -183,7 +183,6 @@ export class OrganizationStore extends DurableObject<Env> {
 
   /** Versioned schema: each migration runs once, in order; the version is stored with the data (export and migration stay possible). */
   #migrate() {
-    this.#ready = true;
     const sql = this.ctx.storage.sql;
     sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
     const current = Number((sql.exec<{ v: string }>("SELECT v FROM meta WHERE k = 'schema'").toArray()[0]?.v) ?? 0);
@@ -193,6 +192,8 @@ export class OrganizationStore extends DurableObject<Env> {
         sql.exec("INSERT INTO meta (k, v) VALUES ('schema', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", String(v + 1));
       });
     }
+    // Only after every migration committed: a failed one (rolled back) is retried on the next request instead of serving the old schema.
+    this.#ready = true;
   }
 
   #audit(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) {
@@ -1010,14 +1011,50 @@ export class OrganizationStore extends DurableObject<Env> {
     }
     return out;
   }
+  /**
+   * Whether the CRA changed what Think proposed for the CURRENT revision: compared with the proposal that produced it (the latest applied
+   * update, else the record's own proposal). Owner links are the CRA's by design and do not count as an edit of the content.
+   */
+  #edited(r: Row) {
+    const strip = (j: unknown) => { const c = JSON.parse(String(j)) as Record<string, unknown>; delete c.ownerMember; delete c.ownerExternal; return JSON.stringify(c); };
+    const src = r.status === "approved" ? this.#one("SELECT proposed_content FROM records WHERE target_id = ? AND status = 'applied' ORDER BY decided_at DESC LIMIT 1", String(r.id)) : undefined;
+    return strip(r.content) !== strip((src ?? r).proposed_content);
+  }
   #siteLabel(siteId: string) {
     const s = this.#one<{ institution_name: string; site_number: string }>("SELECT institution_name, site_number FROM sites WHERE id = ?", siteId);
     return s ? `${s.site_number} ${s.institution_name}` : null;
   }
-  /** The narrowest shared ACCESS scope the record's sources allow, or null when a source is personal or they span sites (the CRA chooses). */
+  /**
+   * The widest ACCESS scope the record's sources allow (null: they span sites). A personal source (task upload or private draft) never
+   * lifts the constraint: its own site and the scopes of everything it was derived from still count, so acknowledging a private source can
+   * narrow the record but never widen it past a restricted source (pre-release review, 2026-12-11).
+   */
+  #accessConstraint(sources: RecordSource[]): DocScope | null {
+    const scopes: DocScope[] = [];
+    const seen = new Set<string>();
+    const walk = (versionId: string, depth: number) => {
+      if (seen.has(versionId) || depth > 16) return;
+      seen.add(versionId);
+      const v = this.#one<{ scope: string; site_id: string | null; derived_from: string }>(
+        "SELECT d.scope, d.site_id, v.derived_from FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
+      if (!v) return;
+      if (v.scope === "site") scopes.push({ kind: "site", siteId: v.site_id ?? "" });
+      else if (v.scope === "project") scopes.push({ kind: "project" });
+      else if (v.scope === "user") {
+        if (v.site_id) scopes.push({ kind: "site", siteId: v.site_id });
+        for (const parent of JSON.parse(v.derived_from || "[]") as string[]) walk(parent, depth + 1);
+      }
+    };
+    for (const s of sources) {
+      if (s.recordId) scopes.push(s.visibility === "site" ? { kind: "site", siteId: s.siteId ?? "" } : { kind: "project" });
+      else walk(s.versionId, 0);
+    }
+    return promotionScope(scopes);
+  }
+  /** The scope offered by default: the constraint, except that a private source leaves a project-wide choice to the CRA. */
   #suggestedScope(sources: RecordSource[]): DocScope | null {
-    return promotionScope(sources.filter((s) => s.visibility !== "company").map((s) => s.visibility === "personal" ? { kind: "user" as const, userId: "" }
-      : s.visibility === "site" ? { kind: "site" as const, siteId: s.siteId ?? "" } : { kind: "project" as const }));
+    const c = this.#accessConstraint(sources);
+    return c?.kind === "site" || !sources.some((s) => s.visibility === "personal") ? c : null;
   }
   /**
    * Site associations suggested for the CRA: `selected` (preselected) are the sites the record is materially about and the sites of the
@@ -1123,7 +1160,7 @@ export class OrganizationStore extends DurableObject<Env> {
     return { id: r.id as string, kind, status: r.status as string, projectId: r.project_id as string,
       scope: r.scope as string | null, siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#siteLabel(r.site_id as string) : null, blinded: !!r.blinded,
       sites: linked.map((id) => ({ id, label: this.#siteLabel(id) })),
-      content, edited: r.content !== r.proposed_content, state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1),
+      content, edited: this.#edited(r), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1),
       evidence: evidence.map((e) => ({ reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location, available: !!this.#canRead(actor, e.versionId), record: e.record ?? null })),
       sources: forOwner ? sources : sources.map(({ versionId, recordId, name, visibility, site, blinded }) => ({ versionId, recordId, name, visibility, site, blinded })),
       ...(forOwner ? { conversationId: r.conversation_id as string } : {}),
@@ -1293,18 +1330,20 @@ export class OrganizationStore extends DurableObject<Env> {
         return { ok: false as const, status: 409 as const, error: "private sources", privateSources: personal.map((s) => ({ versionId: s.versionId, name: s.name })),
           detail: "This record cites a source only you can open (a task upload). Other members will see the record but not that source. Confirm with acknowledgePrivateSources, or register the note as a project or site document and propose again." };
       }
-      const suggested = this.#suggestedScope(sources);
+      const constraint = this.#accessConstraint(sources), suggested = this.#suggestedScope(sources);
+      const siteRestricted = !!this.#project(String(r.project_id))?.restrict_by_site;
       // An update keeps its record's access scope: the new evidence must allow it.
       const want = target ? { scope: target.scope as "project" | "site", siteId: (target.site_id as string | null) ?? null } : { scope: d.scope, siteId: d.siteId ?? null };
       let scope: DocScope;
       if (want.scope === "site") {
         const site = this.#one<{ project_id: string }>("SELECT project_id FROM sites WHERE id = ?", want.siteId ?? "");
         if (!site || site.project_id !== r.project_id) return fail(400, "unknown site");
-        if (suggested?.kind === "site" && suggested.siteId !== want.siteId) return fail(400, target ? "the new evidence belongs to another site than the record" : "the sources belong to another site");
+        if (constraint?.kind === "site" && constraint.siteId !== want.siteId) return fail(400, target ? "the new evidence belongs to another site than the record" : "the sources belong to another site");
+        if (!constraint && siteRestricted) return fail(400, target ? "the new evidence spans several sites: propose separate site records" : "the sources span several sites: propose a separate record per site");
         scope = { kind: "site", siteId: want.siteId! };
       } else if (want.scope === "project") {
-        if (suggested?.kind === "site") return fail(400, target ? "the new evidence is site-restricted and the record is project-wide: propose a separate site record" : "the sources are site-restricted: the record stays at that site");
-        if (!suggested && !personal.length) return fail(400, target ? "the new evidence spans several sites and the record is project-wide: propose separate site records" : "the sources span several sites: restrict access to one site");
+        if (constraint?.kind === "site") return fail(400, target ? "the new evidence is site-restricted and the record is project-wide: propose a separate site record" : "the sources are site-restricted: the record stays at that site");
+        if (!constraint) return fail(400, target ? "the new evidence spans several sites and the record is project-wide: propose separate site records" : "the sources span several sites: propose a separate record per site");
         scope = { kind: "project" };
       } else if (suggested) scope = suggested;
       else return fail(400, "choose who may read the record (project or one site)");
@@ -1553,7 +1592,11 @@ export class OrganizationStore extends DurableObject<Env> {
     const limit = Math.max(1, Math.min(f.limit ?? 50, 200)), desc = f.order !== "asc", cmp = desc ? "<" : ">", dir = desc ? "DESC" : "ASC";
     type Entry = { date: string; key: string; type: "record" | "document"; [k: string]: unknown };
     const out: Entry[] = [];
-    let more = false;
+    // Each stream reads limit+1 rows; a truncated stream's last row read is its horizon. The page never extends past the earliest horizon,
+    // so rows a stream did not read (or rows dropped as unreadable) can never be skipped by the next cursor (pre-release review, 2026-12-11).
+    const order = (a: { date: string; key: string }, b: { date: string; key: string }) => (a.date === b.date ? (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) : a.date < b.date ? -1 : 1) * (desc ? -1 : 1);
+    let horizon: { date: string; key: string } | null = null;
+    const mark = (h: { date: string; key: string }) => { if (!horizon || order(h, horizon) < 0) horizon = h; };
     const range = (col: string, where: string[], args: SqlStorageValue[]) => {
       if (f.from) { where.push(`${col} >= ?`); args.push(f.from); }
       if (f.to) { where.push(`${col} <= ?`); args.push(f.to); }
@@ -1564,7 +1607,7 @@ export class OrganizationStore extends DurableObject<Env> {
       if (f.cursor) { where.push(`(d.date, r.id || ':' || d.date_kind) ${cmp} (?, ?)`); args.push(f.cursor.date, f.cursor.key); }
       const rows = this.#sql(`SELECT r.*, d.date_kind AS tl_kind, d.date AS tl_date FROM record_dates d JOIN records r ON r.id = d.record_id WHERE ${where.join(" AND ")}
         ORDER BY d.date ${dir}, r.id || ':' || d.date_kind ${dir} LIMIT ?`, ...args, limit + 1);
-      if (rows.length > limit) more = true;
+      if (rows.length > limit) mark({ date: String(rows[limit - 1]!.tl_date), key: `${rows[limit - 1]!.id}:${rows[limit - 1]!.tl_kind}` });
       for (const r of rows.slice(0, limit)) out.push({ date: String(r.tl_date), key: `${r.id}:${r.tl_kind}`, type: "record", dateKind: String(r.tl_kind), record: this.#timelineRecord(r) });
     }
     if (wantDocs) {
@@ -1590,7 +1633,7 @@ export class OrganizationStore extends DurableObject<Env> {
         range(day, where, args);
         if (f.cursor) { where.push(`(${day}, ${event === "reviewed" ? "'rev:' || q.id" : "'reg:' || v.id"}) ${cmp} (?, ?)`); args.push(f.cursor.date, f.cursor.key); }
         const rows = this.#sql(`${select} WHERE ${where.join(" AND ")} ORDER BY ${day} ${dir}, k ${dir} LIMIT ?`, ...args, limit + 1);
-        if (rows.length > limit) more = true;
+        if (rows.length > limit) mark({ date: seoulDate(Number(rows[limit - 1]!.at)), key: String(rows[limit - 1]!.k) });
         for (const x of rows.slice(0, limit)) {
           if (!this.#canRead(actor, String(x.vid))) continue;
           out.push({ date: seoulDate(Number(x.at)), key: String(x.k), type: "document", event, at: Number(x.at),
@@ -1598,9 +1641,12 @@ export class OrganizationStore extends DurableObject<Env> {
         }
       }
     }
-    out.sort((a, b) => (a.date === b.date ? (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) : a.date < b.date ? -1 : 1) * (desc ? -1 : 1));
-    const page = out.slice(0, limit), last = page.at(-1);
-    return { ok: true as const, entries: page, next: (more || out.length > limit) && last ? { date: last.date, key: last.key } : null };
+    out.sort(order);
+    const h = horizon as { date: string; key: string } | null;
+    const within = h ? out.filter((e) => order(e, h) <= 0) : out;
+    const page = within.slice(0, limit), last = page.at(-1);
+    const next = within.length > limit && last ? { date: last.date, key: last.key } : h ? { date: h.date, key: h.key } : null;
+    return { ok: true as const, entries: page, next };
   }
   /**
    * The project overview: per site (and study level), the open issues, open actions and overdue actions and milestones the reader may see,
