@@ -959,15 +959,22 @@ export class OrganizationStore extends DurableObject<Env> {
     return promotionScope(sources.filter((s) => s.visibility !== "company").map((s) => s.visibility === "personal" ? { kind: "user" as const, userId: "" }
       : s.visibility === "site" ? { kind: "site" as const, siteId: s.siteId ?? "" } : { kind: "project" as const }));
   }
-  /** Sites the contact concerns, suggested from the site names Think read in the source and the sites of the cited sources. */
-  #suggestedSites(projectId: string, content: ContactLogContent, sources: RecordSource[]) {
+  /**
+   * Site associations suggested for the CRA: `selected` (preselected) are the sites the contact is materially about and the sites of the
+   * cited sources; `candidates` are sites only mentioned in passing or of uncertain relevance, offered unticked. Neither changes access.
+   */
+  #suggestedSites(projectId: string, content: { sites?: string[]; mentionedSites?: string[] }, sources: RecordSource[]) {
     const sites = this.#sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ?", projectId);
-    const named = new Set<string>();
-    for (const n of content.sites.map((x) => x.toLowerCase())) {
-      for (const s of sites) if (n.includes(s.institution_name.toLowerCase()) || new RegExp(`(^|[^0-9])0*${Number(s.site_number) || s.site_number}([^0-9]|$)`).test(n)) named.add(s.id);
-    }
-    for (const s of sources) if (s.siteId && sites.some((x) => x.id === s.siteId)) named.add(s.siteId);
-    return [...named];
+    const match = (names: string[] | undefined) => {
+      const out = new Set<string>();
+      for (const n of (names ?? []).map((x) => x.toLowerCase())) {
+        for (const s of sites) if (n.includes(s.institution_name.toLowerCase()) || new RegExp(`(^|[^0-9])0*${Number(s.site_number) || s.site_number}([^0-9]|$)`).test(n)) out.add(s.id);
+      }
+      return out;
+    };
+    const selected = match(content.sites);
+    for (const s of sources) if (s.siteId && sites.some((x) => x.id === s.siteId)) selected.add(s.siteId);
+    return { selected: [...selected], candidates: [...match(content.mentionedSites)].filter((x) => !selected.has(x)) };
   }
   #recordView(r: Row, forOwner: boolean, actor: string) {
     const evidence = JSON.parse(String(r.evidence)) as RecordEvidence[];
@@ -1076,7 +1083,8 @@ export class OrganizationStore extends DurableObject<Env> {
       else return fail(400, "choose who may read the record (project or one site)");
       const blinded = sources.some((s) => s.blinded) || d.blinded === true;
       if (!scopeReadable(member, { restrictBySite: !!this.#project(r.project_id as string)?.restrict_by_site }, actor, scope, blinded)) return fail(400, "you could not read a record with this scope");
-      const siteIds = [...new Set(d.siteIds ?? this.#suggestedSites(r.project_id as string, content, sources))].slice(0, 200);
+      // Without an explicit choice only the preselected sites are associated, never the incidental candidates.
+      const siteIds = [...new Set(d.siteIds ?? this.#suggestedSites(r.project_id as string, content, sources).selected)].slice(0, 200);
       for (const s of siteIds) if (this.#one<{ project_id: string }>("SELECT project_id FROM sites WHERE id = ?", s)?.project_id !== r.project_id) return fail(400, "unknown site");
       if (scope.kind === "site" && !siteIds.includes(scope.siteId)) siteIds.push(scope.siteId);
       const now = Date.now(), json = JSON.stringify(content);

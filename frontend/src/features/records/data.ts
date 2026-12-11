@@ -8,8 +8,8 @@ import { useOrg } from "@/app/org";
 export const METHODS = ["phone", "email", "meeting", "site_visit", "remote_visit", "message", "other", "unknown"] as const;
 export const ITEM_TYPES = ["reported", "verified", "interpretation", "decision", "unresolved", "action"] as const;
 export type RecordItem = { type: (typeof ITEM_TYPES)[number]; text: string; evidence: string[]; reportedBy?: string | null; verifiedAgainst?: string | null; occurredDate?: string | null;
-  owner?: string | null; due?: string | null; reviewFlag?: "safety" | "deviation" | "consent" | "privacy" | "other" | null };
-export type ContactLogContent = { method: (typeof METHODS)[number]; contactDate?: string | null; recordedDate?: string | null; subject: string; sites: string[];
+  assignment?: "assigned" | "proposed" | null; owner?: string | null; due?: string | null; followsUp?: number | null; reviewFlag?: "safety" | "deviation" | "consent" | "privacy" | "other" | null };
+export type ContactLogContent = { method: (typeof METHODS)[number]; contactDate?: string | null; recordedDate?: string | null; subject: string; sites: string[]; mentionedSites?: string[];
   participants: { name: string; role?: string | null; organization?: string | null }[]; items: RecordItem[]; limitations?: string | null };
 export type RecordSource = { versionId: string; name: string; visibility: "personal" | "project" | "site" | "company"; site: string | null; blinded: boolean; taskUpload?: boolean };
 export type OperationalRecord = {
@@ -17,7 +17,7 @@ export type OperationalRecord = {
   blinded: boolean; sites: { id: string; label: string | null }[]; content: ContactLogContent; edited: boolean; conversationId?: string; proposedBy: string | null;
   evidence: { reference: string; documentName: string; versionId: string; location: string; available: boolean }[];
   sources: RecordSource[]; proposedAt: number; decidedAt: number | null; decisionNote: string | null; approvedBy: string | null;
-  suggestedScope?: { scope: "project" } | { scope: "site"; siteId: string } | null; suggestedSites?: string[];
+  suggestedScope?: { scope: "project" } | { scope: "site"; siteId: string } | null; suggestedSites?: { selected: string[]; candidates: string[] };
 };
 export type Decision = { action: "approve" | "reject"; content?: ContactLogContent; scope?: "project" | "site"; siteId?: string; siteIds?: string[]; note?: string; acknowledgePrivateSources?: boolean };
 export type RecordFilter = { siteIds: string[]; from?: string; to?: string; methods: string[]; status: "approved" | "proposed" | "rejected"; query?: string };

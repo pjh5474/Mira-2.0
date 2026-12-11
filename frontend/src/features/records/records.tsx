@@ -89,7 +89,8 @@ export function RecordBody({ record }: { record: OperationalRecord }) {
                 {i.reportedBy ? <span className="text-xs text-muted-foreground"> — {i.reportedBy}</span> : null}
                 {i.occurredDate ? <span className="text-xs text-muted-foreground"> · 발생일 {i.occurredDate}</span> : null}
                 {i.verifiedAgainst ? <span className="text-xs text-muted-foreground"> (대조: {i.verifiedAgainst})</span> : null}
-                {type === "action" ? <span className="text-xs text-muted-foreground"> · 담당 {i.owner || "미기재"} · 기한 {i.due || "미기재"}</span> : null}
+                {type === "action" ? <span className="text-xs text-muted-foreground"> · {i.assignment === "proposed" ? "Mira 제안 (합의된 조치 아님)" : i.assignment === "assigned" ? "원문상 배정" : "배정 여부 미지정"} · 담당 {i.owner || "미기재"} · 기한 {i.due || "미기재"}
+                  {i.followsUp != null && c.items[i.followsUp] ? <> · 후속 대상: “{c.items[i.followsUp].text.slice(0, 40)}{c.items[i.followsUp].text.length > 40 ? "…" : ""}”</> : null}</span> : null}
                 {i.reviewFlag ? <StatusBadge className="ml-1" value={{ label: FLAG[i.reviewFlag] ?? "검토 필요", tone: "warning" }} /> : null}
                 <Evidence record={record} refs={i.evidence} />
               </li>
@@ -125,11 +126,14 @@ function Editor({ value, onChange }: { value: ContactLogContent; onChange: (v: C
                 {ITEM_TYPES.map((t) => <option key={t} value={t}>{ITEM[t].label}</option>)}
               </select>
               {i.type === "action" ? <>
-                <Input className="h-7 w-32" placeholder="담당" value={i.owner ?? ""} onChange={(e) => setItem(n, { owner: e.target.value || null })} />
-                <Input className="h-7 w-32" placeholder="기한" value={i.due ?? ""} onChange={(e) => setItem(n, { due: e.target.value || null })} />
+                <select className="rounded-md border bg-background px-1 py-0.5" value={i.assignment ?? ""} onChange={(e) => setItem(n, e.target.value === "proposed" ? { assignment: "proposed", owner: null, due: null } : { assignment: (e.target.value || null) as RecordItem["assignment"] })}>
+                  <option value="">배정 여부 선택</option><option value="assigned">원문상 배정</option><option value="proposed">Mira 제안</option>
+                </select>
+                <Input disabled={i.assignment === "proposed"} className="h-7 w-32" placeholder="담당" value={i.owner ?? ""} onChange={(e) => setItem(n, { owner: e.target.value || null })} />
+                <Input disabled={i.assignment === "proposed"} className="h-7 w-32" placeholder="기한" value={i.due ?? ""} onChange={(e) => setItem(n, { due: e.target.value || null })} />
               </> : null}
               <span className="text-muted-foreground">근거 {i.evidence.length}개</span>
-              <Button size="xs" variant="ghost" className="ml-auto" onClick={() => set({ items: value.items.filter((_, k) => k !== n) })}>항목 삭제</Button>
+              <Button size="xs" variant="ghost" className="ml-auto" onClick={() => set({ items: value.items.filter((_, k) => k !== n).map((x) => (x.followsUp == null ? x : { ...x, followsUp: x.followsUp === n ? null : x.followsUp > n ? x.followsUp - 1 : x.followsUp })) })}>항목 삭제</Button>
             </div>
             <Textarea rows={2} value={i.text} onChange={(e) => setItem(n, { text: e.target.value })} />
           </li>
@@ -146,7 +150,11 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
   const [ack, setAck] = useState(false);
   const suggested = record.suggestedScope;
   const [site, setSite] = useState<string>(suggested && suggested.scope === "site" ? suggested.siteId : "");
-  const [linked, setLinked] = useState<string[]>(record.suggestedSites ?? []);
+  const [linked, setLinked] = useState<string[]>(record.suggestedSites?.selected ?? []);
+  const [moreSites, setMoreSites] = useState(false);
+  const allSites = ov.data?.sites ?? [];
+  const candidates = record.suggestedSites?.candidates ?? [];
+  const primary = new Set([...(record.suggestedSites?.selected ?? []), ...candidates]);
   const personal = record.sources.filter((s) => s.visibility === "personal");
   const needsChoice = !suggested;
   const approve = () => decide.mutate({ id: record.id, action: "approve", ...(editing ? { content: editing } : {}),
@@ -169,10 +177,12 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
         <fieldset className="space-y-0.5">
           <legend>관련 기관 <span className="text-muted-foreground">(이 연락이 다루는 기관. 열람 범위는 바꾸지 않습니다)</span></legend>
           <div className="flex max-h-32 flex-wrap gap-x-3 gap-y-0.5 overflow-auto">
-            {(ov.data?.sites ?? []).map((s) => (
+            {allSites.filter((s) => moreSites || primary.has(s.id) || linked.includes(s.id)).map((s) => (
               <label key={s.id} className="flex items-center gap-1"><Checkbox checked={linked.includes(s.id)}
-                onCheckedChange={(v) => setLinked((l) => (v === true ? [...l, s.id] : l.filter((x) => x !== s.id)))} />{s.site_number} {s.institution_name}</label>
+                onCheckedChange={(v) => setLinked((l) => (v === true ? [...l, s.id] : l.filter((x) => x !== s.id)))} />{s.site_number} {s.institution_name}
+                {candidates.includes(s.id) ? <span className="text-muted-foreground">(언급만 됨 · 선택 사항)</span> : null}</label>
             ))}
+            {!moreSites && allSites.some((s) => !primary.has(s.id) && !linked.includes(s.id)) ? <Button size="xs" variant="ghost" onClick={() => setMoreSites(true)}>다른 기관 보기</Button> : null}
           </div>
           {!linked.length ? <p className="text-muted-foreground">선택하지 않으면 과제 전체 연락으로 기록됩니다.</p> : null}
         </fieldset>

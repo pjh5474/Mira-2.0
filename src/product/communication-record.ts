@@ -21,7 +21,8 @@ export const ContactLogContent = z.strictObject({
   contactDate: opt(40).describe("When the contact happened, as the source states it (YYYY-MM-DD when known; null when the source does not say)."),
   recordedDate: opt(40).describe("When the note, message or transcript was written, as the source states it; null when it does not say."),
   subject: text(200),
-  sites: z.array(text(120)).max(20).default([]).describe("Every study site the contact concerns, as the source names it (site number and/or institution). Empty for a study-level contact."),
+  sites: z.array(text(120)).max(20).default([]).describe("The study sites the contact is materially ABOUT (its findings, decisions or actions concern them), as the source names them (site number and/or institution). Empty for a study-level contact."),
+  mentionedSites: z.array(text(120)).max(20).default([]).describe("Sites only mentioned in passing (a scheduling comparison, an aside) or whose relevance is uncertain. They are offered to the CRA as optional associations, not preselected."),
   participants: z.array(z.strictObject({ name: text(120), role: opt(120), organization: opt(160) })).max(20),
   items: z.array(z.strictObject({
     type: z.enum(ITEM_TYPES),
@@ -30,8 +31,10 @@ export const ContactLogContent = z.strictObject({
     reportedBy: opt(120).describe("reported: who said it."),
     occurredDate: opt(40).describe("When the reported or decided event itself happened, as stated (not the contact date; null when not stated)."),
     verifiedAgainst: opt(240).describe("verified: the record or document it was checked against (cite it)."),
-    owner: opt(120).describe("action: who must do it."),
-    due: opt(40).describe("action: due date as stated; null when none was stated."),
+    assignment: z.enum(["assigned", "proposed"]).nullable().optional().describe("action (required): assigned = the source states that someone took on or was given this task; proposed = Mira suggests it and nobody has agreed to it."),
+    owner: opt(120).describe("action: who must do it, ONLY as the source states it; null when not stated. Always null for a proposed action."),
+    due: opt(40).describe("action: due date ONLY as the source states it; null when none was stated. Always null for a proposed action."),
+    followsUp: z.number().int().min(0).max(59).nullable().optional().describe("action: the index (0-based, in items) of the unresolved item this action follows up. The unresolved item stays in the record."),
     reviewFlag: z.enum(REVIEW_FLAGS).nullable().optional().describe("Set when a person must review the item: possible safety event, deviation, consent or privacy matter.")
   })).min(1).max(60),
   limitations: opt(1200).describe("What the source does not establish (missing date, unclear speaker, partial note).")
@@ -39,6 +42,11 @@ export const ContactLogContent = z.strictObject({
   c.items.forEach((item, i) => {
     if (item.type !== "interpretation" && !item.evidence.length) ctx.addIssue({ code: "custom", path: ["items", i, "evidence"], message: `${item.type} items need at least one evidence reference` });
     if (item.type === "verified" && !item.verifiedAgainst) ctx.addIssue({ code: "custom", path: ["items", i, "verifiedAgainst"], message: "verified items must name what they were verified against" });
+    if (item.type === "action") {
+      if (!item.assignment) ctx.addIssue({ code: "custom", path: ["items", i, "assignment"], message: "actions must say whether the source assigns them (assigned) or Mira suggests them (proposed)" });
+      if (item.assignment === "proposed" && (item.owner || item.due)) ctx.addIssue({ code: "custom", path: ["items", i], message: "a proposed action has no owner or due date: nobody has agreed to it" });
+      if (item.followsUp != null && c.items[item.followsUp]?.type !== "unresolved") ctx.addIssue({ code: "custom", path: ["items", i, "followsUp"], message: "followsUp must be the index of an unresolved item" });
+    } else if (item.assignment || item.followsUp != null) ctx.addIssue({ code: "custom", path: ["items", i], message: "assignment and followsUp apply to actions only" });
   });
 });
 export type ContactLogContent = z.infer<typeof ContactLogContent>;
@@ -54,7 +62,7 @@ export const isoDate = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{
 export type RecordEvidence = { reference: string; versionId: string; sha256: string; documentName: string; location: string;
   selection: Record<string, unknown>; textSha256: string; reader: string };
 
-export const recordText = (c: ContactLogContent) => [c.subject, ...c.sites, ...c.participants.map((p) => [p.name, p.role, p.organization].filter(Boolean).join(" ")),
+export const recordText = (c: ContactLogContent) => [c.subject, ...c.sites, ...(c.mentionedSites ?? []), ...c.participants.map((p) => [p.name, p.role, p.organization].filter(Boolean).join(" ")),
   ...c.items.map((i) => [i.text, i.owner ?? "", i.reportedBy ?? ""].join(" "))].join("\n").toLowerCase();
 
 export function parseContent(kind: string, content: unknown): { ok: true; content: ContactLogContent } | { ok: false; error: string } {

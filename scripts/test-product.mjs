@@ -901,11 +901,18 @@ await test("Contact Log: proposals are private; approval shares one record at it
   const cA = await mk(U.craA), cA2 = await mk(U.craA2), cB = await mk(U.craB);
   const line = async (n) => { const t = new TextDecoder().decode(note).split("\n")[n - 1]; return { reference: `ev-000${n}`, versionId: reg.versionId, sha256: reg.sha256, documentName: "call-note-01.txt",
     location: `line ${n}`, selection: { source: "source-01.txt", lines: String(n) }, textSha256: sha(t), reader: "mira-text-lines-v1" }; };
-  const content = { method: "phone", contactDate: "2026-12-09", recordedDate: null, subject: "ICF v3 re-consent status", sites: ["site 01", "site 02"],
+  const content = { method: "phone", contactDate: "2026-12-09", recordedDate: null, subject: "ICF v3 re-consent status", sites: ["site 01"], mentionedSites: ["site 02 (drug shipment, in passing)"],
     participants: [{ name: "Kim", role: "CRC", organization: "Site 01" }],
     items: [{ type: "reported", text: "Re-consent to ICF v3 is pending for 2 subjects.", evidence: ["ev-0002"], reportedBy: "CRC Kim" },
-      { type: "action", text: "Send the re-consent log.", evidence: ["ev-0003"], owner: "CRC Kim", due: "2026-12-16" },
+      { type: "action", text: "Send the re-consent log.", evidence: ["ev-0003"], assignment: "assigned", owner: "CRC Kim", due: "2026-12-16" },
       { type: "interpretation", text: "Consent follow-up is the main open item.", evidence: [] }] };
+  // Actions: the assignment must be stated; a proposed action has no owner or due date; followsUp points at an unresolved item.
+  const items = (extra) => ({ ...content, items: [content.items[0], extra] });
+  for (const bad of [{ type: "action", text: "Send the log.", evidence: ["ev-0003"], owner: "CRC Kim" },
+    { type: "action", text: "Chase the log.", evidence: ["ev-0003"], assignment: "proposed", owner: "CRC Kim" },
+    { type: "action", text: "Chase the log.", evidence: ["ev-0003"], assignment: "proposed", followsUp: 0 }]) {
+    assert.equal((await store.proposeRecord(id.craA, cA, { kind: "contact_log", content: items(bad), evidence: [await line(2), await line(3)], runId: "think-x" })).status, 400, JSON.stringify(bad));
+  }
   // Validation: a reference without its evidence record, a source not connected to the conversation, and an unverified "verified" item.
   assert.equal((await store.proposeRecord(id.craA, cA, { kind: "contact_log", content, evidence: [await line(2)], runId: "think-x" })).status, 400);
   assert.equal((await store.proposeRecord(id.craA2, cA2, { kind: "contact_log", content, evidence: [await line(2), await line(3)], runId: "think-x" })).status, 400, "not a source of that conversation");
@@ -918,7 +925,7 @@ await test("Contact Log: proposals are private; approval shares one record at it
   // Private until approved: only the owner sees the proposal; nobody's project list has it.
   const mine = await call("GET", app(`orgs/${orgA}/conversations/${cA}/records`), { as: U.craA });
   assert.equal(mine.data.records[0].status, "proposed"); assert.deepEqual(mine.data.records[0].suggestedScope, { scope: "site", siteId: sA });
-  assert.deepEqual(mine.data.records[0].suggestedSites.sort(), [sA, sB].sort(), "site names in the note suggest associations");
+  assert.deepEqual(mine.data.records[0].suggestedSites, { selected: [sA], candidates: [sB] }, "the incidental site is an optional candidate, not preselected");
   assert.equal((await call("GET", app(`orgs/${orgA}/conversations/${cA}/records`), { as: U.craA2 })).status, 404);
   assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/records`), { as: U.pm })).data.records.length, 0);
   // Only the owner decides; the scope cannot be wider than the site-restricted source.
