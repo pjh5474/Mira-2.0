@@ -4,7 +4,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, largeDocumentsEnabled, recordsEnabled, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, estimateInputTokens, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, largeDocumentsEnabled, recordsEnabled, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -1195,6 +1195,24 @@ export class ProjectAgent extends Think<Env> {
         ? { ...part, output: { type: "error-text" as const, value: "Workbook arguments did not match the tool schema. Check the required fields and bounds. Use a nonempty label if a date is unknown." } }
         : part)
     });
+    // A long turn (many document reads) must not fail at the per-call input limit: near it, older large tool outputs are replaced by a
+    // short stub that keeps their evidence reference, name and location (the reading stays recorded and can be read again). The latest
+    // four tool results stay whole. Estimated as admission does (estimateInputTokens), so the call is then admitted.
+    const limit = workspaceProfile(this.env).maxInputTokensPerCall;
+    if (estimateInputTokens(messages) > limit * 0.75) {
+      const results: [number, number][] = [];
+      messages.forEach((m, i) => { if (m.role === "tool") m.content.forEach((part, j) => { if (part.type === "tool-result") results.push([i, j]); }); });
+      const keep = new Set(results.slice(-4).map(([i, j]) => `${i}:${j}`));
+      for (const [i, j] of results) {
+        if (keep.has(`${i}:${j}`) || estimateInputTokens(messages) <= limit * 0.6) continue;
+        const m = messages[i]! as { content: { type: string; output: { type: string; value: unknown } }[] };
+        const part = m.content[j]!;
+        if (JSON.stringify(part.output).length < 4000) continue;
+        const v = part.output.value as Record<string, unknown> | string;
+        const kept = typeof v === "object" && v ? Object.fromEntries(["evidenceReference", "name", "versionId", "location", "page", "source"].filter((k) => k in v).map((k) => [k, v[k]])) : {};
+        m.content[j] = { ...part, output: { type: "json", value: { ...kept, omitted: "Earlier output removed to fit the context. Its citation stays valid; read the source again if you need the text." } } };
+      }
+    }
     // Think forwards these AI SDK step overrides despite its narrower pinned StepConfig type.
     const step: Exclude<Awaited<ReturnType<Think<Env>["beforeStep"]>>, void> & { messages: typeof messages; activeTools?: string[] } = { messages };
     if (task === "workspace" && ctx.stepNumber === workspaceProfile(this.env).maxSteps - 1) step.activeTools = [];
