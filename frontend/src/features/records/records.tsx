@@ -188,10 +188,10 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
         </fieldset>
         {update ? <p>열람 범위: 기존 기록과 같음 ({record.target?.site ?? "프로젝트 전체"})</p> : <label className="flex flex-wrap items-center gap-2">열람 범위
           <select className="rounded-md border bg-background px-1 py-0.5" value={site} onChange={(e) => setSite(e.target.value)}>
-            {suggested?.scope !== "site" || editing ? <option value="">프로젝트 전체</option> : null}
-            {(ov.data?.sites ?? []).filter((s) => suggested?.scope !== "site" || editing || s.id === suggested.siteId).map((s) => <option key={s.id} value={s.id}>{s.site_number} {s.institution_name}</option>)}
+            {suggested?.scope !== "site" ? <option value="">프로젝트 전체</option> : null}
+            {(ov.data?.sites ?? []).filter((s) => suggested?.scope !== "site" || s.id === suggested.siteId).map((s) => <option key={s.id} value={s.id}>{s.site_number} {s.institution_name}</option>)}
           </select>
-          {suggested?.scope === "site" ? <span className="text-muted-foreground">{editing ? "기관 자료를 인용한 항목을 삭제했다면 넓은 범위를 고를 수 있습니다(승인할 때 서버가 남은 근거로 확인)." : "근거가 기관 자료라 이 기관으로 제한됩니다."}</span> : null}
+          {suggested?.scope === "site" ? <span className="text-muted-foreground">근거가 기관 자료라 이 기관으로 제한됩니다(인용 항목을 지워도 범위는 넓어지지 않습니다).</span> : null}
         </label>}
         {op ? <LinkChoices record={op} projectId={projectId} issue={issue} setIssue={setIssue} tracks={tracks} setTracks={setTracks} owner={owner} setOwner={setOwner} /> : null}
         {personal.length ? (
@@ -201,9 +201,14 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
           </Notice>
         ) : null}
       </section>
+      {record.dateIssues?.length && !editing ? (
+        <Notice tone="warning" title="실제 날짜가 기준일보다 늦습니다">
+          <p>{record.dateIssues.join(", ")} · 기준일 {record.asOf}. 일어난 날짜(연락, 발생, 완료, 해결, 실제 방문)는 기준일보다 늦을 수 없습니다. 원문 표기는 제안에 남아 있습니다. 편집해 날짜를 고치거나 반려하세요.</p>
+        </Notice>
+      ) : null}
       {decide.isError ? <ErrorMessage error={decide.error} /> : null}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={decide.isPending || (personal.length > 0 && !ack)} onClick={approve}>{editing ? "수정 내용으로 승인" : "승인"}</Button>
+        <Button size="sm" disabled={decide.isPending || (personal.length > 0 && !ack) || (!!record.dateIssues?.length && !editing)} onClick={approve}>{editing ? "수정 내용으로 승인" : "승인"}</Button>
         {editing ? <Button size="sm" variant="outline" onClick={() => setEditing(null)}>편집 취소</Button>
           : <Button size="sm" variant="outline" onClick={() => setEditing(structuredClone(record.content))}>편집</Button>}
         <Button size="sm" variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: record.id, action: "reject" })}>반려</Button>

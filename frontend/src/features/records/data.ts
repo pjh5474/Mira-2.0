@@ -31,6 +31,7 @@ type RecordBase = {
   sources: (RecordSource & { recordId?: string })[]; proposedAt: number; decidedAt: number | null; decisionNote: string | null; approvedBy: string | null;
   suggestedScope?: { scope: "project" } | { scope: "site"; siteId: string } | null; suggestedSites?: { selected: string[]; candidates: string[] };
   links?: { issue: RecordBrief | null; related: RecordBrief[]; sources: RecordBrief[]; items?: { item: number; records: RecordBrief[] }[]; openLinked?: number } | null;
+  dateIssues?: string[]; asOf?: string;
   ownerName?: string | null; tracked?: { log: RecordBrief; item: number; type: string | null; text: string | null; changed: boolean }[];
   targetId?: string; change?: string | null; baseRevision?: number; similar?: { id: string; title: string; state: string | null; date: string | null }[];
 };

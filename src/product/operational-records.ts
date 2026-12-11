@@ -232,3 +232,25 @@ export function itemDigest(text: string) {
   for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ c, 0x01000193 + 2) >>> 0; }
   return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
+/**
+ * Actual dates later than the as-of date (owner decision 2026-12-11): planned, revised and due dates may lie ahead, but when something
+ * happened (contact, occurrence, awareness, completion, resolution, decision, an actual milestone date) cannot. The wording is kept and
+ * the proposal flagged; approval is refused until the CRA corrects it.
+ */
+export function futureActualDates(kind: string, c: AnyContent, asOf: string): string[] {
+  const out: string[] = [];
+  const check = (label: string, d: string | null | undefined) => { const x = isoDate(d); if (x && x > asOf) out.push(`${label} ${x}`); };
+  if (kind === "contact_log") {
+    const x = c as ContactLogContent;
+    check("contactDate", x.contactDate); check("recordedDate", x.recordedDate);
+    x.items.forEach((i, n) => check(`items.${n}.occurredDate`, i.occurredDate));
+    return out;
+  }
+  const o = c as OperationalContent;
+  o.facts.forEach((f, n) => check(`facts.${n}.occurredDate`, f.occurredDate));
+  if (kind === "issue") { const x = o as IssueContent; check("occurredDate", x.occurredDate); check("identifiedDate", x.identifiedDate); check("resolvedDate", x.resolvedDate); }
+  if (kind === "action") check("completedDate", (o as ActionContent).completedDate);
+  if (kind === "decision") check("decidedDate", (o as DecisionContent).decidedDate);
+  if (kind === "milestone") check("actualDate", (o as MilestoneContent).actualDate);
+  return out;
+}

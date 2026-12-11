@@ -9,7 +9,7 @@ import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PRO
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
 import type { KnowledgeCandidate } from "./knowledge-search";
 import { isoDate, type RecordEvidence } from "./communication-record";
-import { INACTIVE_STATES, TRACKABLE_ITEMS, itemDigest, linkedIssue, mapRefs, ownable, parseRecord, recordColumns, recordDates, recordRefs, recordTitle, trackedItems, verifiedProblem,
+import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linkedIssue, mapRefs, ownable, parseRecord, recordColumns, recordDates, recordRefs, recordTitle, trackedItems, verifiedProblem,
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
 
@@ -1134,7 +1134,7 @@ export class OrganizationStore extends DurableObject<Env> {
       ...(r.target_id ? { targetId: String(r.target_id), change: (r.change_note as string | null) ?? null, baseRevision: Number(r.base_revision ?? 0) } : {}),
       ...(pendingUpdate && target && this.#recordReadable(actor, target) ? { target: { content: JSON.parse(String(target.content)) as AnyContent, revision: Number(target.revision),
         state: (target.state as string | null) ?? null, scope: target.scope as string, site: target.site_id ? this.#siteLabel(String(target.site_id)) : null } } : {}),
-      ...(r.status === "proposed" ? { suggestedScope, suggestedSites, ...(!r.target_id ? { similar: this.#similar(actor, r.project_id as string, kind, recordTitle(kind, content), String(r.id)) } : {}) } : {}) };
+      ...(r.status === "proposed" ? { dateIssues: futureActualDates(kind, content, this.#asOf()), asOf: this.#asOf(), suggestedScope, suggestedSites, ...(!r.target_id ? { similar: this.#similar(actor, r.project_id as string, kind, recordTitle(kind, content), String(r.id)) } : {}) } : {}) };
   }
   /**
    * Think's proposal, through the conversation's own authorization. A bare reference must be a citation of this conversation's connected,
@@ -1217,7 +1217,8 @@ export class OrganizationStore extends DurableObject<Env> {
       col.method, col.date, col.recordedDate, col.state, col.dueDate, col.text, json, json, JSON.stringify(evidence), p.updates ?? null, base, p.updates ? (p.change ?? "").slice(0, 600) || null : null, now);
     this.#audit(userId, "record.proposed", c.project_id, recordId, { kind, conversationId, runId: p.runId, evidence: [...new Set(evidence.map((e) => e.versionId))],
       borrowedFrom: [...new Set(borrowed.map((e) => e.record))], updates: p.updates ?? null });
-    return { ok: true as const, recordId, sources: this.#recordSources(evidence), similar: p.updates ? [] : this.#similar(userId, c.project_id, kind, recordTitle(kind, content), recordId) };
+    const asOf = this.#asOf(), dateIssues = futureActualDates(kind, content, asOf);
+    return { ok: true as const, recordId, dateIssues, asOf, sources: this.#recordSources(evidence), similar: p.updates ? [] : this.#similar(userId, c.project_id, kind, recordTitle(kind, content), recordId) };
   }
   /** The proposals and records of one conversation, for its owner (the conversation card). */
   async conversationRecords(userId: string, conversationId: string) {
@@ -1262,7 +1263,11 @@ export class OrganizationStore extends DurableObject<Env> {
         if (unverified) return fail(400, unverified);
         content = parsed.content;
       }
-      // Only the evidence the final content still cites counts (scope, blinding, private sources, links): a fact the CRA removed no longer narrows the record.
+      // Citation cleanup: the record keeps only the evidence its final content cites, but AUTHORIZATION (scope, blinding, private sources)
+      // follows everything the proposal was built from, so removing a citation never widens who may read content derived from it.
+      const asOf = this.#asOf(), future = futureActualDates(kind, content, asOf);
+      if (future.length) return fail(400, `an actual date cannot be later than the as-of date ${asOf} (${future.join(", ")}): correct the date or reject the proposal`);
+      const proposed = evidence;
       const cited = new Set(recordRefs(kind, content));
       evidence = evidence.filter((e) => cited.has(e.reference));
       const evidenceJson = JSON.stringify(evidence);
@@ -1270,8 +1275,8 @@ export class OrganizationStore extends DurableObject<Env> {
       if (kind === "action" || kind === "decision") { if (d.issue !== undefined) content = { ...(content as OperationalContent), issue: d.issue } as AnyContent; }
       else if (d.issue) return fail(400, "only actions and decisions link to an issue");
       if (kind !== "contact_log" && d.tracks !== undefined) content = { ...(content as OperationalContent), tracks: d.tracks.slice(0, 10).map((t) => ({ record: t.record, item: t.item })) };
-      for (const e of evidence) if (!this.#canRead(actor, e.versionId)) return fail(409, "a cited source is no longer readable by you");
-      for (const rid of new Set(evidence.map((e) => e.record).filter((x): x is string => !!x))) {
+      for (const e of proposed) if (!this.#canRead(actor, e.versionId)) return fail(409, "a cited source is no longer readable by you");
+      for (const rid of new Set(proposed.map((e) => e.record).filter((x): x is string => !!x))) {
         const b = this.#one("SELECT * FROM records WHERE id = ?", rid);
         if (!b || b.status !== "approved" || !this.#recordReadable(actor, b)) return fail(409, "a record this proposal relies on is no longer approved or readable by you");
       }
@@ -1282,7 +1287,7 @@ export class OrganizationStore extends DurableObject<Env> {
         const baseline = this.#baselineProblem(kind, JSON.parse(String(target.content)) as AnyContent, content);
         if (baseline) return fail(400, baseline);
       }
-      const sources = this.#recordSources(evidence);
+      const sources = this.#recordSources(proposed);
       const personal = sources.filter((s) => s.visibility === "personal");
       if (personal.length && d.acknowledgePrivateSources !== true) {
         return { ok: false as const, status: 409 as const, error: "private sources", privateSources: personal.map((s) => ({ versionId: s.versionId, name: s.name })),
@@ -1363,6 +1368,14 @@ export class OrganizationStore extends DurableObject<Env> {
         sites: siteIds, blinded, state: col.state, edited: json !== r.proposed_content, privateSourcesAcknowledged: personal.map((s) => s.versionId), note });
       return { ok: true as const, status: "approved", recordId: recordKey, revision, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null, sites: siteIds, blinded };
     });
+  }
+  /**
+   * The as-of date for actual-date checks and overdue counts: today (Korea), or MIRA_SYNTHETIC_AS_OF (YYYY-MM-DD) in the trusted
+   * company-test environment only, for synthetic scenarios dated ahead of the calendar.
+   */
+  #asOf() {
+    const e = this.env as unknown as { MIRA_ENV?: string; MIRA_ENV_INDICATOR?: string; MIRA_SYNTHETIC_AS_OF?: string };
+    return e.MIRA_ENV === "company-test" && e.MIRA_ENV_INDICATOR === "TEST" && /^\d{4}-\d{2}-\d{2}$/.test(e.MIRA_SYNTHETIC_AS_OF ?? "") ? e.MIRA_SYNTHETIC_AS_OF! : seoulDate(Date.now());
   }
   /** The derived indexes of an approved record (links, Contact Log items, Timeline dates), rebuilt from its content in the same transaction. */
   #indexRecord(recordKey: string, kind: string, content: AnyContent, evidence: StoredEvidence[]) {
@@ -1594,7 +1607,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * plus every milestone (planned, revised and actual dates) for the overview and the site comparison. `today` is the Korean calendar day.
    */
   async timelineSummary(actor: string, projectId: string, f: { siteIds?: string[] } = {}) {
-    const today = seoulDate(Date.now());
+    const today = this.#asOf();
     const w = this.#recordWhere(actor, projectId, { kinds: ["issue", "action", "milestone"], open: true });
     if (!w) return NOT_FOUND;
     const counts = this.#sql<{ site_id: string | null; kind: string; n: number; overdue: number }>(`SELECT x.site_id AS site_id, r.kind AS kind, COUNT(*) AS n,

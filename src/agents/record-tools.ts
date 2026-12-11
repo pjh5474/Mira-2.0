@@ -58,8 +58,10 @@ export function recordTools(d: RecordToolDeps): ToolSet {
       if (!saved.ok || !("recordId" in saved)) return { error: "not_saved", detail: "error" in saved ? saved.error : "the record could not be saved" };
       return { recordId: saved.recordId, status: "proposed", ...(updates ? { updates } : {}), sources: saved.sources.map((s) => ({ name: s.name, visibility: s.visibility, site: s.site })),
         ...(saved.similar.length ? { similarExisting: saved.similar } : {}),
+        ...(saved.dateIssues.length ? { dateIssues: saved.dateIssues, asOf: saved.asOf } : {}),
         note: (updates ? "Update proposed. The CRA approves it as the record's next revision." : "Proposed. The CRA approves, edits or rejects it in this conversation.") +
-          (saved.similar.length ? " Approved open records with similar titles exist (similarExisting): if one is the same matter, tell the user and propose an update of it instead." : "") };
+          (saved.similar.length ? " Approved open records with similar titles exist (similarExisting): if one is the same matter, tell the user and propose an update of it instead." : "") +
+          (saved.dateIssues.length ? ` Actual dates later than the as-of date ${saved.asOf} (dateIssues): the CRA cannot approve this until they are corrected; tell the user.` : "") };
     }
   });
   return {
@@ -120,7 +122,9 @@ export function recordTools(d: RecordToolDeps): ToolSet {
         const personal = saved.sources.filter((s) => s.visibility === "personal");
         return { recordId: saved.recordId, status: "proposed", sources: saved.sources.map((s) => ({ name: s.name, visibility: s.visibility, site: s.site })),
           note: "Proposed. The CRA reviews it in this conversation and approves, edits or rejects it. Tell the user what to check." +
-            (personal.length ? " It cites a source only this user can open (a task upload): say so, because other members would not be able to open that evidence." : "") };
+            (personal.length ? " It cites a source only this user can open (a task upload): say so, because other members would not be able to open that evidence." : "") +
+            (saved.dateIssues.length ? ` Actual dates later than the as-of date ${saved.asOf} (${saved.dateIssues.join(", ")}): the CRA cannot approve it until they are corrected; tell the user.` : ""),
+          ...(saved.dateIssues.length ? { dateIssues: saved.dateIssues, asOf: saved.asOf } : {}) };
       }
     }),
     proposeIssue: operational("issue", ProposeIssue, "Propose an ISSUE for the CRA to approve: a problem to track across contacts (a possible deviation, safety matter, consent problem, data or pharmacy issue). With updates: <recordId>, propose the new revision of an existing issue (state changes such as resolved need stateEvidence)."),

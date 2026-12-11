@@ -1067,6 +1067,11 @@ await test("Issues, actions and decisions: borrowed Contact Log evidence keeps t
 });
 
 await test("Ownership, Contact Log item links, same-turn links with partial approval, milestones and the Timeline (site and blinding apply to every entry and count)", async () => {
+  // A synthetic scenario dated ahead of the calendar: the as-of date is configured (company-test only), as for live synthetic runs.
+  Object.assign(env, { MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", MIRA_SYNTHETIC_AS_OF: "2027-01-31" });
+  try { await ownershipScenario(); } finally { delete env.MIRA_ENV; delete env.MIRA_ENV_INDICATOR; delete env.MIRA_SYNTHETIC_AS_OF; }
+});
+async function ownershipScenario() {
   const store = env.MiraOrganization.getByName(orgA);
   const text = "Call 2026-12-12 with site 01 CRC.\nCRC reported the ICF re-consent for 0107 is still pending.\nAgreed: CRC re-consents 0107 at the visit on 2026-12-14.\nOpen: whether the pending re-consent needs an IRB report.\nSIV for site 01 planned for 2026-12-20.\nSIV moved to 2026-12-27 at the site's request.\nSIV held on 2026-12-27.";
   const note = new TextEncoder().encode(text);
@@ -1203,16 +1208,16 @@ await test("Ownership, Contact Log item links, same-turn links with partial appr
   const key = (r) => `${r.record_id}|${r.date_kind}|${r.date}`;
   assert.deepEqual(after.map(key), before.map(key), "the backfill rebuilds the same date index from the approved records");
   assert.deepEqual(raw("SELECT id, content FROM records ORDER BY id"), contents, "no record is rewritten");
-});
+}
 
 await test("Routine Contact Logs: one cited item is enough; categories, direction and the responsible CRA are kept; the category filter runs in the store; subjects carry no citation markers", async () => {
   const store = env.MiraOrganization.getByName(orgA);
-  const text = "2026-12-14 email from site 01 CRC: the IRB approval letter for protocol v1.1 was received today.";
+  const text = "2026-12-10 email from site 01 CRC: the IRB approval letter for protocol v1.1 was received today.";
   const reg = (await upload(U.craA, "email-irb.txt", new TextEncoder().encode(text), { scope: "site", siteId: sA })).data;
   const cid = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "routine", versionIds: [reg.versionId] } })).data.conversationId;
   const ev = { reference: "ev-0001", versionId: reg.versionId, sha256: reg.sha256, documentName: "email-irb.txt", location: "line 1", selection: { source: "source-01.txt", lines: "1" }, textSha256: sha(text), reader: "mira-text-lines-v1" };
   const r = await store.proposeRecord(id.craA, cid, { kind: "contact_log", runId: "t", evidence: [ev], content: { method: "email", direction: "incoming", categories: ["irb", "documents"], responsibleCra: "CRA Park",
-    contactDate: "2026-12-14", subject: "IRB approval letter received [ev-0001]", sites: ["site 01"], participants: [{ name: "CRC" }],
+    contactDate: "2026-12-10", subject: "IRB approval letter received [ev-0001]", sites: ["site 01"], participants: [{ name: "CRC" }],
     items: [{ type: "reported", text: "IRB approval letter for protocol v1.1 received.", evidence: ["ev-0001"], reportedBy: "CRC" }] } });
   assert.ok(r.ok, JSON.stringify(r));
   assert.equal((await store.decideRecord(id.craA, r.recordId, { action: "approve" })).ok, true);
@@ -1222,7 +1227,15 @@ await test("Routine Contact Logs: one cited item is enough; categories, directio
   assert.equal(irb[0].content.subject, "IRB approval letter received");
   assert.deepEqual([irb[0].content.direction, irb[0].content.categories, irb[0].content.responsibleCra], ["incoming", ["irb", "documents"], "CRA Park"]);
   assert.equal((await seen("category=payment")).length, 0);
-  // Evidence the approved content no longer cites does not narrow the record: removing the only site-01 fact allows project scope.
+  // An actual date after the as-of date is flagged on the proposal and refused at approval (the wording stays); planned dates may lie ahead.
+  const fut = await store.proposeRecord(id.craA, cid, { kind: "contact_log", runId: "t", evidence: [ev], content: { method: "email", contactDate: "2099-01-01", subject: "Dated ahead", sites: ["site 01"], participants: [],
+    items: [{ type: "reported", text: "IRB approval letter received.", evidence: ["ev-0001"] }] } });
+  assert.ok(fut.ok); assert.deepEqual(fut.dateIssues, ["contactDate 2099-01-01"]);
+  assert.match((await store.decideRecord(id.craA, fut.recordId, { action: "approve" })).error, /later than the as-of date/);
+  const futView = (await call("GET", app(`orgs/${orgA}/conversations/${cid}/records`), { as: U.craA })).data.records.find((r) => r.id === fut.recordId);
+  assert.deepEqual(futView.dateIssues, ["contactDate 2099-01-01"]);
+  await store.decideRecord(id.craA, fut.recordId, { action: "reject" });
+  // Citation cleanup never widens access: removing the only site-01 fact still keeps the record at site 01, while only cited evidence is stored.
   const ptext = "Study schedule: first IRB approval planned 2026-12-05.";
   const preg = (await upload(U.craA, "schedule-p.txt", new TextEncoder().encode(ptext), { scope: "project" })).data;
   const c2 = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "prune", versionIds: [preg.versionId, reg.versionId] } })).data.conversationId;
@@ -1234,8 +1247,9 @@ await test("Routine Contact Logs: one cited item is enough; categories, directio
   assert.ok(pm.ok, JSON.stringify(pm));
   assert.equal((await store.decideRecord(id.craA, pm.recordId, { action: "approve", scope: "project" })).status, 400, "the site citation keeps it at the site");
   const view = (await call("GET", app(`orgs/${orgA}/conversations/${c2}/records`), { as: U.craA })).data.records[0].content;
-  const ok = await store.decideRecord(id.craA, pm.recordId, { action: "approve", scope: "project", content: { ...view, facts: view.facts.slice(0, 1) } });
-  assert.equal(ok.scope, "project", JSON.stringify(ok));
+  assert.equal((await store.decideRecord(id.craA, pm.recordId, { action: "approve", scope: "project", content: { ...view, facts: view.facts.slice(0, 1) } })).status, 400, "removing the citation does not widen access");
+  const ok = await store.decideRecord(id.craA, pm.recordId, { action: "approve", content: { ...view, facts: view.facts.slice(0, 1) } });
+  assert.equal(ok.scope, "site", JSON.stringify(ok));
   const [mv] = (await call("GET", app(`orgs/${orgA}/projects/${P1}/records?kind=milestone&q=first%20irb`), { as: U.pm })).data.records;
   assert.deepEqual(mv.evidence.map((e) => e.versionId), [preg.versionId], "only the cited evidence is kept");
 });
