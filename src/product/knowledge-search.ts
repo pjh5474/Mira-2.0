@@ -9,9 +9,25 @@ export const KNOWLEDGE_INSTANCE = "mira-knowledge";
 const INDEX_KEY = /^(k[0-9a-f]{16})\/(v-[0-9a-f-]{36})-([0-9a-f]{64})\.(pdf|docx|xlsx|md|txt)$/;
 const INDEXABLE = /\.(pdf|docx|xlsx|md|txt)$/i;
 const MAX_CHUNKS = 20;
-export const MAX_KNOWLEDGE_SEARCHES = 2;
+/** Searches per Think turn. Large-document reading (2026-12-11) raised it from 2: a turn investigating several long documents searches more. */
+export const MAX_KNOWLEDGE_SEARCHES = 6;
+/** Passage text returned per accepted version (2026-12-11): navigation aids with page hints, never evidence. */
+const PASSAGES_PER_VERSION = 3, PASSAGE_CHARS = 1500;
 
-export type KnowledgeCandidate = { versionId: string; sha256: string };
+export type KnowledgePassage = { text: string; pages?: number[]; clipped: boolean };
+export type KnowledgeCandidate = { versionId: string; sha256: string; passages?: KnowledgePassage[] };
+
+/**
+ * One indexed chunk as a passage: the converter's document header is dropped, its "### Page N" markers become [p.N] tags and page hints. A
+ * chunk that starts mid-page carries no marker for its first lines; `pages` lists only the pages the chunk itself marks.
+ */
+export function passageOf(raw: string): KnowledgePassage {
+  const contents = raw.indexOf("## Contents\n");
+  const body = (contents >= 0 ? raw.slice(contents + 12) : raw.replace(/^# [^\n]*\n(## Metadata\n(- [^\n]*\n)*)?/, "")).trim();
+  const pages = [...body.matchAll(/^### Page (\d+)\s*$/gm)].map((m) => Number(m[1]));
+  const text = body.replace(/^### Page (\d+)\s*$/gm, "[p.$1]").replace(/\n{3,}/g, "\n\n");
+  return { text: text.length > PASSAGE_CHARS ? `${text.slice(0, PASSAGE_CHARS - 1)}…` : text, ...(pages.length ? { pages } : {}), clipped: text.length > PASSAGE_CHARS };
+}
 export type KnowledgeSearchBinding = { get(name: string): Pick<AiSearchInstance, "search"> & Partial<Pick<AiSearchInstance, "items">> };
 
 /** The search is effective only in the trusted company-test environment with the namespace binding installed. Production stays dark. */
@@ -54,7 +70,8 @@ export async function indexVersion(env: Env, orgId: string, v: { versionId: stri
   }
 }
 
-/** Bounded search-only call within the organization's folder. Transport content, scores and metadata never cross the registry boundary. */
+/** Bounded search-only call within the organization's folder. Scores and service metadata never cross the registry boundary; passage text
+ *  (2026-12-11) is carried only with its candidate and returned to Think only for versions the live registry accepted (findDocuments). */
 export async function searchKnowledge(binding: KnowledgeSearchBinding | AiSearchNamespace, orgId: string, query: string, signal: AbortSignal) {
   const started = Date.now();
   let candidates: KnowledgeCandidate[] = [];
@@ -70,7 +87,7 @@ export async function searchKnowledge(binding: KnowledgeSearchBinding | AiSearch
     });
     // The binding has no abort parameter. An already sent query still counts when we stop waiting.
     const result = await Promise.race([stop, binding.get(KNOWLEDGE_INSTANCE).search({ query, ai_search_options: {
-      retrieval: { retrieval_type: "hybrid", max_num_results: MAX_CHUNKS, metadata_only: true, return_on_failure: false, filters: { folder: `${folder}/` } },
+      retrieval: { retrieval_type: "hybrid", max_num_results: MAX_CHUNKS, metadata_only: false, return_on_failure: false, filters: { folder: `${folder}/` } },
       query_rewrite: { enabled: false }, reranking: { enabled: false }, cache: { enabled: false },
     } })]);
     if (!result || signal.aborted || !Array.isArray(result.chunks)) throw new Error("search unavailable");
@@ -79,7 +96,10 @@ export async function searchKnowledge(binding: KnowledgeSearchBinding | AiSearch
       const m = typeof hit?.item?.key === "string" ? INDEX_KEY.exec(hit.item.key) : null;
       if (!m || m[1] !== folder) continue;
       const [, , versionId, sha256] = m;
-      if (!versions.has(versionId!)) versions.set(versionId!, { versionId: versionId!, sha256: sha256! });
+      const candidate = versions.get(versionId!) ?? { versionId: versionId!, sha256: sha256!, passages: [] };
+      versions.set(versionId!, candidate);
+      // Passage text stays with its candidate: the caller returns it only for versions the live registry accepted.
+      if (typeof hit?.text === "string" && hit.text.trim() && candidate.passages!.length < PASSAGES_PER_VERSION) candidate.passages!.push(passageOf(hit.text));
     }
     candidates = [...versions.values()];
     return { state: candidates.length ? "hybrid" as const : "empty" as const, candidates, ms: Date.now() - started };

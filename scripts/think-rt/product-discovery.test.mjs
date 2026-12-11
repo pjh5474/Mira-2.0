@@ -112,23 +112,31 @@ test("Knowledge RAG: existing discovery yields only approved registry metadata a
   // Another organization's folder (dropped by the adapter) and a digest the registry does not hold (dropped by the registry).
   const vars = { ...VARS, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST",
     TEST_KNOWLEDGE_KEYS: JSON.stringify([planKey, planKey, `${folderOf("o-other")}/${DOCS.notes.versionId}-${createHash("sha256").update(DOCS.notes.text ?? "").digest("hex")}.md`,
-      `${folder}/${DOCS.notes.versionId}-${"f".repeat(64)}.md`]) };
+      `${folder}/${DOCS.notes.versionId}-${"f".repeat(64)}.md`]),
+    // 2026-12-11: the accepted version's chunk is returned as a passage with its page hint; rejected candidates' text never is.
+    TEST_KNOWLEDGE_TEXT: JSON.stringify({ [planKey]: "# plan.md\n## Metadata\n- Title=x\n\n## Contents\n### Page 3\nThe buried timing clause applies to visit 2." }) };
   const c = await conversation(t, { vars, scope });
   const { json } = await c.turn("Find the plan.", [
     use("findDocuments", { query: "buried timing clause" }),
     use("findDocuments", { query: "offline route" }),
-    use("findDocuments", { query: "Monitoring Plan" }),
+    use("findDocuments", { query: "Monitoring Plan" }), use("findDocuments", { query: "Monitoring Plan" }), use("findDocuments", { query: "Monitoring Plan" }),
+    use("findDocuments", { query: "Monitoring Plan" }), use("findDocuments", { query: "Monitoring Plan" }),
     { kind: "text", text: "Discovery results received." },
   ]);
   assert.equal(json[0].contentSearch, "hybrid");
   assert.deepEqual(json[0].documents.map((d) => d.versionId), [DOCS.plan.versionId]);
-  assert.doesNotMatch(JSON.stringify(json[0]), /never expose|sha256|scoring_details/);
+  assert.doesNotMatch(JSON.stringify(json[0]), /never expose|sha256|scoring_details|Metadata/);
+  assert.deepEqual(json[0].documents[0].passages, [{ text: "[p.3]\nThe buried timing clause applies to visit 2.", pages: [3], clipped: false },
+    { text: "[p.3]\nThe buried timing clause applies to visit 2.", pages: [3], clipped: false }]);
+  assert.match(json[0].note, /navigation aids with page hints/);
   assert.equal(json[1].contentSearch, "unavailable");
-  assert.equal(json[2].contentSearch, "limit");
-  assert.ok(json[2].documents.some((d) => d.versionId === DOCS.plan.versionId));
+  // MAX_KNOWLEDGE_SEARCHES (6 since 2026-12-11) counts attempts, including the unavailable one: searches 3-6 run, the 7th is refused.
+  for (const i of [2, 3, 4, 5]) assert.equal(json[i].contentSearch, "hybrid", `search ${i + 1}`);
+  assert.equal(json[6].contentSearch, "limit");
+  assert.ok(json[6].documents.some((d) => d.versionId === DOCS.plan.versionId));
   assert.deepEqual((await c.h.ledger(c.id)).files, []);
   const searches = (await c.history())[0].activity.filter((activity) => activity.tool === "knowledgeSearch");
-  assert.equal(searches.length, 2);
+  assert.equal(searches.length, 6);
   assert.match(searches[0].detail, /^hybrid \d+ms$/, "the Product view keeps the search state for the rejected-candidate distinction");
   assert.match(searches[1].detail, /^unavailable \d+ms$/);
 });

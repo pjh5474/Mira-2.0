@@ -2,7 +2,7 @@
 // a file only through a case's records (never by an arbitrary storage key). Nothing here can change the runtime configuration,
 // the paid gate or the budgets; the only inputs are the case, its files and the owner's task text.
 import { gatewayConfigured } from "../runtime/gateway";
-import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope, specialistEnabled, specialistConfigured } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, WORKSPACE_PROFILE, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope, specialistEnabled, largeDocumentsEnabled, specialistConfigured } from "../runtime/think-accounting";
 import { environmentIndicator } from "../runtime/environment";
 import { thinkRoute } from "../runtime/pricing";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -75,6 +75,8 @@ export const studioConfig = (env: Env) => ({
   thinkBilling: thinkBilling(env as ThinkGateEnv) ?? "invalid",
   // F6: the procedural specialist. `thinkSpecialistEnabled` is the EFFECTIVE state (switch, trusted company-test identity, and a Think
   // workspace with originals that can offer it); `thinkSpecialistConfigured` is the switch alone. Booleans only.
+  // Large-document reading (2026-12-11): the effective company-TEST profile and tools (extractDocument, larger text openings).
+  thinkLargeDocuments: largeDocumentsEnabled(env),
   thinkSpecialistEnabled: specialistEnabled(env) && originalsEnabled(env) && workspaceProfileReady(env)
     && thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL ?? "", "case-00000000-0000-0000-0000-000000000000") === null,
   thinkSpecialistConfigured: specialistConfigured(env),

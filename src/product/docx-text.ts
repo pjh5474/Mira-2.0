@@ -15,7 +15,7 @@
 // inspection is then incomplete: a value not found is "not found in the inspected parts", not absent. Text is concatenated per paragraph
 // (runs split by formatting are joined); the check sees the document's text, not its layout or placement.
 export type DocxPart = { part: "body" | "header" | "footer" | "footnotes" | "endnotes"; name: string; text: string };
-export interface DocxInspection { parts: DocxPart[]; skipped: { name: string; reason: string }[]; complete: boolean }
+export interface DocxInspection { parts: DocxPart[]; skipped: { name: string; reason: string }[]; complete: boolean; body?: { xml: string; styles: StyleVisibility } }
 
 const PARTS: [RegExp, DocxPart["part"]][] = [[/^word\/document\.xml$/, "body"], [/^word\/header\d*\.xml$/, "header"], [/^word\/footer\d*\.xml$/, "footer"],
   [/^word\/footnotes\.xml$/, "footnotes"], [/^word\/endnotes\.xml$/, "endnotes"]];
@@ -223,6 +223,7 @@ export async function docxParts(bytes: Uint8Array, limits = DOCX_LIMITS): Promis
       return r.data;
     };
     let styles = NO_STYLES;
+    let body: DocxInspection["body"];
     const styleEntry = entries.find((e) => e.name === "word/styles.xml");
     if (styleEntry) {
       const r = await read(styleEntry);
@@ -234,17 +235,62 @@ export async function docxParts(bytes: Uint8Array, limits = DOCX_LIMITS): Promis
       if (!kind) continue;
       const r = await read(e);
       if (typeof r === "string") { skipped.push({ name: e.name, reason: r }); continue; }
-      const t = visibleTextOf(new TextDecoder().decode(r), styles);
+      const xml = new TextDecoder().decode(r);
+      if (kind === "body") body = { xml, styles };
+      const t = visibleTextOf(xml, styles);
       if (t.uncertain) skipped.push({ name: e.name, reason: `${t.uncertain} text run(s) whose visibility could not be determined were not counted` });
       parts.push({ part: kind, name: e.name, text: t.text });
     }
     if (!parts.some((x) => x.part === "body")) return null;
     parts.sort((a, b) => (a.part === "body" ? -1 : b.part === "body" ? 1 : a.name.localeCompare(b.name)));
-    return { parts, skipped, complete: skipped.length === 0 };
+    return { parts, skipped, complete: skipped.length === 0, ...(body ? { body } : {}) };
   } catch { return null; }
 }
 
 /** The main body text only (kept for callers that need just the body). */
 export async function docxText(bytes: Uint8Array): Promise<string | null> {
   return (await docxParts(bytes))?.parts.find((x) => x.part === "body")?.text ?? null;
+}
+
+/** One top-level body block, numbered like the original Reader (python-docx iter_inner_content: direct w:p and w:tbl children of w:body). */
+export type DocxBlock = { n: number; kind: "paragraph" | "table"; style?: string; heading?: number; text: string; rows?: string[][] };
+
+/**
+ * The body's top-level paragraphs and tables in order, with visible text, so a block number here is the readDocument block number. Content
+ * controls (w:sdt) and section properties at body level are not blocks for the Reader and are skipped here too.
+ */
+export function docxBodyBlocks(xml: string, styles: StyleVisibility = NO_STYLES): DocxBlock[] {
+  const start = xml.search(/<w:body\b[^>]*>/);
+  if (start < 0) return [];
+  const open = /<w:body\b[^>]*>/.exec(xml.slice(start))!;
+  const re = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([A-Za-z_][\w.:-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
+  re.lastIndex = start + open[0].length;
+  const blocks: DocxBlock[] = [];
+  let depth = 0, at = -1, name = "";
+  for (let m = re.exec(xml); m; m = re.exec(xml)) {
+    const [, slash, tag, , selfClosing] = m;
+    if (!tag) continue;
+    if (slash) {
+      if (depth === 0) break; // </w:body>
+      depth--;
+      if (depth === 0 && at >= 0 && tag === name) { blocks.push(blockOf(xml.slice(at, m.index + m[0].length), name, blocks.length + 1, styles)); at = -1; }
+      continue;
+    }
+    if (selfClosing) { if (depth === 0 && tag === "w:p") blocks.push({ n: blocks.length + 1, kind: "paragraph", text: "" }); continue; }
+    if (depth === 0) { at = tag === "w:p" || tag === "w:tbl" ? m.index : -1; name = tag; }
+    depth++;
+  }
+  return blocks;
+}
+
+function blockOf(xml: string, kind: string, n: number, styles: StyleVisibility): DocxBlock {
+  if (kind === "w:tbl") {
+    const rows = [...xml.matchAll(/<w:tr\b[\s\S]*?<\/w:tr>/g)].map((r) => [...r[0].matchAll(/<w:tc\b[\s\S]*?<\/w:tc>/g)]
+      .map((c) => visibleTextOf(c[0], styles).text.replace(/\s+/g, " ").trim()));
+    return { n, kind: "table", text: rows.map((r) => r.join(" | ")).join("\n"), rows };
+  }
+  const style = /<w:pStyle\b[^>]*w:val\s*=\s*["']([^"']*)["']/.exec(xml)?.[1];
+  const outline = /<w:outlineLvl\b[^>]*w:val\s*=\s*["'](\d)["']/.exec(xml)?.[1];
+  const level = style && /^title$/i.test(style) ? 0 : style && /heading\s*(\d)|^(\d)$/i.exec(style) ? Number(/(\d)/.exec(style)![1]) : outline !== undefined ? Number(outline) + 1 : undefined;
+  return { n, kind: "paragraph", ...(style ? { style } : {}), ...(level !== undefined ? { heading: level } : {}), text: visibleTextOf(xml, styles).text.replace(/\n+$/, "") };
 }

@@ -747,7 +747,7 @@ export class OrganizationStore extends DurableObject<Env> {
     }
     const total = merged.size;
     return { ok: true as const, documents: [...merged.values()].slice(0, DISCOVERY_RESULTS), total, truncated: total > DISCOVERY_RESULTS,
-      ...(candidates.length ? { acceptedSearchCandidates: ranked.length } : {}),
+      ...(candidates.length ? { acceptedSearchCandidates: ranked.length, acceptedVersionIds: ranked.map((entry) => entry.versionId) } : {}),
       connectedCount: connected.size, limit: CONVERSATION_SOURCES };
   }
 

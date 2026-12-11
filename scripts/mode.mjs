@@ -85,7 +85,7 @@ async function status() {
  */
 async function verify(mode, expect) {
   // productFloor (PF-11): every mode, including emergency echo, refuses to verify code below the Product isolation floor.
-  const s = await verifyMode(() => get("/api/studio/status"), mode, { knowledgeSearch: T.env === "company-test", ...expect, productFloor: true }, { wait: () => new Promise((r) => setTimeout(r, 8000)) });
+  const s = await verifyMode(() => get("/api/studio/status"), mode, { knowledgeSearch: T.env === "company-test", largeDocuments: T.env === "company-test", ...expect, productFloor: true }, { wait: () => new Promise((r) => setTimeout(r, 8000)) });
   console.log("verified: version=" + (s.version ?? "n/a") + ", runtime=" + s.runtime + ", paid Claude execution=" + (s.paidExecution ? "ON" : "off") + ", Think=" + (s.thinkEnabled ? "ON" : "off"));
 }
 
@@ -273,7 +273,7 @@ else if (cmd === "live") {
   console.log(`Knowledge RAG: ${knowledgeSearch ? "enabled (company-test default)" : "off"}`);
   let version;
   version = deploy(vars, !LIVE_MODES.has(cmd));
-  await verify(cmd, { version, specialist: vars.MIRA_THINK_SPECIALIST_ENABLED === "true", knowledgeSearch, ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
+  await verify(cmd, { version, specialist: vars.MIRA_THINK_SPECIALIST_ENABLED === "true", knowledgeSearch, largeDocuments: T.env === "company-test", ...(cmd === "product-echo" ? {} : { experimentId: vars.MIRA_THINK_EXPERIMENT_ID, capUsd: vars.MIRA_THINK_EXPERIMENT_CAP_USD, model: vars.MIRA_THINK_MODEL, billing: vars.MIRA_THINK_BILLING }),
     writerRunUsd: vars.MIRA_BUDGET_RUN_USD, writerCaseUsd: vars.MIRA_BUDGET_TASK_USD });
 } else if (cmd === "shutdown") {
   if (!flags.includes("--confirm")) throw new Error("Emergency shutdown requires explicit authorization and --confirm.");

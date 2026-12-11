@@ -254,6 +254,7 @@ export function violations(mode, s, expect = {}) {
   // --specialist); off for the direct-Think control arm, Echo restoration, emergency shutdown and every other preset.
   // ADR-88: Knowledge RAG, in every mode: effective on company-test, off elsewhere.
   out.push(...knowledgeStatusProblems(s, expect.knowledgeSearch));
+  if (expect.largeDocuments !== undefined && s.thinkLargeDocuments !== expect.largeDocuments) out.push(`large-document reading is ${s.thinkLargeDocuments === true ? "on" : "off"}, expected ${expect.largeDocuments ? "on (company-test)" : "off"}`);
   if (typeof s.thinkSpecialistEnabled !== "boolean") out.push("status does not report the effective specialist state (thinkSpecialistEnabled)");
   else if (s.thinkSpecialistEnabled !== (expect.specialist === true)) out.push(`the specialist is ${s.thinkSpecialistEnabled ? "ENABLED" : "disabled"}, expected ${expect.specialist === true ? "enabled (evaluation arm)" : "disabled"}`);
   // PF-11: the rollback floor (expect.productFloor; scripts/mode.mjs sets it for every mode): code below the Product isolation floor
@@ -275,6 +276,8 @@ export function violations(mode, s, expect = {}) {
       ...(PRIMARY_MODELS[expect.model ?? LUNA_MODEL] ?? { requestUsd: NaN }), approvalExecution: false, name: "standard" });
     if (expect.workspace && expect.extendedProfile) Object.assign(profile, { name: "extended", maxSteps: 24, maxOriginalReads: 16,
       maxOutputTokens: 4096, maxInputTokensPerCall: 80000, durationMs: 240000 });
+    // Large-document reading (2026-12-11): the company-test turn profile. Expected from the target, never taken from the status alone.
+    if (expect.workspace && expect.largeDocuments) Object.assign(profile, { maxSteps: 40, maxOriginalReads: 40, durationMs: 300000, maxOutputTokens: 8192 });
     if (!p || Object.entries(profile).some(([k,v]) => p[k] !== v) || !Array.isArray(p.activeTools) || JSON.stringify([...p.activeTools].sort()) !== JSON.stringify(tools.sort())) out.push(`${expect.workspace ? "Workspace" : "Timeline"} profile differs from the approved limits or tools`);
   }
   if (s.runtime !== want.runtime) out.push(`runtime is ${s.runtime}, expected ${want.runtime}`);

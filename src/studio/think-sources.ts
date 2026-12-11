@@ -102,7 +102,7 @@ export function workspaceCatalog(snapshot: WorkspaceSnapshot): WorkspaceSource[]
     const size = info.representation?.size ?? info.size;
     // On demand (product): each entry depends only on its own file, so appending a source never renumbers or changes earlier entries;
     // the per-turn budget is applied when a source is opened.
-    if (snapshot.onDemand) return size > MAX_SOURCE_BYTES ? { ...info, access: "too_large", alias: null } : { ...info, alias: `source-${String(index + 1).padStart(2, "0")}.txt` };
+    if (snapshot.onDemand) return size > (snapshot.largeText ? LARGE_TEXT_LIMIT.file : MAX_SOURCE_BYTES) ? { ...info, access: "too_large", alias: null } : { ...info, alias: `source-${String(index + 1).padStart(2, "0")}.txt` };
     if (size > MAX_SOURCE_BYTES || count >= MAX_READABLE || total + size > MAX_TOTAL_BYTES) return { ...info, access: "turn_limit", alias: null };
     count++;
     total += size;

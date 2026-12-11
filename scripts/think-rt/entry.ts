@@ -107,7 +107,11 @@ export class FakeOrganization extends DurableObject<Env> {
     const accepted = catalog.filter((e) => candidates.some((candidate) => candidate.versionId === e.versionId && candidate.sha256 === e.sha256));
     const documents = catalog.filter((e) => accepted.includes(e) || !words.length || words.some((w) => `${e.title} ${e.name}`.toLowerCase().includes(w)))
       .map((e) => ({ versionId: e.versionId, title: e.title, name: e.name, domain: e.domain ?? "project", kind: e.kind ?? "source", version: 1, current: true }));
-    return { ok: true as const, documents, total: documents.length, truncated: false, connectedCount: 0, limit: 60, acceptedSearchCandidates: accepted.length };
+    return { ok: true as const, documents, total: documents.length, truncated: false, connectedCount: 0, limit: 60, acceptedSearchCandidates: accepted.length, acceptedVersionIds: accepted.map((d) => d.versionId) };
+  }
+  /** No user source controls in these scenarios (none excluded, required or selected). */
+  async sourceControls(_userId: string, _conversationId: string) {
+    return { ok: true as const, sources: [] as { versionId: string; excluded: boolean; required: boolean; template: boolean; warnings: string[] }[] };
   }
   async attachSource(_userId: string, _conversationId: string, versionId: string) {
     const n = ((await this.ctx.storage.get<number>("n")) ?? 0) + 1;
@@ -170,16 +174,18 @@ export class FakeDocumentAgent extends DurableObject<Env> {
 }
 /** The REAL ProjectAgent plus test-only escape hatches (bypassing Mira's own approval refusal / ageing a record) so tests can prove the MODEL BOUNDARY holds on its own. */
 export class ThinkTestAgent extends ProjectAgent {
-  constructor(ctx: DurableObjectState, env: Env & { TEST_KNOWLEDGE_KEYS?: string }) {
+  constructor(ctx: DurableObjectState, env: Env & { TEST_KNOWLEDGE_KEYS?: string; TEST_KNOWLEDGE_TEXT?: string }) {
     const keys: string[] = env.TEST_KNOWLEDGE_KEYS ? JSON.parse(env.TEST_KNOWLEDGE_KEYS) : [];
     super(ctx, keys.length ? { ...env, MIRA_KNOWLEDGE_INDEX: {
       get: (name) => ({ search: async ({ query, ai_search_options: options }) => {
-        if (name !== "mira-knowledge" || options?.retrieval?.retrieval_type !== "hybrid" || options.retrieval.metadata_only !== true ||
+        if (name !== "mira-knowledge" || options?.retrieval?.retrieval_type !== "hybrid" || options.retrieval.metadata_only !== false ||
           !/^k[0-9a-f]{16}\/$/.test(String((options.retrieval.filters as { folder?: string } | undefined)?.folder)) ||
           options.reranking?.enabled !== false || options.query_rewrite?.enabled !== false || options.cache?.enabled !== false || query === "offline route") {
           throw new Error("synthetic search unavailable");
         }
-        return { search_query: query ?? "", chunks: keys.map((key) => ({ id: key, type: "text", score: 1, text: "never expose this snippet", item: { key } })) };
+        // 2026-12-11: chunks carry text. TEST_KNOWLEDGE_TEXT gives a key its passage; every other chunk's text must never reach the model.
+        const texts: Record<string, string> = (env as { TEST_KNOWLEDGE_TEXT?: string }).TEST_KNOWLEDGE_TEXT ? JSON.parse((env as { TEST_KNOWLEDGE_TEXT?: string }).TEST_KNOWLEDGE_TEXT!) : {};
+        return { search_query: query ?? "", chunks: keys.map((key) => ({ id: key, type: "text", score: 1, text: texts[key] ?? "never expose this snippet", item: { key } })) };
       } }),
     } as unknown as AiSearchNamespace } : env);
   }

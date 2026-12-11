@@ -37,8 +37,8 @@ export const specialistEnabled = (env: Env) => specialistConfigured(env)
  * `product` (ADR-70): a product conversation turn also searches and opens the organization's knowledge (findDocuments, openDocument).
  * `specialist` (ADR-84): a Product turn with originals may also consult the procedural specialist.
  */
-export const workspaceTools = (originals: boolean, skillDraft = false, production = false, product = false, specialist = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
-  : [...WORKSPACE_TOOLS, ...(product ? ["findDocuments", "openDocument", ...PRODUCT_CONTEXT_TOOLS] : []), ...(originals ? ["readDocument"] : []), ...(production ? ["proposeDocument", "getDocumentProduction"] : []),
+export const workspaceTools = (originals: boolean, skillDraft = false, production = false, product = false, specialist = false, largeDocuments = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
+  : [...WORKSPACE_TOOLS, ...(product ? ["findDocuments", "openDocument", ...PRODUCT_CONTEXT_TOOLS] : []), ...(originals ? ["readDocument", ...(largeDocuments ? ["extractDocument"] : [])] : []), ...(production ? ["proposeDocument", "getDocumentProduction"] : []),
     ...(product && originals && specialist ? ["consultProcedure"] : [])];
 export const originalsEnabled = (env: Env) => (env as Env & { MIRA_THINK_ORIGINALS_ENABLED?: string }).MIRA_THINK_ORIGINALS_ENABLED === "true";
 export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOriginalReads: ORIGINAL_READS_PER_TURN,
@@ -76,13 +76,22 @@ export const PRIMARY_MODELS: Readonly<Record<string, { requestUsd: number; caseU
 export const EXPERIMENT_CAPS_USD: Readonly<Record<string, readonly number[]>> = Object.freeze({ [LUNA_MODEL]: [0.30], [SOL_MODEL]: [4.00, 5.00] });
 export const isPrimaryModel = (model: string | undefined): model is string => !!model && Object.hasOwn(PRIMARY_MODELS, model) &&
   hasThinkPrice(model) && thinkRoute(model) === "openai-responses";
+/**
+ * Large-document reading (owner, 2026-12-11): in the company TEST environment a turn can investigate 40-100 page documents: full-text
+ * extraction (extractDocument), larger text openings, and a longer turn with more steps and original reads. The per-call input bound, the
+ * dollar guard, the Reader's per-selection lifecycle and every authorization stay. Everywhere else, Production included, nothing changes.
+ */
+export const largeDocumentsEnabled = (env: Env) => (env as Env & { MIRA_ENV?: string }).MIRA_ENV === SPECIALIST_ENVIRONMENT
+  && (env as Env & { MIRA_ENV_INDICATOR?: string }).MIRA_ENV_INDICATOR === "TEST";
+export const LARGE_DOCUMENT_PROFILE = { maxSteps: 40, maxOriginalReads: 40, durationMs: 300_000, maxOutputTokens: 8192 } as const;
 export const workspaceProfile = (env: Env): WorkspaceProfile => {
   const base = workspaceProfileName(env) === "extended" ? WORKSPACE_EXTENDED_PROFILE : WORKSPACE_PROFILE;
+  const large = largeDocumentsEnabled(env) ? LARGE_DOCUMENT_PROFILE : {};
   const model = env.MIRA_THINK_MODEL;
-  if (!isPrimaryModel(model)) return base;
+  if (!isPrimaryModel(model)) return { ...base, ...large };
   // Sol's standard workspace can carry larger requests within its existing call-by-call dollar guard (ADR-75).
   const maxInputTokensPerCall = base === WORKSPACE_PROFILE && model === SOL_MODEL ? 128_000 : base.maxInputTokensPerCall;
-  return { ...base, ...PRIMARY_MODELS[model], maxInputTokensPerCall };
+  return { ...base, ...PRIMARY_MODELS[model], maxInputTokensPerCall, ...large };
 };
 export const workspaceFlag = (env: Env) => (env as Env & { MIRA_THINK_WORKSPACE_ENABLED?: string }).MIRA_THINK_WORKSPACE_ENABLED === "true";
 /**

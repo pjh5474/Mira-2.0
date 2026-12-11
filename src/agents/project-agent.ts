@@ -4,7 +4,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, largeDocumentsEnabled, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -20,12 +20,13 @@ import { TASK_SKILLS } from "../tasks/skills";
 import { executionPolicy, workerVersion } from "../runtime/execution-policy";
 import { checkStagedSet, mergeProposalFiles, REQUEST_NAME, resolveProductionBinding, type ProposalFile } from "../studio/output-binding";
 import { canonicalSourcePath, makeTimelineWorkbook, makeWorkspaceWorkbook, readPublishedWorkbook, saveTimelineWorkbook, stageTimeline, timelineKey, timelineName, timelineRoot, TimelineWorkbookInput, WorkspaceWorkbookInput, workbookIdentity, workspaceWorkbookName, type WorkbookExcerpt } from "../utilities/timeline/think-workbook";
-import { OPEN_TEXT_LIMIT, stageWorkspaceSource, stageWorkspaceSourcesChecked, workspaceCatalog, workspaceSnapshot, writeSourceCatalog, type WorkspaceSnapshot } from "../studio/think-sources";
+import { openTextLimit, stageWorkspaceSource, stageWorkspaceSourcesChecked, workspaceCatalog, workspaceSnapshot, writeSourceCatalog, type WorkspaceSnapshot } from "../studio/think-sources";
 import { thinkModel } from "./think-model";
 import { ProcedureSpecialist, SPECIALIST_TABLE, consultProcedureTool, grantRefusal, specialistResult, type GrantDocument, type GrantRow, type SpecialistInput, type SpecialistRead } from "./procedure-specialist";
 import { citable, evidenceRecord, migrateEvidenceColumns, recordEvidence, replyCitations, textDigest, type EvidenceSelection } from "./evidence-reference";
 import { HISTORY_INPUT_SHARE, NATIVE_CONTEXT_TABLES, messageText, productContextBlocks, productContextTools, productHistory, readWorkingMemory, recordWorkingMemory, searchConversation, type Admitted, type PendingCompaction } from "./native-context";
 import { normalizeDocumentReading, originalKind, ORIGINAL_FILE_BYTES, readerSelection, ReadDocumentInput, type DocumentReadRequest, type TurnReadOutcome } from "../runtime/document-reader";
+import { documentText, outlineView } from "../runtime/document-text";
 import { knowledgeSearchEnabled, MAX_KNOWLEDGE_SEARCHES, searchKnowledge, type KnowledgeCandidate } from "../product/knowledge-search";
 
 export const DEFAULT_THINK_MODEL = "@cf/openai/gpt-oss-120b";
@@ -242,7 +243,7 @@ export class ProjectAgent extends Think<Env> {
         timeout: { totalMs: this.#checkDocumentTurn(row) },
         providerOptions: { openai: { reasoningEffort: TIMELINE_PROFILE.reasoningEffort, reasoningSummary: null, store: false, include: ["reasoning.encrypted_content"] } },
         sendReasoning: false,
-        activeTools: interactive ? workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row)) : [...TIMELINE_TOOLS],
+        activeTools: interactive ? workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row), this.#product(row) && largeDocumentsEnabled(this.env)) : [...TIMELINE_TOOLS],
         instructions: ctx.system.replace(INSTRUCTIONS, drafting ? SKILL_DRAFT_INSTRUCTIONS : interactive ? this.#product(row) ? PRODUCT_INSTRUCTIONS : WORKSPACE_INSTRUCTIONS : TIMELINE_INSTRUCTIONS).replace(/^- You can inspect and edit the agent workspace using the available file tools\.\n?/m, "") + (tools.context ?? ""),
         tools: { ...native, ...tools.publish }
       };
@@ -584,6 +585,27 @@ export class ProjectAgent extends Think<Env> {
           return { name: source.name, sha256: source.sha256, reader: "mira-original-v1", ...reading, evidenceReference: ref };
         }
       });
+      // Large-document reading (company TEST, 2026-12-11): the full text of an original as a line-tagged workspace file (document-NN.txt),
+      // so read and grep cover whole-document reading, page ranges and in-document search. Bytes come from the booked version only, digest
+      // checked, under the same Product authorization as text staging; the text is a reading aid and citations stay readDocument selections.
+      if (this.#originals(row) && largeDocumentsEnabled(this.env)) {
+        const extracted = new Map<string, Promise<Record<string, unknown>>>();
+        publish.extractDocument = tool({
+          description: "Prepare the full text of one original PDF or DOCX (document ID from sources.txt) for reading and search. It writes document-NN.txt to your workspace, where every line is tagged with its PDF page [p.N] or DOCX body block [b.N], and returns the document's outline and coverage. Then grep that file to find passages (each hit shows its page or block), read it with offset and limit to take several pages at once, or read it whole when it fits. Prepare several documents in the same step to run them in parallel. The text is derived: confirm a material clinical claim with readDocument at the tagged page or block, which gives the evidence reference to cite. Say which pages or sections you actually read, and do not imply complete coverage when you read only part of a document.",
+          inputSchema: z.strictObject({ source: z.string().regex(/^document-[0-9]{2}$/) }),
+          execute: async (input, options) => {
+            const id = input.source;
+            const known = extracted.get(id);
+            if (known) return { ...(await known), note: "Already prepared in this turn." };
+            const job = this.#extractOriginal(row, config, sources, product, id, options.abortSignal);
+            extracted.set(id, job);
+            const result = await job;
+            if ("error" in result) extracted.delete(id);
+            return result;
+          }
+        });
+      }
+      if (publish.extractDocument) context = (context ?? "") + "\nLong documents: for an original longer than a few pages, or a question that needs a whole document, call extractDocument first and work in document-NN.txt: use its outline, grep it for the terms that matter (several searches are fine), and read the relevant page ranges, or the whole file when the task asks for a comprehensive analysis and it fits. Confirm each material clinical claim with readDocument at the tagged page or block and cite that evidence reference. Report coverage honestly: name the pages or sections you read, and say what you did not read.";
       // Slice 4 (ADR-84): the optional joined procedural specialist, off unless MIRA_THINK_SPECIALIST_ENABLED.
       if (product && this.#specialist(row)) publish.consultProcedure = consultProcedureTool((input, toolCallId, signal) =>
         this.#consult(row, product.tenant, sources, excerpts, input, toolCallId, signal));
@@ -666,7 +688,8 @@ export class ProjectAgent extends Think<Env> {
       if (!entry.alias) return { ...about, access: entry.access, note: `${entry.reason ?? "Its content cannot be read in this turn."} It is connected and can be given to the Writer, for example as a template.` };
       if (opened.has(entry.alias)) return { ...about, path: entry.alias, note: "Already open in this turn." };
       const used = [...opened.values()].reduce((a, b) => a + b, 0);
-      if (opened.size >= OPEN_TEXT_LIMIT.files || used + file.size > OPEN_TEXT_LIMIT.bytes) {
+      const limit = openTextLimit(snapshot);
+      if (opened.size >= limit.files || used + file.size > limit.bytes) {
         return { ...about, error: "turn_text_limit", detail: "This turn has opened as much text as it can hold. Work with what is open and say what is left, or continue in a new message." };
       }
       // The budget is reserved before any await, so parallel openings in one step cannot exceed it; a failed opening releases it.
@@ -723,9 +746,15 @@ export class ProjectAgent extends Think<Env> {
           if (!r.ok) return { error: "discovery_refused", detail: r.error };
           if (searchConfig && !admitted(options.abortSignal)) throw new Error("document discovery is not admitted");
           if (contentSearch === "hybrid" && !r.acceptedSearchCandidates) contentSearch = "empty";
-          return { documents: r.documents, total: r.total, truncated: r.truncated, connectedVersions: r.connectedCount, conversationLimit: r.limit,
+          // Passages (2026-12-11): only for versions the live registry accepted for this user and conversation (r.acceptedVersionIds).
+          const accepted = new Set((r as { acceptedVersionIds?: string[] }).acceptedVersionIds ?? []);
+          const passages = new Map(candidates.filter((c) => accepted.has(c.versionId) && c.passages?.length).map((c) => [c.versionId, c.passages!]));
+          const documents = r.documents.map((d) => passages.has(d.versionId) ? { ...d, passages: passages.get(d.versionId) } : d);
+          return { documents, total: r.total, truncated: r.truncated, connectedVersions: r.connectedCount, conversationLimit: r.limit,
             ...(contentSearch ? { contentSearch } : {}),
-            note: "Catalog metadata only: nothing here is open or evidence until you open and read it." };
+            note: passages.size
+              ? "Catalog metadata plus matching passages for some versions. Passages are navigation aids with page hints ([p.N]), not evidence: open the document and confirm at that page (readDocument) before relying on a passage."
+              : "Catalog metadata only: nothing here is open or evidence until you open and read it." };
         }
       }),
       openDocument: tool({
@@ -952,6 +981,50 @@ export class ProjectAgent extends Think<Env> {
     if (lane.closed) return;
     lane.closed = true;
     lane.close();
+  }
+
+  /** extractDocument: one original's full text into the turn workspace (see the tool). Refusals are returned, never thrown. */
+  async #extractOriginal(row: Row, config: WorkspaceConfig, sources: ReturnType<typeof workspaceCatalog>,
+    product: { tenant: NonNullable<CaseState["tenant"]>; recheck: () => Promise<void> } | null, id: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    const deadlineAt = (this.#row("run_id = ?", row.run_id) ?? row).created_at + workspaceProfile(this.env).durationMs;
+    const admitted = () => Date.now() < deadlineAt && !signal?.aborted && this.#bound().run_id === row.run_id && !this.#calls(row.run_id).some((call) => call.state !== "usage");
+    if (!admitted()) throw new Error("document extraction is not admitted");
+    const index = sources.findIndex((entry) => entry.documentId === id);
+    const entry = sources[index], file = config.sources?.files[index];
+    if (!entry || !file || file.sha256 !== entry.sha256 || file.name !== entry.name) return { error: "unknown_document", detail: `${id} is not a readable original of this turn (see sources.txt).` };
+    if (!/\.(pdf|docx)$/i.test(file.name)) return { error: "unsupported", detail: "Full-text extraction supports PDF and DOCX. Read spreadsheets with readDocument (sheet and range)." };
+    if (file.size > ORIGINAL_FILE_BYTES) return { error: "too_large", detail: "The original exceeds the 8 MiB inspection limit." };
+    if (!file.key.startsWith(config.sources?.inputPrefix ?? `studio/${this.name}/inputs/`)) return { error: "outside_scope", detail: "The original is outside this case's sources." };
+    const store = product ? this.env.MiraOrganization.getByName(product.tenant.orgId) : null;
+    try {
+      if (store && product) {
+        const r = await store.agentAccess(product.tenant.userId, product.tenant.conversationId, { purpose: "think.stage", sources: [{ key: file.key, sha256: file.sha256 }], audit: true });
+        if (!r.ok) return { error: "refused", detail: `Product authorization refused: ${r.reason}` };
+      }
+      const object = await this.env.MIRA_FILES.get(file.key);
+      if (!object || object.size !== file.size) return { error: "unavailable", detail: "The registered original is unavailable." };
+      const bytes = new Uint8Array(await object.arrayBuffer());
+      const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (digest !== file.sha256) return { error: "integrity", detail: "The stored bytes do not match the registered version." };
+      const started = Date.now();
+      const text = await documentText(this.env.AI, file.name, bytes, { alias: id, versionId: file.versionId, sha256: file.sha256 });
+      if ("error" in text) return { error: "conversion_failed", detail: text.error };
+      await product?.recheck();
+      if (!admitted()) throw new Error("document extraction is not admitted");
+      await this.workspace.fs.writeFile(`${timelineRoot(row.run_id)}/${id}.txt`, text.text);
+      if (store && product) await store.recordAgentUse(product.tenant.userId, product.tenant.conversationId, { purpose: "think.stage", kind: "staged", sources: [{ key: file.key, sha256: file.sha256 }] })
+        .catch(() => { throw new Error("the use of the product sources could not be recorded"); });
+      const size = new TextEncoder().encode(text.text).byteLength;
+      const covered = text.units - text.emptyUnits.length;
+      return { path: `${id}.txt`, name: file.name, ...(file.versionId ? { versionId: file.versionId } : {}), sha256: file.sha256,
+        [text.unit === "page" ? "pages" : "blocks"]: text.units, coverage: text.unit === "page" ? `text layer of ${covered} of ${text.units} pages` : `all ${text.units} body blocks`,
+        ...(text.emptyUnits.length ? { pagesWithoutText: text.emptyUnits } : {}), ...(text.notes.length ? { notes: text.notes } : {}),
+        sizeBytes: size, approxTokens: Math.round(size / 4), lines: text.text.split("\n").length, extractionMs: Date.now() - started, outline: outlineView(text),
+        next: `grep ${id}.txt for terms (hits show [p.N] or [b.N]); read ${id}.txt with offset/limit for a range, or whole (up to 2000 lines or 256 KB per read, then continue). Cite with readDocument at the page or block.` };
+    } catch (e) {
+      if (!admitted()) throw e;
+      return { error: "extraction_failed", detail: (e as Error).message.slice(0, 200) };
+    }
   }
 
   async #readForTurn(row: Row, input: DocumentReadRequest["input"], source: { name: string; sha256: string },
@@ -1321,7 +1394,7 @@ export class ProjectAgent extends Think<Env> {
     if (typeof real.fetch !== "function") throw new Error("inference refused: the AI binding has no fetch");
     const chk = checkResponsesRequest(row.model, String(url), init, { gatewayId: this.env.AI_GATEWAY_ID ?? "", byokAlias: this.env.MIRA_THINK_BYOK_ALIAS ?? "", billing: thinkBilling(this.env as ThinkGateEnv) ?? undefined,
       timeline: taskOf(row) === "timeline", workspace: taskOf(row) === "workspace", originals: this.#originals(row),
-      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row), product: this.#product(row), specialist: this.#specialist(row), child: !!child,
+      skillDraft: (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true, documentProduction: this.#production(row), product: this.#product(row), specialist: this.#specialist(row), largeDocuments: this.#product(row) && largeDocumentsEnabled(this.env), child: !!child,
       workspaceProfile: taskOf(row) === "workspace" ? workspaceProfile(this.env) : undefined });
     if (!chk.ok) throw new Error(`inference refused: ${chk.reason}`);
     const setCall = this.#dispatch(row, row.model, chk.body, chk.shape as unknown as Record<string, unknown>);
@@ -1520,9 +1593,10 @@ export class ProjectAgent extends Think<Env> {
         // case refuses the request (and releases its reservation) instead of being dropped.
         const missing = designated.filter((name) => !snapshot.files.some((file) => file.name === name));
         if (missing.length) return await refuse(`designated files are no longer in the case: ${missing.slice(0, 5).join(", ")}`, true, true);
+        if (snapshot.onDemand && largeDocumentsEnabled(this.env)) snapshot = { ...snapshot, largeText: true };
         const sources = designated.length ? { ...snapshot, designated } : snapshot;
         // ADR-70: a product turn books the discovery tools with its on-demand catalog.
-        const activeTools = snapshot.onDemand ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction, true, specialistEnabled(this.env)) : config.activeTools;
+        const activeTools = snapshot.onDemand ? workspaceTools(originalsEnabled(this.env), skillDraft, documentProduction, true, specialistEnabled(this.env), largeDocumentsEnabled(this.env)) : config.activeTools;
         s.exec("UPDATE think_req SET config = ? WHERE run_id = ?", JSON.stringify({ ...config, ...(productCase ? PRODUCT_REQUEST_LIMITS : {}), activeTools, sources }), runId);
       }
       if (this.#row("run_id = ?", runId)?.settle_kind) return { accepted: false as const, reason: "the request expired before submission" };
@@ -1550,18 +1624,21 @@ export class ProjectAgent extends Think<Env> {
     const row = this.#activeFor(ctx.requestId ?? this.activeTurn?.requestId);
     if (!row || taskOf(row) !== "workspace") return;
     const drafting = (JSON.parse(row.config) as WorkspaceConfig).skillDraft === true;
-    const allowed = workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row));
+    const allowed = workspaceTools(this.#originals(row), drafting, this.#production(row), this.#product(row), this.#specialist(row), this.#product(row) && largeDocumentsEnabled(this.env));
     if (!allowed.includes(ctx.toolName)) return;
     const fields = ctx.input as { name?: unknown; path?: unknown; source?: unknown; versionId?: unknown } | undefined;
     const relativePath = (path: unknown) => typeof path === "string" ? canonicalSourcePath(timelineRoot(row.run_id), path) ?? "" : "";
     const path = relativePath(fields?.path);
-    const detail = ctx.toolName === "read" && /^(sources|source-[0-9]{2})\.txt$/.test(path) ? path
+    // A read of an extracted full text (document-NN.txt, extractDocument) inspects that original, recorded under its documentId.
+    const detail = ctx.toolName === "read" && /^document-[0-9]{2}\.txt$/.test(path) ? path.slice(0, -4)
+      : ctx.toolName === "read" && /^(sources|source-[0-9]{2})\.txt$/.test(path) ? path
       : (ctx.toolName === "activate_skill" || ctx.toolName === "proposeSkill") && typeof fields?.name === "string" && /^[a-z0-9-]{1,64}$/.test(fields.name) ? fields.name
       : ctx.toolName === "readDocument" && typeof fields?.source === "string" && /^document-[0-9]{2}$/.test(fields.source) ? fields.source
       : ctx.toolName === "openDocument" && typeof fields?.versionId === "string" && /^v-[0-9a-f-]{36}$/.test(fields.versionId) ? fields.versionId : null;
     const ok = ctx.success && !(typeof ctx.output === "object" && ctx.output !== null && "error" in ctx.output);
     const matches = ctx.success && ctx.toolName === "grep" && ok ? (ctx.output as { matches?: { path?: string }[] } | null)?.matches : undefined;
-    const grepSources = [...new Set(matches?.map((match) => relativePath(match.path)).filter((alias) => /^source-[0-9]{2}\.txt$/.test(alias)))];
+    const grepSources = [...new Set(matches?.map((match) => relativePath(match.path)).filter((alias) => /^(source|document)-[0-9]{2}\.txt$/.test(alias))
+      .map((alias) => alias.startsWith("document-") ? alias.slice(0, -4) : alias))];
     for (const entry of grepSources.length ? grepSources : [detail]) {
       this.#sql().exec("INSERT INTO think_activity (run_id, tool, detail, ok) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM think_activity WHERE run_id = ?) < 40",
         row.run_id, ctx.toolName, entry, ok ? 1 : 0, row.run_id);
@@ -1940,7 +2017,7 @@ export class ProjectAgent extends Think<Env> {
     else if (proposals.length) { state = "pending_approval"; notice = "실행 제안이 승인 대기 중입니다. 승인 전에는 아무것도 실행되지 않습니다."; }
     else if (row.outcome === "step_limit") { state = "failed"; notice = `Think 실행 단계 한도(${JSON.parse(row.config).maxSteps}단계)에 도달하여 최종 답변을 완료하지 못했습니다.`; }
     else if (row.outcome === "empty") { state = "empty"; notice = "모델 실행이 끝났지만 최종 답변이 없습니다."; }
-    else if (row.outcome !== "answered") { state = row.cost_known ? "failed" : "uncertain_usage"; notice = row.cost_known ? "요청 처리가 실패했습니다." : "요청이 중단되었고 사용량을 확인할 수 없습니다. 운영자 확인이 필요합니다."; }
+    else if (row.outcome !== "answered") { state = row.cost_known ? "failed" : "uncertain_usage"; notice = row.cost_known ? `요청 처리가 실패했습니다.${largeDocumentsEnabled(this.env) && row.why ? ` (${String(row.why).slice(0, 200)})` : ""}` : "요청이 중단되었고 사용량을 확인할 수 없습니다. 운영자 확인이 필요합니다."; }
     else if (!hasText) { state = "empty"; notice = "에이전트가 답변을 만들지 못했습니다. 다시 시도하거나 직접 유틸리티를 실행하세요."; }
     else { state = "answered"; notice = ""; }
     return { state, notice, proposals };
