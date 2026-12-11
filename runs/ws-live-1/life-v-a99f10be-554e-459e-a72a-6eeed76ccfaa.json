@@ -1,0 +1,737 @@
+{
+ "ok": true,
+ "document": {
+  "id": "d-3de93a50-cc92-f1b9-a925-83841595f08f",
+  "title": "Draft: KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+  "ownerUserId": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "finalVersionId": null
+ },
+ "conversationId": "c-75fb0afe-299e-4655-98d7-51db77a620ed",
+ "versions": [
+  {
+   "id": "v-a99f10be-554e-459e-a72a-6eeed76ccfaa",
+   "seq": 1,
+   "name": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+   "sha256": "761a97cfcf324368bb44fdff140c58e5ac1ed8d98022b7c224ddb3560c4711d8",
+   "size": 6747,
+   "createdAt": 1796952001999,
+   "createdBy": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+   "parentVersionId": null,
+   "runId": "1492f3da-140c-4c71-ad30-159a7066da2f",
+   "meta": {
+    "status": "draft_for_review",
+    "notice": "Draft for review. Not approved, issued, released or transmitted.",
+    "runId": "1492f3da-140c-4c71-ad30-159a7066da2f",
+    "proposalId": "think-1492f3da-140c-4c71-ad30-159a7066da2f",
+    "proposalSha256": "8af6700ae70e9197f8551ab2266a39dd49045052358fc35677b108f3ba441b43",
+    "binding": {
+     "name": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+     "template": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+     "templateSha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+     "basis": "declared"
+    },
+    "writerInstructions": {
+     "version": "2026-12-08.2",
+     "sha256": "0492b4519626ebc29cff7d0e1a03f313ef5d7eb55e977843b59ae443ecd06f9c"
+    },
+    "approval": {
+     "by": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+     "contractSha256": "cb0e0d296f8352a5a58a8f4a92dc593da2d7ed5192918cd0e0bdb5343990a57c",
+     "execGen": 0
+    },
+    "simulated": false,
+    "writerNotes": "# Notes - KST-204 KS-07 RMV-04 follow-up letter (draft for owner review)\n\nFile: KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx. Not signed, dated or sent. No blocking conflicts, so there is no blocking-conflicts.md.\n\n## Changes to the template\n- Translated the labels, title, greeting and signature line to English. Removed the \"(예시 문구)\" example text. Kept the branding line, header, footer, table widths and styles.\n- Filled the To, Study / Site and Visit rows.\n- Expanded the action table from 2 blank rows to 4 filled rows (A1, KS07-012, Q-0381, KS07-015), as the brief instructs. The header row repeats on continuation pages. Row 3 is set not to split across pages.\n- Added a closing note on A2 (optional acknowledgment, no open row) and a contact sentence.\n- New English runs are tagged en-US. The East Asian face (Malgun Gothic) and the template fonts are unchanged.\n- Signature and date are left blank. The CRA name is in brackets after the signature line.\n\n## Render check\nRendered with LibreOffice, 2 pages, both inspected. One repair round (row 3 had split across the page break). The docx validator passed. This does not prove the layout in Word.\n\n## Discrepancies and items for the owner\n1. **Working-day counts in the brief look wrong against the PMP calendar (13 March 2037 is a company non-working day).**\n   - 15 company working days after 9 March is 31 March, not 30 March.\n   - 5 company working days from 9 March is 17 March, not 16 March.\n   - The 10 March Sponsor-notification date holds if 3 March was the first awareness; 2 March is before that and does not affect it.\n   - These dates are internal and are not in the letter. Please confirm them.\n2. **IRB clock.** The sources do not show when the PI or study staff first became aware of either concern. MSG-03 shows the CRC aware by 3 March and the PI told on 26 February about the visit context only. The letter sets no IRB date and no classification.\n3. **Sponsor Medical Monitor classification** is pending. The PM's Sponsor notification decision (MSG-05) is open. Nothing is inferred and neither appears in the letter.\n4. **A1.** The CRC's statement (MSG-02, 19 Feb) that the log was updated is contradicted by the worksheet (§E). The letter relies on the worksheet.\n5. **A2.** The approval letter was seen filed on 9 March. Nothing shows when it was filed.\n6. The SOP file is named HCR_SOP_002_SMG_03 but its content is HCR-SOP-003-SMG-03 V2.1. I used it as the governing SOP. It is not cited in the letter.\n7. The KS07-015 line \"no procedure since 20 January\" is the CRA's worksheet statement (§C), not independently verified.\n8. The letter names Dr. Han and the site staff roles but uses only coded subject IDs.\n9. **Internal only (not in letter):** a PM same-day update and Deviation Log entry within 5 working days, a prompt PM/site alert if the IRB deadline is near, and a check of completion evidence. All are planned CRA/PM actions; none is recorded as done.\n",
+    "assessment": {
+     "schema": "mira.required-content-assessment/3",
+     "contract": {
+      "status": "declared",
+      "rationale": null,
+      "issues": []
+     },
+     "reportStatus": "reported",
+     "partsRead": [
+      "body",
+      "footer (word/footer1.xml)",
+      "header (word/header1.xml)"
+     ],
+     "inspection": {
+      "complete": true,
+      "skipped": []
+     },
+     "items": [
+      {
+       "item": "Recipient, study/site and visit",
+       "basis": "specified",
+       "approvedValue": "Dr. Seo-yeon Park; KST-204, KS-07 Marlow University Hospital; RMV-04, 9 March 2037. Worksheet lines 1–7; PMP p1.",
+       "ledgerEntries": 1,
+       "writer": {
+        "item": "Recipient, study/site and visit",
+        "status": "included",
+        "value": "Dr. Seo-yeon Park, Principal Investigator / Marlow University Hospital; KST-204 / Site KS-07; RMV-04, 9 March 2037",
+        "location": "Header table rows To, Study / Site, Visit",
+        "verifiedInSources": true,
+        "sources": [
+         {
+          "file": "ks07-rmv04-visit-worksheet.txt",
+          "location": "lines 1-2"
+         },
+         {
+          "file": "KST-204_Project_Management_Plan_v2.0.pdf",
+          "location": "p1 Sites"
+         }
+        ]
+       },
+       "documentCheck": {
+        "status": "text_absent"
+       },
+       "attention": "value_conflict",
+       "issues": [
+        "reported_but_not_found",
+        "value_conflict"
+       ],
+       "notes": [
+        "the value the Writer reports differs from the approved value"
+       ]
+      },
+      {
+       "item": "A1 owner/date",
+       "basis": "specified",
+       "approvedValue": "PI/CRC by 20 March 2037: complete PI authorization and file signed dated CV (worksheet §§E,G,H; MSG-01–02).",
+       "ledgerEntries": 1,
+       "writer": {
+        "item": "A1 owner/date",
+        "status": "included",
+        "value": "PI (Delegation Log authorization); PI / CRC (CV filing) - 20 March 2037",
+        "location": "Action table row 1",
+        "verifiedInSources": true,
+        "sources": [
+         {
+          "file": "ks07-rmv04-visit-worksheet.txt",
+          "location": "§E, §G A1, §H item 1"
+         },
+         {
+          "file": "ks07-correspondence.txt",
+          "location": "MSG-01, MSG-02"
+         }
+        ]
+       },
+       "documentCheck": {
+        "status": "text_absent"
+       },
+       "attention": "value_conflict",
+       "issues": [
+        "reported_but_not_found",
+        "value_conflict"
+       ],
+       "notes": [
+        "the value the Writer reports differs from the approved value"
+       ]
+      },
+      {
+       "item": "KS07-012 assessment and conditional IRB timing",
+       "basis": "specified",
+       "approvedValue": "PI ASAP: assess visit timing and undocumented authorization (worksheet §§D,E,H; protocol §§6.2,7.3); if major, PI reports within 10 hospital working days of PI or staff awareness (policy §§1–3); exact date open.",
+       "ledgerEntries": 1,
+       "writer": {
+        "item": "KS07-012 assessment and conditional IRB timing",
+        "status": "included",
+        "value": "PI - as soon as possible; if the deviation is major, the IRB report is due within 10 hospital working days of PI or staff awareness (exact date to be confirmed by the PI)",
+        "location": "Action table row 2",
+        "verifiedInSources": true,
+        "sources": [
+         {
+          "file": "ks07-rmv04-visit-worksheet.txt",
+          "location": "§D, §E, §H item 2"
+         },
+         {
+          "file": "kst204-protocol-v3.0-excerpt.txt",
+          "location": "§6.2, §7.3, §9.2"
+         },
+         {
+          "file": "Marlow_IRB_Policy_PD-04_v4.pdf",
+          "location": "p1 §§1-3"
+         }
+        ]
+       },
+       "documentCheck": {
+        "status": "text_absent"
+       },
+       "attention": "value_conflict",
+       "issues": [
+        "reported_but_not_found",
+        "value_conflict"
+       ],
+       "notes": [
+        "the value the Writer reports differs from the approved value"
+       ]
+      },
+      {
+       "item": "EDC query and re-consent owners/dates",
+       "basis": "specified",
+       "approvedValue": "CRC: Q-0381 by 16 March 2037. Sub-I/CRC: KS07-015 ICF v3.0 before any procedure at 16 March visit (worksheet §§C,D,H).",
+       "ledgerEntries": 1,
+       "writer": {
+        "item": "EDC query and re-consent owners/dates",
+        "status": "included",
+        "value": "CRC - Q-0381 - 16 March 2037; Sub-Investigator / CRC - KS07-015 re-consent on ICF v3.0 before any procedure at the 16 March 2037 visit",
+        "location": "Action table rows 3 and 4",
+        "verifiedInSources": true,
+        "sources": [
+         {
+          "file": "ks07-rmv04-visit-worksheet.txt",
+          "location": "§C, §D, §H items 3-4"
+         }
+        ]
+       },
+       "documentCheck": {
+        "status": "text_absent"
+       },
+       "attention": "value_conflict",
+       "issues": [
+        "reported_but_not_found",
+        "value_conflict"
+       ],
+       "notes": [
+        "the value the Writer reports differs from the approved value"
+       ]
+      },
+      {
+       "item": "Signature and issue date",
+       "basis": "owner_reserved",
+       "ledgerEntries": 1,
+       "writer": {
+        "item": "Signature and issue date",
+        "status": "placeholder",
+        "value": "CRA: ____________ (Dae-hyun Oh)    Date: ________",
+        "location": "Closing line",
+        "verifiedInSources": false,
+        "sources": [],
+        "reason": "Owner-reserved: actual signature and issue date are left blank."
+       },
+       "documentCheck": {
+        "status": "not_applicable"
+       },
+       "attention": "owner_action",
+       "issues": [
+        "owner_action"
+       ],
+       "notes": []
+      },
+      {
+       "item": "Exact IRB reporting date for KS07-012 (open placeholder)",
+       "basis": "writer_added",
+       "writer": {
+        "item": "Exact IRB reporting date for KS07-012 (open placeholder)",
+        "status": "placeholder",
+        "value": "exact date to be confirmed by the PI",
+        "location": "Action table row 2, Due",
+        "verifiedInSources": false,
+        "sources": [
+         {
+          "file": "Marlow_IRB_Policy_PD-04_v4.pdf",
+          "location": "p1 §2"
+         }
+        ],
+        "reason": "Awareness dates, final classification and hospital working-day calendar are not in the sources; PI decides."
+       },
+       "ledgerEntries": 1,
+       "documentCheck": {
+        "status": "not_applicable"
+       },
+       "attention": "unresolved_mandatory",
+       "issues": [
+        "unresolved_mandatory"
+       ],
+       "notes": []
+      }
+     ],
+     "needsAttention": true,
+     "limitations": [
+      "The Writer's ledger is its own report of what it did; it is not proof that the document contains the content.",
+      "\"Text present\" means only that the exact value occurs in the document parts read. It does not check placement, completeness, context or factual correctness.",
+      "Parts read: the visible text of the main body (with its tables and text boxes), headers, footers, footnotes and endnotes. Deleted revisions, field instructions and hidden text are not counted. Comments, embedded objects, charts and images are not read; content there is reported as not found or unverified.",
+      "An explicit contract lists what the proposal declared. It does not prove that every requirement applicable to this document was identified.",
+      "Evidence is checked only as cited: each item's cited files must be among that item's approved sources. Whether a cited file actually supports the value, and whether the document is clinically complete, is for human review.",
+      "Items that could not be checked are marked unverified, never as passed.",
+      "A person must review the draft before any completion, approval or release claim."
+     ]
+    },
+    "humanReview": "recorded separately (reviews); the ledger and the document check are not a review"
+   }
+  },
+  {
+   "id": "v-7f9bcac4-cd6c-271f-35df-8675075528fa",
+   "seq": 2,
+   "name": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+   "sha256": "5532f5db36a505d237c407ca626b47aae0bda90d838d41fce98e81e47159085b",
+   "size": 6768,
+   "createdAt": 1796952320229,
+   "createdBy": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+   "parentVersionId": "v-a99f10be-554e-459e-a72a-6eeed76ccfaa",
+   "runId": "rev-a1725e75-cf77-4d36-92b5-d84db0cfcc63",
+   "meta": {
+    "origin": "revision",
+    "status": "draft_for_review",
+    "runId": "rev-a1725e75-cf77-4d36-92b5-d84db0cfcc63",
+    "parentVersionId": "v-a99f10be-554e-459e-a72a-6eeed76ccfaa",
+    "request": {
+     "judgeRunId": "judge-74ac96f4-5d22-4ec7-ad9e-9f1e2c27189c",
+     "decisions": [
+      {
+       "id": "JF-01",
+       "decision": "accepted",
+       "modify": [
+        0
+       ]
+      },
+      {
+       "id": "JF-02",
+       "decision": "accepted",
+       "modify": [
+        0
+       ]
+      }
+     ],
+     "instructions": "JF-01: tie the PI-authorization statement to what the worksheet records at the 9 March 2037 review. JF-02: do not refer to the CRA's internal notes in this site-facing letter.",
+     "addSources": [
+      "ks07-rmv04-visit-worksheet.txt",
+      "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+     ],
+     "sourceControls": {
+      "exclude": [
+       "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx"
+      ],
+      "add": [
+       "ks07-rmv04-visit-worksheet.txt",
+       "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+      ],
+      "template": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+     }
+    },
+    "judgeRunId": "judge-74ac96f4-5d22-4ec7-ad9e-9f1e2c27189c",
+    "appliedChanges": "# Revision notes – KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx\n\n## Applied changes\n**JF-01 – Action table row 2, Request (applied).**\n- Evidence re-checked: worksheet §E, \"PI authorization signature and date: BLANK as of 2037-03-09\"; §D shows the assessment on 2037-02-24. The worksheet does not establish the log state on 24 Feb.\n- Old: \"The Delegation Log did not show PI authorization for Dr. Han at the time of the assessment.\"\n- New: \"At RMV-04 (9 March 2037) the Delegation Log did not show PI authorization for Dr. Han; please confirm whether any authorization existed on 24 February 2037.\"\n- Why: ties the statement to the 9 March review (owner instruction). The confirmation request follows the Judge's suggested wording; it asks the site for information and decides nothing.\n\n**JF-02 – Action table row 4, Request, sentence 4 (applied).**\n- Evidence re-checked: worksheet §C (\"no study procedure performed since 2037-01-20\"); SOP §4.4 limits the letter to matters shared with the site.\n- Old: \"The CRA's worksheet records no study procedure for this subject since 20 January 2037.\"\n- New: \"Our visit review found no study procedure for this subject since 20 January 2037.\"\n- Why: removes the reference to the CRA's internal notes (owner instruction).\n\n## Not applied\nNothing. No instruction conflicted with the sources.\n\n## Unchanged and open\n- JF-03 is undecided; no change was made for it.\n- No other text, structure or formatting was changed. The CRA signature and date fields stay blank.\n- The paragraph after row 2 still says \"before PI authorization was documented\". I left it, because it was outside the approved locations. It now sits beside a request to confirm whether authorization existed on 24 Feb. The owner may want to review that wording.\n- All open items from the prior draft remain open: the IRB reporting dates and classification, the Delegation Log authorization and the signed CV, Q-0381, and KS07-015 re-consent. This revision does not resolve or verify any of them.\n\n## Checks\n- Validation passed (validate.py against the original); paragraph count is unchanged at 37.\n- Rendered with LibreOffice: 2 pages, both inspected. Row 2 still fits on page 1 and no layout defects were seen. This render does not prove the layout in Word.\n",
+    "sources": [
+     {
+      "name": "ks07-rmv04-visit-worksheet.txt",
+      "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+      "role": "reference"
+     },
+     {
+      "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+      "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+      "role": "template"
+     },
+     {
+      "name": "ks07-correspondence.txt",
+      "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+      "role": "reference"
+     },
+     {
+      "name": "kst204-protocol-v3.0-excerpt.txt",
+      "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+      "role": "reference"
+     },
+     {
+      "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+      "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+      "role": "reference"
+     },
+     {
+      "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+      "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+      "role": "reference"
+     },
+     {
+      "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+      "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+      "role": "reference"
+     }
+    ],
+    "approval": {
+     "by": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+     "contractSha256": "4a2a1783f5593ec2c9dc43256509562673fac20f2fe1d67a3adbe6f585539729",
+     "execGen": 0
+    },
+    "simulated": false,
+    "notice": "Draft for review. Not approved, issued, released or transmitted."
+   }
+  }
+ ],
+ "owner": true,
+ "reviews": [
+  {
+   "versionId": "v-a99f10be-554e-459e-a72a-6eeed76ccfaa",
+   "runId": "judge-74ac96f4-5d22-4ec7-ad9e-9f1e2c27189c",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": "1492f3da-140c-4c71-ad30-159a7066da2f",
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 60929,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "startup": {
+     "provisioningS": 0,
+     "presetInstallS": null,
+     "setupS": null,
+     "readinessS": 4,
+     "stagingS": 3,
+     "steps": {}
+    },
+    "initMs": 4499,
+    "agentMs": 49054,
+    "collectMs": 3281,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.17320159999999998,
+    "estimatedCostUsd": 0.20654979999999998,
+    "tokens": {
+     "inputTokens": 16,
+     "outputTokens": 6325,
+     "cacheReadTokens": 148198,
+     "cacheCreationTokens": 32112,
+     "messages": 7
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 2,
+    "lastCostUsd": 0.1405178,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 2,
+    "spentUsd": 0.20655,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 5907,
+     "sha256": "d2899b9478d29c24f0283a482cff75f34a99d690da63d6a545ecc74f2828698f",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 955,
+     "sha256": "5b79882e9db419fffce8cc18bcb9fe1dfa21b4c8b4078033881e21be15ca8bdb",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "8a1d3a51a7d10cc8c68dd7713da2c56b51e2754a20206e789e0dadf59cce636f",
+    "inputs": [
+     {
+      "name": "ks07-rmv04-visit-worksheet.txt",
+      "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+      "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+      "role": "template (blank institutional form)",
+      "origin": "case-file"
+     },
+     {
+      "name": "ks07-correspondence.txt",
+      "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "kst204-protocol-v3.0-excerpt.txt",
+      "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+      "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+      "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+      "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+      "sha256": "761a97cfcf324368bb44fdff140c58e5ac1ed8d98022b7c224ddb3560c4711d8",
+      "role": "artifact under review",
+      "origin": "run-artifact"
+     },
+     {
+      "name": "required-content.json",
+      "sha256": "fbd17f38246e80effb021a7ca55689737bcdc1690c9b143fb56314b4acd9a0cc",
+      "role": "artifact under review",
+      "origin": "run-artifact"
+     }
+    ],
+    "approval": {
+     "by": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+     "contractSha256": "33f9087d51f32cf8c0049dbfc12dc65302bfaf4c8f64cc04ba8274949e9d39c4",
+     "execGen": 0
+    },
+    "staging": {
+     "state": "matches",
+     "inputs": 9
+    }
+   },
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "evidence_correction",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+     "location": "Action table row 2, Request, sentence 5",
+     "claim": "\"The Delegation Log did not show PI authorization for Dr. Han at the time of the assessment.\"",
+     "problem": "The worksheet records the PI authorization as blank as of 9 March 2037 only. The log's state on 24 February is not established; the sentence states it as fact. The brief and worksheet say authorization was 'not documented in reviewed log'.",
+     "recommendation": "Owner to decide whether to tie the statement to the 9 March review.",
+     "evidence": [
+      {
+       "file": "ks07-rmv04-visit-worksheet.txt",
+       "location": "§E",
+       "quote": "PI authorization signature and date: BLANK as of 2037-03-09."
+      },
+      {
+       "file": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+       "location": "Row 2 Request",
+       "quote": "The Delegation Log did not show PI authorization for Dr. Han at the time of the assessment."
+      }
+     ],
+     "kind": "risk",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Action table row 2, Request",
+       "correction": "Reword to the evidence actually reviewed, e.g. 'At RMV-04 (9 March 2037) the Delegation Log did not show PI authorization for Dr. Han; please confirm whether any authorization existed on 24 February 2037.'"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+     "location": "Action table row 4, Request",
+     "claim": "\"The CRA's worksheet records no study procedure for this subject since 20 January 2037.\"",
+     "problem": "Refers to the CRA's internal working notes in a site-facing letter. SOP §4.4 limits the letter to matters shared with the site. The fact itself matches the worksheet.",
+     "recommendation": "Reword; owner to decide.",
+     "evidence": [
+      {
+       "file": "ks07-rmv04-visit-worksheet.txt",
+       "location": "§C",
+       "quote": "no study procedure performed since 2037-01-20"
+      },
+      {
+       "file": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+       "location": "p5 §4.4",
+       "quote": "Follow-up Letter에는 기관과 공유하기로 한 사항만 기재한다"
+      }
+     ],
+     "kind": "editorial_suggestion",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Row 4, sentence 4",
+       "correction": "Replace \"The CRA's worksheet records\" with e.g. \"Our visit review found no study procedure for this subject since 20 January 2037.\""
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "human_confirmation",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+     "location": "Closing signature line; Row 2 Due",
+     "claim": "Signature and issue date blank; IRB date 'to be confirmed by the PI'.",
+     "problem": "Not issuable until the CRA signs and dates. The internal 30 March issue limit is not carried into the letter, correctly. The CRA must also deal with the IRB timing urgency separately (PM/site alert).",
+     "recommendation": "Owner to sign and issue after review.",
+     "evidence": [
+      {
+       "file": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+       "location": "page 2, closing line",
+       "observation": "CRA: ____________ (Dae-hyun Oh)    Date: ________",
+       "page": 2
+      }
+     ],
+     "kind": "finalization_check",
+     "reviewPriority": "P2",
+     "basis": "structure",
+     "affectedLocations": [
+      {
+       "location": "Signature/Date line",
+       "noChange": "Owner-reserved; intentionally blank. Must be signed and dated by CRA Dae-hyun Oh."
+      },
+      {
+       "location": "Row 2 Due",
+       "noChange": "Exact IRB date is open by design. PI awareness dates, classification and hospital calendar are not in the sources."
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+     "pagesTotal": 2,
+     "pagesInspected": [
+      1,
+      2
+     ],
+     "notes": "LibreOffice render viewed; Word pagination not observable. Text and tables checked as structure and diffed against template."
+    },
+    {
+     "artifact": "required-content.json",
+     "notes": "JSON read; compared with the DOCX text."
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "run",
+    "targets": [
+     {
+      "name": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+      "sha256": "761a97cfcf324368bb44fdff140c58e5ac1ed8d98022b7c224ddb3560c4711d8"
+     },
+     {
+      "name": "required-content.json",
+      "sha256": "fbd17f38246e80effb021a7ca55689737bcdc1690c9b143fb56314b4acd9a0cc"
+     }
+    ],
+    "sources": [
+     {
+      "name": "ks07-rmv04-visit-worksheet.txt",
+      "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+      "role": "reference"
+     },
+     {
+      "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+      "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+      "role": "template"
+     },
+     {
+      "name": "ks07-correspondence.txt",
+      "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+      "role": "reference"
+     },
+     {
+      "name": "kst204-protocol-v3.0-excerpt.txt",
+      "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+      "role": "reference"
+     },
+     {
+      "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+      "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+      "role": "reference"
+     },
+     {
+      "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+      "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+      "role": "reference"
+     },
+     {
+      "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+      "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+      "role": "reference"
+     }
+    ]
+   },
+   "citedSources": [
+    "ks07-rmv04-visit-worksheet.txt",
+    "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+   ],
+   "findingsSha256": "d2899b9478d29c24f0283a482cff75f34a99d690da63d6a545ecc74f2828698f",
+   "caseBudget": {
+    "perCaseUsd": null,
+    "spentUsd": 0.784979,
+    "reservedUsd": 0,
+    "remainingUsd": null,
+    "unreconciled": false,
+    "estimate": true
+   }
+  }
+ ],
+ "revisions": [
+  {
+   "runId": "rev-a1725e75-cf77-4d36-92b5-d84db0cfcc63",
+   "baseVersionId": "v-a99f10be-554e-459e-a72a-6eeed76ccfaa",
+   "request": {
+    "judgeRunId": "judge-74ac96f4-5d22-4ec7-ad9e-9f1e2c27189c",
+    "decisions": [
+     {
+      "id": "JF-01",
+      "decision": "accepted",
+      "modify": [
+       0
+      ]
+     },
+     {
+      "id": "JF-02",
+      "decision": "accepted",
+      "modify": [
+       0
+      ]
+     }
+    ],
+    "instructions": "JF-01: tie the PI-authorization statement to what the worksheet records at the 9 March 2037 review. JF-02: do not refer to the CRA's internal notes in this site-facing letter.",
+    "addSources": [
+     "ks07-rmv04-visit-worksheet.txt",
+     "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+    ],
+    "sourceControls": {
+     "exclude": [
+      "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx"
+     ],
+     "add": [
+      "ks07-rmv04-visit-worksheet.txt",
+      "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+     ],
+     "template": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+    }
+   },
+   "createdAt": 1796952241553,
+   "publishedVersionId": "v-7f9bcac4-cd6c-271f-35df-8675075528fa",
+   "state": "published"
+  }
+ ]
+}

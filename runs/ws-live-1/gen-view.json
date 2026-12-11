@@ -1,0 +1,738 @@
+{
+ "conversation": {
+  "id": "c-75fb0afe-299e-4655-98d7-51db77a620ed",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "caseId": "case-750230bf-fe51-4c5a-a523-26295cc43a84",
+  "title": "KS07 RMV-04 follow-up letter (workspace live)"
+ },
+ "sources": [
+  {
+   "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+   "name": "ks07-rmv04-visit-worksheet.txt",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951619222,
+   "version": 1,
+   "title": "KS-07 RMV-04 visit worksheet",
+   "domain": "project",
+   "excluded": false,
+   "required": true,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  },
+  {
+   "versionId": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+   "name": "ks07-correspondence.txt",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951619577,
+   "version": 1,
+   "title": "KS-07 correspondence extract",
+   "domain": "project",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  },
+  {
+   "versionId": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+   "name": "kst204-protocol-v3.0-excerpt.txt",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951619948,
+   "version": 1,
+   "title": "KST-204 Protocol v3.0 excerpt",
+   "domain": "project",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  },
+  {
+   "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+   "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951620314,
+   "version": 1,
+   "title": "KST-204 Project Management Plan incl. Monitoring Plan",
+   "domain": "project",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  },
+  {
+   "versionId": "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+   "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+   "role": "template",
+   "origin": "user",
+   "addedAt": 1796951620729,
+   "version": 1,
+   "title": "T_CR_003_03_04 Regular Monitoring Visit Follow-up Letter",
+   "domain": "company",
+   "excluded": false,
+   "required": false,
+   "template": true,
+   "latestVersion": 1,
+   "warnings": [
+    "applicability: site-facing; governed by HCR-SOP-003-SMG-03"
+   ]
+  },
+  {
+   "versionId": "v-f4584a6e-fc7b-445a-97c7-aea9700c2268",
+   "name": "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx",
+   "role": "template",
+   "origin": "user",
+   "addedAt": 1796951621096,
+   "version": 2,
+   "title": "T_CR_003_03_01 Regular Monitoring Visit Report",
+   "domain": "company",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 2,
+   "warnings": [
+    "applicability: governed by HCR-SOP-003-SMG-03"
+   ]
+  },
+  {
+   "versionId": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+   "name": "HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951621455,
+   "version": 1,
+   "title": "HCR-SOP-003-SMG-03 Regular Monitoring Visit",
+   "domain": "company",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 2,
+   "warnings": [
+    "a newer version (v2) of this document is registered",
+    "another version of the same document is also connected",
+    "applicability: CR (drug) projects: regular monitoring visits"
+   ]
+  },
+  {
+   "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+   "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+   "role": "reference",
+   "origin": "agent",
+   "addedAt": 1796951663365,
+   "version": 2,
+   "title": "HCR-SOP-003-SMG-03 Regular Monitoring Visit",
+   "domain": "company",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 2,
+   "warnings": [
+    "another version of the same document is also connected",
+    "applicability: CR (drug) projects: regular monitoring visits"
+   ]
+  },
+  {
+   "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+   "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+   "role": "reference",
+   "origin": "agent",
+   "addedAt": 1796951679878,
+   "version": 1,
+   "title": "Marlow University Hospital IRB Policy IRB-PD-04",
+   "domain": "project",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  }
+ ],
+ "turns": [
+  {
+   "runId": "think-1492f3da-140c-4c71-ad30-159a7066da2f",
+   "submissionId": "1492f3da-140c-4c71-ad30-159a7066da2f",
+   "key": "8e31a6c7-5262-421e-938f-7e0c619abef8",
+   "createdAt": 1796951647189,
+   "request": "KS-07 사이트 RMV-04 방문 후속 서신(follow-up letter)을 작성해줘. 방문 워크시트, 서신 기록, 프로토콜 발췌와 KST-204 모니터링 계획을 근거로, 선택한 회사 양식(T_CR_003_03_04)을 따라 영어로 작성하고, 미해결 이슈마다 담당자와 기한을 명시해줘. 문서 제안까지 해줘.",
+   "state": "answered",
+   "notice": "",
+   "elapsedMs": 86803,
+   "settling": false,
+   "occupiesSlot": true,
+   "reply": "KS-07 RMV-04 **영문 후속 서신의 Word 제작 제안**을 Studio에 저장했습니다. 선택하신 `T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx`의 수신·방문 정보와 조치표 구조를 유지하고, 표의 항목명과 본문은 영어로 작성하도록 했습니다. [ev-0004][ev-0005] **현재 검토·승인 대기 중이며, Word 초안은 아직 생성되지 않았고 서신도 발송되지 않았습니다.**\n\n| 미해결 조치 | 담당 | 기한 |\n|---|---|---|\n| **A1:** Delegation Log에 PI 위임 승인을 문서화하고, 서명·날짜가 있는 CV를 파일링 | PI / CRC | **2037-03-20** (`ks07-rmv04-visit-worksheet.txt` v1 §§E, G–H; `ks07-correspondence.txt` v1 MSG-01–02) |\n| **KS07-012:** Week 12 방문 허용 범위 초과와 혈압 측정 당시 PI 위임 승인 문서화 여부를 평가하고, 기관 IRB 보고 필요성을 판단 | PI | **가능한 한 빨리.** PI가 중대한 이탈로 판정하면 PI 또는 연구진 인지일로부터 **병원 근무일 10일 이내** 보고 (`ks07-rmv04-visit-worksheet.txt` v1 §§D–E, H; `kst204-protocol-v3.0-excerpt.txt` §§6.2, 7.3, 9.2) [ev-0008] |\n| **Q-0381:** KS07-014의 amlodipine 종료일 관련 EDC 쿼리에 답변 | CRC | **2037-03-16** (`ks07-rmv04-visit-worksheet.txt` v1 §§D, H) |\n| **KS07-015:** ICF v3.0으로 재동의 | Sub-I / CRC | **2037-03-16 방문에서 시험 절차 시작 전** (`ks07-rmv04-visit-worksheet.txt` v1 §§C, H) |\n\n**IRB 보고의 정확한 마감일은 미확정**입니다. 서신 기록에는 PI가 2월 26일에 방문 건을 전달받았다고 되어 있지만, 각 이슈에 대한 PI 또는 연구진의 최초 인지일과 병원 근무일 달력은 확인이 필요합니다. 회사 근무일을 대신 적용하거나 보고 여부를 확정하지 않았습니다. (`ks07-correspondence.txt` v1 MSG-03; `Marlow_IRB_Policy_PD-04_v4.pdf` p. 1) [ev-0008]\n\n기관 조치 기한과 별도로, CRA의 **서신 발송 기한은 2037-03-30**으로 제작 제안의 내부 메모에만 남겼습니다. 이는 3월 9일 방문일을 제외하고 주말과 회사 휴무일을 뺀 15업무일입니다(계산: `HCR_SOP_002_SMG_03_V2.1_20360115.pdf` p. 5 및 `KST-204_Project_Management_Plan_v2.0.pdf` p. 2). [ev-0007][ev-0002]",
+   "replyChars": 1455,
+   "replyTruncated": false,
+   "artifact": null,
+   "citations": [
+    {
+     "reference": "ev-0004",
+     "status": "resolved",
+     "documentName": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+     "versionId": "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+     "location": "Body table 1",
+     "limitations": "Main document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included. Merge aliases refer to the originating cell.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0005",
+     "status": "resolved",
+     "documentName": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+     "versionId": "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+     "location": "Body table 2",
+     "limitations": "Main document body. Locations use body block and table order. Page layout, headers, footnotes and tracked changes are not included. Merge aliases refer to the originating cell.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0008",
+     "status": "resolved",
+     "documentName": "Marlow_IRB_Policy_PD-04_v4.pdf",
+     "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+     "location": "Page 1",
+     "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0007",
+     "status": "resolved",
+     "documentName": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+     "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+     "location": "Page 5",
+     "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0002",
+     "status": "resolved",
+     "documentName": "KST-204_Project_Management_Plan_v2.0.pdf",
+     "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+     "location": "Page 2",
+     "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+     "origin": "turn",
+     "earlierTurn": false
+    }
+   ],
+   "activity": [
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "clinical-core"
+    },
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "monitoring-follow-up"
+    },
+    {
+     "tool": "read",
+     "ok": false,
+     "detail": null
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "sources.txt"
+    },
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "pdf-original"
+    },
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "docx-original"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+    },
+    {
+     "tool": "knowledgeSearch",
+     "ok": true,
+     "detail": "hybrid 2198ms"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "ks07-correspondence.txt"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "ks07-rmv04-visit-worksheet.txt"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "kst204-protocol-v3.0-excerpt.txt"
+    },
+    {
+     "tool": "findDocuments",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "issue-deviation-capa"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "ks07-rmv04-visit-worksheet.txt"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "ks07-correspondence.txt"
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "kst204-protocol-v3.0-excerpt.txt"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+    },
+    {
+     "tool": "knowledgeSearch",
+     "ok": true,
+     "detail": "hybrid 559ms"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+    },
+    {
+     "tool": "findDocuments",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "KST-204_Project_Management_Plan_v2.0.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "Marlow_IRB_Policy_PD-04_v4.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "Marlow_IRB_Policy_PD-04_v4.pdf"
+    },
+    {
+     "tool": "proposeDocument",
+     "ok": false,
+     "detail": null
+    },
+    {
+     "tool": "proposeDocument",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "set_context",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "sources": [
+    {
+     "name": "ks07-rmv04-visit-worksheet.txt",
+     "size": 3023,
+     "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+     "role": "reference",
+     "access": "direct",
+     "knowledge": "Project document: KS-07 RMV-04 visit worksheet; version 1; registered 2026-12-10",
+     "versionId": "v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be",
+     "selectedByUser": true,
+     "alias": "source-01.txt",
+     "designated": true,
+     "requiredByUser": true,
+     "consulted": true
+    },
+    {
+     "name": "ks07-correspondence.txt",
+     "size": 1309,
+     "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+     "role": "reference",
+     "access": "direct",
+     "knowledge": "Project document: KS-07 correspondence extract; version 1; registered 2026-12-10",
+     "versionId": "v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e",
+     "selectedByUser": true,
+     "alias": "source-02.txt",
+     "consulted": true
+    },
+    {
+     "name": "kst204-protocol-v3.0-excerpt.txt",
+     "size": 1659,
+     "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+     "role": "reference",
+     "access": "direct",
+     "knowledge": "Project document: KST-204 Protocol v3.0 excerpt; version 1; registered 2026-12-10",
+     "versionId": "v-a49072e6-d934-43e5-ac75-504dcb69005f",
+     "selectedByUser": true,
+     "alias": "source-03.txt",
+     "consulted": true
+    },
+    {
+     "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+     "size": 46522,
+     "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+     "role": "reference",
+     "access": "original",
+     "knowledge": "Project document: KST-204 Project Management Plan incl. Monitoring Plan; version 1; registered 2026-12-10",
+     "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+     "selectedByUser": true,
+     "alias": null,
+     "documentId": "document-04",
+     "consulted": true
+    },
+    {
+     "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+     "size": 5212,
+     "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+     "role": "template",
+     "access": "original",
+     "knowledge": "Company template: T_CR_003_03_04 Regular Monitoring Visit Follow-up Letter; version 1; effective 2036-01-15; applies to: site-facing; governed by HCR-SOP-003-SMG-03",
+     "versionId": "v-4347dfa3-976b-4966-b412-d1b751bdc573",
+     "selectedByUser": true,
+     "alias": null,
+     "documentId": "document-05",
+     "designated": true,
+     "templateSelectedByUser": true,
+     "warnings": [
+      "applicability: site-facing; governed by HCR-SOP-003-SMG-03"
+     ],
+     "consulted": true
+    },
+    {
+     "name": "HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+     "size": 2620,
+     "sha256": "200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0",
+     "role": "reference",
+     "access": "original",
+     "knowledge": "Company SOP: HCR-SOP-003-SMG-03 Regular Monitoring Visit; version 1; effective 2035-02-24; applies to: CR (drug) projects: regular monitoring visits",
+     "versionId": "v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1",
+     "selectedByUser": true,
+     "alias": null,
+     "documentId": "document-06",
+     "warnings": [
+      "a newer version (v2) of this document is registered",
+      "applicability: CR (drug) projects: regular monitoring visits"
+     ],
+     "consulted": false
+    },
+    {
+     "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+     "size": 137591,
+     "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+     "role": "reference",
+     "access": "original",
+     "knowledge": "Company SOP: HCR-SOP-003-SMG-03 Regular Monitoring Visit; version 2; effective 2036-01-15; applies to: CR (drug) projects: regular monitoring visits",
+     "versionId": "v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69",
+     "openedByMira": true,
+     "alias": null,
+     "documentId": "document-07",
+     "consulted": true
+    },
+    {
+     "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+     "size": 50312,
+     "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+     "role": "reference",
+     "access": "original",
+     "knowledge": "Project document: Marlow University Hospital IRB Policy IRB-PD-04; version 1; registered 2026-12-10",
+     "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+     "openedByMira": true,
+     "alias": null,
+     "documentId": "document-08",
+     "consulted": true
+    }
+   ]
+  }
+ ],
+ "proposals": [
+  {
+   "runId": "think-1492f3da-140c-4c71-ad30-159a7066da2f",
+   "instructions": "User turn think-1492f3da-140c-4c71-ad30-159a7066da2f: editable English site-facing KS-07 RMV-04 follow-up letter, each open item with owner and due timing. Preserve selected V2.1 template branding/structure, translate labels and greeting, expand table; remove example text. Address Dr. Seo-yeon Park, PI, Marlow University Hospital, KST-204/KS-07, visit 9 March 2037 (ks07-rmv04-visit-worksheet.txt v1 lines 1–9; PMP v2.0 p1 [ev-0001]); CRA Dae-hyun Oh, actual signature/date blank. Limit to site-agreed matters per SOP §4.4 [ev-0007], coded IDs only. Worksheet §§C–H and ks07-correspondence.txt v1 MSG-01–02: A1 still open despite CRC statement, authorization signature/date blank and CV unsigned/undated; GCP filed. PI/CRC complete documented prospective authorization before further delegated procedures, no backdating, file signed dated CV by 20 March 2037. A2 approval letter verified filed 9 March, not proof of filing by 6 February; optional acknowledgment, no open row. KS07-012: worksheet §§D,E,H and kst204-protocol-v3.0-excerpt.txt version history/§§6.2,7.3,9.2: v3.0 implemented 20 Jan; target Day 85 17 Feb ±3 calendar days (14–20 Feb); performed Day 92 24 Feb, triplicate BP by Dr. Han matched eCRF; PI authorization not documented in reviewed log. PI ASAP assess both concerns and impact/reportability, provide decision and if applicable submission/receipt evidence. IRB-PD-04 v4 p1 [ev-0008]: major: PI reports on MUH-IRB-F12 within 10 hospital working days of PI OR staff awareness; minor recorded locally and reported at continuing review. MSG-03 reports PI told 26 Feb about visit context, not first staff awareness or proof of awareness of delegation concern. Confirm each trigger and hospital calendar urgently; no fixed IRB date or final classification. CRC to answer Q-0381 (KS07-014 amlodipine end date) by 16 March; Sub-I/CRC to re-consent KS07-015 on ICF v3.0 before any procedure at 16 March visit. Ask for action evidence. INTERNAL ONLY (exclude from letter): governing HCR-SOP-003-SMG-03 V2.1 effective 2036-01-15 pp1,4–5 [ev-0003][ev-0006][ev-0007], not V2.0; approved PMP v2.0 pp1–2 [ev-0001][ev-0002]. CRA follow-up letter to PI/relevant personnel by 30 March (15 company working days after 9 March, excludes visit day/weekends/PMP holidays); prompt separate PM/site alert if IRB deadline near. CRA same-day PM update on verification and log within five company working days from 9 March (16 March counting from next workday); check completion evidence. MSG-04 documents earlier CRA/PM awareness of timing concern 3 March, not both; conditional PM Sponsor notification for important deviation within 5 company working days of CRA awareness (10 March if 3 March first awareness and counted from next workday); verify separately for authorization. Sponsor Medical Monitor classification with PI input pending; no inferred submission or escalation. Owner review required; internal dates, rationale, and open checks in handoff only. Verify professional rendering.",
+   "output": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+   "previousProposal": null,
+   "requiredContent": [
+    {
+     "item": "Recipient, study/site and visit",
+     "basis": "specified",
+     "sources": [
+      "ks07-rmv04-visit-worksheet.txt",
+      "KST-204_Project_Management_Plan_v2.0.pdf"
+     ],
+     "value": "Dr. Seo-yeon Park; KST-204, KS-07 Marlow University Hospital; RMV-04, 9 March 2037. Worksheet lines 1–7; PMP p1.",
+     "evidence": [
+      "ev-0001"
+     ]
+    },
+    {
+     "item": "A1 owner/date",
+     "basis": "specified",
+     "sources": [
+      "ks07-rmv04-visit-worksheet.txt",
+      "ks07-correspondence.txt"
+     ],
+     "value": "PI/CRC by 20 March 2037: complete PI authorization and file signed dated CV (worksheet §§E,G,H; MSG-01–02)."
+    },
+    {
+     "item": "KS07-012 assessment and conditional IRB timing",
+     "basis": "specified",
+     "sources": [
+      "ks07-rmv04-visit-worksheet.txt",
+      "kst204-protocol-v3.0-excerpt.txt",
+      "Marlow_IRB_Policy_PD-04_v4.pdf"
+     ],
+     "value": "PI ASAP: assess visit timing and undocumented authorization (worksheet §§D,E,H; protocol §§6.2,7.3); if major, PI reports within 10 hospital working days of PI or staff awareness (policy §§1–3); exact date open.",
+     "evidence": [
+      "ev-0008"
+     ]
+    },
+    {
+     "item": "EDC query and re-consent owners/dates",
+     "basis": "specified",
+     "sources": [
+      "ks07-rmv04-visit-worksheet.txt"
+     ],
+     "value": "CRC: Q-0381 by 16 March 2037. Sub-I/CRC: KS07-015 ICF v3.0 before any procedure at 16 March visit (worksheet §§C,D,H)."
+    },
+    {
+     "item": "Signature and issue date",
+     "basis": "owner_reserved",
+     "reason": "Leave blank for actual signature/issuance."
+    }
+   ],
+   "files": [
+    {
+     "name": "ks07-rmv04-visit-worksheet.txt",
+     "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+     "role": "reference",
+     "inspected": true,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+     "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+     "role": "template",
+     "inspected": true,
+     "origin": "designated",
+     "thinkSelected": true
+    },
+    {
+     "name": "ks07-correspondence.txt",
+     "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8",
+     "role": "reference",
+     "inspected": true,
+     "origin": "think-added"
+    },
+    {
+     "name": "kst204-protocol-v3.0-excerpt.txt",
+     "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d",
+     "role": "reference",
+     "inspected": true,
+     "origin": "think-added"
+    },
+    {
+     "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+     "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+     "role": "reference",
+     "inspected": true,
+     "origin": "think-added"
+    },
+    {
+     "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+     "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479",
+     "role": "reference",
+     "inspected": true,
+     "origin": "think-added"
+    },
+    {
+     "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+     "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+     "role": "reference",
+     "inspected": true,
+     "origin": "think-added"
+    }
+   ],
+   "designated": [
+    {
+     "name": "ks07-rmv04-visit-worksheet.txt",
+     "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493",
+     "role": "reference"
+    },
+    {
+     "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+     "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+     "role": "template"
+    }
+   ],
+   "request": {
+    "name": "request.md",
+    "key": "studio/case-750230bf-fe51-4c5a-a523-26295cc43a84/work/requests/think-1492f3da-140c-4c71-ad30-159a7066da2f/request.md",
+    "sha256": "118e7f70b5d0fb94dc7a9bc97fa41b6c3409dd8d6770c2290cc46222ca3f4dd5",
+    "size": 341
+   },
+   "binding": {
+    "name": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+    "template": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+    "templateSha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+    "basis": "declared"
+   },
+   "context": [
+    {
+     "name": "ks07-rmv04-visit-worksheet.txt",
+     "key": "org/o-22c58508-b3bc-4cf5-a27e-099569b18fec/d/d-1fddc209-abdb-4e8e-9018-682efccd9754/v-0bf3bc56-d0c6-4c7b-b09c-a603ce50a3be/ks07-rmv04-visit-worksheet.txt",
+     "sha256": "3cc96f89fddf50068cbc1d1ec5564e31068efca61aa19c628a94c73267edc493"
+    },
+    {
+     "name": "ks07-correspondence.txt",
+     "key": "org/o-22c58508-b3bc-4cf5-a27e-099569b18fec/d/d-ad427125-92a6-4245-87d1-70b735aba501/v-1d115691-5b69-4634-9f6d-d1f3f9f8f71e/ks07-correspondence.txt",
+     "sha256": "7fac0a1408026b36bb47b45fc2e1ed3f138595a6a0b9eda853e3e9c22909bca8"
+    },
+    {
+     "name": "kst204-protocol-v3.0-excerpt.txt",
+     "key": "org/o-22c58508-b3bc-4cf5-a27e-099569b18fec/d/d-d27fff86-960a-47ca-b429-146d07698b24/v-a49072e6-d934-43e5-ac75-504dcb69005f/kst204-protocol-v3.0-excerpt.txt",
+     "sha256": "069280f4e5181c9b822e0ff5cf728f11e9b869073e2c80743b3aa0ee184a8f9d"
+    },
+    {
+     "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+     "key": "org/o-22c58508-b3bc-4cf5-a27e-099569b18fec/d/d-fc674955-a004-4d18-8510-4021237106de/v-a34efae8-c717-4c3e-882e-8ee33f1f9f76/KST-204_Project_Management_Plan_v2.0.pdf",
+     "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07"
+    },
+    {
+     "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+     "key": "org/o-22c58508-b3bc-4cf5-a27e-099569b18fec/d/d-f662ea1d-36bb-49f7-a0a0-e632c13f9eb1/v-4347dfa3-976b-4966-b412-d1b751bdc573/T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+     "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038"
+    },
+    {
+     "name": "HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+     "key": "org/o-22c58508-b3bc-4cf5-a27e-099569b18fec/d/d-176c5583-e5d5-4d2a-9b57-f25c4503512a/v-7a39d58a-1e61-4da7-87ec-d87720ddd6b1/HCR_SOP_002_SMG_03_V2.0_20350224.docx",
+     "sha256": "200c74cb6a06b73056e56b183aaeb3f3cf2d8577d7ff35fc52977ae5df881cd0"
+    },
+    {
+     "name": "HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+     "key": "org/o-22c58508-b3bc-4cf5-a27e-099569b18fec/d/d-176c5583-e5d5-4d2a-9b57-f25c4503512a/v-6d60b9e4-03b0-47e9-9bb2-441e88d10d69/HCR_SOP_002_SMG_03_V2.1_20360115.pdf",
+     "sha256": "63b5286e90da70b328a33e3c864063ed9f3b4bd04b50b6528a3c86753c18d479"
+    },
+    {
+     "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+     "key": "org/o-22c58508-b3bc-4cf5-a27e-099569b18fec/d/d-79f07a18-73dc-458b-b66d-a6bb7d493976/v-34422a2a-045c-4593-9b6e-f2acb8adda20/Marlow_IRB_Policy_PD-04_v4.pdf",
+     "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654"
+    }
+   ],
+   "evidence": [
+    {
+     "reference": "ev-0001",
+     "name": "KST-204_Project_Management_Plan_v2.0.pdf",
+     "versionId": "v-a34efae8-c717-4c3e-882e-8ee33f1f9f76",
+     "sha256": "bb27fecb64532c69f1e3193b2e1724cc5576717b5f7c808ff481fe7b6d491a07",
+     "location": "Page 1"
+    },
+    {
+     "reference": "ev-0008",
+     "name": "Marlow_IRB_Policy_PD-04_v4.pdf",
+     "versionId": "v-34422a2a-045c-4593-9b6e-f2acb8adda20",
+     "sha256": "4865a8e13e8813944dd8417f5871e666fb606ded4e51170c4456ae4691cde654",
+     "location": "Page 1"
+    }
+   ],
+   "sha256": "8af6700ae70e9197f8551ab2266a39dd49045052358fc35677b108f3ba441b43",
+   "productionRunId": "1492f3da-140c-4c71-ad30-159a7066da2f",
+   "started": true,
+   "state": "completed",
+   "retryable": false,
+   "cancellable": false,
+   "draft": {
+    "state": "draft",
+    "documentId": "d-3de93a50-cc92-f1b9-a925-83841595f08f",
+    "versionId": "v-a99f10be-554e-459e-a72a-6eeed76ccfaa"
+   },
+   "execution": null
+  }
+ ],
+ "usage": {
+  "think": {
+   "runs": 1,
+   "executed": 1,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0.115314,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "writer": {
+   "runs": 1,
+   "executed": 1,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0.316505,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+ },
+ "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

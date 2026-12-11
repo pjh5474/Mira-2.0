@@ -2,6 +2,132 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Owner decisions (2026-12-11, end of day)
+
+- **Large-document reading accepted.** Keep `extractDocument`, passage-level retrieval and the expanded company-test settings. No Reader image rebuild and no further document-reading milestone now. Parallel Reader execution stays deferred until a practical need is demonstrated. The company-TEST diagnostic notice stays: it carries the run's internal reason, shown only to that conversation's user, and holds no secrets or document content.
+- **Whole-document search is demonstrated; comprehensive whole-document analysis is not.** In the comprehensive turn, Think searched all 93 pages but read only the relevant pages, and said so. Whether it can analyse a full document end to end is to be assessed through normal Product use.
+- **Document Workspace usable.** Actual outputs inspected:
+  - KS-07 letter v1→v2: only the two accepted findings changed. No invented IRB date; the deviation is left unclassified.
+  - ALD-310 report v1→v3: all fixes kept, with the footer now "Page N of 4".
+  Review, revision, version history, previews and comparison were verified live on `5f6ba476` (Workspace code unchanged since). Container peaks were 0.77–1.09 GiB on the 3 GiB instances.
+- **Committed on `develop`:** `c19c3c9` containers, `09aabc1` Document Workspace and source controls, `605c511` large-document reading, plus this documentation and run-record commit. Each code commit's tree was typechecked; the Workspace tree also passed `test:product` 75/75.
+- **Next: release to `main` (ADR-77).** `develop` is a fast-forward of `main`. Steps: verify the release commit, `git merge --ff-only` into `main`, tag `v2.0.0-pilot.N`, push. A Production deploy is separate and needs owner approval.
+
+## Large-document reading in Think (2026-12-11, company-test `fab7e874`)
+
+The changes are gated to company-TEST (`largeDocumentsEnabled`; Production and other environments unchanged; deploy verification expects the gate from the target).
+- **`extractDocument`** (new Think tool; reuses Workers AI `toMarkdown` for PDF and the DOCX body walk in `docx-text.ts`). It writes the whole original once to `document-NN.txt`, with every line tagged `[p.N]` or `[b.N]`. The header gives the exact version and sha256 and the coverage (pages without a text layer are listed). It returns a full outline (up to 400 entries; DOCX beyond the first 60 blocks). Native `read` (2,000 lines per call) and `grep` then give multi-page reads, in-document search and whole-document reading. Authorization is `agentAccess think.stage` with a digest check and recordAgentUse. Citations still come only from `readDocument` at the tagged page or block.
+- **Profile** (company-test): 40 steps, 40 original reads, 300 s, 8,192 output tokens. Text openings up to 2 MB per file. `MAX_KNOWLEDGE_SEARCHES` 2 → 6.
+- **Knowledge RAG passages**: `metadata_only: false`. Up to 3 clipped passages per version, with `[p.N]` page hints, are returned only for versions the live registry accepted (`acceptedVersionIds`). They are labelled navigation aids, not evidence.
+- **Coverage rule** in the turn context: name the pages read and say what was not read.
+- **Company-TEST diagnostic**: a failed turn's notice carries the internal reason. Added because operator routes hide tenant cases and the tail did not show ProjectAgent.
+- **Deferred**: concurrent Reader execution (the single-flight lease carries the execution-boundary guarantees). Multi-page selections and a fuller outline inside the Reader script itself need an image rebuild (Docker, owner authorization).
+
+**Live check** on the 93-page synthetic `LRX-417-201_Protocol_v2.0.pdf` (`v-097899ce…`; answer key `evals/long-protocol/facts.md`):
+
+| Turn | Result |
+|---|---|
+| Targeted | F2, F3, F4, F6, with the §10.2→§14.4 link. 37 s, 6 citations resolved at pp. 46–47, 51, 56, 74 |
+| Comprehensive | F1, F4, F5, F7 (Amendment 1, p. 90). 59 s, 7 citations. Coverage stated: "extracted 1–93; read originals 1, 20–21, 47, 56, 73, 90; other pages not read; not a complete review" |
+| Retrieval-led | F5 on p. 73, via hybrid search → extract → grep → readDocument. 34 s |
+
+The first attempts (deploys `4d23eed0`, `53b985d3`) failed in about 1 s before any tool ran. `4d23eed0` was missing `extractDocument` in the request-gate allowlist (fixed). The `53b985d3` failures did not recur on `fab7e874`, and their cause was not established.
+Tests: think-rt product-discovery, evidence and specialist (14/14), test:product 75/75, think-safety 18/18, think-responses 19/19, accounting, typecheck.
+
+## Update (2026-12-11, night): conversation limits removed on company-test; source and template controls; orphaned containers stopped
+
+- **No cumulative conversation limits on company-test** (owner, 2026-12-11). `conversationLimitsRemoved(env)` is true only for `MIRA_ENV=company-test` with the TEST indicator.
+  - Removed there: the per-conversation Writer/Judge/Revision case budget and the Think request and booking counts.
+  - Kept: per-run reservations, deadlines and turn limits, usage accounting, and the environment-level Think envelope.
+  - Every other environment, Production included, is unchanged.
+- **Source and template controls** (schema 9, additive columns on `conversation_sources`):
+  - **Exclude** is refused at every boundary: `agentAccess` staging (covers Think, the Reader and the Writer), `attachSource`/`openDocument` and discovery. It is also dropped from Think's booked catalog and from Judge and revision inputs (`excludeSources`). Adding the document back re-includes it.
+  - **Required** sources are designated for every proposal and added to every review and revision. A proposal is refused until each readable required source has been inspected.
+  - **Template selection:** one per conversation. It overrides Think's template choice; other templates are left out of the task; a revision gets `templateSelectedByOwner`.
+  - **Warnings:** newer registered version, retired document, two versions of one document, several templates, applicability text.
+  - **Task-only uploads** (`PUT conversations/<c>/uploads`): personal scope, this conversation only, not in project lists or discovery, never indexed.
+  - Earlier versions keep the sources recorded in their runs.
+- **Orphaned containers** (owner report, 2026-12-11):
+  - `68ea7910-b495-4ac6-882e-d689ec528213` (Writer) and `judge-3a996545-d887-485a-b927-5d5c3058190b` were company-test **Studio** runs from 2026-12-08 (cases `case-241c0209…`, `case-9905b604…`), both collected/succeeded with artifacts persisted and no open operations.
+  - Both were stopped with `harness.stop()` through the new admin route `POST /api/admin/runs/<run>/container` (GET inspects, metadata only) and verified as not running. The owner confirmed the dashboard shows 0 running instances.
+  - `POST /api/admin/containers/sweep[?release=1]` checks every Writer, Judge and revision run of every Studio and Product case.
+  - Why the 30-minute harness idle job and the platform inactivity timeout did not stop them is not evident from the code.
+
+## Live Document Workspace check (2026-12-11, company-test product-pilot, Sol Think, `runs/ws-live-1/`)
+
+Run through the signed-in Product page (`runs/nf-live-3/drive.mjs` + `runs/ws-live-1/flow.mjs`; state and responses saved there). Final deployment `5f6ba476`; Think specialist on, Knowledge RAG effective, `conversationLimits: "none"`.
+
+- **Generate → review → revise (KS-07 RMV-04 follow-up letter).**
+  - Setup: 7 sources connected; the visit worksheet marked required; template `T_CR_003_03_04` selected. The older SOP v2.0 was connected and showed the version-conflict warning.
+  - Think read the required source, kept the selected template, used SOP **v2.1** rather than the stale v2.0, and left the IRB deadline open where the source does not settle it.
+  - Writer produced v1. Judge returned 3 findings: 2 minor plus the signing check. The revision applied the 2 accepted findings exactly (v2).
+- **Upload → review → revise (ALD-310 RMV-03 report).** Task-only uploads; duplicate copies excluded; template selected.
+  - Judge on the uploaded draft: 5 findings, 2 major.
+  - v2 fixed all 4 accepted or instructed items.
+  - Judge on v2: no majors; it found a footer page-number defect inherited from the original. v3 fixed it.
+- **History and comparison.** v1→v2→v3 lineage, the recorded request (accepted findings and instructions), the revision's own change notes, and the side-by-side and text comparison all work in the UI (`ui-revision.png`, `ui-compare.png`).
+- **Previews.** Every revised version renders (PDF 200).
+- **Fixed during the check** (each deployed):
+  - The Product revision request was written outside the tenant case's storage boundary (`work/<uuid>/`); it now goes under `work/requests/`. `selected-findings.json` was moved the same way.
+  - The version-history row wrapped "내려받기" one character per line.
+  - `mode.mjs product-config` did not apply the company-test specialist default.
+- **Container sizing.** Observed peaks: Writer, Judge and revision 0.77–1.09 GiB and at most 26% CPU; Reader 82 MiB.
+  - Now: agent roles 2 vCPU / 3 GiB / 8 GB disk; Reader 2 vCPU / 2 GiB / 4 GB (`AGENT_INSTANCE`, `READER_INSTANCE`), previously `standard-3` 8 GiB.
+  - Two revisions ran successfully on the new size.
+  - Metrics: GraphQL `containersMetricsAdaptiveGroups`, queried with the `wrangler auth token` of the company profile.
+
+## Resume here (2026-12-11, late): Integrated Document Workspace (company-test Echo `5f2b4259`, not committed)
+
+- **Versions** (OrganizationStore schema 8, additive):
+  - `versions.parent_version_id`, `documents.final_version_id` and `document_runs` (each Judge or revision run bound to the exact version it concerns).
+  - Each succeeded revision run is published lazily and idempotently, by run, as the next immutable version of the same working document. Its parent is the actual base version. It records:
+    - the request (accepted finding decisions and/or the CRA's instructions);
+    - the run's own `revision-notes.md` as the applied changes;
+    - the staged sources and the approval.
+  - Earlier versions are never rewritten. Final designation is a selection, not a lock, and revisions of a final version are admitted.
+- **Routes** (`src/product/workspace.ts`), all under the Product admission (execution contract confirmed by digest, conversation re-checks, delivery fence, per-generation findings withholding):
+  - `GET versions/<v>/lifecycle`;
+  - `POST versions/<v>/judge`, for any version, including an uploaded v1;
+  - `POST versions/<v>/revise`, with findings of a review of exactly this version, instructions, or both, from any version as the base;
+  - `POST versions/<v>/final`;
+  - `POST conversations/<c>/sources`, where the CRA connects a project or Company Knowledge version;
+  - `POST conversations/<c>/documents`, where an uploaded or connected document becomes a working document whose v1 is a byte copy; the registered original is unchanged.
+- **Engine:** `POST /api/studio/cases/<c>/product-revise` (Product only). Judge and revision Product runs carry `mira.judge-contract/1` and `mira.revision-contract/1`.
+- **UI:**
+  - The draft page has a "버전 · Judge 검토 · 수정" panel with:
+    - version history, each version downloadable;
+    - Judge request with an optional scope;
+    - findings checkboxes, an instruction box and a revise action;
+    - final designation.
+  - "이전 버전과 비교" shows a paragraph LCS text diff (added, removed, modified) of the saved artifacts and side-by-side rendered previews.
+  - Earlier versions are authorized through the document's own version history.
+  - The conversation's Sources panel can connect documents, open a connected document for review, or upload one.
+- **No cycle cap is added by the Workspace.** Per-run limits remain. The remaining ceiling is the conversation's Writer case budget (at most $20, shared by Writer, Judge and Revision) and Think's 2 requests per conversation. Raising either is a spending decision for the owner.
+- **Specialist** (owner request, 2026-12-11): on by default in the company-test Think presets (product-think, product-live, product-pilot) via `specialistDefault` in `mode.mjs`. Use `--no-specialist` for a direct-Think arm. It stays off for Echo and every other target.
+- **Source and template controls:** completed later the same day; see the 2026-12-11 night update above.
+- **Tests:** Product 73/73, including:
+  - accept findings and instructions → v2;
+  - v1 → v3;
+  - final designation, then a revision of the final version;
+  - Judge v2 → revise v2 → v4 with parent v2;
+  - uploaded v1 Judge and revise, with the original unchanged;
+  - a refused start leaves no binding.
+
+  Also passing: shim 95/95, studio-client 13/13, selftest 26/26, Worker and app typecheck, app build, `app:browser-check` 309/309.
+- **Preview fixture repair:** `scripts/product-preview.mjs` had drifted from ADR-85 (the `admitted` callback, the `think_req` booking table), so the browser check could not start. Both are fixed.
+- **Deployed:** company-test is Product Echo `5f2b4259`, verified. The first deploy attempt was refused on a transient inventory timeout; the retry succeeded.
+  - OrganizationStore schema 8 migrates on first access. This is one-way: `targetCompatibility` refuses older code on company-test from now on.
+  - The container idle-release fix is live there.
+- **Owner checks on company-test** (browser, Access login):
+  - open a draft, then Judge → select findings → revise → v2 → "이전 버전과 비교" → final;
+  - check whether a revision version gets a rendered PDF preview (the revision role's `#postprocess` render is not covered by a test);
+  - upload an existing DOCX from the conversation's Sources panel and review it.
+
+## Update (2026-12-11): container idle release; Product Judge route (local, not deployed)
+
+- **Container memory charges ($15.78, GiB-seconds).** Writer, Judge and Revision containers (`standard-3`, one per run) stayed up for the full 30-minute `idleTimeoutMs` (+2 min grace) after every run, because the terminal path never stopped them. Now `DocumentAgent.#finish` releases the container through the native `harness.stop()`, detached and bounded (60 s), and only when no harness operation is open (otherwise `stop()` would wake a new container). The idle timeout stays as the fallback. Instance types are unchanged. The fix takes effect per environment only at its next deploy. Shim scenario "Container release" added (95/95).
+- **Item 1 below is implemented:** `POST|GET /orgs/<org>/versions/<v>/judge`. POST reviews the draft's own Writer run in its conversation's case (`execution.approve`). It first returns a Judge execution contract (`mira.judge-contract/1`: target run and artifact digests, scope, settings with the digest-pinned Judge image, limits, reservation, deadline), which the user confirms by `contractSha256` (a changed setting returns `stale`; nothing is reserved before). Admit/dispatch re-checks and the approver are recorded as for the Writer; `reviewMode` passes through for re-review of a revision. GET lists the draft's Judge runs; findings are issued only when the run's admitted execution generation equals the final decision's (otherwise withheld). Audited as `judge.*`. Conversation deletion now also cancels active Judge and revision runs. Product 71/71, typecheck. Next: item 2 (revise as the next version of the same draft), then the draft-page UI.
+
 ## Resume here (2026-12-10, late): Knowledge RAG on in company-test; next is integrated Think → Writer → Judge in Product
 
 - **Knowledge RAG closed as a workstream and on by default in company-test** ([ADR-88](decisions/adr-088-knowledge-rag-default-on-in-development-and-testing.md), owner correction of the kr-sol-1 default-off clause).

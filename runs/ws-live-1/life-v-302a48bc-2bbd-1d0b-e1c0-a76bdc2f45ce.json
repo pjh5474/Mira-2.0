@@ -1,0 +1,897 @@
+{
+ "ok": true,
+ "document": {
+  "id": "d-302a48bc-2bbd-1d0b-e1c0-a76bdc2f45ce",
+  "title": "Working copy: ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+  "ownerUserId": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "finalVersionId": null
+ },
+ "conversationId": "c-1e37f1db-4d6e-402c-a4cd-ac0f91c29199",
+ "versions": [
+  {
+   "id": "v-302a48bc-2bbd-1d0b-e1c0-a76bdc2f45ce",
+   "seq": 1,
+   "name": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "sha256": "3f78b23c967f5650c4d093c27407ae5875b1a5765cad2ba818fe99b56465edba",
+   "size": 38721,
+   "createdAt": 1796951650027,
+   "createdBy": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+   "parentVersionId": null,
+   "runId": null,
+   "meta": {
+    "origin": "uploaded",
+    "uploadedFrom": {
+     "versionId": "v-8d6b0c92-247b-41f4-97d8-d643fe3eaec0",
+     "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "sha256": "3f78b23c967f5650c4d093c27407ae5875b1a5765cad2ba818fe99b56465edba"
+    },
+    "notice": "Working copy of an uploaded document. The registered original is unchanged."
+   }
+  },
+  {
+   "id": "v-5b92678c-a0cc-ba64-47a5-dd03a7a7e942",
+   "seq": 2,
+   "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+   "sha256": "b23f53e624b73402ed889e8fa55305808cf26339dd749f6fb4a87bf53c3dfd2c",
+   "size": 39970,
+   "createdAt": 1796951969132,
+   "createdBy": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+   "parentVersionId": "v-302a48bc-2bbd-1d0b-e1c0-a76bdc2f45ce",
+   "runId": "rev-ca1fe75a-ac3e-4dca-87a2-112e9df66789",
+   "meta": {
+    "origin": "revision",
+    "status": "draft_for_review",
+    "runId": "rev-ca1fe75a-ac3e-4dca-87a2-112e9df66789",
+    "parentVersionId": "v-302a48bc-2bbd-1d0b-e1c0-a76bdc2f45ce",
+    "request": {
+     "judgeRunId": "judge-f21c1bf2-b231-4b9a-8423-a8cc7b81a26a",
+     "decisions": [
+      {
+       "id": "JF-01",
+       "decision": "accepted",
+       "modify": [
+        0
+       ]
+      },
+      {
+       "id": "JF-02",
+       "decision": "accepted",
+       "modify": [
+        0
+       ]
+      },
+      {
+       "id": "JF-04",
+       "decision": "accepted",
+       "modify": [
+        0
+       ]
+      }
+     ],
+     "instructions": "JF-03: the visit record does not establish an e-mail follow-up; remove the e-mail detail and keep only the follow-up actions with owner and due date.",
+     "addSources": [
+      "ALD_Site_Visit_Report_Template_v1.v1.docx"
+     ],
+     "sourceControls": {
+      "exclude": [
+       "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+       "ALD_Site_Visit_Report_Template_v1.docx",
+       "ald310-site22-rmv03-visit-record.txt"
+      ],
+      "add": [
+       "ALD_Site_Visit_Report_Template_v1.v1.docx"
+      ],
+      "template": "ALD_Site_Visit_Report_Template_v1.v1.docx"
+     }
+    },
+    "judgeRunId": "judge-f21c1bf2-b231-4b9a-8423-a8cc7b81a26a",
+    "appliedChanges": "# Revision notes - ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx\n\nSource checked: ald310-site22-rmv03-visit-record.v1.txt. Only the changes below were made. Nothing was signed, sent or submitted, and no clinical or operational issue is resolved by this revision.\n\n## Approved changes\n\n| Finding | Location | Status | Evidence re-checked | Exact change |\n|---|---|---|---|---|\n| JF-01 | Section 5, Training | Applied | Record [TRAINING]: \"Protocol Amendment 2 training records were not reviewed at this visit. To be checked at the next visit.\" | \"All site staff have completed Protocol Amendment 2 training.\" replaced with \"Protocol Amendment 2 training records were not reviewed at this visit; to be checked at the next visit.\" |\n| JF-02 | Section 4, next visit date | Applied | Record [NEXT VISIT]: \"scheduled for 2038-08-06\" | \"2038-08-13\" changed to \"2038-08-06\". Whether the visit was rescheduled after the record is not known from the sources. |\n| JF-04 | Open items table, CV row | Applied | Draft's CV row had an exact row height (300 twips) and the LibreOffice render cut the text off. Record [OPEN ITEMS] item 2 gives owner Leo Park, due 2038-06-25. | Removed the fixed row height (auto). Text changed to the QX-17 row format: \"File the signed and dated CV for sub-investigator Dr. Omar Velez. Owner: Leo Park. Due: 2038-06-25.\" The line breaks and the \"(study coordinator)\" addition were removed. The render shows the full text. |\n\n## Owner instruction (JF-03)\n\n- **Status:** applied. JF-03 is listed under undecided findings, so it authorizes nothing by itself. I applied it only because the owner's own instruction asks for it.\n- **Evidence:** the visit record has no e-mail follow-up. The follow-up actions with owner and due date are in [OPEN ITEMS AGREED AT WRAP-UP].\n- **Location:** Section 4.\n- **Change:** deleted the paragraph \"Open items will be followed up by e-mail and confirmed against the site files at the next visit.\"\n- **Why the whole sentence went:** the e-mail detail could not be separated from the rest. The \"confirmed against the site files at the next visit\" part is also not in the record. The record says only that the training records are to be checked at the next visit.\n- **Where the actions are kept:** the follow-up actions with owner and due date remain in the \"Open items agreed at wrap-up\" table (QX-17, Leo Park, 2038-06-18; CV, Leo Park, 2038-06-25).\n\n## Not applied\n\nNothing approved was left unapplied.\n\n## Open items\n\n- JF-03: still listed as undecided in the request. The instruction was applied as written (see above).\n- JF-05: undecided. No change made.\n- No findings were accepted without modification, rejected or deferred.\n- Needs human confirmation: whether the next visit was rescheduled after the record (JF-02), and the Amendment 2 training status, which stays unverified until the records are reviewed.\n- Layout (not changed, inherited from the draft):\n  - Section 4 sits alone on page 3 and the sections are separated by section breaks, so the pages are mostly empty.\n  - The footer on page 3 reads \"Page 2 of 4\". This is a footer issue in the draft's section structure, and I did not alter it.\n- Rendering and validation: the docx validation passed. I inspected all 4 pages in a LibreOffice render. That does not prove the layout in Word.\n",
+    "sources": [
+     {
+      "name": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+      "sha256": "c3f4d079ea564204c7dab74299bffc318f4b23a70e6aecb20c56df6b40e20c00",
+      "role": "template"
+     },
+     {
+      "name": "ald310-site22-rmv03-visit-record.v1.txt",
+      "sha256": "f7be2189706e26c53eacb2ec6964370b68c98217359bed4a05a34708e38c3afa",
+      "role": "reference"
+     }
+    ],
+    "approval": {
+     "by": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+     "contractSha256": "ff93a340c72ccfa2cc6963bf02a56390a546b102e68c73c5ae7066a44b838891",
+     "execGen": 0
+    },
+    "simulated": false,
+    "notice": "Draft for review. Not approved, issued, released or transmitted."
+   }
+  },
+  {
+   "id": "v-2c16485a-34de-bb40-bd61-ef42eb4fe5cc",
+   "seq": 3,
+   "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+   "sha256": "3be5550c420688ff6ced5c5553a6d4551de11e06b8c84e03d5ed2b41e55d0b25",
+   "size": 39970,
+   "createdAt": 1796952288160,
+   "createdBy": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+   "parentVersionId": "v-5b92678c-a0cc-ba64-47a5-dd03a7a7e942",
+   "runId": "rev-f452ab95-f4c9-433f-8364-59aafee1ab82",
+   "meta": {
+    "origin": "revision",
+    "status": "draft_for_review",
+    "runId": "rev-f452ab95-f4c9-433f-8364-59aafee1ab82",
+    "parentVersionId": "v-5b92678c-a0cc-ba64-47a5-dd03a7a7e942",
+    "request": {
+     "judgeRunId": "judge-0c2872b4-ea64-4035-9610-c1b9929f2c5e",
+     "decisions": [
+      {
+       "id": "JF-01",
+       "decision": "accepted",
+       "modify": [
+        0
+       ]
+      }
+     ],
+     "instructions": "Keep the draft title marking (owner decision for JF-02). Do not add a follow-up approach statement: the CRA has not confirmed one (JF-03 deferred).",
+     "addSources": [
+      "ALD_Site_Visit_Report_Template_v1.v1.docx"
+     ],
+     "sourceControls": {
+      "exclude": [
+       "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+       "ALD_Site_Visit_Report_Template_v1.docx",
+       "ald310-site22-rmv03-visit-record.txt"
+      ],
+      "add": [
+       "ALD_Site_Visit_Report_Template_v1.v1.docx"
+      ],
+      "template": "ALD_Site_Visit_Report_Template_v1.v1.docx"
+     }
+    },
+    "judgeRunId": "judge-0c2872b4-ea64-4035-9610-c1b9929f2c5e",
+    "appliedChanges": "# Revision notes: ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx\n\n## Approved change\n**JF-01, page 3 footer: applied.**\n- Evidence re-checked: in the draft, `word/footer3.xml` read \"ALD-310 Site Visit Report - Page 2 of 4\". The owner-selected template's `footer3.xml` reads \"ALD-310 Site Visit Report - Page 3 of 4\".\n- Change: the text in `footer3.xml` was changed from \"Page 2 of 4\" to \"Page 3 of 4\". Nothing else in the file was touched.\n- Check: the LibreOffice render shows footers Page 1, 2, 3 and 4 of 4 on the four pages. The package passed the docx validator. This does not prove the layout in Word, so please check the pagination in Word.\n\n## Owner instructions\n- Keep the draft title marking (JF-02): followed. The title was not changed.\n- No follow-up approach statement (JF-03): followed. None was added.\n\n## Not applied\nNo approved change or instruction was left unapplied.\n\n## Open items\n- JF-02, JF-03 and JF-04 are undecided or deferred. They authorize no change and none was made. This revision does not resolve them.\n- JF-03 stays open until the CRA confirms a follow-up approach.\n- The document remains a draft for CRA lead review. No signature or date field was touched.\n",
+    "sources": [
+     {
+      "name": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+      "sha256": "c3f4d079ea564204c7dab74299bffc318f4b23a70e6aecb20c56df6b40e20c00",
+      "role": "template"
+     },
+     {
+      "name": "ald310-site22-rmv03-visit-record.v1.txt",
+      "sha256": "f7be2189706e26c53eacb2ec6964370b68c98217359bed4a05a34708e38c3afa",
+      "role": "reference"
+     }
+    ],
+    "approval": {
+     "by": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+     "contractSha256": "4a66b34e14357ac49cb55cc17010d4d6062f3f83f3f96d7161d16ebdf2e6b357",
+     "execGen": 0
+    },
+    "simulated": false,
+    "notice": "Draft for review. Not approved, issued, released or transmitted."
+   }
+  }
+ ],
+ "owner": true,
+ "reviews": [
+  {
+   "versionId": "v-302a48bc-2bbd-1d0b-e1c0-a76bdc2f45ce",
+   "runId": "judge-f21c1bf2-b231-4b9a-8423-a8cc7b81a26a",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": null,
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 65869,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "startup": {
+     "provisioningS": 12,
+     "presetInstallS": null,
+     "setupS": null,
+     "readinessS": 3,
+     "stagingS": 1.4,
+     "steps": {}
+    },
+    "initMs": 15374,
+    "agentMs": 42885,
+    "collectMs": 2955,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.13847739999999997,
+    "estimatedCostUsd": 0.16153620000000002,
+    "tokens": {
+     "inputTokens": 20,
+     "outputTokens": 4843,
+     "cacheReadTokens": 140662,
+     "cacheCreationTokens": 24750,
+     "messages": 9
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 2,
+    "lastCostUsd": 0.11143,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 2,
+    "spentUsd": 0.161536,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 7348,
+     "sha256": "5865855c35041e0f92736898f7911ffb3e2ea1e0bc7cba5b0c723e185ebf8719",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 2876,
+     "sha256": "9133bed954c3c807f2d2b5863450c9bc6f92c108cc7c70b65d7ff7fd92a9d754",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "178a965d036df168ed9333951718c5da791189dc0ffefe733933e46d21fcd281",
+    "inputs": [
+     {
+      "name": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+      "sha256": "c3f4d079ea564204c7dab74299bffc318f4b23a70e6aecb20c56df6b40e20c00",
+      "role": "template (blank institutional form)",
+      "origin": "case-file"
+     },
+     {
+      "name": "ald310-site22-rmv03-visit-record.v1.txt",
+      "sha256": "f7be2189706e26c53eacb2ec6964370b68c98217359bed4a05a34708e38c3afa",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+      "sha256": "3f78b23c967f5650c4d093c27407ae5875b1a5765cad2ba818fe99b56465edba",
+      "role": "artifact under review",
+      "origin": "case-file"
+     }
+    ],
+    "approval": {
+     "by": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+     "contractSha256": "f6406d5499bac6e545f569761e926fb3f54f143b50144b3716a1ae5b4c7008f8",
+     "execGen": 0
+    },
+    "staging": {
+     "state": "matches",
+     "inputs": 3
+    }
+   },
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Section 5, Training",
+     "claim": "All site staff have completed Protocol Amendment 2 training.",
+     "problem": "The visit record states the training records were not reviewed, so the report asserts a completed state the CRA did not verify. Template asks for 'Training status, with the records reviewed'.",
+     "recommendation": "State that Amendment 2 training records were not reviewed at this visit and will be checked at the next visit.",
+     "evidence": [
+      {
+       "file": "ald310-site22-rmv03-visit-record.v1.txt",
+       "location": "[TRAINING]",
+       "quote": "Protocol Amendment 2 training records were not reviewed at this visit."
+      },
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "Section 5",
+       "quote": "All site staff have completed Protocol Amendment 2 training."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 5, Training",
+       "correction": "Replace with: Protocol Amendment 2 training records were not reviewed at this visit; to be checked at the next visit."
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "evidence_correction",
+     "severity": "major",
+     "confidence": "high",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Section 4, next visit date",
+     "claim": "Next routine monitoring visit: 2038-08-13.",
+     "problem": "The visit record schedules the next visit for 2038-08-06.",
+     "recommendation": "Correct the date to 2038-08-06 (or have the CRA confirm if the visit was rescheduled after the record).",
+     "evidence": [
+      {
+       "file": "ald310-site22-rmv03-visit-record.v1.txt",
+       "location": "[NEXT VISIT]",
+       "quote": "scheduled for 2038-08-06"
+      },
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "Section 4",
+       "quote": "Next routine monitoring visit: 2038-08-13."
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P1",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 4, next visit date",
+       "correction": "Change to 2038-08-06."
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "human_confirmation",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Section 4, follow-up approach",
+     "claim": "Open items will be followed up by e-mail and confirmed against the site files at the next visit.",
+     "problem": "The visit record states no follow-up method (e-mail) or that confirmation is planned against site files; this is not established by the source and may be author-added.",
+     "recommendation": "CRA to confirm the follow-up approach, or remove the e-mail detail.",
+     "evidence": [
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "Section 4",
+       "quote": "Open items will be followed up by e-mail"
+      },
+      {
+       "file": "ald310-site22-rmv03-visit-record.v1.txt",
+       "location": "[OPEN ITEMS AGREED AT WRAP-UP]",
+       "observation": "Lists owners and due dates only; no follow-up method stated."
+      }
+     ],
+     "kind": "verification_request",
+     "reviewPriority": "P2",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 4, follow-up approach",
+       "noChange": "Needs CRA confirmation, not an edit based on the files."
+      }
+     ]
+    },
+    {
+     "id": "JF-04",
+     "originalId": "F-04",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Open items table, CV row",
+     "claim": "CV row has fixed height and manual line breaks.",
+     "problem": "The CV row has an exact row height (300 twips), and in the LibreOffice render (page 2) the text is cut off after 'sub-'; owner and due date are not visible. Owner/due formatting also differs from the QX-17 row (line breaks, and '(study coordinator)' added). Word rendering not verified.",
+     "recommendation": "Remove the fixed row height and format both rows the same way ('Action. Owner. Due date.').",
+     "evidence": [
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "page 2, open items table, CV row",
+       "observation": "Text truncated at 'File the signed and dated CV for sub-'; row height is fixed.",
+       "page": 2
+      }
+     ],
+     "kind": "editorial_suggestion",
+     "reviewPriority": "P3",
+     "basis": "render",
+     "affectedLocations": [
+      {
+       "location": "Open items table, CV row",
+       "correction": "Set row height to auto; match QX-17 row format."
+      }
+     ]
+    },
+    {
+     "id": "JF-05",
+     "originalId": "F-05",
+     "category": "submission_blocker",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Title and Signatures section",
+     "claim": "Title reads 'Site Visit Report - DRAFT for CRA lead review (not for signature)'; signature blocks empty.",
+     "problem": "The title adds wording not in the template, and signature/date fields are blank (correct for a draft; the visit record says they are applied at finalization). Remove the draft wording at finalization as the CRA lead decides; the report is not ready for issue until reviewed and signed.",
+     "recommendation": "CRA lead to review; apply signatures only at finalization.",
+     "evidence": [
+      {
+       "file": "ald310-site22-rmv03-visit-record.v1.txt",
+       "location": "[REPORT STATUS]",
+       "quote": "Signatures and dates are applied only at finalization."
+      },
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "Section 6",
+       "observation": "Signature and date cells empty."
+      }
+     ],
+     "kind": "finalization_check",
+     "reviewPriority": "P3",
+     "basis": "structure",
+     "affectedLocations": [
+      {
+       "location": "Title and Signatures section",
+       "noChange": "Signatures must not be applied by the reviewer."
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "pagesTotal": 4,
+     "pagesInspected": [
+      2,
+      3
+     ],
+     "notes": "Rendered with LibreOffice (not Word pagination). Pages 1 and 4 read as text only, not looked at visually. Template compared as text/structure; the visible content differences are the title text only."
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "uploaded",
+    "targets": [
+     {
+      "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+      "sha256": "3f78b23c967f5650c4d093c27407ae5875b1a5765cad2ba818fe99b56465edba"
+     }
+    ],
+    "sources": [
+     {
+      "name": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+      "sha256": "c3f4d079ea564204c7dab74299bffc318f4b23a70e6aecb20c56df6b40e20c00",
+      "role": "template"
+     },
+     {
+      "name": "ald310-site22-rmv03-visit-record.v1.txt",
+      "sha256": "f7be2189706e26c53eacb2ec6964370b68c98217359bed4a05a34708e38c3afa",
+      "role": "reference"
+     }
+    ]
+   },
+   "citedSources": [
+    "ald310-site22-rmv03-visit-record.v1.txt"
+   ],
+   "findingsSha256": "5865855c35041e0f92736898f7911ffb3e2ea1e0bc7cba5b0c723e185ebf8719",
+   "caseBudget": {
+    "perCaseUsd": null,
+    "spentUsd": 0.571666,
+    "reservedUsd": 0,
+    "remainingUsd": null,
+    "unreconciled": false,
+    "estimate": true
+   }
+  },
+  {
+   "versionId": "v-5b92678c-a0cc-ba64-47a5-dd03a7a7e942",
+   "runId": "judge-0c2872b4-ea64-4035-9610-c1b9929f2c5e",
+   "role": "judge",
+   "task": "document-review",
+   "parentRunId": "rev-ca1fe75a-ac3e-4dca-87a2-112e9df66789",
+   "simulated": false,
+   "status": "collected",
+   "execution": {
+    "status": "done"
+   },
+   "restoration": "not-seeded",
+   "stageError": null,
+   "collectError": null,
+   "elapsedMs": 71476,
+   "finished": true,
+   "outcome": "succeeded",
+   "artifactsUsable": true,
+   "partial": false,
+   "timings": {
+    "startup": {
+     "provisioningS": 18,
+     "presetInstallS": null,
+     "setupS": null,
+     "readinessS": 2,
+     "stagingS": 1.2,
+     "steps": {}
+    },
+    "initMs": 20165,
+    "agentMs": 44267,
+    "collectMs": 3064,
+    "previewMs": 0
+   },
+   "usage": {
+    "cliCostUsd": 0.11747579999999999,
+    "estimatedCostUsd": 0.1338619,
+    "tokens": {
+     "inputTokens": 18,
+     "outputTokens": 4811,
+     "cacheReadTokens": 114599,
+     "cacheCreationTokens": 18564,
+     "messages": 8
+    },
+    "note": "estimate, not provider billing"
+   },
+   "guard": {
+    "limitUsd": 2,
+    "lastCostUsd": 0.115564,
+    "abortReason": null
+   },
+   "ledger": {
+    "reservedUsd": 2,
+    "spentUsd": 0.133862,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+   },
+   "artifacts": [
+    {
+     "name": "findings.json",
+     "size": 6679,
+     "sha256": "312319973558d269695fd0d424f2d303f46c0429f1aa27d85390d0bdf8971652",
+     "previewable": false,
+     "kind": "text"
+    },
+    {
+     "name": "findings.md",
+     "size": 2504,
+     "sha256": "9ca34312d374b4f9337fda155c19620895b9e7087f2575cdbd611b6c9083a57c",
+     "previewable": false,
+     "kind": "text"
+    }
+   ],
+   "audit": {
+    "schema": "mira.run-audit/1",
+    "recordedAt": "reservation",
+    "instructionsSha256": "b6df35419544e58ff6ca6d13addbdd1aa1539b3602f0e02574860a769d1e9aa6",
+    "inputs": [
+     {
+      "name": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+      "sha256": "c3f4d079ea564204c7dab74299bffc318f4b23a70e6aecb20c56df6b40e20c00",
+      "role": "template (blank institutional form)",
+      "origin": "case-file"
+     },
+     {
+      "name": "ald310-site22-rmv03-visit-record.v1.txt",
+      "sha256": "f7be2189706e26c53eacb2ec6964370b68c98217359bed4a05a34708e38c3afa",
+      "role": "source document",
+      "origin": "case-file"
+     },
+     {
+      "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+      "sha256": "b23f53e624b73402ed889e8fa55305808cf26339dd749f6fb4a87bf53c3dfd2c",
+      "role": "artifact under review",
+      "origin": "run-artifact"
+     }
+    ],
+    "approval": {
+     "by": "u-d5949613-7b79-4211-89cd-bfe1579f9287",
+     "contractSha256": "a0723a34197ef95d8cca05500bf68227e7c0adf277caf2047bfdb8b3e794b238",
+     "execGen": 0
+    },
+    "staging": {
+     "state": "matches",
+     "inputs": 3
+    }
+   },
+   "verification": null,
+   "findingsStatus": "complete",
+   "findings": [
+    {
+     "id": "JF-01",
+     "originalId": "F-01",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "high",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Footer of page 3 (footer3.xml)",
+     "claim": "Page 3 footer reads 'ALD-310 Site Visit Report - Page 2 of 4'.",
+     "problem": "The template footer for page 3 reads 'Page 3 of 4'; the draft has altered it, so pages 2 and 3 both show 'Page 2 of 4'. The footer is institutional template content and must not change.",
+     "recommendation": "Restore the page 3 footer to the template wording. Check in Word, because LibreOffice pagination may differ.",
+     "evidence": [
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "rendered page 3, footer",
+       "observation": "Footer reads 'Page 2 of 4' on the third page",
+       "page": 3
+      },
+      {
+       "file": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+       "location": "footer3.xml",
+       "quote": "ALD-310 Site Visit Report - Page 3 of 4"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P2",
+     "basis": "render",
+     "affectedLocations": [
+      {
+       "location": "Page 3 footer",
+       "correction": "restore the template footer text 'Page 3 of 4'"
+      }
+     ]
+    },
+    {
+     "id": "JF-02",
+     "originalId": "F-02",
+     "category": "format_defect",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Document title",
+     "claim": "Title reads 'Site Visit Report - DRAFT for CRA lead review (not for signature)'.",
+     "problem": "The template title is 'Site Visit Report'. The draft changed it, which adds wording the template does not provide. This is a minor deviation, and a draft marking may be a deliberate choice for the owner to make.",
+     "recommendation": "Restore the template title, or have the owner confirm that the draft marking is acceptable.",
+     "evidence": [
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "title",
+       "quote": "Site Visit Report - DRAFT for CRA lead review (not for signature)"
+      },
+      {
+       "file": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+       "location": "title",
+       "quote": "Site Visit Report"
+      }
+     ],
+     "kind": "confirmed_defect",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Title",
+       "correction": "restore the title 'Site Visit Report'; the draft status is already shown in the 'Report status' row"
+      }
+     ]
+    },
+    {
+     "id": "JF-03",
+     "originalId": "F-03",
+     "category": "missing_evidence",
+     "severity": "minor",
+     "confidence": "medium",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Section 4 Follow-up and next visit",
+     "claim": "Section 4 gives only the next visit date.",
+     "problem": "The template placeholder '[Follow-up approach]' was removed without any follow-up text. The record supports the open items and the next visit date, but states no approach. The template asks for one.",
+     "recommendation": "Add a short follow-up statement, for example that the open items are to be verified at the next visit. Only add it if the CRA confirms that is the approach.",
+     "evidence": [
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "Section 4",
+       "quote": "Next routine monitoring visit: 2038-08-06."
+      },
+      {
+       "file": "ald310-site22-rmv03-visit-record.v1.txt",
+       "location": "[NEXT VISIT]",
+       "quote": "Next routine monitoring visit scheduled for 2038-08-06."
+      }
+     ],
+     "kind": "risk",
+     "reviewPriority": "P3",
+     "basis": "text",
+     "affectedLocations": [
+      {
+       "location": "Section 4",
+       "noChange": "The visit record gives no follow-up approach beyond the two open items and the next visit date. The author or CRA should decide whether to cross-refer to the open items table."
+      }
+     ],
+     "elements": [
+      {
+       "element": "Follow-up approach",
+       "status": "missing",
+       "note": "Section 4 has only the next visit line"
+      },
+      {
+       "element": "Next visit date",
+       "status": "satisfied",
+       "note": "2038-08-06 matches the record"
+      }
+     ]
+    },
+    {
+     "id": "JF-04",
+     "originalId": "F-04",
+     "category": "submission_blocker",
+     "severity": "minor",
+     "confidence": "high",
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "location": "Section 6 Signatures",
+     "claim": "The signature and date cells are empty.",
+     "problem": "The report cannot be issued until the CRA and the CRA lead have signed and dated it, after review. Not an error in the draft.",
+     "recommendation": "Do not complete the cells until the CRA lead review is finished.",
+     "evidence": [
+      {
+       "file": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+       "location": "Section 6 table",
+       "observation": "All four cells are empty",
+       "page": 4
+      },
+      {
+       "file": "ald310-site22-rmv03-visit-record.v1.txt",
+       "location": "[REPORT STATUS]",
+       "quote": "Signatures and dates are applied only at finalization."
+      }
+     ],
+     "kind": "finalization_check",
+     "reviewPriority": "P3",
+     "basis": "structure",
+     "affectedLocations": [
+      {
+       "location": "Section 6 signature and date cells",
+       "noChange": "These are intentionally blank until finalization. The report is a draft for CRA lead review, and signatures and dates are applied only at finalization."
+      }
+     ]
+    }
+   ],
+   "findingsError": null,
+   "reviewCoverage": [
+    {
+     "artifact": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+     "pagesTotal": 4,
+     "pagesInspected": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "notes": "Rendered with LibreOffice and viewed as a low-resolution contact sheet (not Word pagination). Text and structure compared with the template, including footers."
+    }
+   ],
+   "reviewBasisClaimed": "source_verification",
+   "reviewBasisConflict": null,
+   "reviewInputs": {
+    "mode": "run",
+    "targets": [
+     {
+      "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+      "sha256": "b23f53e624b73402ed889e8fa55305808cf26339dd749f6fb4a87bf53c3dfd2c"
+     }
+    ],
+    "sources": [
+     {
+      "name": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+      "sha256": "c3f4d079ea564204c7dab74299bffc318f4b23a70e6aecb20c56df6b40e20c00",
+      "role": "template"
+     },
+     {
+      "name": "ald310-site22-rmv03-visit-record.v1.txt",
+      "sha256": "f7be2189706e26c53eacb2ec6964370b68c98217359bed4a05a34708e38c3afa",
+      "role": "reference"
+     }
+    ],
+    "purpose": "independent"
+   },
+   "citedSources": [
+    "ALD_Site_Visit_Report_Template_v1.v1.docx",
+    "ald310-site22-rmv03-visit-record.v1.txt"
+   ],
+   "findingsSha256": "312319973558d269695fd0d424f2d303f46c0429f1aa27d85390d0bdf8971652",
+   "caseBudget": {
+    "perCaseUsd": null,
+    "spentUsd": 0.571666,
+    "reservedUsd": 0,
+    "remainingUsd": null,
+    "unreconciled": false,
+    "estimate": true
+   }
+  }
+ ],
+ "revisions": [
+  {
+   "runId": "rev-ca1fe75a-ac3e-4dca-87a2-112e9df66789",
+   "baseVersionId": "v-302a48bc-2bbd-1d0b-e1c0-a76bdc2f45ce",
+   "request": {
+    "judgeRunId": "judge-f21c1bf2-b231-4b9a-8423-a8cc7b81a26a",
+    "decisions": [
+     {
+      "id": "JF-01",
+      "decision": "accepted",
+      "modify": [
+       0
+      ]
+     },
+     {
+      "id": "JF-02",
+      "decision": "accepted",
+      "modify": [
+       0
+      ]
+     },
+     {
+      "id": "JF-04",
+      "decision": "accepted",
+      "modify": [
+       0
+      ]
+     }
+    ],
+    "instructions": "JF-03: the visit record does not establish an e-mail follow-up; remove the e-mail detail and keep only the follow-up actions with owner and due date.",
+    "addSources": [
+     "ALD_Site_Visit_Report_Template_v1.v1.docx"
+    ],
+    "sourceControls": {
+     "exclude": [
+      "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+      "ALD_Site_Visit_Report_Template_v1.docx",
+      "ald310-site22-rmv03-visit-record.txt"
+     ],
+     "add": [
+      "ALD_Site_Visit_Report_Template_v1.v1.docx"
+     ],
+     "template": "ALD_Site_Visit_Report_Template_v1.v1.docx"
+    }
+   },
+   "createdAt": 1796951870121,
+   "publishedVersionId": "v-5b92678c-a0cc-ba64-47a5-dd03a7a7e942",
+   "state": "published"
+  },
+  {
+   "runId": "rev-f452ab95-f4c9-433f-8364-59aafee1ab82",
+   "baseVersionId": "v-5b92678c-a0cc-ba64-47a5-dd03a7a7e942",
+   "request": {
+    "judgeRunId": "judge-0c2872b4-ea64-4035-9610-c1b9929f2c5e",
+    "decisions": [
+     {
+      "id": "JF-01",
+      "decision": "accepted",
+      "modify": [
+       0
+      ]
+     }
+    ],
+    "instructions": "Keep the draft title marking (owner decision for JF-02). Do not add a follow-up approach statement: the CRA has not confirmed one (JF-03 deferred).",
+    "addSources": [
+     "ALD_Site_Visit_Report_Template_v1.v1.docx"
+    ],
+    "sourceControls": {
+     "exclude": [
+      "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+      "ALD_Site_Visit_Report_Template_v1.docx",
+      "ald310-site22-rmv03-visit-record.txt"
+     ],
+     "add": [
+      "ALD_Site_Visit_Report_Template_v1.v1.docx"
+     ],
+     "template": "ALD_Site_Visit_Report_Template_v1.v1.docx"
+    }
+   },
+   "createdAt": 1796952242381,
+   "publishedVersionId": "v-2c16485a-34de-bb40-bd61-ef42eb4fe5cc",
+   "state": "published"
+  }
+ ]
+}

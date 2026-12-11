@@ -1,0 +1,128 @@
+{
+ "conversation": {
+  "id": "c-1e37f1db-4d6e-402c-a4cd-ac0f91c29199",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "caseId": "case-64ccdc4d-b284-4db1-b808-1672fb8140bd",
+  "title": "ALD-310 RMV-03 report review (workspace live)"
+ },
+ "sources": [
+  {
+   "versionId": "v-0cd19fc1-c0c9-4795-b815-f59774079c2a",
+   "name": "ALD-310_Site22_RMV-03_Report_DRAFT.docx",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951624641,
+   "version": 1,
+   "title": "ALD-310_Site22_RMV-03_Report_DRAFT.docx (this conversation only)",
+   "domain": "task",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  },
+  {
+   "versionId": "v-982d75da-f89f-47f2-9e51-337b9d30e29f",
+   "name": "ALD_Site_Visit_Report_Template_v1.docx",
+   "role": "template",
+   "origin": "user",
+   "addedAt": 1796951624707,
+   "version": 1,
+   "title": "ALD_Site_Visit_Report_Template_v1.docx (this conversation only)",
+   "domain": "task",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": [
+    "more than one template is connected; select the template for this document"
+   ]
+  },
+  {
+   "versionId": "v-18060d32-d931-4c65-85ca-ca2f2d93cdbd",
+   "name": "ald310-site22-rmv03-visit-record.txt",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951624772,
+   "version": 1,
+   "title": "ald310-site22-rmv03-visit-record.txt (this conversation only)",
+   "domain": "task",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  },
+  {
+   "versionId": "v-8d6b0c92-247b-41f4-97d8-d643fe3eaec0",
+   "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951635653,
+   "version": 1,
+   "title": "ALD-310_Site22_RMV-03_Report_DRAFT.docx (this conversation only)",
+   "domain": "task",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  },
+  {
+   "versionId": "v-6d258e03-ad89-44bd-afc8-3b9a95e84118",
+   "name": "ALD_Site_Visit_Report_Template_v1.v1.docx",
+   "role": "template",
+   "origin": "user",
+   "addedAt": 1796951636862,
+   "version": 1,
+   "title": "ALD_Site_Visit_Report_Template_v1.docx (this conversation only)",
+   "domain": "task",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": [
+    "more than one template is connected; select the template for this document"
+   ]
+  },
+  {
+   "versionId": "v-c91c0fa3-4406-4eff-8895-c4e2fa2b355a",
+   "name": "ald310-site22-rmv03-visit-record.v1.txt",
+   "role": "reference",
+   "origin": "user",
+   "addedAt": 1796951638052,
+   "version": 1,
+   "title": "ald310-site22-rmv03-visit-record.txt (this conversation only)",
+   "domain": "task",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  }
+ ],
+ "turns": [],
+ "proposals": [],
+ "usage": {
+  "think": {
+   "runs": 0,
+   "executed": 0,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "writer": {
+   "runs": 0,
+   "executed": 0,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+ },
+ "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

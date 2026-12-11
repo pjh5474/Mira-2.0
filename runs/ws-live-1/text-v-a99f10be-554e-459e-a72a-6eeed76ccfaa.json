@@ -1,0 +1,24 @@
+{
+ "name": "KST-204_KS-07_RMV-04_Follow-up_Letter_Draft.docx",
+ "sha256": "761a97cfcf324368bb44fdff140c58e5ac1ed8d98022b7c224ddb3560c4711d8",
+ "notice": "Draft for review. Not approved, issued, released or transmitted.",
+ "parts": [
+  {
+   "part": "body",
+   "name": "word/document.xml",
+   "text": "Halden Clinical Research (fictional company)\nRegular Monitoring Visit Follow-up Letter\nTo\nDr. Seo-yeon Park, Principal Investigator / Marlow University Hospital\nStudy / Site\nKST-204 / Site KS-07\nVisit\nRMV-04, 9 March 2037\nDear Dr. Park, thank you for your support during the regular monitoring visit (RMV-04) on 9 March 2037. The matters agreed at the visit wrap-up, and the follow-up of the RMV-03 actions, are set out below. Please send us evidence when an action is completed; a statement of completion alone does not close an item for monitoring purposes.\nNo.\nRequest\nResponsible\nDue\n1\nDelegation Log and CV for Dr. Min-ji Han (open action A1 from the RMV-03 letter of 4 February 2037, due 20 February 2037). At RMV-04 the Delegation Log entry for Dr. Han (page 3, dated 18 February 2037) carried Dr. Han's signature, but the PI authorization signature and date were blank. The CV filed in the ISF was unsigned and undated; the GCP certificate is filed.\nPlease complete the documented PI authorization prospectively, with the actual date of signing and without backdating, and file a signed and dated CV. Please send us evidence of both (for example copies of the completed log page and the CV). The authorization should be in place before Dr. Han performs further delegated procedures.\nPI (Delegation Log authorization); PI / CRC (CV filing)\n20 March 2037\n2\nKS07-012 Week 12 visit. The Week 12 visit was performed on 24 February 2037 (Day 92). Under Protocol v3.0, implemented at your site on 20 January 2037, the target is Day 85 (17 February 2037) with a window of ±3 calendar days (14 to 20 February 2037). Triplicate BP was measured by Dr. Han and the eCRF matches the source. The Delegation Log did not show PI authorization for Dr. Han at the time of the assessment.\nPlease assess (a) the visit timing and (b) the performance of the assessment before PI authorization was documented, including the impact on the subject and the data and whether either is reportable to the IRB under Marlow University Hospital policy IRB-PD-04 v4. Please let us have your decision and, if a report is made, a copy of the submission and the IRB receipt.\nUnder that policy a major deviation is reported by the PI on form MUH-IRB-F12 within 10 hospital working days of the day the PI or study staff became aware of it; a minor deviation is recorded locally and reported at continuing review. Please confirm the awareness date for each concern and the hospital working-day calendar now, because the reporting date depends on them. This letter does not set an IRB date and does not classify the deviation.\nPI\nAs soon as possible. If the deviation is major, the IRB report is due within 10 hospital working days of PI or staff awareness (exact date to be confirmed by the PI).\n3\nEDC query Q-0381: the end date of amlodipine on the concomitant medication page for subject KS07-014 (Week 8 visit of 23 February 2037) is missing in the eCRF. The query is open.\nPlease answer the query in the EDC.\nCRC\n16 March 2037\n4\nRe-consent of subject KS07-015 on ICF v3.0. The subject has not yet been re-consented; the next visit is on 16 March 2037. The CRA's worksheet records no study procedure for this subject since 20 January 2037.\nPlease re-consent the subject on ICF v3.0 before any study procedure is performed at that visit, and send us a copy of the signed and dated consent page (or confirm that it is filed for our check).\nSub-Investigator / CRC\nBefore any procedure at the 16 March 2037 visit\nPrior action A2 (IRB approval letter for Protocol v3.0 filed in the ISF, due 6 February 2037): the letter was seen filed on 9 March 2037. This does not show that it was filed by the due date. No further action is requested; an optional acknowledgment from the site is welcome.\nPlease contact me if any date above cannot be met or if you would like to discuss these items.\nCRA: ____________ (Dae-hyun Oh)    Date: ________\n"
+  },
+  {
+   "part": "footer",
+   "name": "word/footer1.xml",
+   "text": "T_CR_003_03_04 · V2.1\tPage 1 of 1\n"
+  },
+  {
+   "part": "header",
+   "name": "word/header1.xml",
+   "text": "Halden Clinical Research · Follow-up Letter\n"
+  }
+ ],
+ "skipped": [],
+ "note": "Read-only text of the draft's supported parts; layout, comments and images are not shown. Export needs draft.export."
+}

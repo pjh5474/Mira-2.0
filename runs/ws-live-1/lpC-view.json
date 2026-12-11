@@ -1,0 +1,234 @@
+{
+ "conversation": {
+  "id": "c-4cebb0d7-dd27-4d93-989e-f71b1d5077d7",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "caseId": "case-92ec090a-0f66-4b50-8989-7086253511b2",
+  "title": "LRX-417: find the excursion rule (retrieval check)"
+ },
+ "sources": [
+  {
+   "versionId": "v-097899ce-b534-47d3-80b0-60d765964518",
+   "name": "LRX-417-201_Protocol_v2.0.pdf",
+   "role": "reference",
+   "origin": "agent",
+   "addedAt": 1796954658884,
+   "version": 1,
+   "title": "LRX-417-201 Clinical Study Protocol v2.0 (incl. Amendment 1)",
+   "domain": "project",
+   "excluded": false,
+   "required": false,
+   "template": false,
+   "latestVersion": 1,
+   "warnings": []
+  }
+ ],
+ "turns": [
+  {
+   "runId": "think-9eee7e95-b96f-43bc-8fd2-ff9aab8f1c7a",
+   "submissionId": "9eee7e95-b96f-43bc-8fd2-ff9aab8f1c7a",
+   "key": "caf4690d-7a4f-4f55-9625-c3d364d5c074",
+   "createdAt": 1796953900462,
+   "request": "우리 프로젝트 문서 중에서 LRX-417 정제의 온도 이탈(temperature excursion) 처리 기준을 정한 문서를 찾아서, 요구사항이 무엇인지 원문 페이지와 함께 알려줘.",
+   "state": "failed",
+   "notice": "요청 처리가 실패했습니다. (no invocation was dispatched)",
+   "elapsedMs": 1160,
+   "settling": false,
+   "occupiesSlot": false,
+   "artifact": null,
+   "citations": [],
+   "activity": [],
+   "sources": []
+  },
+  {
+   "runId": "think-41863313-4976-4cf6-ab6d-a16b954505a8",
+   "submissionId": "41863313-4976-4cf6-ab6d-a16b954505a8",
+   "key": "d0a35c31-1d7f-4ab1-94ec-0113de9d3a2a",
+   "createdAt": 1796954173768,
+   "request": "우리 프로젝트 문서 중에서 LRX-417 정제의 온도 이탈(temperature excursion) 처리 기준을 정한 문서를 찾아서, 요구사항이 무엇인지 원문 페이지와 함께 알려줘.",
+   "state": "failed",
+   "notice": "요청 처리가 실패했습니다. (no invocation was dispatched)",
+   "elapsedMs": 1013,
+   "settling": false,
+   "occupiesSlot": false,
+   "artifact": null,
+   "citations": [],
+   "activity": [],
+   "sources": []
+  },
+  {
+   "runId": "think-af161d5c-6afc-49fa-8590-454ee28bce70",
+   "submissionId": "af161d5c-6afc-49fa-8590-454ee28bce70",
+   "key": "df9f83ea-929d-4431-90ef-a4ec14719d40",
+   "createdAt": 1796954223591,
+   "request": "LRX-417 정제 온도 이탈 처리 기준 문서를 찾아서 요구사항을 원문 페이지와 함께 알려줘.",
+   "state": "failed",
+   "notice": "요청 처리가 실패했습니다. (no invocation was dispatched)",
+   "elapsedMs": 426,
+   "settling": false,
+   "occupiesSlot": false,
+   "artifact": null,
+   "citations": [],
+   "activity": [],
+   "sources": []
+  },
+  {
+   "runId": "think-ee18ef89-3137-4a7c-9ae0-cc5745b3ef64",
+   "submissionId": "ee18ef89-3137-4a7c-9ae0-cc5745b3ef64",
+   "key": "a45f754a-6685-4553-909d-8192bcea84a7",
+   "createdAt": 1796954348893,
+   "request": "LRX-417 온도 이탈 기준을 찾아 원문 페이지와 함께 알려줘.",
+   "state": "failed",
+   "notice": "요청 처리가 실패했습니다. (no invocation was dispatched)",
+   "elapsedMs": 394,
+   "settling": false,
+   "occupiesSlot": false,
+   "artifact": null,
+   "citations": [],
+   "activity": [],
+   "sources": []
+  },
+  {
+   "runId": "think-a9708dd1-723c-47a7-b872-3baf32f13b32",
+   "submissionId": "a9708dd1-723c-47a7-b872-3baf32f13b32",
+   "key": "df2818e7-d835-453a-876c-c5c8fc47bd3d",
+   "createdAt": 1796954645308,
+   "request": "LRX-417 온도 이탈 기준을 찾아 원문 페이지와 함께 알려줘.",
+   "state": "answered",
+   "notice": "",
+   "elapsedMs": 34052,
+   "settling": false,
+   "occupiesSlot": true,
+   "reply": "**LRX-417 정제는 2–8 °C에 보관하며, 이 범위를 벗어난 상태가 30분을 초과하면** 해당 키트를 격리하고 **1업무일 이내**에 의뢰자의 시험약(IP) 헬프데스크에 연락해야 합니다. 의뢰자가 서면으로 격리 해제를 승인하기 전에는 해당 키트를 불출하면 안 됩니다. [ev-0001]\n\n**원문 위치:** `LRX-417-201_Protocol_v2.0.pdf`, 프로토콜 v2.0 (2037년 5월 14일, Amendment 1 포함), **73쪽 §14.3 “Temperature excursions”**. [ev-0002] [ev-0001]\n\n> LRX-417 tablets are stored at 2–8 °C. An excursion outside 2–8 °C lasting more than 30 minutes requires the affected kits to be quarantined and the sponsor's IP helpdesk to be contacted within 1 business day; kits must not be dispensed until the sponsor releases them in writing. [ev-0001]\n\n원문은 **‘30분 이상’이 아니라 ‘30분 초과’**로 규정합니다. 이 조항에는 30분 이하 이탈의 처리 방법이나 1업무일의 기산점이 명시되어 있지 않습니다. [ev-0001]",
+   "replyChars": 704,
+   "replyTruncated": false,
+   "artifact": null,
+   "citations": [
+    {
+     "reference": "ev-0001",
+     "status": "resolved",
+     "documentName": "LRX-417-201_Protocol_v2.0.pdf",
+     "versionId": "v-097899ce-b534-47d3-80b0-60d765964518",
+     "location": "Page 73",
+     "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+     "origin": "turn",
+     "earlierTurn": false
+    },
+    {
+     "reference": "ev-0002",
+     "status": "resolved",
+     "documentName": "LRX-417-201_Protocol_v2.0.pdf",
+     "versionId": "v-097899ce-b534-47d3-80b0-60d765964518",
+     "location": "Page 1",
+     "limitations": "Original PDF pages. Text and table layout are derived. Scans need OCR and are unavailable here.",
+     "origin": "turn",
+     "earlierTurn": false
+    }
+   ],
+   "activity": [
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "clinical-core"
+    },
+    {
+     "tool": "read",
+     "ok": false,
+     "detail": null
+    },
+    {
+     "tool": "ls",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "read",
+     "ok": true,
+     "detail": "sources.txt"
+    },
+    {
+     "tool": "knowledgeSearch",
+     "ok": true,
+     "detail": "hybrid 2398ms"
+    },
+    {
+     "tool": "findDocuments",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "activate_skill",
+     "ok": true,
+     "detail": "pdf-original"
+    },
+    {
+     "tool": "openDocument",
+     "ok": true,
+     "detail": "LRX-417-201_Protocol_v2.0.pdf"
+    },
+    {
+     "tool": "extractDocument",
+     "ok": true,
+     "detail": null
+    },
+    {
+     "tool": "grep",
+     "ok": true,
+     "detail": "LRX-417-201_Protocol_v2.0.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "LRX-417-201_Protocol_v2.0.pdf"
+    },
+    {
+     "tool": "readDocument",
+     "ok": true,
+     "detail": "LRX-417-201_Protocol_v2.0.pdf"
+    },
+    {
+     "tool": "set_context",
+     "ok": true,
+     "detail": null
+    }
+   ],
+   "sources": [
+    {
+     "name": "LRX-417-201_Protocol_v2.0.pdf",
+     "size": 633904,
+     "sha256": "481d55262048883db0df9ee1ac18ad56c086c6e5aa4c3e42a9b223207aefdfdc",
+     "role": "reference",
+     "access": "original",
+     "knowledge": "Project document: LRX-417-201 Clinical Study Protocol v2.0 (incl. Amendment 1); version 1; registered 2026-12-11",
+     "versionId": "v-097899ce-b534-47d3-80b0-60d765964518",
+     "openedByMira": true,
+     "alias": null,
+     "documentId": "document-01",
+     "consulted": true
+    }
+   ]
+  }
+ ],
+ "proposals": [],
+ "usage": {
+  "think": {
+   "runs": 5,
+   "executed": 1,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0.073586,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "writer": {
+   "runs": 0,
+   "executed": 0,
+   "active": 0,
+   "reservedUsd": 0,
+   "settledUsd": 0,
+   "unknownSpendRuns": 0,
+   "reconciledRuns": 0
+  },
+  "note": "estimates from the case ledger; unknownSpendRuns are not zero"
+ },
+ "notice": "Draft for review. Not approved, issued, released or transmitted."
+}

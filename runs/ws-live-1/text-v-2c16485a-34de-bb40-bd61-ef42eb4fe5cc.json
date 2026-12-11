@@ -1,0 +1,34 @@
+{
+ "name": "ALD-310_Site22_RMV-03_Report_DRAFT.v1.docx",
+ "sha256": "3be5550c420688ff6ced5c5553a6d4551de11e06b8c84e03d5ed2b41e55d0b25",
+ "notice": "Draft for review. Not approved, issued, released or transmitted.",
+ "parts": [
+  {
+   "part": "body",
+   "name": "word/document.xml",
+   "text": "Site Visit Report - DRAFT for CRA lead review (not for signature)\nStudy\nALD-310 (Alder Biotherapeutics)\nSite\nSite 22, Riverbend General Hospital\nVisit\nRoutine monitoring visit RMV-03\nVisit date\n2038-06-11\nPrepared by\nTomas Reyes, CRA\nReport status\nDraft for CRA lead review\n1. Attendees\nDr. Imogen Hart, Principal Investigator\nLeo Park, study coordinator\nTomas Reyes, CRA\n\n2. Subject status as of the visit date\nScreened\n7\nScreen failures\n0\nRandomized\n7\nOngoing\n7\n3. Consent and investigational product\nICF version 2.0 (IRB approved 2038-03-02) has been in use since 2038-03-09. All 7 signed consent forms were checked: version 2.0, signed and dated before any study procedure.\nThe temperature log is complete for the period with no excursions recorded. Accountability was reconciled.\nOpen items agreed at wrap-up\nItem\nAction, owner and due date\nQX-17\nAnswer query QX-17 (subject 22-004, laboratory sample date) in EDC. Owner: Leo Park. Due: 2038-06-18.\nCV\nFile the signed and dated CV for sub-investigator Dr. Omar Velez. Owner: Leo Park. Due: 2038-06-25.\n\n4. Follow-up and next visit\nNext routine monitoring visit: 2038-08-06.\n\n5. Training\nProtocol Amendment 2 training records were not reviewed at this visit; to be checked at the next visit.\n6. Signatures\nSignatures and dates are applied at finalization.\nCRA signature\n\nDate\n\nCRA lead review signature\n\nDate\n\n"
+  },
+  {
+   "part": "footer",
+   "name": "word/footer1.xml",
+   "text": "ALD-310 Site Visit Report - Page 1 of 4\n"
+  },
+  {
+   "part": "footer",
+   "name": "word/footer2.xml",
+   "text": "ALD-310 Site Visit Report - Page 2 of 4\n"
+  },
+  {
+   "part": "footer",
+   "name": "word/footer3.xml",
+   "text": "ALD-310 Site Visit Report - Page 3 of 4\n"
+  },
+  {
+   "part": "footer",
+   "name": "word/footer4.xml",
+   "text": "ALD-310 Site Visit Report - Page 4 of 4\n"
+  }
+ ],
+ "skipped": [],
+ "note": "Read-only text of the draft's supported parts; layout, comments and images are not shown. Export needs draft.export."
+}
