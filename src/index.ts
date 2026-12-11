@@ -431,6 +431,22 @@ export default {
       const r = await env.CaseLedger.getByName(b.caseId).reconcile({ ...input, runActive }).catch(() => ({ ok: false as const, reason: "ledger_unavailable" }));
       return json(r.ok ? { ok: true, kind: "writer", applied: r.applied, record: r.record } : { ok: false, kind: "writer", reason: r.reason }, r.ok ? 200 : 409);
     }
+    // Pilot.4 review F4/F7: an unknown-spend utility or transcription entry (util-*, stt-*) of the pilot experiment ledger. These calls are
+    // synchronous within one invocation, so an entry is reconcilable once its outcome is recorded as unknown (settled unreconciled, or
+    // flagged uncertain by the lost-transcription sweep); a still-open entry may be running and is refused. Metadata only.
+    if (parts[1] === "admin" && parts[2] === "product" && parts[3] === "utility-recovery" && !parts[4] && req.method === "POST") {
+      const x = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+      const xid = (env as { MIRA_THINK_EXPERIMENT_ID?: string }).MIRA_THINK_EXPERIMENT_ID;
+      if (!xid) return json({ error: "no pilot experiment ledger in this environment" }, 404);
+      if (!x || typeof x.runId !== "string" || !/^(util|stt)-[0-9a-f-]{36}$/.test(x.runId) || typeof x.costUsd !== "number" || !Number.isFinite(x.costUsd) || typeof x.reason !== "string" || typeof x.evidence !== "string")
+        return json({ error: "runId (util-<uuid> or stt-<uuid>), costUsd (number), reason and evidence required" }, 400);
+      const L = env.CaseLedger.getByName(`experiment-${xid}`);
+      const entry = (await L.view().catch(() => null))?.runs.find((r) => r.runId === x.runId);
+      if (!entry || entry.role !== "utility") return json({ ok: false, reason: "unknown_run" }, 409);
+      const r = await L.reconcile({ runId: x.runId, costUsd: x.costUsd, reason: x.reason, evidence: x.evidence, runActive: !entry.settled && !entry.uncertain })
+        .catch(() => ({ ok: false as const, reason: "ledger_unavailable" }));
+      return json(r, r.ok ? 200 : 409);
+    }
     // Owner recovery (PF-05): revoke an outstanding invitation, or issue a new owner invitation when the organization has no active owner.
     if (parts[1] === "admin" && parts[2] === "product" && parts[3] === "orgs" && parts[4] && /^o-[0-9a-f-]{36}$/.test(parts[4]) && req.method === "POST") {
       const org = env.MiraOrganization.getByName(parts[4]);

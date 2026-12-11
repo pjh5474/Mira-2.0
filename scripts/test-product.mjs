@@ -3394,7 +3394,12 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     const X = env.CaseLedger.getByName("experiment-pilot-2026-11");
     const failedRuns = (await X.view()).runs.filter((r) => r.outcome === "failed" && /^(organize|title):/.test(r.label ?? ""));
     assert.ok(failedRuns.length && failedRuns.every((r) => r.settled && r.spentUsd === r.reservedUsd && r.unreconciled && r.uncertain), JSON.stringify(failedRuns));
-    for (const r of failedRuns) assert.equal((await X.reconcile({ runId: r.runId, costUsd: 0, reason: "test: provider log shows no inference", evidence: "synthetic test fixture, no call made", runActive: false })).ok, true);
+    // The operator recovery route for utility and transcription entries (metadata only; reason and evidence required).
+    const urec = (body, bearer = "admin-token") => call("POST", "/api/admin/product/utility-recovery", { bearer, body });
+    assert.equal((await urec({ runId: failedRuns[0].runId, costUsd: 0, reason: "x", evidence: "y" }, "wrong")).status, 401);
+    assert.equal((await urec({ runId: "util-00000000-0000-0000-0000-000000000000", costUsd: 0, reason: "test: provider log shows no inference", evidence: "synthetic fixture" })).status, 409);
+    for (const r of failedRuns) assert.equal((await urec({ runId: r.runId, costUsd: 0, reason: "test: provider log shows no inference", evidence: "synthetic test fixture, no call made" })).status, 200);
+    assert.ok((await X.view()).runs.filter((r) => failedRuns.some((f) => f.runId === r.runId)).every((r) => !r.unreconciled && r.spentUsd === 0));
     {
       const um = await import("../src/runtime/utility-models.ts");
       const runs = async () => (await X.view()).runs;
