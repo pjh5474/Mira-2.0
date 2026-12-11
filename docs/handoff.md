@@ -99,6 +99,22 @@ Audio stays direction-only (ADR-86).
 - **Judge page furniture** (`51e0bac`): `JUDGE_CONVENTIONS` (run-time, outside the image Skills digest, so no image rebuild) now requires every review, whatever its scope, to render each DOCX/PDF under review and check headers, footers, the DOCX header/footer parts, page-number fields versus literal text and stated totals, and title/study/site/version/date. Deployed to company-test `9822dae0`. A first Studio review of the original ALD-310 draft (`judge-68fb32d7`, `runs/ws-live-1/judge-layout-*`) inspected all 4 rendered pages and the footer XML. It reported the stale footer ("page 3 footer … Page 2 of 4", minor, basis render), which the earlier first review had missed, together with the content findings.
 - **Other environments.** `company-dev` is Production (ADR-77), so applying the release there waits for the owner's explicit Production decision. `dev` (`mira-dev`) is on the personal account and is unreachable with the company Wrangler login; its token files were removed in the credential remediation. It needs the owner's personal login and new tokens. The container lifecycle and sizing are live on company-test only.
 
+## Release v2.0.0-pilot.3, Project Intelligence (prepared 2026-12-11; tag and `main` local, not pushed)
+
+Contents since `v2.0.0-pilot.2`: Contact Log; Issues, Actions, Decisions and milestones; record ownership and reassignment; Contact Log item links, same-turn links and partial approval; the Project and Site Timeline; OrganizationStore schemas 10 to 12. Owner decisions applied before the release:
+- any member with record-approval rights and access may change an owner, with history kept and visibility unchanged;
+- actual dates may not be later than the as-of date: flagged on the proposal and refused at approval, with the wording kept. A synthetic as-of date (`MIRA_SYNTHETIC_AS_OF`) is honoured only on company-test;
+- citation cleanup never widens access: authorization follows every source the proposal was built from.
+
+**Pre-release review** (independent, read-only), with all findings resolved before tagging:
+- *Blocking, fixed:* a private task upload cited with a site document let the record be approved project-wide. The access constraint now counts a private source's site and its derivation lineage, and in site-restricted projects a record whose sources span sites cannot be narrowed to one of them.
+- *Important, fixed:* Timeline paging could skip a readable document event after an unreadable one; each stream's horizon now bounds the page. A failed migration is now retried. An owner link no longer marks the record as edited by the CRA.
+- *Deferred (minor):* silent caps (500 milestones in the summary, 50 related and 200 item links); per-row lookups in Timeline entries; summary counts ignore `siteIds`.
+
+**Checks (once, at `200d11c`):** backend and frontend type checks and the app build pass. Product 81/81, including migration replay, the v11→v12 backfill over existing records, and the review regressions. Accounting 14/14. think-rt 142/143: the only failure is the pre-existing `zero-dispatch … request_limit` test (see pilot.2). company-test runs `ba03b0c9` at this commit; the deploy check read both organizations at schema 12. Earlier live scenarios (cl-live-1, ia-live-1, tl-live-1) were not repeated.
+
+**Production:** unchanged. A Production deployment would run migrations v10–v12 in one start and needs separate owner approval. Pushing `main` and the tag also awaits the owner.
+
 ## Release v2.0.0-pilot.2 (2026-12-11, owner-approved; `main` fast-forwarded from `32c1cc5`)
 
 Contents since `v2.0.0-pilot.1`: the Document Workspace (versions, Judge and revision of any version, comparison, source and template controls, task-only uploads), container release and sizing, conversation limits removed on company-test, and large-document reading in Think (company-test). No Production deployment or configuration change: Production (`mira-company-dev`) is deployed only manually through `mode.mjs`. The repository has no CI, and Workers Builds is not connected (ADR-77).
