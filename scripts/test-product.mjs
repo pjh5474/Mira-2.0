@@ -3126,5 +3126,62 @@ await test("Pre-release review: a private source never lifts a site restriction;
   sql.exec("DELETE FROM record_dates WHERE date_kind IN ('rv1', 'rv2')");
 });
 
+await test("Audio (ADR-86): a registered recording is transcribed once into a derived, timestamped transcript at the audio's scope; corrections are new versions; citations carry the time span; booked per audio minute", async () => {
+  const { transcriptLocation, transcriptSpan, correctTranscript } = await import("../src/runtime/transcript.ts");
+  const calls = [];
+  const words = (sp, t0, text) => text.split(" ").map((w, i) => ({ text: w, start: t0 + i * 0.4, end: t0 + i * 0.4 + 0.3, speaker: sp }));
+  const stt = { state: "Completed", result: { text: "…", language: "Korean", duration: 42.5, words: [
+    ...words(0, 0.2, "안녕하세요 한빛대학교병원 CRC입니다."), ...words(1, 2.6, "네 KST-204 MV1 일정 확인차 연락드렸습니다."), ...words(0, 6.0, "calibration certificate는 다음 주에 보내드리겠습니다.") ] } };
+  const saved = { ...env };
+  Object.assign(env, { MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", MIRA_PAID_EXECUTION: "true", MIRA_THINK_EXPERIMENT_ID: "pilot-2026-12", MIRA_THINK_EXPERIMENT_CAP_USD: "15", AI_GATEWAY_ID: "g",
+    AI: { run: async (model, input, opts) => { calls.push({ model, input, opts }); return stt; } } });
+  try {
+    const wav = new Uint8Array([82, 73, 70, 70, 1, 2, 3, 4, 87, 65, 86, 69]);
+    const up = await upload(U.craA, "call-0110.wav", wav, { scope: "site", siteId: sA, title: "Site 01 통화 녹음 2027-01-10 (합성)" });
+    assert.equal(up.status, 201, JSON.stringify(up.data));
+    const vid = up.data.versionId;
+    // Audio is used through its transcript: not as a conversation source and not as a task upload.
+    assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "a", versionIds: [vid] } })).status, 400);
+    assert.equal((await call("POST", app(`orgs/${orgA}/versions/${vid}/transcribe`), { as: U.craB, body: {} })).status, 404, "another site's CRA cannot transcribe it");
+    const tr = await call("POST", app(`orgs/${orgA}/versions/${vid}/transcribe`), { as: U.craA, body: { keyterms: ["KST-204", "calibration certificate", "x".repeat(60)] } });
+    assert.equal(tr.status, 201, JSON.stringify(tr.data));
+    assert.equal(calls.length, 1); const c0 = calls[0];
+    assert.equal(c0.model, "xai/grok-stt"); assert.equal(c0.input.language, "ko"); assert.equal(c0.input.diarize, true);
+    assert.deepEqual(c0.input.keyterm, ["KST-204", "calibration certificate"], "over-long key terms are dropped");
+    assert.ok(c0.input.file.startsWith("data:audio/wav;base64,"));
+    assert.deepEqual({ skipCache: c0.opts.gateway.skipCache, collectLog: c0.opts.gateway.collectLog }, { skipCache: true, collectLog: false });
+    assert.equal(tr.data.segments, 3); assert.equal(tr.data.durationSec, 42.5); assert.equal(tr.data.costUsd, 0.001181);
+    const run = (await env.CaseLedger.getByName("experiment-pilot-2026-12").view()).runs.find((r) => r.label === `transcription:${vid}`);
+    assert.equal(run.spentUsd, 0.001181); assert.equal(run.settled, true); assert.equal(run.reservedUsd, 0.31);
+    const t1 = (await call("GET", app(`orgs/${orgA}/versions/${tr.data.versionId}/transcript`), { as: U.craA })).data;
+    assert.deepEqual(t1.segments.map((s) => s.speaker), ["화자 1", "화자 2", "화자 1"]);
+    assert.equal(t1.segments[1].start, 2.6); assert.equal(t1.transcript.audio.versionId, vid); assert.equal(t1.transcript.model, "xai/grok-stt"); assert.equal(t1.transcript.reviewed, false);
+    assert.equal((await call("GET", app(`orgs/${orgA}/versions/${tr.data.versionId}/transcript`), { as: U.craB })).status, 404, "the transcript follows the audio's site");
+    const docs1 = (await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U.craA })).data.documents;
+    const td = docs1.find((d) => d.id === tr.data.documentId);
+    assert.equal(td.scope, "site"); assert.equal(td.site_id, sA); assert.ok(td.transcript); assert.equal(docs1.find((d) => d.version.id === vid).audio, true);
+    // A CRA correction: same segments and time stamps; text and labels change; a new version; the first stays.
+    const edits = t1.segments.map((s) => ({ speaker: s.speaker, text: s.text }));
+    edits[0].speaker = "CRC (CRA 확인)"; edits[2].text = "Calibration certificate는 다음 주에 보내드리겠습니다.";
+    assert.equal((await call("POST", app(`orgs/${orgA}/versions/${tr.data.versionId}/transcript`), { as: U.craA, body: { segments: edits.slice(1) } })).status, 400, "segments cannot be dropped");
+    const fix = await call("POST", app(`orgs/${orgA}/versions/${tr.data.versionId}/transcript`), { as: U.craA, body: { segments: edits, note: "화자 1 확인, 용어 수정" } });
+    assert.equal(fix.status, 201, JSON.stringify(fix.data)); assert.equal(fix.data.seq, 2);
+    assert.equal((await call("POST", app(`orgs/${orgA}/versions/${tr.data.versionId}/transcript`), { as: U.craA, body: { segments: edits } })).status, 409, "only the latest version is corrected");
+    const t2 = (await call("GET", app(`orgs/${orgA}/versions/${fix.data.versionId}/transcript`), { as: U.craA })).data;
+    assert.equal(t2.segments[0].speaker, "CRC (CRA 확인)"); assert.equal(t2.segments[0].start, t1.segments[0].start); assert.equal(t2.transcript.reviewed, true);
+    assert.deepEqual(t2.history.map((h) => h.seq), [1, 2]); assert.equal(t2.history[1].note, "화자 1 확인, 용어 수정");
+    // The transcript is a conversation source; a line citation is located in the recording.
+    assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "t", versionIds: [fix.data.versionId] } })).status, 201);
+    const text = "[00:00:00.2-00:00:02.5] 화자 1: 안녕하세요.\n[00:00:02.6-00:00:05.4] 화자 2: MV1 일정 확인.\n";
+    assert.deepEqual(transcriptSpan(text, "1-2"), { start: 0.2, end: 5.4, speakers: ["화자 1", "화자 2"] });
+    assert.equal(transcriptLocation(text, "2", "line 2"), "00:00:02.6-00:00:05.4 · 화자 2 · line 2");
+    assert.ok("error" in correctTranscript(text, [{ speaker: "a:b", text: "x" }, { speaker: null, text: "y" }]));
+    // Without paid execution or outside company-test, nothing runs.
+    env.MIRA_PAID_EXECUTION = "false";
+    assert.equal((await call("POST", app(`orgs/${orgA}/versions/${vid}/transcribe`), { as: U.craA, body: {} })).status, 409);
+    assert.equal(calls.length, 1);
+  } finally { for (const k of Object.keys(env)) if (!(k in saved)) delete env[k]; Object.assign(env, saved); }
+});
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

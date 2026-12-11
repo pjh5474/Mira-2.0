@@ -4,6 +4,7 @@
 // these records; the Worker only authenticates and asks. Deny by default. This store is a logical tenant boundary inside shared platform
 // infrastructure, not dedicated infrastructure, and not by itself complete tenant security: the Worker routes, R2 key checks, agent-tool
 // scoping and Studio/operator guards are the other layers.
+import { AUDIO_NAME, TRANSCRIPT_NAME } from "../runtime/transcript";
 import { DurableObject } from "cloudflare:workers";
 import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES, SITE_LIMITED,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
@@ -557,6 +558,74 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, documentId, versionId };
   }
 
+  // ---- audio and transcripts (ADR-86) ---------------------------------------------------------------------------------------------------
+
+  /**
+   * Who may transcribe a registered audio version: a reader of it who may register documents at its access scope (the transcript is
+   * registered there, derived from the audio, so it is never readable by anyone who cannot read the audio). Returns what the Worker needs.
+   */
+  async audioForTranscription(actor: string, versionId: string) {
+    const r = this.#canRead(actor, versionId);
+    if (!r || !AUDIO_NAME.test(String(r.version.name))) return NOT_FOUND;
+    if (r.doc.scope !== "project" && r.doc.scope !== "site") return fail(400, "only project or site audio documents can be transcribed");
+    const projectId = String(r.doc.project_id);
+    const meta: DocumentMeta = { title: String(r.doc.title), kind: "source", scope: r.doc.scope as "project" | "site", siteId: (r.doc.site_id as string | null) ?? null, blinded: !!r.doc.blinded };
+    const allowed = await this.canRegister(actor, projectId, meta);
+    if (!allowed.ok) return allowed;
+    return { ok: true as const, projectId, meta, name: String(r.version.name), sha256: String(r.version.sha256), size: Number(r.version.size), key: String(r.version.r2_key) };
+  }
+  /** Registers a transcript as a new source document derived from the audio version (same scope, site and blinding). */
+  async registerTranscript(actor: string, audioVersionId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, transcript: Record<string, unknown>) {
+    const a = await this.audioForTranscription(actor, audioVersionId);
+    if (!a.ok) return a;
+    const org = await this.info();
+    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}` || !TRANSCRIPT_NAME.test(v.name)) return fail(400, "storage key does not match the registry identity");
+    const title = `${a.meta.title} (전사)`.slice(0, 200), now = Date.now();
+    this.ctx.storage.transactionSync(() => {
+      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, NULL, 'project', 'source', ?, ?, ?, ?)",
+        documentId, a.projectId, a.meta.scope, a.meta.siteId ?? null, title, a.meta.blinded ? 1 : 0, actor, now);
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)",
+        versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now, JSON.stringify([audioVersionId]),
+        JSON.stringify({ transcript: { ...transcript, audio: { versionId: audioVersionId, name: a.name, sha256: a.sha256 }, reviewed: false } }));
+    });
+    this.#audit(actor, "transcript.created", a.projectId, documentId, { versionId, audioVersionId, audioSha256: a.sha256, sha256: v.sha256, model: transcript.model });
+    return { ok: true as const, documentId, versionId, title };
+  }
+  /** A transcript version the actor can read, with its provenance (audio version, model, corrections). */
+  async transcriptOf(actor: string, versionId: string) {
+    const r = this.#canRead(actor, versionId);
+    const meta = r?.version.meta ? (JSON.parse(String(r.version.meta)) as { transcript?: Record<string, unknown> & { audio: { versionId: string } } }).transcript : undefined;
+    if (!r || !meta) return NOT_FOUND;
+    const latest = this.#one<{ id: string; seq: number }>("SELECT id, seq FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", String(r.doc.id))!;
+    const history = this.#sql<{ id: string; seq: number; created_at: number; created_by: string; change_note: string | null }>(
+      "SELECT id, seq, created_at, created_by, change_note FROM versions WHERE document_id = ? ORDER BY seq", String(r.doc.id))
+      .map((h) => ({ versionId: h.id, seq: h.seq, at: h.created_at, by: this.#one<{ name: string }>("SELECT name FROM members WHERE user_id = ?", h.created_by)?.name ?? null, note: h.change_note }));
+    return { ok: true as const, documentId: String(r.doc.id), projectId: String(r.doc.project_id), title: String(r.doc.title), versionId, seq: Number(r.version.seq), latest: latest.id === versionId,
+      name: String(r.version.name), sha256: String(r.version.sha256), size: Number(r.version.size), key: String(r.version.r2_key),
+      audioReadable: !!this.#canRead(actor, meta.audio.versionId), transcript: meta, history };
+  }
+  /** A CRA correction: a new version of the transcript document (the previous versions and the audio stay as registered). */
+  async addTranscriptVersion(actor: string, baseVersionId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, note: string) {
+    const base = await this.transcriptOf(actor, baseVersionId);
+    if (!base.ok) return base;
+    if (!base.latest) return fail(409, "a newer version of this transcript exists: open it and correct that one");
+    const a = await this.audioForTranscription(actor, String(base.transcript.audio.versionId));
+    if (!a.ok) return a;
+    const org = await this.info();
+    if (!org || v.key !== `org/${org.id}/d/${base.documentId}/${versionId}/${v.name}` || v.name !== base.name) return fail(400, "storage key does not match the registry identity");
+    const now = Date.now();
+    const meta = { transcript: { ...base.transcript, reviewed: true, correctedFrom: baseVersionId, correctedBy: actor, correctedAt: now } };
+    const ok = this.ctx.storage.transactionSync(() => {
+      if (this.#one<{ id: string }>("SELECT id FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", base.documentId)!.id !== baseVersionId) return false;
+      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, meta, change_note, parent_version_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        versionId, base.documentId, base.seq + 1, v.name, v.sha256, v.size, v.key, actor, now, JSON.stringify([base.transcript.audio.versionId]), JSON.stringify(meta), note.slice(0, 500) || null, baseVersionId);
+      return true;
+    });
+    if (!ok) return fail(409, "a newer version of this transcript exists: open it and correct that one");
+    this.#audit(actor, "transcript.corrected", base.projectId, base.documentId, { versionId, from: baseVersionId, sha256: v.sha256 });
+    return { ok: true as const, documentId: base.documentId, versionId, seq: base.seq + 1 };
+  }
+
   async listDocuments(actor: string, projectId: string) {
     if (!this.#project(projectId) || !this.#member(projectId, actor)) return NOT_FOUND;
     const rows = this.#sql<{ id: string; title: string; kind: string; scope: string; site_id: string | null; blinded: number; created_at: number; shared_at: number | null }>(
@@ -566,7 +635,8 @@ export class OrganizationStore extends DurableObject<Env> {
       const latest = this.#one<{ id: string; name: string; sha256: string; size: number; seq: number; meta: string | null }>("SELECT id, name, sha256, size, seq, meta FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", d.id);
       if (!latest || !this.#canRead(actor, latest.id)) continue; // permission-filtered view: unreadable documents are not discoverable
       out.push({ ...d, blinded: !!d.blinded, version: { id: latest.id, name: latest.name, sha256: latest.sha256, size: latest.size, seq: latest.seq },
-        assessment: latest.meta ? (JSON.parse(latest.meta) as { assessment?: unknown }).assessment ?? null : null });
+        assessment: latest.meta ? (JSON.parse(latest.meta) as { assessment?: unknown }).assessment ?? null : null,
+        audio: AUDIO_NAME.test(latest.name), transcript: latest.meta ? (JSON.parse(latest.meta) as { transcript?: unknown }).transcript ?? null : null });
     }
     return { ok: true as const, documents: out };
   }
@@ -730,6 +800,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (versionIds.length > CONVERSATION_SOURCES || new Set(versionIds).size !== versionIds.length) return fail(400, `choose at most ${CONVERSATION_SOURCES} distinct documents`);
     const sources: SourceFile[] = [];
     for (const v of versionIds) {
+      if (AUDIO_NAME.test(String(this.#one("SELECT name FROM versions WHERE id = ?", v)?.name ?? ""))) return fail(400, "an audio file is used through its transcript: transcribe it and choose the transcript");
       const r = this.#usableSource(actor, projectId, v);
       if (!r) return fail(404, "a selected document is not available");
       const company = r.doc.scope === "organization";
@@ -760,7 +831,8 @@ export class OrganizationStore extends DurableObject<Env> {
    */
   #usableSource(actor: string, projectId: string, versionId: string) {
     const r = this.#canRead(actor, versionId);
-    if (!r || r.doc.kind === "draft") return null;
+    // Audio is used through its transcript (a text version derived from it), never staged as a conversation source itself.
+    if (!r || r.doc.kind === "draft" || AUDIO_NAME.test(String(r.version.name))) return null;
     return r.doc.scope === "organization" || r.doc.project_id === projectId ? r : null;
   }
   #sourceFile(r: { doc: Row; version: Row }, name: string, origin: "user" | "agent"): SourceFile {
@@ -1161,7 +1233,11 @@ export class OrganizationStore extends DurableObject<Env> {
       scope: r.scope as string | null, siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#siteLabel(r.site_id as string) : null, blinded: !!r.blinded,
       sites: linked.map((id) => ({ id, label: this.#siteLabel(id) })),
       content, edited: this.#edited(r), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1),
-      evidence: evidence.map((e) => ({ reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location, available: !!this.#canRead(actor, e.versionId), record: e.record ?? null })),
+      evidence: evidence.map((e) => {
+        const audio = (e.selection as { audio?: { versionId: string; start: number; end: number } } | undefined)?.audio;
+        return { reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location, available: !!this.#canRead(actor, e.versionId), record: e.record ?? null,
+          ...(audio && this.#canRead(actor, audio.versionId) ? { audio: { versionId: audio.versionId, start: audio.start, end: audio.end } } : {}) };
+      }),
       sources: forOwner ? sources : sources.map(({ versionId, recordId, name, visibility, site, blinded }) => ({ versionId, recordId, name, visibility, site, blinded })),
       ...(forOwner ? { conversationId: r.conversation_id as string } : {}),
       proposedBy: name(r.proposed_by), proposedAt: r.proposed_at as number, decidedAt: (r.decided_at as number | null) ?? null, decisionNote: (r.decision_note as string | null) ?? null,

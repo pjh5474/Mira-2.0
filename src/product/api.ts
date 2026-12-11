@@ -18,6 +18,8 @@ import type { RecordEvidence } from "./communication-record";
 import { environmentIndicator } from "../runtime/environment";
 import { indexVersion } from "./knowledge-search";
 import * as ws from "./workspace";
+import { correct, readTranscript, transcribe } from "./audio";
+import { AUDIO_NAME, AUDIO_TYPES, TRANSCRIPT_NAME, transcriptLocation } from "../runtime/transcript";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
 
@@ -28,10 +30,10 @@ const out = <T extends R>(r: T, status = 200) => r.ok ? json(r, status) : json({
 const ID = { org: /^o-[0-9a-f-]{36}$/, project: /^p-[0-9a-f-]{36}$/, site: /^s-[0-9a-f-]{36}$/, user: /^u-[0-9a-f-]{36}$/, doc: /^d-[0-9a-f-]{36}$/,
   version: /^v-[0-9a-f-]{36}$/, conversation: /^c-[0-9a-f-]{36}$/, invitation: /^i-[0-9a-f-]{36}$/, review: /^r-[0-9a-f-]{36}$/, record: /^rec-[0-9a-f-]{36}$/, proposal: /^think-[0-9a-f-]{36}(-p[23])?$/ };
 const MAX_UPLOAD = 50 * 1024 * 1024;
-const FILE_NAME = /^[^\\/\u0000-\u001f]{1,180}\.(docx|xlsx|pdf|md|txt|csv|pptx)$/i;
+const FILE_NAME = /^[^\\/\u0000-\u001f]{1,180}\.(docx|xlsx|pdf|md|txt|csv|pptx|mp3|m4a|wav|ogg|webm|flac)$/i;
 const TYPES: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", pdf: "application/pdf", md: "text/markdown; charset=utf-8", txt: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8"
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", pdf: "application/pdf", md: "text/markdown; charset=utf-8", txt: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8", ...AUDIO_TYPES
 };
 export const DRAFT_NOTICE = "Draft for review. Not approved, issued, released or transmitted.";
 // A draft version's status line follows its own latest formal review decision (the review_requests record of that exact version and
@@ -233,6 +235,10 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
     return out(await org.assignSite(userId, a!, String(x?.userId ?? ""), x?.on !== false));
   }
   if (section === "versions" && ID.version.test(a ?? "")) {
+    // ADR-86: transcribe a registered audio version; read a transcript with its provenance; correct it (a new transcript version).
+    if (b === "transcribe" && p.length === 5 && m === "POST") return transcribe(env, org, orgId, userId, a!, (await body<Record<string, unknown>>()) ?? {});
+    if (b === "transcript" && p.length === 5 && m === "GET") return readTranscript(env, org, userId, a!);
+    if (b === "transcript" && p.length === 5 && m === "POST") return correct(env, org, orgId, userId, a!, (await body<Record<string, unknown>>()) ?? {});
     if ((b === "content" || b === "export") && p.length === 5 && m === "GET") {
       // PF-04: one path per purpose. "content" serves non-draft documents; a draft's editable bytes only through "export" (draft.export,
       // DRAFT-labelled filename, audited as attempted, denied, issued or failed). The bytes are verified against the registered version
@@ -460,7 +466,7 @@ async function upload(req: Request, env: Env, url: URL, org: DurableObjectStub<i
     siteId: scope === "site" ? q.get("siteId") : null, blinded: q.get("blinded") === "true" };
   const documentId = `d-${crypto.randomUUID()}`;
   return store(req, env, url, org, orgId, () => org.canRegister(userId, projectId, meta), documentId,
-    (versionId, v) => org.registerDocument(userId, projectId, documentId, versionId, meta, v), meta.blinded);
+    (versionId, v) => org.registerDocument(userId, projectId, documentId, versionId, meta, v), meta.blinded, !AUDIO_NAME.test(name));
 }
 
 /** The case engine, reached only through its internal product-case path, after the organization store has authorized the operation. */
@@ -567,6 +573,7 @@ async function conversation(req: Request, env: Env, url: URL, org: DurableObject
   }
   // A task-specific upload: connected to this conversation only, not registered in the project or the company knowledge, never indexed.
   if (m === "PUT" && sub === "uploads" && length === 5) {
+    if (AUDIO_NAME.test(url.searchParams.get("name") ?? "")) return deliver(json({ error: "register audio as a project or site document and transcribe it; a conversation uses the transcript" }, 400));
     const documentId = `d-${crypto.randomUUID()}`;
     const kind = url.searchParams.get("kind") === "template" ? "template" as const : "source" as const;
     const res = await store(req, env, url, org, orgId, () => org.canRegisterTask(userId, conversationId), documentId,
@@ -650,7 +657,9 @@ async function evidenceExcerpt(env: Env, org: DurableObjectStub<import("./organi
   if (!EVIDENCE_REFERENCE.test(reference)) return json({ error: "not a citation of this conversation", reason: "invalid" }, 404);
   const record = await env.ProjectAgent.getByName(caseId).evidence(reference).catch(() => null);
   if (!record) return json({ error: "this citation has no record in this conversation", reason: "not_found" }, 404);
-  const base = { reference, documentName: record.documentName, versionId: record.versionId, location: record.location, limitations: record.limitations, origin: record.origin };
+  // A transcript citation's audio span (the transcript derives from the audio, so a reader of the transcript can read the audio).
+  const audio = (record.selection as { audio?: unknown }).audio;
+  const base = { reference, documentName: record.documentName, versionId: record.versionId, location: record.location, limitations: record.limitations, origin: record.origin, ...(audio ? { audio } : {}) };
   if (!record.versionId) return json({ ...base, error: "this citation is not linked to a registered document version", reason: "not_registered" }, 404);
   const version = await org.readVersion(userId, record.versionId, "view");
   if (!version.ok) return json({ ...base, error: "you cannot open this document version", reason: "inaccessible" }, version.status === 404 ? 404 : 403);
@@ -662,8 +671,9 @@ async function evidenceExcerpt(env: Env, org: DurableObjectStub<import("./organi
     if (!reading || "error" in reading) return json({ ...base, error: "the excerpt could not be read from the original now", reason: "reader_unavailable" }, 503);
     const issued = await org.issue(userId, record.versionId, "view", record.sha256, "excerpt");
     if (!issued.ok) return out(issued);
+    const location = TRANSCRIPT_NAME.test(version.name) ? transcriptLocation(text!, String(record.selection.lines), reading.location) : reading.location;
     return json({ ...base, name: version.name, sha256: record.sha256, excerpt: reading.text, excerptTruncated: false, extractionLimitations: reading.limitations,
-      matchesCitation: reading.location === record.location && await textDigest(reading.text) === record.textSha256, reader: record.reader });
+      matchesCitation: location === record.location && await textDigest(reading.text) === record.textSha256, reader: record.reader });
   }
   const started = Date.now();
   let reading;
@@ -706,7 +716,9 @@ async function recordExcerpt(env: Env, org: DurableObjectStub<import("./organiza
   if (!reading || "error" in reading) return json({ ...base, error: "the excerpt could not be read now", reason: "reader_unavailable" }, 503);
   const issued = await org.issue(userId, e.versionId, "view", e.sha256, "excerpt");
   if (!issued.ok) return out(issued);
-  return json({ ...base, name: version.name, excerpt: reading.text, limitations: reading.limitations, matchesCitation: reading.location === e.location && await textDigest(reading.text) === e.textSha256 });
+  const location = TRANSCRIPT_NAME.test(version.name) ? transcriptLocation(text!, String(e.selection.lines), reading.location) : reading.location;
+  return json({ ...base, name: version.name, excerpt: reading.text, limitations: reading.limitations, matchesCitation: location === e.location && await textDigest(reading.text) === e.textSha256,
+    ...((e.selection as { audio?: unknown }).audio ? { audio: (e.selection as { audio?: unknown }).audio } : {}) });
 }
 
 /** The text of a Writer's blocking-conflicts report (owner-facing; digest-checked, bounded), or null when it cannot be read. */
