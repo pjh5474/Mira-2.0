@@ -1441,7 +1441,9 @@ export class OrganizationStore extends DurableObject<Env> {
     const decisions = q({ kinds: ["decision"] }, "ORDER BY r.updated_at DESC", 10).map(brief);
     const visits = q({ kinds: ["milestone"] }, "AND json_extract(r.content, '$.level') = 'site' ORDER BY COALESCE(json_extract(r.content, '$.actualDate'), json_extract(r.content, '$.revisedPlannedDate'), json_extract(r.content, '$.plannedDate'))", 30)
       .map((r) => this.#visitSummary(actor, r, JSON.parse(String(r.content)) as Record<string, unknown>, rules, asOf));
-    const qa = await this.listQa(actor, projectId, { view: "published", siteIds, limit: 10 });
+    // Published Q&A for this site or project-wide (no site association applies to every site).
+    const qaAll = await this.listQa(actor, projectId, { view: "published", limit: 50 });
+    const qa = qaAll.ok ? { ok: true as const, threads: qaAll.threads.filter((t) => !t.sites.length || t.sites.some((x) => siteIds.includes(x.id)) || (t.site && siteIds.includes(t.site.id))).slice(0, 10) } : qaAll;
     const notes = await this.listNotes(actor, { projectId, scopes: ["project", "site"], siteIds, limit: 10 });
     const recordings = await this.listRecordings(actor, projectId, { siteIds, limit: 10 });
     // Documents made for this visit: drafts produced in the visit's conversations (latest version, its newest formal review).
