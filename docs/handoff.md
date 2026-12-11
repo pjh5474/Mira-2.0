@@ -2,7 +2,12 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-11, closure corrections): candidate `e0edb1f` awaiting focused closure verification
+## Resume here (2026-12-11, final residuals): candidate `1c0f6ee` awaiting focused closure verification
+
+- **Codex at `e0edb1f`:** F5 closed, and schema 17 verified. F1, F2, F4, F6 and F7 are now corrected by invariant in `20fac32` and `1c0f6ee`. [Mapping](release-readiness-pilot4.md#independent-review-remediation-2026-12-11).
+- **Next:** focused closure verification of `e0edb1f..1c0f6ee`. Production unchanged.
+
+## Earlier (2026-12-11, closure corrections): candidate `e0edb1f`
 
 - **Codex closure verification of `b391702`:**
   - **Closed and accepted:** F3, F8 and F9.

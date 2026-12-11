@@ -88,7 +88,26 @@ The Codex review of `9dfeb6f` returned **Not ready** with nine findings: F1–F4
 - **Unsent analysis conversation:** not resumed. An explicit analyze-retry starts a new one, as before.
 - **Ledger concurrency verified.** `CaseLedger.reserve` and `settle` await only storage `get` and `put` between load and save, so Durable Object input gates serialize them in production. The Node shim lacked input gates and could lose one of two concurrent reservations. It now serializes calls per ledger, and the F4 tests require both claimed run ids (decision and title) in the ledger.
 
-**Corrected candidate for the focused closure verification:** `e0edb1f`. Review range: `b391702..e0edb1f`; full range `9dfeb6f..e0edb1f`.
+**Final residual corrections (2026-12-11).** Codex at `e0edb1f` found F5 closed (along with F3, F8, F9; schema 17 verified) and F1, F2, F4, F6 and F7 partially closed. Corrected in `20fac32` and `1c0f6ee` by invariant rather than by endpoint:
+
+| Finding | Codex reproduction | Invariant now enforced | Regression |
+|---|---|---|---|
+| F1 | Ask Mira dropped a thread's uncited dependencies. | A snapshot inherits every pin, dependency, coverage and site of each Q&A thread whose content Think received, whether through Ask Mira or published Q&A retrieval. The existing checks enforce them at sharing, retrieval and publication, and they carry through repeated handoffs. | One and two handoffs keep the site-01 dependency; retrieval of the handed-off thread is refused; unrestricted projects can still share. |
+| F2 | The project audit returned a legacy quotation verbatim. | Every delivery of rules goes through one redaction, `#rulesView`: current rules, overview, visit workspace and audit details. Stored audit records are unchanged. | The audit hides the unbound quotation and keeps values and notes; the stored row is unchanged. |
+| F4/F7 | A ledger read failure stranded bookings; retries hit `duplicate_active`. | A booking whose execution is no longer active is recorded as unknown cost: its recording is not transcribing or is stale, or its enrichment label is not held by a running claim. Recovery stays pending until the ledger acknowledges it, is retried every minute and is safe to repeat after a lost acknowledgement. It never dispatches. Retries wait only for the item's own bookings. A settlement failure inside a paid call is recovered the same way. Each enrichment call keeps its own result. | A failed read, then a lost acknowledgement, then success, for both enrichment bookings and a transcription. The retry waits, then works without a duplicate. Recording A's stuck booking does not block B or C. |
+| F6 | Membership revoked during a personal-note snapshot. | At the registration boundary: the note's existence, readability, revision and text, and the destination (membership, `doc.register` and `assistant.use`). A snapshot whose conversation cannot start is removed with its bytes. | Revocation, a viewer role and site loss, each during or after registration, leave no version, conversation or bytes. |
+
+**Verification:**
+- **Negative controls:** each fix's regression fails without it.
+- **Affected suites:** Product 88/88, accounting, think-safety, unit, the shim suites and both type checks. No full regression.
+
+**Behavior changes:**
+- **Propose from a note** now needs `doc.register`, so reviewers can no longer use it.
+- **Ask Mira from a participant-only thread:** the new conversation inherits the thread's source dependencies and site coverage, not its participant list, in line with project-level collaboration.
+
+**Corrected candidate for the focused closure verification:** `1c0f6ee`. Review range: `e0edb1f..1c0f6ee`.
+
+**Superseded candidate:** `e0edb1f`. Review range: `b391702..e0edb1f`; full range `9dfeb6f..e0edb1f`.
 
 **Changed assumptions and residuals**
 - **Unknown spend is recorded but does not block on company-test** (owner, 2026-12-11; this supersedes the strict blocking first accepted). Measured cost is settled in full, and unknown cost stays explicitly unknown (counted at its reservation against the cap, never reported as a charge). On company-test it does not refuse later paid starts (`unknownSpendAdmits`), and reconciliation through `/api/admin/product/utility-recovery` is optional. Other environments keep the strict block; Production policy is a separate decision. A lost transcription is now settled as unknown, so an explicit user retry is possible, while nothing is repeated automatically.
