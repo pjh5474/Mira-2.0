@@ -127,6 +127,7 @@ export async function processRecording(env: E, org: Org, orgId: string, versionI
     ? "관련 기관은 전사본과 프로젝트 기관 정보로 판단해 줘. 핵심 기관과 언급만 된 기관을 구분하고, 불확실하면 정하지 마."
     : `관련 기관: ${job.sites.join(", ")}.`;
   const text = `녹음 "${job.title}"의 전사본으로 연락 기록을 제안해 줘. 연락일: ${job.contactDate ?? "확인되지 않음(원문에 없으면 비워 둬)"}. ${sites} `
+    + `프로젝트 기관(번호 기관명): ${job.projectSites.join(", ") || "없음"}. 기관을 확인하려고 다른 기관의 문서를 열거나 인용하지 마(인용한 근거가 기록의 열람 범위를 정해). `
     + "후속 조치가 필요한 내용은 이슈·조치·결정으로 제안해 줘. 먼저 describeRecording으로 이 녹음의 짧은 제목과 관련 기관(핵심·언급 구분)을 기록해 줘.";
   const started = await startConversation(env, org, orgId, job.userId, job.projectId, `${job.title} 연락 기록`.slice(0, 160), [transcript], text);
   if (!started.ok) { await org.failRecording(versionId, `transcribed; proposals could not be started: ${started.error}`); return; }

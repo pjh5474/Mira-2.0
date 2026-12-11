@@ -866,7 +866,9 @@ export class OrganizationStore extends DurableObject<Env> {
     return { versionId, projectId: String(r.project_id), userId: String(r.created_by), status: String(r.status), title: String(r.title), titleSource: String(r.title_source),
       contactDate: (r.contact_date as string | null) ?? null, siteMode: String(r.site_mode), sites: (JSON.parse(String(r.site_ids)) as string[]).map((id) => this.#siteLabel(id) ?? id),
       analyze: !!r.analyze, transcriptVersionId: (r.transcript_version_id as string | null) ?? null, originConversation: c ? { id: String(r.origin_conversation_id), caseId: c.case_id } : null,
-      keyterms: (JSON.parse(String(r.options ?? "{}")) as { keyterms?: string[] }).keyterms ?? [] };
+      keyterms: (JSON.parse(String(r.options ?? "{}")) as { keyterms?: string[] }).keyterms ?? [],
+      projectSites: this.#sql<{ site_number: string; institution_name: string }>("SELECT site_number, institution_name FROM sites WHERE project_id = ? ORDER BY site_number", String(r.project_id))
+        .map((x) => `${x.site_number} ${x.institution_name}`) };
   }
   async recordingAnalyzing(versionId: string, conversationId: string | null) {
     this.#sql("UPDATE recordings SET status = 'analyzing', conversation_id = COALESCE(?, conversation_id), updated_at = ? WHERE version_id = ?", conversationId, Date.now(), versionId);

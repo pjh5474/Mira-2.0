@@ -3232,6 +3232,7 @@ await test("Recordings through Communications and conversations (ADR-86): queued
     assert.equal(r.status, "analyzing"); assert.ok(r.transcript?.versionId); assert.ok(r.conversationId);
     const ask = think.asks.slice(asks).at(-1);
     assert.match(ask.text, /describeRecording/); assert.match(ask.text, /2026-12-10/); assert.match(ask.text, /핵심 기관과 언급만 된 기관/);
+    assert.match(ask.text, /프로젝트 기관\(번호 기관명\): 01 Synthetic Hospital One, 02/, ask.text);
     // Think's description: a title (the user gave none) and suggested sites; suggestions only.
     const dsc = await store.describeRecording(id.craA, r.conversationId, { title: "Site 01 MV1 일정 통화", sites: ["site 01"], mentionedSites: ["site 02"] });
     assert.equal(dsc.titleApplied, true);

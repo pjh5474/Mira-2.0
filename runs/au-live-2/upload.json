@@ -1,0 +1,13 @@
+{
+ "status": 201,
+ "json": {
+  "ok": true,
+  "documentId": "d-edc68b01-8ecf-4392-be54-85e5c066ed2f",
+  "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+  "status": "queued",
+  "duplicateOf": null,
+  "name": "call-20261209-synthetic.wav",
+  "sha256": "fd7e7feab3f4fa95176d6a04cc532df3bd8bfef84c4128feaf10d3521546a5d9",
+  "size": 1958774
+ }
+}

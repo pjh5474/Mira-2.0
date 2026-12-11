@@ -2,6 +2,12 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, latest): Audio in Communications (schema 13); next Project Q&A
+
+- **Audio is a shared capability** ([ADR-86](decisions/adr-086-audio-as-a-communication-source.md)): Communications › 녹음 (project or a site view) and conversation attachments, background transcription and proposal preparation (organization store alarm), titles (user titles kept; Mira's when none), suggested vs confirmed sites, access chosen separately (private until confirmed), one paid transcription per recording. Live [au-live-2](../runs/au-live-2/RESULTS.md). Meeting Minutes and Voice Instructions recorded as future extensions.
+- **company-test:** schema **13** (one-way); deployment recorded in the commit after this one. My Actions to be verified in the next integrated product test (owner).
+- **Next:** Project Q&A (owner's requirements, 2026-12-11), then Monitoring Intelligence.
+
 ## Resume here (2026-12-11, late night): release pilot.3 prepared; Audio as a Contact Log source
 
 - **`v2.0.0-pilot.3` (Project Intelligence)** prepared: see [Release v2.0.0-pilot.3](#release-v200-pilot3-project-intelligence-prepared-2026-12-11-tag-and-main-local-not-pushed). Tag and `main` are local; pushing awaits the owner. Production unchanged.

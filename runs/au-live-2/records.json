@@ -1,0 +1,931 @@
+{
+ "ok": true,
+ "records": [
+  {
+   "id": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+   "kind": "contact_log",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "method": "phone",
+    "contactDate": "2026-12-09",
+    "subject": "가온병원 IRB 지속심의·계약 변경·위임 로그",
+    "direction": "outgoing",
+    "categories": [
+     "irb",
+     "contract",
+     "documents"
+    ],
+    "responsibleCra": "박지원",
+    "sites": [
+     "02 가온병원"
+    ],
+    "mentionedSites": [
+     "01 한빛대학교병원"
+    ],
+    "participants": [
+     {
+      "name": "박지원",
+      "role": "CRA"
+     },
+     {
+      "name": "이민호",
+      "role": "CRC",
+      "organization": "가온병원"
+     }
+    ],
+    "items": [
+     {
+      "type": "reported",
+      "text": "IRB 지속심의 신청서를 12월 20일까지 제출할 예정이라고 함.",
+      "evidence": [
+       "ev-0001"
+      ],
+      "reportedBy": "이민호 CRC"
+     },
+     {
+      "type": "unresolved",
+      "text": "지속심의 신청서 실제 제출·접수 및 공식 기한 미확인.",
+      "evidence": [
+       "ev-0001"
+      ]
+     },
+     {
+      "type": "action",
+      "text": "지속심의 신청서 제출·접수 근거 확인.",
+      "evidence": [
+       "ev-0001"
+      ],
+      "assignment": "proposed",
+      "followsUp": 1
+     },
+     {
+      "type": "reported",
+      "text": "연구계약 변경 합의서 서명은 아직이며 기관 법무팀 검토가 남아 다음 주 중 회신을 받기로 했다고 함.",
+      "evidence": [
+       "ev-0006"
+      ],
+      "reportedBy": "이민호 CRC"
+     },
+     {
+      "type": "unresolved",
+      "text": "법무팀 회신과 합의서 서명 완료 여부 미확인.",
+      "evidence": [
+       "ev-0006"
+      ]
+     },
+     {
+      "type": "action",
+      "text": "법무팀 회신 및 합의서 서명 상태 확인.",
+      "evidence": [
+       "ev-0006"
+      ],
+      "assignment": "proposed",
+      "followsUp": 4
+     },
+     {
+      "type": "reported",
+      "text": "한빛대학교병원에서 같은 양식을 사용했다고 참고로 언급하고 필요 시 양식 공유를 제안함.",
+      "evidence": [
+       "ev-0002",
+       "ev-0003"
+      ],
+      "reportedBy": "박지원 CRA"
+     },
+     {
+      "type": "reported",
+      "text": "연구자 파일에 PI 서명 위임 로그 갱신본이 아직 없다고 함.",
+      "evidence": [
+       "ev-0005"
+      ],
+      "reportedBy": "이민호 CRC"
+     },
+     {
+      "type": "unresolved",
+      "text": "PI 서명 위임 로그 갱신 및 연구자 파일 비치 여부 미확인.",
+      "evidence": [
+       "ev-0005"
+      ],
+      "reviewFlag": "other"
+     },
+     {
+      "type": "action",
+      "text": "PI 서명 위임 로그 갱신.",
+      "evidence": [
+       "ev-0001",
+       "ev-0005"
+      ],
+      "assignment": "assigned",
+      "owner": "이민호 CRC",
+      "due": "이번 주 금요일까지",
+      "followsUp": 8
+     },
+     {
+      "type": "verified",
+      "text": "프로젝트 방문 계획에서 기관명과 번호 대조: 가온병원 Site 02, 한빛대학교병원 Site 01.",
+      "evidence": [
+       "ev-0004",
+       "ev-0003"
+      ],
+      "verifiedAgainst": "site02-visit-plan.txt 및 site01-visit-plan.txt v1 각 1행"
+     }
+    ],
+    "limitations": "연락일은 사용자 제공. 전사 작성일은 미상. 자동전사의 ‘아이아어비’, ‘지속심에’, ‘파이’는 문맥상 IRB, 지속심의, PI로 정리했으며 녹음 대조 필요. 실제 제출, 회신, 서명, 갱신은 확인되지 않음."
+   },
+   "edited": false,
+   "state": null,
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "ev-0001",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:00.2-00:00:22.0 · 화자 1, 화자 2 · lines 1-4",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 0.2,
+      "end": 22,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    },
+    {
+     "reference": "ev-0006",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:23.8-00:00:38.5 · 화자 1, 화자 2 · lines 5-7",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 23.8,
+      "end": 38.5,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    },
+    {
+     "reference": "ev-0002",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:40.3-00:00:45.7 · 화자 1 · line 8",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 40.3,
+      "end": 45.7,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    },
+    {
+     "reference": "ev-0003",
+     "documentName": "site01-visit-plan.txt",
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "location": "line 1",
+     "available": true,
+     "record": null
+    },
+    {
+     "reference": "ev-0005",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:49.5-00:00:59.5 · 화자 2 · lines 10-11",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 49.5,
+      "end": 59.5,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    },
+    {
+     "reference": "ev-0004",
+     "documentName": "site02-visit-plan.txt",
+     "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+     "location": "line 1",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "name": "call-20261209-synthetic.transcript.txt",
+     "visibility": "personal",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": true
+    },
+    {
+     "versionId": "v-6d4de539-37de-40b2-b9f1-fa31a8544d80",
+     "name": "site01-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    },
+    {
+     "versionId": "v-25dad67b-4bd4-4f60-bdbe-3697a63f328c",
+     "name": "site02-visit-plan.txt",
+     "visibility": "site",
+     "siteId": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+     "site": "02 Gaon Medical Center",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-03ebc283-8486-4dcc-a78d-1c14d94eb639",
+   "proposedBy": null,
+   "proposedAt": 1796974658035,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": null,
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-e0953ed4-ac06-41d8-bf2a-953d090a9e6b",
+   "kind": "issue",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "가온병원 연구계약 변경 합의서 법무 검토 및 서명 대기",
+    "sites": [
+     "02 가온병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "합의서 서명 전이며 법무 검토가 남아 다음 주 중 회신을 받기로 했다고 함.",
+      "evidence": [
+       "rec-e0953ed4-ac06-41d8-bf2a-953d090a9e6b:ev-0006"
+      ],
+      "reportedBy": "이민호 CRC"
+     },
+     {
+      "type": "unresolved",
+      "text": "회신 및 서명 완료 미확인.",
+      "evidence": [
+       "rec-e0953ed4-ac06-41d8-bf2a-953d090a9e6b:ev-0006"
+      ]
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "item": 4,
+      "digest": "fd7d1b134c101fac"
+     }
+    ],
+    "category": "other",
+    "description": "법무 검토 회신 및 변경 합의서 서명 상태 추적.",
+    "state": "open",
+    "subjects": []
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-e0953ed4-ac06-41d8-bf2a-953d090a9e6b:ev-0006",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:23.8-00:00:38.5 · 화자 1, 화자 2 · lines 5-7",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 23.8,
+      "end": 38.5,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "name": "call-20261209-synthetic.transcript.txt",
+     "visibility": "personal",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": true
+    }
+   ],
+   "conversationId": "c-03ebc283-8486-4dcc-a78d-1c14d94eb639",
+   "proposedBy": null,
+   "proposedAt": 1796974666257,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "kind": "contact_log",
+      "title": "가온병원 IRB 지속심의·계약 변경·위임 로그",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 4,
+     "type": "unresolved",
+     "text": "법무팀 회신과 합의서 서명 완료 여부 미확인.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": null,
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-41d3f1a6-5e2f-4e1e-b9eb-156de724ba08",
+   "kind": "issue",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "가온병원 IRB 지속심의 신청서 제출·접수 확인",
+    "sites": [
+     "02 가온병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "12월 20일까지 지속심의 신청서를 IRB에 제출할 예정이라고 함.",
+      "evidence": [
+       "rec-41d3f1a6-5e2f-4e1e-b9eb-156de724ba08:ev-0001"
+      ],
+      "reportedBy": "이민호 CRC"
+     },
+     {
+      "type": "unresolved",
+      "text": "실제 제출·접수 및 공식 기한 미확인.",
+      "evidence": [
+       "rec-41d3f1a6-5e2f-4e1e-b9eb-156de724ba08:ev-0001"
+      ]
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "item": 1,
+      "digest": "f91f4dbf313acb9c"
+     }
+    ],
+    "category": "regulatory",
+    "description": "통화상 제출 계획을 추적하며, 미제출 위반이나 공식 기한을 확정하지 않음.",
+    "state": "open",
+    "subjects": []
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-41d3f1a6-5e2f-4e1e-b9eb-156de724ba08:ev-0001",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:00.2-00:00:22.0 · 화자 1, 화자 2 · lines 1-4",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 0.2,
+      "end": 22,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "name": "call-20261209-synthetic.transcript.txt",
+     "visibility": "personal",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": true
+    }
+   ],
+   "conversationId": "c-03ebc283-8486-4dcc-a78d-1c14d94eb639",
+   "proposedBy": null,
+   "proposedAt": 1796974666259,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "kind": "contact_log",
+      "title": "가온병원 IRB 지속심의·계약 변경·위임 로그",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 1,
+     "type": "unresolved",
+     "text": "지속심의 신청서 실제 제출·접수 및 공식 기한 미확인.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": null,
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-49b66e3a-834e-4df6-b389-8923312f12cc",
+   "kind": "issue",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "가온병원 연구자 파일 PI 서명 위임 로그 갱신본 미비치 보고",
+    "sites": [
+     "02 가온병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "연구자 파일에 PI 서명 위임 로그 갱신본이 아직 없다고 함.",
+      "evidence": [
+       "rec-49b66e3a-834e-4df6-b389-8923312f12cc:ev-0005"
+      ],
+      "reportedBy": "이민호 CRC"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "item": 8,
+      "digest": "2c6cd47eeb71028b"
+     }
+    ],
+    "category": "site_process",
+    "description": "갱신 및 비치 여부 추적. 위임 자체의 부재나 위반은 확인되지 않음.",
+    "state": "open",
+    "subjects": [],
+    "reviewFlag": "other"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-49b66e3a-834e-4df6-b389-8923312f12cc:ev-0005",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:49.5-00:00:59.5 · 화자 2 · lines 10-11",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 49.5,
+      "end": 59.5,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "name": "call-20261209-synthetic.transcript.txt",
+     "visibility": "personal",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": true
+    }
+   ],
+   "conversationId": "c-03ebc283-8486-4dcc-a78d-1c14d94eb639",
+   "proposedBy": null,
+   "proposedAt": 1796974666259,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "kind": "contact_log",
+      "title": "가온병원 IRB 지속심의·계약 변경·위임 로그",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 8,
+     "type": "unresolved",
+     "text": "PI 서명 위임 로그 갱신 및 연구자 파일 비치 여부 미확인.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": null,
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-951623d7-18a8-42ed-9969-7198525f44b5",
+   "kind": "action",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "IRB 지속심의 제출·접수 근거 확인",
+    "sites": [
+     "02 가온병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "12월 20일까지 제출 예정이라고 했으나 제출 담당자는 명시되지 않음.",
+      "evidence": [
+       "rec-951623d7-18a8-42ed-9969-7198525f44b5:ev-0001"
+      ],
+      "reportedBy": "이민호 CRC"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "item": 2,
+      "digest": "eff328245b093d37"
+     }
+    ],
+    "description": "실제 제출·접수 및 공식 기한을 확인. 12월 20일은 통화상 계획.",
+    "assignment": "proposed",
+    "state": "open",
+    "issue": "rec-41d3f1a6-5e2f-4e1e-b9eb-156de724ba08"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-951623d7-18a8-42ed-9969-7198525f44b5:ev-0001",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:00.2-00:00:22.0 · 화자 1, 화자 2 · lines 1-4",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 0.2,
+      "end": 22,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "name": "call-20261209-synthetic.transcript.txt",
+     "visibility": "personal",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": true
+    }
+   ],
+   "conversationId": "c-03ebc283-8486-4dcc-a78d-1c14d94eb639",
+   "proposedBy": null,
+   "proposedAt": 1796974673715,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "kind": "contact_log",
+      "title": "가온병원 IRB 지속심의·계약 변경·위임 로그",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 2,
+     "type": "action",
+     "text": "지속심의 신청서 제출·접수 근거 확인.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": null,
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": [
+    {
+     "id": "rec-93de77e2-b4ae-4984-8fda-7e2bf0369625",
+     "title": "대상자 0104 SAE 후속보고 제출 후속관리",
+     "state": "open",
+     "date": null
+    },
+    {
+     "id": "rec-40111623-53f4-48df-bbe7-41077e0a2be1",
+     "title": "S01-004 Visit 5 이탈 보고서 제출본 및 제출 근거 확보",
+     "state": "open",
+     "date": null
+    }
+   ]
+  },
+  {
+   "id": "rec-180ac9f0-08e7-476c-b719-244784ebfe98",
+   "kind": "action",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "연구자 파일 PI 서명 위임 로그 갱신",
+    "sites": [
+     "02 가온병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "이민호 CRC가 직접 이번 주 금요일까지 갱신하겠다고 함.",
+      "evidence": [
+       "rec-180ac9f0-08e7-476c-b719-244784ebfe98:ev-0001",
+       "rec-180ac9f0-08e7-476c-b719-244784ebfe98:ev-0005"
+      ],
+      "reportedBy": "이민호 CRC"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "item": 9,
+      "digest": "eafb4350bb327fb1"
+     }
+    ],
+    "description": "PI 서명 위임 로그 갱신. 완료 여부 미확인.",
+    "assignment": "assigned",
+    "owner": "이민호 CRC",
+    "due": "이번 주 금요일까지",
+    "state": "open",
+    "issue": "rec-49b66e3a-834e-4df6-b389-8923312f12cc"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-180ac9f0-08e7-476c-b719-244784ebfe98:ev-0001",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:00.2-00:00:22.0 · 화자 1, 화자 2 · lines 1-4",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 0.2,
+      "end": 22,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    },
+    {
+     "reference": "rec-180ac9f0-08e7-476c-b719-244784ebfe98:ev-0005",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:49.5-00:00:59.5 · 화자 2 · lines 10-11",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 49.5,
+      "end": 59.5,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "name": "call-20261209-synthetic.transcript.txt",
+     "visibility": "personal",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": true
+    }
+   ],
+   "conversationId": "c-03ebc283-8486-4dcc-a78d-1c14d94eb639",
+   "proposedBy": null,
+   "proposedAt": 1796974673716,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "kind": "contact_log",
+      "title": "가온병원 IRB 지속심의·계약 변경·위임 로그",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 9,
+     "type": "action",
+     "text": "PI 서명 위임 로그 갱신.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": null,
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  },
+  {
+   "id": "rec-46a897c1-7a9e-4ba9-a2de-9eaef5e0a254",
+   "kind": "action",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "title": "연구계약 변경 합의서 법무팀 회신·서명 확인",
+    "sites": [
+     "02 가온병원"
+    ],
+    "mentionedSites": [],
+    "facts": [
+     {
+      "type": "reported",
+      "text": "법무팀 검토가 남아 다음 주 중 회신을 받기로 했다고 함.",
+      "evidence": [
+       "rec-46a897c1-7a9e-4ba9-a2de-9eaef5e0a254:ev-0006"
+      ],
+      "reportedBy": "이민호 CRC"
+     }
+    ],
+    "stateEvidence": [],
+    "tracks": [
+     {
+      "record": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "item": 5,
+      "digest": "96ef6757d655f5c6"
+     }
+    ],
+    "description": "법무팀 회신과 합의서 서명 상태 확인. ‘다음 주 중’은 통화상 회신 예상 시점.",
+    "assignment": "proposed",
+    "state": "open",
+    "issue": "rec-e0953ed4-ac06-41d8-bf2a-953d090a9e6b"
+   },
+   "edited": false,
+   "state": "open",
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "rec-46a897c1-7a9e-4ba9-a2de-9eaef5e0a254:ev-0006",
+     "documentName": "call-20261209-synthetic.transcript.txt",
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "location": "00:00:23.8-00:00:38.5 · 화자 1, 화자 2 · lines 5-7",
+     "available": true,
+     "record": null,
+     "audio": {
+      "versionId": "v-a8083240-d37a-425d-b674-d91c217eb780",
+      "start": 23.8,
+      "end": 38.5,
+      "title": "가온병원 지속심의·계약·위임로그"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-8d9ddd94-9804-4090-bfb2-ea34c6ae3aae",
+     "name": "call-20261209-synthetic.transcript.txt",
+     "visibility": "personal",
+     "siteId": null,
+     "site": null,
+     "blinded": false,
+     "taskUpload": true
+    }
+   ],
+   "conversationId": "c-03ebc283-8486-4dcc-a78d-1c14d94eb639",
+   "proposedBy": null,
+   "proposedAt": 1796974673718,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "links": null,
+   "ownerName": null,
+   "tracked": [
+    {
+     "log": {
+      "id": "rec-c4c61e6d-6819-40f3-94d8-98e087469258",
+      "kind": "contact_log",
+      "title": "가온병원 IRB 지속심의·계약 변경·위임 로그",
+      "status": "proposed",
+      "state": null
+     },
+     "item": 5,
+     "type": "action",
+     "text": "법무팀 회신 및 합의서 서명 상태 확인.",
+     "changed": false
+    }
+   ],
+   "dateIssues": [],
+   "asOf": "2026-12-11",
+   "suggestedScope": null,
+   "suggestedSites": {
+    "selected": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ],
+    "candidates": []
+   },
+   "similar": []
+  }
+ ]
+}
