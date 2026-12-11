@@ -37,14 +37,15 @@ export function utilityUsage(r: unknown, model?: string): { input: number; outpu
 }
 /** Workers AI refusals documented as returned before inference (no model run, nothing billed): capacity, account limit, invalid or
  *  deprecated model, request too large, plan required. Anything else after dispatch has unknown cost. */
-const NOT_RUN = /\b(3040|3036|3042|3006|5028|5035)\b/;
+const NOT_RUN = /^(?:AiGatewayError:\s*)?(?:InferenceUpstreamError:\s*)?(3040|3036|3042|3006|5028|5035):/;
 export const utilityCost = (model: string, u: { input: number; output: number }) =>
   Math.round(((u.input * UTILITY_PRICES[model]!.input + u.output * UTILITY_PRICES[model]!.output) / 1e6) * 1e8) / 1e8;
 /** The reservation: the input as characters (an upper bound on tokens for Korean and English) plus the instructions, and the output cap. */
 export const utilityReserve = (model: string, inputChars: number) =>
   Math.max(0.0001, Math.ceil(utilityCost(model, { input: inputChars + 1500, output: MAX_OUTPUT_TOKENS }) * 1e5) / 1e5);
 
-async function booked(env: E, model: string, input: unknown, inputChars: number, label: string): Promise<{ ok: true; result: unknown; costUsd: number; ms: number } | { ok: false; error: string }> {
+/** costUsd is null when the spend is unknown (incomplete usage): never the reservation presented as spend. */
+async function booked(env: E, model: string, input: unknown, inputChars: number, label: string): Promise<{ ok: true; result: unknown; costUsd: number | null; ms: number } | { ok: false; error: string }> {
   const problem = utilityProblem(env);
   if (problem) return { ok: false, error: problem };
   const runId = `util-${crypto.randomUUID()}`, reserve = utilityReserve(model, inputChars);
@@ -70,7 +71,7 @@ async function booked(env: E, model: string, input: unknown, inputChars: number,
   const usage = utilityUsage(result, model);
   const costUsd = usage ? utilityCost(model, usage) : null;
   await X.settle(runId, { costUsd, started: true, outcome: "answered", ...(usage ? {} : { note: "incomplete reported usage; cost unknown until reconciled", uncertain: true }) });
-  return costUsd === null ? { ok: true, result, costUsd: reserve, ms: Date.now() - t } : { ok: true, result, costUsd, ms: Date.now() - t };
+  return { ok: true, result, costUsd, ms: Date.now() - t };
 }
 
 export type DecisionQuestion = { type: "choice"; instructions: string; criteria: Record<string, string> } | { type: "noul"; instructions: string } | { type: "score"; instructions: string; criteria: string[] };
@@ -85,7 +86,7 @@ export async function decide(env: E, state: string, questions: Record<string, De
 }
 
 /** One short generation returning JSON (title, summary, tags), from a small model; a malformed answer is a failure, not a guess. */
-export async function generateJson<T>(env: E, system: string, text: string, label: string): Promise<{ ok: true; value: T; costUsd: number; ms: number } | { ok: false; error: string }> {
+export async function generateJson<T>(env: E, system: string, text: string, label: string): Promise<{ ok: true; value: T; costUsd: number | null; ms: number } | { ok: false; error: string }> {
   const t = text.slice(0, UTILITY_STATE_CHARS);
   const r = await booked(env, TEXT_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: t }], max_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2,
     response_format: { type: "json_object" } }, system.length + t.length, label);

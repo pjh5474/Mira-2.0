@@ -1325,6 +1325,8 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!t || !this.#qaReadable(actor, t)) return NOT_FOUND;
     if (!projectAllows(this.#member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
     if (!t.confirmed_post_id) return fail(409, "confirm an answer before publishing");
+    // F5: a publication is pinned (scope, applicability, publisher, time); changing it means a new Q&A that supersedes this one.
+    if (t.status === "published") return fail(409, "already published: to change its scope or applicability, record a new Q&A and supersede this one");
     if (x.scope === "site" && !this.#one("SELECT 1 FROM sites WHERE id = ? AND project_id = ?", x.siteId ?? "", String(t.project_id))) return fail(400, "unknown site");
     const pins = this.#qaPins(threadId);
     if (pins.some((p) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", p.versionId)?.blinded)) return fail(409, "answers resting on blinded sources stay with their participants");
@@ -1339,7 +1341,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const now = Date.now();
     this.#sql("UPDATE qa_threads SET status = 'published', visibility = ?, site_id = ?, applicability = ?, published_by = ?, published_at = ?, updated_at = ? WHERE id = ?",
       x.scope, x.scope === "site" ? x.siteId! : null, (x.applicability ?? "").trim().slice(0, 300) || null, actor, now, now, threadId);
-    this.#audit(actor, "qa.publish", String(t.project_id), threadId, { scope: x.scope, siteId: x.siteId ?? null });
+    this.#audit(actor, "qa.publish", String(t.project_id), threadId, { scope: x.scope, siteId: x.siteId ?? null, postId: String(t.confirmed_post_id), applicability: (x.applicability ?? "").trim().slice(0, 300) || null });
     return { ok: true as const };
   }
   /** A newer answer replaces this one (kept, marked superseded, linked); never deleted. */

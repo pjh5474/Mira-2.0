@@ -3425,7 +3425,12 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       await um.decide(env, "s", { c: { type: "noul", instructions: "i" } }, "organize:t4");
       const rel = (await runs()).at(-1);
       assert.deepEqual([rel.outcome, rel.spentUsd, !!rel.unreconciled], ["not_started", 0, false]);
-      assert.equal((await runs()).length, before + 4);
+      env.AI = { run: async () => { throw new Error("upstream timeout after 3006 ms"); } };
+      await um.decide(env, "s", { c: { type: "noul", instructions: "i" } }, "organize:t5");
+      const amb = (await runs()).at(-1);
+      assert.ok(amb.unreconciled, "a code inside the message text is not a refusal");
+      await X.reconcile({ runId: amb.runId, costUsd: 0, reason: "test: synthetic ambiguous failure", evidence: "synthetic fixture, no call made", runActive: false });
+      assert.equal((await runs()).length, before + 5);
       env.AI = real;
     }
     // Think sees shared notes; personal ones only when asked.
@@ -3475,6 +3480,7 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     // Codex F5 (pilot.4): after publication, confirming another answer is refused; the published answer and applicability stay.
     const second = await post(`qa/${T}/posts`, U.pm, { kind: "answer", body: "원본이 필요합니다." });
     assert.equal((await post(`qa/${T}/confirm`, U.pm, { postId: second.data.postId })).status, 409);
+    assert.equal((await post(`qa/${T}/publish`, U.craA, { scope: "project", applicability: "Protocol v3.0" })).status, 409, "no silent re-publication");
     const still = (await call("GET", app(`orgs/${orgA}/qa/${T}`), { as: U.craA2 })).data.thread;
     assert.equal(still.confirmedPostId, ans.data.postId); assert.equal(still.applicability, "Protocol v2.0"); assert.equal(still.status, "published");
     assert.match((await store.agentQa(id.craA, conv, { query: "온도 기록지" })).qa[0].answer, /사본/);
