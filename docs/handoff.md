@@ -18,23 +18,16 @@
   - Not verified:
     - whether embedded images survive a Writer or Revision DOCX edit (no check compares `word/media`);
     - whether AI Search's own converter indexes image-derived content.
-- **company-test:** `202280cb` (product-pilot, `pilot-2026-12`, Sol), at `38b7c7c`.
-  - OrganizationStore **schema 10** migrates on first access. The migration is one-way: `targetCompatibility` now refuses older code there.
-  - The first deploy attempt each time was refused on a transient Product inventory timeout; the retry succeeded.
-- **Fixed after review:**
-  - `citeText` now sees documents opened during the turn. A think-rt case covers it; company-test think-rt files 48/48.
-  - A `verified` item must cite a source other than the communication itself.
+- **company-test:** `c6433a2e` (product-pilot, `pilot-2026-12`, Sol), at `f82b5d7`. OrganizationStore **schema 10** is one-way: `targetCompatibility` refuses older code there. The first deploy attempt is sometimes refused on a transient Product inventory timeout; a retry works.
+- **Live check done:** [`runs/cl-live-1/RESULTS.md`](../runs/cl-live-1/RESULTS.md). The propose → approve → cross-conversation `findRecords` path works on company-test, and the reported/verified/interpretation/unresolved distinctions held. Two bugs it found are fixed:
+  - the decision route dropped `siteIds`;
+  - `citeText` could not cite documents opened mid-turn (fixed before the run).
+- **Open product points (owner's call; not fixed):**
+  - Suggested site associations include sites mentioned only incidentally. The CRA must untick them.
+  - An unresolved matter that also has a follow-up (the pharmacy log) was typed as an `action`, not as `unresolved`.
 - **Next:**
-  1. Live check `runs/cl-live-1/`, with the synthetic SYN-101 call note and `flow.mjs`. It needs the owner's Access sign-in in the `runs/nf-live-3/drive.mjs` window. Check that:
-     - the cross-check of the earlier visit, which the note marks as not checked against the original, stays `reported`, not `verified`;
-     - the headache is flagged for safety review, with `occurredDate` 12-06;
-     - the deviation is a PI decision plus a CRC action due 12-17;
-     - the pharmacy temperature log is unresolved with no due date;
-     - the contact and recorded dates are kept apart from the occurrence dates;
-     - the site association suggestions behave sensibly;
-     - `findRecords` works from a second conversation that does not have the note connected;
-     - screenshots of the proposal card and the Communications page are taken.
-  2. Then Issues and Actions on the same scope model, and the Timeline.
+  1. Issues and Actions on the same scope model, then the Timeline.
+
 
 ## Resume here (2026-12-11): Production unchanged; Contact Log slice on `develop`
 

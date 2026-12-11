@@ -1,6 +1,6 @@
 # Operational records and Monitoring Companion: Contact Log, Tasks and Issues, monitoring preparation
 
-**Status.** The Contact Log is built on `develop` (2026-12-11, `85df74e`). It is enabled only on company-test (`recordsEnabled`, the company-TEST identity) and is not yet deployed or exercised live. Everything else on this page is planned. Slice 3: [plan §10](../research/product-foundation-implementation-plan.md#slice-3-open-items-commitments-and-monitoring-preparation).
+**Status.** The Contact Log is built on `develop` (2026-12-11, `85df74e`). It is enabled only on company-test (`recordsEnabled`, the company-TEST identity). It is deployed there and exercised live with a synthetic call note: [cl-live-1](../../runs/cl-live-1/RESULTS.md). Everything else on this page is planned. Slice 3: [plan §10](../research/product-foundation-implementation-plan.md#slice-3-open-items-commitments-and-monitoring-preparation).
 
 ## Contact Log (built)
 
@@ -56,7 +56,6 @@ Nothing loads a whole project into the page or into Think's context.
 - linked Issues and Actions;
 - semantic (RAG) retrieval over records: the word filter is literal for now;
 - virtualized lists;
-- live exercise on company-test.
 
 ## Project Timeline (requirements recorded 2026-12-11; not built)
 
