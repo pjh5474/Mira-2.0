@@ -1237,10 +1237,12 @@ export class OrganizationStore extends DurableObject<Env> {
     const p = this.#one("SELECT * FROM qa_posts WHERE id = ? AND thread_id = ?", x.postId, threadId);
     if (!p || !["answer", "recorded_answer", "ai_answer"].includes(String(p.kind))) return fail(400, "choose an answer to confirm");
     if (t.status === "superseded") return fail(409, "this Q&A was superseded");
+    // A published answer is pinned (its post, confirmation and applicability): confirming another answer never replaces it implicitly.
+    if (t.status === "published") return fail(409, "this answer is published: to replace it, record the new answer in a new Q&A and supersede this one");
     const confirmation = p.kind === "ai_answer" ? "reviewed" : (p.kind === "answer" && p.author_id === actor) || (p.kind === "recorded_answer" && me.role === "confirmer") ? "direct" : "recorded";
     const now = Date.now(), authority = (x.authority ?? "").trim().slice(0, 80) || null;
     this.ctx.storage.transactionSync(() => {
-      this.#sql("UPDATE qa_threads SET status = CASE WHEN status = 'published' THEN status ELSE 'confirmed' END, confirmed_post_id = ?, confirmed_by = ?, confirmed_at = ?, confirmation = ?, authority = ?, updated_at = ? WHERE id = ?",
+      this.#sql("UPDATE qa_threads SET status = 'confirmed', confirmed_post_id = ?, confirmed_by = ?, confirmed_at = ?, confirmation = ?, authority = ?, updated_at = ? WHERE id = ?",
         x.postId, actor, now, confirmation, authority, now, threadId);
       this.#qaInsertPost(threadId, { kind: "confirmation", author: actor, body: `답변 확정 (${confirmation === "direct" ? "답변자 본인 확인" : confirmation === "reviewed" ? "Mira 답변 검토·채택" : "기록자 확인"}${authority ? ` · ${authority}` : ""})` });
       this.#sql("UPDATE qa_participants SET pending = 0 WHERE thread_id = ? AND user_id = ?", threadId, actor);

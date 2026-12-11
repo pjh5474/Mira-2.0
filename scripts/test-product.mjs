@@ -3467,6 +3467,12 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     assert.equal((await call("GET", app(`orgs/${orgA}/qa/${T}`), { as: U.craA2 })).status, 200, "published to the project");
     const aq = await store.agentQa(id.craA, conv, { query: "온도 기록지" });
     assert.equal(aq.qa[0].qaId, T); assert.equal(aq.qa[0].confirmation, "direct"); assert.equal(aq.qa[0].applicability, "Protocol v2.0"); assert.match(aq.qa[0].answer, /사본/);
+    // Codex F5 (pilot.4): after publication, confirming another answer is refused; the published answer and applicability stay.
+    const second = await post(`qa/${T}/posts`, U.pm, { kind: "answer", body: "원본이 필요합니다." });
+    assert.equal((await post(`qa/${T}/confirm`, U.pm, { postId: second.data.postId })).status, 409);
+    const still = (await call("GET", app(`orgs/${orgA}/qa/${T}`), { as: U.craA2 })).data.thread;
+    assert.equal(still.confirmedPostId, ans.data.postId); assert.equal(still.applicability, "Protocol v2.0"); assert.equal(still.status, "published");
+    assert.match((await store.agentQa(id.craA, conv, { query: "온도 기록지" })).qa[0].answer, /사본/);
     assert.equal(calls.length - before, 0, "human Q&A makes no model call");
     // Manual record of an answer given elsewhere, with a confirmation request to the respondent.
     const q2 = await call("POST", app(`orgs/${orgA}/projects/${P1}/qa`), { as: U.craA, body: { origin: "manual", question: "SAE 후속보고 기한은?", answer: "인지 후 7일 이내", respondent: "Sponsor MM",
