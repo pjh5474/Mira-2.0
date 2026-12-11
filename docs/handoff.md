@@ -4,6 +4,21 @@
 
 ## Resume here (2026-12-12): UX pass, Project Workbook and deviation report on company-test; IRB Watch needs owner access
 
+**Stopped for the day (owner, 2026-12-12).** No further development, deployments, paid evaluations or IRB Watch work until resumed. Production unchanged; the development direction stays as recorded here.
+
+**Resume with, in order:**
+1. **Company-test UX and Workbook verification.**
+   - The owner signs in, through the `runs/nf-live-3` driver or the browser, and checks the overview's 운영 현황, the 내 업무 badge, the visit page and the notes on real company-test data.
+   - Download the Project Workbook (XLSX) and one CSV per list, and check them in Excel: Korean text, overdue highlights, the (잠정) markers and that only readable items appear.
+2. **Multi-user CRA/PM collaboration**, in two live sessions:
+   - the CRA asks and the PM sees it, through the badge within a minute;
+   - the PM answers with 보내고 확정, then publishes;
+   - the CRA sees the answer, and Think finds the published answer in a later conversation.
+3. **Contextual Protocol Deviation Report.** One paid run on the synthetic SYN project: from an approved deviation issue, "일탈 보고서 초안" → Think finds the form and IRB requirements → document production proposal → Writer → Document Workspace review. Not yet exercised live; the preview has no Think.
+4. **IRB Watch.** Needs from the owner: the repository location or read-only API base URL, service authentication for Mira, permission to inspect the Supabase schema, RLS and Storage, and test or synthetic institution data. Then follow ADR-59 §6: inspect, define a narrow read-only contract, verify service authentication and version retrieval.
+
+**Open for the next Production decision:** the workbook route, the overview's operations section and the one-minute my-work refresh are not behind the company-test-only gate that the records features use.
+
 - **company-test** runs `develop` (`3d33965d` at `f613260`), schema 17. Production unchanged.
 - **Enrichment status `off`** only when utility models are not enabled in the environment; transient reasons (paid execution switched off, Gateway missing) stay `failed` with a retry.
 - **Done:** the multi-user and UX pass (synthetic CRA, PM and second-CRA journeys in `product-preview --fixtures`, which now seeds operational data), the Project Workbook and contextual document generation (an issue's Protocol Deviation Report). [What was built](features/operational-records.md#project-workbook-and-contextual-documents-built-2026-12-12-company-test)
