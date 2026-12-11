@@ -33,6 +33,44 @@ The full local regression ran once at the candidate, all offline:
 - **test:e1r 5/9:** "stop conditions", "emergency shutdown", "complete … run can pass" and "offline CLI report" fail. The same four fail at the `v2.0.0-pilot.3` tag, so this is also pre-existing and not a regression. It belongs to the historical E1-R evaluation tooling, which is not on the Product path, and is deferred.
 - **Not run:** the suites that need a deployment or the network (`studio-auth`, `studio-e2e`, `integration-echo`, `integration-utility`, `app:browser-check`).
 
+## Independent review remediation (2026-12-11)
+
+The Codex review of `9dfeb6f` returned **Not ready** with nine findings: F1–F4 blocking and F5–F9 important. All nine are corrected on `develop`, each with a Product regression that fails on the old code. Production unchanged; no schema change, so a Production deploy would still migrate 12 → 16.
+
+| Finding | Fix | Commit |
+|---|---|---|
+| F1 Q&A snapshots survive source revocation | Each snapshot stores its full information scope: cited pins, every version connected to its conversation (uncited dependencies) and, in site-restricted or blinded projects, the author's coverage. Sharing is refused, naming the person or source that blocks it, when a reader could not read all of it, or when Think was given personal notes in that conversation (now audited). One live check covers the thread, My Work, lists, Think retrieval, confirmation and publication, so participation alone grants nothing. Publication is limited to the coverage. | `ea81099` |
+| F2 Monitoring rules expose restricted quotations | A pinned source must be a version of this project (or Company Knowledge) that the setter and every project member can read. The name comes from the registry. On read, a source the reader cannot open is withheld (name, location, quotation). | `0342d67` |
+| F3 Transcript delivery races revocation | The final issuance check and audit (`org.issue`) runs after the storage read and digest check. Playback already used it, and correction returns no text. | `0161579` |
+| F4 Utility settlement and audio admission | Measured cost is settled in full, even above the reservation. Missing billable output tokens are unknown, not zero. Documented refusals before inference (3040, 3036, 3042, 3006, 5028, 5035) are released at $0; other failures after dispatch stay unknown. Audio duration is read from the file's own headers, and the 180-minute limit is enforced before booking or dispatch. A file over 7.7 MB with no readable length is refused. | `c9f2140`, `b8424ce` |
+| F5 Confirmation replaces a published answer | On a published thread, confirmation is refused; a replacement goes through a new Q&A and supersession. | `9843cd3` |
+| F6 Note snapshot under the wrong revision | Registration requires the revision and the exact bytes it was prepared from. A concurrent edit returns 409 and the stored bytes are removed. | `1942d45` |
+| F7 Stuck recording, duplicate analysis | The alarm schedules a check at the expiry of any running transcription. A lost transcription fails, and its reservation is flagged uncertain, so a retry cannot quietly pay again. The analysis conversation is recorded before its turn is submitted. | `83e87c6` |
+| F8 Visit prompt and calendar | Deadlines that reach an unloaded calendar year are marked provisional. Completion is never stated without an actual visit date. Holiday feeds with null or impossible dates are refused whole, and impossible dates are refused in rules. | `c528b5e` |
+| F9 Compaction drops discovery metadata | Only readings that can be re-read are compacted (`readDocument`, `extractDocument`, `read`, `grep`); `findDocuments`, `knowledgeSearch` and `openDocument` results stay. | `c528b5e` |
+| think-rt `zero-dispatch … request_limit` | The test was wrong: its 12-10 rewrite put an unknown-usage run before the count check, so the envelope's `unreconciled_usage` safeguard answered first. The test now checks the per-conversation limit and the safeguard separately. No change to the runtime or the safeguard. | `ba8aa42` |
+| `test:e1r` 4 failures | Stale fixtures that predate ADR-84's specialist state; the tooling was correct. 10/10. | `b3b2772` |
+
+**Access policy (owner clarification, 2026-12-11).** No migration is needed. The site boundary is already an explicit opt-in per project (`restrict_by_site`, off by default in the API and the admin UI). In a default project, site assignment is responsibility only, and reassignment keeps access. A regression shows a reassigned CRA keeping the Q&A thread and the site-01 document once the restriction is off. F1–F3 go through the same document-access check, so they restrict only where a restriction is explicit: site-restricted projects, personal scope, blinding, and removal from the project or organization.
+- **Separate policy item, not changed here:** record visibility and Q&A publication derive from document scope (`#accessConstraint`, `promotionScope`) whatever the flag. Whether existing company-test projects should keep the restriction on is the owner's decision.
+
+**Consolidated regression (once, at `ba8aa42`):**
+- **Passed (26 of 27):**
+  - backend and frontend type checks, the app build and the dry-run `check`;
+  - **think-rt 143/143**, Product 88/88, unit 52/52, accounting 14/14, Markdown 9/9 and knowledge-eval 16/16;
+  - the other offline suites.
+- **Fixed after the run:** `test:e1r` failed only on its stale fixtures, fixed in `b3b2772` (test fixtures only) and confirmed at 10/10.
+- **Not run:** suites that need a deployment, the network or a browser, and paid evaluations.
+
+**Corrected candidate for the Codex closure verification:** `b3b2772` code, with docs following. Review range: `9dfeb6f..b3b2772`.
+
+**Changed assumptions and residuals**
+- **Unknown utility spend blocks the envelope.** A utility failure after dispatch, incomplete usage or a lost transcription now makes the pilot envelope unreconciled. Every paid start, Think included, is refused until an operator reconciles the entry through `POST /api/admin/product/utility-recovery` (new; see development.md). This replaces "a failed utility call counts its reservation and does not block". Documented refusals before inference do not block.
+- **Duration headers can be forged.** A file whose headers understate its length can still be dispatched. Its cost is then settled in full from the provider's reported duration: counted, not prevented.
+- **Unpinned rule quotations are allowed.** The rules form sends no `versionId`, so its quotation is the approver's own text and is not validated; only pinned sources are checked.
+- **Analysis retry can start a new conversation.** If an invocation is lost between recording the analysis conversation and submitting its turn, the recording stays `analyzing` with an empty conversation. An explicit analyze-retry by the user then starts a new conversation. Nothing is duplicated automatically.
+- **Site-restricted sharing is conservative.** There, a site-limited CRA's shared answer can reach only reviewers who can read all of that CRA's sites.
+
 ## Limitations and open items
 - **Production:** still pre-fix for container lifecycle (inactive); pilot.3 and these changes are not deployed. Audio, Q&A, Notes, lightweight AI and Monitoring are enabled only where Operational Records are (company-test).
 - **Multi-user collaboration** (recipients, reviewers, confirmers other than the author) verified only in Product tests; owner planned it for the internal pilot.
