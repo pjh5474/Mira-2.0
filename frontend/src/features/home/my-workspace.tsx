@@ -27,6 +27,7 @@ import { latestPerVersion, toDecide, useMyReviews, useProjectsReviews } from "@/
 import { ReviewSection } from "@/features/reviews/review-list";
 import { useMyWork, type MyWorkItem } from "@/features/records/data";
 import { KIND_LABEL, STATE_LABEL } from "@/features/records/operational";
+import { QA_STATUS } from "@/features/collab/data";
 
 interface ActionItem { versionId: string; projectId: string; title: string; reasons: Presented[]; status: Presented; detail?: string; at: number; group: number }
 
@@ -198,7 +199,9 @@ function Administration() {
 
 const WHEN: Record<string, Presented> = { overdue: { label: "기한 지남", tone: "danger" }, soon: { label: "7일 이내", tone: "warning" },
   later: { label: "예정", tone: "neutral" }, undated: { label: "날짜 미확정", tone: "neutral" } };
-const recordHref = (r: MyWorkItem) => `/p/${r.project.id}/issues?kind=${r.kind}&record=${encodeURIComponent(r.id)}`;
+// A site visit opens its visit workspace (preparation, post-visit record, report deadlines); other records open in Issues & Actions.
+const recordHref = (r: MyWorkItem) => r.kind === "milestone" && r.category === "site_visit" ? `/p/${r.project.id}/visits/${encodeURIComponent(r.id)}`
+  : r.kind === "contact_log" ? `/p/${r.project.id}/communications?record=${encodeURIComponent(r.id)}` : `/p/${r.project.id}/issues?kind=${r.kind}&record=${encodeURIComponent(r.id)}`;
 function WorkRow({ r, multi, extra }: { r: MyWorkItem; multi: boolean; extra?: ReactNode }) {
   const site = r.sites.map((s) => s.label).filter(Boolean).join(", ") || "과제 전체";
   return (
@@ -232,7 +235,7 @@ function MyActions({ multi }: { multi: boolean }) {
             <li key={t.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5 text-sm">
               <StatusBadge value={t.me?.pending ? { label: "내 차례", tone: "danger" } : { label: `새 글 ${t.me?.unread ?? 0}`, tone: "info" }} />
               <Link className="font-medium hover:underline" to={`/p/${t.projectId}/qa?thread=${t.id}`}>{t.title}</Link>
-              <span className="text-xs text-muted-foreground">{t.status}{multi && t.project?.name ? ` · ${t.project.name}` : ""}</span>
+              <span className="text-xs text-muted-foreground">{QA_STATUS[t.status]?.label ?? t.status}{multi && t.project?.name ? ` · ${t.project.name}` : ""}</span>
             </li>
           ))}</ul>
         </div>

@@ -5,7 +5,7 @@
 // no progress, deadlines, risk or KPIs (none exist in the records); no placeholders for features that do not exist.
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { ChevronRight, ClipboardCheck, FileText, MessageSquare, Plus, Users } from "lucide-react";
+import { ChevronRight, ClipboardCheck, FileText, ListChecks, MessageSquare, MessageCircleQuestion, Plus, Stethoscope, Users } from "lucide-react";
 import { PROJECT_ACTION, ROLE, TERMS, dateTime } from "@/lib/presentation";
 import { useOrg } from "@/app/org";
 import { useCurrentData } from "@/app/query-client";
@@ -16,6 +16,8 @@ import { useProjectDocuments, useProjectOverview } from "@/features/documents/da
 import { useProjectConversations } from "@/features/conversations/data";
 import { toDecide, useProjectReviews } from "@/features/reviews/data";
 import { ReviewRow } from "@/features/reviews/review-list";
+import { dlLabel, tone, useMonitoring, useQaList } from "@/features/collab/data";
+import { useTimelineSummary } from "@/features/records/data";
 
 const OPEN_SHOWN = 5;
 
@@ -83,20 +85,6 @@ export function ProjectOverviewPage() {
         actions={can("assistant.use") ? <Button size="sm" nativeButton={false} render={<Link to={`${base}/conversations`} />}><Plus />Mira와 새 대화</Button> : null} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 md:px-6">
-          <Section id="ov-access" title="이 프로젝트에서 내 접근" action={<Link className="text-xs text-primary hover:underline" to={`${base}/team`}>팀·기관에서 보기</Link>}>
-            <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[9rem_1fr]">
-              <dt className="text-muted-foreground">프로젝트 역할</dt><dd>{ROLE[o.me.role] ?? o.me.role}</dd>
-              <dt className="text-muted-foreground">배정 기관</dt>
-              <dd>{mySites.length ? mySites.map((s) => `${s.site_number} ${s.institution_name}`).join(", ") : "없음"}
-                {o.project.restrictBySite && ["cra", "contributor", "viewer"].includes(o.me.role) ? <span className="block text-xs text-muted-foreground">기관 자료는 배정된 기관의 것만 볼 수 있습니다.</span> : null}</dd>
-              {o.project.blinded ? <>
-                <dt className="text-muted-foreground">{TERMS.unblinded} 접근</dt>
-                <dd>{o.me.unblinded ? "있음" : "없음"}{o.me.unblindingAuthority ? ` · ${TERMS.unblinded} 권한자` : ""}</dd>
-              </> : null}
-              <dt className="text-muted-foreground">할 수 있는 일</dt>
-              <dd className="flex flex-wrap gap-1">{o.me.actions.length ? o.me.actions.map((a) => <span key={a} className="rounded-sm border px-1.5 py-px text-xs" title={a}>{PROJECT_ACTION[a] ?? a}</span>) : "없음"}</dd>
-            </dl>
-          </Section>
 
           <Section id="ov-go" title="바로 가기">
             <ul>
@@ -108,6 +96,8 @@ export function ProjectOverviewPage() {
             </ul>
             {blindedHidden ? <p className="text-xs text-muted-foreground">{TERMS.unblinded} 전용 자료는 볼 권한이 없으므로 목록과 개수에 포함되지 않습니다.</p> : null}
           </Section>
+
+          {can("doc.read") ? <Operations projectId={projectId} base={base} /> : null}
 
           <Section id="ov-attention" title={<>확인이 필요한 초안{attention.length ? <span className="ml-1.5 font-normal text-muted-foreground">{attention.length}</span> : null}</>}>
             <p className="text-xs text-muted-foreground">내가 볼 수 있는 초안 중 기록된 필수 내용 점검 결과에 확인할 항목이 있는 초안입니다. 점검 결과가 없는 초안은 여기에 나오지 않으며, 목록에 없다고 문제가 없다는 뜻은 아닙니다.</p>
@@ -131,8 +121,66 @@ export function ProjectOverviewPage() {
               </>
             )}
           </Section>
+
+          <Section id="ov-access" title="이 프로젝트에서 내 접근" action={<Link className="text-xs text-primary hover:underline" to={`${base}/team`}>팀·기관에서 보기</Link>}>
+            <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[9rem_1fr]">
+              <dt className="text-muted-foreground">프로젝트 역할</dt><dd>{ROLE[o.me.role] ?? o.me.role}</dd>
+              <dt className="text-muted-foreground">배정 기관</dt>
+              <dd>{mySites.length ? mySites.map((s) => `${s.site_number} ${s.institution_name}`).join(", ") : "없음"}
+                {o.project.restrictBySite && ["cra", "contributor", "viewer"].includes(o.me.role) ? <span className="block text-xs text-muted-foreground">기관 자료는 배정된 기관의 것만 볼 수 있습니다.</span> : null}</dd>
+              {o.project.blinded ? <>
+                <dt className="text-muted-foreground">{TERMS.unblinded} 접근</dt>
+                <dd>{o.me.unblinded ? "있음" : "없음"}{o.me.unblindingAuthority ? ` · ${TERMS.unblinded} 권한자` : ""}</dd>
+              </> : null}
+              <dt className="text-muted-foreground">할 수 있는 일</dt>
+              <dd className="flex flex-wrap gap-1">{o.me.actions.length ? o.me.actions.map((a) => <span key={a} className="rounded-sm border px-1.5 py-px text-xs" title={a}>{PROJECT_ACTION[a] ?? a}</span>) : "없음"}</dd>
+            </dl>
+          </Section>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Operations at a glance (CRA/PM, 2026-12-11 UX pass): what is late or waiting in this project, each linked to where it is handled.
+ * Reuses the Monitoring, Timeline summary and Q&A queries; every count is within what the reader may see.
+ */
+function Operations({ projectId, base }: { projectId: string; base: string }) {
+  const mon = useMonitoring(projectId);
+  const sum = useTimelineSummary(projectId);
+  const qa = useQaList({ project: projectId, view: "all" });
+  const visits = mon.data?.visits ?? [];
+  const late = visits.flatMap((v) => v.deadlines.filter((d) => !d.doneOn && d.state === "overdue").map((d) => ({ v, d })));
+  const soon = visits.flatMap((v) => v.deadlines.filter((d) => !d.doneOn && d.state === "due").map((d) => ({ v, d })));
+  const next = visits.filter((v) => v.phase !== "after");
+  const missed = next.filter((v) => v.phase === "overdue_visit").length;
+  const counts = (sum.data?.counts ?? []).filter((c) => c.kind === "action" || c.kind === "issue");
+  const total = (k: "open" | "overdue", kind?: string) => counts.filter((c) => !kind || c.kind === kind).reduce((n, c) => n + c[k], 0);
+  const threads = qa.data?.pages.flatMap((p) => p.threads) ?? [];
+  const waiting = threads.filter((t) => t.status === "open" || t.status === "answered").length;
+  const unpublished = threads.filter((t) => t.status === "confirmed").length;
+  const mine = threads.filter((t) => t.me?.pending).length;
+  const part = (xs: (string | false)[]) => xs.filter(Boolean).join(" · ") || undefined;
+  return (
+    <Section id="ov-operations" title="운영 현황">
+      <ul>
+        <Destination to={`${base}/monitoring`} icon={Stethoscope} label="모니터링" detail={mon.data ? part([
+          late.length > 0 && `보고 기한 지남 ${late.length}`, soon.length > 0 && `기한 임박 ${soon.length}`, `예정 방문 ${next.length}`, missed > 0 && `예정일 지난 방문 ${missed}`]) : undefined} />
+        <Destination to={`${base}/issues`} icon={ListChecks} label="이슈·조치" detail={sum.data ? part([
+          `진행 중 조치 ${total("open", "action")}`, total("overdue", "action") > 0 && `기한 지남 ${total("overdue", "action")}`, `진행 중 이슈 ${total("open", "issue")}`]) : undefined} />
+        <Destination to={`${base}/qa`} icon={MessageCircleQuestion} label="Q&A" detail={qa.data ? part([
+          mine > 0 && `내 차례 ${mine}`, `답변 대기 ${waiting}`, unpublished > 0 && `확정·게시 전 ${unpublished}`]) : undefined} />
+      </ul>
+      {late.length ? (
+        <ul className="mt-2 space-y-1 text-sm">{late.slice(0, 5).map(({ v, d }) => (
+          <li key={v.id + d.step} className="flex flex-wrap items-baseline gap-x-2">
+            <StatusBadge value={{ label: dlLabel(d), tone: tone(d) }} />
+            <Link className="hover:underline" to={`${base}/visits/${v.id}`}>{v.title}</Link>
+            <span className="text-xs text-muted-foreground">{v.sites.map((x) => x.label).filter(Boolean).join(", ")}</span>
+          </li>
+        ))}</ul>
+      ) : null}
+    </Section>
   );
 }

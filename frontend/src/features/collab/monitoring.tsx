@@ -9,33 +9,18 @@ import { ClipboardList, FileText, MessageSquare, Mic, NotebookPen, Sparkles } fr
 import { api, orgPath } from "@/lib/api";
 import { orgKey } from "@/app/query-client";
 import { useOrg } from "@/app/org";
-import { dateTime } from "@/lib/presentation";
+import { dateTime, reviewStatus } from "@/lib/presentation";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/page";
 import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useProjectOverview } from "@/features/documents/data";
-import { useCollab } from "./data";
+import { dlLabel, tone, useCollab, useMonitoring, type Rules, type Visit } from "./data";
 
 const enc = encodeURIComponent;
-type Rules = { basis: "working" | "calendar"; reportDraftDays: number | null; reportFinalDays: number | null; followUpLetterDays: number | null; holidays: string[];
-  calendar?: { country: string | null; workingDays?: string[] } | null; siteHolidays?: Record<string, string[]> | null;
-  source: { documentName: string; versionId: string | null; location: string; quote: string; withheld?: boolean } | null; note: string | null };
-type Deadline = { step: string; due: string; doneOn: string | null; state: string; daysLeft: number | null; coverage?: "complete" | "incomplete"; basis?: { country: string | null; missingYears: number[] } };
-type Visit = { id: string; title: string; state: string | null; visitType: string | null; sites: { id: string; label: string | null }[]; date: string | null; actualDate: string | null;
-  plannedDate: string | null; revisedPlannedDate: string | null; phase: string; events: { kind: string; date: string; note: string | null; by: string | null; recordedAgainst?: { due: string; coverage: string } | null }[]; deadlines: Deadline[];
-  ownerName: string | null; owner: string | null; links: { purpose: string; n: number }[] };
-const STEP: Record<string, string> = { report_draft: "MVR 초안", report_final: "최종 MVR", followup_letter: "후속 서신" };
 const EVENT: Record<string, string> = { report_submitted: "MVR 제출", report_approved: "MVR 승인", followup_sent: "후속 서신 송부", other: "기타" };
-const DL_TONE: Record<string, "success" | "warning" | "danger" | "info" | "neutral"> = { done: "success", done_late: "warning", overdue: "danger", due: "warning", upcoming: "neutral" };
-const tone = (d: Deadline) => (d.coverage === "incomplete" && d.state !== "overdue" ? "warning" : DL_TONE[d.state] ?? "neutral");
-const dlLabel = (d: Deadline) => `${d.coverage === "incomplete" ? `⚠ 달력 미확인(${d.basis?.missingYears.join(", ")}) · ` : ""}${STEP[d.step]} ${d.due}${d.doneOn ? ` · ${d.state === "done" ? "완료" : "지연 완료"} ${d.doneOn}` : d.state === "overdue" ? " · 기한 지남" : d.daysLeft !== null ? ` · ${d.daysLeft}일 남음` : ""}`;
 
-function useMonitoring(projectId: string) {
-  const { orgId } = useOrg();
-  return useQuery({ queryKey: orgKey(orgId, "monitoring", projectId), queryFn: () => api<{ asOf: string; rules: Rules | null; visits: Visit[] }>(orgPath(orgId, `projects/${enc(projectId)}/monitoring`)) });
-}
 
 export function MonitoringPage() {
   const { projectId = "" } = useParams();
@@ -144,7 +129,7 @@ function CalendarCoverage({ country }: { country: string }) {
       <span className="text-muted-foreground">공휴일 달력 ({country}):</span>
       {(q.data?.calendars ?? []).map((c) => <span key={c.year} title={`${c.source} · ${dateTime(c.retrievedAt)}`}>{c.year} ({c.dates.length}일)</span>)}
       {want.filter((y) => !have.has(y)).map((y) => <Button key={y} size="xs" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ path: "holiday-calendars/load", json: { country, year: y } }, { onSuccess: () => void q.refetch() })}>{y} 불러오기</Button>)}
-      {want.some((y) => !have.has(y)) ? <span className="text-status-warning">달력이 없는 해의 공휴일은 근무일로 계산되지 않도록 기한에 '달력 미확인'이 표시됩니다.</span> : null}
+      {want.some((y) => !have.has(y)) ? <span className="text-status-warning">공휴일 달력이 없는 해의 기한은 공휴일을 빼지 못한 '잠정' 기한입니다. 그 해 달력을 불러오면 확정됩니다.</span> : null}
       {m.isError ? <ErrorMessage error={m.error} /> : null}
     </div>
   );
@@ -157,6 +142,10 @@ type Workspace = { asOf: string; rules: Rules | null; visit: Visit & { sites: { 
   recordings: { versionId: string; title: string; status: string; contactDate: string | null; transcript: { versionId: string } | null }[];
   documents: { documentId: string; title: string; versionId: string; seq: number; purpose: string; review: { status: string; decidedAt: number | null } | null }[];
   conversations: { conversationId: string; purpose: string; createdAt: number }[] };
+// Plain Korean for record and recording states shown in the visit panels.
+const OPEN_STATE: Record<string, string> = { open: "열림", monitoring: "모니터링 중", resolved: "해결됨", closed: "종료", done: "완료", cancelled: "취소", planned: "예정" };
+const REC_STATE: Record<string, string> = { uploaded: "전사 전", queued: "대기 중", transcribing: "전사 중", transcribed: "전사됨", analyzing: "제안 진행", failed: "실패", duplicate: "중복" };
+const LINK = "text-primary hover:underline";
 const PURPOSE: Record<string, string> = { prepare: "방문 준비", post_visit: "방문 후 기록", report: "MVR", followup: "후속 서신" };
 
 export function VisitPage() {
@@ -171,6 +160,8 @@ export function VisitPage() {
   const w = q.data, v = w.visit;
   const start = (purpose: string) => m.mutate({ path: `visits/${visitId}/start`, json: { purpose } }, { onSuccess: (r) => r.conversationId && navigate(`/p/${projectId}/conversations/${r.conversationId}`) });
   const site = v.sites[0]?.id;
+  // The primary step follows the visit: preparation before it, the post-visit record after it.
+  const done = !!v.actualDate;
   return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: "모니터링", to: `/p/${projectId}/monitoring` }, { label: v.title }]} title={v.title}
@@ -178,10 +169,10 @@ export function VisitPage() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6">
           <section className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={m.isPending} onClick={() => start("prepare")}><ClipboardList />방문 준비 (체크리스트)</Button>
+            <Button size="sm" variant={done ? "outline" : "default"} disabled={m.isPending} onClick={() => start("prepare")}><ClipboardList />방문 준비 (체크리스트)</Button>
             <Button size="sm" variant="outline" nativeButton={false} render={<Link to={`/p/${projectId}/communications?tab=recordings${site ? `&site=${site}` : ""}`} />}><Mic />방문 녹음 올리기</Button>
             <Button size="sm" variant="outline" nativeButton={false} render={<Link to={`/p/${projectId}/notes${site ? `?site=${site}` : ""}`} />}><NotebookPen />방문 메모</Button>
-            <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => start("post_visit")}><Sparkles />방문 후 기록 제안</Button>
+            <Button size="sm" variant={done ? "default" : "outline"} disabled={m.isPending} onClick={() => start("post_visit")}><Sparkles />방문 후 기록 제안</Button>
             <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => start("report")}><FileText />MVR 초안</Button>
             <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => start("followup")}><FileText />후속 서신 초안</Button>
           </section>
@@ -192,7 +183,7 @@ export function VisitPage() {
               : !v.actualDate ? <p className="text-xs text-muted-foreground">실제 방문일이 기록되면(마일스톤 업데이트 승인) 기한이 계산됩니다.</p>
               : <div className="flex flex-wrap gap-1.5">{v.deadlines.map((d) => <StatusBadge key={d.step} value={{ label: dlLabel(d), tone: tone(d) }} />)}</div>}
             <ul className="space-y-0.5 text-xs">
-              {w.documents.map((d) => <li key={d.documentId}><Link className="text-primary hover:underline" to={`/p/${projectId}/d/${d.versionId}`}>{d.title}</Link> v{d.seq} · {PURPOSE[d.purpose] ?? d.purpose} · {d.review ? `공식 검토 ${d.review.status}${d.review.decidedAt ? ` ${dateTime(d.review.decidedAt)}` : ""}` : "검토 요청 전"}</li>)}
+              {w.documents.map((d) => <li key={d.documentId}><Link className="text-primary hover:underline" to={`/p/${projectId}/d/${d.versionId}`}>{d.title}</Link> v{d.seq} · {PURPOSE[d.purpose] ?? d.purpose} · {d.review ? `공식 검토 ${reviewStatus(d.review.status).label}${d.review.decidedAt ? ` ${dateTime(d.review.decidedAt)}` : ""}` : "검토 요청 전"}</li>)}
               {v.events.map((e, i) => <li key={i}>{EVENT[e.kind] ?? e.kind} {e.date}{e.note ? ` · ${e.note}` : ""} · {e.by ?? ""}{e.recordedAgainst ? ` · 기록 당시 기한 ${e.recordedAgainst.due}` : ""}</li>)}
             </ul>
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -202,12 +193,12 @@ export function VisitPage() {
             </div>
           </section>
           <div className="grid gap-4 md:grid-cols-2">
-            <Panel title={`미해결 이슈·조치 ${w.open.length}`}>{w.open.map((r) => <li key={r.id}><Link className="hover:underline" to={`/p/${projectId}/issues?kind=${r.kind}&record=${r.id}`}>{r.title}</Link> <span className="text-muted-foreground">{r.kind === "action" ? `기한 ${r.due ?? "미기재"} · 담당 ${r.ownerName ?? r.owner ?? "미기재"}` : r.state ?? ""}</span></li>)}</Panel>
-            <Panel title="최근 연락 기록">{w.contacts.map((r) => <li key={r.id}><Link className="hover:underline" to={`/p/${projectId}/communications`}>{r.title}</Link></li>)}</Panel>
-            <Panel title="게시된 Q&A">{w.qa.map((t) => <li key={t.id}><Link className="hover:underline" to={`/p/${projectId}/qa?thread=${t.id}`}>{t.title}</Link></li>)}</Panel>
-            <Panel title="기관·프로젝트 노트">{w.notes.map((n) => <li key={n.id}>{n.title}{n.summary ? <span className="text-muted-foreground"> — {n.summary}</span> : null}</li>)}</Panel>
-            <Panel title="녹음">{w.recordings.map((r) => <li key={r.versionId}>{r.transcript ? <Link className="hover:underline" to={`/p/${projectId}/transcripts/${r.transcript.versionId}`}>{r.title}</Link> : r.title} <span className="text-muted-foreground">{r.contactDate ?? ""} · {r.status}</span></li>)}</Panel>
-            <Panel title="이전·다음 방문">{w.visits.map((x) => <li key={x.id} className={cn(x.phase === "after" && "text-muted-foreground")}><Link className="hover:underline" to={`/p/${projectId}/visits/${x.id}`}>{x.title}</Link> {x.actualDate ?? x.revisedPlannedDate ?? x.plannedDate ?? ""}</li>)}</Panel>
+            <Panel title={`미해결 이슈·조치 ${w.open.length}`}>{w.open.map((r) => <li key={r.id}><Link className={LINK} to={`/p/${projectId}/issues?kind=${r.kind}&record=${r.id}`}>{r.title}</Link> <span className={cn("text-muted-foreground", r.kind === "action" && r.dueDate && r.dueDate < w.asOf && "font-medium text-status-danger")}>{r.kind === "action" ? `기한 ${r.due ?? "미기재"}${r.dueDate && r.dueDate < w.asOf ? " (지남)" : ""} · 담당 ${r.ownerName ?? r.owner ?? "미기재"}` : OPEN_STATE[r.state ?? ""] ?? r.state ?? ""}</span></li>)}</Panel>
+            <Panel title="최근 연락 기록">{w.contacts.map((r) => <li key={r.id}><Link className={LINK} to={`/p/${projectId}/communications?record=${r.id}`}>{r.title}</Link>{r.date ? <span className="text-muted-foreground"> {r.date}</span> : null}</li>)}</Panel>
+            <Panel title="게시된 Q&A">{w.qa.map((t) => <li key={t.id}><Link className={LINK} to={`/p/${projectId}/qa?thread=${t.id}`}>{t.title}</Link></li>)}</Panel>
+            <Panel title="기관·프로젝트 노트">{w.notes.map((n) => <li key={n.id}><Link className={LINK} to={`/p/${projectId}/notes${site ? `?site=${site}` : ""}`}>{n.title}</Link>{n.summary ? <span className="text-muted-foreground"> — {n.summary}</span> : null}</li>)}</Panel>
+            <Panel title="녹음">{w.recordings.map((r) => <li key={r.versionId}>{r.transcript ? <Link className={LINK} to={`/p/${projectId}/transcripts/${r.transcript.versionId}`}>{r.title}</Link> : r.title} <span className="text-muted-foreground">{r.contactDate ?? ""} · {REC_STATE[r.status] ?? r.status}</span></li>)}</Panel>
+            <Panel title="이전·다음 방문">{w.visits.map((x) => <li key={x.id} className={cn(x.phase === "after" && "text-muted-foreground")}><Link className={LINK} to={`/p/${projectId}/visits/${x.id}`}>{x.title}</Link> {x.actualDate ?? x.revisedPlannedDate ?? x.plannedDate ?? ""}</li>)}</Panel>
           </div>
           {w.conversations.length ? <section className="text-xs"><h2 className="mb-1 text-sm font-semibold">이 방문의 대화</h2>
             <ul className="space-y-0.5">{w.conversations.map((c) => <li key={c.conversationId}><Link className="text-primary hover:underline" to={`/p/${projectId}/conversations/${c.conversationId}`}><MessageSquare className="mr-1 inline size-3" />{PURPOSE[c.purpose] ?? c.purpose}</Link> {dateTime(c.createdAt)}</li>)}</ul></section> : null}

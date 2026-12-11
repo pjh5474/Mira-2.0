@@ -1315,6 +1315,27 @@ try {
   check("browser: reloading the /app deep link renders it again", await until(`location.pathname === "/app/reviews" && !!document.querySelector("main h1")`));
   await collect();
 
+  // ---- Operational journeys (UX pass 2026-12-11): project status at a glance, My Work badge, visit workspace links ---------------------
+  {
+    await as("pm@preview.test");
+    const P = (await apiGet("workspace")).body.projects.find((p) => p.name.includes("SYN-101")).id;
+    await go(`${BASE}/app/p/${P}/overview`, 1500);
+    check("operations: the project overview shows late report deadlines, overdue actions and Q&A waiting, each linked",
+      await until(`(() => { const s = document.querySelector('section[aria-labelledby="ov-operations"]'); return !!s && /보고 기한 지남 1/.test(s.innerText) && /기한 지남 1/.test(s.innerText) && /내 차례 1/.test(s.innerText)
+        && !!s.querySelector('a[href$="/monitoring"]') && !!s.querySelector('a[href*="/visits/"]'); })()`));
+    check("operations: the 내 업무 badge counts the PM's pending question", await until(`!!document.querySelector('[aria-label="내 차례·기한 지남 1건"]')`));
+    await shot("OPS01-overview-pm");
+    await js_(`document.querySelector('section[aria-labelledby="ov-operations"] a[href*="/visits/"]').click()`);
+    check("operations: a completed visit opens with the post-visit record as its main step and linked panels",
+      await until(`location.pathname.includes("/visits/") && [...document.querySelectorAll("button")].some((b) => b.textContent.includes("방문 후 기록 제안") && b.className.includes("bg-primary"))`)
+      && await js_(`!!document.querySelector('a[href*="/communications?record="]') && document.body.innerText.includes("(지남)") && !document.body.innerText.includes(" open")`));
+    await shot("OPS02-visit-after");
+    await as("cra@preview.test");
+    await go(`${BASE}/app/p/${P}/notes`, 1500);
+    check("operations: notes without auto-organization offer no retry that cannot succeed", await until(`document.body.innerText.includes("한빛병원 약국은")`) && !(await js_(has("자동 정리 다시 시도"))));
+    await collect();
+  }
+
   check("no CSP violation", violations.length === 0, violations.join(" | "));
   check("no uncaught exception or console error", problems.length === 0, problems.join(" | "));
   ws.close();

@@ -14,14 +14,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useProjectOverview } from "@/features/documents/data";
 import { MarkdownText } from "@/components/markdown-text";
-import { CATEGORY_LABEL, useCollab, useQaList, useQaThread, type QaPost, type QaSummary } from "./data";
+import { CATEGORY_LABEL, QA_STATUS, useCollab, useQaList, useQaThread, type QaPost, type QaSummary } from "./data";
 
 type Member = { user_id: string; name: string | null; email: string; role: string };
 type Site = { id: string; site_number: string; institution_name: string };
-export const QA_STATUS: Record<string, { label: string; tone: "neutral" | "info" | "warning" | "danger" | "success" }> = {
-  open: { label: "답변 대기", tone: "warning" }, answered: { label: "답변됨", tone: "info" }, confirmed: { label: "확정", tone: "success" },
-  published: { label: "게시됨", tone: "success" }, superseded: { label: "대체됨", tone: "neutral" }, closed: { label: "종료", tone: "neutral" }
-};
 const KIND: Record<string, string> = { question: "질문", ai_answer: "Mira 답변(공유된 사본)", answer: "답변", recorded_answer: "기록된 답변", comment: "의견", clarification: "추가 질문",
   review_request: "검토 요청", confirmation: "확정" };
 const CONFIRMATION: Record<string, string> = { direct: "답변자 본인 확인", recorded: "기록자 확인(답변자 미확인)", reviewed: "Mira 답변 검토·채택" };
@@ -162,6 +158,14 @@ export function Thread({ id, projectId, team, sites }: { id: string; projectId: 
   if (!q.data) return <Loading />;
   const { thread: t, posts, participants } = q.data;
   const send = () => m.mutate({ path: `qa/${id}/posts`, json: { kind, body, recipients: to, clientId: crypto.randomUUID() } }, { onSuccess: () => { setBody(""); setTo([]); } });
+  // The answerer's own answer can be sent and confirmed in one step (the server records it as confirmed by the answerer).
+  const sendAndConfirm = async () => {
+    const r = await m.mutateAsync({ path: `qa/${id}/posts`, json: { kind: "answer", body, clientId: crypto.randomUUID() } }) as { postId?: string };
+    setBody("");
+    if (r.postId) await m.mutateAsync({ path: `qa/${id}/confirm`, json: { postId: r.postId, authority: "" } });
+  };
+  // A member without a display name is shown by email (the project's team list), never as an anonymous "member".
+  const who = (userId: string | null | undefined, name: string | null) => name ?? team.find((x) => x.user_id === userId)?.email ?? "구성원";
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <div className="space-y-1">
@@ -171,14 +175,14 @@ export function Thread({ id, projectId, team, sites }: { id: string; projectId: 
           {t.category ? <span className="rounded bg-muted px-1.5 text-xs">{CATEGORY_LABEL[t.category] ?? t.category}</span> : null}
         </div>
         <p className="text-xs text-muted-foreground">
-          {t.visibility === "participants" ? "참여자만 봄" : t.visibility === "site" ? `기관 ${t.site?.label ?? ""} 게시` : "프로젝트 게시"} · 참여: {participants.map((p) => `${p.name ?? "구성원"}${p.pending ? "(차례)" : ""}`).join(", ")}
+          {t.visibility === "participants" ? "참여자만 봄" : t.visibility === "site" ? `기관 ${t.site?.label ?? ""} 게시` : "프로젝트 게시"} · 참여: {participants.map((p) => `${who(p.userId, p.name)}${p.pending ? "(차례)" : ""}`).join(", ")}
           {t.sites.length ? ` · 관련 기관 ${t.sites.map((s) => s.label).join(", ")}` : ""}
         </p>
         {t.confirmation ? <Notice tone="success">확정: {CONFIRMATION[t.confirmation] ?? t.confirmation}{t.authority ? ` · 권한 ${t.authority}` : ""} · {t.confirmedBy ?? ""} {t.confirmedAt ? dateTime(t.confirmedAt) : ""}{t.applicability ? ` · 적용: ${t.applicability}` : ""}
           {t.authority && /^pm$/i.test(t.authority) ? <span className="block text-xs">PM 답변은 의학적·임상적 결정이 아닙니다. 필요하면 Medical Monitor나 Sponsor 확인을 요청하세요.</span> : null}</Notice> : null}
         {t.status === "superseded" ? <Notice tone="warning">더 새로운 답변으로 대체되었습니다.</Notice> : null}
       </div>
-      <ol className="space-y-2">{posts.map((p) => <PostItem key={p.id} p={p} confirmed={p.id === t.confirmedPostId} onConfirm={() => { setConfirming(p.id); setAuthority(""); }} canConfirm={["answer", "recorded_answer", "ai_answer"].includes(p.kind) && t.status !== "superseded"} />)}</ol>
+      <ol className="space-y-2">{posts.map((p) => <PostItem key={p.id} p={p} author={who(p.authorId, p.author)} confirmed={p.id === t.confirmedPostId} onConfirm={() => { setConfirming(p.id); setAuthority(""); }} canConfirm={["answer", "recorded_answer", "ai_answer"].includes(p.kind) && t.status !== "superseded"} />)}</ol>
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
           <span>이 답변을 확정합니다.</span>
@@ -198,6 +202,8 @@ export function Thread({ id, projectId, team, sites }: { id: string; projectId: 
           {kind === "review_request" || kind === "clarification" ? <MemberPicker team={team} picked={to} setPicked={setTo} label="받는 사람" /> : null}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={!body.trim() || m.isPending || (kind === "review_request" && !to.length)} onClick={send}>보내기</Button>
+            {kind === "answer" && !t.confirmedPostId ? <Button size="sm" variant="outline" disabled={!body.trim() || m.isPending} onClick={() => void sendAndConfirm().catch(() => undefined)}
+              title="내 답변을 보내고 바로 확정합니다. 확정된 답변은 게시해야 다른 사람과 Mira가 찾아 씁니다.">보내고 확정</Button> : null}
             <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ path: `qa/${id}/ask-mira`, json: {} }, { onSuccess: (r) => r.conversationId && navigate(`/p/${projectId}/conversations/${r.conversationId}`) })}><Sparkles />Mira에게 조사 요청</Button>
           </div>
         </div>
@@ -218,12 +224,12 @@ export function Thread({ id, projectId, team, sites }: { id: string; projectId: 
   );
 }
 
-function PostItem({ p, confirmed, onConfirm, canConfirm }: { p: QaPost; confirmed: boolean; onConfirm: () => void; canConfirm: boolean }) {
+function PostItem({ p, author, confirmed, onConfirm, canConfirm }: { p: QaPost; author: string; confirmed: boolean; onConfirm: () => void; canConfirm: boolean }) {
   return (
     <li className={cn("space-y-1 rounded-md border p-2.5 text-sm", p.kind === "ai_answer" && "border-primary/30 bg-primary/5", confirmed && "border-status-success")}>
       <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">{KIND[p.kind] ?? p.kind}</span>
-        <span>{p.onBehalf ? `${p.onBehalf} (기록: ${p.author ?? "구성원"})` : p.author ?? "구성원"}</span>
+        <span>{p.onBehalf ? `${p.onBehalf} (기록: ${author})` : author}</span>
         {p.channel ? <span>{p.channel}</span> : null}{p.saidDate ? <span>{p.saidDate}</span> : null}
         <span>{dateTime(p.at)}</span>{confirmed ? <StatusBadge value={{ label: "확정된 답변", tone: "success" }} /> : null}
         {canConfirm && !confirmed ? <Button size="xs" variant="ghost" className="ml-auto" onClick={onConfirm}>이 답변 확정</Button> : null}

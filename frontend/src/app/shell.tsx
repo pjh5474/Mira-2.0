@@ -11,6 +11,7 @@ import { ROLE } from "@/lib/presentation";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/app/org";
 import { toDecide, useMyReviews } from "@/features/reviews/data";
+import { useMyWork } from "@/features/records/data";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -120,6 +121,9 @@ function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onT
   const reviews = useMyReviews();
   const decideCount = reviews.data ? toDecide(reviews.data).length : 0;
   const projects = workspace?.projects ?? [];
+  // 내 업무 badge: questions waiting for my answer and my overdue items (the my-work query refreshes every minute).
+  const work = useMyWork(projects.length > 0);
+  const workCount = work.data ? (work.data.questions ?? []).filter((t) => t.me?.pending).length + work.data.mine.filter((r) => r.when === "overdue").length : 0;
   const canStart = projects.some((p) => (p as { actions?: string[] }).actions?.includes("assistant.use"));
   const orgs = me.organizations;
   const admin = orgCan("org.members") || orgCan("org.usage") || orgCan("org.audit");
@@ -154,7 +158,8 @@ function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onT
       ) : null}
       <nav aria-label="주 탐색" className={cn("min-h-0 flex-1 overflow-y-auto px-2 pb-3", collapsed && "px-1.5")}>
         <div className="space-y-0.5">
-          <Item to="/" end icon={Home} label="내 업무" collapsed={collapsed} />
+          <Item to="/" end icon={Home} label="내 업무" collapsed={collapsed}
+            badge={workCount ? <span className="rounded-sm bg-status-danger px-1.5 text-xs font-medium text-white" aria-label={`내 차례·기한 지남 ${workCount}건`}>{workCount}</span> : undefined} />
           <Item to="/conversations" end icon={MessagesSquare} label="내 대화" collapsed={collapsed} />
           <Item to="/reviews" end icon={ClipboardCheck} label="검토 요청" collapsed={collapsed}
             badge={decideCount ? <span className="rounded-sm bg-primary px-1.5 text-xs font-medium text-primary-foreground" aria-label={`결정 필요 ${decideCount}건`}>{decideCount}</span> : undefined} />

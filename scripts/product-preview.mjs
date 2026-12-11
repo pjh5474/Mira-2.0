@@ -35,7 +35,12 @@ function sqlStorage() {
   const db = new DatabaseSync(":memory:");
   let depth = 0;
   const sql = { exec(q, ...args) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...args).map((r) => ({ ...r })) : (st.run(...args), []); return { toArray: () => rows }; } };
-  return { sql, transactionSync(fn) { const sp = `sp${depth++}`; db.exec(`SAVEPOINT ${sp}`); try { const r = fn(); db.exec(`RELEASE ${sp}`); return r; } catch (e) { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); throw e; } finally { depth--; } } };
+  // Alarms as in a Durable Object: one pending alarm per object, fired later on the object that owns this storage (set by `instances`).
+  let alarmAt = null, timer = null;
+  const storage = { sql, owner: null, async getAlarm() { return alarmAt; }, async deleteAlarm() { alarmAt = null; clearTimeout(timer); },
+    async setAlarm(t) { alarmAt = Number(t); clearTimeout(timer); timer = setTimeout(() => { alarmAt = null; storage.owner?.alarm?.().catch((e) => console.error("alarm:", e.message)); }, Math.max(0, alarmAt - Date.now())); timer.unref?.(); },
+    transactionSync(fn) { const sp = `sp${depth++}`; db.exec(`SAVEPOINT ${sp}`); try { const r = fn(); db.exec(`RELEASE ${sp}`); return r; } catch (e) { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); throw e; } finally { depth--; } } };
+  return storage;
 }
 function kvStorage() {
   const m = new Map();
@@ -73,7 +78,7 @@ const { CaseLedger } = await import("../src/studio/case.ts");
 const { Directory } = await import("../src/product/directory.ts");
 const { OrganizationStore } = await import("../src/product/organization.ts");
 const ADMIN = randomBytes(16).toString("hex");
-const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => m.get(n) ?? (m.set(n, new Cls({ storage: storage(), id: { name: n } }, env)), m.get(n)) }; };
+const instances = (Cls, storage) => { const m = new Map(); return { getByName: (n) => { if (!m.has(n)) { const st = storage(); const o = new Cls({ storage: st, id: { name: n } }, env); st.owner = o; m.set(n, o); } return m.get(n); } }; };
 // ADR-70: the preview cannot run Think. A seeded conversation shows what discovery leaves behind (versions Mira connected through the REAL
 // store and case paths) with one SIMULATED turn record, labelled as simulated in its reply; no model chose anything.
 const simulatedTurns = new Map();
@@ -122,7 +127,8 @@ env.MiraOrganization = instances(OrganizationStore, sqlStorage);
 const USERS = { "owner@preview.test": "Owner", "admin@preview.test": "Admin (manages Company Knowledge)", "pm@preview.test": "PM", "cra@preview.test": "CRA (site 01)", "reviewer@preview.test": "Reviewer/QA (decides formal reviews)",
   "invited@preview.test": "Invited, not yet a member (welcome gate with invitations)", "new@preview.test": "No invitation (welcome gate, empty)",
   // --fixtures only (SD-V01, the generated blinded-draft check); without fixtures they are not members and see the welcome gate.
-  "qa@preview.test": "Reviewer/QA, unblinded in SYN-202 (fixtures)", "cra2@preview.test": "CRA, SYN-202 site 02 only (fixtures)" };
+  "qa@preview.test": "Reviewer/QA, unblinded in SYN-202 (fixtures)", "cra2@preview.test": "CRA, SYN-202 site 02 only (fixtures)",
+  "cra3@preview.test": "CRA, SYN-101 site 02 (fixtures: operational journeys)" };
 const local = async (method, path, { as, body, raw, bearer } = {}) => {
   const headers = { ...(as ? { "cf-access-jwt-assertion": tokenFor(as) } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...(path.startsWith("/api/app/") && method !== "GET" ? { "x-mira-app": "1" } : {}) };
   let payload;
@@ -183,7 +189,75 @@ async function seed() {
   await discoveryConversation(store, craId, projectId, org);
   if (FIXTURES) await citationConversation(store, craId, projectId, org, put, orgId);
   if (FIXTURES) await seedFixtures({ org, ids, store, projectId, notes, inst1: inst.institutionId ?? inst.id, inst2: inst2.institutionId ?? inst2.id });
+  if (FIXTURES) await seedOperations({ org, ids, store, projectId });
   return { orgId };
+}
+
+/**
+ * --fixtures: operational project data for CRA/PM journey walkthroughs in SYN-101 (an ordinary, unrestricted project): a site 02 CRA (cra3@),
+ * an approved Contact Log with an issue and two actions (one overdue, owner-linked to the CRA), a completed MV with report deadlines and an
+ * upcoming SIV, monitoring rules, project/site/personal notes, and Q&A threads (waiting on the PM, confirmed, published). Every item goes
+ * through the REAL store and Product routes; the Contact Log stands in for an approved Mira proposal (no model ran).
+ */
+async function seedOperations({ org, ids, store, projectId }) {
+  const cra = "cra@preview.test", pm = "pm@preview.test", cra2 = "cra3@preview.test";
+  await local("POST", org("members"), { as: "owner@preview.test", body: { email: cra2, orgRole: "member" } });
+  const inv = (await local("GET", "/api/app/me", { as: cra2 })).invitations.find((i) => i.orgName.startsWith("Synthetic CRO"));
+  await local("POST", `/api/app/invitations/${inv.orgId}/${inv.invitationId}/accept`, { as: cra2 });
+  ids[cra2] = (await local("GET", "/api/app/me", { as: cra2 })).user.id;
+  const project = await local("GET", org(`projects/${projectId}`), { as: pm });
+  const [site1, site2] = [...project.sites].sort((a, b) => String(a.siteNumber ?? a.site_number).localeCompare(String(b.siteNumber ?? b.site_number))).map((x) => x.id ?? x.siteId);
+  await local("POST", org(`projects/${projectId}/members`), { as: pm, body: { userId: ids[cra2], role: "cra" } });
+  await local("POST", org(`sites/${site2}/assignments`), { as: pm, body: { userId: ids[cra2], on: true } });
+  // A call note at site 01 and the approved records Mira would have proposed from it.
+  const callNote = "Call 2026-12-01 with site 01 CRC (synthetic).\nCRC reported the Visit 5 blood draw for 01-004 was 2 days out of window.\nAgreed: CRC drafts the deviation report by 2026-12-08.\nPharmacy temperature log missing 3 days; cause unknown.\nAgreed: CRA re-checks the delegation log at the SIV on 2026-12-18.";
+  const reg = await local("PUT", org(`projects/${projectId}/documents?${new URLSearchParams({ name: "call-site01-1201.txt", title: "Call note, site 01, 2026-12-01", scope: "site", siteId: site1 })}`), { as: cra, raw: text(callNote) });
+  const conv = (await local("POST", org(`projects/${projectId}/conversations`), { as: cra, body: { title: "Site 01 call, 2026-12-01", versionIds: [reg.versionId] } })).conversationId;
+  const lines = callNote.split("\n");
+  const ln = (n) => ({ reference: `ev-000${n}`, versionId: reg.versionId, sha256: reg.sha256, documentName: "call-site01-1201.txt", location: `line ${n}`, selection: { source: "source-01.txt", lines: String(n) },
+    textSha256: createHash("sha256").update(lines[n - 1]).digest("hex"), reader: "mira-text-lines-v1" });
+  const ok = (r, what) => { if (!r.ok) throw new Error(`preview operations (${what}): ${r.error}`); return r; };
+  const log = ok(await store.proposeRecord(ids[cra], conv, { kind: "contact_log", runId: "preview", evidence: [ln(2), ln(3), ln(4), ln(5)], content: { method: "phone", contactDate: "2026-12-01", subject: "Out-of-window draw and pharmacy log",
+    sites: ["site 01"], participants: [{ name: "CRC", role: "CRC", organization: "Site 01" }],
+    items: [{ type: "reported", text: "Visit 5 draw for 01-004 was 2 days out of window.", evidence: ["ev-0002"], reportedBy: "CRC" },
+      { type: "action", text: "Draft the deviation report.", evidence: ["ev-0003"], assignment: "assigned", owner: "CRC", due: "2026-12-08" },
+      { type: "unresolved", text: "Cause of the missing temperature log.", evidence: ["ev-0004"] },
+      { type: "action", text: "Re-check the delegation log at the SIV.", evidence: ["ev-0005"], assignment: "assigned", owner: "CRA", due: "2026-12-18" }] } }), "contact log");
+  ok(await store.decideRecord(ids[cra], log.recordId, { action: "approve" }), "approve log");
+  const issue = ok(await store.proposeRecord(ids[cra], conv, { kind: "issue", runId: "preview", evidence: [ln(2)], content: { title: "Visit 5 draw out of window (01-004)", category: "deviation", description: "Possible protocol deviation at site 01.",
+    state: "open", subjects: ["01-004"], occurredDate: null, identifiedDate: "2026-12-01", sites: ["site 01"], facts: [{ type: "reported", text: "Visit 5 draw was 2 days out of window.", evidence: ["ev-0002"], reportedBy: "CRC" }] } }), "issue");
+  ok(await store.decideRecord(ids[cra], issue.recordId, { action: "approve" }), "approve issue");
+  const action = (title, due, owner, ev, item, extra = {}) => store.proposeRecord(ids[cra], conv, { kind: "action", runId: "preview", evidence: [ln(ev)], content: { title, description: title, assignment: "assigned", owner, due, dueDate: due, state: "open",
+    issue: extra.issue ?? null, sites: ["site 01"], facts: [{ type: "reported", text: lines[ev - 1], evidence: [`ev-000${ev}`] }], tracks: [{ record: log.recordId, item }] } });
+  const a1 = ok(await action("Draft the deviation report (01-004)", "2026-12-08", "CRC", 3, 1, { issue: issue.recordId }), "action 1");
+  ok(await store.decideRecord(ids[cra], a1.recordId, { action: "approve" }), "approve action 1");
+  const a2 = ok(await action("Re-check the delegation log at the SIV", "2026-12-18", "CRA", 5, 3), "action 2");
+  ok(await store.decideRecord(ids[cra], a2.recordId, { action: "approve", owner: { member: ids[cra], external: false } }), "approve action 2");
+  // Visits: a completed MV at site 01 (report deadlines) and an upcoming SIV at site 02.
+  const visit = async (as, title, visitType, site, plannedDate, actualDate, evIdx) => {
+    const r = ok(await store.proposeRecord(ids[as], conv, { kind: "milestone", runId: "preview", evidence: [ln(evIdx)], content: { title, category: "site_visit", level: "site", visitType, plannedDate, actualDate,
+      state: actualDate ? "done" : "planned", sites: [site], facts: [{ type: "reported", text: lines[evIdx - 1], evidence: [`ev-000${evIdx}`] }], ...(actualDate ? { stateEvidence: [`ev-000${evIdx}`] } : {}) } }), title);
+    ok(await store.decideRecord(ids[as], r.recordId, { action: "approve" }), "approve " + title);
+  };
+  await visit(cra, "MV3 site 01", "MV", "site 01", "2026-12-01", "2026-12-01", 1);
+  await visit(cra, "SIV site 01 follow-up", "SIV", "site 01", "2026-12-18", null, 5);
+  await local("POST", org(`projects/${projectId}/monitoring/rules`), { as: pm, body: { basis: "working", reportDraftDays: 10, reportFinalDays: 15, followUpLetterDays: 7, holidays: [],
+    calendar: { country: "KR", workingDays: [] }, siteHolidays: {}, source: { documentName: "Monitoring Plan v1.0", versionId: null, location: "§7", quote: "" }, note: "MVR 초안 10영업일, 최종 15영업일, 후속 서신 7영업일 (MP §7)" } });
+  // Notes: project, site and personal.
+  const note = (as, body, q) => local("POST", org("notes"), { as, body: { projectId, ...q, body } });
+  await note(cra, "한빛병원 약국은 IP 확인을 오후 2시 이후에만 받아 줌.\n담당 약사 휴가 12/24~12/26.", { scope: "site", siteId: site1 });
+  await note(pm, "12월 CRA 회의: 후속 서신은 방문 후 7영업일 안에 발송. 서명본 스캔은 ISF에 보관.", { scope: "project" });
+  await note(cra, "다음 방문 때 CRC에게 물어볼 것: 01-006 동의서 재서명 일정", { scope: "personal" });
+  await note(cra2, "가온의료원 IRB 정기 심의 마감 매월 셋째 주 금요일 (기관 공지).", { scope: "site", siteId: site2 });
+  // Q&A: waiting on the PM, answered and confirmed (not yet published), and published.
+  await local("POST", org(`projects/${projectId}/qa`), { as: cra, body: { question: "SIV 전에 약국 온도 기록지 원본이 필요한가요?", recipients: [ids[pm]], siteIds: [site1] } });
+  const q2 = await local("POST", org(`projects/${projectId}/qa`), { as: cra2, body: { question: "재동의 후 이전 버전 동의서는 ISF에 같이 보관하나요?", recipients: [ids[pm]] } });
+  const a = await local("POST", org(`qa/${q2.threadId}/posts`), { as: pm, body: { kind: "answer", body: "네, 이전 버전도 함께 보관하고 재동의 일자를 로그에 기록합니다." } });
+  await local("POST", org(`qa/${q2.threadId}/confirm`), { as: pm, body: { postId: a.postId } });
+  const q3 = await local("POST", org(`projects/${projectId}/qa`), { as: cra, body: { question: "후속 서신은 PI 서명이 필요한가요?", recipients: [ids[pm]] } });
+  const a3 = await local("POST", org(`qa/${q3.threadId}/posts`), { as: pm, body: { kind: "answer", body: "아니요. 모니터 서명으로 발송하고 PI에게는 사본을 보냅니다 (SOP-MON-01)." } });
+  await local("POST", org(`qa/${q3.threadId}/confirm`), { as: pm, body: { postId: a3.postId } });
+  await local("POST", org(`qa/${q3.threadId}/publish`), { as: pm, body: { scope: "project", applicability: "SYN-101 전체" } });
 }
 
 /**

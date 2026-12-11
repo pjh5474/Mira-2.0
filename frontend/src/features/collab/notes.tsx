@@ -87,6 +87,9 @@ function NoteCard({ n, projectId }: { n: Note; projectId: string }) {
   const [title, setTitle] = useState(n.title), [body, setBody] = useState(n.body), [cats, setCats] = useState(n.categories), [tags, setTags] = useState(n.tags.join(", "));
   const patch = (json: unknown) => m.mutate({ path: `notes/${n.id}`, json });
   const scopeLabel = n.scope === "personal" ? "나만" : n.scope === "site" ? `기관 ${n.site?.label ?? ""}` : "프로젝트";
+  // A title taken from the note's first line (no auto-organization) is not repeated in the body.
+  const [first, ...more] = n.body.split("\n");
+  const shown = first?.trim() === n.title.trim() ? more.join("\n").trim() : n.body;
   return (
     <li className={cn("space-y-1.5 rounded-md border p-3 text-sm", n.pinned && "border-primary/40")}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -101,7 +104,7 @@ function NoteCard({ n, projectId }: { n: Note; projectId: string }) {
         <span className="ml-auto text-xs text-muted-foreground">{n.owner ?? ""} · {dateTime(n.updatedAt)}{n.revision > 1 ? ` · 수정 ${n.revision - 1}회` : ""}</span>
       </div>
       {n.summary && n.summary !== n.body ? <p className="text-xs text-muted-foreground">{n.summary}</p> : null}
-      {!edit ? <p className="whitespace-pre-wrap">{n.body}</p> : (
+      {!edit ? (shown ? <p className="whitespace-pre-wrap">{shown}</p> : null) : (
         <div className="space-y-1.5">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} aria-label="제목" className="h-8" />
           <Textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} aria-label="내용" />

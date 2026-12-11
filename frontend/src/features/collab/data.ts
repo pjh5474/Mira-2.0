@@ -71,3 +71,26 @@ export function useCollab<T = unknown>() {
       qc.invalidateQueries({ queryKey: orgKey(orgId, "monitoring") }), qc.invalidateQueries({ queryKey: orgKey(orgId, "visit") })])
   });
 }
+
+export const QA_STATUS: Record<string, { label: string; tone: "neutral" | "info" | "warning" | "danger" | "success" }> = {
+  open: { label: "답변 대기", tone: "warning" }, answered: { label: "답변됨", tone: "info" }, confirmed: { label: "확정", tone: "success" },
+  published: { label: "게시됨", tone: "success" }, superseded: { label: "대체됨", tone: "neutral" }, closed: { label: "종료", tone: "neutral" }
+};
+
+// Monitoring (visits and report deadlines from the project's rules): shared by the Monitoring page and the project overview.
+export type Rules = { basis: "working" | "calendar"; reportDraftDays: number | null; reportFinalDays: number | null; followUpLetterDays: number | null; holidays: string[];
+  calendar?: { country: string | null; workingDays?: string[] } | null; siteHolidays?: Record<string, string[]> | null;
+  source: { documentName: string; versionId: string | null; location: string; quote: string; withheld?: boolean } | null; note: string | null };
+export type Deadline = { step: string; due: string; doneOn: string | null; state: string; daysLeft: number | null; coverage?: "complete" | "incomplete"; basis?: { country: string | null; missingYears: number[] } };
+export type Visit = { id: string; title: string; state: string | null; visitType: string | null; sites: { id: string; label: string | null }[]; date: string | null; actualDate: string | null;
+  plannedDate: string | null; revisedPlannedDate: string | null; phase: string; events: { kind: string; date: string; note: string | null; by: string | null; recordedAgainst?: { due: string; coverage: string } | null }[]; deadlines: Deadline[];
+  ownerName: string | null; owner: string | null; links: { purpose: string; n: number }[] };
+export const STEP: Record<string, string> = { report_draft: "MVR 초안", report_final: "최종 MVR", followup_letter: "후속 서신" };
+export function useMonitoring(projectId: string) {
+  const { orgId } = useOrg();
+  return useQuery({ queryKey: orgKey(orgId, "monitoring", projectId), queryFn: () => api<{ asOf: string; rules: Rules | null; visits: Visit[] }>(orgPath(orgId, `projects/${enc(projectId)}/monitoring`)) });
+}
+const DL_TONE: Record<string, "success" | "warning" | "danger" | "info" | "neutral"> = { done: "success", done_late: "warning", overdue: "danger", due: "warning", upcoming: "neutral" };
+export const tone = (d: Deadline) => (d.coverage === "incomplete" && d.state !== "overdue" ? "warning" : DL_TONE[d.state] ?? "neutral");
+/** A provisional deadline (a year without a holiday calendar) is marked once, briefly; the rules panel explains it. */
+export const dlLabel = (d: Deadline) => `${STEP[d.step]} ${d.due}${d.doneOn ? ` · ${d.state === "done" ? "완료" : "지연 완료"} ${d.doneOn}` : d.state === "overdue" ? " · 기한 지남" : d.daysLeft !== null ? ` · ${d.daysLeft}일 남음` : ""}${d.coverage === "incomplete" && !d.doneOn ? " · 잠정" : ""}`;

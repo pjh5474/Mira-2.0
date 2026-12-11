@@ -309,7 +309,8 @@ export function CommunicationsPage() {
   const [draft, setDraft] = useState<RecordFilter>({ siteIds: [], methods: [], status: "approved" });
   const [applied, setApplied] = useState<RecordFilter>(draft);
   const q = useProjectRecords(projectId, applied);
-  const [open, setOpen] = useState<string | null>(null);
+  // ?record=<id> (from a visit, My Work or another page) opens that Contact Log in the list.
+  const [open, setOpen] = useState<string | null>(() => new URLSearchParams(window.location.search).get("record"));
   const name = ov.data?.project.name ?? "프로젝트";
   const records = (q.data?.pages.flatMap((p) => p.records) ?? []) as ContactLogRecord[];
   const set = (patch: Partial<RecordFilter>) => setDraft((d) => ({ ...d, ...patch }));

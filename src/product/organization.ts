@@ -1659,7 +1659,7 @@ export class OrganizationStore extends DurableObject<Env> {
       const title = !u.has("title") && !!r.title;
       this.#sql(`UPDATE notes SET enrich_status = ?, enrich_meta = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END, summary = COALESCE(?, summary),
         categories = CASE WHEN ? THEN ? ELSE categories END, tags = CASE WHEN ? THEN ? ELSE tags END, info_type = CASE WHEN ? THEN ? ELSE info_type END, suggested_sites = COALESCE(?, suggested_sites) WHERE id = ?`,
-        r.ok ? "done" : "failed", JSON.stringify(r.meta ?? null), title ? 1 : 0, r.title ?? null, title ? 1 : 0, r.summary ?? null,
+        r.ok ? "done" : (r.meta as { skipped?: string } | undefined)?.skipped ? "off" : "failed", JSON.stringify(r.meta ?? null), title ? 1 : 0, r.title ?? null, title ? 1 : 0, r.summary ?? null,
         !u.has("categories") && r.categories ? 1 : 0, JSON.stringify(r.categories ?? []), !u.has("tags") && r.tags ? 1 : 0, JSON.stringify(r.tags ?? []),
         !u.has("infoType") && r.infoType !== undefined ? 1 : 0, r.infoType ?? null, r.sites ? JSON.stringify(r.sites) : null, r.id);
     } else {
@@ -1669,7 +1669,7 @@ export class OrganizationStore extends DurableObject<Env> {
       const title = !u.has("title") && !!r.title;
       this.#sql(`UPDATE qa_threads SET enrich_status = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END,
         category = CASE WHEN ? THEN ? ELSE category END, tags = CASE WHEN ? THEN ? ELSE tags END, sites = CASE WHEN ? THEN ? ELSE sites END WHERE id = ?`,
-        r.ok ? "done" : "failed", title ? 1 : 0, r.title ?? null, title ? 1 : 0, !u.has("category") && r.categories ? 1 : 0, r.categories?.[0] ?? null,
+        r.ok ? "done" : (r.meta as { skipped?: string } | undefined)?.skipped ? "off" : "failed", title ? 1 : 0, r.title ?? null, title ? 1 : 0, !u.has("category") && r.categories ? 1 : 0, r.categories?.[0] ?? null,
         !u.has("tags") && r.tags ? 1 : 0, JSON.stringify(r.tags ?? []), !u.has("sites") && r.sites?.length ? 1 : 0, JSON.stringify(r.sites ?? []), r.id);
     }
   }
