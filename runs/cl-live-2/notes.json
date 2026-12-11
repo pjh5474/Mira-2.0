@@ -1,0 +1,133 @@
+[
+ {
+  "id": "note-97a2683c-5dc5-4407-8d5e-c50f174fe956",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "scope": "project",
+  "site": null,
+  "title": "EDC Query Aging Report",
+  "titleSource": "ai",
+  "body": "EDC query aging report 매주 월요일 sponsor로 송부. Data manager 김 과장 요청.",
+  "summary": "Send EDC query aging report to sponsor every Monday as requested by Data Manager Kim.",
+  "categories": [
+   "edc_query"
+  ],
+  "tags": [
+   "EDC",
+   "Report",
+   "Sponsor",
+   "Data Manager"
+  ],
+  "infoType": null,
+  "suggestedSites": [],
+  "retrieval": "auto",
+  "pinned": false,
+  "related": [],
+  "revision": 1,
+  "userFields": [],
+  "enrichStatus": "done",
+  "mine": true,
+  "owner": null,
+  "createdAt": 1796977266945,
+  "updatedAt": 1796977266945
+ },
+ {
+  "id": "note-28637c23-b311-493f-b1c9-342b59c3a3d8",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "scope": "personal",
+  "site": null,
+  "title": "가온병원 CRC delegation log 확인",
+  "titleSource": "ai",
+  "body": "내일 오전에 가온병원 CRC한테 delegation log 갱신 여부 다시 물어보기",
+  "summary": "내일 오전에 가온병원 CRC에게 delegation log 갱신 여부를 확인할 것",
+  "categories": [],
+  "tags": [
+   "delegation",
+   "CRC",
+   "follow-up",
+   "log"
+  ],
+  "infoType": "reminder",
+  "suggestedSites": [
+   {
+    "id": "s-17b83f98-3f93-4a19-b942-734c45c00f6f",
+    "label": "02 Gaon Medical Center"
+   }
+  ],
+  "retrieval": "auto",
+  "pinned": false,
+  "related": [],
+  "revision": 1,
+  "userFields": [],
+  "enrichStatus": "done",
+  "mine": true,
+  "owner": null,
+  "createdAt": 1796977266724,
+  "updatedAt": 1796977266724
+ },
+ {
+  "id": "note-419aa2a7-9251-4fa4-92bc-46eefe409af0",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "scope": "project",
+  "site": null,
+  "title": "MP v3 배포 및 보고서 제출 변경",
+  "titleSource": "ai",
+  "body": "MP v3 배포 예정. MV 보고서는 방문 후 10 working days 안에 초안 제출로 바뀐다는 얘기 있음 — 확정 아님.",
+  "summary": "MP v3 배포 예정이며, MV 보고서 초안 제출 기한이 방문 후 10 영업일로 변경될 예정.",
+  "categories": [],
+  "tags": [
+   "MP v3",
+   "보고서",
+   "기한 변경",
+   "배포"
+  ],
+  "infoType": null,
+  "suggestedSites": [],
+  "retrieval": "auto",
+  "pinned": false,
+  "related": [],
+  "revision": 1,
+  "userFields": [],
+  "enrichStatus": "done",
+  "mine": true,
+  "owner": null,
+  "createdAt": 1796977266509,
+  "updatedAt": 1796977266509
+ },
+ {
+  "id": "note-bef1fe83-7b97-492d-930f-b21929e52e2a",
+  "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+  "scope": "site",
+  "site": {
+   "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "label": "01 Hanbit University Hospital"
+  },
+  "title": "약제부 IP 수불 확인 일정",
+  "titleSource": "ai",
+  "body": "한빛대학교병원 약제부는 IP 수불 확인을 오후 2시 이후에만 받아 줌. 담당 약사 휴가 12/24~12/26.",
+  "summary": "한빛대학교병원 약제부는 오후 2시 이후에 IP 수불 확인을 받음. 담당 약사 휴가 12/24~12/26.",
+  "categories": [],
+  "tags": [
+   "약제부",
+   "IP 수불",
+   "휴가",
+   "일정"
+  ],
+  "infoType": "site_practical",
+  "suggestedSites": [
+   {
+    "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+    "label": "01 Hanbit University Hospital"
+   }
+  ],
+  "retrieval": "auto",
+  "pinned": false,
+  "related": [],
+  "revision": 1,
+  "userFields": [],
+  "enrichStatus": "done",
+  "mine": true,
+  "owner": null,
+  "createdAt": 1796977266274,
+  "updatedAt": 1796977266274
+ }
+]

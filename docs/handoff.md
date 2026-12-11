@@ -2,6 +2,13 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11, newest): Notes, Project Q&A and automatic organization (schema 14); next Monitoring Intelligence
+
+- **Built** ([Operational records](features/operational-records.md#notes-project-qa-and-automatic-organization-built-2026-12-11-company-test-schema-14)): Notes (personal, project, site), Project Q&A (direct, recorded, Mira review snapshots with pinned evidence, confirmation kinds, publication, supersession), Q&A in My Work, Think tools `findNotes`/`findProjectQa` with authority rules, automatic organization by Clef-flash and `mistral-small-3.1` (utility runs on the pilot envelope).
+- **Live** [cl-live-2](../runs/cl-live-2/RESULTS.md): organization in about 8 s, $0.000435 for 8 runs; Think used published Q&A and flagged a protocol-version applicability gap.
+- **company-test:** `59eb8a36`, schema **14** (one-way).
+- **Next:** Monitoring Intelligence (owner sequence).
+
 ## Resume here (2026-12-11, latest): Audio in Communications (schema 13); next Project Q&A
 
 - **Audio is a shared capability** ([ADR-86](decisions/adr-086-audio-as-a-communication-source.md)): Communications › 녹음 (project or a site view) and conversation attachments, background transcription and proposal preparation (organization store alarm), titles (user titles kept; Mira's when none), suggested vs confirmed sites, access chosen separately (private until confirmed), one paid transcription per recording. Live [au-live-2](../runs/au-live-2/RESULTS.md). Meeting Minutes and Voice Instructions recorded as future extensions.
