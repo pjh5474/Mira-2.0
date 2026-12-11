@@ -164,5 +164,5 @@ export function useTimelineSummary(projectId: string, siteIds: string[] = []) {
 export type MyWorkItem = TimelineRecordRef & { project: { id: string; name: string }; date: string | null; when?: "overdue" | "soon" | "later" | "undated"; conversationId?: string; proposedAt?: number };
 export function useMyWork() {
   const { orgId } = useOrg();
-  return useQuery({ queryKey: orgKey(orgId, "my-work"), queryFn: () => api<{ asOf: string; mine: MyWorkItem[]; unlinked: MyWorkItem[]; proposals: MyWorkItem[]; truncated: boolean }>(orgPath(orgId, "my-work")) });
+  return useQuery({ queryKey: orgKey(orgId, "my-work"), queryFn: () => api<{ asOf: string; mine: MyWorkItem[]; unlinked: MyWorkItem[]; proposals: MyWorkItem[]; truncated: boolean; questions?: import("@/features/collab/data").QaSummary[] }>(orgPath(orgId, "my-work")) });
 }

@@ -218,13 +218,25 @@ function MyActions({ multi }: { multi: boolean }) {
   const q = useMyWork();
   if (q.isError) return <Section id="home-my-actions" title="내 조치"><ErrorMessage error={q.error} /></Section>;
   if (!q.data) return <Section id="home-my-actions" title="내 조치"><Loading /></Section>;
-  const { mine, unlinked, proposals, asOf, truncated } = q.data;
+  const { mine, unlinked, proposals, asOf, truncated, questions = [] } = q.data;
   const counts = { overdue: mine.filter((r) => r.when === "overdue").length, soon: mine.filter((r) => r.when === "soon").length };
   return (
     <Section id="home-my-actions" title="내 조치" action={<span className="text-xs text-muted-foreground">기준일 {asOf}{counts.overdue ? ` · 기한 지남 ${counts.overdue}` : ""}{counts.soon ? ` · 7일 이내 ${counts.soon}` : ""}</span>}>
       {!mine.length ? <p className="text-sm text-muted-foreground">나에게 연결된 진행 중 조치·이슈·마일스톤이 없습니다. 담당자 연결은 기록에서 CRA가 합니다.</p> : (
         <ul className="divide-y">{mine.map((r) => <WorkRow key={r.id} r={r} multi={multi} extra={<StatusBadge value={WHEN[r.when ?? "undated"]!} />} />)}</ul>
       )}
+      {questions.length ? (
+        <div className="mt-3">
+          <h3 className="text-xs font-semibold text-muted-foreground">Q&A · 내 차례 {questions.filter((t) => t.me?.pending).length} · 새 글 {questions.filter((t) => !t.me?.pending && (t.me?.unread ?? 0) > 0).length}</h3>
+          <ul className="divide-y">{questions.map((t) => (
+            <li key={t.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5 text-sm">
+              <StatusBadge value={t.me?.pending ? { label: "내 차례", tone: "danger" } : { label: `새 글 ${t.me?.unread ?? 0}`, tone: "info" }} />
+              <Link className="font-medium hover:underline" to={`/p/${t.projectId}/qa?thread=${t.id}`}>{t.title}</Link>
+              <span className="text-xs text-muted-foreground">{t.status}{multi && t.project?.name ? ` · ${t.project.name}` : ""}</span>
+            </li>
+          ))}</ul>
+        </div>
+      ) : null}
       {proposals.length ? (
         <div className="mt-3">
           <h3 className="text-xs font-semibold text-muted-foreground">내 승인 대기 제안 {proposals.length}</h3>

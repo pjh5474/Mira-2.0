@@ -9,6 +9,7 @@ import { StatusBadge, TechnicalDetail } from "@/components/status";
 import { ProductionCard } from "./production-card";
 import { CitedAnswer } from "./citations";
 import { SourceActions, SourceControls } from "./source-actions";
+import { ReplyActions } from "@/features/collab/reply-actions";
 
 const opened = (t: ConversationTurn) => [...new Set((t.activity ?? []).filter((a) => a.tool === "openDocument" && a.ok && a.detail).map((a) => a.detail!))];
 const read = (t: ConversationTurn) => (t.sources ?? []).filter((s) => s.consulted).map((s) => s.name);
@@ -30,6 +31,7 @@ function Turn({ t, conversationId, versions }: { t: ConversationTurn; conversati
         </div>
         {t.reply ? <CitedAnswer text={t.reply} citations={t.citations ?? []} turnId={t.runId} conversationId={conversationId} versions={versions} /> : null}
         {t.replyTruncated ? <p className="text-xs text-muted-foreground">답변의 일부만 표시됩니다.</p> : null}
+        {t.reply && t.state === "answered" ? <ReplyActions conversationId={conversationId} runId={t.runId} request={t.request} reply={t.reply} /> : null}
         {t.notice && t.state !== "answered" ? <p className="text-muted-foreground">{t.notice}</p> : null}
         {o.length || r.length ? (
           <details className="text-xs text-muted-foreground">
