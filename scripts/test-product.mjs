@@ -3160,6 +3160,20 @@ await test("Audio (ADR-86): a registered recording is transcribed once into a de
     const docs1 = (await call("GET", app(`orgs/${orgA}/projects/${P1}/documents`), { as: U.craA })).data.documents;
     const td = docs1.find((d) => d.id === tr.data.documentId);
     assert.equal(td.scope, "site"); assert.equal(td.site_id, sA); assert.ok(td.transcript); assert.equal(docs1.find((d) => d.version.id === vid).audio, true);
+    // Codex F3 (pilot.4): revocation during the transcript's storage read prevents delivery (final issuance check after the byte I/O).
+    {
+      const reassign = (site) => { store.ctx.storage.sql.exec("DELETE FROM site_assignments WHERE user_id = ?", id.craA2); store.ctx.storage.sql.exec("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 't', 1)", site, id.craA2); };
+      const store = env.MiraOrganization.getByName(orgA);
+      reassign(sA);
+      const turl = app(`orgs/${orgA}/versions/${tr.data.versionId}/transcript`);
+      assert.equal((await call("GET", turl, { as: U.craA2 })).status, 200, "a site 01 CRA reads it");
+      const get = MIRA_FILES.get;
+      MIRA_FILES.get = async (k) => { if (k.includes(tr.data.versionId)) { MIRA_FILES.get = get; reassign(sB); } return get(k); };
+      const raced = await call("GET", turl, { as: U.craA2 });
+      MIRA_FILES.get = get;
+      assert.equal(raced.status, 404, JSON.stringify(raced.data).slice(0, 200)); assert.equal(raced.data.segments, undefined, "no transcript text delivered");
+      reassign(sA);
+    }
     // Codex F4 (pilot.4): the duration limit is enforced from the file's own headers BEFORE booking or dispatch.
     {
       const { audioDurationSec, STT_UNVERIFIED_MAX_BYTES } = await import("../src/runtime/transcript.ts");

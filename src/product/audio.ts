@@ -179,6 +179,9 @@ export async function readTranscript(env: Env, org: Org, userId: string, version
   if (!bytes || await sha256Hex(bytes) !== t.sha256) return json({ error: "the transcript is unavailable or failed its integrity check" }, 410);
   const segments = parseTranscript(new TextDecoder().decode(bytes));
   if (!segments) return json({ error: "not a Mira transcript" }, 422);
+  // The final authorization and its audit after the storage read (access may have been revoked meanwhile); no await after it.
+  const issued = await org.issue(userId, versionId, "view", t.sha256);
+  if (!issued.ok) return refuse(issued as unknown as { status: number; error: string });
   const { key: _k, ...rest } = t;
   return json({ ...rest, segments });
 }
