@@ -31,6 +31,14 @@
    "name": "call-note-site01-1223.txt",
    "sha256": "7076edefc16845dfda54bca54394cd8e0cc0fc91bc0e9038126105a9254cd18d",
    "size": 565
+  },
+  "./email-site01-1211.txt": {
+   "ok": true,
+   "documentId": "d-e87ceee7-cc38-46a3-9297-792eb852fb99",
+   "versionId": "v-e4eecdb7-c7aa-473a-b00b-18f969cfcc62",
+   "name": "email-site01-1211.txt",
+   "sha256": "1052e7250d778e3a47d478dc6c219a851911ece016685547c8daab12dac7b93a",
+   "size": 331
   }
  },
  "ms": {
@@ -40,5 +48,9 @@
  "fu": {
   "conversationId": "c-e7187ca8-b8fb-4f4b-853c-c7f2af61c590",
   "lastKey": "cl-1796969730049"
+ },
+ "rt": {
+  "conversationId": "c-6f7c91e5-34b9-46b3-81cb-eadf6a2670e4",
+  "lastKey": "cl-1796970609856"
  }
 }

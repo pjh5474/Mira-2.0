@@ -1,0 +1,105 @@
+{
+ "records": [
+  {
+   "id": "rec-d52014a4-a574-4d47-a563-679e2feaca1c",
+   "kind": "contact_log",
+   "status": "approved",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": "site",
+   "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+   "site": "01 Hanbit University Hospital",
+   "blinded": false,
+   "sites": [
+    {
+     "id": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "label": "01 Hanbit University Hospital"
+    }
+   ],
+   "content": {
+    "method": "email",
+    "contactDate": "2026-12-11",
+    "subject": "KST-204 계획서 v1.1 IRB 승인 통지서 송부",
+    "direction": "incoming",
+    "categories": [
+     "irb",
+     "documents",
+     "payment"
+    ],
+    "sites": [
+     "Site 01 한빛대학교병원"
+    ],
+    "mentionedSites": [],
+    "participants": [
+     {
+      "name": "김수진",
+      "role": "CRC",
+      "organization": "한빛대학교병원"
+     },
+     {
+      "name": "박지원",
+      "role": "CRA"
+     }
+    ],
+    "items": [
+     {
+      "type": "reported",
+      "text": "계획서 v1.1 변경 심의 승인 통지서(2026-12-10자)를 첨부로 보냈다고 알림.",
+      "evidence": [
+       "ev-0001"
+      ],
+      "reportedBy": "김수진 CRC"
+     },
+     {
+      "type": "action",
+      "text": "연구비 1차 청구서 송부",
+      "evidence": [
+       "ev-0001"
+      ],
+      "assignment": "assigned",
+      "owner": "김수진 CRC",
+      "due": "다음 주",
+      "dueDate": null
+     }
+    ],
+    "limitations": "수신 시각 10:12. 이메일 본문만 확인했으며 첨부 원본과 실제 IRB 승인일, 청구서 송부 완료 여부는 확인하지 않음. 담당 CRA 지정은 명시되지 않음."
+   },
+   "edited": false,
+   "state": null,
+   "revision": 1,
+   "evidence": [
+    {
+     "reference": "ev-0001",
+     "documentName": "email-site01-1211.txt",
+     "versionId": "v-e4eecdb7-c7aa-473a-b00b-18f969cfcc62",
+     "location": "lines 1-3",
+     "available": true,
+     "record": null
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-e4eecdb7-c7aa-473a-b00b-18f969cfcc62",
+     "name": "email-site01-1211.txt",
+     "visibility": "site",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false
+    }
+   ],
+   "proposedBy": null,
+   "proposedAt": 1796970627068,
+   "decidedAt": 1796970645899,
+   "decisionNote": null,
+   "approvedBy": "CRA",
+   "links": {
+    "issue": null,
+    "related": [],
+    "items": [],
+    "openLinked": 0,
+    "sources": []
+   },
+   "ownerName": null,
+   "tracked": []
+  }
+ ],
+ "next": null
+}

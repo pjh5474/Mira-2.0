@@ -12,7 +12,7 @@
   - Contact Log `categories`, `direction`, `responsibleCra`, category filter; citation markers stripped from subjects and titles.
 - **Domain reference:** the company Project Status Report was read for structure only; findings in [Operational records](features/operational-records.md#domain-reference-a-company-project-status-report-examined-2026-12-11). Nothing from the workbook is committed.
 - **Live check** [tl-live-1](../runs/tl-live-1/RESULTS.md): 17 milestones from synthetic plans; one follow-up call gave a Contact Log, 2 milestone updates, 2 actions and 1 issue with correct item links and `dueDate`; partial approval refusals as designed. Deviation: the first schema-12 migration failed on Durable Object SQLite (compound SELECT limit); fixed and redeployed.
-- **company-test:** `096039bf` at the latest `develop` commit, schema **12** (one-way).
+- **company-test:** `08aecb9f` at the latest `develop` commit, schema **12** (one-way).
 - **Next:** Project Q&A as project knowledge; monitoring workflow deadlines from project procedures; notifications and My Actions.
 
 ## Resume here (2026-12-11, evening): Issues, Actions and Decisions built and live on company-test

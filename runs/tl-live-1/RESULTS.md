@@ -23,3 +23,9 @@ One turn proposed: Contact Log (5 items), SIV update (actual 2026-12-22, done, b
 Finding (fixed after the run): Mira put "[ev-0005]" in the Contact Log subject; subjects and titles are now stripped of citation markers and the instruction says so.
 
 Screenshots: `timeline-overview.png`, `timeline-compare.png`, `timeline-site01.png`, `contact-log-items.png`.
+
+## Run 3: a routine email (`email-site01-1211.txt`, deployment `08aecb9f`)
+
+"이 이메일로 연락 기록을 만들어 줘." gave a short Contact Log: method email, direction incoming, categories IRB, documents and payment, one reported item, one assigned action (owner as stated, due "다음 주" kept as words, no dueDate), no responsible CRA (not stated). Approved; `category=payment` finds it. The subject carried no citation marker.
+
+Also changed after run 2 (Product 80/80): approval keeps only the evidence the final content cites, so removing a site-cited fact allows a wider scope; a promise never closes a record and closures resting only on reported content are labelled "전달된 내용 근거(확인 전)"; History shows dates, deadlines and owners per revision. Earlier revised dates stay in History; the Timeline index holds the current ones.
