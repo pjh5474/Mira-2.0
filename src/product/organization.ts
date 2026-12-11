@@ -1404,6 +1404,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId), n = this.#one("SELECT * FROM qa_threads WHERE id = ?", by);
     if (!t || !n || t.project_id !== n.project_id || threadId === by || !this.#qaReadable(actor, t) || !this.#qaReadable(actor, n)) return NOT_FOUND;
     if (!projectAllows(this.#member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
+    if (t.status === "superseded") return fail(409, "already superseded: its supersession stays as recorded");
     this.#sql("UPDATE qa_threads SET status = 'superseded', superseded_by = ?, updated_at = ? WHERE id = ?", by, Date.now(), threadId);
     this.#audit(actor, "qa.supersede", String(t.project_id), threadId, { by });
     return { ok: true as const };
@@ -1603,6 +1604,8 @@ export class OrganizationStore extends DurableObject<Env> {
     // restricted or moved since); the rule values stay, as the approver's project decision, with the source marked withheld.
     if (rules?.source?.versionId && !this.#canRead(actor, rules.source.versionId))
       rules.source = { documentName: "", versionId: null, location: "", quote: "", withheld: true };
+    // A quotation stored without its source document (before the closure F2 check) is unverified content: never issued.
+    else if (rules?.source && !rules.source.versionId && rules.source.quote) rules.source = { ...rules.source, quote: "" };
     return { ok: true as const, rules, setBy: row ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", row.set_by)?.name ?? null : null, setAt: row?.set_at ?? null };
   }
   /** The organization's shared public-holiday calendars (country and year, with source and retrieval time). */
@@ -2470,7 +2473,10 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#audit(userId, "record.proposed", c.project_id, recordId, { kind, conversationId, runId: p.runId, evidence: [...new Set(evidence.map((e) => e.versionId))],
       borrowedFrom: [...new Set(borrowed.map((e) => e.record))], updates: p.updates ?? null });
     const asOf = this.#asOf(), dateIssues = futureActualDates(kind, content, asOf);
-    return { ok: true as const, recordId, dateIssues, asOf, sources: this.#recordSources(evidence), similar: p.updates ? [] : this.#similar(userId, c.project_id, kind, recordTitle(kind, content), recordId) };
+    const similar = p.updates ? [] : this.#similar(userId, c.project_id, kind, recordTitle(kind, content), recordId);
+    // Titles of similar records are given to Think: recorded against the conversation like any record read (closure F1 coverage).
+    if (similar.length) this.#audit(userId, "record.agent_read", c.project_id, conversationId, { records: similar.map((x) => x.id), similar: true });
+    return { ok: true as const, recordId, dateIssues, asOf, sources: this.#recordSources(evidence), similar };
   }
   /** The proposals and records of one conversation, for its owner (the conversation card). */
   async conversationRecords(userId: string, conversationId: string) {

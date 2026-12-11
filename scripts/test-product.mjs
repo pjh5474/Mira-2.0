@@ -104,7 +104,12 @@ const env = {
     startStudio: async (runId, req, opts) => { if (writer.withdrawn.has(runId)) return { status: "refused", error: "dispatch withdrawn" };
       writer.started.push({ runId, req, opts }); await writer.onStart?.(runId); return { status: "staging" }; } }) }
 };
-env.CaseLedger = instances(CaseLedger, kvStorage);
+// A Durable Object's input gates keep one ledger call's storage read-modify-write from interleaving with another's; the shim reproduces
+// that by running each ledger instance's calls one at a time (without it, concurrent reservations could lose an update here only).
+const serialized = (Cls) => class extends Cls { constructor(...a) { super(...a); let q = Promise.resolve(); return new Proxy(this, { get(t, k) {
+  const v = Reflect.get(t, k); if (typeof v !== "function" || k === "constructor") return v;
+  return (...args) => { const r = q.then(() => v.apply(t, args)); q = r.catch(() => {}); return r; }; } }); } };
+env.CaseLedger = instances(serialized(CaseLedger), kvStorage);
 env.MiraDirectory = instances(Directory, sqlStorage);
 env.MiraOrganization = instances(OrganizationStore, sqlStorage);
 
@@ -3406,6 +3411,7 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     // Codex F4 (pilot.4): a failure after dispatch has UNKNOWN cost (reservation counted, unreconciled), never a confirmed spend.
     const X = env.CaseLedger.getByName("experiment-pilot-2026-11");
     const failedRuns = (await X.view()).runs.filter((r) => r.outcome === "failed" && /^(organize|title):/.test(r.label ?? ""));
+    assert.ok(failedRuns.some((r) => r.label.startsWith("organize:")) && failedRuns.some((r) => r.label.startsWith("title:")), "both the decision and the title call are booked");
     assert.ok(failedRuns.length && failedRuns.every((r) => r.settled && r.spentUsd === r.reservedUsd && r.unreconciled && r.uncertain), JSON.stringify(failedRuns));
     // Company-test: later organization still runs while those entries are unknown (no reconciliation needed to continue).
     const nu = await post("notes", U.craA, { projectId: P1, scope: "project", body: "미정산 상태에서도 정리됨" });
@@ -3426,8 +3432,8 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       assert.ok(store.ctx.storage.alarms.some((t) => t > Date.now() + 9 * 60_000), "a recovery check is armed before dispatch");
       const claim = store.ctx.storage.sql.exec("SELECT * FROM enrich_claims WHERE id = ?", ni.data.note.id).toArray()[0];
       assert.equal(claim.state, "running"); const runIds = JSON.parse(claim.run_ids);
-      // (The Node shim's ledger storage has no Durable Object input gates, so of the two concurrent reservations one may be lost here.)
-      assert.ok((await X.view()).runs.some((r) => runIds.includes(r.runId)), "the claimed run ids are the ledger identities");
+      const ledgerRuns = (await X.view()).runs;
+      assert.ok(runIds.every((rid) => ledgerRuns.some((r) => r.runId === rid)), "both claimed run ids are the ledger identities");
       const usable = (await notes(U.craA, `?project=${P1}&q=${encodeURIComponent("재정리")}`)).find((x) => x.id === ni.data.note.id);
       assert.ok(usable, "the note is usable meanwhile");
       await store.alarm(); await store.alarm();
@@ -3605,6 +3611,14 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       const convN = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.pm, body: { title: "pm-note", versionIds: [] } })).data.conversationId;
       assert.ok((await store.agentNotes(id.pm, convN, {})).notes.some((x) => x.noteId === n1.data.note.id && x.scope === "site"), "Think read the site-01 note");
       const viaNote = () => store.createQa(id.pm, P1, { origin: "review", question: "약국 IP 확인 시간?", recipients: [id.craA2], ai: { body: "오후 4시 이후입니다.", evidence: [], conversationId: convN, runId: "think-n" } });
+      // The same through records: a site-01 record Think found with findRecords.
+      const siteRec = store.ctx.storage.sql.exec("SELECT id FROM records WHERE status = 'approved' AND scope = 'site' AND site_id = ? LIMIT 1", sA).toArray()[0];
+      assert.ok(siteRec, "a site-01 record exists");
+      const convRec = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.pm, body: { title: "pm-rec", versionIds: [] } })).data.conversationId;
+      const found = await store.agentRecords(id.pm, convRec, { query: JSON.parse(store.ctx.storage.sql.exec("SELECT content FROM records WHERE id = ?", siteRec.id).toArray()[0].content).title ?? undefined });
+      assert.ok(found.ok && found.records.some((r) => r.id === siteRec.id), "Think found the site-01 record");
+      const viaRec = await store.createQa(id.pm, P1, { origin: "review", question: "기록 기반?", recipients: [id.craA2], ai: { body: "기록 기반 답", evidence: [], conversationId: convRec, runId: "think-r" } });
+      assert.equal(viaRec.status, 409, "a site-02 reviewer cannot receive an answer based on a site-01 record");
       const noteRefused = await viaNote();
       assert.equal(noteRefused.status, 409, "a site-02 reviewer cannot receive an answer based on a site-01 note");
       store.ctx.storage.sql.exec("UPDATE projects SET restrict_by_site = 0 WHERE id = ?", P1);
@@ -3619,6 +3633,7 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
       assign2(sA);
     }
     assert.equal((await post(`qa/${q2.data.threadId}/supersede`, U.craA, { by: T })).status, 200);
+    assert.equal((await post(`qa/${q2.data.threadId}/supersede`, U.craA, { by: rv.threadId })).status, 409, "a supersession is not rewritten");
     // Closure F5: a superseded thread is never republished (wider scope, other applicability); its historical publication stays.
     {
       const before = store.ctx.storage.sql.exec("SELECT status, visibility, site_id, applicability, published_by, published_at, confirmed_post_id FROM qa_threads WHERE id = ?", q2.data.threadId).toArray()[0];
@@ -3675,6 +3690,10 @@ await test("Monitoring: visits from site visit milestones, report deadlines only
     store.ctx.storage.sql.exec("UPDATE monitoring_rules SET rules = ? WHERE project_id = ?", JSON.stringify(pinned(docs.notesA.versionId)), P1);
     const hidden = (await call("GET", rulesUrl, { as: U.craA2 })).data.rules;
     assert.equal(hidden.source.withheld, true); assert.equal(JSON.stringify(hidden).includes("synthetic-equipment"), false);
+    // Closure F2: a quotation stored earlier without its source document (the old form's shape) is never issued.
+    store.ctx.storage.sql.exec("UPDATE monitoring_rules SET rules = ? WHERE project_id = ?", JSON.stringify(pinned(null)), P1);
+    assert.equal(JSON.stringify((await call("GET", rulesUrl, { as: U.craA2 })).data.rules).includes("synthetic-equipment"), false, "unpinned stored quotation withheld");
+    store.ctx.storage.sql.exec("UPDATE monitoring_rules SET rules = ? WHERE project_id = ?", JSON.stringify(pinned(docs.notesA.versionId)), P1);
     assign(sA);
     assert.equal((await call("GET", rulesUrl, { as: U.craA })).data.rules.source.quote, "Reply route: synthetic-equipment@site01.test");
     assert.equal((await call("POST", rulesUrl, { as: U.craA, body: rules })).status, 200);
