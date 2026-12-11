@@ -1222,6 +1222,22 @@ await test("Routine Contact Logs: one cited item is enough; categories, directio
   assert.equal(irb[0].content.subject, "IRB approval letter received");
   assert.deepEqual([irb[0].content.direction, irb[0].content.categories, irb[0].content.responsibleCra], ["incoming", ["irb", "documents"], "CRA Park"]);
   assert.equal((await seen("category=payment")).length, 0);
+  // Evidence the approved content no longer cites does not narrow the record: removing the only site-01 fact allows project scope.
+  const ptext = "Study schedule: first IRB approval planned 2026-12-05.";
+  const preg = (await upload(U.craA, "schedule-p.txt", new TextEncoder().encode(ptext), { scope: "project" })).data;
+  const c2 = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "prune", versionIds: [preg.versionId, reg.versionId] } })).data.conversationId;
+  const pev = { reference: "ev-0001", versionId: preg.versionId, sha256: preg.sha256, documentName: "schedule-p.txt", location: "line 1", selection: { source: "source-01.txt", lines: "1" }, textSha256: sha(ptext), reader: "mira-text-lines-v1" };
+  const sev = { ...ev, reference: "ev-0002", selection: { source: "source-02.txt", lines: "1" } };
+  const ms = { title: "First IRB approval", category: "irb", level: "study", plannedDate: "2026-12-05", state: "planned", sites: [],
+    facts: [{ type: "reported", text: "First IRB approval planned 2026-12-05.", evidence: ["ev-0001"] }, { type: "interpretation", text: "Site 01 letter already received.", evidence: ["ev-0002"] }] };
+  const pm = await store.proposeRecord(id.craA, c2, { kind: "milestone", runId: "t", evidence: [pev, sev], content: ms });
+  assert.ok(pm.ok, JSON.stringify(pm));
+  assert.equal((await store.decideRecord(id.craA, pm.recordId, { action: "approve", scope: "project" })).status, 400, "the site citation keeps it at the site");
+  const view = (await call("GET", app(`orgs/${orgA}/conversations/${c2}/records`), { as: U.craA })).data.records[0].content;
+  const ok = await store.decideRecord(id.craA, pm.recordId, { action: "approve", scope: "project", content: { ...view, facts: view.facts.slice(0, 1) } });
+  assert.equal(ok.scope, "project", JSON.stringify(ok));
+  const [mv] = (await call("GET", app(`orgs/${orgA}/projects/${P1}/records?kind=milestone&q=first%20irb`), { as: U.pm })).data.records;
+  assert.deepEqual(mv.evidence.map((e) => e.versionId), [preg.versionId], "only the cited evidence is kept");
 });
 
 await test("revocation: removing a site assignment locks the conversation for good and hides derived drafts", async () => {

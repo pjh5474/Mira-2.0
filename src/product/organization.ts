@@ -1251,7 +1251,7 @@ export class OrganizationStore extends DurableObject<Env> {
       }
       if (!projectAllows(member.role, "record.approve")) return DENIED;
       if (c.status !== "open") return fail(409, "the conversation is locked");
-      const evidence = JSON.parse(String(r.evidence)) as StoredEvidence[];
+      let evidence = JSON.parse(String(r.evidence)) as StoredEvidence[];
       let content = JSON.parse(String(r.content)) as AnyContent;
       if (d.content !== undefined) {
         const parsed = parseRecord(kind, d.content);
@@ -1262,6 +1262,10 @@ export class OrganizationStore extends DurableObject<Env> {
         if (unverified) return fail(400, unverified);
         content = parsed.content;
       }
+      // Only the evidence the final content still cites counts (scope, blinding, private sources, links): a fact the CRA removed no longer narrows the record.
+      const cited = new Set(recordRefs(kind, content));
+      evidence = evidence.filter((e) => cited.has(e.reference));
+      const evidenceJson = JSON.stringify(evidence);
       // The CRA's link overrides: undefined keeps the proposal's, null (issue) or [] (tracks) removes, a value replaces.
       if (kind === "action" || kind === "decision") { if (d.issue !== undefined) content = { ...(content as OperationalContent), issue: d.issue } as AnyContent; }
       else if (d.issue) return fail(400, "only actions and decisions link to an issue");
@@ -1343,15 +1347,15 @@ export class OrganizationStore extends DurableObject<Env> {
       const revision = target ? Number(target.revision) + 1 : 1;
       if (target) {
         this.#sql(`UPDATE records SET method = ?, contact_date = ?, recorded_date = ?, state = ?, due_date = ?, owner_member = ?, search_text = ?, content = ?, evidence = ?, revision = ?, updated_at = ? WHERE id = ?`,
-          col.method, col.date, col.recordedDate, col.state, col.dueDate, col.owner, col.text, json, r.evidence as string, revision, now, recordKey);
-        this.#sql("UPDATE records SET status = 'applied', content = ?, decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ? WHERE id = ?", json, actor, now, note, now, recordId);
+          col.method, col.date, col.recordedDate, col.state, col.dueDate, col.owner, col.text, json, evidenceJson, revision, now, recordKey);
+        this.#sql("UPDATE records SET status = 'applied', content = ?, evidence = ?, decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ? WHERE id = ?", json, evidenceJson, actor, now, note, now, recordId);
       } else {
         this.#sql(`UPDATE records SET status = 'approved', scope = ?, site_id = ?, blinded = ?, method = ?, contact_date = ?, recorded_date = ?, state = ?, due_date = ?, owner_member = ?, search_text = ?, content = ?,
-          decided_by = ?, decided_at = ?, decision_note = ?, revision = 1, updated_at = ? WHERE id = ?`, scope.kind, scope.kind === "site" ? scope.siteId : null, blinded ? 1 : 0, col.method,
-          col.date, col.recordedDate, col.state, col.dueDate, col.owner, col.text, json, actor, now, note, now, recordId);
+          evidence = ?, decided_by = ?, decided_at = ?, decision_note = ?, revision = 1, updated_at = ? WHERE id = ?`, scope.kind, scope.kind === "site" ? scope.siteId : null, blinded ? 1 : 0, col.method,
+          col.date, col.recordedDate, col.state, col.dueDate, col.owner, col.text, json, evidenceJson, actor, now, note, now, recordId);
       }
       this.#sql("INSERT INTO record_revisions (record_id, revision, content, evidence, decided_by, decided_at, change_note, proposal_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        recordKey, revision, json, r.evidence as string, actor, now, (r.change_note as string | null) ?? null, recordId);
+        recordKey, revision, json, evidenceJson, actor, now, (r.change_note as string | null) ?? null, recordId);
       this.#sql("DELETE FROM record_sites WHERE record_id = ?", recordKey);
       for (const s of siteIds) this.#sql("INSERT OR IGNORE INTO record_sites (record_id, site_id) VALUES (?, ?)", recordKey, s);
       this.#indexRecord(recordKey, kind, content, evidence);

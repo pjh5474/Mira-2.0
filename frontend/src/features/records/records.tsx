@@ -188,10 +188,10 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
         </fieldset>
         {update ? <p>열람 범위: 기존 기록과 같음 ({record.target?.site ?? "프로젝트 전체"})</p> : <label className="flex flex-wrap items-center gap-2">열람 범위
           <select className="rounded-md border bg-background px-1 py-0.5" value={site} onChange={(e) => setSite(e.target.value)}>
-            {suggested?.scope !== "site" ? <option value="">프로젝트 전체</option> : null}
-            {(ov.data?.sites ?? []).filter((s) => suggested?.scope !== "site" || s.id === suggested.siteId).map((s) => <option key={s.id} value={s.id}>{s.site_number} {s.institution_name}</option>)}
+            {suggested?.scope !== "site" || editing ? <option value="">프로젝트 전체</option> : null}
+            {(ov.data?.sites ?? []).filter((s) => suggested?.scope !== "site" || editing || s.id === suggested.siteId).map((s) => <option key={s.id} value={s.id}>{s.site_number} {s.institution_name}</option>)}
           </select>
-          {suggested?.scope === "site" ? <span className="text-muted-foreground">근거가 기관 자료라 이 기관으로 제한됩니다.</span> : null}
+          {suggested?.scope === "site" ? <span className="text-muted-foreground">{editing ? "기관 자료를 인용한 항목을 삭제했다면 넓은 범위를 고를 수 있습니다(승인할 때 서버가 남은 근거로 확인)." : "근거가 기관 자료라 이 기관으로 제한됩니다."}</span> : null}
         </label>}
         {op ? <LinkChoices record={op} projectId={projectId} issue={issue} setIssue={setIssue} tracks={tracks} setTracks={setTracks} owner={owner} setOwner={setOwner} /> : null}
         {personal.length ? (

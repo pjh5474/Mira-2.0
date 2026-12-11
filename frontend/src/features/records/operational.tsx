@@ -65,7 +65,9 @@ export function OpBody({ record, content = record.content }: { record: OpRecord;
       {c.description ? <p className="whitespace-pre-wrap">{c.description}</p> : null}
       <dl className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[7rem_1fr]">
         <dt className="text-muted-foreground">상태</dt><dd><StatusBadge value={{ label: STATE_LABEL[c.state] ?? c.state, tone: stateTone(c.state) }} />
-          {c.stateEvidence.length ? <span className="ml-1 text-muted-foreground">근거<Evidence record={record} refs={c.stateEvidence} /></span> : null}</dd>
+          {c.stateEvidence.length ? <span className="ml-1 text-muted-foreground">근거<Evidence record={record} refs={c.stateEvidence} /></span> : null}
+          {CLOSED.has(c.state) && c.stateEvidence.length && !c.stateEvidence.some((r) => c.facts.some((f) => f.type === "verified" && f.evidence.includes(r)))
+            ? <span className="ml-1 text-xs text-status-warning">전달된 내용 근거(확인 전)</span> : null}</dd>
         {fields(record.kind, c).map(([k, val]) => <Fragment key={k} k={k} v={val} />)}
         {record.kind !== "decision" ? <><dt className="text-muted-foreground">담당</dt><dd><Owner record={record} content={c} /></dd></> : null}
         {record.tracked?.length ? <><dt className="text-muted-foreground">후속 대상</dt><dd className="space-y-0.5">{record.tracked.map((t) => (
@@ -216,6 +218,15 @@ export function SimilarNotice({ record }: { record: OpRecord }) {
   );
 }
 
+/** The fields whose history matters per kind (schedule revisions, deadline changes, reassignment), shown on each revision. */
+function revisionFacts(kind: string, c: OpContent) {
+  const parts = kind === "milestone" ? [`계획 ${c.plannedDate ?? "—"}`, c.revisedPlannedDate ? `변경 ${c.revisedPlannedDate}` : "", c.actualDate ? `실제 ${c.actualDate}` : ""]
+    : kind === "action" ? [`기한 ${c.due ?? "미기재"}${c.dueDate && c.dueDate !== c.due ? ` (${c.dueDate})` : ""}`, c.completedDate ? `완료 ${c.completedDate}` : ""]
+    : kind === "issue" ? [c.resolvedDate ? `해결 ${c.resolvedDate}` : ""] : [];
+  if (kind !== "decision") parts.push(`담당 ${c.owner ?? "미기재"}${c.ownerMember ? " · 구성원 연결" : c.ownerExternal ? " · 외부" : ""}`);
+  const t = parts.filter(Boolean).join(" · ");
+  return t ? ` · ${t}` : "";
+}
 export function History({ record }: { record: OpRecord }) {
   const [open, setOpen] = useState(false);
   const q = useRecordHistory(record.id, open);
@@ -225,7 +236,7 @@ export function History({ record }: { record: OpRecord }) {
       <summary className="cursor-pointer text-muted-foreground">개정 이력 {record.revision}건</summary>
       {q.isError ? <ErrorMessage error={q.error} /> : !q.data ? <Loading /> : (
         <ol className="mt-1 space-y-0.5">
-          {q.data.map((r) => <li key={r.revision}>개정 {r.revision} · {dateTime(r.decidedAt)} · {r.decidedBy ?? "CRA"} 승인 · 상태 {STATE_LABEL[(r.content as OpContent).state] ?? (r.content as OpContent).state}{r.change ? ` · ${r.change}` : ""}</li>)}
+          {q.data.map((r) => { const c = r.content as OpContent; return <li key={r.revision}>개정 {r.revision} · {dateTime(r.decidedAt)} · {r.decidedBy ?? "CRA"} 승인 · 상태 {STATE_LABEL[c.state] ?? c.state}{revisionFacts(record.kind, c)}{r.change ? ` · ${r.change}` : ""}</li>; })}
         </ol>
       )}
     </details>
