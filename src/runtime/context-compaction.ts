@@ -6,8 +6,9 @@
 
 import { estimateInputTokens } from "./think-accounting";
 
-/** Tools whose results are document text that can be read again. */
-export const COMPACTABLE_TOOLS = new Set(["readDocument", "extractDocument", "read", "grep", "findDocuments", "knowledgeSearch", "openDocument"]);
+/** Tools whose results are document TEXT that can be read again with the same call. Discovery and opening results (findDocuments,
+ *  knowledgeSearch, openDocument) are never compacted: they carry candidate IDs, versions and applicability that choose the source. */
+export const COMPACTABLE_TOOLS = new Set(["readDocument", "extractDocument", "read", "grep"]);
 const IDENTITY = ["evidenceReference", "reference", "name", "documentName", "versionId", "sha256", "location", "page", "pages", "source", "path"];
 const KEEP_LATEST = 4;
 export const COMPACTED_NOTE = "Earlier reading removed from this step's context to stay within the input limit. The reading and its citation stay recorded and valid; call the same tool again with the same arguments to read the text.";

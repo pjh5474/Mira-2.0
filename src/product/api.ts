@@ -593,7 +593,7 @@ async function proposeFromNote(env: Env, org: DurableObjectStub<import("./organi
 const RULES_REQUEST = "이 프로젝트의 모니터링 계획서(MP)와 PMP 등 적용 문서에서 방문 보고서(MVR) 초안 제출, 최종 보고서, 후속 서신(FUL) 송부 기한을 찾아 줘. 각 기한의 일수, 영업일인지 역일인지, 휴일 처리와 기산점을 원문 인용과 함께 정리하고, 문서에 없는 것은 없다고 말해 줘. 다른 회사의 일반 기준을 가정하지 마.";
 const VISIT_REQUESTS: Record<string, (v: { label: string; deadlines: string; actual: string | null }) => string> = {
   prepare: (v) => `${v.label} 준비를 도와줘. 1) 적용되는 모니터링 계획서(MP)·계획서(Protocol)·SOP에서 이번 방문에 확인할 항목을 찾아 근거와 함께 정리하고, 2) 이 기관의 미해결 이슈·조치와 최근 연락 기록(findRecords), 게시된 Q&A(findProjectQa), 기관 노트(findNotes)를 확인해 방문 때 확인하거나 해결할 것과 다가오는 기한을 정리하고, 3) 이전 방문 보고서·후속 서신이 있으면 그 미결 사항을 이어서 확인해 줘. 결과는 방문 체크리스트로 정리하고, 회사 체크리스트 양식이 있으면 문서 초안 작성을 제안해 줘.`,
-  post_visit: (v) => `${v.label}을(를) 마쳤어(실제 방문일 ${v.actual ?? "미기록"}). 연결된 방문 메모·녹음 전사본·자료를 근거로 연락 기록, 이슈·조치·결정의 신규·업데이트, 마일스톤 실제 방문일 업데이트를 제안해 줘. 계획만 있고 실행 근거가 없는 것은 완료로 제안하지 마. 자료가 없으면 무엇이 필요한지 알려 줘.`,
+  post_visit: (v) => `${v.actual ? `${v.label}을(를) 마쳤어(실제 방문일 ${v.actual}).` : `${v.label}의 방문 후 기록을 정리해 줘. 실제 방문일은 아직 기록되지 않았으니 방문이 이루어졌다고 가정하지 말고, 자료로 확인되면 실제 방문일 업데이트를 제안해 줘.`} 연결된 방문 메모·녹음 전사본·자료를 근거로 연락 기록, 이슈·조치·결정의 신규·업데이트, 마일스톤 실제 방문일 업데이트를 제안해 줘. 계획만 있고 실행 근거가 없는 것은 완료로 제안하지 마. 자료가 없으면 무엇이 필요한지 알려 줘.`,
   report: (v) => `${v.label} 방문 보고서(MVR) 초안을 작성해 줘. 회사 MVR 양식과 모니터링 계획서를 찾아 쓰고, 이 방문의 연락 기록·이슈·조치·결정(findRecords), 방문 체크리스트, 이전 보고서를 근거로 해. ${v.deadlines} 초안은 문서 작성 제안으로 진행해 줘.`,
   followup: (v) => `${v.label} 후속 서신(Follow-up Letter) 초안을 작성해 줘. 회사 양식을 쓰고, 방문에서 나온 미해결 이슈와 조치(담당자·기한 포함, findRecords)와 방문 보고서를 근거로 해. ${v.deadlines} 초안은 문서 작성 제안으로 진행해 줘.`
 };
@@ -605,7 +605,9 @@ async function startVisitConversation(env: Env, org: DurableObjectStub<import(".
   const date = v.actualDate ? `실제 ${v.actualDate}` : v.revisedPlannedDate ? `변경 예정 ${v.revisedPlannedDate} (원계획 ${v.plannedDate})` : `예정 ${v.plannedDate ?? "미정"}`;
   const label = `기관 ${v.sites.join(", ")}의 ${v.visitType ?? ""} 방문 "${v.title}" (${date})`;
   const step: Record<string, string> = { report_draft: "보고서 초안", report_final: "최종 보고서", followup_letter: "후속 서신" };
-  const deadlines = v.deadlines.length ? `프로젝트 규칙에 따른 기한: ${v.deadlines.map((d) => `${step[d.step]} ${d.due}`).join(", ")}.` : v.rules ? "" : "프로젝트 보고 기한 규칙이 아직 없으니 기한은 문서에서 확인해 줘.";
+  // A deadline whose span is not covered by a loaded holiday calendar is provisional and said so; without an actual visit date none is computed.
+  const deadlines = v.deadlines.length ? `프로젝트 규칙에 따른 기한: ${v.deadlines.map((d) => `${step[d.step]} ${d.due}${d.coverage === "incomplete" ? `(잠정: ${d.basis.missingYears.join(", ")}년 공휴일 달력 미확인, 확정 기한으로 쓰지 마)` : ""}`).join(", ")}.`
+    : !v.rules ? "프로젝트 보고 기한 규칙이 아직 없으니 기한은 문서에서 확인해 줘." : !v.actualDate ? "실제 방문일이 기록되지 않아 보고 기한은 아직 정해지지 않았어." : "";
   // Post-visit: the site's recordings transcribed since the visit (or its plan) are attached as sources.
   let sources: string[] = [];
   if (purpose === "post_visit") {

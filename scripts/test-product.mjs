@@ -3454,6 +3454,12 @@ await test("Context compaction: near the input limit only older document reading
   assert.equal(stub.note, COMPACTED_NOTE); assert.equal(messages[1].content[0].toolCallId, "r1", "the original tool call stays linked");
   for (const n of [4, 5, 6, 7]) assert.equal(messages[n].content[0].output.value.text, big, "the latest four results stay whole");
   assert.equal(compactToolResults(msgs.slice(0, 2), 120000).compacted, 0, "below the threshold nothing changes");
+  // Codex P2 (pilot.4): discovery and opening results keep candidate IDs, versions and applicability; only re-readable text is stubbed.
+  const disc = (name, n) => ({ role: "tool", content: [{ type: "tool-result", toolCallId: `${name}${n}`, toolName: name, output: { type: "json", value: { documents: [{ versionId: `v-${n}`, applicability: "Site 01 only, Protocol v3.0", note: big }] } } }] });
+  const mixed = [{ role: "user", content: [{ type: "text", text: "q" }] }, disc("findDocuments", 1), disc("knowledgeSearch", 2), disc("openDocument", 3), read(7), read(8), read(9), read(10), read(11), read(12)];
+  const m2 = compactToolResults(mixed, 60000);
+  assert.ok(m2.compacted >= 1, "a reading was compacted");
+  for (const i of [1, 2, 3]) assert.deepEqual(m2.messages[i], mixed[i], `${mixed[i].content[0].toolName} results are never compacted`);
 });
 
 await test("Working-day calendars: shared country-year holidays with source, project and site days, working exceptions, incomplete coverage flagged, basis kept with recorded steps and rule history", async () => {
@@ -3486,6 +3492,24 @@ await test("Working-day calendars: shared country-year holidays with source, pro
   assert.ok(ev.recordedAgainst?.due, "the deadline in force is kept with the step");
   assert.ok(ws.visit.deadlines.every((d) => d.basis.country === "KR"));
   assert.ok(store.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM monitoring_rules_history WHERE project_id = ?", P1).toArray()[0].n >= 2, "every rules version is kept");
+  // Codex P2 (pilot.4): malformed feeds are refused whole (null entry, impossible date); impossible dates are refused in rules.
+  assert.ok("error" in parseHolidayFeed("KR", 2026, [{ date: "2026-12-25" }, null], "s", 1), "a null entry rejects the feed (no throw)");
+  assert.ok("error" in parseHolidayFeed("KR", 2026, [{ date: "2026-02-30" }], "s", 1), "an impossible date rejects the feed");
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: { ...rules, holidays: ["2026-02-30"] } })).status, 400);
+  // A deadline reaching an unloaded year is provisional in Think's prompt, never stated as the project deadline.
+  assert.equal((await call("POST", app(`orgs/${orgA}/projects/${P1}/monitoring/rules`), { as: U.craA, body: { ...rules, reportDraftDays: 25 } })).status, 200);
+  const asks = think.asks.length;
+  assert.equal((await call("POST", app(`orgs/${orgA}/visits/${M}/start`), { as: U.craA, body: { purpose: "report" } })).status, 201);
+  assert.match(think.asks.slice(asks).at(-1).text, /보고서 초안 2027-\d\d-\d\d\(잠정: 2027년 공휴일 달력 미확인/);
+  // A visit with no actual date: the post-visit request never says it was completed.
+  const conv3 = (await call("POST", app(`orgs/${orgA}/projects/${P1}/conversations`), { as: U.craA, body: { title: "mv3", versionIds: [docs.notesA.versionId] } })).data.conversationId;
+  const ev3 = { reference: "ev-0001", versionId: docs.notesA.versionId, sha256: docs.notesA.sha256, documentName: "visit-notes-01.md", location: "line 1", selection: { source: "source-01.txt", lines: "1" }, textSha256: "x", reader: "r" };
+  const mv3 = await store.proposeRecord(id.craA, conv3, { kind: "milestone", runId: "mon3", evidence: [ev3], content: { title: "MV3 site 01", category: "site_visit", level: "site", visitType: "MV",
+    plannedDate: "2026-12-09", state: "planned", sites: ["site 01"], facts: [{ type: "reported", text: "Planned visit, site 01.", evidence: ["ev-0001"] }], stateEvidence: ["ev-0001"] } });
+  assert.ok(mv3.ok, JSON.stringify(mv3)); assert.equal((await store.decideRecord(id.craA, mv3.recordId, { action: "approve" })).ok, true);
+  assert.equal((await call("POST", app(`orgs/${orgA}/visits/${mv3.recordId}/start`), { as: U.craA, body: { purpose: "post_visit" } })).status, 201);
+  const pv = think.asks.at(-1).text;
+  assert.doesNotMatch(pv, /마쳤어/); assert.match(pv, /실제 방문일은 아직 기록되지 않았으니/);
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

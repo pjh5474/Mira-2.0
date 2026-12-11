@@ -93,7 +93,9 @@ export function visitDeadlines(actualDate: string | null, rules: MonitoringRules
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const dates = (v: unknown, max = 400) => Array.isArray(v) && v.length <= max && v.every((h) => typeof h === "string" && DATE.test(h));
+/** A real calendar date in YYYY-MM-DD form (2026-02-30 and 2026-13-01 are refused). */
+export const isDate = (h: unknown): h is string => typeof h === "string" && DATE.test(h) && !Number.isNaN(day(h).getTime()) && iso(day(h)) === h;
+const dates = (v: unknown, max = 400) => Array.isArray(v) && v.length <= max && v.every(isDate);
 export function rulesProblem(r: unknown): string | null {
   const x = r as Partial<MonitoringRules> | null;
   if (!x || (x.basis !== "working" && x.basis !== "calendar")) return "basis must be working or calendar";
@@ -113,7 +115,10 @@ export function rulesProblem(r: unknown): string | null {
 /** A public-holiday response ({ date } items) for one country and year as a calendar, or a problem. */
 export function parseHolidayFeed(country: string, year: number, feed: unknown, source: string, retrievedAt: number): CalendarYear | { error: string } {
   if (!Array.isArray(feed) || !feed.length) return { error: "the holiday source returned no dates" };
-  const list = feed.map((x) => (x as { date?: unknown }).date).filter((d): d is string => typeof d === "string" && DATE.test(d) && d.startsWith(`${year}-`));
+  // A malformed entry (null, no date, an impossible date) rejects the whole response: the stored calendar is kept rather than replaced.
+  const raw = feed.map((x) => (x && typeof x === "object" ? (x as { date?: unknown }).date : undefined));
+  if (raw.some((d) => !isDate(d))) return { error: "the holiday source returned a malformed entry" };
+  const list = (raw as string[]).filter((d) => d.startsWith(`${year}-`));
   if (!list.length) return { error: "no dates for that year" };
   return { country, year, dates: [...new Set(list)].sort(), source, retrievedAt };
 }
