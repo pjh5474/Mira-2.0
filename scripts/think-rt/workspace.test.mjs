@@ -1464,22 +1464,29 @@ test("zero-dispatch releases return execution slots while active, dispatched and
   }
   assert.equal((await h.calls()).length, 0);
   // Slots are counted per conversation (the shared experiment ledger bounds spend only, kr-sol-1 2026-12-10): the two zero-dispatch releases
-  // returned their slots, a dispatched run and an unknown-usage run occupy them, and another conversation is not refused by this one's count.
+  // returned their slots, two dispatched runs occupy them (request_limit here), and another conversation is not refused by this one's count.
+  // Separately, unknown usage is a spend safeguard of the shared envelope: it occupies its slot and blocks every paid start (unreconciled_usage)
+  // until reconciled. (Pilot.4 review: the 12-10 rewrite placed the unknown run before the count check, so the safeguard answered first.)
   const other = `/cases/${(await create("Second synthetic case")).id}`;
+  const third = `/cases/${(await create("Third synthetic case")).id}`;
   await h.script([{ kind: "text", text: "Verified zero spend after dispatch.", usage: { p: 0, c: 0 }, delayMs: 1200 },
-    { kind: "text", text: "Unknown spend after dispatch.", terminal: "none", delayMs: 1200 },
-    { kind: "text", text: "Another conversation is admitted.", usage: { p: 0, c: 0 } }]);
+    { kind: "text", text: "Second verified zero spend.", usage: { p: 0, c: 0 } },
+    { kind: "text", text: "Another conversation is admitted.", usage: { p: 0, c: 0 } },
+    { kind: "text", text: "Unknown spend after dispatch.", terminal: "none", delayMs: 1200 }]);
   const one = await submit(path, "Dispatch the first execution slot.");
   await h.until(async () => (await h.calls()).length === 1);
   assert.equal((await finish(path, one)).occupiesSlot, true);
   const two = await submit(path, "Dispatch the second execution slot.", "second");
-  const unknown = await finish(path, two);
-  assert.equal(unknown.state, "uncertain_usage");
-  assert.equal(unknown.occupiesSlot, true);
+  assert.equal((await finish(path, two)).occupiesSlot, true);
   assert.match((await submit(path, "A third execution after settlement", "finished", 403)).reason, /request_limit/);
   const elsewhere = await submit(other, "A first request in another conversation.", "elsewhere");
   assert.equal((await finish(other, elsewhere)).state, "answered");
-  assert.equal((await h.calls()).length, 3);
+  const lost = await submit(other, "A request whose usage is never reported.", "lost");
+  const unknown = await finish(other, lost);
+  assert.equal(unknown.state, "uncertain_usage");
+  assert.equal(unknown.occupiesSlot, true);
+  assert.match((await submit(third, "Any paid start while spend is unknown.", "blocked", 403)).reason, /unreconciled_usage/);
+  assert.equal((await h.calls()).length, 4);
 });
 
 test("Studio resolves an interrupted POST across reload, reusing the original key and dispatching once", async (t) => {
