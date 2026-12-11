@@ -460,3 +460,15 @@ The milestone is accepted for progression. Working-memory writes were exercised,
 - **Mixed candidate.** The smoke, A1 and the first half of B1 ran on `8db32d4`; the rest ran on `1bba1e5`, a change to request admission only. Two refused questions were re-asked in fresh conversations. [Assessment](experiments/kr-sol-1-execution.md#assessment-and-closure-2026-12-10)
 - **Unresolved test failure.** One unidentified failure in `scripts/think-rt/workspace.test.mjs` after the admission change. Not investigated; Timeline deadline errors appeared in its output.
 - **Citation capture.** Text files read with `read` produce inline references, not resolvable `[ev-]` citations (Q05, and the register in Q11).
+
+## Project Intelligence and collaboration on company-test (2026-12-11)
+
+See the [release readiness summary](release-readiness-pilot4.md) for verification status.
+- Multi-user Q&A and review flows (recipients, reviewers, confirmers) are verified only in Product tests; the company-test project has one member.
+- My Actions is not browser-checked.
+- Automatic organization is imperfect by design (categories sometimes empty; a summary once added a word the note did not say); metadata is editable.
+- Holiday calendars come from a third-party public source (date.nager.at; country and year only) and are loaded on demand; a year not loaded shows "달력 미확인".
+- Speaker separation is unreliable on synthetic voices; speakers are corrected per segment.
+- Formal review of a draft cannot be approved by its requester; review-stage dates were not exercised live.
+- Production is not deployed with any of this; it would migrate schema 12 → 16 in one start (one-way) and still runs pre-fix container lifecycle code (inactive).
+
