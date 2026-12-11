@@ -1340,6 +1340,14 @@ try {
     await shot("OPS02-visit-after");
     await as("cra@preview.test");
     await go(`${BASE}/app/p/${P}/notes`, 1500);
+    await go(`${BASE}/app/p/${P}/issues`, 1500);
+    await js_(`[...document.querySelectorAll("button[aria-expanded]")].find((b) => b.textContent.includes("Visit 5 draw out of window"))?.click()`);
+    check("documents: an approved deviation issue offers its deviation report and starts it from the record",
+      await until(`[...document.querySelectorAll("button")].some((b) => b.textContent.includes("일탈 보고서 초안") && b.className.includes("bg-primary"))`)
+      && (await clickText("button", "일탈 보고서 초안")) && await (async () => { for (let t = 0; t < 40; t++) { if (requests.some((r) => r.method === "POST" && /\/records\/rec-[^/]+\/document$/.test(r.url) && (r.body ?? "").includes("deviation_report"))) return true; await sleep(100); } return false; })());
+    // (The preview runs without Think, so the conversation itself cannot start here; the start request is what the page owns.)
+    await shot("DOC01-deviation-conversation");
+    await go(`${BASE}/app/p/${P}/notes`, 1500);
     check("operations: notes without auto-organization offer no retry that cannot succeed", await until(`document.body.innerText.includes("한빛병원 약국은")`) && !(await js_(has("자동 정리 다시 시도"))));
     await collect();
   }

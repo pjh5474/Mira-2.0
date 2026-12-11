@@ -2,7 +2,11 @@
 // "이슈·조치" page (server-side filters and paging, like Communications). The facts stay typed (reported, verified, interpretation,
 // unresolved), an action says whether a source assigned it or Mira proposed it, and closing states show the evidence that closed them.
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useMutation } from "@tanstack/react-query";
+import { FilePen } from "lucide-react";
+import { api, orgPath } from "@/lib/api";
+import { useOrg } from "@/app/org";
 import { ExportButton } from "@/components/workbook-download";
 import { ChevronRight, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -245,6 +249,26 @@ export function History({ record }: { record: OpRecord }) {
 }
 
 /** 이슈·조치: the project's issues, actions and decisions, project-wide or per site; filters and paging run on the server. */
+/**
+ * Documents started from the record itself (contextual document generation): an issue opens a Protocol Deviation Report conversation with
+ * its facts, sources and site carried over. Mira drafts through document production; nothing is submitted to the IRB.
+ */
+function RecordDocuments({ record, projectId }: { record: OpRecord; projectId: string }) {
+  const { orgId } = useOrg();
+  const navigate = useNavigate();
+  const m = useMutation({ mutationFn: (purpose: string) => api<{ conversationId: string }>(orgPath(orgId, `records/${encodeURIComponent(record.id)}/document`), { method: "POST", json: { purpose } }),
+    onSuccess: (r) => navigate(`/p/${projectId}/conversations/${r.conversationId}`) });
+  if (record.kind !== "issue") return null;
+  const deviation = record.content.category === "deviation" || record.content.reviewFlag === "deviation";
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <Button size="sm" variant={deviation ? "default" : "outline"} disabled={m.isPending} onClick={() => m.mutate("deviation_report")}><FilePen />일탈 보고서 초안</Button>
+      <span className="text-muted-foreground">이 이슈의 내용·근거·기관으로 Mira와 대화를 시작합니다. 기관 양식과 IRB 보고 요건을 찾아 초안을 만들며, IRB에 제출하지는 않습니다.</span>
+      {m.isError ? <ErrorMessage error={m.error} /> : null}
+    </div>
+  );
+}
+
 export function IssuesPage() {
   const { projectId = "" } = useParams();
   const ov = useProjectOverview(projectId);
@@ -276,6 +300,7 @@ export function IssuesPage() {
                     <Button size="xs" variant="ghost" className="ml-auto" onClick={() => setParams({})}>닫기</Button>
                   </div>
                   <OpBody record={pinned.data as OpRecord} />
+                  <RecordDocuments record={pinned.data as OpRecord} projectId={projectId} />
                   <History record={pinned.data as OpRecord} />
                 </>
               )}
@@ -330,6 +355,7 @@ export function IssuesPage() {
                     {openId === r.id ? (
                       <div className="space-y-2 border-t bg-muted/20 px-4 py-3">
                         <OpBody record={r} />
+                        {r.status === "approved" ? <RecordDocuments record={r} projectId={projectId} /> : null}
                         <History record={r} />
                         <p className="text-xs text-muted-foreground">{r.status === "approved" ? `${r.approvedBy} 승인 · ${dateTime(r.decidedAt)} · 열람 범위 ${r.site ?? "프로젝트 전체"}` : `제안 ${dateTime(r.proposedAt)}`}{r.blinded ? " · 눈가림" : ""}</p>
                       </div>

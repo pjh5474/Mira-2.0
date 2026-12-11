@@ -493,6 +493,11 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return r.ok ? json(r) : json(r, r.status);
     }
     if (b === "evidence" && p.length === 6 && m === "GET") return recordExcerpt(env, org, userId, a!, decodeURIComponent(c2 ?? ""));
+    // Contextual document generation: a document conversation started from the record itself (its facts, sources and site carried over).
+    if (b === "document" && p.length === 5 && m === "POST") {
+      const x = await body<{ purpose?: unknown; request?: unknown }>();
+      return startRecordDocument(env, org, orgId, userId, a!, String(x?.purpose ?? ""), typeof x?.request === "string" ? x.request : undefined);
+    }
     if (b === "history" && p.length === 5 && m === "GET") return out(await org.recordHistory(userId, a!));
     if (b === undefined && p.length === 4 && m === "GET") return out(await org.getRecord(userId, a!));
     if (b === "owner" && p.length === 5 && m === "POST") {
@@ -642,6 +647,48 @@ async function startVisitConversation(env: Env, org: DurableObjectStub<import(".
   if (!started.ok) return json({ error: started.error }, 409);
   await org.linkVisitConversation(userId, milestoneId, started.conversationId, purpose);
   return json({ conversationId: started.conversationId, sources: sources.length }, 201);
+}
+
+/**
+ * Contextual document generation (roadmap 2026-12-11): a document started from an operational record, here the Protocol Deviation Report
+ * from an issue. The record's registry facts go into the first request (no re-reading needed for them) and the sources the user can still
+ * open are connected. Mira looks for the site's own deviation form and the institution's IRB reporting requirements in the project's
+ * documents and Company Knowledge, then proposes the draft through document production; the CRA reviews it in the Document Workspace.
+ * Nothing is ever submitted to the IRB by Mira.
+ */
+const RECORD_DOCUMENTS: Record<string, { kinds: string[]; title: string; request: (facts: string, site: string) => string }> = {
+  deviation_report: { kinds: ["issue"], title: "일탈 보고서",
+    request: (facts, site) => `아래 이슈로 ${site}에 제출할 프로토콜 일탈 보고서(Protocol Deviation Report) 초안을 준비해 줘.
+1) 이 기관의 일탈 보고 양식과 IRB 보고 요건(보고 대상·기한·방법)을 프로젝트 문서와 회사 지식에서 찾아 근거와 함께 알려 줘. 기관 양식이 없으면 회사 양식을, 그것도 없으면 그렇다고 말하고 표준 항목으로 진행해 줘.
+2) 계획서(Protocol)의 해당 조항과 방문 창(window) 등 일탈 판단 근거를 찾아 인용하고, 관련 연락 기록·조치(findRecords)로 경위·발견 경로·시정 및 예방 조치를 정리해 줘.
+3) 기록과 자료로 확인되지 않은 칸(예: 중대성 판단, PI 서명, 보고일)은 추정하지 말고 '확인 필요'로 남겨 줘. 중대성 판단은 PI·의뢰자 몫이야.
+4) 준비가 되면 문서 작성 제안으로 진행해 줘. 초안은 검토용이며 IRB에 제출하지 않아.
+
+이슈 기록(승인됨):
+${facts}`
+  }
+};
+async function startRecordDocument(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, recordId: string, purpose: string, request?: string) {
+  const spec = RECORD_DOCUMENTS[purpose];
+  if (!spec) return json({ error: `purpose must be one of ${Object.keys(RECORD_DOCUMENTS).join(", ")}` }, 400);
+  const r = await org.getRecord(userId, recordId);
+  if (!r.ok || !("record" in r)) return out(r as never);
+  const rec = r.record as { kind: string; projectId: string; sites: { label: string | null }[]; content: Record<string, unknown>; state: string | null;
+    evidence: { versionId: string; available: boolean }[]; links?: { related?: { kind: string; title: string; state: string | null }[] } };
+  if (!spec.kinds.includes(rec.kind)) return json({ error: `${purpose} starts from ${spec.kinds.join(" or ")} records` }, 400);
+  const c = rec.content, str = (k: string) => (typeof c[k] === "string" && c[k] ? String(c[k]) : null);
+  const site = rec.sites.map((x) => x.label).filter(Boolean).join(", ") || "해당 기관";
+  const facts = [
+    `- 제목: ${str("title") ?? ""}`, `- 분류: ${str("category") ?? "미기재"}, 상태: ${rec.state ?? str("state") ?? ""}`, `- 기관: ${site}`,
+    `- 대상자: ${((c.subjects as string[] | undefined) ?? []).join(", ") || "미기재"}`, `- 발생일: ${str("occurredDate") ?? "미기재"}, 인지일: ${str("identifiedDate") ?? "미기재"}`,
+    `- 설명: ${str("description") ?? ""}`,
+    ...((c.facts as { type: string; text: string; reportedBy?: string | null }[] | undefined) ?? []).map((f) => `- [${f.type}] ${f.text}${f.reportedBy ? ` (${f.reportedBy})` : ""}`),
+    ...(rec.links?.related ?? []).map((x) => `- 관련 ${x.kind}: ${x.title}${x.state ? ` (${x.state})` : ""}`)
+  ].join("\n").slice(0, 4000);
+  const sources = [...new Set(rec.evidence.filter((e) => e.available).map((e) => e.versionId))].slice(0, 6);
+  const text = `${request?.trim() ? `${request.trim()}\n\n` : ""}${spec.request(facts, site)}`;
+  const started = await startConversation(env, org, orgId, userId, rec.projectId, `${str("title") ?? "기록"} · ${spec.title}`.slice(0, 160), sources, text);
+  return started.ok ? json({ conversationId: started.conversationId, sources: sources.length }, 201) : json({ error: started.error }, 409);
 }
 
 /** "Ask Mira" from a Q&A thread: the participant's own new conversation with the question, the thread so far and its readable pinned sources. */

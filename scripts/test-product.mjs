@@ -3980,5 +3980,24 @@ await test("Project Workbook: a deterministic XLSX of approved records, visits a
   } finally { sql("UPDATE projects SET restrict_by_site = ? WHERE id = ?", restrict, P1); }
 });
 
+await test("Contextual document generation: a Protocol Deviation Report conversation starts from an approved issue with its facts, site and readable sources; other kinds and non-readers are refused", async () => {
+  const store = env.MiraOrganization.getByName(orgA);
+  const sql = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
+  const issue = sql("SELECT r.id FROM records r JOIN record_sites s ON s.record_id = r.id WHERE r.project_id = ? AND r.kind = 'issue' AND r.status = 'approved' AND r.target_id IS NULL AND s.site_id = ? AND r.blinded = 0 ORDER BY r.decided_at DESC LIMIT 1", P1, sA)[0]?.id;
+  assert.ok(issue, "an approved site 01 issue from the earlier tests");
+  const title = JSON.parse(sql("SELECT content FROM records WHERE id = ?", issue)[0].content).title;
+  const asks = think.asks.length;
+  const r = await call("POST", app(`orgs/${orgA}/records/${issue}/document`), { as: U.craA, body: { purpose: "deviation_report" } });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const text = think.asks.slice(asks).at(-1).text;
+  assert.match(text, /프로토콜 일탈 보고서/); assert.match(text, /IRB에 제출하지 않아/); assert.ok(text.includes(title), "the issue's registry facts are in the first request");
+  const conv = sql("SELECT title, project_id FROM conversations WHERE id = ?", r.data.conversationId)[0];
+  assert.equal(conv.project_id, P1); assert.match(conv.title, /일탈 보고서$/);
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${issue}/document`), { as: U.craA, body: { purpose: "nope" } })).status, 400);
+  const action = sql("SELECT id FROM records WHERE project_id = ? AND kind = 'action' AND status = 'approved' LIMIT 1", P1)[0]?.id;
+  if (action) assert.equal((await call("POST", app(`orgs/${orgA}/records/${action}/document`), { as: U.craA, body: { purpose: "deviation_report" } })).status, 400, "deviation reports start from issues");
+  assert.equal((await call("POST", app(`orgs/${orgA}/records/${issue}/document`), { as: U.other, body: { purpose: "deviation_report" } })).status, 404, "a non-reader cannot start it");
+});
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
