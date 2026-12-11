@@ -6,6 +6,10 @@
 
 - **Candidate:** `9dfeb6f` on `develop`, frozen for the Codex review. The owner accepted the four improvements. Regression at the candidate: see [release readiness § Candidate freeze](release-readiness-pilot4.md#candidate-freeze-and-full-regression-2026-12-11).
 - **During review:** no features and no refactoring. Paid live evaluations are not repeated. The final release commit and tag wait for the independent findings. Production unchanged.
+- **After the findings (owner, 2026-12-11): the aim is quality, not only blocking defects.**
+  - **What to fix:** all Blocking findings and, as far as possible, all Important ones. Minor findings are fixed when they improve correctness, reliability, security, usability or meaningful maintainability. Earlier deferred defects that still matter are reconsidered, and no valid finding is dismissed only because it is not blocking.
+  - **Where to look closely:** Audio (background execution, transcription recovery, duplicate processing, accounting, transcript revisions, access control, evidence integrity and recording lifecycle), the think-rt `zero-dispatch` failure, `test:e1r`, and the multi-user and browser verification gaps.
+  - **How:** no cosmetic refactoring, speculative architecture or evaluation frameworks. Focused tests during the corrections, then one consolidated regression and an independent closure verification before the release.
 - **After release:** follow the [post-pilot.4 roadmap](architecture.md#roadmap):
   1. collaboration and UX validation;
   2. IRB Watch integration, with the Protocol Deviation Report as the representative workflow, alongside deterministic XLSX/CSV exports and the Project Workbook;
