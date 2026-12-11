@@ -117,6 +117,39 @@ They are new kinds in the same `records` table (schema 11), so they share the Co
 
 **Not yet:** rule-derived deadlines (for example report due N working days after a visit, with a holiday calendar), Gantt rendering, document effective dates, notifications.
 
+## Project Workbook and contextual documents (built 2026-12-12, company-test)
+
+**Project Workbook.** `GET /api/app/orgs/:org/projects/:p/workbook` returns one XLSX with these sheets: a cover, 연락 기록, 이슈, 조치, 결정, 방문·보고 기한, 마일스톤 and Q&A. `?format=csv&sheet=contacts|issues|actions|decisions|visits|milestones|qa` returns one sheet as CSV.
+- **Readers:** the export uses the same readers as the screens (`#queryRecords`, `monitoringOverview`, `listQa`), so site access, blinding and Q&A participation apply unchanged.
+- **Content:** only approved records, and only confirmed Q&A answers. Overdue actions are highlighted. Provisional deadlines (a year without a holiday calendar) are marked "(잠정)".
+- **CSV:** UTF-8 with BOM. Cells starting with `= + - @` are written as text.
+- **Bounds and audit:** at most 5,000 records and 2,000 Q&A threads, with a note when a bound is reached. Each export is audited as `project.export`.
+- **No model:** every cell comes from a stored field.
+- **Where:** download buttons on the project overview (workbook) and on Communications, Issues & Actions, Monitoring and Q&A (that list's CSV). Code: `src/product/workbook.ts`, `projectExportData` in the store, `frontend/src/components/workbook-download.tsx`.
+
+**Protocol Deviation Report from an issue.** An approved issue offers "일탈 보고서 초안" (the primary button when its category or review flag is deviation). `POST records/:id/document {purpose: "deviation_report"}` starts the user's own conversation:
+- **Carried over:** the issue's registry facts (title, category, subjects, dates, description, typed facts, related actions and decisions), its site and the sources the user can still open.
+- **Mira's task:**
+  - find the institution's deviation form and IRB reporting requirements in project documents and Company Knowledge;
+  - cite the protocol basis;
+  - leave unconfirmed fields such as seriousness and the PI signature as "확인 필요";
+  - propose the draft through document production, so the CRA reviews it in the Document Workspace.
+- **Never submitted:** the report never goes to the IRB.
+- **Later:** IRB Watch will supply the institution's current requirements once it is connected.
+
+**UX pass (2026-12-11, synthetic CRA/PM journeys in the preview fixtures):**
+- The project overview has an operations status: late report deadlines, overdue actions and Q&A waiting, each linked.
+- 내 업무 has a badge (my-turn questions and overdue items), refreshed every minute.
+- Visit workspace:
+  - its links look like links;
+  - states are in Korean;
+  - overdue actions are flagged;
+  - after a completed visit, the post-visit record is the primary step;
+  - contact logs open with `?record=`.
+- Q&A shows unnamed members by email, and the answerer can send and confirm in one step.
+- Notes do not repeat a first-line title. No auto-organize retry is shown where utility models are off (status `off`).
+- Provisional deadlines are marked once ("· 잠정").
+
 ## Domain reference: a company Project Status Report (examined 2026-12-11)
 
 A real company status workbook was examined for structure only (no names, contacts or clinical details are recorded here or committed). It tracks: study timeline (planned, actual, first and second revised dates, comment), essential document versions (version, effective date, change type, summary), study team, site list, SAE log, IRB initial and continuing review (submission, review, result, notification, approval period, fees), site visits (plan and actual visit dates; report preparation, review request and approval dates against working-day targets; follow-up letter dates), contracts, enrollment by month, payments, protocol deviation log, Contact Log, Q&A log and Issue Log (issue date, site, level, description, responsible person, due date, resolved date, comments).

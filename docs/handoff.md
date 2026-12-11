@@ -2,7 +2,18 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-11, released): v2.0.0-pilot.4; next is the accepted roadmap
+## Resume here (2026-12-12): UX pass, Project Workbook and deviation report on company-test; IRB Watch needs owner access
+
+- **company-test** runs `develop` at `c478531`, schema 17. Production unchanged.
+- **Done:** the multi-user and UX pass (synthetic CRA, PM and second-CRA journeys in `product-preview --fixtures`, which now seeds operational data), the Project Workbook and contextual document generation (an issue's Protocol Deviation Report). [What was built](features/operational-records.md#project-workbook-and-contextual-documents-built-2026-12-12-company-test)
+- **Verification:**
+  - Product tests 90/90.
+  - Browser check 315/315, including new operational, export and document checks.
+- **Not yet exercised live:** the deviation report conversation needs a signed-in owner session on company-test (Think).
+- **Blocked:** IRB Watch. Neither its code nor any credentials are on this machine. ADR-59 §6 requires inspecting its schema, APIs and RLS and defining a read-only contract first, and a connector needs the owner's authorization.
+- **Deploy-script change:** `mode.mjs` waits up to 120 s for the Product inventory.
+
+## Earlier (2026-12-11, released): v2.0.0-pilot.4; next is the accepted roadmap
 
 - **`v2.0.0-pilot.4` released** (tag and `main`). Grok verified `1c0f6ee` with all nine findings closed. The final regression passed 24/24: [release record](release-readiness-pilot4.md#final-verification-and-release-2026-12-11). **company-test: `de021201` (pilot.4 + deploy-script timeout fix), schema 17 on both organizations**, product-pilot `pilot-2026-12`, Sol, cap $15. The Product inventory now takes about 56 s, so `mode.mjs` waits up to 120 s for it. Production unchanged; a deploy needs owner approval.
 - **Next, in order:**
