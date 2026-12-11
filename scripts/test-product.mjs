@@ -1021,6 +1021,12 @@ await test("Issues, actions and decisions: borrowed Contact Log evidence keeps t
   assert.deepEqual((await seen(U.craB, "kind=issue")), [], "site access applies to issues");
   assert.ok(!(await seen(U.pm, "")).some((r) => r.kind !== "contact_log"), "Communications lists only contact logs");
   assert.deepEqual((await seen(U.pm, "kind=action&dueBefore=2026-12-17")).length, 1); assert.deepEqual((await seen(U.pm, "kind=action&dueBefore=2026-12-16")).length, 0);
+  // A due date stated in words keeps its wording; dueDate (ISO) feeds the filter; a proposed action has none.
+  const worded = { ...action, title: "Send the backup temperature log copy", issue: null, owner: "Pharmacist", due: "12/19까지", dueDate: "2026-12-19", facts: [{ type: "reported", text: "Pharmacy log missing 3 days.", evidence: [L(4)] }] };
+  assert.equal((await store.proposeRecord(id.craA, cOps, { kind: "action", runId: "t", evidence: [], content: { ...worded, assignment: "proposed", owner: null, due: null } })).status, 400, "a proposed action has no dueDate");
+  const pw = await store.proposeRecord(id.craA, cOps, { kind: "action", runId: "t", evidence: [], content: worded });
+  assert.equal((await store.decideRecord(id.craA, pw.recordId, { action: "approve" })).ok, true);
+  assert.deepEqual((await seen(U.pm, "kind=action&dueBefore=2026-12-19")).map((r) => r.content.due).sort(), ["12/19까지", "2026-12-17"]);
   const [iv] = await seen(U.pm, "kind=issue");
   assert.deepEqual(iv.links.related.map((x) => x.id), [pa.recordId], "the issue shows its action");
   assert.deepEqual(iv.links.sources.map((x) => x.id), [log.recordId], "and the Contact Log it rests on");
@@ -1033,11 +1039,11 @@ await test("Issues, actions and decisions: borrowed Contact Log evidence keeps t
   const u1 = await store.proposeRecord(id.craA, cOps, { kind: "action", runId: "t", evidence: [], content: done, updates: pa.recordId, change: "Report drafted (test)." });
   const u2 = await store.proposeRecord(id.craA, cOps, { kind: "action", runId: "t", evidence: [], content: { ...done, state: "cancelled" }, updates: pa.recordId, change: "Competing update." });
   assert.ok(u1.ok && u2.ok);
-  assert.equal((await seen(U.pm, "kind=action")).length, 1, "update proposals are not records");
+  assert.equal((await seen(U.pm, "kind=action")).length, 2, "update proposals are not records");
   const d1 = await store.decideRecord(id.craA, u1.recordId, { action: "approve" });
   assert.equal(d1.ok, true); assert.equal(d1.recordId, pa.recordId); assert.equal(d1.revision, 2);
   assert.equal((await store.decideRecord(id.craA, u2.recordId, { action: "approve" })).status, 409, "a stale update is refused");
-  assert.equal((await seen(U.pm, "kind=action&open=1")).length, 0); assert.equal((await seen(U.pm, "kind=action&state=done")).length, 1);
+  assert.equal((await seen(U.pm, "kind=action&open=1")).length, 1, "only the worded-due action stays open"); assert.equal((await seen(U.pm, "kind=action&state=done")).length, 1);
   const hist = await call("GET", app(`orgs/${orgA}/records/${pa.recordId}/history`), { as: U.craA2 });
   assert.deepEqual(hist.data.revisions.map((r) => [r.revision, r.content.state, r.change]), [[1, "open", null], [2, "done", "Report drafted (test)."]]);
   assert.equal((await call("GET", app(`orgs/${orgA}/records/${pa.recordId}/history`), { as: U.craB })).status, 404);

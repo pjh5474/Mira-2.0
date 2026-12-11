@@ -31,7 +31,7 @@ const FACT: Record<Fact["type"], { label: string; hint: string; cls: string }> =
 };
 export const stateTone = (s: string | null | undefined) => (!s ? "neutral" : CLOSED.has(s) ? "neutral" : "info") as "neutral" | "info";
 
-function Brief({ x }: { x: RecordBrief }) {
+export function Brief({ x }: { x: RecordBrief }) {
   return <span className="mr-2 inline-flex items-center gap-1">{KIND_LABEL[x.kind] ?? x.kind} · {x.title}{x.state ? <StatusBadge value={{ label: STATE_LABEL[x.state] ?? x.state, tone: stateTone(x.state) }} /> : null}</span>;
 }
 

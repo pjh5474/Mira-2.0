@@ -16,7 +16,7 @@ import { useProjectOverview } from "@/features/documents/data";
 import { Evidence } from "./evidence";
 import { ITEM_TYPES, METHODS, useConversationRecords, useDecideRecord, useProjectRecords,
   type ContactLogContent, type ContactLogRecord, type OpContent, type OperationalRecord, type RecordFilter, type RecordItem } from "./data";
-import { History, KIND_LABEL, OpBody, OpEditor, SimilarNotice, STATE_LABEL, UpdateChange } from "./operational";
+import { Brief, History, KIND_LABEL, OpBody, OpEditor, SimilarNotice, STATE_LABEL, UpdateChange } from "./operational";
 
 export const METHOD_LABEL: Record<string, string> = { phone: "전화", email: "이메일", meeting: "회의", site_visit: "기관 방문", remote_visit: "원격 방문", message: "메시지", other: "기타", unknown: "방법 미기재" };
 const ITEM: Record<RecordItem["type"], { label: string; hint: string; cls: string }> = {
@@ -68,6 +68,7 @@ function ContactLogBody({ record }: { record: ContactLogRecord }) {
         </section>
       ))}
       {c.limitations ? <p className="text-xs text-muted-foreground">한계: {c.limitations}</p> : null}
+      {record.links?.related.length ? <p className="text-xs"><span className="text-muted-foreground">이 기록에서 이어진 이슈·조치·결정: </span>{record.links.related.map((x) => <Brief key={x.id} x={x} />)}</p> : null}
     </div>
   );
 }
@@ -140,7 +141,7 @@ function ProposalCard({ record, conversationId, projectId }: { record: Operation
         <p className="text-muted-foreground">승인된 기록은 아래 범위의 구성원이 보고, Mira가 이 프로젝트의 다른 대화에서도 찾아 사용합니다. 대화 내용 자체는 공유되지 않습니다.</p>
         <ul className="space-y-0.5">
           {record.sources.map((s) => (
-            <li key={s.versionId} className="flex flex-wrap items-center gap-1">
+            <li key={s.recordId ?? s.versionId} className="flex flex-wrap items-center gap-1">
               {s.visibility === "personal" ? <Lock aria-hidden className="size-3 text-status-warning" /> : null}
               <span className="font-medium">{s.recordId ? "승인된 기록: " : ""}{s.name}</span>
               <span className="text-muted-foreground">· 근거 열람: {VISIBILITY[s.visibility]}{s.site ? ` (${s.site})` : ""}{s.blinded ? " · 눈가림" : ""}</span>
