@@ -2,6 +2,37 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-11): Production unchanged; Contact Log slice on `develop`
+
+**Owner decisions (2026-12-11).**
+- Judge layout improvement accepted.
+- No Production (`company-dev`) deployment. The personal `dev` environment is not restored. company-test stays the primary development and functional-test environment.
+- Document Workspace changes now follow the owner's actual usage and feedback.
+- Next: Contact Log and communication-driven Project Intelligence on `develop`, with no general review or readiness milestone.
+
+**Production containers, inspected read-only.** Checked 2026-12-11 ~04:00 UTC through the containers applications API and GraphQL `containersMetricsAdaptiveGroups`.
+- `mira-company-dev-documentagent` shows 0 active and 0 starting. Nothing is running, so nothing was stopped.
+- Past orphans were genuinely `active=1`:
+  - DO `6031b7b7…` ran from 12-07 09:00 to 12-09 10:00 UTC (50 h);
+  - DO `2ce6cdd0…` ran from 12-07 10:00 to 12-08 02:00 (17 h).
+- There has been no Production container activity since 12-09 10:00.
+- Production runs pre-fix code, without the `#finish` container release or the admin sweep. Any Production use before the next approved deploy can leave containers running again. The isolated lifecycle hotfix becomes necessary only if Production is used before then. No admin route was called on Production.
+- Query notes: the GraphQL `applicationId` filter returned no rows, so filter client-side. `wrangler containers list` fails with an authentication error under the company OAuth profile, but `GET /accounts/<id>/containers/applications` works with `wrangler auth token`.
+
+**Contact Log slice: prerequisites found in the code.**
+- The Reader cites PDF, DOCX and XLSX only. A pasted `.txt` note read with `read` gets no `ev-` reference (the known Q05 gap). Contact Log evidence therefore uses a **text-line reference**: version ID, sha256, line range and quote, verified server-side against the registered bytes when the proposal is saved. `ev-NNNN` stays the reference for PDF, DOCX and XLSX.
+- Task-only uploads are personal. Notes that back approved records are registered as project or site `source` documents, so other project members can open the evidence under site and blinding rules.
+
+**Build order.**
+1. OrganizationStore schema 10: additive `contact_records` with status proposed, approved or rejected, an attributable approver and audit.
+2. A Think `proposeContactLog` tool in its own module. Reported statements, verified facts and inferences stay distinct, and items needing safety or deviation review are flagged.
+3. Approve, edit and reject routes.
+4. A conversation card and the project's Communications list.
+5. A Think tool that reads approved records on request. There is no automatic cross-conversation injection, which would need separate approval.
+6. One synthetic call-note task on company-test.
+
+Audio stays direction-only (ADR-86).
+
 ## After pilot.2 (2026-12-11, `develop`)
 
 - **Judge page furniture** (`51e0bac`): `JUDGE_CONVENTIONS` (run-time, outside the image Skills digest, so no image rebuild) now requires every review, whatever its scope, to render each DOCX/PDF under review and check headers, footers, the DOCX header/footer parts, page-number fields versus literal text and stated totals, and title/study/site/version/date. Deployed to company-test `9822dae0`. A first Studio review of the original ALD-310 draft (`judge-68fb32d7`, `runs/ws-live-1/judge-layout-*`) inspected all 4 rendered pages and the footer XML. It reported the stale footer ("page 3 footer … Page 2 of 4", minor, basis render), which the earlier first review had missed, together with the content findings.
