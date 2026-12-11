@@ -1,0 +1,231 @@
+{
+ "ok": true,
+ "records": [
+  {
+   "id": "rec-fb306946-3b44-4017-9104-1595e61fd7a4",
+   "kind": "contact_log",
+   "status": "proposed",
+   "projectId": "p-32fa45aa-fd60-4022-bb1f-7a9b1c11bc02",
+   "scope": null,
+   "siteId": null,
+   "site": null,
+   "blinded": false,
+   "sites": [],
+   "content": {
+    "method": "phone",
+    "contactDate": "2026-12-10",
+    "recordedDate": "2026-12-10",
+    "subject": "Site 01 전화 (16:00–16:25): 재동의, 이탈 가능성, 안전성 및 방문 준비 [ev-0001]",
+    "sites": [
+     "Site 01 (서울 가상병원)"
+    ],
+    "mentionedSites": [
+     "Site 02 (부산 가상의료원)"
+    ],
+    "participants": [
+     {
+      "name": "박지원",
+      "role": "CRA",
+      "organization": "Miraculus"
+     },
+     {
+      "name": "김수진",
+      "role": "CRC",
+      "organization": "Site 01 (서울 가상병원)"
+     },
+     {
+      "name": "이정호",
+      "role": "PI (후반 5분 참여)",
+      "organization": "Site 01"
+     }
+    ],
+    "items": [
+     {
+      "type": "reported",
+      "text": "ICF v3.0 재동의 대상 6명 중 4명 완료, S01-004 및 S01-007 미완료. S01-007은 12/14 예정 방문 시 재동의 예정.",
+      "evidence": [
+       "ev-0003"
+      ],
+      "reportedBy": "김수진 CRC",
+      "reviewFlag": "consent"
+     },
+     {
+      "type": "interpretation",
+      "text": "메모 작성 CRA는 11/28 MV 기록상 당시 3명 완료와 CRC 진술을 비교해 이후 1명 추가 완료된 것으로 보았으나 원본은 미확인.",
+      "evidence": [
+       "ev-0003"
+      ]
+     },
+     {
+      "type": "reported",
+      "text": "S01-004 Visit 5 혈액검사가 허용 범위(±3일)를 2일 초과해 12/02에 시행되었다고 보고. CRC 보고 부분에는 이탈 보고 여부가 미결정이라고 기재됨.",
+      "evidence": [
+       "ev-0005"
+      ],
+      "reportedBy": "김수진 CRC",
+      "occurredDate": "2026-12-02",
+      "reviewFlag": "deviation"
+     },
+     {
+      "type": "reported",
+      "text": "PI는 이탈로 보고하는 것이 맞다는 의견을 밝힘.",
+      "evidence": [
+       "ev-0005"
+      ],
+      "reportedBy": "이정호 PI"
+     },
+     {
+      "type": "unresolved",
+      "text": "이탈 보고서 작성 합의는 있으나 최종 보고 결정 및 실제 제출 여부는 메모에서 확인되지 않음.",
+      "evidence": [
+       "ev-0005"
+      ],
+      "reviewFlag": "deviation"
+     },
+     {
+      "type": "action",
+      "text": "이탈 보고서 작성하기로 합의.",
+      "evidence": [
+       "ev-0005"
+      ],
+      "assignment": "assigned",
+      "owner": "CRC",
+      "due": "12/17"
+     },
+     {
+      "type": "reported",
+      "text": "S01-007이 12/06 경미한 두통으로 외래 방문했다고 들었다는 CRC 전언(확실하지 않음).",
+      "evidence": [
+       "ev-0002"
+      ],
+      "reportedBy": "김수진 CRC",
+      "occurredDate": "2026-12-06",
+      "reviewFlag": "safety"
+     },
+     {
+      "type": "unresolved",
+      "text": "외래 방문 사실 및 AE 기록 여부 미확인.",
+      "evidence": [
+       "ev-0002"
+      ],
+      "reviewFlag": "safety"
+     },
+     {
+      "type": "action",
+      "text": "AE 기록 여부 확인 후속 검토 제안.",
+      "evidence": [
+       "ev-0002"
+      ],
+      "assignment": "proposed",
+      "owner": null,
+      "due": null,
+      "followsUp": 7
+     },
+     {
+      "type": "decision",
+      "text": "다음 MV는 메모상 2026-12-18로 확정. 메모의 요일 표기 ‘목’은 날짜와 불일치하여 일정 재확인 필요. Site 02는 같은 주 일정 비교로만 언급됨.",
+      "evidence": [
+       "ev-0006"
+      ]
+     },
+     {
+      "type": "action",
+      "text": "CRA가 재동의 로그 및 이탈 보고서 초안을 요청함. 담당자 수락은 메모에 명시되지 않음.",
+      "evidence": [
+       "ev-0006"
+      ],
+      "assignment": "assigned",
+      "owner": null,
+      "due": "방문 전"
+     },
+     {
+      "type": "unresolved",
+      "text": "11월 약국 온도기록 3일치 누락 원인 미확인.",
+      "evidence": [
+       "ev-0004"
+      ]
+     },
+     {
+      "type": "action",
+      "text": "약사에게 누락 원인을 확인 후 회신 예정.",
+      "evidence": [
+       "ev-0004"
+      ],
+      "assignment": "assigned",
+      "owner": "CRC",
+      "due": null,
+      "followsUp": 11
+     }
+    ],
+    "limitations": "통화 메모 v1만 사용. 통화 16:00–16:25, 메모 작성 18:20 [ev-0001]. 재동의·검사·외래·AE·온도기록 관련 원본을 독립 확인하지 않음. 다음 MV의 날짜와 요일 표기는 재확인 필요 [ev-0006]."
+   },
+   "edited": false,
+   "evidence": [
+    {
+     "reference": "ev-0003",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 8-9",
+     "available": true
+    },
+    {
+     "reference": "ev-0005",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 12-13",
+     "available": true
+    },
+    {
+     "reference": "ev-0002",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "line 16",
+     "available": true
+    },
+    {
+     "reference": "ev-0006",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "lines 19-20",
+     "available": true
+    },
+    {
+     "reference": "ev-0004",
+     "documentName": "call-note-syn101-site01-2026-12-10.txt",
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "location": "line 23",
+     "available": true
+    }
+   ],
+   "sources": [
+    {
+     "versionId": "v-0456f186-958e-4ebe-b301-18ed7f9a748b",
+     "name": "call-note-syn101-site01-2026-12-10.txt",
+     "visibility": "site",
+     "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5",
+     "site": "01 Hanbit University Hospital",
+     "blinded": false,
+     "taskUpload": false
+    }
+   ],
+   "conversationId": "c-7e576429-6198-49ac-99e2-d94b78f9aab6",
+   "proposedBy": null,
+   "proposedAt": 1796964891402,
+   "decidedAt": null,
+   "decisionNote": null,
+   "approvedBy": null,
+   "suggestedScope": {
+    "scope": "site",
+    "siteId": "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+   },
+   "suggestedSites": {
+    "selected": [
+     "s-096734e6-880a-4ac0-993f-fe3c3d3536d5"
+    ],
+    "candidates": [
+     "s-17b83f98-3f93-4a19-b942-734c45c00f6f"
+    ]
+   }
+  }
+ ]
+}
