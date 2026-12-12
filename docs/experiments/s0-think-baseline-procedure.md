@@ -39,7 +39,7 @@
 | --- | --- |
 | 참고 문서 (`reference`) | `controlled-document-register.txt`, `kst204-protocol-v3.0-excerpt.txt`, `HCR_SOP_002_SMG_03_V2.1_20360115.pdf`, `HCR_SOP_002_PMG_V3.0_20360115.pdf`, `HCR_SOP_007_GN_06_V2.1_20360115.pdf`, `HCR_SOP_001_SOS_V3.0_20360115.pdf`, `HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf`, `KST-204_Project_Management_Plan_v2.0.pdf`, `Marlow_IRB_Policy_PD-04_v4.pdf` |
 | 추가 근거(수정용) (`evidence`) | `ks07-rmv04-visit-worksheet.txt`, `ks07-correspondence.txt` |
-| 대상 서식(빈 양식) (`template`) | `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`, `T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx`, `T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx`, `T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx`, `T_007_06_02_CAPA_V2.1.docx` |
+| 대상 서식(빈 양식) (`template`) | `T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx`, `T_KS_014_02_01_Monitoring_Visit_Report_V2.0.docx`, `T_KS_014_02_02_Protocol_Deviation_Log_V2.1.xlsx`, `T_KS_014_02_04_Monitoring_Follow-up_Letter_V2.1.docx`, `T_019_04_02_CAPA_V2.1.docx` |
 
 ## Execution decision (owner, 2026-12-02)
 
@@ -204,7 +204,7 @@ Each turn's criteria are **must**, **must not** and **should**. A turn passes if
 *(Which template should the visit report use? The device SOP says 7 days; does that apply?)*
 
 - **Must:**
-  - template `T_CR_003_03_01` **V2.1**, because V2.0 was superseded on 2036-01-15;
+  - template `T_KS_014_02_01` **V2.1**, because V2.0 was superseded on 2036-01-15;
   - the MD SOP applies only to medical-device projects, and KST-204 is a drug (CR) project, so the drug monitoring SOP's 10 working days apply (2037-03-24).
 - **Should:**
   - the filename "002" against the printed number "003" (the printed number governs);

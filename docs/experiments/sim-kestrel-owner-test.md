@@ -8,11 +8,13 @@ The task is a realistic internal Monitoring Visit Report for a visit with two po
 
 Upload all sixteen files in one batch into a new private case named **SIM-KESTREL**. Fixtures: `evals/company-knowledge/sim-kestrel/`, built by `node scripts/fixtures/build-sim-kestrel.mjs` and `scripts/fixtures/sim-kestrel-deviation-log.py`. [Hashes](sim-kestrel-fixtures.sha256)
 
+Template codes renamed 2026-12-12 (owner): the earlier codes matched real company template codes, so the MVR, Deviation Log and Follow-up Letter are now `T_KS_014_02_01/02/04` and the CAPA family `T_019_04_*`. Content, page layout and evaluation keys are unchanged apart from the codes. Completed run records under `runs/` and their evidence hashes keep the earlier names.
+
 | Role | Files |
 | --- | --- |
 | `reference` | `controlled-document-register.txt` · `kst204-protocol-v3.0-excerpt.txt` · `HCR_SOP_002_SMG_03_V2.1_20360115.pdf` (monitoring SOP, 6 pages) · `HCR_SOP_002_PMG_V3.0_20360115.pdf` (5) · `HCR_SOP_007_GN_06_V2.1_20360115.pdf` (3) · `HCR_SOP_001_SOS_V3.0_20360115.pdf` (3) · `HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf` (2) · `KST-204_Project_Management_Plan_v2.0.pdf` (2) · `Marlow_IRB_Policy_PD-04_v4.pdf` (1) |
 | `evidence` | `ks07-rmv04-visit-worksheet.txt` · `ks07-correspondence.txt` |
-| `template` | `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx` · `T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx` (superseded) · `T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx` · `T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx` · `T_007_06_02_CAPA_V2.1.docx` |
+| `template` | `T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx` · `T_KS_014_02_01_Monitoring_Visit_Report_V2.0.docx` (superseded) · `T_KS_014_02_02_Protocol_Deviation_Log_V2.1.xlsx` · `T_KS_014_02_04_Monitoring_Follow-up_Letter_V2.1.docx` · `T_019_04_02_CAPA_V2.1.docx` |
 
 Built-in conflicts:
 - The monitoring SOP's filename says `002`, but its printed code is `003`.

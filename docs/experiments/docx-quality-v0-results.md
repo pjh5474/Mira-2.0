@@ -72,7 +72,7 @@ The local renderer is therefore the platform's renderer for these inputs, and th
   - The three `en-US` controls render in Carlito instead of DejaVu Serif. Their page counts are unchanged.
   - Last-page fill changes slightly: 0.62→0.57, 0.50→0.48 and 0.30→0.28. The document-production control loses its one break (1→0).
   - Both kestrel templates keep their page counts.
-  - In the kestrel MVR, one break newly counts as identifier/date: `Log(T_CR_003_03_02)|를`. It is a break before a Korean particle after a closing parenthesis, which is acceptable.
+  - In the kestrel MVR, one break newly counts as identifier/date: `Log(T_KS_014_02_02)|를`. It is a break before a Korean particle after a closing parenthesis, which is acceptable.
   - No control gains a defect.
 
 ### G2 — include C3 only if c or d removes ordinary-word breaks that b leaves: PASS, include C3

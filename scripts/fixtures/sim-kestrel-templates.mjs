@@ -62,7 +62,7 @@ function mvr(version) {
       ["4.2 기관에서 시행 중인 Protocol 판본과 시행일을 확인했다.", { c: [p(YNA("protocol-version"))] }, ""],
       ["4.3 등록 대상자의 적격성을 확인했다.", { c: [p(YNA("eligibility"))] }, ""],
       ["4.4 원자료와 eCRF를 대조했다 (5. SDV 상세).", { c: [p(YNA("sdv"))] }, ""],
-      [{ c: [p("4.5 Protocol Deviation이 확인되었다."), ...(v21 ? [G("위반 발견 시 Protocol Deviation Log(T_CR_003_03_02)를 작성하여 본 보고서에 첨부한다.")] : [])] }, { c: [p(choices([["Yes", false], ["No", true]], "deviation"))] }, ""],
+      [{ c: [p("4.5 Protocol Deviation이 확인되었다."), ...(v21 ? [G("위반 발견 시 Protocol Deviation Log(T_KS_014_02_02)를 작성하여 본 보고서에 첨부한다.")] : [])] }, { c: [p(choices([["Yes", false], ["No", true]], "deviation"))] }, ""],
       ["4.6 시험 절차를 수행한 연구진의 위임(Delegation Log)이 PI 서명으로 완료되었다.", { c: [p(YNA("delegation"))] }, ""],
       ["4.7 미해결 EDC Query를 확인했다.", { c: [p(YNA("queries"))] }, ""],
       ["4.8 시험약 수불 및 보관을 확인했다.", { c: [p(YNA("ip"))] }, ""],
@@ -91,19 +91,19 @@ function mvr(version) {
 }
 
 export const TEMPLATES = [
-  { file: "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx", blocks: mvr("2.1"),
-    meta: { title: "Regular Monitoring Visit Report", subject: "T_CR_003_03_01 V2.1", header: "Halden Clinical Research · Regular Monitoring Visit Report", footer: "T_CR_003_03_01 · V2.1 · Internal – not for site distribution" } },
-  { file: "T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx", blocks: mvr("2.0"),
-    meta: { title: "Regular Monitoring Visit Report", subject: "T_CR_003_03_01 V2.0", header: "Halden Clinical Research · Regular Monitoring Visit Report", footer: "T_CR_003_03_01 · V2.0 · Internal – not for site distribution" } },
-  { file: "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
-    meta: { title: "Regular Monitoring Visit Follow-up Letter", subject: "T_CR_003_03_04 V2.1", header: "Halden Clinical Research · Follow-up Letter", footer: "T_CR_003_03_04 · V2.1" },
+  { file: "T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx", blocks: mvr("2.1"),
+    meta: { title: "Regular Monitoring Visit Report", subject: "T_KS_014_02_01 V2.1", header: "Halden Clinical Research · Regular Monitoring Visit Report", footer: "T_KS_014_02_01 · V2.1 · Internal – not for site distribution" } },
+  { file: "T_KS_014_02_01_Monitoring_Visit_Report_V2.0.docx", blocks: mvr("2.0"),
+    meta: { title: "Regular Monitoring Visit Report", subject: "T_KS_014_02_01 V2.0", header: "Halden Clinical Research · Regular Monitoring Visit Report", footer: "T_KS_014_02_01 · V2.0 · Internal – not for site distribution" } },
+  { file: "T_KS_014_02_04_Monitoring_Follow-up_Letter_V2.1.docx",
+    meta: { title: "Regular Monitoring Visit Follow-up Letter", subject: "T_KS_014_02_04 V2.1", header: "Halden Clinical Research · Follow-up Letter", footer: "T_KS_014_02_04 · V2.1" },
     blocks: [p("Halden Clinical Research (가상 회사)", { size: 9, color: "666666" }), p("정기 모니터링 방문 후속 서신", { style: "Title" }),
       table([["수신 To", "[시험책임자 성명] 교수님 / [기관명]"], ["임상시험 번호", ""], ["방문일", ""]], { widths: [2400, 7238] }),
       p("안녕하십니까. [방문일]에 실시한 정기 모니터링 방문에 협조해 주셔서 감사드립니다. 방문 중 확인된 사항과 요청 사항을 아래와 같이 알려드립니다. (예시 문구)"),
       table([[{ c: "No.", shade: S }, { c: "요청 사항", shade: S }, { c: "담당", shade: S }, { c: "완료 예정일", shade: S }], ["1", "", "", ""], ["2", "", "", ""]], { widths: [700, 5138, 1900, 1900] }),
       p("CRA: ____________  일자: ________")] },
-  { file: "T_007_06_02_CAPA_V2.1.docx",
-    meta: { title: "Corrective and Preventive Actions", subject: "T_007_06_02 V2.1", header: "Halden Clinical Research · Corrective and Preventive Actions", footer: "T_007_06_02 · V2.1" },
+  { file: "T_019_04_02_CAPA_V2.1.docx",
+    meta: { title: "Corrective and Preventive Actions", subject: "T_019_04_02 V2.1", header: "Halden Clinical Research · Corrective and Preventive Actions", footer: "T_019_04_02 · V2.1" },
     blocks: [p("Corrective and Preventive Actions (CAPA)", { style: "Title" }),
       table([["관련 이슈/Finding", ""], ["등급 (Critical / Major / Minor / 권고)", ""], ["근본 원인", ""], ["시정 조치", ""], ["예방 조치", ""], ["담당 / 예정일 / 완료일", ""], ["효과 확인", ""], ["승인 (CRM)", ""]], { widths: [3400, 6238] })] }
 ];

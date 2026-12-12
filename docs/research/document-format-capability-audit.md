@@ -97,7 +97,7 @@ Production availability follows the deployed flags. Originals and the specialist
 Method: a load, append-one-row and save round trip inside the local Writer image (`mira-agent-writer:5dbaa8f`, `--network none`). It was run on three workbooks:
 - an openpyxl-authored workbook with a bar chart, a PNG image, a list validation, a conditional format, a merged header, a defined name, a table, a comment, sheet protection and a formula;
 - the same workbook rewritten by LibreOffice Calc in the image, so the parts are not openpyxl's own;
-- the synthetic Protocol Deviation Log template (`T_CR_003_03_02 V2.1`: 2 sheets, 5 validations, merged header cells).
+- the synthetic Protocol Deviation Log template (`T_KS_014_02_02 V2.1`: 2 sheets, 5 validations, merged header cells).
 
 | Feature | Result of the round trip | Note |
 | --- | --- | --- |

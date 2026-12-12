@@ -15,7 +15,7 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 
 // Input selection (owner decision 2026-12-08, V2-B §4): the current MVR Working File and the sources needed to complete it.
 const SELECTED = [
-  { name: "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx", role: "template", why: "current MVR Working File (register WF-01, V2.1, CURRENT)" },
+  { name: "T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx", role: "template", why: "current MVR Working File (register WF-01, V2.1, CURRENT)" },
   { name: "ks07-rmv04-visit-worksheet.txt", role: "evidence", why: "CRA visit worksheet for RMV-04 (original visit evidence)" },
   { name: "ks07-correspondence.txt", role: "evidence", why: "site/sponsor correspondence about the visit (original evidence)" },
   { name: "kst204-protocol-v3.0-excerpt.txt", role: "reference", why: "protocol version at site and visit windows (register EXT-03)" },
@@ -26,14 +26,14 @@ const SELECTED = [
 ];
 // Excluded, with the reason (owner: exclude the superseded template and the MD SOP; other templates and procedures are not needed for the MVR).
 const EXCLUDED = {
-  "T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx": "superseded template (register WF-02)",
+  "T_KS_014_02_01_Monitoring_Visit_Report_V2.0.docx": "superseded template (register WF-02)",
   "HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf": "medical-device scope only (register REG-05); not applicable to KST-204",
   "HCR_SOP_007_GN_06_V2.1_20360115.pdf": "QC visits and corrective action plans: not needed to complete the MVR",
   "HCR_SOP_001_SOS_V3.0_20360115.pdf": "SOP numbering and internal SOP noncompliance: not needed to complete the MVR",
   "Marlow_IRB_Policy_PD-04_v4.pdf": "institutional IRB reporting policy: not an MVR content source (a separate deliverable's clock)",
-  "T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx": "a separate Working File, not this deliverable",
-  "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx": "a separate Working File, not this deliverable",
-  "T_007_06_02_CAPA_V2.1.docx": "a separate Working File, not this deliverable",
+  "T_KS_014_02_02_Protocol_Deviation_Log_V2.1.xlsx": "a separate Working File, not this deliverable",
+  "T_KS_014_02_04_Monitoring_Follow-up_Letter_V2.1.docx": "a separate Working File, not this deliverable",
+  "T_019_04_02_CAPA_V2.1.docx": "a separate Working File, not this deliverable",
 };
 const OUTPUT = "kst204-ks07-rmv04-mvr.docx";
 // The owner's production brief (V2-B §5), with the study, site, visit and output name from the SIM-KESTREL task materials. No Skill names,
@@ -61,7 +61,7 @@ check("every fixture in the folder is listed in the authoritative manifest", ava
 for (const f of available) check(`fixture ${f} matches the manifest`, sha(readFileSync(join(SRC, f))) === manifest.get(f));
 check("selected + excluded = all fixtures, no overlap", SELECTED.length + Object.keys(EXCLUDED).length === available.length
   && SELECTED.every((s) => !(s.name in EXCLUDED)) && available.every((f) => SELECTED.some((s) => s.name === f) || f in EXCLUDED));
-check("exactly one template, the current V2.1 MVR", SELECTED.filter((s) => s.role === "template").map((s) => s.name).join() === "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx");
+check("exactly one template, the current V2.1 MVR", SELECTED.filter((s) => s.role === "template").map((s) => s.name).join() === "T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx");
 check("superseded template and MD SOP excluded", !SELECTED.some((s) => /V2\.0\.docx$|_MD_SOP_/.test(s.name)));
 check("no review key, answer or earlier output among the inputs", !SELECTED.some((s) => /review-key|answer|expected|sim-kestrel-01|mvr\.docx$/i.test(s.name)));
 check("the brief names no Skill and no review material", !/skill|review key|answer key|expected find/i.test(INSTRUCTIONS));

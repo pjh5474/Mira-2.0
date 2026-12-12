@@ -207,7 +207,7 @@ Proposed text (general, no case content):
 | Run | Inputs | Baseline | Measures |
 | --- | --- | --- | --- |
 | V2a, SIM-WREN | The verified `writer-cmp-1` prepared inputs and instructions, unchanged | Arm A (Sonnet): $0.348, 10 messages, 25 mid-token breaks, no repair, 38/44 | Breaks and pages (render-breaks); `tblHeader`, `cantSplit` and `keepNext` present (OOXML scan); loop compliance from the trace (`writer-cmp-behaviour.mjs`: views after the last change, rounds ≤ 2); cost, turns, time; `verify-docx` hard checks; owner score on the 44-point rubric, with the four dimensions recorded separately |
-| V2b, held-out | sim-kestrel `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx` (12 tables, Calibri and `ko-KR` default) with its existing sources and an owner-written brief; inputs prepared and hashed as for SIM-WREN | No previous Writer baseline for this template: the comparison is against its own first render in the trace, and its `verify-docx` results | Same, plus no change to fixed widths, styles or section order (OOXML diff against the template) |
+| V2b, held-out | sim-kestrel `T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx` (12 tables, Calibri and `ko-KR` default) with its existing sources and an owner-written brief; inputs prepared and hashed as for SIM-WREN | No previous Writer baseline for this template: the comparison is against its own first render in the trace, and its `verify-docx` results | Same, plus no change to fixed widths, styles or section order (OOXML diff against the template) |
 
 **Isolating C2 in V2.** Compare V2a with the C1-only counterfactual (V1), not only with Arm A. From the trace (`writer-cmp-behaviour.mjs`):
 - the repair rounds (≤ 2);

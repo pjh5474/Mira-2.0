@@ -46,7 +46,7 @@ export const SMG = {
       ["PI / 시험기관", "Protocol Deviation의 기관 기준 판정 및 IRB 보고 (기관 규정에 따름)"]], { widths: W }),
     h1("4. 절차 (Procedure)"), h2("4.1 방문 전 활동"),
     li("PMP/Monitoring Plan, 직전 MVR 및 미결 Action Item을 검토한다."),
-    li("방문 일정 확정 후 T_CR_003_03_03 Confirmation Letter를 PI와 담당자에게 송부한다."),
+    li("방문 일정 확정 후 T_KS_014_02_03 Confirmation Letter를 PI와 담당자에게 송부한다."),
     li("등록·탈락·SAE 및 EDC Query 현황을 사전에 확인한다."),
     pageBreak(),
     h2("4.2 방문 수행"),
@@ -56,7 +56,7 @@ export const SMG = {
     li("ISF, 시험약(IP), 안전성 보고 증빙을 점검한다."),
     li("Wrap-up에서 발견사항과 Action Item을 PI 및 담당자와 공유하고, 담당자와 합의한 완료 예정일을 기록한다."),
     h2("4.3 이슈 및 Protocol Deviation"),
-    li("CRA는 잠재적 Protocol Deviation을 확인한 경우 당일 PM에게 공유하고, 확인일로부터 5 업무일 이내에 T_CR_003_03_02 Protocol Deviation Log에 기록한다."),
+    li("CRA는 잠재적 Protocol Deviation을 확인한 경우 당일 PM에게 공유하고, 확인일로부터 5 업무일 이내에 T_KS_014_02_02 Protocol Deviation Log에 기록한다."),
     li("Deviation의 분류(중요/비중요)는 Protocol 및 PMP에 따라 Sponsor가 PI 의견을 받아 확정한다. CRA는 분류를 확정하지 않는다."),
     li("기관 IRB 보고 대상 여부와 기한은 해당 기관의 규정에 따라 PI가 판단한다. 본 SOP는 IRB 보고 기한을 정하지 않는다. CRA는 기관 규정상 기한이 임박한 경우 지체 없이 PM과 시험기관에 알린다."),
     li("이슈의 등록·등급·상향 보고는 HCR-SOP-002-PMG §4.3.5 Issue Management에 따른다."),
@@ -64,10 +64,10 @@ export const SMG = {
     pageBreak(),
     h2("4.4 방문 후 활동"),
     table([[{ c: "활동", shade: "E7E6E6" }, { c: "담당", shade: "E7E6E6" }, { c: "기한", shade: "E7E6E6" }],
-      ["T_CR_003_03_01 Monitoring Visit Report 작성", "CRA", "방문일로부터 10 업무일 이내"],
+      ["T_KS_014_02_01 Monitoring Visit Report 작성", "CRA", "방문일로부터 10 업무일 이내"],
       ["MVR 검토·승인", "PM", "방문일로부터 15 업무일 이내"],
       ["승인된 MVR의 Sponsor 송부", "PM", "승인 후 PMP에 따름"],
-      ["T_CR_003_03_04 Follow-up Letter 송부 (PI·담당자)", "CRA", "방문일로부터 15 업무일 이내"]], { widths: [4638, 1400, 3600] }),
+      ["T_KS_014_02_04 Follow-up Letter 송부 (PI·담당자)", "CRA", "방문일로부터 15 업무일 이내"]], { widths: [4638, 1400, 3600] }),
     li("업무일은 주말과 PMP에 기재된 회사 휴무일을 제외한다. 방문일 당일은 기산하지 않는다."),
     li("직전 방문의 Action Item은 완료 증빙으로 종결을 확인한다. 기관의 완료 진술이나 요청 접수만으로 종결하지 않는다."),
     li("MVR은 내부 및 Sponsor 보고용이며, Follow-up Letter에는 기관과 공유하기로 한 사항만 기재한다."),
@@ -75,8 +75,8 @@ export const SMG = {
     pageBreak(),
     h1("5. 별첨 (Working Files)"),
     table([[{ c: "Working File 코드", shade: "E7E6E6" }, { c: "명칭", shade: "E7E6E6" }],
-      ["T_CR_003_03_01", "Regular Monitoring Visit Report"], ["T_CR_003_03_02", "Protocol Deviation Log"],
-      ["T_CR_003_03_03", "Regular Monitoring Visit Confirmation Letter"], ["T_CR_003_03_04", "Regular Monitoring Visit Follow-up Letter"]], { widths: W }),
+      ["T_KS_014_02_01", "Regular Monitoring Visit Report"], ["T_KS_014_02_02", "Protocol Deviation Log"],
+      ["T_KS_014_02_03", "Regular Monitoring Visit Confirmation Letter"], ["T_KS_014_02_04", "Regular Monitoring Visit Follow-up Letter"]], { widths: W }),
     h1("6. 참고 (References)"), li("HCR-SOP-002-PMG Project Management"), li("HCR-SOP-007-GN-06 Quality Management"), li("HCR-SOP-001-SOS SOP on SOP"), li("ICH E6(R3) Good Clinical Practice")
   ]
 };
@@ -102,7 +102,7 @@ export const PMG = {
       ["3", "대상자 안전·권리 영향 또는 중대한 미준수", "PM → CRM → Head of Office → CEO, 15 업무일 이내 승인", "Head of Office"]], { widths: [800, 4000, 2900, 1938] }),
     li("기준이 여러 Level에 해당하는 경우 높은 Level을 우선 검토한다. 최종 결정은 PM이 기록한다."),
     li("PM은 원인을 파악하고 필요한 조치를 결정하며 PMP에 정한 기준에 따라 Sponsor에 통지한다."),
-    li("CAPA 수립이 필요하다고 PM이 판단한 경우 Sponsor 양식 또는 T_007_06_02로 작성한다. 모든 이슈가 CAPA 대상은 아니다."),
+    li("CAPA 수립이 필요하다고 PM이 판단한 경우 Sponsor 양식 또는 T_019_04_02로 작성한다. 모든 이슈가 CAPA 대상은 아니다."),
     li("PM은 Issue Log의 상태를 갱신하고 종결 증빙을 확인한다."),
     pageBreak(),
     h2("3.4 종료 (Closure)"), p("계약 업무 완료, 모든 이슈 해결, 필수문서 이관 준비가 충족되면 PM이 과제를 종료한다."),
@@ -120,11 +120,11 @@ export const GN = {
     pageBreak(),
     h1("3. 절차"), h2("3.2 QC Visit"),
     li("CRM 또는 PM이 SDV 수행 과제를 대상으로 연 1회 QC Visit을 수행한다. Protocol Deviation이 많은 기관을 우선 선정할 수 있다."),
-    li("일반: QC Visit Report(T_007_06)는 15 업무일 이내 작성 완료한다."),
-    li("상세: PM 또는 지정 담당자는 방문 후 10 업무일 이내 T_007_06_01과 T_007_06_02 Finding & Corrective Action Plan을 작성하여 CRM 검토·승인을 받는다."),
+    li("일반: QC Visit Report(T_019_04)는 15 업무일 이내 작성 완료한다."),
+    li("상세: PM 또는 지정 담당자는 방문 후 10 업무일 이내 T_019_04_01과 T_019_04_02 Finding & Corrective Action Plan을 작성하여 CRM 검토·승인을 받는다."),
     li("CRA는 승인 자료를 받은 날부터 10 업무일 이내 시정계획을 수립하고 완료까지 추적한다."),
     li("정기 모니터링 방문의 발견사항은 QC Finding이 아니며, CAPA 개시는 HCR-SOP-002-PMG §3.3.5의 PM 판단에 따른다."),
-    h1("5. 별첨"), table([["T_007_06_01", "Monitoring QC Visit Report"], ["T_007_06_02", "Finding & Corrective Action Plan"]], { widths: W })
+    h1("5. 별첨"), table([["T_019_04_01", "Monitoring QC Visit Report"], ["T_019_04_02", "Finding & Corrective Action Plan"]], { widths: W })
   ]
 };
 
@@ -178,7 +178,7 @@ export const PMP = {
     p("Routine monitoring visits every 6–8 weeks after the first subject is randomized. SDV: 100% for informed consent, eligibility, primary endpoint and SAEs; 30% for other data."),
     p("Working days: Monday to Friday excluding company non-working days. Company non-working days in 2037: 1 January, 16–18 February, 2 March, 13 March, 5 May, 6 June, 15 August, 3 October, 9 October, 25 December."),
     h1("4. Protocol deviations"),
-    li("The CRA records each potential deviation in the Protocol Deviation Log (T_CR_003_03_02) as required by the monitoring SOP and informs the PM the same day."),
+    li("The CRA records each potential deviation in the Protocol Deviation Log (T_KS_014_02_02) as required by the monitoring SOP and informs the PM the same day."),
     li("Important protocol deviations, as defined in Protocol section 9.2, are notified by the PM to the Sponsor within 5 working days of CRA awareness."),
     li("Classification as important or non-important is confirmed by the Sponsor Medical Monitor with PI input. Until confirmed, record the deviation as potential and unclassified."),
     li("Institutional IRB reporting follows each site's IRB policy and is the PI's responsibility. The CRA confirms the site's decision and submission evidence."),

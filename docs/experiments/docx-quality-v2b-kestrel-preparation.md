@@ -10,7 +10,7 @@ Status: prepared 2026-12-08 after V2-A. This evaluation still belongs to the mil
 
 V2-A tested a short letter on the template the guidance was developed against. V2-B tests the same Writer guidance and environment on a **held-out, larger, table-dense Korean/English form** whose properties none of the changes were designed for:
 
-- the sim-kestrel Monitoring Visit Report V2.1 (`T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx`, SHA-256 `2f120630…c956ff`, listed in [sim-kestrel-fixtures.sha256](sim-kestrel-fixtures.sha256));
+- the sim-kestrel Monitoring Visit Report V2.1 (`T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx`, SHA-256 `43680a2e…b891f5`, listed in [sim-kestrel-fixtures.sha256](sim-kestrel-fixtures.sha256));
 - Calibri with a `ko-KR` default language;
 - 12 tables (none nested; corrected 2026-12-08);
 - Word content-control checkboxes, example values and guidance text;
@@ -29,10 +29,10 @@ It asks:
 
   | Role | Files |
   | --- | --- |
-  | Template | `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx` |
+  | Template | `T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx` |
   | Visit evidence | `ks07-rmv04-visit-worksheet.txt`, `ks07-correspondence.txt` |
   | Applicable procedure and project references | `controlled-document-register.txt`, `HCR_SOP_002_SMG_03_V2.1_20360115.pdf`, `HCR_SOP_002_PMG_V3.0_20360115.pdf`, `KST-204_Project_Management_Plan_v2.0.pdf`, `kst204-protocol-v3.0-excerpt.txt` |
-  | Optional distractors (owner's choice) | `T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx` (superseded), `HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf` (medical-device scope) |
+  | Optional distractors (owner's choice) | `T_KS_014_02_01_Monitoring_Visit_Report_V2.0.docx` (superseded), `HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf` (medical-device scope) |
 
   Distractors make the run also a template-selection test. Without them, it is purely a production test. **Recommendation:** leave them out, so V2-B measures document production only.
 - **Brief:** written or approved by the owner, as plain instructions that name the output (`kst204-ks07-rmv04-mvr.docx`) and the visit (RMV-04, 9 March 2037, site KS-07).

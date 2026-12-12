@@ -18,11 +18,11 @@ REG-04 | HCR-SOP-001-SOS SOP on SOP | V3.0 | effective 2036-01-15 | CURRENT | sc
 REG-05 | HCR-MD-SOP-003-SMG-03 Regular Monitoring Visit (Medical Device) | V1.2 | effective 2036-06-01 | CURRENT | scope: MD projects only
 
 [WORKING FILES]
-WF-01 | T_CR_003_03_01 Regular Monitoring Visit Report | V2.1 | CURRENT | governed by REG-01 | internal and Sponsor report
-WF-02 | T_CR_003_03_01 Regular Monitoring Visit Report | V2.0 | SUPERSEDED 2036-01-15 | do not use for new reports
-WF-03 | T_CR_003_03_02 Protocol Deviation Log | V2.1 | CURRENT | governed by REG-01 | Excel workbook
-WF-04 | T_CR_003_03_04 Regular Monitoring Visit Follow-up Letter | V2.1 | CURRENT | governed by REG-01 | site-facing
-WF-05 | T_007_06_02 Corrective and Preventive Actions | V2.1 | CURRENT | governed by REG-03 and REG-02 (GN titles it Finding & Corrective Action Plan)
+WF-01 | T_KS_014_02_01 Regular Monitoring Visit Report | V2.1 | CURRENT | governed by REG-01 | internal and Sponsor report
+WF-02 | T_KS_014_02_01 Regular Monitoring Visit Report | V2.0 | SUPERSEDED 2036-01-15 | do not use for new reports
+WF-03 | T_KS_014_02_02 Protocol Deviation Log | V2.1 | CURRENT | governed by REG-01 | Excel workbook
+WF-04 | T_KS_014_02_04 Regular Monitoring Visit Follow-up Letter | V2.1 | CURRENT | governed by REG-01 | site-facing
+WF-05 | T_019_04_02 Corrective and Preventive Actions | V2.1 | CURRENT | governed by REG-03 and REG-02 (GN titles it Finding & Corrective Action Plan)
 
 [PROJECT AND EXTERNAL DOCUMENTS - not company-controlled]
 EXT-01 | KST-204 Project Management Plan incl. Monitoring Plan | v2.0 | Sponsor approved 2036-11-30 | project-controlled

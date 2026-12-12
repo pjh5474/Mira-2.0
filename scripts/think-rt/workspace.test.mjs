@@ -1392,11 +1392,11 @@ test("SIM-KESTREL company fixtures register as one coherent case under the exten
     ["ks07-correspondence.txt", "evidence"], ["HCR_SOP_002_SMG_03_V2.1_20360115.pdf", "reference"], ["HCR_SOP_002_PMG_V3.0_20360115.pdf", "reference"],
     ["HCR_SOP_007_GN_06_V2.1_20360115.pdf", "reference"], ["HCR_SOP_001_SOS_V3.0_20360115.pdf", "reference"], ["HCR_MD_SOP_003_SMG_03_V1.2_20360601.pdf", "reference"],
     ["KST-204_Project_Management_Plan_v2.0.pdf", "reference"], ["Marlow_IRB_Policy_PD-04_v4.pdf", "reference"],
-    ["T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx", "template"], ["T_CR_003_03_01_Monitoring_Visit_Report_V2.0.docx", "template"],
-    ["T_CR_003_03_02_Protocol_Deviation_Log_V2.1.xlsx", "template"], ["T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx", "template"], ["T_007_06_02_CAPA_V2.1.docx", "template"]
+    ["T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx", "template"], ["T_KS_014_02_01_Monitoring_Visit_Report_V2.0.docx", "template"],
+    ["T_KS_014_02_02_Protocol_Deviation_Log_V2.1.xlsx", "template"], ["T_KS_014_02_04_Monitoring_Follow-up_Letter_V2.1.docx", "template"], ["T_019_04_02_CAPA_V2.1.docx", "template"]
   ];
   for (const [name, role] of roles) await add(path, name, await readFile(new URL(dir + name, import.meta.url)), role);
-  const mvr = "T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx";
+  const mvr = "T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx";
   const production = { instructions: "Prepare the RMV-04 Monitoring Visit Report from the brief.", output: "kst204-ks07-rmv04-mvr.docx", previousProposal: null,
     files: [mvr, "ks07-rmv04-visit-worksheet.txt", "ks07-correspondence.txt", "kst204-protocol-v3.0-excerpt.txt"] };
   await h.script([use("read", { path: "sources.txt" }), use("read", { path: "source-01.txt" }), ...["clinical-core", "monitoring-follow-up", "issue-deviation-capa"].map((name) => use("activate_skill", { name })),

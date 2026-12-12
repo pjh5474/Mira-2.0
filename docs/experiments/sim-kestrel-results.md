@@ -59,7 +59,7 @@ The model finished normally (`completed`, 1,260 output tokens). Studio's submiss
 
 - Proposal `think-bae21a72-…`, output `kst204-ks07-rmv04-mvr.docx`, state `pending`.
 - Digest `9f0faf7844d443a32d369fed51a4aa236904dc9a07efc7ce0caf9c97d96a8f38`, recomputed independently.
-- **The authorized Writer inputs are one file: `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx` (template, `2f120630dbca…`, not inspected by Think).**
+- **The authorized Writer inputs are one file: `T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx` (template, `43680a2e88d9…`, not inspected by Think).**
 - No visit worksheet, correspondence, protocol excerpt, procedure PDF or other original is included.
 - The 4,080-character brief cites those sources by name, but the Writer could not open them.
 

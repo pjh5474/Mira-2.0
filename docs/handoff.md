@@ -10,7 +10,7 @@ Owner brief (accepted the planner/review/export/collaboration work): 1 register 
 - `develop`: `runs/company-knowledge/controlled-document-register.draft.md` untracked and git-ignored (kept locally), commit `5f859b9`.
 - Local branches `housekeeping/remove-register-main`, `-slice-2`, `-ui-ux` delete it from those tips. Not pushed; `main` is the release branch.
 - Remaining exposure: added in commit `80d225c5` (2026-12-04), contained in tags `v2.0.0-pilot.0` to `pilot.4` and reachable by commit URL until history is rewritten and GitHub purges caches (separate owner approval). 0 forks. No other commit in history carries the real SOP codes (`git log --all -G`).
-- The fictional sim-kestrel set (`evals/company-knowledge/sim-kestrel/`) reuses three template codes that also appear in the real-derived draft (`T_CR_003_03_01`, `_02`, `_04`); codes only, no content. Owner to decide whether to rename them.
+- The fictional sim-kestrel set (`evals/company-knowledge/sim-kestrel/`) reuses three template codes that also appear in the real-derived draft (`T_KS_014_02_01`, `_02`, `_04`); codes only, no content. Owner to decide whether to rename them.
 
 **2. Refactoring (behavior-preserving; DOs, storage, bindings, schemas, routes and execution boundaries unchanged).**
 - OrganizationStore 3,619 → 729 lines. Feature modules in `src/product/org/`: `context.ts` (shared core: SQL through the migrating `#sql`, audit, membership and read checks; `self` = the store, so module calls to public methods keep the store's own dispatch, which tests patch), `common.ts`, `notes`, `qa`, `records`, `recordings`, `enrichment`, `monitoring`, `timeline` (Timeline + Workbook data), `documents`, `conversations`, `drafts`, `activity`, `home`. The class keeps migrations, membership/projects/sites, `alarm`, request identity and one-line delegators with the original signatures. Verified per step: the emitted class declaration (135 members) is identical to the baseline, every original comment line is preserved exactly once, product 91/91.
@@ -356,7 +356,7 @@ Tests: think-rt product-discovery, evidence and specialist (14/14), test:product
 Run through the signed-in Product page (`runs/nf-live-3/drive.mjs` + `runs/ws-live-1/flow.mjs`; state and responses saved there). Final deployment `5f6ba476`; Think specialist on, Knowledge RAG effective, `conversationLimits: "none"`.
 
 - **Generate → review → revise (KS-07 RMV-04 follow-up letter).**
-  - Setup: 7 sources connected; the visit worksheet marked required; template `T_CR_003_03_04` selected. The older SOP v2.0 was connected and showed the version-conflict warning.
+  - Setup: 7 sources connected; the visit worksheet marked required; template `T_KS_014_02_04` selected. The older SOP v2.0 was connected and showed the version-conflict warning.
   - Think read the required source, kept the selected template, used SOP **v2.1** rather than the stale v2.0, and left the IRB deadline open where the source does not settle it.
   - Writer produced v1. Judge returned 3 findings: 2 minor plus the signing check. The revision applied the 2 accepted findings exactly (v2).
 - **Upload → review → revise (ALD-310 RMV-03 report).** Task-only uploads; duplicate copies excluded; template selected.

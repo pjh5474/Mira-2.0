@@ -36,7 +36,7 @@ Status: executed 2026-12-08 under the owner's "V2-A Acceptance and V2-B Generali
 
 | Role | File | Why |
 | --- | --- | --- |
-| template | `T_CR_003_03_01_Monitoring_Visit_Report_V2.1.docx` | Current MVR Working File (register WF-01) |
+| template | `T_KS_014_02_01_Monitoring_Visit_Report_V2.1.docx` | Current MVR Working File (register WF-01) |
 | evidence | `ks07-rmv04-visit-worksheet.txt`, `ks07-correspondence.txt` | Original visit evidence |
 | reference | `kst204-protocol-v3.0-excerpt.txt`, `KST-204_Project_Management_Plan_v2.0.pdf`, `HCR_SOP_002_SMG_03_V2.1_20360115.pdf`, `HCR_SOP_002_PMG_V3.0_20360115.pdf`, `controlled-document-register.txt` | Protocol and PMP versions, windows, the governing SOP and issue handling, current versions |
 

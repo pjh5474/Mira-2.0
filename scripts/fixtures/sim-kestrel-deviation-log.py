@@ -1,4 +1,4 @@
-# SIM-KESTREL fictional Protocol Deviation Log Working File (T_CR_003_03_02 V2.1). Synthetic training template, blank event rows.
+# SIM-KESTREL fictional Protocol Deviation Log Working File (T_KS_014_02_02 V2.1). Synthetic training template, blank event rows.
 # Usage: python scripts/fixtures/sim-kestrel-deviation-log.py <output.xlsx>
 import sys
 from openpyxl import Workbook
@@ -55,12 +55,12 @@ choice(["Open", "Closed"], "R")
 ws.freeze_panes = f"C{HEADER_ROW + 1}"
 ws.page_setup.orientation = "landscape"
 ws.page_setup.fitToWidth = 1
-ws.oddFooter.center.text = "T_CR_003_03_02 · Protocol Deviation Log · V2.1"
+ws.oddFooter.center.text = "T_KS_014_02_02 · Protocol Deviation Log · V2.1"
 ws.oddFooter.right.text = "Page &P of &N"
 
 guide = wb.create_sheet("Instructions")
 for i, line in enumerate([
-    "Protocol Deviation Log - completion instructions (fictional Working File T_CR_003_03_02 V2.1)",
+    "Protocol Deviation Log - completion instructions (fictional Working File T_KS_014_02_02 V2.1)",
     "1. One row per potential deviation. Enter it within the timeline in the monitoring SOP and inform the PM the same day.",
     "2. Record occurrence, site awareness and CRA awareness dates separately. Never reuse one for another.",
     "3. Sponsor classification and PI assessment are decisions of the named roles. Leave Pending until documented.",
@@ -70,6 +70,6 @@ for i, line in enumerate([
     guide.cell(row=i, column=1, value=line).font = Font(bold=(i == 1))
 guide.column_dimensions["A"].width = 120
 wb.properties.creator = "Halden Clinical Research (fictional)"
-wb.properties.title = "Protocol Deviation Log T_CR_003_03_02 V2.1"
+wb.properties.title = "Protocol Deviation Log T_KS_014_02_02 V2.1"
 wb.save(out)
 print("saved", out)
