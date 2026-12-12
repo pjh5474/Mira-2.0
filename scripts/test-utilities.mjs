@@ -228,16 +228,3 @@ test("Think pricing: Workers AI prices are explicit; an unlisted model has no pr
   // a typical routing request (a few thousand input tokens, a few hundred output) is far below the $0.01-0.03 target
   assert.ok(thinkCostUsd("@cf/openai/gpt-oss-120b", { inputTokens: 12000, outputTokens: 1500 }) < 0.01);
 });
-
-test("note summaries: kept only in the note's language and without status words the note does not contain (owner, 2026-12-12)", async () => {
-  const { faithfulSummary } = await import("../src/product/enrich.ts");
-  assert.equal(faithfulSummary("한빛 약국 담당자 휴가, 다음 주 복귀", "한빛 약국 담당자가 휴가 중이며 다음 주 복귀"), true);
-  assert.equal(faithfulSummary("한빛 약국 담당자 휴가, 다음 주 복귀", "Hanbit pharmacy contact on leave until next week"), false, "English summary of a Korean note");
-  assert.equal(faithfulSummary("가온 IRB 서류 회신 대기", "가온 IRB 서류 회신 예정"), false, "adds 예정");
-  assert.equal(faithfulSummary("가온 IRB 회신 다음 주 예정", "가온 IRB 회신이 다음 주 예정"), true, "예정 is in the note");
-  assert.equal(faithfulSummary("Call the pharmacy about the freezer log", "Call the pharmacy about the freezer log"), true);
-  assert.equal(faithfulSummary("Call the pharmacy about the freezer log", "Freezer log call completed"), false, "adds completed");
-  assert.equal(faithfulSummary("Call the pharmacy about the freezer log", "약국에 냉동고 기록 문의"), false, "Korean summary of an English note");
-  assert.equal(faithfulSummary("EDC query 3건 resolve 요청 (Hanbit)", "Hanbit EDC query 3건 resolve 요청"), true, "mixed CRA note keeps its Korean summary");
-  assert.equal(faithfulSummary("EDC query 3건 resolve 요청 (Hanbit)", "Request to resolve 3 EDC queries at Hanbit"), false, "mixed note, summary without Korean");
-});

@@ -169,6 +169,19 @@ await test("access: a valid token verifies; tampered, expired, wrong audience/is
   assert.deepEqual(calls, [false], "a known key needs no refresh");
 });
 
+await test("note summaries: kept only in the note's language and without status words the note does not contain (owner, 2026-12-12)", async () => {
+  const { faithfulSummary } = await import("../src/product/enrich.ts");
+  assert.equal(faithfulSummary("한빛 약국 담당자 휴가, 다음 주 복귀", "한빛 약국 담당자가 휴가 중이며 다음 주 복귀"), true);
+  assert.equal(faithfulSummary("한빛 약국 담당자 휴가, 다음 주 복귀", "Hanbit pharmacy contact on leave until next week"), false, "English summary of a Korean note");
+  assert.equal(faithfulSummary("가온 IRB 서류 회신 대기", "가온 IRB 서류 회신 예정"), false, "adds 예정");
+  assert.equal(faithfulSummary("가온 IRB 회신 다음 주 예정", "가온 IRB 회신이 다음 주 예정"), true, "예정 is in the note");
+  assert.equal(faithfulSummary("Call the pharmacy about the freezer log", "Call the pharmacy about the freezer log"), true);
+  assert.equal(faithfulSummary("Call the pharmacy about the freezer log", "Freezer log call completed"), false, "adds completed");
+  assert.equal(faithfulSummary("Call the pharmacy about the freezer log", "약국에 냉동고 기록 문의"), false, "Korean summary of an English note");
+  assert.equal(faithfulSummary("EDC query 3건 resolve 요청 (Hanbit)", "Hanbit EDC query 3건 resolve 요청"), true, "mixed CRA note keeps its Korean summary");
+  assert.equal(faithfulSummary("EDC query 3건 resolve 요청 (Hanbit)", "Request to resolve 3 EDC queries at Hanbit"), false, "mixed note, summary without Korean");
+});
+
 await test("permissions: personal drafts are owner-only; site limits; blinding; promotion never widens scope", async () => {
   const p = { restrictBySite: true };
   const cra = { role: "cra", unblinded: false, sites: ["sA"] }, pm = { role: "pm", unblinded: false, sites: [] };
