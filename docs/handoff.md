@@ -2,6 +2,19 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-12, corrections): independent review fixes and product improvements; schema 18
+
+Owner brief "Focused Corrections from Independent Develop Review" (review of `92ea5ab`), plus the session-2 product requests. Refactoring was dropped by the owner; L6 (Q&A GET marks read) deferred.
+
+- **Workbook/CSV (M1, M2)** `bc03029`, `d075342`: complete or refused. A dataset beyond its bound (records 5000, Q&A 2000) or a workbook beyond the XLSX ceilings returns **413 with how to narrow it**, never a partial file. Each CSV reads only its own datasets. `?site=` (repeatable), `?from=`/`?to=` narrow every export (scope shown on the cover). Audit `project.export` only after the file is built. The download button fetches first, saves only a successful file and shows the server's message. Native Excel date cells, AutoFilter on data sheets (post-processing with fflate, declared at the installed 0.8.3; verified in Excel: opens without repair, filters, dates sort as dates). Frontend sends no filters yet (API only).
+- **Overview Q&A counts (M3)** `e83c90b`: `GET projects/:id/qa/summary` counts every readable thread by status (+ waiting on me).
+- **Contextual generation (L5)** `e83c90b`: `requestKey` per Issue-page visit; a repeat returns the same conversation (200, `repeated`), a new key is a new report. Generic `startOnce` + **schema 18** `start_requests` (additive; after deploy, rolling back to older code is refused by the compatibility check). Start errors keep their status.
+- **Access keys (L4)** `da71ddc`: unknown `kid` forces one JWKS refresh (≤ every 30 s per team).
+- **Product** `fd9d0a1`, `1abffed`: asker not offered as a recipient; note summaries in the note's language and faithful (prompt + deterministic check dropping other-language summaries or added status words). Required-content check: approved values compared and looked up without the planner's `[ev-NNNN]` markers (the live "12/16 후속 경위" flag). **Open, for the owner:** the Writer also paraphrased that narrative "specified" value, which exact comparison still flags; proposal: the planner marks only literal values (dates, numbers, IDs, names) as `specified` and narrative facts as `to_resolve_from_sources`.
+- **Housekeeping (L7, verified, nothing deleted)**: the `slice-2`/`ui-ux` token files are rejected (401) on dev, company-dev and company-test while the current tokens are accepted (owner confirms all rotated); the committed Edge profile has 0 cookies and 0 saved logins. Evaluation fixtures (84 on develop, 74 on slice-2): no e-mail, resident number, mobile number or company name in any text (docx/xlsx/pdf extracted); 77 of 84 marked synthetic, the rest fictional registers, schemas and question files; owner may glance at `runs/company-knowledge/controlled-document-register.draft.md` (dated 2025, unmarked).
+- Portable review package: `C:\Users\warwa\Desktop\Mira-ux-live-1-review.zip` (gallery, screenshots, workbook renders, RESULTS.md, final workbook and deviation draft; e-mail masking not needed per owner).
+- Regression: product 91/91, utilities, timeline-b 11/11, think-rt 143/143, both type checks; browser check 315/315.
+
 ## Resume here (2026-12-12, live): CRA/PM collaboration, Workbook and deviation report verified on company-test; IRB Watch still needs access
 
 - **Done today** ([runs/ux-live-1](../runs/ux-live-1/RESULTS.md), gallery `runs/ux-live-1/gallery.html`): two live sessions (CRA = owner's second account added to KST-204 as `cra` at site 01; PM = owner); Q&A ask → badge → 보내고 확정 → 게시 → CRA sees it → Think cites it; Workbook and CSVs downloaded and rendered in Excel; one paid Protocol Deviation Report run end to end (Think → proposal → Writer → Document Workspace). Spend: $0.559 ledger-settled (the ledger calls these estimates); Q&A auto-titling utility spend unknown.
