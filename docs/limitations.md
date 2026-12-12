@@ -470,5 +470,5 @@ See the [release readiness summary](release-readiness-pilot4.md) for verificatio
 - Holiday calendars come from a third-party public source (date.nager.at; country and year only) and are loaded on demand; a year not loaded shows "달력 미확인".
 - Speaker separation is unreliable on synthetic voices; speakers are corrected per segment.
 - Formal review of a draft cannot be approved by its requester; review-stage dates were not exercised live.
-- Production is not deployed with any of this; it would migrate schema 12 → 16 in one start (one-way) and still runs pre-fix container lifecycle code (inactive).
+- Production: deployed with `v2.0.0-pilot.5` on 2026-12-12 (schema 7 → 18, container lifecycle fixes included). The model-backed parts (Think record tools, audio transcription, AI organization) remain company-test only ([release record](release-pilot5.md#capabilities-now-in-production)).
 
