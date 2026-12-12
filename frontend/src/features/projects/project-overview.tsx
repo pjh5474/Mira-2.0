@@ -17,7 +17,7 @@ import { useProjectConversations } from "@/features/conversations/data";
 import { toDecide, useProjectReviews } from "@/features/reviews/data";
 import { ReviewRow } from "@/features/reviews/review-list";
 import { ExportButton } from "@/components/workbook-download";
-import { dlLabel, tone, useMonitoring, useQaList } from "@/features/collab/data";
+import { dlLabel, tone, useMonitoring, useQaCounts } from "@/features/collab/data";
 import { useTimelineSummary } from "@/features/records/data";
 
 const OPEN_SHOWN = 5;
@@ -146,12 +146,12 @@ export function ProjectOverviewPage() {
 
 /**
  * Operations at a glance (CRA/PM, 2026-12-11 UX pass): what is late or waiting in this project, each linked to where it is handled.
- * Reuses the Monitoring, Timeline summary and Q&A queries; every count is within what the reader may see.
+ * Reuses the Monitoring, Timeline summary and Q&A summary queries; every count is within what the reader may see.
  */
 function Operations({ projectId, base }: { projectId: string; base: string }) {
   const mon = useMonitoring(projectId);
   const sum = useTimelineSummary(projectId);
-  const qa = useQaList({ project: projectId, view: "all" });
+  const qa = useQaCounts(projectId);
   const visits = mon.data?.visits ?? [];
   const late = visits.flatMap((v) => v.deadlines.filter((d) => !d.doneOn && d.state === "overdue").map((d) => ({ v, d })));
   const soon = visits.flatMap((v) => v.deadlines.filter((d) => !d.doneOn && d.state === "due").map((d) => ({ v, d })));
@@ -159,10 +159,8 @@ function Operations({ projectId, base }: { projectId: string; base: string }) {
   const missed = next.filter((v) => v.phase === "overdue_visit").length;
   const counts = (sum.data?.counts ?? []).filter((c) => c.kind === "action" || c.kind === "issue");
   const total = (k: "open" | "overdue", kind?: string) => counts.filter((c) => !kind || c.kind === kind).reduce((n, c) => n + c[k], 0);
-  const threads = qa.data?.pages.flatMap((p) => p.threads) ?? [];
-  const waiting = threads.filter((t) => t.status === "open").length, toConfirm = threads.filter((t) => t.status === "answered").length;
-  const unpublished = threads.filter((t) => t.status === "confirmed").length;
-  const mine = threads.filter((t) => t.me?.pending).length;
+  const n = (status: string) => qa.data?.byStatus[status] ?? 0;
+  const waiting = n("open"), toConfirm = n("answered"), unpublished = n("confirmed"), mine = qa.data?.mine ?? 0;
   const part = (xs: (string | false)[]) => xs.filter(Boolean).join(" · ") || undefined;
   return (
     <Section id="ov-operations" title="운영 현황">

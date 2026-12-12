@@ -43,6 +43,13 @@ export function useNotes(f: Record<string, string | string[] | undefined>) {
     refetchInterval: (q) => (q.state.data?.pages.some((p) => p.notes.some((n) => n.enrichStatus === "pending" || n.enrichStatus === "running")) ? 4000 : false)
   });
 }
+/** Q&A counts by status over every thread the reader may read in the project (overview), not just the first loaded page. */
+export function useQaCounts(projectId: string) {
+  const { orgId } = useOrg();
+  return useQuery({ queryKey: orgKey(orgId, "qa", "summary", projectId), refetchInterval: 30000,
+    queryFn: () => api<{ byStatus: Record<string, number>; mine: number }>(orgPath(orgId, `projects/${enc(projectId)}/qa/summary`)) });
+}
+
 export function useQaList(f: Record<string, string | string[] | undefined>) {
   const { orgId } = useOrg();
   return useInfiniteQuery({

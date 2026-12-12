@@ -314,6 +314,8 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       const r = await startConversation(env, org, orgId, userId, projectId, "모니터링 보고 기한 찾기", [], RULES_REQUEST);
       return r.ok ? json({ conversationId: r.conversationId }, 201) : json({ error: r.error }, 409);
     }
+    // Project Q&A counts by status over every thread the reader may read (overview), and the threads waiting on the reader.
+    if (b === "qa" && p.length === 6 && p[5] === "summary" && m === "GET") return out(await org.qaCounts(userId, projectId));
     // Project Q&A: a direct question to members (no model call) or a question and answer recorded from elsewhere.
     if (b === "qa" && p.length === 5 && m === "POST") {
       const x = (await body<Record<string, unknown>>()) ?? {};
@@ -505,9 +507,10 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
     }
     if (b === "evidence" && p.length === 6 && m === "GET") return recordExcerpt(env, org, userId, a!, decodeURIComponent(c2 ?? ""));
     // Contextual document generation: a document conversation started from the record itself (its facts, sources and site carried over).
+    // A repeated submission with the same requestKey (double click, network retry) returns the conversation it started; a new key is a new report.
     if (b === "document" && p.length === 5 && m === "POST") {
-      const x = await body<{ purpose?: unknown; request?: unknown }>();
-      return startRecordDocument(env, org, orgId, userId, a!, String(x?.purpose ?? ""), typeof x?.request === "string" ? x.request : undefined);
+      const x = await body<{ purpose?: unknown; request?: unknown; requestKey?: unknown }>();
+      return startRecordDocument(env, org, orgId, userId, a!, String(x?.purpose ?? ""), typeof x?.request === "string" ? x.request : undefined, typeof x?.requestKey === "string" ? x.requestKey : undefined);
     }
     if (b === "history" && p.length === 5 && m === "GET") return out(await org.recordHistory(userId, a!));
     if (b === undefined && p.length === 4 && m === "GET") return out(await org.getRecord(userId, a!));
@@ -679,7 +682,27 @@ const RECORD_DOCUMENTS: Record<string, { kinds: string[]; title: string; request
 ${facts}`
   }
 };
-async function startRecordDocument(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, recordId: string, purpose: string, request?: string) {
+/**
+ * Starts a conversation at most once per request key (review 2026-12-12 L5), for actions on operational pages that open a document
+ * conversation. Without a key every call starts a new one (as before). Errors keep their status; a failed start releases the key for a retry.
+ */
+async function startOnce(org: DurableObjectStub<import("./organization").OrganizationStore>, userId: string, requestKey: string | undefined, scope: string,
+  start: () => Promise<{ ok: true; conversationId: string } | { ok: false; status?: number; error: string }>, created: (conversationId: string) => Record<string, unknown> = () => ({})) {
+  const key = requestKey && /^[A-Za-z0-9_-]{8,80}$/.test(requestKey) ? requestKey : undefined;
+  if (requestKey !== undefined && !key) return json({ error: "requestKey must be 8-80 letters, digits, - or _" }, 400);
+  if (key) {
+    const c = await org.claimStart(userId, key, scope);
+    if (!c.ok) return out(c as never);
+    if (c.state === "done") return json({ conversationId: c.conversationId, repeated: true }, 200);
+    if (c.state === "pending") return json({ error: "this request is still starting; open it from Conversations in a moment", reason: "request_in_progress" }, 409);
+  }
+  const started = await start();
+  if (key) await org.settleStart(userId, key, started.ok ? started.conversationId : null);
+  if (!started.ok) return json({ error: started.error }, started.status && started.status >= 400 ? started.status : 502);
+  return json({ conversationId: started.conversationId, ...created(started.conversationId) }, 201);
+}
+
+async function startRecordDocument(env: Env, org: DurableObjectStub<import("./organization").OrganizationStore>, orgId: string, userId: string, recordId: string, purpose: string, request?: string, requestKey?: string) {
   const spec = RECORD_DOCUMENTS[purpose];
   if (!spec) return json({ error: `purpose must be one of ${Object.keys(RECORD_DOCUMENTS).join(", ")}` }, 400);
   const r = await org.getRecord(userId, recordId);
@@ -698,8 +721,8 @@ async function startRecordDocument(env: Env, org: DurableObjectStub<import("./or
   ].join("\n").slice(0, 4000);
   const sources = [...new Set(rec.evidence.filter((e) => e.available).map((e) => e.versionId))].slice(0, 6);
   const text = `${request?.trim() ? `${request.trim()}\n\n` : ""}${spec.request(facts, site)}`;
-  const started = await startConversation(env, org, orgId, userId, rec.projectId, `${str("title") ?? "기록"} · ${spec.title}`.slice(0, 160), sources, text);
-  return started.ok ? json({ conversationId: started.conversationId, sources: sources.length }, 201) : json({ error: started.error }, 409);
+  return startOnce(org, userId, requestKey, `record-document:${recordId}:${purpose}`,
+    () => startConversation(env, org, orgId, userId, rec.projectId, `${str("title") ?? "기록"} · ${spec.title}`.slice(0, 160), sources, text), () => ({ sources: sources.length }));
 }
 
 /** "Ask Mira" from a Q&A thread: the participant's own new conversation with the question, the thread so far and its readable pinned sources. */
@@ -711,7 +734,7 @@ async function askMiraForQa(env: Env, org: DurableObjectStub<import("./organizat
   const text = `${request?.trim() || "아래 Q&A 질문에 대해 프로젝트 문서와 기록을 근거로 답을 조사해 줘. 근거를 인용하고, 확정할 수 없으면 그렇게 말해 줘."}\n\n질문: ${t.thread.question}\n\n지금까지의 논의:\n${transcript}`;
   const started = await startConversation(env, org, orgId, userId, t.thread.projectId, `Q&A: ${t.thread.title}`.slice(0, 160), sources, text,
     { beforeAsk: (conversationId) => org.noteQaAsk(userId, threadId, conversationId) });
-  return started.ok ? json({ conversationId: started.conversationId }, 201) : json({ error: started.error }, 409);
+  return started.ok ? json({ conversationId: started.conversationId }, 201) : json({ error: started.error }, started.status && started.status >= 400 ? started.status : 502);
 }
 
 /** A recording through Communications (or a conversation attachment): access, relevant sites, title and contact date as the user chose. */

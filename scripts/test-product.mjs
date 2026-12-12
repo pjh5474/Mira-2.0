@@ -1208,10 +1208,10 @@ async function ownershipScenario() {
   const raw = (q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray();
   const before = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const contents = raw("SELECT id, content FROM records ORDER BY id");
-  raw("DROP TABLE IF EXISTS enrich_claims"); raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
+  raw("DROP TABLE IF EXISTS start_requests"); raw("DROP TABLE IF EXISTS enrich_claims"); raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE record_dates"); raw("DROP TABLE record_items"); raw("DROP INDEX records_owner"); raw("ALTER TABLE records DROP COLUMN owner_member"); raw("UPDATE meta SET v = '11' WHERE k = 'schema'");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: store.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 17);
+  assert.equal(await reopened.storedSchema(), 18);
   const after = raw("SELECT record_id, date_kind, date FROM record_dates ORDER BY 1, 2");
   const key = (r) => `${r.record_id}|${r.date_kind}|${r.date}`;
   assert.deepEqual(after.map(key), before.map(key), "the backfill rebuilds the same date index from the approved records");
@@ -1532,10 +1532,10 @@ await test("PF-05: invitation expiry and revocation hold at acceptance; Admins c
   for (const [t, col] of [["documents", "applicability"], ["documents", "retired_at"], ["versions", "effective_from"], ["versions", "change_note"],
     ["conversation_sources", "origin"], ["conversation_sources", "added_at"], ["versions", "parent_version_id"], ["documents", "final_version_id"],
     ["conversation_sources", "excluded"], ["conversation_sources", "required"], ["conversation_sources", "task_role"]]) raw(`ALTER TABLE ${t} DROP COLUMN ${col}`);
-  raw("DROP TABLE IF EXISTS enrich_claims"); raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
+  raw("DROP TABLE IF EXISTS start_requests"); raw("DROP TABLE IF EXISTS enrich_claims"); raw("DROP TABLE holiday_calendars"); raw("DROP TABLE monitoring_rules_history"); raw("DROP TABLE monitoring_rules"); raw("DROP TABLE visit_links"); raw("DROP TABLE visit_events"); raw("DROP TABLE notes"); raw("DROP TABLE note_revisions"); raw("DROP TABLE qa_threads"); raw("DROP TABLE qa_posts"); raw("DROP TABLE qa_participants"); raw("DROP TABLE recordings"); raw("DROP TABLE review_requests"); raw("DROP TABLE document_runs"); raw("DROP TABLE records"); raw("DROP TABLE record_sites"); raw("DROP TABLE record_revisions"); raw("DROP TABLE record_links"); raw("DROP TABLE record_items"); raw("DROP TABLE record_dates");
   const { OrganizationStore: Store } = await import("../src/product/organization.ts");
   const reopened = new Store({ storage: storeA.ctx.storage, id: { name: orgA } }, env);
-  assert.equal(await reopened.storedSchema(), 17);
+  assert.equal(await reopened.storedSchema(), 18);
   assert.equal(raw("SELECT COUNT(*) AS n FROM project_members WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale project role");
   assert.equal(raw("SELECT COUNT(*) AS n FROM site_assignments WHERE user_id = ?", id.craB)[0].n, 0, "v4 migration left a stale site assignment");
   // (b) rows that appear after the migration (any other path): reactivation clears them in its own transaction.
@@ -1594,7 +1594,7 @@ await test("PF-06: product activity is part of the quiescence check (metadata on
   finally { env.DocumentAgent.getByName = origAgent; }
   // The activity inventory reports the persisted schema (PF-11 compatibility), metadata only.
   const inv = await call("GET", "/api/admin/product/activity", { bearer: "admin-token" });
-  assert.equal(inv.data.persistedSchema.organizationStore, 17);
+  assert.equal(inv.data.persistedSchema.organizationStore, 18);
   // A Think entry goes through the paired request/case/experiment settlement, never the case ledger alone.
   const t = `think-${crypto.randomUUID()}`;
   assert.equal((await call("POST", "/api/admin/product/recovery", { bearer: "admin-token", body: { ...body, runId: t } })).status, 200);
@@ -2231,12 +2231,12 @@ await test("PF-11: explicit product presets pass the local configuration contrac
   const { targetCompatibility, localTarget } = await import("./lib/mode-vars.mjs");
   const { readFileSync } = await import("node:fs");
   const here = localTarget((p) => readFileSync(p, "utf8"));
-  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 17 });
+  assert.deepEqual(here, { isolation: PRODUCT_ISOLATION_LEVEL, schema: 18 });
   const inv = (schema, complete = true) => ({ productCapable: true, inventory: { complete, active: [], persistedSchema: { organizationStore: schema } } });
   assert.deepEqual(targetCompatibility(here, { productCapable: false }), [], "no Product API: no Product data");
-  assert.deepEqual(targetCompatibility(here, inv(16)), []); assert.deepEqual(targetCompatibility(here, inv(17)), []);
+  assert.deepEqual(targetCompatibility(here, inv(17)), []); assert.deepEqual(targetCompatibility(here, inv(18)), []);
   assert.ok(targetCompatibility(here, { productCapable: null }).length, "unknown capability fails closed");
-  assert.ok(targetCompatibility(here, inv(18)).some((i) => /schema 18/.test(i)), "a newer persisted schema refuses the older target");
+  assert.ok(targetCompatibility(here, inv(19)).some((i) => /schema 19/.test(i)), "a newer persisted schema refuses the older target");
   assert.ok(targetCompatibility({ ...here, isolation: 1 }, inv(5)).some((i) => /rollback floor/.test(i)));
   assert.ok(targetCompatibility(here, inv(5, false)).length, "an incomplete inventory is not compatibility");
   assert.ok(targetCompatibility(here, { productCapable: true, inventory: null, inventoryStatus: 404 }).some((i) => /HTTP 404/.test(i)), "older Product code without the inventory endpoint");
@@ -3985,6 +3985,17 @@ await test("Project Workbook: a deterministic XLSX of approved records, visits a
     assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook`), { as: U.other })).status, 404, "not a project member");
     const audit = sql("SELECT actor, detail FROM audit WHERE action = 'project.export' ORDER BY id DESC LIMIT 1")[0];
     assert.ok(audit && JSON.parse(audit.detail).format === "csv:qa");
+    // Review 2026-12-12 M3: the overview's Q&A counts cover every readable thread, not the first page, with each reader's access.
+    for (const who of [U.pm, U.craA]) {
+      const all = []; let cur = null;
+      do { const r = await call("GET", app(`orgs/${orgA}/qa?project=${P1}&view=all&limit=2${cur ? `&cursor=${encodeURIComponent(JSON.stringify(cur))}` : ""}`), { as: who }); all.push(...r.data.threads); cur = r.data.next; } while (cur);
+      const c = await call("GET", app(`orgs/${orgA}/projects/${P1}/qa/summary`), { as: who });
+      assert.equal(c.status, 200);
+      const want = {}; for (const t of all) want[t.status] = (want[t.status] ?? 0) + 1;
+      assert.deepEqual(c.data.byStatus, want); assert.equal(c.data.mine, all.filter((t) => t.me?.pending).length);
+      assert.ok(all.length > 2, "more threads than one page of the listing");
+    }
+    assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/qa/summary`), { as: U.other })).status, 404);
     // Review 2026-12-12: native date cells and AutoFilter in the XLSX; YYYY-MM-DD in CSV.
     const files = unzipSync(new Uint8Array(wb.data));
     const contactsXml = strFromU8(files["xl/worksheets/sheet2.xml"]);
@@ -4034,6 +4045,19 @@ await test("Contextual document generation: a Protocol Deviation Report conversa
   const action = sql("SELECT id FROM records WHERE project_id = ? AND kind = 'action' AND status = 'approved' LIMIT 1", P1)[0]?.id;
   if (action) assert.equal((await call("POST", app(`orgs/${orgA}/records/${action}/document`), { as: U.craA, body: { purpose: "deviation_report" } })).status, 400, "deviation reports start from issues");
   assert.equal((await call("POST", app(`orgs/${orgA}/records/${issue}/document`), { as: U.other, body: { purpose: "deviation_report" } })).status, 404, "a non-reader cannot start it");
+  // Review 2026-12-12 L5: the same request key (double click, retry) returns the same conversation; a new key is a new, intentional report.
+  const convs = () => sql("SELECT COUNT(*) n FROM conversations WHERE project_id = ?", P1)[0].n;
+  const start = (key, as = U.craA) => call("POST", app(`orgs/${orgA}/records/${issue}/document`), { as, body: { purpose: "deviation_report", requestKey: key } });
+  const n0 = convs(), a1 = await start("key-aaaaaaaa"), a2 = await start("key-aaaaaaaa");
+  assert.equal(a1.status, 201); assert.equal(a2.status, 200); assert.equal(a2.data.conversationId, a1.data.conversationId); assert.equal(a2.data.repeated, true);
+  assert.equal(convs(), n0 + 1, "one conversation for the repeated submission");
+  const b1 = await start("key-bbbbbbbb");
+  assert.equal(b1.status, 201); assert.notEqual(b1.data.conversationId, a1.data.conversationId, "a new request key starts another report from the same issue");
+  assert.equal((await start("key-aaaaaaaa", U.pm)).status, 201, "request keys are per user");
+  assert.equal((await start("bad key!")).status, 400);
+  if (action) assert.equal((await call("POST", app(`orgs/${orgA}/records/${action}/document`), { as: U.craA, body: { purpose: "deviation_report", requestKey: "key-aaaaaaaa" } })).status, 400);
+  // Errors keep their status: a non-reader still gets 404, and with a key the claim is not taken.
+  assert.equal((await start("key-cccccccc", U.other)).status, 404);
 });
 
 console.log(`\n${passes} passed, ${failures} failed`);

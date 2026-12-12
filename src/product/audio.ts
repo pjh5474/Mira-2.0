@@ -150,7 +150,7 @@ export async function startConversation(env: Env, org: Org, orgId: string, userI
   opts: { beforeAsk?: (conversationId: string) => Promise<unknown>; key?: (conversationId: string) => string } = {}) {
   const caseId = `case-${crypto.randomUUID()}`;
   const r = await org.createConversation(userId, projectId, title, versionIds, caseId);
-  if (!r.ok) return { ok: false as const, error: (r as unknown as { error: string }).error };
+  if (!r.ok) { const f = r as unknown as { error: string; status: number }; return { ok: false as const, status: f.status, error: f.error }; }
   const c = r as unknown as { conversationId: string; sources: { name: string; key: string; size: number; sha256: string; role: "template" | "reference"; versionId: string; knowledge?: string }[] };
   try {
     const ledger = env.CaseLedger.getByName(caseId);
@@ -161,14 +161,14 @@ export async function startConversation(env: Env, org: Org, orgId: string, userI
     }
   } catch (e) {
     await org.deleteConversation(userId, c.conversationId);
-    return { ok: false as const, error: `the conversation could not be prepared (${(e as Error).message})` };
+    return { ok: false as const, status: 503, error: `the conversation could not be prepared (${(e as Error).message})` };
   }
   if (opts.beforeAsk) await opts.beforeAsk(c.conversationId);
   const target = new URL(`/api/studio/cases/${caseId}/ask`, "https://mira.internal");
   const res = await handleStudio(new Request(target, { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ text, key: (opts.key?.(c.conversationId) ?? `rec-${crypto.randomUUID()}`).slice(0, 80), task: "workspace" }) }), env, target, { productCase: caseId });
   await org.touchConversation(c.conversationId);
-  if (!res.ok) return { ok: false as const, error: `the request was not accepted (${res.status})`, conversationId: c.conversationId };
+  if (!res.ok) return { ok: false as const, status: res.status, error: `the request was not accepted (${res.status})`, conversationId: c.conversationId };
   return { ok: true as const, conversationId: c.conversationId };
 }
 

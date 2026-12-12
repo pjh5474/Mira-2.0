@@ -15,7 +15,7 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIGRATIONS: string[][] = [[
@@ -184,6 +184,11 @@ const MIGRATIONS: string[][] = [[
   // v17 (additive, closure F4): a durable claim for each enrichment of a note revision or Q&A thread, written before any paid dispatch, with
   // the run ids of its utility calls. A claim left running is marked interrupted (cost unknown), never dispatched again automatically.
   "CREATE TABLE enrich_claims (kind TEXT NOT NULL, id TEXT NOT NULL, revision INTEGER NOT NULL, run_ids TEXT NOT NULL, claimed_at INTEGER NOT NULL, state TEXT NOT NULL, PRIMARY KEY (kind, id, revision))"
+], [
+  // v18 (additive, review 2026-12-12 L5): the request identity of an action that starts a conversation from an operational page (e.g. a
+  // Protocol Deviation Report from an issue). A repeated submission with the same key returns the conversation it started; a new key is a
+  // new, intentional request. Generic over scope, so other operational-page actions reuse it.
+  "CREATE TABLE start_requests (user_id TEXT NOT NULL, request_key TEXT NOT NULL, scope TEXT NOT NULL, conversation_id TEXT, state TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, request_key))"
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -1542,6 +1547,43 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, threads: out, next: more || out.length >= limit ? cursor : null };
   }
   qaSummaryPublic(actor: string, t: Row) { return this.#qaSummary(actor, t); }
+  /**
+   * Request identity for actions that start a conversation (review 2026-12-12 L5). claimStart: "new" (the caller starts it, then settles),
+   * "done" with the conversation an earlier identical request started, or "pending" while that request is still starting. A key reused for a
+   * different action is refused. A claim still pending after two minutes is taken over (its request died before settling).
+   */
+  claimStart(actor: string, key: string, scope: string) {
+    const row = this.#one<{ scope: string; state: string; conversation_id: string | null; created_at: number }>("SELECT scope, state, conversation_id, created_at FROM start_requests WHERE user_id = ? AND request_key = ?", actor, key);
+    if (row && row.scope !== scope) return fail(409, "this request key was used for a different action");
+    if (row?.state === "done" && row.conversation_id && this.#one("SELECT 1 FROM conversations WHERE id = ? AND user_id = ?", row.conversation_id, actor))
+      return { ok: true as const, state: "done" as const, conversationId: row.conversation_id };
+    if (row?.state === "pending" && Date.now() - row.created_at < 120_000) return { ok: true as const, state: "pending" as const };
+    this.#sql("INSERT OR REPLACE INTO start_requests (user_id, request_key, scope, conversation_id, state, created_at) VALUES (?, ?, ?, NULL, 'pending', ?)", actor, key, scope, Date.now());
+    return { ok: true as const, state: "new" as const };
+  }
+  /** Settles a claim: the conversation it started, or released (null) so that a retry with the same key may start again. */
+  settleStart(actor: string, key: string, conversationId: string | null) {
+    if (conversationId) this.#sql("UPDATE start_requests SET state = 'done', conversation_id = ? WHERE user_id = ? AND request_key = ?", conversationId, actor, key);
+    else this.#sql("DELETE FROM start_requests WHERE user_id = ? AND request_key = ? AND state = 'pending'", actor, key);
+    return { ok: true as const };
+  }
+  /**
+   * Q&A counts for the project overview (review 2026-12-12 M3): every thread the reader may read in the project (same readability as listQa's
+   * "all" view, checked per row), counted by status, plus the threads waiting on the reader. Not paged, so counts never stop at the first page.
+   */
+  qaCounts(actor: string, projectId: string) {
+    if (!this.#member(projectId, actor)) return NOT_FOUND;
+    const rows = this.#sql(`SELECT t.*, (SELECT q.pending FROM qa_participants q WHERE q.thread_id = t.id AND q.user_id = ?) AS my_pending FROM qa_threads t
+      WHERE t.project_id = ? AND (t.visibility <> 'participants' OR EXISTS (SELECT 1 FROM qa_participants q WHERE q.thread_id = t.id AND q.user_id = ?))`, actor, projectId, actor);
+    const byStatus: Record<string, number> = {};
+    let mine = 0;
+    for (const t of rows) {
+      if (!this.#qaReadable(actor, t)) continue;
+      byStatus[String(t.status)] = (byStatus[String(t.status)] ?? 0) + 1;
+      if (Number(t.my_pending) === 1) mine++;
+    }
+    return { ok: true as const, byStatus, mine };
+  }
   /** Think's Q&A retrieval: published answers the user may read (confirmed knowledge, to be checked for current applicability), newest first. */
   async agentQa(actor: string, conversationId: string, f: { query?: string; sites?: string[] }) {
     const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);

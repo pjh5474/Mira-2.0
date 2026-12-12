@@ -1,7 +1,7 @@
 // Issues, actions and decisions: their body, a light editor for the CRA, the change an update proposes, revision history, and the project's
 // "이슈·조치" page (server-side filters and paging, like Communications). The facts stay typed (reported, verified, interpretation,
 // unresolved), an action says whether a source assigned it or Mira proposed it, and closing states show the evidence that closed them.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { FilePen } from "lucide-react";
@@ -256,7 +256,9 @@ export function History({ record }: { record: OpRecord }) {
 function RecordDocuments({ record, projectId }: { record: OpRecord; projectId: string }) {
   const { orgId } = useOrg();
   const navigate = useNavigate();
-  const m = useMutation({ mutationFn: (purpose: string) => api<{ conversationId: string }>(orgPath(orgId, `records/${encodeURIComponent(record.id)}/document`), { method: "POST", json: { purpose } }),
+  // One request identity per visit to this issue: a double click or a retry opens the same conversation; coming back later starts a new report.
+  const requestKey = useRef(crypto.randomUUID());
+  const m = useMutation({ mutationFn: (purpose: string) => api<{ conversationId: string }>(orgPath(orgId, `records/${encodeURIComponent(record.id)}/document`), { method: "POST", json: { purpose, requestKey: requestKey.current } }),
     onSuccess: (r) => navigate(`/p/${projectId}/conversations/${r.conversationId}`) });
   if (record.kind !== "issue") return null;
   const deviation = record.content.category === "deviation" || record.content.reviewFlag === "deviation";
