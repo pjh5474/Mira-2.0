@@ -4,6 +4,23 @@
 import type { Assessment, AssessedItem } from "@/lib/contracts";
 import { TERMS, attention, contractStatus, documentCheck, partLabel, reportStatus, requiredContentBasis, writerStatus } from "@/lib/presentation";
 import { Notice, StatusBadge, TechnicalDetail } from "@/components/status";
+import { Button } from "@/components/ui/button";
+
+/**
+ * Three kinds of flags, each with its own response (owner, 2026-12-12): a value that differs from what was approved; evidence or inclusion a
+ * person must still confirm; and decisions or completion only a person makes (signature, issuance, classification). Unflagged items last.
+ */
+const GROUPS: { key: string; title: string; hint: string; flags: string[] }[] = [
+  { key: "value", title: "값 불일치", hint: "승인된 값·근거와 다르게 쓰였을 수 있습니다. 문서와 근거를 대조하세요.", flags: ["value_conflict", "ledger_conflict", "blocked", "source_disallowed"] },
+  { key: "evidence", title: "근거·포함 확인 필요", hint: "근거가 확인되지 않았거나 문서에서 찾지 못했습니다.", flags: ["verified_but_omitted", "unresolved_mandatory", "reported_but_not_found", "source_unverified", "inclusion_unverified", "not_reported", "ledger_duplicate", "contract_invalid"] },
+  { key: "human", title: "사람의 결정·완료 필요", hint: "서명·발행·분류처럼 사람이 정하거나 채울 항목입니다. Writer 오류가 아닙니다.", flags: ["owner_action"] }
+];
+/** Text to look for in the document: the approved (or reported) value without evidence markers, and its dates, numbers and identifiers. */
+const present = (i: AssessedItem) => (i.documentCheck as { status?: string } | null)?.status === "text_present";
+const findTerms = (i: AssessedItem) => {
+  const v = (i.approvedValue ?? i.writer?.value ?? "").replace(/\s*[[(（]\s*ev-\d{4,6}[^\])）]*[\])）]/g, "").trim();
+  return v ? [v, ...(v.normalize("NFKC").match(/[A-Za-z]*\d[\w./:-]*/g) ?? []).map((t) => t.replace(/[.:/-]+$/, ""))] : [];
+};
 
 /** Items the assessment flagged for a person, as recorded (no count is derived beyond the recorded flags). */
 export const flagged = (a?: Assessment | null) => (a?.items ?? []).filter((i) => !!i.attention);
@@ -22,7 +39,7 @@ export function AssessmentSummary({ a }: { a?: Assessment | null }) {
   return <Notice tone="info" title="자동 점검에서 표시된 항목 없음">모든 요구 사항을 찾았다는 뜻은 아니며, 사람의 검토가 필요합니다. 아래 한계를 함께 확인하세요.</Notice>;
 }
 
-function Item({ i }: { i: AssessedItem }) {
+function Item({ i, onLocate, onSources }: { i: AssessedItem; onLocate?: (terms: string[]) => void; onSources?: () => void }) {
   const basis = requiredContentBasis(i.basis);
   const w = i.writer ?? { status: "not_reported" };
   const extra = (i.issues ?? []).filter((x) => x !== i.attention);
@@ -33,6 +50,12 @@ function Item({ i }: { i: AssessedItem }) {
         <span className="text-xs text-muted-foreground" title={i.basis}>{basis.label}</span>
         {i.attention ? <StatusBadge className="ml-auto" value={attention(i.attention)} /> : null}
       </div>
+      {(onLocate && present(i) && findTerms(i).length) || (onSources && i.writer?.sources?.length) ? (
+        <div className="flex flex-wrap gap-2">
+          {onLocate && present(i) && findTerms(i).length ? <Button size="xs" variant="outline" onClick={() => onLocate(findTerms(i))}>문서에서 보기</Button> : null}
+          {onSources && i.writer?.sources?.length ? <Button size="xs" variant="ghost" onClick={onSources}>근거 자료 보기</Button> : null}
+        </div>
+      ) : null}
       {i.approvedValue ? <p className="text-xs"><span className="text-muted-foreground">승인된 값 </span>{i.approvedValue}</p> : null}
       <dl className="grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1 text-xs">
         <dt className="text-muted-foreground">Writer 보고<span className="block">(자체 보고, 증거 아님)</span></dt>
@@ -51,7 +74,7 @@ function Item({ i }: { i: AssessedItem }) {
   );
 }
 
-export function AssessmentDetail({ a }: { a?: Assessment | null }) {
+export function AssessmentDetail({ a, onLocate, onSources }: { a?: Assessment | null; onLocate?: (terms: string[]) => void; onSources?: () => void }) {
   if (!a) return null;
   return (
     <div className="space-y-3">
@@ -68,7 +91,21 @@ export function AssessmentDetail({ a }: { a?: Assessment | null }) {
           <ul className="list-disc pl-4">{a.inspection.skipped.map((x, k) => <li key={k}>{x.name} ({x.reason})</li>)}</ul>
         </Notice>
       ) : null}
-      {a.items.length ? <ul className="space-y-2">{a.items.map((i, k) => <Item key={k} i={i} />)}</ul> : <p className="text-muted-foreground">점검할 항목이 없습니다.</p>}
+      {a.items.length ? (
+        <div className="space-y-4">
+          {[...GROUPS, { key: "none", title: "표시 없음", hint: "자동 점검에서 표시된 것이 없을 뿐, 통과를 뜻하지 않습니다.", flags: [] as string[] }].map((g) => {
+            const known = GROUPS.flatMap((x) => x.flags);
+            const items = a.items.filter((i) => g.key === "none" ? !i.attention : g.key === "evidence" ? !!i.attention && (g.flags.includes(i.attention) || !known.includes(i.attention)) : !!i.attention && g.flags.includes(i.attention));
+            return items.length ? (
+              <section key={g.key} aria-label={g.title} className="space-y-2">
+                <h4 className="text-xs font-medium">{g.title} <span className="text-muted-foreground">{items.length}</span></h4>
+                <p className="text-xs text-muted-foreground">{g.hint}</p>
+                <ul className="space-y-2">{items.map((i, k) => <Item key={k} i={i} onLocate={onLocate} onSources={onSources} />)}</ul>
+              </section>
+            ) : null;
+          })}
+        </div>
+      ) : <p className="text-muted-foreground">점검할 항목이 없습니다.</p>}
       <div>
         <h4 className="text-xs font-medium">점검의 한계</h4>
         <p className="text-xs text-muted-foreground">자동 점검은 사람의 검토를 대신하지 않습니다. 서버가 기록한 한계 (원문):</p>

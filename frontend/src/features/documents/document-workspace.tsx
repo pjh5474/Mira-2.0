@@ -29,7 +29,15 @@ export function DocumentRoute() {
 }
 
 /** The extracted text: real paragraph breaks and story-part boundaries; no inferred headings, tables or layout. */
-function DocumentText({ t }: { t: ReviewText }) {
+function DocumentText({ t, focus }: { t: ReviewText; focus?: string[] | null }) {
+  // "문서에서 보기" from the required-content check: the first paragraph with the value (else with one of its dates, numbers or identifiers).
+  const n = (x: string) => x.normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
+  const target = (() => {
+    if (!focus?.length || !t.parts) return null;
+    for (const term of focus) for (const [k, p] of t.parts.entries()) { const i = p.text.split("\n").findIndex((l) => n(l).includes(n(term))); if (i >= 0) return `${k}:${i}`; }
+    return null;
+  })();
+  useEffect(() => { if (target) document.getElementById("doc-focus")?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [target]);
   if (!t.parts) return <Notice tone="info">이 형식은 본문 텍스트를 표시하지 않습니다. 원본은 권한이 있으면 내보내기로 확인할 수 있습니다.</Notice>;
   const parts = [...t.parts].sort((a, b) => Number(b.part === "body") - Number(a.part === "body"));
   return (
@@ -39,13 +47,16 @@ function DocumentText({ t }: { t: ReviewText }) {
           <ul className="list-disc pl-4">{t.skipped.map((s, k) => <li key={k}>{s.name} ({s.reason})</li>)}</ul>
         </Notice>
       ) : null}
+      {focus?.length && !target ? <Notice tone="info">이 값의 위치를 추출된 텍스트에서 찾지 못했습니다.</Notice> : null}
       {parts.map((p, k) => {
+        const at = t.parts!.indexOf(p);
         const paras = p.text.replace(/\n+$/, "").split("\n");
         return (
           <section key={k} aria-label={partLabel(p.part)} className={cn(p.part !== "body" && "border-t pt-4")}>
             <h2 className="mb-2 text-xs font-medium text-muted-foreground">{partLabel(p.part)}{parts.filter((x) => x.part === p.part).length > 1 ? ` · ${p.name}` : ""}</h2>
             <div className="text-(length:--text-document) leading-relaxed">
-              {paras.map((line, i) => line.trim() ? <p key={i} className="py-0.5 whitespace-pre-wrap">{line}</p> : <div key={i} aria-hidden className="h-3" />)}
+              {paras.map((line, i) => line.trim() ? <p key={i} id={target === `${at}:${i}` ? "doc-focus" : undefined}
+                className={cn("py-0.5 whitespace-pre-wrap", target === `${at}:${i}` && "rounded-sm bg-yellow-100 ring-2 ring-yellow-300 dark:bg-yellow-900/40")}>{line}</p> : <div key={i} aria-hidden className="h-3" />)}
             </div>
           </section>
         );
@@ -116,6 +127,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
   // OWN-01: the rendered view (LibreOffice PDF from the Writer's run, these exact bytes) is the primary view; the extracted text is the second
   // view, and the one shown when no rendering exists. Each is an audited review view, read only when shown.
   const [mode, setMode] = useState<"preview" | "text">("preview");
+  const [focus, setFocus] = useState<string[] | null>(null);
   const preview = useDraftPreview(versionId, authorized && canRead && mode === "preview");
   const missing = preview.error instanceof ApiError && preview.error.status === 404 && preview.error.reason && MISSING[preview.error.reason] ? preview.error.reason : null;
   const showText = mode === "text" || !!missing;
@@ -202,7 +214,8 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
       ) : null}
       <Section id="panel-assessment" title={TERMS.requiredContentCheck}>
         <AssessmentSummary a={a} />
-        <AssessmentDetail a={a} />
+        <AssessmentDetail a={a} onLocate={canRead ? (terms) => { setMode("text"); setFocus(terms); } : undefined}
+          onSources={() => document.getElementById("panel-info")?.scrollIntoView({ block: "start", behavior: "smooth" })} />
       </Section>
       <Section id="panel-formal" title={TERMS.formalReview}>
         {reviews.isError ? <ErrorMessage error={reviews.error} /> : !requestsData ? <Loading /> : (
@@ -322,7 +335,7 @@ function DocumentWorkspace({ versionId }: { versionId: string }) {
               : text.isError ? <ErrorMessage error={text.error} />
               : mismatch ? <Notice tone="danger">받은 본문이 이 버전과 일치하지 않아 표시하지 않습니다. 새로 고친 뒤 다시 여세요.</Notice>
               : !body ? <Loading what="본문 불러오는 중" />
-              : <article aria-label="초안 본문 (추출된 텍스트)"><DocumentText t={body} /></article>}
+              : <article aria-label="초안 본문 (추출된 텍스트)"><DocumentText t={body} focus={focus} /></article>}
             {canRead && showText && body && !body.parts?.some((p) => p.text.trim()) && body.parts ? <EmptyState title="표시할 본문 텍스트가 없습니다." /> : null}
           </div>
         </div>

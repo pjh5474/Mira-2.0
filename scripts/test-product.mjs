@@ -236,6 +236,21 @@ await test("required content: verified-but-omitted, owner action, document check
   const m1 = assessRequiredContent(marked, inc("2026-11-02"), [{ part: "body", text: "Visit 2026-11-02" }]).items[0];
   assert.deepEqual(m1.documentCheck, { status: "text_present", parts: ["body"] }); assert.ok(!m1.issues.includes("value_conflict"));
   assert.ok(assessRequiredContent(marked, inc("2026-11-03"), [{ part: "body", text: "Visit 2026-11-02" }]).items[0].issues.includes("value_conflict"));
+  // Owner 2026-12-12: a narrative specified value is checked on its fixed tokens; rewording is not a conflict, a changed or added date is.
+  const story = [{ item: "12/16 후속 경위", basis: "specified", value: "CRC가 12/16 오전 작성 완료 및 PI 서명 후 스폰서 제출 보고. CRA 사본 미수령. [ev-0002]", sources: ["11.md"] }];
+  const doc = [{ part: "body", text: "통화에서 CRC가 보고서를 12/16 오전에 작성 완료하고 PI 서명 후 스폰서에 제출했다고 보고. CRA는 제출본 사본을 아직 받지 못함." }];
+  const said = (v) => JSON.stringify({ items: [{ item: "12/16 후속 경위", status: "included", value: v, verifiedInSources: true, sources: [{ file: "11.md" }] }] });
+  const s1 = assessRequiredContent(story, said("통화에서 CRC가 보고서를 12/16 오전에 작성 완료하고 PI 서명 후 스폰서에 제출했다고 보고. CRA는 제출본 사본을 아직 받지 못함."), doc).items[0];
+  assert.ok(!s1.issues.includes("value_conflict"), JSON.stringify(s1.issues)); assert.equal(s1.documentCheck.status, "text_present"); assert.equal(s1.attention, null);
+  assert.ok(assessRequiredContent(story, said("CRC가 12/17 오전 작성 완료 및 PI 서명 후 스폰서 제출 보고. CRA 사본 미수령."), doc).items[0].issues.includes("value_conflict"), "changed date");
+  assert.ok(assessRequiredContent(story, said("CRC가 12/16 오전 작성 완료, 12/20까지 사본 송부 예정. CRA 사본 미수령."), doc).items[0].issues.includes("value_conflict"), "added date");
+  assert.equal(assessRequiredContent(story, said(s1.writer.value), [{ part: "body", text: "CRC가 보고서를 작성 완료함." }]).items[0].documentCheck.status, "text_absent", "the date is not in the document");
+  // A signature left blank for the signer is a human action, not a Writer omission; other blanks stay unresolved.
+  const blanks = assessRequiredContent([], JSON.stringify({ items: [{ item: "PI 서명", status: "placeholder", reason: "PI가 서명" }, { item: "Investigator signature and date", status: "placeholder" },
+    { item: "발생일", status: "placeholder", reason: "자료에 없음" }] }), [{ part: "body", text: "x" }]).items;
+  assert.deepEqual(blanks.map((i) => i.attention), ["owner_action", "owner_action", "unresolved_mandatory"]);
+  // A short fixed value keeps the exact comparison.
+  assert.ok(assessRequiredContent([{ item: "site", basis: "specified", value: "한빛대학교병원", sources: ["11.md"] }], JSON.stringify({ items: [{ item: "site", status: "included", value: "가온병원", verifiedInSources: true, sources: [{ file: "11.md" }] }] }), [{ part: "body", text: "가온병원" }]).items[0].issues.includes("value_conflict"));
   assert.equal(one("Yes").attention, "value_conflict");
   assert.equal(one("2026-11-02", null).documentCheck.status, "unverified");
   assert.equal(assessRequiredContent([contract[2]], inc("2026-11-02"), null).needsAttention, true);

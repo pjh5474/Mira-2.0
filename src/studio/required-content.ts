@@ -142,6 +142,15 @@ const key = (s: string) => norm(s);
  * read and are never part of the document (company-test 2026-12-12: an approved value carrying its marker could not match anything).
  */
 const valueText = (s: string) => s.replace(/\s*[[(（]\s*ev-\d{4,6}(?:\s*[,;]\s*ev-\d{4,6})*\s*[\])）]/g, "").trim();
+/**
+ * A narrative "specified" value (a sentence of facts rather than a fixed string; planners before 2026-12-12 marked these specified) is checked
+ * on its fixed tokens (dates, numbers, identifiers, versions: every token that carries a digit), not its wording: the Writer may reword
+ * narrative. A token missing from, or added to, the Writer's value, or absent from the document, still needs attention. Owner, 2026-12-12.
+ */
+const fixedTokens = (s: string) => new Set((valueText(s).normalize("NFKC").match(/[A-Za-z]*\d[\w./:-]*/g) ?? []).map((t) => t.replace(/[.:/-]+$/, "").toLowerCase()));
+/** A signature or seal left blank on purpose is the signer's act, not a Writer omission (owner, 2026-12-12). */
+const signature = (r: { item: string; reason?: string }) => /서명|날인|signature|\bsign(?:ed|-?off)?\b|\bseal\b/i.test(`${r.item} ${r.reason ?? ""}`);
+const narrative = (s: string) => { const t = valueText(s); return t.split(/\s+/).length >= 6 && /[.!?。]\s|[.!?。]$|(?:다|함|음|됨|임)\.?$/.test(t); };
 /** Values shorter than this (after normalization) are too generic to identify by text ("1", "Yes", "N/A"). */
 const MIN_VERIFIABLE = 4;
 const worst = (issues: Exclude<Attention, null>[]): Attention => SEVERITY.find((a) => issues.includes(a)) ?? null;
@@ -203,14 +212,24 @@ export function assessRequiredContent(contract: RequiredItem[] | undefined, repo
       issues.push("owner_action");
       if (r.status === "included") { notes.push("an owner-reserved item was reported as filled in by the Writer"); documentCheck = check(r.value); }
     } else if (r.status === "blocked") issues.push("blocked");
-    else if (r.status === "placeholder") issues.push(r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory");
+    else if (r.status === "placeholder") issues.push(signature(r) ? "owner_action" : r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory");
     else {
       // Included. A specified item is checked against the APPROVED value; a differing reported value is a conflict, never a pass.
-      documentCheck = check(valueText((c.basis === "specified" ? c.value : r.value) ?? ""));
+      const story = c.basis === "specified" && !!c.value && narrative(c.value);
+      if (story) {
+        const want = [...fixedTokens(c.value!)];
+        documentCheck = !want.length ? { status: "unverified", reason: "a narrative value without dates, numbers or identifiers: its wording is not compared" }
+          : !parts ? { status: "unverified", reason: "the document text could not be read" }
+          : want.every((t) => parts.some((p) => p.text.normalize("NFKC").toLowerCase().includes(t))) ? { status: "text_present", parts: parts.filter((p) => want.some((t) => p.text.normalize("NFKC").toLowerCase().includes(t))).map((p) => p.label) }
+          : inspection && !inspection.complete ? { status: "not_found_in_inspected", skipped: inspection.skipped.map((s) => s.name) } : { status: "text_absent" };
+        notes.push("narrative value: checked on its dates, numbers and identifiers; the wording may differ (facts and status are for review)");
+      } else documentCheck = check(valueText((c.basis === "specified" ? c.value : r.value) ?? ""));
       const ci = checkIssue(documentCheck);
       if (ci) issues.push(ci);
-      if (c.basis === "specified" && c.value && r.value !== undefined && norm(valueText(r.value)) !== norm(valueText(c.value))) {
-        issues.push("value_conflict"); notes.push("the value the Writer reports differs from the approved value");
+      if (c.basis === "specified" && c.value && r.value !== undefined) {
+        const a = fixedTokens(c.value), b = fixedTokens(r.value);
+        const differs = story ? a.size !== b.size || [...a].some((t) => !b.has(t)) : norm(valueText(r.value)) !== norm(valueText(c.value));
+        if (differs) { issues.push("value_conflict"); notes.push(story ? "a date, number or identifier in the Writer's value differs from the approved value" : "the value the Writer reports differs from the approved value"); }
       }
       if (c.basis === "to_resolve_from_sources" || c.basis === "specified") {
         const ev = evidence(c, r);
@@ -231,7 +250,7 @@ export function assessRequiredContent(contract: RequiredItem[] | undefined, repo
     const dup = ledgerIssue(entries);
     if (dup) issues.push(dup);
     let documentCheck: DocumentCheck = { status: "not_applicable" };
-    if (r.status === "placeholder") issues.push(r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory");
+    if (r.status === "placeholder") issues.push(signature(r) ? "owner_action" : r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory");
     else if (r.status === "blocked") issues.push("blocked");
     else { documentCheck = check(r.value); const ci = checkIssue(documentCheck); if (ci) issues.push(ci); }
     items.push({ item: r.item, basis: "writer_added", writer: { ...r }, ledgerEntries: entries.length, documentCheck, attention: worst(issues), issues, notes: [] });
@@ -268,7 +287,8 @@ export function requiredContentInstruction(contract: RequiredItem[] | undefined,
       (rationale?.trim() ? ` (stated reason: ${JSON.stringify(rationale.trim())})` : "") + "; still report every field the template or brief requires."}`,
     "Basis rules: owner_reserved items are decisions only the owner makes (for example signature, issuance, approval): leave them as visible placeholders and say so. " +
       "to_resolve_from_sources items were NOT verified by the planner: resolve each from the staged sources when they verify it, cite the source and location, and include it; " +
-      "a planner's statement that it could not inspect a source is not an owner reservation. specified items: use exactly the given value after checking it against the sources; if the sources contradict it, do not substitute another value: report the item as blocked with the reason. " +
+      "a planner's statement that it could not inspect a source is not an owner reservation. Narrative items may be worded naturally, but keep every fact, value, decision, uncertainty and status as the sources state it (planned vs completed, suspected vs confirmed, requested vs performed, under review vs approved, unknown vs negative). " +
+      "specified items: use exactly the given value after checking it against the sources; if the sources contradict it, do not substitute another value: report the item as blocked with the reason. " +
       "Leave a placeholder only for owner_reserved items or values the staged sources do not verify, and give the reason. Route material conflicts through the blocking-conflicts file as instructed.",
     `Save ${REQUIRED_CONTENT_FILE} in the output folder: {"items":[{"item":"...","status":"included|placeholder|blocked","value":"the exact text as written in the document when included",` +
       `"location":"where in the document","verifiedInSources":true|false,"sources":[{"file":"...","location":"..."}],"reason":"why, for a placeholder or block"}]}. ` +
