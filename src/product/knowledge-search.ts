@@ -119,9 +119,9 @@ async function folderItems(env: Env, folder: string) {
   const items = env.MIRA_KNOWLEDGE_INDEX!.get(KNOWLEDGE_INSTANCE).items;
   const out: { id: string; key: string; status: string }[] = [];
   for (let page = 1; page <= 100; page++) {
-    const r = await items.list({ search: `${folder}/`, per_page: 100, page });
+    const r = await items.list({ search: `${folder}/`, per_page: 50, page });
     for (const i of r.result) if (i.key.startsWith(`${folder}/`)) out.push({ id: i.id, key: i.key, status: i.status });
-    if (r.result.length < 100) break;
+    if (r.result.length < 50) break; // the service caps a page at 50 items
   }
   return out;
 }
