@@ -90,7 +90,9 @@ export async function buildXlsx(sheets: SheetSpec[]): Promise<Uint8Array<ArrayBu
     if (s.title || s.note) data.push(pad([]));
     data.push(s.columns.map((c) => ({ value: c.header, type: String, fontWeight: "bold", backgroundColor: HEADER_FILL, wrap: true, alignVertical: "center" })));
     const headerRows = data.length;
-    for (const r of s.rows) data.push(pad(r.map(cell)));
+    // Data cells are top-aligned so a row with wrapped text reads as one row (unwrapped cells would otherwise sit at the bottom).
+    const top = (v: unknown) => (v === null || v === undefined || v === "" ? v : typeof v === "object" && !(v instanceof Date) ? { alignVertical: "top", ...(v as object) } : { value: v, alignVertical: "top" });
+    for (const r of s.rows) data.push(pad(r.map((v) => top(cell(v)))));
     return {
       sheet: safeSheetName(s.name, used),
       data: data as SheetData,

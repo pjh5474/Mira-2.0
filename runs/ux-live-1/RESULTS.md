@@ -23,9 +23,9 @@ Gallery: [`gallery.html`](gallery.html) (screens by feature, annotated; `shots/*
 - Fixed: overview "Q&A 답변 대기" counted answered-but-unconfirmed threads → separate "확정 대기"; stale sidebar footer "새 화면 · 로컬 개발 미리보기" removed.
 - Not fixed (minor / product call): the ask dialog lists the asker as a possible recipient; auto-organized note summaries sometimes drift from the note (adds "예정"; English summary for a Korean note); the required-content check reports "승인된 값과 다름" when the Writer expands a specified value (noise for CRAs); dates in the workbook are text cells and there is no header filter.
 
-## Spend (company-test, measured from the case ledgers)
+## Spend (company-test, ledger-settled; the ledger labels these estimates)
 
-Think $0.148 (Q&A check) + $0.178 (deviation report) + $0.008 (re-check); Writer $0.225. **Total $0.559**, no unknown-spend runs. Q&A auto-titling utility calls are not itemised here.
+Think $0.148 (Q&A check) + $0.178 (deviation report) + $0.008 (re-check); Writer $0.225. **Ledger-settled total $0.559**, no unknown-spend runs in these cases. The case ledger calls these estimates, not provider charges. Q&A auto-titling utility calls are not itemised: that spend is unknown.
 
 ## Tests and deploy
 
