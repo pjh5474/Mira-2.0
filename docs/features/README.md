@@ -29,7 +29,7 @@ Last broad code review was on 2026-12-07 after the Stage D correction pass on `c
 | **Developer verified** | Local automated tests and checks by the implementing developer (`npm run test:product` etc.). Not independent. |
 | **Independently verified** | An independent review verified the implementation or its corrections. |
 | **Owner accepted** | The owner accepted the behaviour (as a reviewer of the design, in the browser, or as a CRA user; the page says which). |
-| **Deployed** | Running in a Cloudflare environment. Since 2026-12-12, Production (`mira-company-dev`) runs `v2.0.0-pilot.5`. Features gated to company-test stay test-only: Think's record tools, audio, AI organization, the specialist, large documents and Knowledge RAG ([release record](../release-pilot5.md#capabilities-now-in-production)). Older per-page "not deployed" notes are dated history. |
+| **Deployed** | Running in a Cloudflare environment. Production (`mira-company-dev`) runs `v2.0.0-pilot.6` (2026-12-13), with Think's record tools, automatic organization and large-document reading. Audio, the Procedure Specialist and Knowledge RAG stay company-test only ([release record](../release-pilot6.md)). Older per-page "not deployed" notes are dated history. |
 
 Real clinical data and production use are not authorized for any feature ([ADR-57](../decisions/adr-057-s4-final-disposition-core-system-readiness-closure-and.md)).
 
