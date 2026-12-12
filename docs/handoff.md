@@ -2,6 +2,14 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-12, live): CRA/PM collaboration, Workbook and deviation report verified on company-test; IRB Watch still needs access
+
+- **Done today** ([runs/ux-live-1](../runs/ux-live-1/RESULTS.md), gallery `runs/ux-live-1/gallery.html`): two live sessions (CRA = owner's second account added to KST-204 as `cra` at site 01; PM = owner); Q&A ask → badge → 보내고 확정 → 게시 → CRA sees it → Think cites it; Workbook and CSVs downloaded and rendered in Excel; one paid Protocol Deviation Report run end to end (Think → proposal → Writer → Document Workspace). Spend $0.559 measured, no unknown runs.
+- **Fixed and deployed** (`eb70b3d`, company-test **`18782010`**): KST dates in Think's Q&A/notes/document/record outputs; answerer by email when unnamed; workbook export time in KST, due-date fallback, wider site column; proposal `preparing` while the turn runs; no "Studio" in replies; overview 답변 대기 vs 확정 대기; badge counts new answers to my questions; stale footer removed. Product 90/90, think-rt workspace 45/45, browser 315/315.
+- **Open (minor):** asker listed as own recipient; note summary drift; "승인된 값과 다름" noise when the Writer expands a specified value; workbook dates as text, no filter. The my-work poll pauses in hidden tabs by design (refreshes on return).
+- **IRB Watch: blocked on access.** Not on this machine (no clone; `gh` not installed; no credentials). Needed from the owner: the repository (URL + read access, or a local clone path), the Supabase project ref with read access to schema, RLS policies and Storage buckets (a read-only role or a dashboard invite), and a test institution set. Then ADR-59 §6.
+- **Production unchanged.**
+
 ## Resume here (2026-12-12): UX pass, Project Workbook and deviation report on company-test; IRB Watch needs owner access
 
 **Stopped for the day (owner, 2026-12-12).** No further development, deployments, paid evaluations or IRB Watch work until resumed. Production unchanged; the development direction stays as recorded here.
