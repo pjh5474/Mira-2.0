@@ -3,8 +3,8 @@
 **Owner direction.** Completed and validated product capabilities belong in Production. Production should not keep historical rollout restrictions. Experimental or unfinished capabilities stay test-only, each with a concrete reason.
 
 **Release.**
-- Tag `v2.0.0-pilot.6` on `997e9cb`; `main` and `develop` at the tag, plus later docs commits.
-- company-test: `e439e3c0`. Production (`mira-company-dev`): `33fd68ad`. Both were deployed with their previous settings unchanged.
+- `v2.0.0-pilot.6` on `997e9cb` (the gates) was deployed to company-test as `e439e3c0` and to Production as `33fd68ad`.
+- `v2.0.0-pilot.7` on `9decf12` adds one fix: recording uploads are refused where audio is off. It was deployed to company-test as `68de206e` and to **Production as `0e0e9ab8`**. Both deploys used each environment's previous settings, unchanged.
 - There is no schema change (still 18), so redeploying `8d4dfad9`, the pilot.5 Production version, is a real rollback.
 
 ## The gates before this release
@@ -28,18 +28,19 @@ All six capabilities were gated on the trusted company-test identity: `MIRA_ENV=
 - **Large-document reading.** Accepted by the owner on 2026-12-11 and checked live on a 93-page protocol. Those turns cost $0.04–0.09, within Production's $2 per request and $4 per conversation. The PDF conversion (`toMarkdown`) is free for text PDFs (Cloudflare pricing). The Reader image is unchanged.
 
 **Kept test-only:**
-- **Audio.** ADR-86's authorization for real recordings is still outstanding (recording, processing, retention), and xAI is a processor Production does not otherwise use. In Production an uploaded recording is kept, then marked failed with "audio transcription is not enabled in this environment".
+- **Audio.** ADR-86's authorization for real recordings is still outstanding (recording, processing, retention), and xAI is a processor Production does not otherwise use. Since pilot.7, Production refuses a recording upload (Communications › 녹음, or an audio attachment in a conversation) with 409 "audio recordings are not enabled in this environment", before anything is stored. Under pilot.6 the recording was stored and then marked failed; no recording was uploaded to Production in that window. An audio file uploaded as an ordinary project document is still stored as a document and is never transcribed.
 - **Procedure Specialist.** It adds no measured value now:
   - Main Think never chose it when it was offered (nf-live-2, nf-live-3); delegation is unverified;
   - its method is the monitoring-follow-up and issue-deviation Skills, which Think now loads directly as shared clinical Skills;
   - it can read only documents Think has already opened (at most two reads, three calls) and adds a sub-agent's cost.
   
   It is a candidate for removal. It was not removed in this release.
-- **Knowledge Search (RAG).** The reasons are concrete:
-  - kr-sol-1 showed no material answer gain (11.42 against 11.25 of 12), at 14% more cost and 10% more time;
-  - AI Search usage is billed outside the Mira ledger;
-  - retired, superseded and deleted versions stay in the index, which is a retention problem for Production documents;
-  - Production would need its own private instance, an exposure check and a backfill.
+- **Knowledge Search (RAG).** These are open technical and operational gaps, not the kr-sol-1 result, which ADR-88 already set aside as a reason:
+  - retired, superseded and deleted versions are never removed from the index, a retention problem for Production documents;
+  - AI Search usage is billed outside the Mira ledger, against the requirement to preserve accounting;
+  - Production has no instance: it would need a private `mira-knowledge` instance in a Production namespace, the `MIRA_KNOWLEDGE_INDEX` binding in `env.company-dev`, the exposure check, and a backfill of Production documents.
+
+  To enable it: index deletion on retire and delete, a usage record for search, then provisioning. The gate (`knowledgeSearchEnabled`) also needs the Production identity.
 
 **Unchanged in Production:**
 - authentication, authorization, data isolation and blinding;
@@ -62,14 +63,15 @@ All six capabilities were gated on the trusted company-test identity: `MIRA_ENV=
 ## Verification
 
 - Product 92/92 (including the new gate test), think-rt 143/143, typecheck.
-- Both deploys passed `mode.mjs` verification, which now includes the gate expectations.
+- All four deploys passed `mode.mjs` verification, which now includes the gate expectations. Production after pilot.7: activity complete, schema 18, 4 cases, 0 active. No pilot-ledger entries yet this month. No 5xx in Workers Observability in the 90 minutes after the pilot.6 deploy.
+- Product 92/92 and the typecheck again after the upload fix; the gate test also checks that Production refuses a recording before anything is stored or registered.
 - Status after deploy:
 
-| | company-test `e439e3c0` | Production `33fd68ad` |
+| | company-test `68de206e` | Production `0e0e9ab8` |
 |---|---|---|
 | Record proposals, automatic organization | on | **on** |
 | Large-document reading | on | **on** |
-| Audio transcription | on | off |
+| Audio recordings and transcription | on | off (upload refused) |
 | Procedure Specialist | on | off |
 | Knowledge RAG | on | off |
 | Conversation limits | none | case-budget |

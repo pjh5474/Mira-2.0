@@ -2,9 +2,9 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-13): v2.0.0-pilot.6, released capabilities available in Production
+## Resume here (2026-12-13): v2.0.0-pilot.6/7, released capabilities available in Production
 
-- [Release record](release-pilot6.md). Production `33fd68ad`, company-test `e439e3c0`; tag `v2.0.0-pilot.6` on `997e9cb`. No schema change (18).
+- [Release record](release-pilot6.md). Production `0e0e9ab8`, company-test `68de206e`; tags `v2.0.0-pilot.6` (`997e9cb`, gates) and `v2.0.0-pilot.7` (`9decf12`, recording uploads refused where audio is off). No schema change (18).
 - **Now in Production:** Think record proposals (Contact Log, issues, actions, decisions, milestones, text citations), automatic titles and summaries, large-document reading.
 - **company-test only, with reasons:** audio (ADR-86 authorization for real recordings), the Procedure Specialist (no measured value, overlaps the shared Skills, removal candidate), Knowledge RAG (no material gain, billed outside the ledger, index retention, needs Production provisioning).
 - **Open owner decisions:** whether Production admits unknown utility spend (now it blocks new Think turns until `utility-recovery`); whether to remove the specialist; the audio authorization.
