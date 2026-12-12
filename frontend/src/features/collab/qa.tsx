@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { dateTime } from "@/lib/presentation";
 import { PageHeader } from "@/components/page";
 import { EmptyState, ErrorMessage, Loading, Notice, StatusBadge } from "@/components/status";
+import { useOrg } from "@/app/org";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,7 +77,10 @@ export function ThreadRow({ t, active, onClick, project }: { t: QaSummary; activ
   );
 }
 
+/** Recipients to choose from: the project team without the asker (asking oneself is not a question; the server drops it too). */
 function MemberPicker({ team, picked, setPicked, label }: { team: Member[]; picked: string[]; setPicked: (p: string[]) => void; label: string }) {
+  const me = useOrg().me.user?.id;
+  team = team.filter((m) => m.user_id !== me);
   return (
     <div className="space-y-1"><span className="text-sm font-medium">{label}</span>
       <div className="flex max-h-32 flex-wrap gap-x-3 gap-y-1 overflow-auto text-xs">

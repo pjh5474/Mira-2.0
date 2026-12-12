@@ -15,7 +15,21 @@ export const INFO_TYPES: Record<string, string> = {
   reminder: "A personal reminder or to-do", site_practical: "Practical information about a site (contacts, logistics, habits)", reference: "Reference information for the project",
   observation: "An informal observation", discussion_topic: "A topic to discuss later", idea: "A work idea", other: "None of the above"
 };
-const TITLE_SYSTEM = "You organize short clinical-trial work notes written in Korean or English. Reply with one JSON object: {\"title\": a concise title of at most 30 characters in the note's language, \"summary\": one sentence of at most 100 characters, \"tags\": up to 4 short keywords}. Keep uncertainty and status words exactly (예정, 확정 아님, 미확인, 요청, possibly, not confirmed): never state a plan or rumour as a fact. Never include subject or patient identifiers, phone numbers or e-mail addresses. Do not invent facts.";
+const TITLE_SYSTEM = "You organize short clinical-trial work notes written in Korean or English. Reply with one JSON object: {\"title\": a concise title of at most 30 characters, \"summary\": one sentence of at most 100 characters, \"tags\": up to 4 short keywords}. Write the title, summary and tags in the SAME language as the note: a Korean note gets a Korean summary, never an English one. The summary restates only what the note says, as faithfully as possible; a short note may be summarized nearly word for word. Never add a status, plan, date, cause, outcome or judgement the note does not state (do not add 예정, 완료, 확정, 필요, scheduled, confirmed when the note does not say so), and keep the note's own uncertainty and status words exactly (예정, 확정 아님, 미확인, 요청, possibly, not confirmed): never state a plan or rumour as a fact. Never include subject or patient identifiers, phone numbers or e-mail addresses. Do not invent facts.";
+
+/**
+ * Deterministic faithfulness checks on the generated summary (owner, 2026-12-12): a summary in another language than the note, or one that
+ * adds a status or certainty word the note does not contain, is not kept (the note stays without a summary rather than a misleading one).
+ */
+const STATUS_WORDS = ["예정", "완료", "확정", "필요", "승인", "결정", "취소", "연기", "지연", "해결", "scheduled", "completed", "confirmed", "approved", "required", "cancelled", "resolved"];
+const hangul = (t: string) => (t.match(/[\uAC00-\uD7A3]/g) ?? []).length, latin = (t: string) => (t.match(/[A-Za-z]/g) ?? []).length;
+export function faithfulSummary(note: string, summary: string): boolean {
+  // A note with any Korean (CRA notes mix Korean with English terms) must not get a summary without Korean; an all-English note, no Korean one.
+  if (hangul(note) > 0 && hangul(summary) === 0 && latin(summary) > 0) return false;
+  if (hangul(note) === 0 && hangul(summary) > 0) return false;
+  const n = note.toLowerCase(), s = summary.toLowerCase();
+  return !STATUS_WORDS.some((w) => s.includes(w) && !n.includes(w));
+}
 
 /** runIds: the claimed ledger identities of the two utility calls (closure F4), recoverable and never reused by a later dispatch. */
 type Item = { kind: "note" | "qa"; id: string; revision: number; text: string; userFields: string[]; sites: { id: string; site_number: string; institution_name: string }[]; runIds?: [string, string] };
@@ -50,7 +64,7 @@ export async function enrich(env: Env, item: Item): Promise<EnrichResult> {
   if (g?.ok) {
     const str = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
     if (wantTitle) out.title = str(g.value.title, 60) || null;
-    if (item.kind === "note") out.summary = str(g.value.summary, 160) || null;
+    if (item.kind === "note") { const sum = str(g.value.summary, 160); out.summary = sum && faithfulSummary(item.text, sum) ? sum : null; if (sum && !out.summary) out.meta = { ...(out.meta as Record<string, unknown>), summaryDropped: true }; }
     out.tags = Array.isArray(g.value.tags) ? g.value.tags.map((t) => str(t, 30)).filter(Boolean).slice(0, 4) : undefined;
   }
   return out;
