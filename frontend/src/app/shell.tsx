@@ -26,7 +26,7 @@ const itemClass = (active: boolean, collapsed: boolean) => cn(
 );
 
 function Item({ to, icon: Icon, label, collapsed, badge, end, badgeTo, badgeTitle }: {
-  to: string; icon: typeof Home; label: string; collapsed: boolean; badge?: ReactNode; end?: boolean; badgeTo?: { pathname: string; hash: string }; badgeTitle?: string
+  to: string; icon: typeof Home; label: string; collapsed: boolean; badge?: ReactNode; end?: boolean; badgeTo?: { pathname: string; search: string }; badgeTitle?: string
 }) {
   const body = (active: boolean) => (
     <>
@@ -162,7 +162,7 @@ function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onT
       <nav aria-label="주 탐색" className={cn("min-h-0 flex-1 overflow-y-auto px-2 pb-3", collapsed && "px-1.5")}>
         <div className="space-y-0.5">
           <Item to="/" end icon={Home} label="내 업무" collapsed={collapsed}
-            badgeTo={work.data?.questions?.some((t) => t.me?.pending || (t.me?.role === "asker" && (t.me?.unread ?? 0) > 0)) ? { pathname: "/", hash: "home-my-questions" } : undefined} badgeTitle="답변할 질문과 새 답변 보기"
+            badgeTo={work.data?.questions?.some((t) => t.me?.pending || (t.me?.role === "asker" && (t.me?.unread ?? 0) > 0)) ? { pathname: "/", search: "?focus=questions" } : undefined} badgeTitle="답변할 질문과 새 답변 보기"
             badge={workCount ? <span className="rounded-sm bg-status-danger px-1.5 text-xs font-medium text-white" aria-label={`내 차례·새 답변·기한 지남 ${workCount}건`}>{workCount}</span> : undefined} />
           <Item to="/conversations" end icon={MessagesSquare} label="내 대화" collapsed={collapsed} />
           <Item to="/reviews" end icon={ClipboardCheck} label="검토 요청" collapsed={collapsed}

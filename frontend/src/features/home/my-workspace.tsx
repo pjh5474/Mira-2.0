@@ -218,12 +218,13 @@ function WorkRow({ r, multi, extra }: { r: MyWorkItem; multi: boolean; extra?: R
 }
 /**
  * Q&A waiting on me (owner, 2026-12-12): exactly the threads the 내 업무 badge counts come first (a question for me to answer, a new answer
- * to my own question), then other threads with new posts. The badge links here (/#home-my-questions).
+ * to my own question), then other threads with new posts. The badge links here (/?focus=questions).
  */
 function MyQuestions({ multi }: { multi: boolean }) {
   const q = useMyWork();
   const location = useLocation();
-  useEffect(() => { if (location.hash === "#home-my-questions") document.getElementById("home-my-questions")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [location.hash, q.data]);
+  const focus = new URLSearchParams(location.search).get("focus") === "questions";
+  useEffect(() => { if (focus) document.getElementById("home-my-questions")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [focus, location.key, q.data]);
   const questions = q.data?.questions ?? [];
   if (!questions.length) return null;
   const kind = (t: (typeof questions)[number]) => t.me?.pending ? 0 : t.me?.role === "asker" && (t.me?.unread ?? 0) > 0 ? 1 : 2;
