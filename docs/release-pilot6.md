@@ -1,4 +1,4 @@
-# v2.0.0-pilot.6: released capabilities available in Production (2026-12-13)
+# v2.0.0-pilot.6 and pilot.7: released capabilities available in Production (2026-12-13)
 
 **Owner direction.** Completed and validated product capabilities belong in Production. Production should not keep historical rollout restrictions. Experimental or unfinished capabilities stay test-only, each with a concrete reason.
 
