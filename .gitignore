@@ -25,3 +25,6 @@ runs/sim-kestrel/**/trace/
 
 # kr-sol-1: the derived one-deploy Wrangler configuration with the evaluation-only knowledge search (deleted after each deploy)
 wrangler.knowledge-eval.*.jsonc
+
+# Research notes derived from real company SOPs: keep local, never commit (owner, 2026-12-12)
+runs/company-knowledge/controlled-document-register.draft.md
